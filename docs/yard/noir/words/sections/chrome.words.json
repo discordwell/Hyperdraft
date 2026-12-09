@@ -69,7 +69,7 @@
   "key": "yard/packages/client/index.html:6",
   "old": "Her Mark",
   "new": "Her Mark",
-  "why": "passes: the game's title on the browser tab"
+  "why": "cold read r1 asked; it stands: the title is kept by the brief, and Ida's mark on panel 4 pays it off"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:66",
@@ -122,8 +122,8 @@
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:87",
   "old": "This replaces the run in progress: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
-  "new": "This replaces the run in progress: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
+  "why": "cold read r1: «This replaces the run in progress» stopped the reader; a person warning says what is lost"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:92",
@@ -135,25 +135,25 @@
   "key": "yard/packages/client/src/run/NewRun.tsx:106",
   "old": "The difficulty page",
   "new": "The difficulty page",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "why": "cold read r1 asked; it stands: a screen reader hears this one and a pointer shows NewRun.tsx:106:2; no player meets both"
  },
  {
   "key": "yard/packages/client/src/run/NewRun.tsx:106:2",
   "old": "The wiki's difficulty page",
   "new": "The wiki's difficulty page",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "why": "cold read r1 asked; it stands: as NewRun.tsx:106"
  },
  {
   "key": "yard/packages/client/src/run/Title.tsx:132",
   "old": "Your saved run is {title}.",
-  "new": "Your saved run is {title}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "You have a run saved in {game}.",
+  "why": "cold read r1: «what is a run's title?»; {game} is the saved game's title (variantShown(...).title), so the line says the run is in another game"
  },
  {
   "key": "yard/packages/client/src/run/Title.tsx:135",
   "old": "CONTINUE IT",
   "new": "CONTINUE IT",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "why": "cold read r1 asked; it stands: CONTINUE IT shows only for a run saved in another game, CONTINUE for this game's run, and Continue is that button's tooltip; no two show at once"
  },
  {
   "key": "yard/packages/client/src/run/Title.tsx:154",
@@ -171,7 +171,7 @@
   "key": "yard/packages/client/src/run/Title.tsx:160",
   "old": "Continue",
   "new": "Continue",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "why": "cold read r1 asked; it stands: as Title.tsx:135"
  },
  {
   "key": "yard/packages/client/src/run/Title.tsx:160:2",
@@ -213,7 +213,7 @@
   "key": "yard/packages/client/src/run/Title.tsx:184:2",
   "old": "The last run",
   "new": "The last run",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "why": "cold read r1 asked; it stands: the tooltip's title over the button THE LAST RUN; a tooltip has a title"
  },
  {
   "key": "yard/packages/client/src/run/Title.tsx:184:3",
@@ -231,7 +231,7 @@
   "key": "yard/packages/protocol/src/runlog/words.ts:14",
   "old": "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Off: nothing is recorded or sent.",
   "new": "We keep a record of each run, without your name, to balance the game: the cards, your choices, how long things take and the size of your screen. A random number in this browser tells your runs apart. When it is off, nothing is recorded or sent.",
-  "why": "the Settings note in whole sentences; \"window\" is the game's word for the cards seen on top, so the screen is called a screen; \"id\" is a workshop word"
+  "why": "cold read r1 asked; it stands: it is the full disclosure, read once in Settings by a player who asks; what is recorded has to be said"
  },
  {
   "key": "yard/packages/client/src/run/hub/Prologue.tsx:36",
@@ -284,20 +284,20 @@
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:44",
   "old": "Fill the lit step with these symbols.",
-  "new": "Cards you spend fill this step with their symbols.",
-  "why": "first-run.new.md screen 11; a pencil note, once a profile: one plain sentence to you (rule 7)"
+  "new": "Fill the steps to close the case.",
+  "why": "cold read r1: «Cards you spend fill this step with their symbols» left spend, symbols and which step unknown; the pencil arrow and the first fight's demonstration show the step and a spent card's symbols landing on it, so the note says only what filling is for (in place of first-run.new.md 11's line)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:45",
   "old": "Spend a card for its symbols instead.",
   "new": "Drag a card here to spend it instead of playing it.",
-  "why": "first-run.new.md screen 11; a pencil note, once a profile: one plain sentence to you (rule 7)"
+  "why": "cold read r1 asked; it stands: the reader passed it; the first fight's demonstration shows a spent card's symbols landing on the step"
  },
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:46",
   "old": "More are coming. Here, next turn.",
   "new": "Another one comes in next turn.",
-  "why": "first-run.new.md screen 11: the figure in the doorway with its turn count carries \"here\""
+  "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one"
  },
  {
   "key": "yard/packages/client/src/run/Reward.tsx:32:2",
@@ -440,8 +440,8 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:299",
   "old": "CASE FILE",
-  "new": "CASE FILE",
-  "why": "passes, under the pointer only: first-run.new.md screen 18"
+  "new": "TODAY'S LEADS",
+  "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:337",
@@ -519,7 +519,7 @@
   "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
   "old": "Red pencil: a hard case. Pays a relic.",
   "new": "Leads ringed in red are harder and pay a relic.",
-  "why": "first-run.new.md screen 19; \"Red pencil: a hard case.\" was a run of fragments (rule 4)"
+  "why": "cold read r1 asked; it stands: the pin shows the relic among its pay, and the reward screen says «A relic works for the rest of the run.»"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:250",
@@ -579,13 +579,13 @@
   "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
   "old": "A day off: rest, study or shop.",
   "new": "Instead of a case today, you can rest, study or shop.",
-  "why": "first-run.new.md screen 28; a pencil note, once a profile: one plain sentence to you (rule 7)"
+  "why": "cold read r1 asked; it stands: the desk lamp's tooltip says «Upgrade 2 cards»"
  },
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:35",
   "old": "Last day. Tomorrow it goes cold.",
   "new": "This one goes cold after today.",
-  "why": "first-run.new.md screen 29; VOICE rule 7's own example"
+  "why": "cold read r1 asked; it stands: the reader took «goes cold» to mean it expires, which is right"
  },
  {
   "key": "content.cards[talk_him_down].name",
@@ -645,7 +645,7 @@
   "key": "content.cases[the_jungle_under_the_viaduct].beats[0].steps[not_a_bull].name",
   "old": "Not a bull",
   "new": "Not a cop anymore",
-  "why": "first-run.new.md screen 47; VOICE's terms table"
+  "why": "cold read r1 asked; it stands: VOICE names it as the step that shows Augie was a cop, and Tuesday's «They can tell a cop by his shoes» above it gives it its sense; the step's symbols say what it asks"
  },
  {
   "key": "content.enemies[jungle_buzzard].name",
@@ -758,8 +758,8 @@
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
   "old": "One case, two ways in. Follow one.",
-  "new": "Both pins lead to the same case.",
-  "why": "first-run.new.md screen 74: the red string between the pins carries \"follow one\""
+  "new": "Both pins lead to the same case, so you can only follow one.",
+  "why": "cold read r1: the line did not say why it matters; following one leaves the other with no case (account.ts «is gone: its case is already closed»), and that is the choice the red string marks (in place of first-run.new.md 74's line)"
  },
  {
   "key": "content.relics[dime_novel].name",
@@ -831,7 +831,7 @@
   "key": "content.cases[chalk_on_the_water_tower].enemies[0].cast.name",
   "old": "the gate bull",
   "new": "the gate guard",
-  "why": "fault in first-run.new.md screen 103: slang on a name plate breaks rule 4 (period talk only in a mouth that would use it, BRIEF 5.22)"
+  "why": "cold read r1 asked; it stands: a lowercase plate is one person described, as first-run.new.md's «the road kid» and «the yard boss»; a capital is a kind of enemy"
  },
  {
   "key": "content.cards[pick_the_lock].name",
@@ -1179,7 +1179,7 @@
   "key": "content.people[benny].name",
   "old": "The envelope's sergeant",
   "new": "Benny Lusk",
-  "why": "two names for one man: his plate in the fight says Benny Lusk (rule 5)"
+  "why": "cold read r1 asked; it stands: shown first in Act 2's «Benny's Envelope», his face beside it"
  },
  {
   "key": "content.people[old_sandhog].name",
@@ -1311,7 +1311,7 @@
   "key": "yard/packages/client/src/run/Over.tsx:130",
   "old": "Day {l.day}: {l.beat ? \"on the beat, \" : \"\"}{l.name}",
   "new": "Day {l.day}: {l.name}",
-  "why": "\"on the beat\" goes with \"walk the beat\"; the case's own name says what it was"
+  "why": "cold read r1 asked; it stands: a label, read «Day 4: The Fire Bell»"
  },
  {
   "key": "yard/packages/client/src/run/Over.tsx:130:2",
@@ -1322,8 +1322,8 @@
  {
   "key": "yard/packages/client/src/run/Over.tsx:138",
   "old": "Day {l.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
-  "new": "Day {l.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Day {l.day}: {name}",
+  "why": "cold read r1: the read showed «Day «day»: «…»«…»»; {name} is the day off's name as the word table gives it (Rest, Study, Shop), capitalized as now"
  },
  {
   "key": "yard/packages/client/src/run/Over.tsx:138:2",
@@ -1394,8 +1394,8 @@
  {
   "key": "yard/packages/client/src/encounter/ChoiceBanner.tsx:18:4",
   "old": "You draw them next, the last one first.",
-  "new": "You draw them next, the last one first.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "You draw them next: the last one you put there comes first.",
+  "why": "cold read r1: «the last one first» did not say last of what"
  },
  {
   "key": "yard/packages/client/src/encounter/ChoiceBanner.tsx:19",
@@ -1586,8 +1586,8 @@
  {
   "key": "yard/packages/client/src/encounter/LeftColumn.tsx:70:2",
   "old": "Playing it leaves {next} of your {pv.energy}.",
-  "new": "Playing it leaves {next} of your {pv.energy}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: odd, and the title «Energy «next» after this card» says it"
  },
  {
   "key": "yard/packages/client/src/encounter/LeftColumn.tsx:75",
@@ -1610,14 +1610,14 @@
  {
   "key": "yard/packages/client/src/encounter/Pattern.tsx:21",
   "old": "{move.text}.{props.now ? \" It shows this now.\" : \"\"}",
-  "new": "{move.text}.{props.now ? \" It shows this now.\" : \"\"}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{move.text}.{props.now ? \" This is its next move.\" : \"\"}",
+  "why": "cold read r1: «It shows this now.» is a machine's hint"
  },
  {
   "key": "yard/packages/client/src/encounter/Pattern.tsx:21:2",
   "old": "Its numbers are read as it acts: the statuses then change them.",
-  "new": "These are its numbers without statuses. When it acts, its statuses change them.",
-  "why": "\"are read as it acts\" was a workshop way to say it (rule 7)"
+  "new": "These numbers leave out statuses, which change them when it acts.",
+  "why": "cold read r1: said in one sentence, the way the reader put it"
  },
  {
   "key": "yard/packages/client/src/encounter/Pattern.tsx:46",
@@ -1646,8 +1646,8 @@
  {
   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:36",
   "old": "It reads {next.drunk} then, not {drunk}: {next.drunk > drunk ? \"a move you can see pours you more first\" : \"something at the end of your turn takes some off\"}.",
-  "new": "It will be {next.drunk} then, not {drunk}, because {next.drunk > drunk ? \"an enemy you can see will pour you another drink first\" : \"something at the end of your turn lowers it\"}.",
-  "why": "\"reads\" is a workshop word for the next turn's number (rule 7)"
+  "new": "{next.drunk > drunk ? \"An enemy will pour you another drink first\" : \"Something at the end of your turn lowers it\"}, so next turn it will be {next.drunk}.",
+  "why": "cold read r1: «It will be «drunk» then, not «drunk», because...» held three ideas; it now gives the cause, then the number"
  },
  {
   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:39",
@@ -1736,8 +1736,8 @@
  {
   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:177",
   "old": "{p.window.length} placed before",
-  "new": "{p.window.length} placed before",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{p.window.length} already on top",
+  "why": "cold read r1: «placed before» did not say before what; its tooltip says an earlier scry put them there"
  },
  {
   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:177:2",
@@ -1802,8 +1802,8 @@
  {
   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:247:3",
   "old": "Drawn {ordinal(props.n)}, placed before",
-  "new": "Drawn {ordinal(props.n)}, placed before",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Drawn {ordinal(props.n)}, already on top",
+  "why": "as ScryPanel.tsx:177"
  },
  {
   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:247:4",
@@ -1862,32 +1862,32 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:154",
   "old": "{face.name}, staged to spend {face.symbols.join(\" \")}. Press to return it to the hand.",
-  "new": "{face.name}, staged to spend {face.symbols.join(\" \")}. Press to return it to the hand.",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "new": "{face.name} is in a spend slot ({face.symbols.join(\" \")}). Press to take it back.",
+  "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:189",
   "old": "Closed by this card",
-  "new": "Closed by this card",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Closed if you play this card",
+  "why": "cold read r1: «Closed by this card» did not say what closes; it is this spend slot"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:189:2",
   "old": "Play it and you have one spend fewer this turn.",
-  "new": "Play it and you have one spend fewer this turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Play it and you can spend one card fewer this turn.",
+  "why": "cold read r1: «one spend fewer» used spend as a noun"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:191",
   "old": "Opened by this card",
-  "new": "Opened by this card",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Opened if you play this card",
+  "why": "as SpendClip.tsx:189"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:191:2",
   "old": "Play it and you have one spend more this turn.",
-  "new": "Play it and you have one spend more this turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Play it and you can spend one more card this turn.",
+  "why": "as SpendClip.tsx:189:2"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:192",
@@ -1928,8 +1928,8 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:292:2",
   "old": "Played with Both, so its symbols ({b.symbols.join(\", \") || \"none\"}) are spent too when you end your turn.",
-  "new": "Played with Both, so its symbols ({b.symbols.join(\", \") || \"none\"}) are spent too when you end your turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "It was played, and its symbols ({b.symbols.join(\", \") || \"none\"}) still go on the case when you end your turn.",
+  "why": "cold read r1: «Both» was not understood; the line says what Both did"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:300",
@@ -1940,20 +1940,20 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:300:2",
   "old": "The next card you play is spent too when you end your turn.",
-  "new": "The next card you play is spent too when you end your turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "The next card you play is also spent when you end your turn.",
+  "why": "cold read r1: said the way the reader put it"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:306",
   "old": "Held for a later step",
-  "new": "Held for a later step",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Saved for the next steps",
+  "why": "cold read r1: «held» for where?"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:306:2",
   "old": "{poolWords(held)}: no open step takes {held.symbols.length + held.wilds === 1 ? \"it, so it goes\" : \"them, so they go\"} on the case as the next beat opens.",
-  "new": "{poolWords(held)}: no open step takes {held.symbols.length + held.wilds === 1 ? \"it, so it goes\" : \"them, so they go\"} on the case as the next steps open.",
-  "why": "\"beat\" is never taught on screen; the band shows steps opening"
+  "new": "No open step takes {poolWords(held)}, so {held.symbols.length + held.wilds === 1 ? \"it waits\" : \"they wait\"} for the steps that open next.",
+  "why": "cold read r1: the conditional said twice what the title says; one plain sentence"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:312",
@@ -1964,8 +1964,8 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:312:2",
   "old": "No step left in this case takes {poolWords(lost)}{floorLost ? \", the Floor's wild among them\" : \"\"}, so {lost.symbols.length + lost.wilds === 1 ? \"it is\" : \"they are\"} lost.",
-  "new": "No step left in this case takes {poolWords(lost)}{floorLost ? \", the Floor's wild among them\" : \"\"}, so {lost.symbols.length + lost.wilds === 1 ? \"it is\" : \"they are\"} lost.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "No step left in this case takes {poolWords(lost)}.",
+  "why": "cold read r1: «so it is lost» repeated the title «Lost», and «the Floor's wild among them» is in the list of what is lost"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:318",
@@ -1976,8 +1976,8 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:318:2",
   "old": "{kinds.size} kinds of symbol spent ({[...kinds].join(\", \")}) give {s.hunch} wild.",
-  "new": "{kinds.size} kinds of symbol spent ({[...kinds].join(\", \")}) give {s.hunch} wild.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "You spent {kinds.size} different symbols ({[...kinds].join(\", \")}), so you get {s.hunch} wild.",
+  "why": "cold read r1: «kinds of symbol spent give» was a machine's; it says what Hunch is by what earned it"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:329",
@@ -1988,8 +1988,8 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:329:2",
   "old": "Something already went onto the case this turn, so the Floor's wild cannot happen.",
-  "new": "Something already went onto the case this turn, so the Floor's wild cannot happen.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Your spend already put something on the case, so there's no free wild.",
+  "why": "cold read r1: «the Floor's wild cannot happen» was a machine's; it says what the Floor is by what it would give"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:333",
@@ -2000,8 +2000,8 @@
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:333:2",
   "old": "The spend puts nothing else on the case, so the Floor gives a wild, and a step takes it.",
-  "new": "The spend puts nothing else on the case, so the Floor gives a wild, and a step takes it.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Nothing you spent fits a step, so the Floor gives you a free wild instead.",
+  "why": "cold read r1: «The spend puts nothing else on the case» was code talk"
  },
  {
   "key": "yard/packages/client/src/encounter/SpendClip.tsx:344",
@@ -2066,8 +2066,8 @@
  {
   "key": "yard/packages/client/src/encounter/WayChips.tsx:48:2",
   "old": "Comes in now and does not act this turn. Its move is picked as it comes in.",
-  "new": "Comes in now and does not act this turn. Its move is picked as it comes in.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "It comes in now and won't act this turn.",
+  "why": "cold read r1: «Its move is picked as it comes in» is a machine's account; the title says its move is not picked yet"
  },
  {
   "key": "yard/packages/client/src/encounter/WindowList.tsx:62",
@@ -2078,14 +2078,14 @@
  {
   "key": "yard/packages/client/src/encounter/WindowList.tsx:62:2",
   "old": "Press to see the whole window.",
-  "new": "Press to see the whole window.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Press to see them all.",
+  "why": "cold read r1: «window» is not yet known here; the row it sits on is the cards seen on top"
  },
  {
   "key": "yard/packages/client/src/encounter/WindowList.tsx:65",
   "old": "{props.n} more seen. See the whole window.",
-  "new": "{props.n} more seen. See the whole window.",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "new": "{props.n} more seen. Press to see them all.",
+  "why": "as WindowList.tsx:62:2 (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:88",
@@ -2108,14 +2108,14 @@
  {
   "key": "yard/packages/client/src/encounter/band.ts:175",
   "old": "{s.text}: already down, so it fills as this opens.",
-  "new": "{s.text}: already down, so it fills as this opens.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{s.text}: done already, so this fills when it opens.",
+  "why": "cold read r1: «already down, so it fills as this opens» was not understood"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:176",
   "old": "Fills once its enemy is down, before or after this opens.",
-  "new": "Fills once its enemy is down, before or after this opens.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "Fills when that enemy is beaten, even before this opens.",
+  "why": "cold read r1: «before or after this opens» was not understood"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:178",
@@ -2138,8 +2138,8 @@
  {
   "key": "yard/packages/client/src/encounter/band.ts:181:2",
   "old": "Your staged spend puts {ghost} here.",
-  "new": "Your staged spend puts {ghost} here.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "Your spend slots put {ghost} here.",
+  "why": "cold read r1: «staged spend» is code talk"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:186",
@@ -2168,14 +2168,14 @@
  {
   "key": "yard/packages/client/src/encounter/band.ts:242:4",
   "old": "Your staged spend puts {ghost} here.",
-  "new": "Your staged spend puts {ghost} here.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "Your spend slots put {ghost} here.",
+  "why": "as band.ts:181:2"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:243",
   "old": "Optional step {o.name}: {o.text}. {o.placed} of {o.size ?? 0} placed. If filled: {reward}",
-  "new": "Optional step {o.name}: {o.text}. {o.placed} of {o.size ?? 0} placed. If filled: {reward}",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "Optional step {o.name}: {o.text}. {o.placed} of {o.size ?? 0} done. If it fills: {reward}",
+  "why": "cold read r1: «placed» and «If filled» were a machine's (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:261",
@@ -2192,38 +2192,38 @@
  {
   "key": "yard/packages/client/src/encounter/band.ts:263:2",
   "old": "Full: {result}{stops}{next > 0 ? ` ${next} more if you end your turn now.` : \"\"}",
-  "new": "Full: {result}{stops}{next > 0 ? ` ${next} more if you end your turn now.` : \"\"}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "If it fills: {result}{stops}{next > 0 ? ` It fills ${next} more if you end your turn now.` : \"\"}",
+  "why": "cold read r1: «Full: «result»«stops» «next» more» was a receipt; {stops} is band.ts:261"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:270",
   "old": "Fight through: {f.standing} standing",
-  "new": "Fight through: {f.standing} standing",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{f.standing} left to beat",
+  "why": "cold read r1: «Fight through: «standing» standing» was not said; the words of symbols.ts:376"
  },
  {
   "key": "yard/packages/client/src/encounter/band.ts:270:2",
   "old": "Beat {f.standing === 1 ? \"this one\" : `these ${f.standing}`} and the case is passed. {sets.length === 0 ? \"Nothing extra for it.\" : setsLine(sets)}",
-  "new": "Beat {f.standing === 1 ? \"this one\" : `these ${f.standing}`} and the case is passed. {sets.length === 0 ? \"Nothing extra for it.\" : setsLine(sets)}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Beat {f.standing === 1 ? \"this one\" : `these ${f.standing}`} and the case closes. {sets.length === 0 ? \"Nothing extra for it.\" : setsLine(sets)}",
+  "why": "cold read r1: «passed» and «closed» were two words for one thing (rule 181 gives the same rewards)"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:106",
   "old": "Counts {and(out)}.",
-  "new": "Counts {and(out)}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "That's counting {and(out)}.",
+  "why": "cold read r1: «Counts «…».» is no sentence"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:119",
   "old": "{p.hits} hits of {p.perHit}, {p.hits * p.perHit} in all, each before your Block.",
-  "new": "{p.hits} hits of {p.perHit}, {p.hits * p.perHit} in all, each before your Block.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "Hits you {p.hits} times for {p.perHit}, {p.hits * p.perHit} in all, before your Block.",
+  "why": "cold read r1: «hits of, each before» was a machine's"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:122",
   "old": "{p.perHit} damage {what}, before your Block.",
-  "new": "{p.perHit} damage {what}, before your Block.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{p.perHit} damage to you, before your Block.",
+  "why": "cold read r1: «damage «what»» read as a blank; in this branch the hit is never the room's (the room's use their own line), so it is always to you"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:124",
@@ -2342,8 +2342,8 @@
  {
   "key": "yard/packages/client/src/encounter/chips.ts:208:2",
   "old": "Fills {p.n} of the rival's boxes.",
-  "new": "Fills {p.n} of the rival's boxes.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Fills {p.n} more of the red track.",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:208:3",
@@ -2354,8 +2354,8 @@
  {
   "key": "yard/packages/client/src/encounter/chips.ts:215",
   "old": "It will take {to.count}, where it takes {step?.size ?? 0} now.",
-  "new": "It will take {to.count}, where it takes {step?.size ?? 0} now.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "It will need {to.count} symbols instead of {step?.size ?? 0}.",
+  "why": "cold read r1: «It will take «count», where it takes «…» now» was not said"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:216",
@@ -2420,8 +2420,8 @@
  {
   "key": "yard/packages/client/src/encounter/chips.ts:286",
   "old": "It fills the case's last steps: the case closes, and nobody comes in.",
-  "new": "It fills the case's last steps: the case closes, and nobody comes in.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "That fills the last steps, so the case closes before anyone else comes in.",
+  "why": "cold read r1: «It fills the case's last steps: the case closes» was a machine's"
  },
  {
   "key": "yard/packages/client/src/encounter/chips.ts:288",
@@ -2528,14 +2528,14 @@
  {
   "key": "yard/packages/client/src/encounter/cues.ts:78",
   "old": "THE RIVAL MOVES",
-  "new": "THE RIVAL MOVES",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "THE TRACK FILLS",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/client/src/encounter/cues.ts:83",
   "old": "PASSED",
-  "new": "PASSED",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "CASE CLOSED",
+  "why": "as Reward.tsx:32"
  },
  {
   "key": "yard/packages/client/src/encounter/cues.ts:83:2",
@@ -2612,8 +2612,8 @@
  {
   "key": "yard/packages/client/src/run/Calendar.tsx:41",
   "old": "Day {props.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
-  "new": "Day {props.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Day {props.day}: {name}",
+  "why": "as Over.tsx:138"
  },
  {
   "key": "yard/packages/client/src/run/Calendar.tsx:41:2",
@@ -2648,8 +2648,8 @@
  {
   "key": "yard/packages/client/src/run/Calendar.tsx:83:2",
   "old": "Day {DAYS_PER_ACT} is the act's last case.",
-  "new": "Day {DAYS_PER_ACT} is the act's last case.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: said in four places; the run bar's day says it, and the calendar's twelfth square says The boss"
  },
  {
   "key": "yard/packages/client/src/run/Fence.tsx:37",
@@ -2744,8 +2744,8 @@
  {
   "key": "yard/packages/client/src/run/Fence.tsx:174:4",
   "old": "{c.price} gold{list !== null && list > c.price ? `, cut from ${list}` : \"\"}. It goes into your deck.",
-  "new": "{c.price} gold{list !== null && list > c.price ? `, cut from ${list}` : \"\"}. It goes into your deck.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{c.price} gold{list !== null && list > c.price ? `, down from ${list}` : \"\"}. It goes into your deck.",
+  "why": "cold read r1: «cut from «list»» was not recognized; a sale price is «down from»"
  },
  {
   "key": "yard/packages/client/src/run/Fence.tsx:195",
@@ -2876,8 +2876,8 @@
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:194",
   "old": "To day {l.lastDay}",
-  "new": "To day {l.lastDay}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Until day {l.lastDay}",
+  "why": "cold read r1: «To day 5» was a fragment"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:194:2",
@@ -2900,8 +2900,8 @@
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:197",
   "old": "To day {l.lastDay}",
-  "new": "To day {l.lastDay}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Until day {l.lastDay}",
+  "why": "as LeadCard.tsx:194"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:197:2",
@@ -2984,8 +2984,8 @@
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:227:2",
   "old": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} there too. A case is played once.",
-  "new": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} there too. A case is played once.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} to the same case. You can only follow one.",
+  "why": "cold read r1: «leads there too. A case is played once.» was garbled"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:228",
@@ -3068,14 +3068,14 @@
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:247",
   "old": "Follow it this way; the other way closes.",
-  "new": "Follow it this way; the other way closes.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "If you go in this way, the other way closes.",
+  "why": "cold read r1: «Follow it this way» did not say which way; the tooltip sits on one way in"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:247:2",
   "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
-  "new": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Its case asks most for {props.hint}. If you go in this way, the other way closes.",
+  "why": "as LeadCard.tsx:247"
  },
  {
   "key": "yard/packages/client/src/run/LeadCard.tsx:317",
@@ -3116,20 +3116,20 @@
  {
   "key": "yard/packages/client/src/run/Rest.tsx:54",
   "old": "HP {run.hp} to {Math.min(run.maxHp, run.hp + heal)}",
-  "new": "HP {run.hp} to {Math.min(run.maxHp, run.hp + heal)}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "HP {run.hp} to {Math.min(run.maxHp, run.hp + heal)} of {run.maxHp}",
+  "why": "cold read r1: its line «Of «maxHp».» was a fragment; the title holds the whole number"
  },
  {
   "key": "yard/packages/client/src/run/Rest.tsx:54:2",
   "old": "Of {run.maxHp}.",
-  "new": "Of {run.maxHp}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "the title now holds it"
  },
  {
   "key": "yard/packages/client/src/run/Reward.tsx:32",
   "old": "CASE PASSED",
-  "new": "CASE PASSED",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "CASE CLOSED",
+  "why": "cold read r1: CASE PASSED and CASE CLOSED were two words for one thing (rule 181: the same rewards)"
  },
  {
   "key": "yard/packages/client/src/run/Reward.tsx:39",
@@ -3200,8 +3200,8 @@
  {
   "key": "yard/packages/client/src/run/Study.tsx:42:2",
   "old": "{props.left} {props.left === 1 ? \"upgrade goes\" : \"upgrades go\"} unused. The day ends.",
-  "new": "{props.left} {props.left === 1 ? \"upgrade goes\" : \"upgrades go\"} unused. The day ends.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "You still have {props.left} {props.left === 1 ? \"upgrade\" : \"upgrades\"}. The day ends anyway.",
+  "why": "cold read r1: «goes unused» is nobody's; said the way a person warns"
  },
  {
   "key": "yard/packages/client/src/run/Study.tsx:42:3",
@@ -3218,8 +3218,8 @@
  {
   "key": "yard/packages/client/src/run/Study.tsx:52:2",
   "old": "Press it to upgrade it: the struck words and cost become the highlighted ones.",
-  "new": "Press it to upgrade it: the struck words and cost become the highlighted ones.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: wordy; the card itself shows the struck and highlighted words, its title says «Upgrade», and the screen says «Press a card to upgrade it.»"
  },
  {
   "key": "yard/packages/client/src/run/Study.tsx:106",
@@ -3284,8 +3284,8 @@
  {
   "key": "yard/packages/client/src/run/account.ts:94",
   "old": "has no case left to lead to.",
-  "new": "has no case left to lead to.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "is gone: its case is already closed.",
+  "why": "cold read r1: «has no case left to lead to» was not said; the log's own words (narrate.ts:43)"
  },
  {
   "key": "yard/packages/client/src/run/hub/CityMap.tsx:55",
@@ -3398,8 +3398,8 @@
  {
   "key": "yard/packages/client/src/run/hub/CityMap.tsx:146:2",
   "old": "One lead or one day off a day. Day 12 is the act's last case.",
-  "new": "One lead or one day off a day. Day 12 is the act's last case.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "One lead or one day off a day.",
+  "why": "cold read r1: as Calendar.tsx:83:2; the run bar's day says the rest"
  },
  {
   "key": "yard/packages/client/src/run/hub/CityMap.tsx:273:2",
@@ -3428,14 +3428,14 @@
  {
   "key": "yard/packages/client/src/run/hub/Close.tsx:132",
   "old": "Go home",
-  "new": "Go home",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "new": "To the office",
+  "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Close.tsx:186",
   "old": "Home",
-  "new": "Home",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "new": "To the office",
+  "why": "cold read r1: as Close.tsx:132 (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Close.tsx:204:2",
@@ -3531,13 +3531,13 @@
   "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
   "old": "Gone sour: harder, and no card.",
   "new": "This lead went sour. It's harder now and pays no card.",
-  "why": "whole sentences in place of fragments (rule 4)"
+  "why": "cold read r1 asked; it stands: it is the note that teaches sour, on the soured pin itself"
  },
  {
   "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
   "old": "Choose where this card goes.",
-  "new": "Choose where this card goes.",
-  "why": "passes: a pencil note, once a profile: one plain sentence to you (rule 7)"
+  "new": null,
+  "why": "cold read r1: «what card, where?»; the banner over the choice says it in full (PUT A CARD ON TOP OF YOUR DRAW PILE; the scry tray's «Drag to order: 1 is drawn next.»)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:111",
@@ -3548,8 +3548,8 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:122",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
-  "new": "{d.title}: closed today. {d.whyNot} Look in.",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
+  "why": "cold read r1: «Look in.» meant nothing; it says what the press does (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:127",
@@ -3572,26 +3572,26 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:196",
   "old": "The case file",
-  "new": "The case file",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "new": "Today's leads",
+  "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:198",
   "old": "The case file",
-  "new": "The case file",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Today's leads",
+  "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:198:2",
   "old": "Today's leads. Follow one, or go out to the map.",
-  "new": "Today's leads. Follow one, or go out to the map.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Follow one, or go out to the map.",
+  "why": "the title now says what they are"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:217",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:278:2",
@@ -3609,7 +3609,7 @@
   "key": "yard/packages/client/src/run/hub/Office.tsx:289:2",
   "old": "Go out",
   "new": "Go out",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:296:2",
@@ -3626,8 +3626,8 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:299:2",
   "old": "Case file",
-  "new": "Case file",
-  "why": "passes: names the control plainly for a screen reader; nobody sees it"
+  "new": "Today's leads",
+  "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:311",
@@ -3680,8 +3680,8 @@
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:74",
   "old": "{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
-  "new": "{place}. Heal {heal}, to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{place}. You get {heal} HP back, up to {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
+  "why": "cold read r1: «Heal 20, to 60 of 70» was shorthand; the same words as the Heal tooltip's «You get «n» HP back.»"
  },
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
@@ -3710,8 +3710,8 @@
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:109",
   "old": "{d.title}: closed today. {d.whyNot} Look in.",
-  "new": "{d.title}: closed today. {d.whyNot} Look in.",
-  "why": "passes: a plain button word that says what it does (rule 7)"
+  "new": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
+  "why": "cold read r1: as Office.tsx:122"
  },
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:112",
@@ -3758,8 +3758,8 @@
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:4",
   "old": "Nothing is spent until {first}. BACK leaves.",
-  "new": "Nothing is spent until {first}. BACK leaves.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Looking is free until {props.off === \"study\" ? \"your first upgrade\" : props.off === \"fence\" ? \"your first purchase or removal\" : \"you rest\"}.",
+  "why": "cold read r1: «Nothing is spent until «first». BACK leaves.» read as a blank and a fragment; the choice is written out, and BACK's own tooltip says it leaves"
  },
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:152",
@@ -3788,8 +3788,8 @@
  {
   "key": "yard/packages/client/src/run/hub/dayoff.tsx:231:2",
   "old": "{usable < left ? `The days left allow ${usable}. ` : \"\"}Rest, Study or the Fence.",
-  "new": "{usable < left ? `The days left allow ${usable}. ` : \"\"}Rest, Study or Shop.",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "new": "{usable < left ? `Only ${usable} can still be taken in the days left.` : \"\"}",
+  "why": "cold read r1: «The days left allow «usable»» was a machine's seam, and «Rest, Study or Shop.» a fragment the first day off's note already says; with every day off still usable the pips need no line"
  },
  {
   "key": "yard/packages/client/src/run/parts.tsx:101",
@@ -3818,8 +3818,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:63",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:71",
@@ -3836,8 +3836,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:73",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:81",
@@ -3854,8 +3854,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:83",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:89",
@@ -3872,8 +3872,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:91",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:97",
@@ -3890,8 +3890,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:99",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:104",
@@ -3908,8 +3908,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:106",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:112",
@@ -3926,8 +3926,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:114",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:119",
@@ -3998,8 +3998,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:145",
   "old": "{n} damage to you, before your Block.",
-  "new": "{n} damage to you, before your Block.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:151",
@@ -4016,8 +4016,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:153",
   "old": "Stops the next {n} damage. Gone when its owner's turn starts.",
-  "new": "Stops the next {n} damage. Gone when its owner's turn starts.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Stops the next {n} damage. Whoever has it keeps it until their next turn.",
+  "why": "cold read r1: «its owner» is odd; Block can be yours or an enemy's"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:158",
@@ -4034,8 +4034,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:160",
   "old": "Takes 50% more from attacks. Drops by 1 at the end of its turn.",
-  "new": "Takes 50% more from attacks. Drops by 1 at the end of its turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Whoever has it takes 50% more from attacks. It drops by 1 when their turn ends.",
+  "why": "cold read r1: «its» did not say whose; a status can be on you or on an enemy"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:166",
@@ -4052,8 +4052,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:168",
   "old": "Deals 25% less with attacks. Drops by 1 at the end of its turn.",
-  "new": "Deals a third less with attacks. Drops by 1 at the end of its turn.",
-  "why": "fault in the rules text: Shaken cuts a third (core engine/damage.ts, 6667 bps; the wiki says a third), not 25%"
+  "new": "Whoever has it deals a third less with attacks. It drops by 1 when their turn ends.",
+  "why": "cold read r1: as Exposed (symbols.ts:160)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:173",
@@ -4106,8 +4106,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:193",
   "old": "As your next turn starts, each Attack you draw misses on {m}% and each card loses its symbols on {d}%. Then one drink wears off.",
-  "new": "As your next turn starts, each Attack you draw has a {m}% chance to miss, and each card a {d}% chance to lose its symbols. Then your Drunk drops by 1.",
-  "why": "said the way a person gives odds; one name for the number, Drunk, where \"one drink wears off\" gave it another (rule 5)"
+  "new": "When your next turn starts, each Attack you draw has a {m}% chance to miss, and each card a {d}% chance to lose its symbols. Drunk then drops by 1.",
+  "why": "cold read r1: a mouthful; the numbers stay (BRIEF 5.4), the order is the order it happens"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:201",
@@ -4322,8 +4322,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:296",
   "old": "Nothing lands this turn; something is on its way.",
-  "new": "Nothing lands this turn; something is on its way.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "It does nothing this turn. Its move comes later.",
+  "why": "cold read r1: «Nothing lands; something is on its way» was vague"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:304",
@@ -4340,8 +4340,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:306",
   "old": "He came in during your turn, so he does not act this turn. Next turn he does this.",
-  "new": "He came in during your turn, so he does not act this turn. Next turn he does this.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "It came in during your turn, so it doesn't act this turn. Next turn it does this.",
+  "why": "cold read r1: «he» assumed a man, and rats come in too"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:313",
@@ -4358,8 +4358,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:315",
   "old": "Fills {n} of {rival}'s boxes. Full: {result}.",
-  "new": "Fills {n} of {rival}'s boxes. Full: {result}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Fills {n} more of the red track. When it's full: {result}.",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:323",
@@ -4376,8 +4376,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:325",
   "old": "{step} becomes {to}. Progress on it stays.",
-  "new": "{step} becomes {to}. Progress on it stays.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "{step} turns into {to}. What you've put on it stays.",
+  "why": "cold read r1: «becomes; Progress on it stays» was a machine's"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:330",
@@ -4394,8 +4394,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:332",
   "old": "When this fills, {from} becomes {to}.",
-  "new": "When this fills, {from} becomes {to}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "When this fills, the move {from} turns into {to}.",
+  "why": "cold read r1: did not say what changes"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:337",
@@ -4412,8 +4412,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:339",
   "old": "Fills once {name} is down, before or after this opens.",
-  "new": "Fills once {name} is down, before or after this opens.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Fills when {name} is beaten, even before this opens.",
+  "why": "as band.ts:176"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:344",
@@ -4484,8 +4484,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:368",
   "old": "Either side fills this step: {ways}.",
-  "new": "Either side fills this step: {ways}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "You can fill this step either way: {ways}.",
+  "why": "cold read r1: «Either side» was not understood"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:374",
@@ -4508,26 +4508,26 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:382",
   "old": "Passed",
-  "new": "Passed",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "Beat everyone",
+  "why": "cold read r1: «Passed» beside «closed» was two words for one thing; it names what the mark means"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:383",
   "old": "Passed",
-  "new": "Passed",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Beat everyone",
+  "why": "as symbols.ts:382"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:384",
   "old": "Beating everyone here closes the case. Nothing extra for it.",
-  "new": "Beating everyone here closes the case. Nothing extra for it.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "That closes the case too. Nothing extra for it.",
+  "why": "the title now says how"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:390",
   "old": "The rival's meter",
-  "new": "The rival's meter",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "The red track",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:391",
@@ -4538,8 +4538,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:392",
   "old": "Full: {result}.",
-  "new": "Full: {result}.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "When it's full: {result}.",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:397",
@@ -4616,20 +4616,20 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:427",
   "old": "Fill this first",
-  "new": "Fill this first",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "Optional step first",
+  "why": "cold read r1: «Fill this first» did not say what this is; the button sits on the optional step"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:428",
   "old": "Fill this first",
-  "new": "Fill this first",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Optional step first",
+  "why": "as symbols.ts:427"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:429",
   "old": "This turn's symbols go here before the case.",
-  "new": "This turn's symbols go here before the case.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "This turn's symbols fill it before the case's own steps.",
+  "why": "as symbols.ts:427; «it» is the optional step the title names"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:435",
@@ -4664,8 +4664,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:445",
   "old": "Their order is unknown. Cards seen on top stand under the eye.",
-  "new": "Their order is unknown, except the cards you have seen on top, shown under the eye.",
-  "why": "a whole sentence in place of \"stand under the eye\" (rule 4)"
+  "new": "You don't know their order, except the cards you've seen on top.",
+  "why": "cold read r1: «shown under the eye» was not understood; the picture shows the seen cards"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:451",
@@ -4688,20 +4688,20 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:459",
   "old": "Seen on top",
-  "new": "Seen on top",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "Window",
+  "why": "cold read r1: «window» was used before it was shown; the seen cards are named here, where they are, so card text that says window is understood (VOICE's terms)"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:460",
   "old": "Seen on top, {n}",
-  "new": "Seen on top, {n}",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Window, {n}",
+  "why": "as symbols.ts:459"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:461",
   "old": "The next {n} cards you will draw, left to right.",
   "new": "The next {n} cards you will draw, left to right.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "why": "as symbols.ts:459; with the title naming them, the line as it stood says what a window is"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:466",
@@ -4772,8 +4772,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:491",
   "old": "Shares a symbol with a card beside it, so its Paired text applies.",
-  "new": "Shares a symbol with a card beside it, so its Paired text applies.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "It shares a symbol with the card beside it, so its Paired text works.",
+  "why": "cold read r1: «applies» was a rules word"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:499",
@@ -4887,7 +4887,7 @@
   "key": "yard/packages/client/src/shared/theme/symbols.ts:547",
   "old": "Closed today",
   "new": "Closed today",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "why": "cold read r1 asked; it stands: each «Closed today» is on a different screen (the office, the day off's page, a lead), never two at once"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:548",
@@ -4941,7 +4941,7 @@
   "key": "yard/packages/client/src/shared/theme/symbols.ts:567",
   "old": "Boot",
   "new": "Boot",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "why": "cold read r1 asked; it stands: the symbol's name is heard by a screen reader and its title shown on the tooltip; no player meets both"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:567:2",
@@ -5060,8 +5060,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:574:3",
   "old": "One pip for each symbol this step needs.",
-  "new": "One pip for each symbol this step needs.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "One dot for each symbol this step needs.",
+  "why": "cold read r1: «pip» is not a word a person uses aloud"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:575",
@@ -5078,8 +5078,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:575:3",
   "old": "One pip for each symbol this step needs.",
-  "new": "One pip for each symbol this step needs.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "One dot for each symbol this step needs.",
+  "why": "as symbols.ts:574:3"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:581",
@@ -5096,8 +5096,8 @@
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:583",
   "old": "Your staged spend puts these here at the end of your turn.",
-  "new": "Your staged spend puts these here at the end of your turn.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "Your spend slots put these here when you end your turn.",
+  "why": "as band.ts:181:2"
  },
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:55",
@@ -5132,8 +5132,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:104:2",
   "old": "At 0 the run is over.",
-  "new": "At 0 the run is over.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "cold read r1 would not miss it; the heart's number is the HP, and a death shows Room 9 and the summary"
  },
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:105",
@@ -5144,8 +5144,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:105:2",
   "old": "Spent at the Fence.",
-  "new": "Spent at the shop.",
-  "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\""
+  "new": null,
+  "why": "cold read r1: nobody says it; the coin and its number are enough, and the shop prices everything in gold"
  },
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:114",
@@ -5240,20 +5240,20 @@
  {
   "key": "yard/packages/client/src/shared/ui/card/Card.tsx:425:2",
   "old": "This turn's draw rolled it to miss. Iron Liver's {marks.missPaid ?? 1} extra energy, in its cost, makes it hit.",
-  "new": "It was going to miss this turn. Iron Liver adds {marks.missPaid ?? 1} energy to its cost, and it hits.",
-  "why": "\"This turn's draw rolled it to miss\" is the engine's view; said plainly, in order"
+  "new": "It would have missed this turn. Iron Liver makes it cost {marks.missPaid ?? 1} more, and it hits.",
+  "why": "cold read r1: «adds energy to its cost, and it hits» was a machine's"
  },
  {
   "key": "yard/packages/client/src/shared/ui/card/Card.tsx:478",
   "old": "Its symbols are dead this turn. Rosa's Tab: spent, it is 1 wild. You can still play it.",
-  "new": "Its symbols are dead this turn. With Open Tab, spending it gives 1 wild. You can still play it.",
-  "why": "the relic's new name; a sentence in place of \"Rosa's Tab: spent, it is 1 wild\""
+  "new": "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it.",
+  "why": "cold read r1: «dead symbols» is the workshop's; the stamp says «No symbols this turn»"
  },
  {
   "key": "yard/packages/client/src/shared/ui/card/keywords.ts:72",
   "old": "Habit",
   "new": "Habit",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "why": "cold read r1 asked; it stands: a card's type is a label, and the text under it says what the card does; the wiki's first lines name Habit and Junk by the words a deckbuilder player knows"
  },
  {
   "key": "yard/packages/client/src/shared/ui/card/keywords.ts:73",
@@ -5271,7 +5271,7 @@
   "key": "yard/packages/client/src/shared/ui/card/keywords.ts:75",
   "old": "Skill",
   "new": "Skill",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "why": "cold read r1 asked; it stands: as keywords.ts:72"
  },
  {
   "key": "yard/packages/client/src/shared/ui/card/rarity.tsx:66",
@@ -5282,8 +5282,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/card/rarity.tsx:66:2",
   "old": "A small corner and a diamond. Rarer than a common.",
-  "new": "A small corner and a diamond. Rarer than a common.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": null,
+  "why": "the mark is the picture, and «Uncommon» says the rest"
  },
  {
   "key": "yard/packages/client/src/shared/ui/card/rarity.tsx:67",
@@ -5294,8 +5294,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/card/rarity.tsx:67:2",
   "old": "A large corner and a star. Seldom offered; a boss offers only rares.",
-  "new": "A large corner and a star. Seldom offered; a boss offers only rares.",
-  "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
+  "new": "A boss offers only rares.",
+  "why": "the mark is the picture, and «Rare» says seldom; the one thing the picture cannot say"
  },
  {
   "key": "yard/packages/core/src/observe.ts:541",
@@ -5318,8 +5318,8 @@
  {
   "key": "yard/packages/core/src/observe.ts:752",
   "old": "the {fight} is passed",
-  "new": "the {fight} is passed",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "the {fight} is closed",
+  "why": "as Reward.tsx:32"
  },
  {
   "key": "yard/packages/core/src/observe.ts:752:2",
@@ -5336,8 +5336,8 @@
  {
   "key": "yard/packages/core/src/observe.ts:805",
   "old": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
-  "new": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn are not affected.",
-  "why": "\"come clean\" means to confess; said plainly"
+  "new": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{c.dead > 0 ? `, and each card a ${percent(c.dead)} chance to lose its symbols` : \"\"}. Cards you draw later in the turn are safe.",
+  "why": "cold read r1: «miss«dead»» was a seam; the clause is written out, in the Drunk tooltip's words"
  },
  {
   "key": "yard/packages/core/src/observe.ts:901",
@@ -5439,7 +5439,7 @@
   "key": "yard/packages/client/src/run/Settings.tsx:32",
   "old": "LIGHT",
   "new": "LIGHT",
-  "why": "passes: a plain settings word (rule 7)"
+  "why": "cold read r1 asked; it stands: the owner's dated wording (BRIEF 5.16)"
  },
  {
   "key": "yard/packages/client/src/run/Settings.tsx:33",
@@ -5498,8 +5498,8 @@
  {
   "key": "yard/packages/client/src/run/Settings.tsx:124:2",
   "old": "Reduced keeps every number and stamp, and drops shakes, knockback and slides.",
-  "new": "Reduced keeps every number and stamp, and drops shakes, knockback and slides.",
-  "why": "passes: a plain settings word (rule 7)"
+  "new": "Reduced turns off the shaking and sliding. Every number still shows.",
+  "why": "cold read r1: «stamp, knockback» were the workshop's"
  },
  {
   "key": "yard/packages/client/src/run/Settings.tsx:127",
@@ -5720,8 +5720,8 @@
  {
   "key": "yard/packages/client/src/run/teach/guided.ts:64",
   "old": "Symbols you spend fill the lit step of the case.",
-  "new": "Cards you spend fill the lit step with their symbols.",
-  "why": "one wording with the first fight's note (first-run.new.md 11)"
+  "new": "Fill the steps to close the case.",
+  "why": "cold read r1: the same line as the first fight's note, and the same fault; the guided spend in beats 4 and 9 shows the symbols landing"
  },
  {
   "key": "yard/packages/client/src/run/teach/guided.ts:65",
@@ -5822,20 +5822,20 @@
  {
   "key": "yard/packages/client/src/shared/app/store.ts:203",
   "old": "{nameIn(enc, uid)} is no longer staged: {where}.",
-  "new": "{nameIn(enc, uid)} is no longer staged: {where}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{nameIn(enc, uid)} came out of its spend slot: {w > 0 ? \"it is no longer on top of your draw pile\" : discarded ? \"it was discarded\" : exhausted ? \"it was Exhausted\" : \"it left your hand\"}.",
+  "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out"
  },
  {
   "key": "yard/packages/client/src/shared/app/store.ts:211",
   "old": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
-  "new": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
+  "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
   "key": "yard/packages/client/src/shared/app/store.ts:213",
   "old": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
-  "new": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
+  "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
   "key": "yard/packages/client/src/shared/app/store.ts:826",
@@ -5852,14 +5852,14 @@
  {
   "key": "yard/packages/client/src/shared/app/store.ts:993",
   "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
-  "new": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "Your spend slots are full.",
+  "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen"
  },
  {
   "key": "yard/packages/client/src/shared/app/store.ts:1079",
   "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
-  "new": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
-  "why": "passes: one plain sentence to you that the screen needs (rule 7)"
+  "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
+  "why": "cold read r1: «returned: spend limit «n»» was a receipt"
  },
  {
   "key": "yard/packages/client/src/shared/session/session.ts:59",
@@ -5900,8 +5900,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/Peek.tsx:308:2",
   "old": "ALREADY",
-  "new": "ALREADY",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "ALREADY UPGRADED",
+  "why": "cold read r1: «ALREADY» alone means nothing"
  },
  {
   "key": "yard/packages/client/src/shared/ui/Peek.tsx:308:3",
@@ -5948,8 +5948,8 @@
  {
   "key": "yard/packages/client/src/shared/ui/flags.ts:23",
   "old": "{write}{verb.toLowerCase() === \"sets\" ? \"rites\" : \"rite\"} in the casebook:",
-  "new": "{write}{verb.toLowerCase() === \"sets\" ? \"rites\" : \"rite\"} in the casebook:",
-  "why": "passes: a plain label for what it marks (rule 7)"
+  "new": "{verb === \"Sets\" ? \"Writes\" : verb === \"sets\" ? \"writes\" : \"write\"} in the Casebook:",
+  "why": "cold read r1: ««write»rites» was a word spliced in two; written whole, and Casebook as the run bar names it"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:37",
@@ -6020,14 +6020,14 @@
  {
   "key": "yard/packages/protocol/src/narrate.ts:230",
   "old": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
-  "new": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{names(paid)} would miss this turn, so {each(paid, \"it costs\", \"they cost\")} {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
+  "why": "cold read r1: «marked to miss» was a machine's"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:233",
   "old": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
-  "new": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{names(dead)} {each(dead, \"has\", \"have\")} no symbols this turn: {spend}.",
+  "why": "cold read r1: «dead symbols» is the workshop's; the stamp says «No symbols this turn»"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:264",
@@ -6068,20 +6068,20 @@
  {
   "key": "yard/packages/protocol/src/narrate.ts:328",
   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.taken} taken before Block, {e.absorbed} into Block, {hp} off {you ? \"your\" : \"its\"} HP.",
-  "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.taken} taken before Block, {e.absorbed} into Block, {hp} off {you ? \"your\" : \"its\"} HP.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {e.taken} is taken before Block, Block stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
+  "why": "cold read r1: a receipt, not a sentence; {by} is who hit («Goon 2: »)"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:330",
   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} Block stops all {e.amount}{kind}; no HP lost.",
-  "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} Block stops all {e.amount}{kind}; no HP lost.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} Block stops all {e.amount}{kind}. No HP lost.",
+  "why": "as narrate.ts:328"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:331",
   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into Block, {hp} off {you ? \"your\" : \"its\"} HP.",
-  "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into Block, {hp} off {you ? \"your\" : \"its\"} HP.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. Block stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
+  "why": "as narrate.ts:328"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:336",
@@ -6098,8 +6098,8 @@
  {
   "key": "yard/packages/protocol/src/narrate.ts:349",
   "old": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
-  "new": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "You can spend {Math.abs(e.delta)} {e.delta > 0 ? \"more\" : \"fewer\"} {Math.abs(e.delta) === 1 ? \"card\" : \"cards\"} this {e.lasts}.",
+  "why": "cold read r1: «Spend limit +«delta»» was a receipt"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:376",
@@ -6122,26 +6122,26 @@
  {
   "key": "yard/packages/protocol/src/narrate.ts:396",
   "old": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
-  "new": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{e.added} saved for the next steps ({heldText(e.symbols, e.wilds)} in all).",
+  "why": "as SpendClip.tsx:306"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:403",
   "old": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
-  "new": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "{n.step(e.step)} turns into {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
+  "why": "cold read r1: «is Rewritten to» was a machine's; the words of symbols.ts:325"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:406",
   "old": "The rival's meter: {e.after}.",
-  "new": "The rival's meter: {e.after}.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "The red track is at {e.after}.",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:409",
   "old": "The rival's meter is full.",
-  "new": "The rival's meter is full.",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "The red track is full.",
+  "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track"
  },
  {
   "key": "yard/packages/protocol/src/narrate.ts:415",
@@ -6399,7 +6399,7 @@
   "key": "content.cards[method].name",
   "old": "Method",
   "new": "Method",
-  "why": "passes: a name a newcomer reads, beside the card's picture and text"
+  "why": "cold read r1 asked; it stands: a card's name; its text says what it does"
  },
  {
   "key": "content.cards[throw_the_book].name",
@@ -6783,13 +6783,13 @@
   "key": "content.people[hale].name",
   "old": "The Honorable Ambrose Hale",
   "new": "Mayor Hale",
-  "why": "the title says who he is and the billboard shows him; \"The Honorable Ambrose Hale\" is a mouthful on a caption (rule 5: one short name)"
+  "why": "cold read r1 asked; it stands: his billboard reads «MAYOR HALE» from panel 1 on"
  },
  {
   "key": "content.flags[joe_named].meaning",
   "old": "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer.",
   "new": "The drowned man at the morgue is Whistling Joe Mercer.",
-  "why": "\"floater\" is slang (rule 4); the Casebook speaks plainly and belongs to nobody (rule 7)"
+  "why": "cold read r1 asked; it stands: it shows in the Casebook only once the flag is set, in the case that names him"
  },
  {
   "key": "noirWords.hero",
@@ -6824,8 +6824,8 @@
  {
   "key": "noirWords.fightPassed",
   "old": "Case passed by fighting",
-  "new": "Case passed by fighting",
-  "why": "passes: a plain line in the log, which a player opens to check what happened"
+  "new": "Case closed by beating everyone",
+  "why": "as Reward.tsx:32; the log says how it closed"
  },
  {
   "key": "noirWords.bossBeaten",
@@ -6987,7 +6987,7 @@
   "key": "wiki.title",
   "old": "Her Mark",
   "new": "Her Mark",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "why": "cold read r1 asked; it stands: as index.html:6"
  },
  {
   "key": "wiki.tagline",
@@ -7047,13 +7047,13 @@
   "key": "wiki.differ.standard[2]",
   "old": "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
   "new": "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "why": "cold read r1 asked; it stands: the page is written for a player who knows deckbuilders, as its first line says; the statuses' own tooltips teach everyone else"
  },
  {
   "key": "wiki.differ.standard[3]",
   "old": "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
-  "new": "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "new": "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual, and Junk is a Curse.",
+  "why": "cold read r1: «Pocket is Retain» named a keyword no card carries"
  },
  {
   "key": "wiki.differ.standard[4]",
@@ -7100,8 +7100,8 @@
  {
   "key": "wiki.differ.different[2].text",
   "old": "Steps are grouped in beats. Only the open beat takes symbols; the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, unless the open beat only waits on a Defeat: then they are held for the next beat.",
-  "new": "Steps are grouped in beats. Only the open beat takes symbols; the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, unless the open beat only waits on a Defeat: then they are held for the next beat.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "new": "Steps are grouped in beats. Only the open beat takes symbols, and the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, except while the open beat waits only on a Defeat. Then they are saved for the next beat.",
+  "why": "cold read r1: the last sentence was a rule glued with a colon; two plain sentences"
  },
  {
   "key": "wiki.differ.different[3].title",
@@ -7136,8 +7136,8 @@
  {
   "key": "wiki.differ.different[5].text",
   "old": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where: the tell. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.",
-  "new": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.",
-  "why": "\": the tell\" is a design word the game never shows (rule 7)"
+  "new": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where. Clear the room and the next wave comes at once. An enemy who comes in during your turn skips the enemy turn right after, and shows its move for the turn after that. Elites and bosses never run out: their last wave comes again.",
+  "why": "cold read r1: «is just in: it sits out the enemy turn that follows» was too long a turn of phrase"
  },
  {
   "key": "wiki.differ.different[6].title",
@@ -7172,8 +7172,8 @@
  {
   "key": "wiki.differ.different[8].text",
   "old": "Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. The cards on top of your draw pile that you have seen are your window. Scry reveals all its cards at once; you arrange them and your window in any order, discarding any. Scry stacks: a second scry can move or discard what the first kept. If your draw pile runs short, your discard pile is shuffled in below.",
-  "new": "Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. The cards on top of your draw pile that you have seen are your window. Scry reveals all its cards at once; you arrange them and your window in any order, discarding any. Scry stacks: a second scry can move or discard what the first kept. If your draw pile runs short, your discard pile is shuffled in below.",
-  "why": "passes: the wiki's reference text, plain and exact, read by a player who opened it"
+  "new": "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their Paired: text works. Your window is the cards you have seen on top of your draw pile. Scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile goes in under it.",
+  "why": "cold read r1: dense, rules glued with semicolons; the window is now named in the fight (symbols.ts:459), so this is its second showing"
  },
  {
   "key": "wiki.differ.different[9].title",
@@ -7184,8 +7184,8 @@
  {
   "key": "wiki.differ.different[9].text",
   "old": "Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols; the cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you refuse another.",
-  "new": "Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols; the cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you can't play another Drink card.",
-  "why": "says what refusing means, one wording with the tooltip"
+  "new": "Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may lose its symbols. The cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you can't play another Drink card.",
+  "why": "read aloud in round 2: «dead symbols» is the workshop's, as on the card's stamp (Card.tsx:478), and the semicolon glued two rules"
  },
  {
   "key": "wiki.differ.different[10].title",
@@ -7196,8 +7196,8 @@
  {
   "key": "wiki.differ.different[10].text",
   "old": "There is no map. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the board or go off duty: Rest, Study (upgrade 2 cards) or the Fence, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.",
-  "new": "There is no branching path. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the map or take a day off: Rest, Study (upgrade 2 cards) or Shop, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.",
-  "why": "\"There is no map\" is false now that the city map holds the leads; \"go off duty\" and \"the Fence\" are the game's day off and shop (one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\")"
+  "new": "There is no branching path. An act is 12 days: day 1 is a fixed case, and day 12 the boss. On each other day you follow one lead from the map or take a day off to rest, study (upgrade 2 cards) or shop, at most 4 an act, none before your first lead of the act, and never two in a row. A lead that goes cold vanishes, sours into a harder case, or changes a later case.",
+  "why": "cold read r1: one very long sentence; split where a person takes a breath"
  },
  {
   "key": "wiki.differ.different[11].title",

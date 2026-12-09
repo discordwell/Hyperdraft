@@ -6,8 +6,8 @@ One line each, for the art list and the client's builders, in the order a player
 
 - The run bar: the day, the heart and the coin as symbols and numbers, with no act and no HARD (first-run.new.md 11).
 - The walk home: the shoe repair's iron boot is the office's sign, with no word OFFICE on it.
-- The office: each thing's name (THE MAP, GO OUT, CALENDAR, REST, STUDY, DECK, NOTEBOOK, CASE FILE) only under the pointer; no plaques.
-- The office calendar: the day's number over a strip of twelve squares, today's marked; the strip replaces the printed «OF 12».
+- The office: each thing's name (THE MAP, GO OUT, CALENDAR, REST, STUDY, DECK, NOTEBOOK, TODAY'S LEADS) only under the pointer; no plaques. The folder on the desk is named for what it holds, today's leads, so it is never confused with the Casebook, the notebook or the card Case File.
+- The office calendar: the day's number over a strip of twelve squares, today's marked; the strip replaces the printed «OF 12». The twelfth square reads The boss under the pointer, with no line under it.
 - The cot and the desk lamp, and the day off's places in Acts 2 and 3 (the morgue's cot, the library, the Gilded Bell): a small padlock where the word CLOSED stood, its reason under the pointer.
 - Ida's paper on the blotter: its tooltip is «Ida's paper»; the paper itself is a folded carbon copy, as the intro paints it.
 - The map's closed districts: haze alone says shut; no teaser under the pointer.
@@ -19,6 +19,10 @@ One line each, for the art list and the client's builders, in the order a player
 - Mayor Hale's billboard (panel 1, and wherever he is painted) reads «MAYOR HALE», so his caption's title is shown before it is printed.
 - Card art for Crowbar: a crowbar, not a man; for Cheap Wine: a cheap bottle in a paper bag.
 - Relic art: Nickel for the Phone, a nickel beside a pay telephone (not a slug); Address Book, a tabbed address book that does not look like Dot's little black book; Inside Pocket, a coat's inside pocket with a card in it; Open Tab, a bar tab on a spike; Head Start, a case file already half filled in.
+- The first fight, once a profile: the demonstration (first-run.new.md 11: a pale card slides onto the lit step, its symbols light the step's, and the card is spent) now carries what the first note no longer says, that a spent card's symbols fill the step. The note beside the step says only «Fill the steps to close the case.»
+- The rival's track is drawn red in every case, with its runner's face on it: the tooltips and the log now call it the red track (no «rival», no «boxes»).
+- The step's dots: each symbol a step needs is a dot on the tile, filled as it is placed; the tooltip calls them dots.
+- The draw pile's seen cards: the row of cards seen on top is labelled Window under the pointer, so card text that says window («If your window holds 2 or more cards») is understood.
 - The tutorial's end: CASE CLOSED, as on the reward screen, with NEW RUN and TITLE.
 
 ## The interface
@@ -32,3 +36,12 @@ One line each, for the art list and the client's builders, in the order a player
 - The keyword tooltip on a card drops «RULE n»; the run bar's tuning tooltip drops «Build {commit}»; Settings' looks drop their letters A and B; Credits drop the music heading until music exists.
 - Over.tsx's day tooltip drops «on the beat,»: a street case's own name says what it was.
 - The office's door shows GO OUT on a day with no lead, the same word as every other day; pressing it still goes straight to a street case.
+- Round 2 (cold read r1, `../cold2/chrome.r1.md`; answers in `../notes/chrome-r2.answers.json`):
+  - A case closed by beating everyone says CASE CLOSED, like any other (Reward.tsx:32, cues.ts:83, the log's `noirWords.fightPassed`); its symbol's tooltip is titled «Beat everyone».
+  - The office's case file is named «Today's leads» everywhere it is named (Office.tsx:196, :198, :299). The key help in `run/drawers/Drawers.tsx` (`"the map, the case file, the notebook"`, not a census row) should say «today's leads» too.
+  - Tooltips whose line is cut show their title alone: the eight hit symbols (Punch to Reach: the fight's hit writes its own line, chips.ts:122), «Energy «next» after this card», Rest's «HP «hp» to «after» of «maxHp»», «Uncommon», «Upgrade «name»» on Study, and the days-off pips while every day off is still usable.
+  - Two pencil notes go: «Choose where this card goes.» (Margin.tsx:49; the banner says it) joins the padlock's.
+  - The heart and the coin on the run bar have no line under the pointer: «At 0 the run is over.» and «Spent at the shop.» are cut.
+  - «Day 12 is the act's last case.» is said once, on the run bar's day; the calendar and the map's day no longer repeat it.
+  - Strings in the code that are not census rows and carry the same faults: chips.ts:103's «(25% less)» for Shaken in the «That's counting» line should read «(a third less)», as Shaken's tooltip now does; Over.tsx:129's «Augie went down.» inside a day's line on the summary should read «You went down.» (the game's own words speak to you).
+  - The spend's notices use the screen's own word, spend slot, never staged (store.ts:203 to :213, :993, :1079; SpendClip.tsx:154; band.ts:181:2, :242:4; symbols.ts:583). «2 of 2 spends used.» is now «Your spend slots are full.», with no numbers.

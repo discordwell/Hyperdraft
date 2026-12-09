@@ -1,6 +1,6 @@
 # The chrome, as a player meets it
 
-The game's own words in Her Mark (VOICE.md rule 7), on the route of `first-run.new.md`: the owner's run r-a7cea61f on Hard, a new profile, screens 1 to 114, then Acts 2 and 3 as the census walks them (`yard/tools/words/route.ts`), to the summary at screen 316. Each screen gives what is on it, then this section's words exactly as shown at rest; the story's lines on the same screens are the other sections'. Words painted into a picture are in its line, between « and ». Where this section changes the picture or the interface, the change is in brackets. A string this section cuts is not shown; `chrome.words.json` says why. A value the game fills in is written «its name», and a choice between two wordings shows the first.
+The game's own words in Her Mark (VOICE.md rule 7), on the route of `first-run.new.md`: the owner's run r-a7cea61f on Hard, a new profile, screens 1 to 114, then Acts 2 and 3 as the census walks them (`yard/tools/words/route.ts`), to the summary at screen 316. Each screen gives what is on it, then this section's words exactly as shown at rest; the story's lines on the same screens are the other sections'. Words painted into a picture are in its line, between « and ». Where this section changes the picture or the interface, the change is in brackets. A string this section cuts is not shown; `chrome.words.json` says why. A value the game fills in is written «its name», and a choice between two wordings shows the first; where a value holds a whole sentence, the line shows the sentence a player reads. Revised after a cold read (`../cold2/chrome.r1.md`): the answers, each with why, are in `../notes/chrome-r2.answers.json`, applied with `yard/tools/words/rewrite-section.ts`.
 
 Screens 1 to 114 are all listed, under `first-run.new.md`'s numbers and pictures. From screen 115 on, a screen is listed only where a string of this section shows for the first time: the office's names, OFFICE, END TURN and the card names show again on later screens as they do in Act 1.
 
@@ -84,7 +84,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > END TURN
 >
-> Cards you spend fill this step with their symbols.
+> Fill the steps to close the case.
 >
 > Drag a card here to spend it instead of playing it.
 >
@@ -562,7 +562,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 > OFFICE
 >
-> Both pins lead to the same case.
+> Both pins lead to the same case, so you can only follow one.
 
 ## 75. A lead's card: Twelve Dollars and a Watch
 
@@ -804,7 +804,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 109. The fight: The Ragman's Loft
 
-*a rag dealer's loft in the Flats at night, by an old bank vault door; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The vault's guards are Debtors, each with a stranger's face, labelled Debtor: nobody the run has met.]*
+*a rag dealer's loft in the Flats at night, by an old bank vault door; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right. [The vault's guards are Debtors, each with a stranger's face, so none is anybody the run has met; each plate reads Debtor.]*
 
 > Sewer Rat
 >
@@ -1086,7 +1086,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «deck» cards
 >
-> This replaces the run in progress: Act «act», day «day», HP «hp» of «maxHp».
+> A new run throws away the one you're on: Act «act», day «day», HP «hp» of «maxHp».
 >
 > Game version
 >
@@ -1098,7 +1098,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 *Every visit.*
 
-> Your saved run is «title».
+> You have a run saved in «game».
 >
 > CONTINUE IT
 >
@@ -1140,7 +1140,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## The run bar, on every screen of a run
 
-*Every screen of a run. [Not shown: «HARD», «ACT «act»», «Every card you own.», «Everything that happened, day by day.».]*
+*Every screen of a run. [Not shown: «HARD», «ACT «act»», «Every card you own.», «Everything that happened, day by day.», «At 0 the run is over.», «Spent at the shop.».]*
 
 > «…»
 >
@@ -1150,11 +1150,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > HP «hp» of «maxHp»
 >
-> At 0 the run is over.
->
 > «gold» gold
->
-> Spent at the shop.
 >
 > Your deck, «deck» cards
 >
@@ -1176,9 +1172,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 *After every case and day off. [Not shown: «OFFICE».]*
 
-> Go home
+> To the office
 >
-> Home
+> To the office
 >
 > The office
 >
@@ -1202,7 +1198,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > NOTEBOOK
 >
-> CASE FILE
+> TODAY'S LEADS
 >
 > A. SLOANE
 >
@@ -1214,15 +1210,15 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «title»: closed today
 >
-> «title»: closed today. «whyNot» Look in.
+> «title»: closed today. «whyNot» Press to look anyway.
 >
 > Next page
 >
-> The case file
+> Today's leads
 >
-> The case file
+> Today's leads
 >
-> Today's leads. Follow one, or go out to the map.
+> Follow one, or go out to the map.
 >
 > THE OFFICE
 >
@@ -1236,7 +1232,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Notebook
 >
-> Case file
+> Today's leads
 >
 > Put the calendar back
 >
@@ -1248,13 +1244,11 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## The pencil notes, once a profile
 
-*Once a profile, the first time a player meets each thing. [Not shown: «Closed today. Point at it for why.».]*
+*Once a profile, the first time a player meets each thing. [Not shown: «Closed today. Point at it for why.», «Choose where this card goes.».]*
 
 > No leads today. Go out anyway and you'll find a case.
 >
 > This lead went sour. It's harder now and pays no card.
->
-> Choose where this card goes.
 
 ## The map, a building's sign
 
@@ -1272,17 +1266,15 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## Study
 
-*On a Study day. [Not shown: «STUDY», ««name» was upgraded on this visit.».]*
+*On a Study day. [Not shown: «STUDY», ««name» was upgraded on this visit.», «Press it to upgrade it: the struck words and cost become the highlighted ones.».]*
 
 > Done studying
 >
-> «left» upgrade goes unused. The day ends.
+> You still have «left» upgrade. The day ends anyway.
 >
 > The day ends.
 >
 > Upgrade «name»
->
-> Press it to upgrade it: the struck words and cost become the highlighted ones.
 >
 > «left» upgrade left
 >
@@ -1302,7 +1294,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «place». You are at full HP.
 >
-> «place». Heal «heal», to «…» of «maxHp».
+> «place». You get «heal» HP back, up to «…» of «maxHp».
 >
 > «place». Buy cards and relics, or get rid of a card. You have «gold» gold.
 >
@@ -1312,7 +1304,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «title»: closed today
 >
-> «title»: closed today. «whyNot» Look in.
+> «title»: closed today. «whyNot» Press to look anyway.
 >
 > Closed today
 >
@@ -1322,7 +1314,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Just looking
 >
-> Nothing is spent until «first». BACK leaves.
+> Looking is free until your first upgrade.
 >
 > DAY TAKEN
 >
@@ -1332,7 +1324,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «left» day off left
 >
-> The days left allow «usable». Rest, Study or Shop.
+> Only «usable» can still be taken in the days left.
 
 ## Name plates in a fight
 
@@ -1414,9 +1406,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 > Day «day»: «name»
 >
-> «how»«hp»
+> Closed, healed «healed». HP «hpIn» to «hpClose».
 >
-> Day «day»: «…»«…»
+> Day «day»: Rest
 >
 > COPIED
 >
@@ -1436,7 +1428,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## The fight
 
-*In every fight.*
+*In every fight. [Not shown: «Playing it leaves «next» of your «energy».».]*
 
 > PUT A CARD ON TOP OF YOUR DRAW PILE
 >
@@ -1444,7 +1436,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > PUT «remaining» CARDS ON TOP OF YOUR DRAW PILE
 >
-> You draw them next, the last one first.
+> You draw them next: the last one you put there comes first.
 >
 > EXHAUST UP TO «remaining» CARD
 >
@@ -1508,17 +1500,15 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Energy «next» after this card
 >
-> Playing it leaves «next» of your «energy».
->
 > Keeps «energyCarry»
 >
 > End your turn now and «energyCarry» energy carries into the next one.
 >
 > «played» of «limit» plays
 >
-> «text». It shows this now.
+> «text». This is its next move.
 >
-> These are its numbers without statuses. When it acts, its statuses change them.
+> These numbers leave out statuses, which change them when it acts.
 >
 > REPEATS
 >
@@ -1526,9 +1516,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Lasts through your next turn.
 >
-> «line» «EXPOSED_FRESH_LINE»
+> «line» Lasts through your next turn.
 >
-> It will be «drunk» then, not «drunk», because an enemy you can see will pour you another drink first.
+> An enemy will pour you another drink first, so next turn it will be «drunk».
 >
 > Nothing happens at «free» or under. It drops by 1 as each of your turns starts.
 >
@@ -1558,7 +1548,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > SCRY
 >
-> «length» placed before
+> «length» already on top
 >
 > An earlier scry put them on top of your draw pile. Move or discard them too.
 >
@@ -1580,7 +1570,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > This scry turned it up.
 >
-> Drawn «…», placed before
+> Drawn «…», already on top
 >
 > An earlier scry put it here. Move it or discard it.
 >
@@ -1600,15 +1590,15 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Spent for 1 wild when you end your turn. Press to return it to your hand.
 >
-> «name», staged to spend «…». Press to return it to the hand.
+> «name» is in a spend slot («…»). Press to take it back.
 >
-> Closed by this card
+> Closed if you play this card
 >
-> Play it and you have one spend fewer this turn.
+> Play it and you can spend one card fewer this turn.
 >
-> Opened by this card
+> Opened if you play this card
 >
-> Play it and you have one spend more this turn.
+> Play it and you can spend one more card this turn.
 >
 > «title» «…»
 >
@@ -1622,31 +1612,31 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «name», Both
 >
-> Played with Both, so its symbols («…») are spent too when you end your turn.
+> It was played, and its symbols («…») still go on the case when you end your turn.
 >
 > Next card has Both
 >
-> The next card you play is spent too when you end your turn.
+> The next card you play is also spent when you end your turn.
 >
-> Held for a later step
+> Saved for the next steps
 >
-> «…»: no open step takes it, so it goes on the case as the next steps open.
+> No open step takes «…», so it waits for the steps that open next.
 >
 > Lost
 >
-> No step left in this case takes «…», the Floor's wild among them, so it is lost.
+> No step left in this case takes «…».
 >
 > Hunch +«hunch» wild
 >
-> «size» kinds of symbol spent («…») give «hunch» wild.
+> You spent «size» different symbols («…»), so you get «hunch» wild.
 >
 > No Floor this turn
 >
-> Something already went onto the case this turn, so the Floor's wild cannot happen.
+> Your spend already put something on the case, so there's no free wild.
 >
 > Floor +«floorLands» wild
 >
-> The spend puts nothing else on the case, so the Floor gives a wild, and a step takes it.
+> Nothing you spent fits a step, so the Floor gives you a free wild instead.
 >
 > End without spending? Your hand is discarded.
 >
@@ -1668,13 +1658,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «name» · not picked yet
 >
-> Comes in now and does not act this turn. Its move is picked as it comes in.
+> It comes in now and won't act this turn.
 >
 > «n» more seen
 >
-> Press to see the whole window.
+> Press to see them all.
 >
-> «n» more seen. See the whole window.
+> «n» more seen. Press to see them all.
 >
 > A card.
 >
@@ -1682,9 +1672,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «text»: whichever comes first.
 >
-> «text»: already down, so it fills as this opens.
+> «text»: done already, so this fills when it opens.
 >
-> Fills once its enemy is down, before or after this opens.
+> Fills when that enemy is beaten, even before this opens.
 >
 > Open together with «…», in any order.
 >
@@ -1692,7 +1682,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «name» · either way
 >
-> Your staged spend puts «ghost» here.
+> Your spend slots put «ghost» here.
 >
 > Open now.
 >
@@ -1702,25 +1692,25 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «…» If it fills: «reward» You don't need it to close the case.
 >
-> Your staged spend puts «ghost» here.
+> Your spend slots put «ghost» here.
 >
-> Optional step «name»: «text». «placed» of «…» placed. If filled: «reward»
+> Optional step «name»: «text». «placed» of «…» done. If it fills: «reward»
 >
 > Beat «who» and it stops.
 >
 > «name» · «filled» of «size»
 >
-> Full: «result»«stops» «next» more if you end your turn now.
+> If it fills: «result» Beat «who» and it stops. It fills «next» more if you end your turn now.
 >
-> Fight through: «standing» standing
+> «standing» left to beat
 >
-> Beat this one and the case is passed. Nothing extra for it.
+> Beat this one and the case closes. Nothing extra for it.
 >
-> Counts «…».
+> That's counting «its Grit and your Exposed».
 >
-> «hits» hits of «perHit», «…» in all, each before your Block.
+> Hits you «hits» times for «perHit», «…» in all, before your Block.
 >
-> «perHit» damage «what», before your Block.
+> «perHit» damage to you, before your Block.
 >
 > «…», then «…» on you.
 >
@@ -1744,7 +1734,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > It gains «stacks» «name». «what»
 >
-> «name» · «names» comes in
+> «name» · «who» comes in
 >
 > «name» · Leaves
 >
@@ -1760,11 +1750,11 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «name» · Advance «n»
 >
-> Fills «n» of the rival's boxes.
+> Fills «n» more of the red track.
 >
 > «name»: «filled» of «size», «n» more if you end now.
 >
-> It will take «count», where it takes «…» now.
+> It will need «count» symbols instead of «…».
 >
 > «name» · Rewrite
 >
@@ -1786,7 +1776,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «…» «…»
 >
-> It fills the case's last steps: the case closes, and nobody comes in.
+> That fills the last steps, so the case closes before anyone else comes in.
 >
 > They come back each time the room is cleared.
 >
@@ -1822,9 +1812,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > REWRITTEN
 >
-> THE RIVAL MOVES
+> THE TRACK FILLS
 >
-> PASSED
+> CASE CLOSED
 >
 > CASE CLOSED
 >
@@ -1852,9 +1842,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## The calendar
 
-*When the player opens it. [Not shown: «A day off.».]*
+*When the player opens it. [Not shown: «A day off.», «Day 12 is the act's last case.».]*
 
-> Day «day»: «…»«…»
+> Day «day»: Rest
 >
 > Day «day»
 >
@@ -1863,8 +1853,6 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 > Its last day is day «day».
 >
 > The boss
->
-> Day 12 is the act's last case.
 
 ## The shop, on a day off
 
@@ -1894,7 +1882,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Buy «name»
 >
-> «price» gold, cut from «list». It goes into your deck.
+> «price» gold, down from «list». It goes into your deck.
 >
 > «price» gold
 >
@@ -1934,7 +1922,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > REMOVE
 
-## A lead's card (the case file, a district)
+## A lead's card (today's leads, a district)
 
 *Every day between cases. [Not shown: «Paid when the case closes.», «The case pays a relic as well.», «This lead came in this morning.».]*
 
@@ -1942,7 +1930,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Pick one of «length» when the case closes: «list».
 >
-> To day «lastDay»
+> Until day «lastDay»
 >
 > It never goes cold, but on day «lastDay» it must be followed.
 >
@@ -1950,7 +1938,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Today is the last day it is open.
 >
-> To day «lastDay»
+> Until day «lastDay»
 >
 > Open «left» days, today included.
 >
@@ -1974,7 +1962,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > The same case
 >
-> «…» leads there too. A case is played once.
+> «lead» leads to the same case. You can only follow one.
 >
 > Off the map tomorrow
 >
@@ -2000,9 +1988,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > New today
 >
-> Follow it this way; the other way closes.
+> If you go in this way, the other way closes.
 >
-> Its case asks most for «hint». Follow it this way; the other way closes.
+> Its case asks most for «hint». If you go in this way, the other way closes.
 >
 > FOLLOW
 >
@@ -2010,7 +1998,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## Rest
 
-*On a Rest day.*
+*On a Rest day. [Not shown: «Of «maxHp».».]*
 
 > Heal «heal»
 >
@@ -2020,15 +2008,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > A day's rest, but you are at full HP already.
 >
-> HP «hp» to «…»
->
-> Of «maxHp».
+> HP «hp» to «…» of «maxHp»
 
 ## The reward screen
 
 *After every case. [Not shown: «What the case paid.».]*
 
-> CASE PASSED
+> CASE CLOSED
 >
 > Healed «heal»
 >
@@ -2064,7 +2050,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > was taken off the map.
 >
-> has no case left to lead to.
+> is gone: its case is already closed.
 >
 > Your deck's symbols
 
@@ -2104,7 +2090,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Day «day» of 12
 >
-> One lead or one day off a day. Day 12 is the act's last case.
+> One lead or one day off a day.
 >
 > The office
 >
@@ -2140,49 +2126,35 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## A symbol's tooltip
 
-*On hover. [Not shown: «The case pays a relic as well.», «Everything that happened, day by day.».]*
+*On hover. [Not shown: «The case pays a relic as well.», «Everything that happened, day by day.», ««n» damage to you, before your Block.».]*
 
 > Punch
 >
 > Punch «n»
 >
-> «n» damage to you, before your Block.
->
 > Blade
 >
 > Blade «n»
->
-> «n» damage to you, before your Block.
 >
 > Club
 >
 > Club «n»
 >
-> «n» damage to you, before your Block.
->
 > Hook
 >
 > Hook «n»
->
-> «n» damage to you, before your Block.
 >
 > Bite
 >
 > Bite «n»
 >
-> «n» damage to you, before your Block.
->
 > Bottle
 >
 > Bottle «n»
 >
-> «n» damage to you, before your Block.
->
 > Shot
 >
 > Shot «n»
->
-> «n» damage to you, before your Block.
 >
 > Fire
 >
@@ -2206,25 +2178,23 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Reach «n»
 >
-> «n» damage to you, before your Block.
->
 > Block
 >
 > Block «n»
 >
-> Stops the next «n» damage. Gone when its owner's turn starts.
+> Stops the next «n» damage. Whoever has it keeps it until their next turn.
 >
 > Exposed
 >
 > Exposed «n»
 >
-> Takes 50% more from attacks. Drops by 1 at the end of its turn.
+> Whoever has it takes 50% more from attacks. It drops by 1 when their turn ends.
 >
 > Shaken
 >
 > Shaken «n»
 >
-> Deals a third less with attacks. Drops by 1 at the end of its turn.
+> Whoever has it deals a third less with attacks. It drops by 1 when their turn ends.
 >
 > Bleeding
 >
@@ -2242,7 +2212,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Drunk «n»
 >
-> As your next turn starts, each Attack you draw has a «m»% chance to miss, and each card a «d»% chance to lose its symbols. Then your Drunk drops by 1.
+> When your next turn starts, each Attack you draw has a «m»% chance to miss, and each card a «d»% chance to lose its symbols. Drunk then drops by 1.
 >
 > Misses
 >
@@ -2314,37 +2284,37 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Coming
 >
-> Nothing lands this turn; something is on its way.
+> It does nothing this turn. Its move comes later.
 >
 > Just in
 >
 > Just in
 >
-> He came in during your turn, so he does not act this turn. Next turn he does this.
+> It came in during your turn, so it doesn't act this turn. Next turn it does this.
 >
 > Advance
 >
 > Advance
 >
-> Fills «n» of «rival»'s boxes. Full: «result».
+> Fills «n» more of the red track. When it's full: «result».
 >
 > Rewrite
 >
 > Rewrite
 >
-> «step» becomes «to». Progress on it stays.
+> «step» turns into «to». What you've put on it stays.
 >
 > Changes a move
 >
 > Changes a move
 >
-> When this fills, «from» becomes «to».
+> When this fills, the move «from» turns into «to».
 >
 > Defeat
 >
 > Defeat «name»
 >
-> Fills once «name» is down, before or after this opens.
+> Fills when «name» is beaten, even before this opens.
 >
 > Done
 >
@@ -2368,7 +2338,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Either way
 >
-> Either side fills this step: «ways».
+> You can fill this step either way: «ways».
 >
 > Standing
 >
@@ -2376,17 +2346,17 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «n» left to beat.
 >
-> Passed
+> Beat everyone
 >
-> Passed
+> Beat everyone
 >
-> Beating everyone here closes the case. Nothing extra for it.
+> That closes the case too. Nothing extra for it.
 >
-> The rival's meter
+> The red track
 >
 > «rival»: «filled» of «size»
 >
-> Full: «result».
+> When it's full: «result».
 >
 > Gold
 >
@@ -2412,11 +2382,11 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > You get «n» HP back.
 >
-> Fill this first
+> Optional step first
 >
-> Fill this first
+> Optional step first
 >
-> This turn's symbols go here before the case.
+> This turn's symbols fill it before the case's own steps.
 >
 > Next turn
 >
@@ -2428,7 +2398,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Draw pile, «n» unseen
 >
-> Their order is unknown, except the cards you have seen on top, shown under the eye.
+> You don't know their order, except the cards you've seen on top.
 >
 > Discard pile
 >
@@ -2436,9 +2406,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Played and spent cards.
 >
-> Seen on top
+> Window
 >
-> Seen on top, «n»
+> Window, «n»
 >
 > The next «n» cards you will draw, left to right.
 >
@@ -2464,7 +2434,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Paired
 >
-> Shares a symbol with a card beside it, so its Paired text applies.
+> It shares a symbol with the card beside it, so its Paired text works.
 >
 > A relic
 >
@@ -2556,23 +2526,23 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «placed» of «count»
 >
-> One pip for each symbol this step needs.
+> One dot for each symbol this step needs.
 >
 > Placed
 >
 > «placed» of «count»
 >
-> One pip for each symbol this step needs.
+> One dot for each symbol this step needs.
 >
 > Placed if you end now
 >
 > +«n» if you end now
 >
-> Your staged spend puts these here at the end of your turn.
+> Your spend slots put these here when you end your turn.
 
 ## A card
 
-*Wherever a card shows. [Not shown: «RULE «n»».]*
+*Wherever a card shows. [Not shown: «RULE «n»», «A small corner and a diamond. Rarer than a common.».]*
 
 > · TEMPORARY
 >
@@ -2582,9 +2552,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Paid to hit
 >
-> It was going to miss this turn. Iron Liver adds «…» energy to its cost, and it hits.
+> It would have missed this turn. Iron Liver makes it cost «…» more, and it hits.
 >
-> Its symbols are dead this turn. With Open Tab, spending it gives 1 wild. You can still play it.
+> It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it.
 >
 > Habit
 >
@@ -2596,11 +2566,9 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Uncommon
 >
-> A small corner and a diamond. Rarer than a common.
->
 > Rare
 >
-> A large corner and a star. Seldom offered; a boss offers only rares.
+> A boss offers only rares.
 
 ## Labels the rules write for the screens (a step's goal, a lead's facts, a fight's prompts)
 
@@ -2612,13 +2580,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «text»«…»
 >
-> the «fight» is passed
+> the «fight» is closed
 >
 > the «fight» is closed
 >
 > «…» again
 >
-> Each Attack card you draw as your turn starts has a «…» chance to miss«dead». Cards you draw later in the turn are not affected.
+> Each Attack card you draw as your turn starts has a «…» chance to miss, and each card a «…» chance to lose its symbols. Cards you draw later in the turn are safe.
 >
 > When it fills, «…».
 
@@ -2676,7 +2644,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > MOTION
 >
-> Reduced keeps every number and stamp, and drops shakes, knockback and slides.
+> Reduced turns off the shaking and sliding. Every number still shows.
 >
 > NAMES
 >
@@ -2758,7 +2726,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > You're on your own now. The rats will keep coming.
 >
-> Cards you spend fill the lit step with their symbols.
+> Fill the steps to close the case.
 >
 > Drag the card onto the rat, or press the card and then the rat.
 >
@@ -2796,19 +2764,19 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 > Turn the device to landscape, or widen the window.
 >
-> «…» is no longer staged: «where».
+> «card» came out of its spend slot: it was discarded.
 >
-> «…» is no longer staged: it went on top of your draw pile.
+> «card» came out of its spend slot: it went on top of your draw pile.
 >
-> «…» is no longer staged: it cannot be spent now.
+> «card» came out of its spend slot: it can't be spent now.
 >
 > You're on your own now. The rats will keep coming.
 >
 > That card cannot be spent.
 >
-> «spendLimit» of «spendLimit» spends used.
+> Your spend slots are full.
 >
-> «…» returned: spend limit «spendLimit».
+> «card» went back to your hand: a spend slot closed.
 >
 > That is no longer possible.
 
@@ -2826,7 +2794,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > UPGRADED
 >
-> ALREADY
+> ALREADY UPGRADED
 >
 > NO UPGRADE
 >
@@ -2842,7 +2810,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > 0+
 >
-> «write»rites in the casebook:
+> Writes in the Casebook:
 
 ## The log (L) and the notebook
 
@@ -2868,11 +2836,11 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > «what» lost: no step could take it.
 >
-> «…» «…» this turn: no damage, but the rest of the card still happens.
+> «cards» misses this turn: no damage, but the rest of the card still happens.
 >
-> «…» «…» marked to miss: «missPaid» more energy to play, and «…».
+> «cards» would miss this turn, so it costs «missPaid» more energy to play, and it hits.
 >
-> «…» «…» dead symbols this turn: «spend».
+> «cards» has no symbols this turn: it can't be spent.
 >
 > You draw «…».
 >
@@ -2886,17 +2854,17 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > (not an attack)
 >
-> «by»you take «amount»«kind»: «taken» taken before Block, «absorbed» into Block, «hp» off your HP.
+> «who»: you take «amount». «taken» is taken before Block, Block stops «absorbed», and you lose «hp» HP.
 >
-> «by»your Block stops all «amount»«kind»; no HP lost.
+> «who»: your Block stops all «amount». No HP lost.
 >
-> «by»you take «amount»«kind»: «absorbed» into Block, «hp» off your HP.
+> «who»: you take «amount». Block stops «absorbed», and you lose «hp» HP.
 >
 > You heal «delta», to «after».
 >
 > Drunk «after».
 >
-> Spend limit +«delta» this «lasts».
+> You can spend «n» more card this turn.
 >
 > Spent «…»: no symbols.
 >
@@ -2904,17 +2872,17 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > The Floor: «wilds» wild.
 >
-> «added» held for a later step («…» in all).
+> «added» saved for the next steps («…» in all).
 >
-> «…» is Rewritten to «…».
+> «step» turns into «…».
 >
-> The rival's meter: «after».
+> The red track is at «after».
 >
-> The rival's meter is full.
+> The red track is full.
 >
 > Turn «turn».
 >
-> You go down«when».
+> You go down on turn «turn».
 >
 > +«delta» gold, «after» in all.
 >
@@ -2924,7 +2892,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > (it leaves at the end of the «lifetime»)
 >
-> «by»«…» joins your deck«leaves».
+> «who»: «card» joins your deck.
 >
 > Act «act», day «day».
 >
@@ -2932,7 +2900,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > The run is over.
 >
-> «by»you gain «delta» Block («after»).
+> «who»: you gain «delta» Block («after»).
 >
 > You gain «delta» energy («after»).
 >
@@ -3132,7 +3100,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Case closed
 >
-> Case passed by fighting
+> Case closed by beating everyone
 >
 > the act's boss case closes
 >
@@ -3192,7 +3160,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.
 >
-> Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.
+> Exhaust, upgrades, temporary cards and Habits (Powers) work as usual, and Junk is a Curse.
 >
 > After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.
 >
@@ -3208,7 +3176,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Steps come in beats
 >
-> Steps are grouped in beats. Only the open beat takes symbols; the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, unless the open beat only waits on a Defeat: then they are held for the next beat.
+> Steps are grouped in beats. Only the open beat takes symbols, and the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, except while the open beat waits only on a Defeat. Then they are saved for the next beat.
 >
 > Five symbols, and wilds
 >
@@ -3220,7 +3188,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Enemies come in waves
 >
-> A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.
+> A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where. Clear the room and the next wave comes at once. An enemy who comes in during your turn skips the enemy turn right after, and shows its move for the turn after that. Elites and bosses never run out: their last wave comes again.
 >
 > Kills pay nothing
 >
@@ -3232,15 +3200,15 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 >
 > Pairs and the window
 >
-> Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. The cards on top of your draw pile that you have seen are your window. Scry reveals all its cards at once; you arrange them and your window in any order, discarding any. Scry stacks: a second scry can move or discard what the first kept. If your draw pile runs short, your discard pile is shuffled in below.
+> Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their Paired: text works. Your window is the cards you have seen on top of your draw pile. Scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile goes in under it.
 >
 > Drinking
 >
-> Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols; the cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you can't play another Drink card.
+> Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may lose its symbols. The cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you can't play another Drink card.
 >
 > Twelve days and a map of leads
 >
-> There is no branching path. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the map or take a day off: Rest, Study (upgrade 2 cards) or Shop, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.
+> There is no branching path. An act is 12 days: day 1 is a fixed case, and day 12 the boss. On each other day you follow one lead from the map or take a day off to rest, study (upgrade 2 cards) or shop, at most 4 an act, none before your first lead of the act, and never two in a row. A lead that goes cold vanishes, sours into a harder case, or changes a later case.
 >
 > Elites are a choice
 >
