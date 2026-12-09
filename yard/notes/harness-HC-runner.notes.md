@@ -95,3 +95,4 @@ Appended as I go. Continue from here if this file exists.
   lanes-run 13, brief 68, machine job and disk 22, dry run 28.
 - check-files.txt: harness/run/art-disk.ts and harness/run/blind.ts added.
 - yard/notes/harness-HC.md written for a stage's author.
+- pnpm game --game four-dollars --workers 2: ok in 777.7 s (fast tests 3607 passed; the machine's lock was busy).
