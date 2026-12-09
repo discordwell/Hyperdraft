@@ -130,3 +130,44 @@ back the REPAINT I wrote above for down_number_nine: keep, borderline. Over it: 
 ## Verdict
 Repaint 10, keep 149, drop 0. Repaint: close.dots_room, close.sal, close.anchor with the Anchor's plate,
 close.numbers_man, lead.fish_trucks, close.last_call, close.hill_account, close.stewards_report, card.sneaky_pete.
+
+## For the painter (each repaint, in a painter's words; everything not named stays as it is)
+- close.dots_room: underline one row only, a short double pencil stroke under one row of one column with a pencil tick
+  at its end; the rest of the timetable untouched.
+- close.sal: the one clean row about twice a ruled row's height (~110 px) and the page's full width, flat where it
+  crosses the lifting page, no finger over it.
+- close.anchor and bg.case.closing_time_at_the_anchor: the hat on the bar is a working man's battered brown felt hat,
+  crushed crown, sweat-stained band; nothing grey, no black ribbon, no homburg curl. The plate keeps its layout and
+  stage band; only the hat changes.
+- close.numbers_man: the two crouching men gone; fewer, larger slips (~150 x 90 px), one flat and square to us at
+  the front for «417»; Big Sal in the doorway as now.
+- lead.fish_trucks: the driver in a flat cap and dark work jacket, no tie, or a dark cab with nobody seen; no brown
+  fedora, tan or brown coat or red tie (the detective's).
+- close.last_call: the seal a plain embossed ring with a small lamp inside, or empty; no eagle, no national emblem.
+- close.hill_account: the clean row ~110 px tall and the right page's full width (~430 px), or across both pages.
+- close.stewards_report: the pinned receipt at least 330 x 220, flat to us, untilted.
+- card.sneaky_pete: the bagged bottle lying on its side along the ledge, cork, neck and bag all inside the middle third
+  of the picture's height.
+
+## For the wiring unit (W5, W6, W10, W11)
+- Keys: catalog key = file name with the kind's dot as a slash (`close/sal` is `close.sal.webp`; variants keep their
+  dot: `close/study.fought`). Kinds: bust (25), close (69), lead (12), dayoff (10), panel (ball.papers, five room9),
+  office prop/glass/window, person (7), piece (5). `close/peacoat` is `bust/peacoat`. None is in catalog.gen.ts yet.
+- Sizes: closes, leads, day offs, Room 9 and ball.papers 1672 x 941 RGB; busts 1024 x 1024 RGBA (subject x 31-993);
+  office glass 256 x 596; window.3.lamps 550 x 834 RGB; props 189-975 x 512; people 245-450 wide; pieces x 512.
+- set-words boxes are upright rectangles; most new blanks tilt or sit in perspective. Give a block an angle (or quad).
+- Blanks and strings (painting px, about): jungle 895-1430 x 310-415 (new:jungle-close:clipping); sal head ~650 x 120
+  curling and row 415-1110 x 590-645 (new:sal-close:ledger-head, :ledger-row; row too small until repainted); study
+  letter upright 240-740 x 555-880 (new:letter-close:letter); study.fought letter ~260 x 135, set none; anchor letter
+  485-1080 x 650-860 between his hands; under_the_pier panels 103-650 and 1035-1598 x 698-859
+  (new:pier-close:crate-stencil); last_call 480-1130 x 355-435 (new:close:last_call:painted); down_number_nine
+  1308-1516 x 316-411 and 1335-1548 x 498-586 (split the string); bennys_envelope 206-1331 x 424-810, ~15 deg
+  (new:close:bennys_envelope:painted); coyles_furnace 820-1270 x 450-560 (plan §6.2 key); last_rally 727-1209 x
+  489-585 (new:close:the_last_rally:painted); sluice_gate's two violet boxes (new:close:sluice_gate_nine:painted);
+  hill_account 860-1240 x 690-750 (repaint pending); stewards_report top half 860-1260 x 210-520 and receipt
+  (repaint pending); glass_plates label 935-1150 x 395-470, ~12 deg; numbers_man slips (repaint pending); bag_man slip
+  450-1230 x 400-700, ~-12 deg; stop_press proof band 390-1450 x 562-623; reading_room row 323-1100 x 250-445, ~5 deg,
+  stop left of her finger; every_death 223-797 x 552-607 and 1070-1583 x 544-596; a2.pithead poster band ~300 x 50 and
+  signboard ~308 x 48; sal_card above and below its red rule; handbill's three bands.
+- No string in words.json: dead_cart.a3's toe tag name (blank about 820-1000 x 290-620); the fish trucks' lettering.
+- After the repaints: re-freeze final/B and point production from B-frozen-acts to the new frozen folder.
