@@ -15,7 +15,7 @@ Every fact the story needs a player to have from the seams, taken from the bible
 | The witness was Augie (*augie-witness*) | 2.1 | `yard/packages/client/src/run/set-words.ts:75:2` («Witness: A. Sloane, Fourth Pct.») against the door's glass A. SLOANE (chrome's); every run, Ida's paper on the blotter opens to that line | once a profile; every run |
 | Augie was a policeman | 2.1 | panel 4's blue wool cuff; Ida's "a policeman" | once a profile |
 | A gentleman in gray gloves held out the pen | 2.3 | panel 4's picture | once a profile |
-| Augie read Ida all of it but his name (*name-on-carbon*) | 2.1, 10.4 | `new:intro-panel-4:augie` ("I read her all of it but my name.") | once a profile |
+| Augie read Ida all of it but his name (*name-on-carbon*) | 2.1, 10.4 | `new:intro-panel-4:augie` ("I read it all to her except the line with my name."), beside his portrait, under Ida's | once a profile |
 
 ## Closing Act 1
 
@@ -33,7 +33,7 @@ Every fact the story needs a player to have from the seams, taken from the bible
 | Fact | From | Where a player gets it now | When |
 |---|---|---|---|
 | Dot went home, and Ida won't keep the paper | 7.2 panel 1, 10.4 | panel 1's picture; `plan:STORY.md §7.2 [Opening Act 2, panel 1]`, Ida: "Keep it, Mr. Sloane. I won't have it in the house." | every run in Act 2 |
-| The miners at Number Nine signed the Ragman's papers, and the Ragman's death did not end the debt (*miners-owe-ragman*) | 7.2 panel 2 | `plan:STORY.md §7.2 [Opening Act 2, panel 2]`, Dot, with the miners' papers in her hand; who holds them now is the act's question, answered by act2's painted closes and the front page | every run in Act 2 |
+| The miners at Number Nine signed the Ragman's papers, and the Ragman's death did not end the debt (*miners-owe-ragman*) | 7.2 panel 2 | `plan:STORY.md §7.2 [Opening Act 2, panel 2]`, Dot, with the miners' papers in her hand: "They're still paying on them." The Ragman's death is Act 1's close (his coat of coats empty on the boards); who they pay now is the act's question, answered by act2's painted closes and the front page | every run in Act 2 |
 | Number Nine is a mine | 7.2 panels 2, 3 | Dot's "the miners at Number Nine"; then `new:act2-open-panel-3:headframe` | every run in Act 2 |
 | Number Nine is a shaft of the Hale Colliery, and Hale is the mayor, running again | 5.2, 7.2 panel 3 | `new:act2-open-panel-3:headframe`, `new:act2-open-panel-3:poster` («RE-ELECT MAYOR HALE»), with the billboard's face | every run in Act 2 |
 | The mine fell again at dawn | 7.2 panel 3 | panel 3's picture (women at the shaft gate); Act 2's call (act2's) | every run in Act 2 |
@@ -66,8 +66,8 @@ Every fact the story needs a player to have from the seams, taken from the bible
 |---|---|---|---|
 | Dot has turned to the courts | 7.3 panel 1 | panel 1's picture: the law book open on her knee | every run in Act 3 |
 | Ida's paper pays to the Ashworth Trust and puts one girl on account, witnessed by Augie | 7.3 panel 2 | `new:act3-open-panel-2:band`, painted on the paper | every run in Act 3 |
-| Dot sues the Trust over it, with Augie as witness (*the-suit*) | 7.3 panels 2, 3 | `plan:STORY.md §7.3 [Opening Act 3, panel 2]`, Dot: "We can sue the Trust over Ma's paper. You're the witness." | every run in Act 3 |
-| She sues in her own name | 7.3 panel 3 | `new:act3-open-panel-3:form` («PLAINTIFF»); `plan:STORY.md §7.3 [Opening Act 3, panel 3] #2`, "Dorothy Pruitt. Spell it right." | every run in Act 3 |
+| Dot sues the Trust over it, with Augie as witness (*the-suit*) | 7.3 panels 2, 3 | `plan:STORY.md §7.3 [Opening Act 3, panel 2]`, Dot: "We can sue the Ashworth Trust over Ma's paper. You're the witness." | every run in Act 3 |
+| She sues in her own name | 7.3 panel 3 | `new:act3-open-panel-3:form` («PLAINTIFF») and `new:act3-open-panel-3:name` («Dorothy Pruitt»), the name just written after it in the clerk's hand; no line | every run in Act 3 |
 | The paper goes to the court | 7.3 panel 3, 2.2 | panel 3's picture (Augie's hand pushes it under the bars); the bare blotter in the Act 3 office | every run in Act 3 |
 | Augie goes up the Hill with the papers to serve | 7.3 panel 4 | panel 4's picture (the papers in his breast pocket, the lit house); where (the League's ball) is on the Ball's lead card (act3's) | every run in Act 3 |
 
@@ -88,8 +88,8 @@ Every fact the story needs a player to have from the seams, taken from the bible
 
 | Fact | From | Where a player gets it now | When |
 |---|---|---|---|
-| A won run is the telling that holds | 2.4, 7.4 | `yard/packages/client/src/run/Over.tsx:35`, Strand beside his portrait: "That'll do, Mr. Sloane. We'll keep this one." | every won run on a profile that has lost a run, and so has met Strand in Room 9 |
-| Where a lost run ended | 7.5 | the struck tile; its tooltip (`yard/packages/client/src/run/Over.tsx:129`, "The run ended here.") | every lost run |
+| A won run is the telling that holds | 2.4, 7.4 | `yard/packages/client/src/run/Over.tsx:35`, Strand beside his portrait, Room 9's, squaring the typed statement: "That'll do, Mr. Sloane. We'll keep this one." | every won run on a profile that has lost a run, and so has met Strand in Room 9 |
+| Where a lost run ended | 7.5 | the struck tile; its tooltip (`yard/packages/client/src/run/Over.tsx:129`, "You died here.") | every lost run |
 
 ## Lost
 
@@ -118,3 +118,5 @@ Every fact the story needs a player to have from the seams, taken from the bible
 - act3's Room 9 keeps Strand taking Augie's statement from the top, which is what "We'll keep this one" answers; the client shows that line only on a profile that has lost a run. act3 sets one masthead for the Ledger (THE LEDGER in Act 1, THE HARROW LEDGER in `Over.tsx:43`).
 - act3 cut the last boss's "This time I read every one", which the first pass leaned on to keep Augie's line on Act 1's closing panel 3. The line stands on its own now; act3's court line ("I swore to what I'd witnessed") answers it.
 - The act cards: `first-run.new.md` screens 9 and 114 show ACT ONE and ACT TWO alone. Act 3's card does the same.
+- Intro panel 4's Augie line is rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; `first-run.new.md` screens 6 to 8 and `VOICE.md` (rule 3, Augie's row, the touchstones) still give the old line and no portrait.
+- The seed is cut from the won and lost screens; chrome's COPY and COPIED (`Over.tsx:247`) go with it.

@@ -1,8 +1,8 @@
 # The seams, as a player meets them
 
-The seams section of Her Mark's words (`seams.words.json`), read in the order one likely run meets it: a new profile on Hard that wins, through the plan's three acts. Act 1 ends on the plan's boss (`act1.read.md` part three: Dot in the Ragman's cage, the book off his wrist), and Acts 2 and 3 keep the days of `story-v3/STORY.md` section 5. Screens 1 to 9 are `first-run.new.md`'s screens 1 to 9, and their words stand as it wrote them. Each screen gives what is on it in italics, with any change the picture needs in brackets, then this section's words exactly as shown. Words painted into a picture are in its line, between « and ». Only this section's words are quoted: a screen's other words (the day's number, a button, a lead card's speech, a case) belong to other sections and are named in the italics. A screen with no words keeps its heading. Part 2 gives every other line of the section once; which picture brings which lead in Acts 2 and 3 is in `seams.pictures.md`. The screens keep the numbers the cold read used (`../cold2/seams.r1.md`).
+The seams section of Her Mark's words (`seams.words.json`), read in the order one likely run meets it: a new profile on Hard that wins, through the plan's three acts. Act 1 ends on the plan's boss (`act1.read.md` part three: Dot in the Ragman's cage, the book off his wrist), and Acts 2 and 3 keep the days of `story-v3/STORY.md` section 5. Screens 1 to 9 are `first-run.new.md`'s screens 1 to 9, and their words stand as it wrote them but one: the second cold read lost Augie's line on panel 4, so it is rewritten here, and Ida's portrait now sits beside each of her lines. Each screen gives what is on it in italics, with any change the picture needs in brackets, then this section's words exactly as shown. Words painted into a picture are in its line, between « and ». Only this section's words are quoted: a screen's other words (the day's number, a button, a lead card's speech, a case) belong to other sections and are named in the italics. A screen with no words keeps its heading. Part 2 gives every other line of the section once; which picture brings which lead in Acts 2 and 3 is in `seams.pictures.md`. The screens keep the numbers the cold reads used (`../cold2/seams.r1.md`, `../cold2/seams.r2.md`).
 
-The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the census counts them. It now holds 248: 194 on its rows and 54 in nine new strings, counting a template as shown. Of the 248, 131 are spoken (66 in the intro, decided by `first-run.new.md`; 57 in the cutscenes between acts; Strand's 8 on the won screen of a profile that has lost a run), 82 are painted into pictures, and 35 are the title, the act cards and the end of a run. Spoken and narrated words fall from 1,777 to 131. This file shows 255 words once each, 158 of them in sentences (`node tools/words/tally.ts` on this file).
+The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the census counts them. It now holds 248: 189 on its rows and 59 in ten new strings, counting a template as shown. Of the 248, 128 are spoken (69 in the intro, `first-run.new.md`'s but for Augie's line, rewritten on the second cold read; 51 in the cutscenes between acts; Strand's 8 on the won screen of a profile that has lost a run), 84 are painted into pictures, and 36 are the title, the act cards and the end of a run. Spoken and narrated words fall from 1,777 to 128. This file shows 252 words once each, 155 of them in sentences (`node tools/words/tally.ts` on this file).
 
 ## Part 1: one run
 
@@ -34,23 +34,23 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 6. A painted panel (2 of 4)
 
-*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; in it a carbon copy, folded in thirds; her line under it. [No words set on the paper: its foot is painted once, on panel 4.]*
+*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; in it a carbon copy, folded in thirds; her line under it. [No words set on the paper: its foot is painted once, on panel 4. Ida's portrait beside her line, as on panels 3 and 4: the panels show her hands and the paper, never her face.]*
 
 > I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
 
 ## 7. A painted panel (3 of 4)
 
-*Dot's photograph, red hair and gray tweed, in Augie's taped hand; Ida's line under it.*
+*Dot's photograph, red hair and gray tweed, in Augie's taped hand; Ida's line under it. [Ida's portrait beside it.]*
 
 > That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?
 
 ## 8. A painted panel (4 of 4)
 
-*October 1921, the top of the Ragman's stove: a gray-gloved hand holds out the pen, and a patrolman's bare hand in a blue wool cuff has just signed; Ida's line under it. [The note's foot is painted large enough to read at a glance: «OCT. 1921», her pencil «X» with «Ida Pruitt, her mark» around it, and under it the patrolman's «Witness: A. Sloane, Fourth Pct.» Under Ida's line, Augie's portrait in 1931, at his desk with the same paper in his hands, beside his own line.]*
+*October 1921, the top of the Ragman's stove: a gray-gloved hand holds out the pen, and a patrolman's bare hand in a blue wool cuff has just signed; Ida's line under it. [The note's foot is painted large enough to read at a glance: «OCT. 1921», her pencil «X» with «Ida Pruitt, her mark» around it, and under it the patrolman's «Witness: A. Sloane, Fourth Pct.» Ida's portrait beside her line; under it, Augie's portrait in 1931, at his desk with the same paper in his hands, beside his own line. Two faces, two speakers.]*
 
 > I put my X on that paper, and a policeman signed it for me.
 >
-> I read her all of it but my name.
+> I read it all to her except the line with my name.
 
 ## 9. The act card
 
@@ -104,7 +104,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 *The office at night, rain on the window, Dot in the doorway with a sheaf of papers in her hand; the knotted handkerchief small on the blotter; Dot's line under it. [The sheaf is the miners' papers: folded forms like Ida's, with an X or a name at the foot of each.]*
 
-> Half the miners at Number Nine signed one of these, mister. The Ragman's dead, and they still owe.
+> Half the miners at Number Nine signed one of these, mister. They're still paying on them.
 
 ## 20. Opening Act 2 (3 of 3)
 
@@ -172,13 +172,11 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 *Dot's cigarette tin open on the blotter, and Ida's paper unfolded under her hand. [Its whole foot legible, in the hands of panel 4: «Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.» Dot's portrait beside her line.]*
 
-> We can sue the Trust over Ma's paper. You're the witness.
+> We can sue the Ashworth Trust over Ma's paper. You're the witness.
 
 ## 36. Opening Act 3 (3 of 4)
 
-*A county clerk's barred window; Augie's taped hand pushes Ida's paper, folded on its open handkerchief, under the brass bars; Dot's hand on the marble in the sleeve of her gray tweed. [The clerk's hand holds a pen over a form printed «PLAINTIFF» with a blank after it. Dot's portrait beside her line.]*
-
-> Dorothy Pruitt. Spell it right.
+*A county clerk's barred window; Augie's taped hand pushes Ida's paper, folded on its open handkerchief, under the brass bars; Dot's hand on the marble in the sleeve of her gray tweed. [The clerk's hand has just written after the form's printed «PLAINTIFF», in a clerk's round hand: «Dorothy Pruitt». No line.]*
 
 ## 37. Opening Act 3 (4 of 4)
 
@@ -222,11 +220,9 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 47. The won screen
 
-*After the Ashworth House and the ending's panels (act3's). The run's days as a row of tiles, each case its picture with what it cost and healed; the deck; the relics; the seed with COPY; NEW RUN and TITLE (chrome's). [No CASE CLOSED stamp. On this profile no run has been lost, so Augie has never sat in Room 9, and Strand's line does not show (screen 51).]*
+*After the Ashworth House and the ending's panels (act3's). The run's days as a row of tiles, each case its picture with what it cost and healed; the deck; the relics; NEW RUN and TITLE (chrome's). [No CASE CLOSED stamp and no seed. On this profile no run has been lost, so Augie has never sat in Room 9, and Strand's line does not show (screen 51).]*
 
 > You won.
->
-> SEED 48213
 
 ## Part 2: every other line once
 
@@ -235,20 +231,18 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 *The same screen after a loss, the row of days ending on the case that ended the run. [That tile struck through and marked, clear at a glance: no line names it.]*
 
 > You lost.
->
-> SEED 48213
 
 ## 49. A day tile's tooltip
 
 *Four tiles pointed at, each under its day's title (chrome's): a case closed with a heal, a case closed at no cost, a day of rest, and the case that ended a lost run.*
 
-> Closed the case and healed 6. HP 70 to 58.
+> Closed the case. HP 70 to 58, then healed 6.
 >
-> Closed the case. HP 58.
+> Closed the case. No HP lost.
 >
 > HP 64 to 70.
 >
-> The run ended here.
+> You died here.
 
 ## 50. A card counted in the deck list
 
@@ -258,7 +252,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 51. The won screen, on a profile that has lost a run
 
-*As the won screen above, with Strand's portrait beside his line and no name under it. After the profile's first loss he took Augie's statement in Room 9 and sent him back to tell it from the top (act3's).*
+*As the won screen above, with Strand's portrait beside his line and no name under it. After the profile's first loss he took Augie's statement in Room 9 and sent him back to tell it from the top (act3's). [The portrait is Room 9's: Strand at his table under the bulb, squaring the typed statement's pages, so "this one" is the statement in his hands.]*
 
 > That'll do, Mr. Sloane. We'll keep this one.
 

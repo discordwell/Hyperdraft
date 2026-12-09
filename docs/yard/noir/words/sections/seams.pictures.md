@@ -7,8 +7,8 @@ One line each for the art list and the interface, in the order a run meets them.
 - The new-run screen: no quotation; the Flats behind the panel is the only scene-setting.
 - Black: a breath of black and nothing on it.
 - Intro panel 2: Ida's paper folded in thirds in her handkerchief, no words set on it.
-- Intro panels 2 to 4, a proposal: `first-run.new.md` gives Ida's three lines with only her hands painted, and VOICE rule 1 asks for a face beside every line; a small portrait of Ida beside her first line would give the stranger at the desk a face. Not decided; the panels stand as written without it.
-- Intro panel 4: the note's foot as `voice-decision.md` gives it («OCT. 1921», the «X» with «Ida Pruitt, her mark», «Witness: A. Sloane, Fourth Pct.»), so the stove band's blank is filled; Augie's 1931 portrait beside his line.
+- Intro panels 2 to 4: a small portrait of Ida, the woman at the desk in 1931, beside each of her three lines. The panels paint her hands, Dot's photograph and the 1921 stove, never her face, and the second cold read took her panel-4 line for Augie's because his was the only face on it (VOICE rule 1). Decided here; `first-run.new.md` screens 6 to 8 do not have it yet.
+- Intro panel 4: the note's foot as `voice-decision.md` gives it («OCT. 1921», the «X» with «Ida Pruitt, her mark», «Witness: A. Sloane, Fourth Pct.»), so the stove band's blank is filled; Ida's portrait beside her line and, under it, Augie's 1931 portrait beside his: two faces for two speakers. Augie's line, "the line with my name", points at the painted «Witness: A. Sloane».
 - The act cards, all three: the act's number and no name, over the act's picture.
 
 ## Act 1's office
@@ -56,7 +56,7 @@ It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage
 - Act 3's card: ACT THREE and no name, on the Crown Hill gates as painted.
 - Opening panel 1 (`panel.a3.office`, as painted): Dot on the desk's corner with the law book open on her knee, and no line; the book is the turn to the courts.
 - Opening panel 2 (`panel.a3.carbon`): the paper's whole foot, in panel 4's hands: «Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»; Dot's portrait beside her line.
-- Opening panel 3 (`panel.a3.clerk`): the clerk's form under his pen, printed «PLAINTIFF» with a blank after it; Dot's portrait beside her line, since the panel shows only her hand.
+- Opening panel 3 (`panel.a3.clerk`): the clerk's form under his pen, printed «PLAINTIFF», and after it, just written in the clerk's round hand, «Dorothy Pruitt». No line and no portrait: the name on the form says she sues in her own name.
 - Opening panel 4 (`panel.a3.road`, as painted): the papers in Augie's breast pocket clear enough to see, and no line.
 
 ## Act 3's office
@@ -71,5 +71,5 @@ It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage
 
 ## After the run
 
-- The won screen: no CASE CLOSED stamp. Strand's portrait and his line show only on a profile that has lost a run, and so has met him in Room 9; no name under the portrait. A profile that has never lost sees the heading and the run, and no line.
-- The lost screen: the tile of the case that ended the run struck through and marked, clear at a glance, since no line names it; its tooltip says the run ended there.
+- The won screen: no CASE CLOSED stamp and no seed. Strand's portrait and his line show only on a profile that has lost a run, and so has met him in Room 9; no name under the portrait. The portrait is Room 9's (Strand at his table under the bulb) and has him squaring the typed statement's pages, so "We'll keep this one" points at the statement in his hands. A profile that has never lost sees the heading and the run, and no line.
+- The lost screen: the tile of the case that ended the run struck through and marked, clear at a glance, since no line names it; its tooltip says "You died here." No seed.
