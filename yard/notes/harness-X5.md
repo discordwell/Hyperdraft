@@ -106,8 +106,11 @@ This is the slice stage's recipe (`harness/stages/T7.md`); X5b (`notes/harness-X
      card its `zone`, so a card drawn flies from its pile to its place in the hand and a card discarded flies to its
      pile; pass `startDrag` the lifted card's box (`card: designRect(e.currentTarget)`), so its ghost is its size; give
      each intent chip its own words as its `tip`; and leave a number blank, never 0, until the fight has dealt it (the
-     template's energy and piles before the first turn folds in). A plate, its statuses and an intent wait for their
-     figure to stand in its place by themselves (the stage tells the page who stands where, `ui/presence.ts`).
+     template's energy and piles before the first turn folds in). Draw nothing of the fight, no enemy, no card, no
+     number, while the presented view holds no fight yet: a step that crosses a day into the next day's first fight
+     cuts to the fight page before its start folds in (the X5b check, 2026-12-08). A plate, its statuses and an intent
+     wait for their figure to stand in its place by themselves (the stage tells the page who stands where,
+     `ui/presence.ts`).
    - The run layer: `Views.layer(model)` is the one place its view reads its state, a `RunLayer` of the places passed
      and the places open now, each open place with the key of the legal action that takes it. Until the game's engine
      has a run layer, keep the places passed in the slice (`Slice.kept`), as the template keeps its dug rows; then fill
