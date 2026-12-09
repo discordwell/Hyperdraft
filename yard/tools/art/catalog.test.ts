@@ -1,6 +1,7 @@
 // The art catalog for any game (DESIGN 7.1, 7.2): the one packet format; a second game, made up here, whose tables are
-// data, made into jobs and counted into an art plan with no word of the first game in them; delve, still the scaffold,
-// counted as nothing and never as another game; and the tool's own files, which name no game. The first game's catalog
+// data, made into jobs and counted into an art plan with no word of the first game in them; a game still the scaffold's
+// (the fixture games and the stub), counted as nothing and never as another game; and the tool's own files, which name
+// no game. The first game's catalog
 // is tested in its own folder (yard/games/four-dollars/art/art.test.ts).
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
@@ -12,10 +13,11 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
-import { readManifest } from "../../packages/core/node/manifest.ts";
+import { fixtureManifest } from "../../harness/test/fixtures/games.ts";
 import { LIMITS } from "../../harness/targets.ts";
 import type { GameArt, Loaded } from "./catalog.ts";
-import { artPlan, contextFor, formatPlan, loadGame, tablesFromData } from "./catalog.ts";
+import { artPlan, catalogFor, contextFor, diskAt, diskFigure, formatPlan, loadGame, packetFile, packetPath, tablesFromData } from "./catalog.ts";
+import { GiB, testVolume } from "../../harness/run/disk.ts";
 import type { Amendments, ArtPaths, Job } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import { actsIn, parsePacket } from "./packets.ts";
@@ -266,40 +268,115 @@ describe("a second game's tables, as data (made up here)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
+// Regression (HB): a game with a pose plan (style/poses.json) was painted by the rule (a boss's attack1, attack2 and
+// defeat) while the art check's coverage asked it for the plan's poses (attack, and a contact frame), so the batch
+// would have failed coverage on every boss and painted a defeat the plan makes in code.
+describe("a second game's pose plan", () => {
+  const root = scratchRoot();
+  mkdirSync(join(root, "yard/games/lantern-river/style"), { recursive: true });
+  writeFileSync(join(root, "yard/games/lantern-river/style/poses.json"), JSON.stringify({ painted: ["idle", "attack", "hit"], roles: { boss: ["contact"] }, enemies: { lantern_moth: ["guard"] }, code: ["recover", "defeat"] }));
+  const paths = tempPaths(root);
+  const ctx = contextFor(loaded(root), { style: "L", recipe, paths });
+  const cat = buildArtCatalog({ tables: tablesFromData(ctx, ART), paths, amendments: ctx.amendments });
 
-describe("delve, a game at its scaffold", () => {
-  it("counts nothing and says why, through its manifest, and never counts another game's", async () => {
-    const plan = artPlan(await loadGame(readManifest("delve")), { style: null, recipe: null });
-    expect(plan.scaffold.length).toBeGreaterThan(0);
-    expect(plan.budget).toBe(0);
-    const text = formatPlan(plan);
-    expect(text).toContain("the content is the scaffold's stand-in");
-    // Before its style stage the plan says "no art run yet"; after it, it names the run (ask T6-pinned-tests).
-    expect(text).toMatch(/no art run yet|art run art-runs\//);
-    expect(text).not.toMatch(FIRST_GAME);
+  it("paints each enemy in the poses its plan paints, as coverage asks, and lists a pose with no words", () => {
+    expect(cat.jobs.filter((j) => j.kind === "char").map((j) => j.key)).toEqual([
+      "char/keeper/idle",
+      "char/keeper/attack",
+      "char/keeper/hit",
+      "char/keeper/contact",
+      "char/lantern_moth/idle",
+      "char/lantern_moth/attack",
+      "char/lantern_moth/hit",
+      "char/ferryman/idle",
+      "char/ferryman/row",
+    ]);
+    expect(cat.jobs.find((j) => j.key === "char/keeper/attack")!.prompt).toContain('the move called "Toll"');
+    expect(cat.skipped.find((s) => s.key === "char/lantern_moth/guard")?.why).toBe("no words for lantern_moth's pose guard in the art tables (cast.lantern_moth.poses)");
+  });
+});
+
+// Regression (HB): the second game's disk plan was sized at 100 pictures when it started, a constant passed to `yard
+// new`, and nothing sized it again once the game had content; a batch of 300 to 500 would have filled the volume. The
+// catalog every art stage runs now sizes it at the art plan's figure and refuses to write jobs the volume cannot hold.
+describe("the disk plan at the art plan's figure", () => {
+  const plan = artPlan(loaded(scratchRoot()), { style: "L", recipe });
+  const repo = resolve(YARD, "..");
+  const m: Manifest = manifestAt(repo);
+
+  it("takes the art plan's budget once the content counts, and the catalog's pictures while it is the scaffold's", () => {
+    expect(diskFigure(plan, 5)).toEqual({ pictures: plan.budget, why: expect.stringMatching(/^the art plan's budget: 23 pictures/) });
+    const [rounds, share] = LIMITS["rounds.art-redo"].value;
+    const scaffold = { ...plan, scaffold: ["cards:scaffold_strike"] };
+    expect(diskFigure(scaffold, 40)?.pictures).toBe(40 + rounds * Math.ceil((40 * share) / 100));
+    expect(diskFigure(scaffold, null)).toBeNull();
   });
 
-  it("runs the command on it without loading the first game's content, client or tables", () => {
+  it("sizes the plan's pictures at the figure, and fails a volume that does not hold it with the floor", () => {
+    const figure = { pictures: 400, why: "a test" };
+    const room = mkdtempSync(join(tmpdir(), "yard-disk-"));
+    const big = diskAt(m, figure, testVolume(room, 200 * GiB));
+    expect(big.ok).toBe(true);
+    expect(big.lines.join("\n")).toMatch(/the pictures, 400 of them, held twice/);
+    const small = diskAt(m, figure, testVolume(room, 6 * GiB));
+    expect(small.ok).toBe(false);
+    expect(small.lines.at(-1)).toMatch(/refused, .* short/);
+  });
+});
+
+describe("where a style's packet is", () => {
+  it("reads the graphics lane's copy in the game's folder first, then the style stage's, and says which format failed", () => {
+    const root = scratchRoot();
+    const m: Manifest = { ...manifestAt(root), docs: "docs/yard/lantern-river" };
+    const l: Loaded = { ...loaded(root), manifest: m, packet: (style, path) => parsePacket(readFileSync(path, "utf8"), style) };
+    expect(() => catalogFor(l, "L", tempPaths(root))).toThrow(/has no style packet for L: none of yard\/games\/lantern-river\/style\/packet-L\.md, docs\/yard\/lantern-river\/style\/packet-L\.md, docs\/yard\/lantern-river\/style\/packet\.md exists/);
+    mkdirSync(join(root, "docs/yard/lantern-river/style"), { recursive: true });
+    writeFileSync(join(root, "docs/yard/lantern-river/style/packet.md"), "# A packet laid out its own way\n\n**Style block**\n\n> Style: ink.\n");
+    expect(() => catalogFor(l, "L", tempPaths(root))).toThrow(/in the one format \(tools\/art\/packets\.ts\): docs\/yard\/lantern-river\/style\/packet\.md: .*An art stage writes the style's packet in that format to yard\/games\/lantern-river\/style\/packet-L\.md/);
+    mkdirSync(join(root, "yard/games/lantern-river/style"), { recursive: true });
+    writeFileSync(join(root, "yard/games/lantern-river/style/packet-L.md"), PACKET);
+    expect(packetFile(m, "L")).toBe(join(root, "yard/games/lantern-river/style/packet-L.md"));
+    expect(packetPath(m, "L")).toBe(join(root, "docs/yard/lantern-river/style/packet-L.md"));
+    expect(catalogFor(l, "L", tempPaths(root)).cat.jobs.length).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("a game at its scaffold", () => {
+  // The fixture games (harness/test/fixtures): lamp before its style stage, lamp-lit after it; both still the scaffold.
+  it("counts nothing and says why, through its manifest, and never counts another game's", async () => {
+    for (const [id, run] of [["lamp", /no art run yet/], ["lamp-lit", /art run art-runs\/yard-lamp-lit/]] as const) {
+      const plan = artPlan(await loadGame(fixtureManifest(id)), { style: null, recipe: null });
+      expect(plan.scaffold.length, id).toBeGreaterThan(0);
+      expect(plan.budget, id).toBe(0);
+      const text = formatPlan(plan);
+      expect(text, id).toContain("the content is the scaffold's stand-in");
+      expect(text, id).toMatch(run);
+      expect(text, id).not.toMatch(FIRST_GAME);
+    }
+  });
+
+  it("runs the command on one without loading the first game's content, client or tables", () => {
     const trap = join(YARD, "packages/sim/test/fixtures/game-trap.ts");
     const run = (args: readonly string[]) =>
-      spawnSync(process.execPath, ["--import", trap, "tools/art/catalog.ts", "--game", "delve", ...args], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
+      spawnSync(process.execPath, ["--import", trap, "tools/art/catalog.ts", "--game", "stub", ...args], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });
     const plan = run(["--plan"]);
     expect(plan.stderr).toBe("");
     expect(plan.status).toBe(0);
     expect(plan.stdout).toContain("budget: 0 pictures");
+    expect(plan.stdout).toContain("the art plan counts no picture yet, so the run's disk plan stands");
     const jobs = run([]);
-    // No jobs either way while the content is the scaffold's: before a pick it is refused for the missing style,
-    // after a pick it says what the style still lacks or writes none (ask T6-pinned-tests).
     expect(jobs.status).toBe(2);
-    expect(jobs.stderr).toMatch(/delve's manifest names no art\.style|delve has no style packet for /);
+    expect(jobs.stderr).toMatch(/stub's manifest names no art\.style/);
     expect(jobs.stdout + jobs.stderr).not.toMatch(FIRST_GAME);
   });
 });
 
+
 describe("the tool names no game", () => {
   it("imports no game's content, client or tables, and says nothing of the first game", () => {
-    for (const f of ["catalog.ts", "jobs.ts", "packets.ts", "people.ts", "scenes.ts"]) {
+    for (const f of ["catalog.ts", "jobs.ts", "packets.ts", "people.ts", "scenes.ts", "finals.ts"]) {
       const text = readFileSync(join(import.meta.dirname, f), "utf8");
       expect(text, f).not.toMatch(/from "[^"]*(content-noir|content-anchor|packages\/client|games\/)[^"]*"/);
       expect(text, f).not.toMatch(FIRST_GAME);

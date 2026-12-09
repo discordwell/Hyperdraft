@@ -2,13 +2,18 @@
 // finally beat a run. Can you see what I did?"). It runs after every session the owner plays and at every stop, and
 // prints its count first.
 //
-//   pnpm yard owner-runs [--game four-dollars] [--from DIR]... [--players expert,...] [--lab PATH|none]
+//   pnpm yard owner-runs [--game ID] [--from DIR]... [--players expert,...] [--lab PATH|none]
 //                        [--strategy FILE] [--workers N] [--runs DIR]
 //
 // For each run: what the person drafted, upgraded and removed; what they played most and for what; how their deck
 // differs from the search's best, and their line from each player's on the same start (the reference first); whether
 // their final deck beats the search's best in the lab on held-out shuffles. Then C0 (DESIGN 4.4): each act's boss,
 // reached by the people and by each player on the same starts.
+//
+// A run of a game the shell draws names that game in its header and is read through the game's own engine
+// (packages/shell/node/runs.ts): the count first, then each run, how it ended and how far, and the command that tells
+// it action by action. With no --game, the first game's runs are read as above and every other run as the game its
+// header names; with --game naming a game the shell draws, only that game's runs.
 //
 // What it acts on (DESIGN 4.6):
 //   - a deck that beats the search's best reopens discovery and is saved as a regression case,
@@ -40,7 +45,10 @@ import { parseArgs } from "node:util";
 import type { Game } from "../../packages/core/src/index.ts";
 import type { C0Pair, C0Reading, Claim, HumanRunRead, HumanRunsRead, LabReading, PlayerLine, ReadRun, Shape, StrategyHeld } from "../../packages/sim/src/index.ts";
 import { LIMITS } from "../targets.ts";
+import { DEFAULT_GAME } from "../../packages/core/src/manifest.ts";
 import { gameIds, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
+import { shellGameIds } from "../../packages/shell/node/load.ts";
+import { readShellRuns, shellRunsText, splitRuns } from "../../packages/shell/node/runs.ts";
 import { loadGame } from "./check.ts";
 import { type OnBuild, commitOf, readOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
@@ -122,7 +130,8 @@ export async function loadHumanRuns(game: Game, root: string, folders: readonly 
   for (const dir of folders) {
     const before = runs.length + refused.length;
     if (existsSync(dir) && statSync(dir).isDirectory()) {
-      const { logs, skipped } = sim.loadLogs(game, [dir], { commit: null });
+      // A run of a game the shell draws is read through that game's own engine (shellOwnerRuns), not as this one.
+      const { logs, skipped } = sim.loadLogs(game, splitRuns([dir]).others, { commit: null });
       for (const s of skipped) if (s.reason.startsWith("a save ")) refused.push({ file: shown(root, s.file), reason: s.reason, shape: s.shape ?? null });
       for (const l of logs) {
         if (!sim.isHuman(l.log)) continue;
@@ -252,6 +261,31 @@ export async function openLab(o: { readonly game: Game; readonly gameId: string;
   };
 }
 
+/**
+ * The people's runs of the games the shell draws (`only`: one of them; null: every one), each through its own engine:
+ * the count first, then each run. Each game's runs are recorded in `<runs>/<game>/players/owner-runs.json`. Nothing is
+ * printed or written when no such run is on disk, unless `only` names the game.
+ */
+export async function shellOwnerRuns(o: { readonly only: string | null; readonly root: string; readonly folders: readonly string[]; readonly runs: string }): Promise<OwnerRuns> {
+  const sim = await import("../../packages/sim/src/index.ts");
+  const dirs = o.folders.filter((d) => existsSync(d) && statSync(d).isDirectory());
+  const split = splitRuns(dirs, o.only);
+  if (split.shell.length === 0) return { text: o.only === null ? "" : sim.noHumanRunsLine(o.folders.map((f) => shown(o.root, f))).replace("Human runs:", `Human runs of ${o.only}:`), n: 0, read: null, record: null };
+  const { read, refused } = await readShellRuns(split.shell, sim.gitCommit());
+  const show = (f: string) => shown(o.root, f);
+  const records: string[] = [];
+  for (const id of [...new Set(split.shell.map((l) => l.log.header.game))].sort()) {
+    const mine = read.filter((r) => r.run.log.header.game === id);
+    const dir = join(o.runs, id, "players");
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, "owner-runs.json");
+    const record = { at: new Date().toISOString(), game: id, n: mine.length, refused: refused.filter((x) => split.shell.some((l) => l.file === x.file && l.log.header.game === id)).length, runs: mine.map((r) => ({ run: r.run.log.header.runId, file: show(r.file), build: r.run.log.header.build.commit, result: r.run.result, actions: r.run.steps.length })) };
+    writeFileSync(file, `${JSON.stringify(record, null, 1)}\n`);
+    records.push(show(file));
+  }
+  return { text: `${shellRunsText(read, refused, show)}\nRecorded: ${records.join(", ")}`, n: read.length, read: null, record: records[0] ?? null };
+}
+
 export type OwnerRunsOptions = {
   readonly gameId: string;
   readonly root: string;
@@ -267,6 +301,7 @@ export type OwnerRuns = { readonly text: string; readonly n: number; readonly re
 
 /** Reads every person's run, measures what needs the players and the lab, writes the record and the cases. */
 export async function ownerRuns(o: OwnerRunsOptions): Promise<OwnerRuns> {
+  if (shellGameIds().includes(o.gameId)) return shellOwnerRuns({ only: o.gameId, root: o.root, folders: o.folders, runs: o.runs });
   const sim = await import("../../packages/sim/src/index.ts");
   const game = await loadGame(o.gameId);
   const loaded = await loadHumanRuns(game, o.root, o.folders);
@@ -355,7 +390,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({
     args: [...argv],
     options: {
-      game: { type: "string", default: "four-dollars" },
+      game: { type: "string" },
       from: { type: "string", multiple: true, default: [] },
       players: { type: "string", default: "expert" },
       lab: { type: "string" },
@@ -366,27 +401,29 @@ export async function main(argv: readonly string[]): Promise<number> {
   });
   const workers = Number(values.workers);
   const players = values.players.split(",").filter((x) => x !== "");
-  if (!gameIds().includes(values.game) || !Number.isInteger(workers) || workers < 0 || players.length === 0) {
+  // With no --game: the first game's runs, and every other run as the game its header names.
+  const gameId = values.game ?? DEFAULT_GAME;
+  if (!gameIds().includes(gameId) || !Number.isInteger(workers) || workers < 0 || players.length === 0) {
     console.error(`usage: pnpm yard owner-runs [--game ${gameIds().join("|")}] [--from DIR]... [--players expert,...] [--lab PATH|none] [--strategy FILE] [--workers N] [--runs DIR]`);
     return 2;
   }
+  const shell = shellGameIds().includes(gameId);
   try {
-    const game = await loadGame(values.game);
-    for (const p of players) await playerOf(game, p);
+    if (!shell) {
+      const game = await loadGame(gameId);
+      for (const p of players) await playerOf(game, p);
+    }
   } catch (e) {
     console.error(`yard owner-runs: ${e instanceof Error ? e.message : String(e)}`);
     return 2;
   }
-  const r = await ownerRuns({
-    gameId: values.game,
-    root: YARD,
-    folders: [...humanRunFolders(YARD), ...values.from.map((d) => resolve(d))],
-    players,
-    lab: values.lab ?? null,
-    strategy: resolve(values.strategy ?? join(YARD, "games", values.game, "strategy.json")),
-    workers,
-    runs: resolve(values.runs ?? join(YARD, "runs")),
-  });
+  const folders = [...humanRunFolders(YARD), ...values.from.map((d) => resolve(d))];
+  const runs = resolve(values.runs ?? join(YARD, "runs"));
+  const r = await ownerRuns({ gameId, root: YARD, folders, players, lab: values.lab ?? null, strategy: resolve(values.strategy ?? join(YARD, "games", gameId, "strategy.json")), workers, runs });
   console.log(r.text);
+  if (values.game === undefined) {
+    const others = await shellOwnerRuns({ only: null, root: YARD, folders, runs });
+    if (others.text !== "") console.log(`\n${others.text}`);
+  }
   return 0;
 }

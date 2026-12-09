@@ -3,7 +3,8 @@
 // its folder or its title; the client template (harness/scaffold/client, which a game's T7 copies) names none either. A
 // game reaches the shell only through its manifest's `client` (`virtual:yard-game`). A test may name a game it is a
 // fixture of (the first game's build is unchanged: test/build.test.ts). The names come from the manifests, so a game
-// started tomorrow is covered; the stub (games/stub) is the shell's own proof and is not a name to hide.
+// started tomorrow is covered; the stub (games/stub) and the bench (games/bench, its client test/bench/) are the
+// shell's own proofs and are not names to hide.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -43,8 +44,10 @@ export function badImport(file: string, spec: string): string | null {
   if (BANNED_PACKAGES.test(spec)) return `imports ${spec}`;
   if (!spec.startsWith(".")) return null;
   const to = relative(YARD, resolve(YARD, file, "..", spec));
-  // The template's own tests read it, as a test may read the game it is a fixture of.
+  // The template's own tests read it, as a test may read the game it is a fixture of; the bench fixture is a game's
+  // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;
+  if (file.startsWith("packages/shell/test/bench/")) return null;
   return BANNED_PATHS.some((re) => re.test(to)) ? `imports ${to}` : null;
 }
 
@@ -54,7 +57,7 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Every game's id (quoted, or as its folder), its title, and the first game's own words; never the stub's. */
 function gameNames(): Name[] {
-  const games = readdirSync(join(YARD, "games")).filter((g) => g !== "stub" && existsSync(join(YARD, "games", g, "game.json")));
+  const games = readdirSync(join(YARD, "games")).filter((g) => g !== "stub" && g !== "bench" && existsSync(join(YARD, "games", g, "game.json")));
   const out: Name[] = games.flatMap((g) => {
     const m = JSON.parse(readFileSync(join(YARD, "games", g, "game.json"), "utf8")) as { readonly id: string; readonly title: string };
     return [

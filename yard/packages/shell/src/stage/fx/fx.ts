@@ -6,21 +6,44 @@
 // these are decoration over it.
 //
 // Positions come from the page (`locate`), in design pixels, because the effects fly between elements the views placed
-// (page.ts: `data-card-uid`/`data-card-zone`, `data-zone`, `data-plate-of`). With no page (Node) nothing is drawn.
+// (page.ts: `data-card-uid`/`data-card-zone`, `data-zone`, `data-plate-of`). With no page (Node) nothing is drawn. A
+// card flies as a copy of the card the page draws (`capture`): from where it is drawn into the zone it goes to (a
+// discard into its pile), or, when it is drawn nowhere where it starts (a card drawn from a pile), from the pile's zone
+// to its place, once its place is drawn; the card itself is hidden while it flies (`flying`). At motion off nothing
+// flies, and a number is a mark that does not move: the plate's number changes, and the mark says by how much.
 
-import type { Beat, Clock, Delivered, GameEvent, GameShape, Point, Rect, Replayer } from "../../game.ts";
+import type { Beat, Clock, Delivered, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
 
 export type Item =
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[]; readonly until: number }
-  | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number }
+  /**
+   * A card in flight, drawn as `clone` (a copy of the card the page draws). `keys` is null while where it lands is not
+   * drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
+   */
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number }
+  /** A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes. */
+  | { readonly kind: "pop"; readonly id: string; readonly of: "hit" | "guard" | "heal"; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
 
 /** Finds an element on the page by selector, in design pixels; null without a page or element. */
 export type Locate = (selector: string) => Rect | null;
+
+/** A copy of an element on the page to fly in its place, or null: with every page attribute taken off, so no reader counts it. */
+export type Capture = (selector: string) => Element | null;
+
+export function domCapture(selector: string): Element | null {
+  if (typeof document === "undefined") return null;
+  const el = document.querySelector(selector);
+  if (el === null) return null;
+  const copy = el.cloneNode(true) as Element;
+  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (a.name.startsWith("data-") || a.name === "role" || a.name === "tabindex" || a.name === "id" || a.name.startsWith("aria-")) x.removeAttribute(a.name);
+  // Hidden where it stands while it flies (`flying`): the copy is what is seen.
+  if (copy instanceof HTMLElement || copy instanceof SVGElement) copy.style.visibility = "visible";
+  return copy;
+}
 
 export function domLocate(selector: string): Rect | null {
   if (typeof document === "undefined") return null;
@@ -70,11 +93,31 @@ function landIn(card: Rect, zone: Rect): Rect {
   return { x: zone.x + zone.w / 2 - w / 2, y: zone.y + zone.h / 2 - h / 2, w, h };
 }
 
+/**
+ * Whether an item is still drawn at replay time `t`: until it ends, or, for a card waiting for its place, until it takes
+ * off (X5b check, 2026-12-08: under a long frame a draw's cue ended before the hand drew its card, the waiting flight was
+ * dropped, and the card stood in the hand with no flight).
+ */
+const standing = (it: Item, t: number): boolean => it.until > t || (it.kind === "card" && it.wait !== null);
+
+/** A card by uid in a zone, and a zone. */
+const cardIn = (uid: number, zone: string): string => `${attrIs(ATTR.cardUid, String(uid))}${attrIs(ATTR.cardZone, zone)}`;
+const zoneOf = (zone: string): string => attrIs(ATTR.zone, zone);
+
+export type EffectsOptions = {
+  readonly locate?: Locate;
+  readonly capture?: Capture;
+  /** How much the stage moves, read as each beat is laid: at off nothing flies and numbers stand still. */
+  readonly level?: () => MotionLevel;
+};
+
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
 export class Effects {
   private readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress">;
   private readonly clock: Clock;
   private readonly locate: Locate;
+  private readonly capture: Capture;
+  private readonly level: () => MotionLevel;
   private items: Item[] = [];
   private replayId = -1;
   private seq = 0;
@@ -83,10 +126,12 @@ export class Effects {
   private readonly listeners = new Set<() => void>();
   private readonly off: () => void;
 
-  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress">, clock: Clock, locate: Locate = domLocate) {
+  constructor(replay: Pick<Replayer<GameShape>, "subscribe" | "progress">, clock: Clock, opts: EffectsOptions = {}) {
     this.replay = replay;
     this.clock = clock;
-    this.locate = locate;
+    this.locate = opts.locate ?? domLocate;
+    this.capture = opts.capture ?? domCapture;
+    this.level = opts.level ?? (() => "light");
     this.off = replay.subscribe((d) => this.onCue(d));
   }
 
@@ -103,10 +148,34 @@ export class Effects {
     return p === null || p.replay !== this.replayId ? null : p.t;
   }
 
-  /** What is drawn now: what has not ended on the replay's clock, and nothing between replays. */
+  /**
+   * What is drawn now: what has not ended on the replay's clock, and nothing between replays. A card still waiting for
+   * its place stays until it takes off, however long the page takes to draw that place.
+   */
   active(): readonly Item[] {
     const t = this.now();
-    return t === null ? [] : this.items.filter((it) => it.until > t);
+    return t === null ? [] : this.items.filter((it) => standing(it, t));
+  }
+
+  /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
+  flying(uid: number): boolean {
+    return this.active().some((it) => it.kind === "card" && it.uid === uid);
+  }
+
+  /**
+   * A card waiting for its place to be drawn takes off once it is, from the pile's zone at the card's size there: from
+   * now, if its cue has started, so it is first seen in the pile, never halfway.
+   */
+  private resolve(): void {
+    const now = this.now();
+    this.items = this.items.map((it) => {
+      if (it.kind !== "card" || it.wait === null) return it;
+      const to = this.locate(it.wait.at);
+      if (to === null) return it;
+      const w = it.wait;
+      const t0 = Math.max(w.t0, now ?? w.t0);
+      return { ...it, keys: [{ t: t0, r: landIn(to, w.from) }, { t: t0 + w.dur, r: to }], clone: this.capture(w.at), wait: null, until: t0 + w.dur };
+    });
   }
 
   dispose(): void {
@@ -125,7 +194,9 @@ export class Effects {
     this.looping = true;
     this.clock.loop(() => {
       const t = this.now();
-      if (t !== null) this.items = this.items.filter((it) => it.until > t);
+      // A waiting card takes off before anything ends: a place drawn after its cue still sees it fly from the pile.
+      this.resolve();
+      if (t !== null) this.items = this.items.filter((it) => standing(it, t));
       this.bump();
       if (t === null || this.items.length === 0) {
         this.items = t === null ? [] : this.items;
@@ -163,10 +234,21 @@ export class Effects {
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
-        const from = this.locate(`${attrIs(ATTR.cardUid, String(b.uid))}${attrIs(ATTR.cardZone, b.from)}`) ?? this.locate(attrIs(ATTR.cardUid, String(b.uid)));
-        const zone = this.locate(attrIs(ATTR.zone, b.to));
-        if (from === null || zone === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [{ t: t0, r: from }, { t: t0 + dur, r: landIn(from, zone) }], until: t0 + dur });
+        if (this.level() === "off") return;
+        const at = cardIn(b.uid, b.from);
+        const from = this.locate(at);
+        if (from !== null) {
+          // Drawn where it starts (played or discarded from the hand): into its place where it goes, else its zone.
+          const zone = this.locate(zoneOf(b.to));
+          const to = this.locate(cardIn(b.uid, b.to)) ?? (zone === null ? null : landIn(from, zone));
+          if (to === null) return;
+          this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], clone: this.capture(at), wait: null, until: t0 + dur });
+          return;
+        }
+        // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
+        const pile = this.locate(zoneOf(b.from));
+        if (pile === null) return;
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
         return;
       }
       case "hit":
@@ -175,11 +257,11 @@ export class Effects {
         const plate = this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
         const n = b.beat === "hit" ? (b.blocked ? 0 : b.amount) : b.amount;
-        this.items.push({ kind: "pop", id: this.id("pop"), of: b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from: t0, until: t0 + Math.max(dur, POP_MS) });
+        this.items.push({ kind: "pop", id: this.id("pop"), of: b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from: t0, until: t0 + Math.max(dur, POP_MS), still: this.level() === "off" });
         return;
       }
       case "status": {
-        if (b.delta <= 0) return;
+        if (b.delta <= 0 || this.level() === "off") return;
         const plate = this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
         this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });

@@ -25,11 +25,16 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
-function Figure(props: { readonly f: StageFigure; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly lit: boolean; readonly pool: StageTable["pool"] }) {
+/**
+ * A figure at rest on its shadow. `inline`: a drawn stand-in is put in the page as markup, which is drawn on the first
+ * frame, where an image of it waits to be decoded (the stage's drawing under its canvas, Stage.tsx).
+ */
+function Figure(props: { readonly f: StageFigure; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly lit: boolean; readonly pool: StageTable["pool"]; readonly inline?: boolean }) {
   const { f, tokens } = props;
   const rest = props.table.poses(f.art)[0] ?? "idle";
   const picture = props.art.figure(f.art, rest);
-  const src = picture ?? svgUrl(props.art.standIn(f.art)(STAND_IN_BOX));
+  const drawn = picture === null ? props.art.standIn(f.art)(STAND_IN_BOX) : null;
+  const src = picture ?? svgUrl(drawn!);
   const h = f.height;
   const w = picture === null ? (h * STAND_IN_BOX.w) / STAND_IN_BOX.h : undefined;
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
@@ -41,8 +46,31 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
       {props.pool === "glow" && f.kind === "fighter" && floor(shadow * (props.lit ? 2.25 : 1.7), { background: tokens.pool, opacity: POOL_ALPHA })}
       {props.pool === "rings" && props.lit && [0.64, 0.64 * 0.7].map((k) => <div key={k}>{floor(h * k, { border: `2px solid ${tokens.pool}`, boxSizing: "border-box" })}</div>)}
       {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06 })}
-      <img data-figure={f.id} src={src} alt="" draggable={false} style={box} />
+      {props.inline === true && drawn !== null ? (
+        <div data-figure={f.id} style={{ ...box, width: w }}>
+          <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${h / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
+        </div>
+      ) : (
+        <img data-figure={f.id} src={src} alt="" draggable={false} style={box} />
+      )}
     </>
+  );
+}
+
+/**
+ * The stage drawn in the page under its canvas until the canvas draws (Stage.tsx): the backdrop from the first frame (a
+ * drawing as markup, a picture as an image), and with `figures` (motion off, where nothing walks in) the figures at
+ * rest in their places.
+ */
+export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean }) {
+  const s = props.scene;
+  const src = backdropSource(props.table, props.art, s.backdrop, { w: Math.round(s.rect.w), h: Math.round(s.rect.h) });
+  const fill = { position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h } as const;
+  return (
+    <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      {src.kind === "picture" ? <img src={src.url} alt="" draggable={false} decoding="sync" style={{ ...fill, objectFit: "cover", objectPosition: "center bottom" }} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {props.figures && [...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />)}
+    </div>
   );
 }
 

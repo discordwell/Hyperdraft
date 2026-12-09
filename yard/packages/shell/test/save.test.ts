@@ -42,6 +42,36 @@ describe("saves", () => {
     expect(reload(store).obs()).toEqual(s.obs());
   });
 
+  // The X5 check, 2026-12-08: UNDO was lost over a reload. The save keeps the bottom of the undo stack and the keys
+  // since (one state more), and a reload steps them again.
+  it("keep what UNDO can take back over a reload, at the cost of one state", () => {
+    const store = memoryStore();
+    const s = start(store);
+    // Guards first: a play that fells the foe ends the fight and cannot be undone.
+    const plays = () => s.legal().filter((l) => l.action.t === "play");
+    const isGuard = (a: TinyShape["action"]) => a.t === "play" && s.obs().hand.find((h) => h.uid === a.uid)?.card === "guard";
+    const guard = () => plays().find((l) => isGuard(l.action)) ?? plays()[0]!;
+    s.act(guard().key);
+    s.act(guard().key);
+    expect(s.undoDepth()).toBe(2);
+    const env = JSON.parse(store.getItem(SLOT)!) as { readonly undo: { readonly keys: readonly string[] } | null };
+    expect(env.undo?.keys).toHaveLength(2);
+    const back = reload(store);
+    expect(back.undoDepth()).toBe(2);
+    expect(back.undo()).toBe(true);
+    expect(s.undo()).toBe(true);
+    expect(back.obs()).toEqual(s.obs());
+    // Taken back to the bottom, the history is gone from the save; a step that cannot be undone clears it too.
+    back.undo();
+    expect(reload(store).undoDepth()).toBe(0);
+    expect((JSON.parse(store.getItem(SLOT)!) as { readonly undo: unknown }).undo).toBeNull();
+    // A history that does not end on the saved state (another build's steps) is dropped, not trusted.
+    s.act(guard().key);
+    const raw = JSON.parse(store.getItem(SLOT)!) as Record<string, unknown>;
+    store.setItem(SLOT, JSON.stringify({ ...raw, undo: { base: raw["state"], keys: ["end"] } }));
+    expect(reload(store).undoDepth()).toBe(0);
+  });
+
   it("refuse another game's, another schema's or another build's save, and keep its profile", () => {
     const store = memoryStore();
     start(store, { runs: 3, wins: 1 });

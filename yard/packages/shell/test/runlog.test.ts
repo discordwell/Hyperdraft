@@ -6,7 +6,7 @@
 // fixture records nothing.
 
 import { describe, expect, it } from "vitest";
-import type { RunLogChunk, RunLogLine } from "@yard/protocol";
+import type { RecordChunk, RecordLine } from "../src/session/record.ts";
 import { PLAYER_KEY, storageKey } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore, readSlot } from "../src/session/save.ts";
@@ -19,7 +19,7 @@ import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { choose, rand, testStore } from "./helpers.ts";
 
-type Net = { readonly transport: Transport; readonly posted: RunLogChunk[]; readonly beacons: RunLogChunk[]; online: boolean; status: number; calls: number };
+type Net = { readonly transport: Transport; readonly posted: RecordChunk[]; readonly beacons: RecordChunk[]; online: boolean; status: number; calls: number };
 
 function net(): Net {
   const n: Net = {
@@ -33,11 +33,11 @@ function net(): Net {
         n.calls++;
         if (!n.online) return Promise.resolve(0);
         if (n.status !== 200) return Promise.resolve(n.status);
-        n.posted.push(JSON.parse(body) as RunLogChunk);
+        n.posted.push(JSON.parse(body) as RecordChunk);
         return Promise.resolve(200);
       },
       beacon: (_url, body) => {
-        n.beacons.push(JSON.parse(body) as RunLogChunk);
+        n.beacons.push(JSON.parse(body) as RecordChunk);
         return true;
       },
     },
@@ -63,8 +63,8 @@ function play(s: Session<TinyShape>, seed: number, cap: number): void {
   }
 }
 
-const lines = (cs: readonly RunLogChunk[]): RunLogLine[] => cs.flatMap((c) => c.lines);
-const acts = (ls: readonly RunLogLine[]) => ls.filter((l) => l.t === "act");
+const lines = (cs: readonly RecordChunk[]): RecordLine[] => cs.flatMap((c) => c.lines);
+const acts = (ls: readonly RecordLine[]) => ls.filter((l) => l.t === "act");
 
 describe("a run played on the shell is recorded", () => {
   it("every settled action, undos and look-ups included; chunks go where the game closes one and at the run's end", async () => {
@@ -221,7 +221,7 @@ describe("what the browser keeps stays small, so the save always fits beside it"
     play(s, 4, 400);
     const all = s.recordLines()!;
     const head = all[0]!;
-    const long = [...all, ...Array.from({ length: 300 }, (_, i) => ({ t: "act", n: 1000 + i, key: "x".repeat(200) }) as RunLogLine)];
+    const long = [...all, ...Array.from({ length: 300 }, (_, i) => ({ t: "act", n: 1000 + i, key: "x".repeat(200) }) as RecordLine)];
     const copies = 1 + Math.ceil((HISTORY_CHARS * 2) / JSON.stringify(long).length);
     for (let i = 0; i < copies; i++) b.keep(long.map((l) => (l.t === "head" ? { ...l, runId: `r-copy-${String(i).padStart(6, "0")}` } : l)));
     const kept = b.history();

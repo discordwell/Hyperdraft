@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, loopFor, movePin, processesUnder, stagePaths, startStage, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, loopFor, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -294,6 +294,28 @@ describe("the bench before the loop", () => {
     expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
   });
 
+  // 2026-12-08: a stage's end stopped its loop at its budget twice while the loop's test step stood waiting for the
+  // machine's worker lock, which long sims of other runs held. Waiting on the lock is not the loop's work.
+  it("a loop's wait for the machine's worker lock is not counted in its budget, and its own work still is", async () => {
+    const s = fresh();
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    s.loop("lockwait 3000 500");
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, with [\d.]+ s more spent waiting for the machine's worker lock, which the budget does not count/);
+
+    const t = fresh();
+    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    t.loop("lockwait 1500 4000");
+    slowStage(t);
+    const slow = await end(t, "A3");
+    expect(slow.state).toBe("failed");
+    expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
+    expect(slow.faults[0]!.message).toMatch(/ran past its budget of 2 s, with [\d.]+ s more spent waiting for the machine's worker lock/);
+    expect(processesUnder([t.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
   it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
     const s = fresh();
     s.config({ play: [process.execPath, "-e", "process.exit(0)"] });
@@ -473,6 +495,123 @@ describe("stage end", () => {
   });
 });
 
+// Regression (HB, 2026-12-08): a lane held from an earlier round ran the harness it branched with, so a fix on the trunk
+// reached the second game's style stage only by a merge by hand, three times. `advance` now merges the trunk into the
+// lane before each launch and at each gate (cmd/advance.ts), through `trunkIntoHeld`.
+describe("the trunk into a held lane", () => {
+  const trunkCommit = (s: Scratch, path: string, text: string) => {
+    write(s.repo, path, text);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", `the harness: ${path}`]);
+  };
+
+  it("merges a clean lane under the end's own subject, and says it holds the trunk the second time", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    const before = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m).toEqual({ kind: "merged", from: before, to: sha(wt, "HEAD") });
+    expect(readFileSync(join(wt, "yard/harness/fixed.txt"), "utf8")).toBe("the fix\n");
+    expect(run(wt, ["log", "-1", "--format=%s"]).trim()).toBe("merge(demo A3): the trunk into the lane");
+    expect(run(wt, ["rev-parse", "--abbrev-ref", "HEAD"]).trim()).toBe("yard/demo/A3");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+  });
+
+  it("does not touch a lane holding the uncommitted work of a round in flight, and names each file", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/wip.ts", "export const wip = 1;\n");
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    const head = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m).toEqual({ kind: "waits", reasons: ["gameplay:yard/packages/sim/src/wip.ts is not committed"] });
+    expect(sha(wt, "HEAD")).toBe(head);
+    expect(existsSync(join(wt, "yard/harness/fixed.txt"))).toBe(false);
+    expect(readFileSync(join(wt, "yard/packages/sim/src/wip.ts"), "utf8")).toBe("export const wip = 1;\n");
+    expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
+    // Committed by the round's checkpoint, the lane takes the trunk.
+    unit(s, "A3", "wip", ["yard/packages/sim/src/wip.ts"]);
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+  });
+
+  it("undoes a merge that conflicts, names the files, and leaves no half merge", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/core/src/engine.ts", readFileSync(join(wt, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 100"));
+    unit(s, "A3", "rule", ["yard/packages/core/src/engine.ts"]);
+    trunkCommit(s, "yard/packages/core/src/engine.ts", readFileSync(join(s.repo, "yard/packages/core/src/engine.ts"), "utf8").replace("rule0 = 0", "rule0 = 7"));
+    const head = sha(wt, "HEAD");
+    const m = await trunkIntoHeld(at(s, "A3"));
+    expect(m.kind === "conflict" ? [m.fault.code, m.fault.path] : m).toEqual(["merge.conflict", "yard/packages/core/src/engine.ts"]);
+    expect(sha(wt, "HEAD")).toBe(head);
+    expect(spawnSync("git", ["rev-parse", "-q", "--verify", "MERGE_HEAD"], { cwd: wt }).status).not.toBe(0);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+  });
+
+  // Regression (the HB check, 2026-12-08): advance commits the run's record on the trunk at the end of every pass, so
+  // the next advance merged the trunk into each ready stage's lane again, for nothing but run folders: a commit in the
+  // lane and a journal row each time, and a second advance with nothing new was no longer a no-op.
+  it("leaves the lane as it is when the trunk moved only in run folders, and merges the next change to the harness", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(s.repo, "yard/runs/demo/journal.jsonl", "{}\n");
+    run(s.repo, ["add", "-f", "yard/runs/demo/journal.jsonl"]);
+    run(s.repo, ["commit", "-qm", "run(demo): the run's record"]);
+    const head = sha(wt, "HEAD");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+    expect(sha(wt, "HEAD")).toBe(head);
+    trunkCommit(s, "yard/harness/fixed.txt", "the fix\n");
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+    expect(readFileSync(join(wt, "yard/harness/fixed.txt"), "utf8")).toBe("the fix\n");
+    expect(readFileSync(join(wt, "yard/runs/demo/journal.jsonl"), "utf8")).toBe("{}\n");
+  });
+});
+
+// Regression (HB, 2026-12-08): a loop at a stage's end left a browser working in the lane (a group of its own, which
+// outlived the loop killed at its budget), and the first game's client build rewrote two tracked files there; the next
+// regate was refused for the process, and the next start for the files.
+describe("what a loop at a stage's end leaves", () => {
+  it("is no process and no changed file, whether the loop passes or fails", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    const wt = s.lanes["gameplay"]!;
+    write(wt, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
+    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
+    s.loop("litter-fail");
+    const f = await end(s, "A3");
+    expect(codes(f.faults)).toEqual(["loop.failed"]);
+    expect(f.lines.join("\n")).toMatch(/stopped 1 process the loop left in the lane[\s\S]*wrote back 1 tracked file the loop changed, as the merged head holds them \(yard\/packages\/sim\/src\/sim\.ts\)[\s\S]*removed 1 file the loop wrote that git does not ignore \(yard\/loop-out\.txt\)/);
+    expect(processesUnder([wt], [])).toEqual([]);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+    s.loop("litter");
+    const m = await end(s, "A3");
+    expect(m.state, JSON.stringify(m.faults)).toBe("merged");
+    expect(processesUnder([wt], [])).toEqual([]);
+    expect(run(wt, ["status", "--porcelain"])).toBe("");
+    expect(run(s.repo, ["show", "main:yard/packages/sim/src/sim.ts"])).toBe("export const sim = 1;\n");
+  });
+
+  it("is not run again when the trunk moved only in run folders while it ran", async () => {
+    const s = fresh();
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/packages/sim/src/mine.ts", "export const mine = 1;\n");
+    unit(s, "A3", "mine", ["yard/packages/sim/src/mine.ts"]);
+    const count = join(s.root, "loop-runs");
+    s.loop(`race-runs ${s.remote} ${join(s.root, "other")} ${join(s.root, "raced")} ${count}`);
+    const r = await end(s, "A3");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/push rejected \(try 1 of 3\)[\s\S]*the trunk merged since changed only run folders \(yard\/runs\/\), which no loop reads/);
+    expect(readFileSync(count, "utf8").split("\n").filter(Boolean)).toHaveLength(1);
+    expect(run(s.repo, ["cat-file", "-t", "main:yard/runs/other/journal.jsonl"]).trim()).toBe("blob");
+    expect(onlyRunFolders(s.repo, s.first, "main")).toBe(false);
+  });
+});
+
 describe("checkpoints", () => {
   it("commit each unit's result on its own, and the stage does not end while a unit's work is uncommitted", async () => {
     const s = fresh();
@@ -550,7 +689,7 @@ describe("the owner's standing rules for git", () => {
   });
 
   it("hold because no file of N2 runs git but through that refusal", () => {
-    const spawns: Record<string, number> = { lanes: 1, push: 2, stage: 0, guard: 0, pin: 0 };
+    const spawns: Record<string, number> = { lanes: 2, push: 2, stage: 0, guard: 0, pin: 0, "run-folder": 0 };
     for (const [f, n] of Object.entries(spawns)) {
       const src = readFileSync(join(YARD, "harness/run", `${f}.ts`), "utf8").split("\n");
       const at = src.flatMap((l, i) => (/\b(?:spawn|spawnSync|execFile|execFileSync|execSync|exec|runTimed)\(\s*"git"/.test(l) ? [i] : []));

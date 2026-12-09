@@ -1,0 +1,9 @@
+{
+  "meta": { "game": "Lighthouse Keeper, a second reference game", "note": "DESIGN 6.6" },
+  "screens": {
+    "rows": [
+      { "screen": "The lamp room", "affordances": ["trim the wick", "wind the clock"], "words_at_rest": "none", "serves": "where the night is fought [judged]", "source": "a fixture", "checked": "2026-12-08" },
+      { "screen": "The log book", "affordances": ["read the last night"], "words_at_rest": "a date", "serves": "what the last keeper saw [judged]", "source": "a fixture", "checked": "2026-12-08" }
+    ]
+  }
+}

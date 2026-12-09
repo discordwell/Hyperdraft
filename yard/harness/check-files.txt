@@ -97,5 +97,13 @@ packages/client/src/shared/hooks/words.ts
 # The graphics loop's known-findings list.
 packages/client/gfx/known.ts
 
+# The lint that the harness's tests read no live game, with its list of files not moved yet (HB). Its plant is under
+# harness/plants/** above.
+harness/test/live-games.test.ts
+
+# What a loop at a stage's end must leave: the files the first game's client build rewrites, which the graphics loop
+# puts back (HB).
+loops/client.ts
+
 # Frame facts' planted faults (a clipped move-on control, an overlay over the hand, a wall of words).
 loops/facts.ts

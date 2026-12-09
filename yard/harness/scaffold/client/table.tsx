@@ -86,7 +86,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * folds and a drawn card comes in when its draw folds, as the first game's client draws them. A card is faced from the
  * newest observation, else the page's, else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number; readonly discard: number } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
@@ -96,12 +96,15 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
-  const uids = v === null ? page.hand.map((h) => h.uid as unknown as number) : v.hand.map((h) => h.uid as unknown as number);
+  // Until the replay has folded the fight's start in, nothing is dealt (fight.tsx).
+  const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
-  return { hand, draw: v?.unseen.length ?? page.unseenCount, discard: v?.discard.length ?? page.discard.length };
+  // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
+  return { hand, draw: v.unseen.length, discard: v.discard.length };
 }
 
 /** How heavy an enemy moves, by its role. */
@@ -128,29 +131,45 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-function chipOf(p: PartView, tip: string): IntentChip {
+/** A status's name for a tooltip. */
+const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
+
+/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
+function chipOf(p: PartView, i: IntentView): IntentChip {
+  const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit":
-      return { glyph: "hit", n: p.perHit, times: p.hits, tip };
+      return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
     case "block":
-      return { glyph: "guard", n: p.amount, times: 1, tip };
+      return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the enemy on its left`) };
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every enemy"}`) };
     case "arrives":
     case "call":
-      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip };
+      return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
     case "flees":
-      return { glyph: "flee", n: null, times: 1, tip };
+      return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
+    case "heal":
+      return { glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
+    case "junk":
+      return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
+    case "card":
+      return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     default:
-      return { glyph: "act", n: null, times: 1, tip };
+      // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
+      return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-/** An enemy's intent as chips, each with the engine's sentence as its tooltip; the unread stamp when intents are hidden. */
+/**
+ * An enemy's intent as chips, each with its own part's words as its tooltip (the X5 check, 2026-12-08: every chip said
+ * the whole intent, "HIT / Brace: 3 damage and gains 4 Block" over the Block chip too); the unread stamp when intents
+ * are hidden.
+ */
 export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i.text)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 
 /** The presented numbers of a figure, else the observation's. */

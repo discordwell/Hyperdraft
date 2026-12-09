@@ -9,7 +9,8 @@
 // first game's client by its own build, tests and runners, unchanged; a shell game by the shell's.
 
 import { spawn } from "node:child_process";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
@@ -62,8 +63,24 @@ export function graphicsFor(argv: readonly string[], what: string, read: (argv: 
 /** One command, run from yard/. `gate`: when it fails, the steps after it in its lane do not run. */
 export type LoopStep = { readonly label: string; readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>>; readonly quiet?: boolean; readonly gate?: boolean };
 
-/** What a graphics loop runs: `first`, one after another; then each lane side by side, its steps one after another. */
-export type LoopPlan = { readonly first: readonly LoopStep[]; readonly lanes: readonly (readonly LoopStep[])[] };
+/**
+ * What a graphics loop runs: `first`, one after another; then each lane side by side, its steps one after another.
+ * `keeps`: tracked files a step rewrites as a side effect, absolute; the loop puts each back as it found it, so a loop
+ * leaves no file changed (a stage's end refuses a lane that holds one).
+ */
+export type LoopPlan = { readonly first: readonly LoopStep[]; readonly lanes: readonly (readonly LoopStep[])[]; readonly keeps?: readonly string[] };
+
+/**
+ * What the first game's client build rewrites besides its output: before every build its audio tool (`music.ts
+ * --ensure`) rebuilds each music bed missing from `public/audio/` (git ignores the beds, so a fresh worktree, such as a
+ * stage's lane, has none) and then writes the credits and the generated manifest again, a bed fetched afresh with the
+ * day's date as the day its licence was read. Found at the second game's style stage's end, 2026-12-08. The cause is in
+ * the client's audio tool (`--ensure` rewrites both whenever it rebuilds a bed), which the graphics lane owns; the loop
+ * puts the two files back.
+ */
+function buildRewrites(dir: string): string[] {
+  return [join(YARD, dir, "public/audio/CREDITS.md"), join(YARD, dir, "src/audio/manifest.gen.ts")];
+}
 
 const node = (label: string, script: string, args: readonly string[], more: Partial<LoopStep> = {}): LoopStep => ({ label, cmd: "node", args: [script, ...args], ...more });
 const bin = (name: string): string => `${YARD}node_modules/.bin/${name}`;
@@ -93,6 +110,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
   if (g.client.kind === "app") {
     const dir = g.client.dir.replace(/^yard\//, "");
     return {
+      keeps: buildRewrites(dir),
       first: [...recordFirst(g, exists), ...(only ? [] : [{ label: "client typecheck", cmd: bin("tsc"), args: ["-p", dir] }])],
       lanes: [
         ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], quiet: true }]]),
@@ -129,6 +147,7 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
   const sweep = node("resize sweep", "loops/resize.ts", ["--game", g.id]);
   if (g.client.kind === "app")
     return {
+      keeps: buildRewrites(g.client.dir.replace(/^yard\//, "")),
       first: [
         ...recordFirst(g, exists),
         { label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true },
@@ -194,8 +213,17 @@ async function runLane(loop: string, steps: readonly LoopStep[]): Promise<{ read
  * test never hides a failing frame's id; only a gate that fails stops what comes after it. Whether all passed.
  */
 export async function runPlan(loop: string, p: LoopPlan): Promise<boolean> {
-  const first = await runLane(loop, p.first);
-  if (first.stopped) return false;
-  const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l)));
-  return first.ok && lanes.every((l) => l.ok);
+  const kept = (p.keeps ?? []).flatMap((f) => (existsSync(f) ? [[f, readFileSync(f)] as const] : []));
+  try {
+    const first = await runLane(loop, p.first);
+    if (first.stopped) return false;
+    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l)));
+    return first.ok && lanes.every((l) => l.ok);
+  } finally {
+    for (const [f, bytes] of kept)
+      if (!existsSync(f) || !readFileSync(f).equals(bytes)) {
+        writeFileSync(f, bytes);
+        console.log(`${loop}: put back ${relative(YARD, f)}, which a step rewrote`);
+      }
+  }
 }

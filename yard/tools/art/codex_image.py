@@ -11,7 +11,15 @@ made, and 3 when the tool did not get the references, the transparency flag or t
 prompt (whitespace aside) that the call asked for.
 
 batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?}; relative
-paths resolve against the JSON file's folder. Jobs whose out exists are skipped.
+paths resolve against the JSON file's folder. Jobs whose out exists are skipped,
+so a batch stopped half way is run again whole. After --stop-after jobs in a row
+fail (default 3: a usage limit, or a session with no image tool), the rest are
+not started and the batch exits 1 saying why, rather than spending every job.
+
+gen and batch hold the machine's image lock (YARD_IMAGE_LOCK, default
+<tmp>/yard-codex-image.lock) while they run, so one batch runs at a time on the
+owner's plan, three images at once at most, whichever run or lane starts it. A
+second one waits, and says so; with --no-wait it exits 4 instead.
 
 matte writes an RGBA PNG and prints QC numbers as JSON. It needs Pillow. An image
 with real alpha (5% or more fully clear) keeps it: alpha under 16 becomes 0 and
@@ -23,6 +31,7 @@ under 64 px.
 """
 import argparse
 import base64
+import fcntl
 import glob
 import hashlib
 import json
@@ -32,6 +41,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -161,13 +171,43 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
     return meta
 
 
+LOCK_BUSY = 4
+
+
+def image_lock(wait=True):
+    """The machine's image lock, held until the returned file is closed; None when it is busy and wait is False."""
+    path = Path(os.environ.get("YARD_IMAGE_LOCK") or Path(tempfile.gettempdir()) / "yard-codex-image.lock")
+    fh = open(path, "a+")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.seek(0)
+        holder = fh.read().strip() or "another process"
+        if not wait:
+            fh.close()
+            return None
+        print(f"codex_image: waiting for the image tool: {holder} holds {path}", file=sys.stderr, flush=True)
+        fcntl.flock(fh, fcntl.LOCK_EX)
+    fh.seek(0)
+    fh.truncate()
+    fh.write(f"pid {os.getpid()} ({' '.join(sys.argv[1:3])})")
+    fh.flush()
+    return fh
+
+
 def cmd_gen(a):
     prompt = Path(a.prompt_file).read_text().strip() if a.prompt_file else a.prompt
+    lock = image_lock(not a.no_wait)
+    if lock is None:
+        print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
+        return LOCK_BUSY
     try:
         meta = generate(prompt, a.out, a.ref, a.transparent, a.timeout)
     except GenError as e:
         print(f"codex_image: {e}", file=sys.stderr)
         return e.code
+    finally:
+        lock.close()
     print(json.dumps({k: meta[k] for k in ("out", "mode", "width", "height", "wall_seconds", "tool_seconds")}))
     return 0
 
@@ -175,11 +215,19 @@ def cmd_gen(a):
 def cmd_batch(a):
     base = Path(a.jobs).resolve().parent
     jobs = json.loads(Path(a.jobs).read_text())
+    lock = image_lock(not a.no_wait)
+    if lock is None:
+        print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
+        return LOCK_BUSY
+    gate = threading.Lock()
+    state = {"in_a_row": 0, "stopped": None}
 
     def run(job):
         out = base / job["out"]
         if out.exists():
             return {"out": str(out), "status": "skipped"}
+        if state["stopped"] is not None:
+            return {"out": str(out), "status": "not started"}
         try:
             meta = generate(job["prompt"], out, [base / r for r in job.get("refs", [])],
                             job.get("transparent", False), a.timeout)
@@ -187,15 +235,25 @@ def cmd_batch(a):
                    "tool_seconds": meta["tool_seconds"]}
         except Exception as e:  # one bad job must not stop the batch
             res = {"out": str(out), "status": "failed", "code": getattr(e, "code", 1), "error": str(e)}
+        with gate:
+            state["in_a_row"] = state["in_a_row"] + 1 if res["status"] == "failed" else 0
+            if a.stop_after > 0 and state["in_a_row"] >= a.stop_after and state["stopped"] is None:
+                state["stopped"] = res["error"]
         print(json.dumps(res), flush=True)
         return res
 
-    with ThreadPoolExecutor(max_workers=a.j) as pool:
-        results = list(pool.map(run, jobs))
+    try:
+        with ThreadPoolExecutor(max_workers=a.j) as pool:
+            results = list(pool.map(run, jobs))
+    finally:
+        lock.close()
     failed = sum(r["status"] == "failed" for r in results)
-    print(json.dumps({"jobs": len(results), "failed": failed,
-                      "skipped": sum(r["status"] == "skipped" for r in results)}))
-    return 1 if failed else 0
+    not_started = sum(r["status"] == "not started" for r in results)
+    summary = {"jobs": len(results), "failed": failed, "skipped": sum(r["status"] == "skipped" for r in results)}
+    if state["stopped"] is not None:
+        summary.update(not_started=not_started, stopped=f"{a.stop_after} jobs in a row failed; the last: {state['stopped']}")
+    print(json.dumps(summary))
+    return 1 if failed or not_started else 0
 
 
 # ---- matte -------------------------------------------------------------
@@ -338,10 +396,13 @@ def main(argv=None):
     g.add_argument("--ref", action="append", default=[], help="reference image path, repeatable")
     g.add_argument("--transparent", action="store_true", help="set transparent_background: true")
     g.add_argument("--timeout", type=int, default=900)
+    g.add_argument("--no-wait", action="store_true", help="exit 4 when another run holds the image tool")
     b = sub.add_parser("batch", help="a JSON list of jobs")
     b.add_argument("jobs")
     b.add_argument("-j", type=int, default=3, help="sessions at once (default 3)")
     b.add_argument("--timeout", type=int, default=900)
+    b.add_argument("--stop-after", type=int, default=3, help="start no more jobs after this many fail in a row (0: never stop)")
+    b.add_argument("--no-wait", action="store_true", help="exit 4 when another run holds the image tool")
     m = sub.add_parser("matte", help="flat key to alpha")
     m.add_argument("src")
     m.add_argument("dst")

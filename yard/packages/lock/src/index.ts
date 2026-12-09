@@ -25,6 +25,17 @@ export type { Claim, Share } from "./shares.ts";
 export const POLL_MS = 100;
 /** How often a live holder touches its file (STALE_MS is twenty of these). */
 export const HEARTBEAT_MS = 30_000;
+/**
+ * How long a lease holding part of its share waits for the rest before it starts on what it holds (YARD_LOCK_PATIENCE_MS
+ * sets another). A job above its share gives a slot back only when one of its workers ends, and a long sim's worker
+ * does not end for hours: on 2026-12-08 a stage's loop held four slots of a share of five behind such a job and waited
+ * until its budget ran out, twice. A lease that holds half its share or more now starts once this has passed.
+ */
+export const PATIENCE_MS = 15_000;
+const patience = (): number => {
+  const n = Number(process.env["YARD_LOCK_PATIENCE_MS"]);
+  return Number.isFinite(n) && n >= 0 && process.env["YARD_LOCK_PATIENCE_MS"] !== undefined && process.env["YARD_LOCK_PATIENCE_MS"] !== "" ? n : PATIENCE_MS;
+};
 /** The env var that tells a process its parent's lease covers it (withSlots). */
 export const COVER_ENV = "YARD_LOCK_COVER";
 
@@ -63,7 +74,7 @@ export function capacity(): number {
 }
 
 export type LeaseOptions = {
-  /** The least the job starts with; it waits for that, or for its share beside older jobs. Default 1. */
+  /** The least the job starts with; it waits for that, or for its share beside older jobs, and after PATIENCE_MS starts on half of it or more. Default 1. */
   readonly min?: number;
   /** What the job is, for the folder and the waiting line. Default: the script's name. */
   readonly what?: string;
@@ -87,7 +98,7 @@ export interface Lease {
   readonly polls: number;
   /** Env vars for a child process this lease covers: its pools take no slots of their own. */
   readonly env: Readonly<Record<string, string>>;
-  /** Resolves with the slots held once the lease holds its least (or its share beside older jobs, at least 1). */
+  /** Resolves with the slots held once the lease holds its least (or its share beside older jobs, at least 1), or half of that after PATIENCE_MS. */
   ready(): Promise<number>;
   /** Gives `n` slots back now (a worker ended); the lease may take them again later. */
   give(n: number): void;
@@ -356,7 +367,8 @@ class Held implements Lease {
     this.first = share.first;
     this.over = Math.max(0, this.holding - share.target);
     const need = Math.max(1, this.first);
-    if (this.holding >= need) {
+    const part = this.waitingSince !== null && this.holding >= Math.max(1, Math.ceil(need / 2)) && Date.now() - this.waitingSince >= patience();
+    if (this.holding >= need || part) {
       this.waitingSince = null;
       if (!this.isReady) {
         this.isReady = true;

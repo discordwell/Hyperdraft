@@ -1,10 +1,12 @@
 // The local play copy's server (BRIEF 5.13): serves a built client folder and takes the client's run logs.
 //
-//   node tools/play-server/serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]
+//   node tools/play-server/serve.ts --dir <built client> [--game <id>] [--logs <folder>] [--port 4840] [--host 127.0.0.1]
 //
-// GET / is the play page: every variant of the game side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11:
-// "let me play both the loose and the extra loose ones"), each a link to the game under it and marked "draft, not
-// measured" until a certificate covers it. GET serves files under --dir (index.html for a folder, the game itself at
+// GET / is the play page: every variant of the game it serves side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF
+// 5.11: "let me play both the loose and the extra loose ones"), each a link to the game under it and marked "draft, not
+// measured" until a certificate covers it. The game is --game, else the one whose shell build --dir is
+// (packages/shell/dist/<id>), else the first game; a game the shell draws lists its engine's variants (the X5 check,
+// 2026-12-08: the page listed the first game's variants for any build it served). GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
 // header naming its variant. Logs go to a folder outside git unless --logs names one. Read them with
 // `pnpm sim:runlog <logs>`.
@@ -14,9 +16,11 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
+import { basename, dirname } from "node:path";
 import type { Game } from "../../packages/core/src/index.ts";
-import { variantsOf } from "../../packages/core/src/index.ts";
-import { noir } from "../../packages/content-noir/src/index.ts";
+import { DEFAULT_GAME, clientOf, variantsOf } from "../../packages/core/src/index.ts";
+import { gameIds, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
+import { loadShellClient } from "../../packages/shell/node/load.ts";
 import { runlogHandler } from "./handler.ts";
 
 /** Where run logs go when --logs names no folder: outside any checkout, so a public repository never holds them. */
@@ -27,17 +31,34 @@ export const DRAFT = "draft, not measured";
 
 const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The play page: the game's variants side by side, each a link to the game under it. `name` is the game as a player knows it. */
-export function playPage(game: Game, name: string): string {
-  const cards = variantsOf(game)
-    .map(
-      (v) => `    <a class="v" href="index.html?variant=${encodeURIComponent(v.name)}" data-variant="${esc(v.name)}">
-      <span class="t">${esc(v.title)}</span>
-      <span class="a">${esc(v.about)}</span>
+/** A game as its play page lists it: its name as a player knows it, and its variants (none: the game as it is). */
+export type PlayGame = { readonly name: string; readonly variants: readonly { readonly name: string; readonly title: string; readonly about: string | null }[] };
+
+/** The game `id` as its play page lists it: a game the shell draws by its engine's variants, any other by its pack's. */
+export async function playGameOf(id: string): Promise<PlayGame> {
+  const m = readManifest(id);
+  if (clientOf(m)?.kind === "shell") {
+    const c = await loadShellClient(m);
+    return { name: m.title, variants: c.engine.variants.map((v) => ({ name: v.name, title: v.title, about: null })) };
+  }
+  const pack = (await import(packUrl(m))) as Readonly<Record<string, Game>>;
+  return { name: m.title, variants: variantsOf(pack[m.pack.export]!).map((v) => ({ name: v.name, title: v.title, about: v.about })) };
+}
+
+/** The game a folder serves when no --game names one: the shell's build of a game is `.../shell/dist/<id>`. */
+export function gameOfDir(dir: string): string {
+  const id = basename(resolve(dir));
+  return basename(dirname(resolve(dir))) === "dist" && basename(dirname(dirname(resolve(dir)))) === "shell" && gameIds().includes(id) ? id : DEFAULT_GAME;
+}
+
+/** The play page: the game's variants side by side, each a link to the game under it; a game with none links to itself. */
+export function playPage(game: PlayGame): string {
+  const name = game.name;
+  const card = (href: string, v: { readonly name: string; readonly title: string; readonly about: string | null }) => `    <a class="v" href="${href}" data-variant="${esc(v.name)}">
+      <span class="t">${esc(v.title)}</span>${v.about === null ? "" : `\n      <span class="a">${esc(v.about)}</span>`}
       <span class="d">${DRAFT}</span>
-    </a>`,
-    )
-    .join("\n");
+    </a>`;
+  const cards = (game.variants.length === 0 ? [card("index.html", { name: "", title: name, about: null })] : game.variants.map((v) => card(`index.html?variant=${encodeURIComponent(v.name)}`, v))).join("\n");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -96,13 +117,18 @@ export type PlayServerOptions = {
   readonly logs: string;
   readonly port: number;
   readonly host: string;
-  /** The game whose variants the play page lists, and its name as a player knows it (default: the noir game, Her Mark). */
-  readonly game?: { readonly game: Game; readonly name: string };
+  /** The game the play page lists (playGameOf); default: the one --dir is a build of (gameOfDir). */
+  readonly game?: PlayGame;
 };
 
 /** Starts the server; `close` stops it. */
-export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: string; readonly server: Server; close(): Promise<void> }> {
+export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: string; readonly server: Server; close(): Promise<void> }> {
   const root = resolve(o.dir);
+  const game = o.game ?? (await playGameOf(gameOfDir(o.dir)));
+  // The name a player knows the game by is its build's own title when the page has one (the first game's is Her Mark,
+  // its manifest's working title Four Dollars), else the manifest's (a shell game's page is titled as it runs).
+  const titled = /<title>([^<]*)<\/title>/.exec(await readFile(join(root, "index.html"), "utf8").catch(() => ""))?.[1]?.trim() ?? "";
+  const page = playPage(titled === "" ? game : { ...game, name: titled });
   const runlog = runlogHandler(resolve(o.logs));
   const server = createServer((req, res) => {
     void (async () => {
@@ -117,7 +143,6 @@ export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: s
         return;
       }
       if (url.pathname === "/") {
-        const page = playPage(o.game?.game ?? noir, o.game?.name ?? "Her Mark");
         res.writeHead(200, { "content-type": TYPES[".html"]! }).end(req.method === "HEAD" ? undefined : page);
         return;
       }
@@ -147,8 +172,9 @@ export function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: s
   });
 }
 
-function parseArgs(argv: readonly string[]): PlayServerOptions {
+function parseArgs(argv: readonly string[]): PlayServerOptions & { readonly gameId: string | null } {
   let dir: string | null = null;
+  let gameId: string | null = null;
   let logs: string = DEFAULT_LOGS;
   let port = 4840;
   let host = "127.0.0.1";
@@ -158,17 +184,19 @@ function parseArgs(argv: readonly string[]): PlayServerOptions {
     if (v === undefined) throw new Error(`${a} needs a value`);
     if (a === "--dir") dir = v;
     else if (a === "--logs") logs = v;
+    else if (a === "--game") gameId = v;
     else if (a === "--port") port = Number(v);
     else if (a === "--host") host = v;
-    else throw new Error(`unknown argument ${a}; usage: serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]`);
+    else throw new Error(`unknown argument ${a}; usage: serve.ts --dir <built client> [--game <id>] [--logs <folder>] [--port 4840] [--host 127.0.0.1]`);
   }
-  if (dir === null) throw new Error("usage: serve.ts --dir <built client> [--logs <folder>] [--port 4840] [--host 127.0.0.1]");
+  if (dir === null) throw new Error("usage: serve.ts --dir <built client> [--game <id>] [--logs <folder>] [--port 4840] [--host 127.0.0.1]");
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port takes a port number");
-  return { dir, logs, port, host };
+  return { dir, logs, port, host, gameId };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
-  const s = await startPlayServer(o);
-  console.log(`play server: ${s.url} lists ${variantsOf(noir).map((v) => v.title).join(" and ")} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
+  const game = await playGameOf(o.gameId ?? gameOfDir(o.dir));
+  const s = await startPlayServer({ ...o, game });
+  console.log(`play server: ${s.url} lists ${game.name}${game.variants.length === 0 ? "" : `: ${game.variants.map((v) => v.title).join(" and ")}`} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
 }
