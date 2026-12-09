@@ -68,3 +68,11 @@ Progress log, appended as work goes. Continue from the last entry.
   hears that Work, so without it a dig on the winning turn could never be billed (the fork's whole point; the design's
   sim.ts counts the winning Work's noise before its win check). Test "the say hears the Work that cleared the room";
   planted to [] it fails.
+- Full text digest at ccd50c7c1 (every code change but the say's `heard` and the gate) against the base b1e835e66: "the
+  same text", 101 items in 1035.1 s on 2 workers (base recorded in 1060.2 s). Trace gate next, in two lock-free shards
+  (the worker lock is 8 of 8 held), at 219012dbd.
+- Trace gate at 219012dbd (the final engine code): `bin/trace.ts --workers 2`: 101 items, 0 differ, identical (877.3 s).
+  Ledger check ok. Harness tests 179 pass; shell tests: one failure, pre-existing at the base (no-game.test.ts: "the
+  title Her Mark" in packages/shell/src/stage/effects.ts:225); the first game's client tests: 597 pass, 8 fail at the
+  head and the same 8 at the base, each for want of the generated loops/frames.jsonl (pnpm game:frames).
+  Next: pnpm game at 2 workers.
