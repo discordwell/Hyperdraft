@@ -22,7 +22,7 @@ import { openingView } from "./cases.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
-import { extractFromBible, numberingProblems } from "./rules.ts";
+import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
 import { checkClaim } from "./simulate.ts";
 
@@ -36,10 +36,10 @@ export type CheckResult = {
 
 export const BASELINE_PATH = fileURLToPath(new URL("../data/coverage-baseline.json", import.meta.url));
 
-export function checkRulesCurrent(book: RuleBook): CheckResult {
-  const fresh = extractFromBible();
+/** The rules data is numbered in order and, where the game's rules come from a bible (`bible`, its path), matches it. */
+export function checkRulesCurrent(book: RuleBook, bible: string | null = BIBLE_PATH): CheckResult {
   const details = numberingProblems(book);
-  if (JSON.stringify(fresh) !== JSON.stringify(book)) details.push("data/rules.json differs from the bible: run `pnpm --filter @yard/wiki rules`");
+  if (bible !== null && JSON.stringify(extractFromBible(bible)) !== JSON.stringify(book)) details.push("the rules data differs from the bible: run `node packages/wiki/bin/extract-rules.ts --game <id>`");
   return {
     id: "rules",
     title: "The rules data matches the bible",
@@ -65,18 +65,18 @@ export function coverage(model: Model): Coverage {
   return { total: all.length, covered, exempt, uncovered: all.filter((n) => !model.covers.has(n) && !model.noExample.has(n)) };
 }
 
-export function readBaseline(): readonly number[] {
+export function readBaseline(path = BASELINE_PATH): readonly number[] {
   try {
-    return (JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as { covered: number[] }).covered;
+    return (JSON.parse(readFileSync(path, "utf8")) as { covered: number[] }).covered;
   } catch {
     return [];
   }
 }
 
 /** Raises the baseline to today's coverage. It only ever adds rules. */
-export function raiseBaseline(cov: Coverage): readonly number[] {
-  const merged = [...new Set([...readBaseline(), ...cov.covered])].sort((a, b) => a - b);
-  writeFileSync(BASELINE_PATH, `${JSON.stringify({ note: "Rules that have a worked example. The wiki build fails if any of these loses its example. Raise with `pnpm wiki:check --raise-baseline`.", covered: merged }, null, 2)}\n`);
+export function raiseBaseline(cov: Coverage, path = BASELINE_PATH): readonly number[] {
+  const merged = [...new Set([...readBaseline(path), ...cov.covered])].sort((a, b) => a - b);
+  writeFileSync(path, `${JSON.stringify({ note: "Rules that have a worked example. The wiki build fails if any of these loses its example. Raise with `pnpm wiki:check --raise-baseline`.", covered: merged }, null, 2)}\n`);
   return merged;
 }
 

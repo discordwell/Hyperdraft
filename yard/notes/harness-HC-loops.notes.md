@@ -62,3 +62,25 @@ Appended as I go. Continue from here if this file exists.
   It now plays one: the whole game by the game's gestures, the expert choosing, in step with a headless copy, both
   difficulties at 1440x900 and 1024x768, each record replayed, three plants; the gate check is
   `screen.recording-replays`.
+
+## Item 2: the wiki in the gameplay loop (2026-12-08)
+
+- The first game's wiki check (`pnpm wiki:check`) builds the wiki in memory and runs every check of the build: the
+  rules data against the bible, every rule in force with its player text, the example coverage ratchet, the examples,
+  the behaviour claims over simulated fights (400 seeds a case), text collisions, the manual, every on-fill effect on a
+  page, every pattern on its page, every glossary term in card and relic text linked, player text states results, every
+  link to a page. It read Her Mark's data by fixed paths (src/game.ts `loadSource`, data/rules.json, no-example.json,
+  coverage-baseline.json, the noir bible) and refused any other game.
+- Now it takes a game: the manifest's `wiki` module exports `wikiGame` (build.ts `WikiGame`: source, rules, bible or
+  null, noExample, baseline), and `buildWiki(game, opts)` reads those. `wiki:check`, `wiki:build`, `wiki:manual` and
+  `extract-rules` take `--game` through which-game.ts `wikiOf`; a module with no `wikiGame` is refused by name. A rule
+  book's source is named from its bible's path (same text as before for the first game; extract-rules wrote rules.json
+  byte-equal).
+- `pnpm game` lists `wiki check` (`node packages/wiki/bin/check.ts --game <id>`, needs `wiki`): run for a game whose
+  manifest names a wiki, listed as not run for one with none. For the first game it repeats build.test.ts's build
+  (about 18 s on one core, beside the fast tests).
+- Tests: packages/wiki/test/game-wiki.test.ts (3: the module by its manifest, the refusals, the game's own rules,
+  no-example and floor read); loops/game-arg.test.ts "pnpm game's steps". Wiki tests 111 green.
+- For W1: its first unit is now to write the game's wiki module (`wikiGame`) and the game's rules data in the
+  RuleBook form (`bible: null` when the data is its own source); the check and the loop take it from there. The
+  pages' own words still name the first game in places (glossary.ts, manual.ts's Act 1): the generator's.

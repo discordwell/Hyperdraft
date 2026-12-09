@@ -47,7 +47,7 @@ export type Manifest = {
    * `.ts` or `.tsx` module is the game's client, drawn by the shell (docs/yard/harness/X5-shell.md).
    */
   readonly client?: string;
-  /** The module the wiki reads the game's wiki data from. */
+  /** The module that exports the game's wiki as the wiki's builder takes it: `wikiGame` (packages/wiki/src/build.ts WikiGame). */
   readonly wiki?: string;
   /** The trace gate's recorded lines (packages/sim/src/trace.ts). */
   readonly trace?: string;
