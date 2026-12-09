@@ -55,3 +55,22 @@ Started 2026-12-09. Worktree yard-hf, branch yard-hf, checking the HF unit (buil
     and F6 the build is new since the last reader run (the job's art top-up, fixes), so every J1 and F6 would send
     the job round again once (J1's job holds `pnpm full`: half an hour to three hours). Fix: the reader cache is a
     record (the gate's own screen checks read it at the gate); leave it out of the tree like runs/ and notes/.
+- Fixed and pushed e21af944: tree.ts leaves `games/*/readers/` out (`:(glob)` pathspecs); one-head.test.ts test fails
+  on the old reader; proved on the real path (sound J1, reader stage --recalibrate after: pass; a client edit: stale).
+- Item 3 on wick (NOREAD variants: facts + G4 gate; tools/faint.mjs counts faint runs measured or held apart):
+  - **dod (run-bar words #343a44 on night, 1.55:1): text-contrast PASSES.** All 290 faint runs held apart as under
+    `<div in app>` (App.tsx's flight layer, inset 0, no pointer, paints nothing) or `<div in fx>` (FxLayer). With all
+    pointers on, those clear layers top every stack, so wordsUnder named every faint run of a shell page.
+  - lol (END TURN / DONE white on paper, 1:1): fails, but only on the title and new-run pages; on every fight page
+    END TURN is held apart under the same clear layers.
+  - card-dark / card-faint / rules-faint before: 1697 of 1822 faint runs held apart; the check failed only through the
+    fight-deck drawer, which stands above the flight layer.
+  - dim-strong: the hand's words measured 1.33:1, held apart; text-contrast passed (hand-veiled failed it).
+  - fine (DONE amber, ink words): passes. veil-play-layer / veil-play-after (90% on play turns only): hand-veiled
+    fails 0.097 on play turns (375 cards), passes choices.
+  - HF's live plant put its faint panel at z-index 2147483646, above the shell's layers, so it never met them.
+  - Fix (cover.ts wordsUnder): a layer counts only where it paints (fill, picture, own words, SVG shape, replaced
+    element, painted ::before/::after; an ancestor of the words only by its pseudo-elements). New live plant in
+    loops/facts.ts: the same dark words under a clear layer over the window, must be measured. Old reading: plant NOT
+    SHOWN, 22 of 24. New: 24 of 24; dod fails 1.55 on 130 pages, lol fails END TURN 1:1 on fights, dim-strong fails
+    1.33, veil-play-layer's words still held apart under the painted veil, pristine passes (least 7.44).
