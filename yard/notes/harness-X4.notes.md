@@ -18,3 +18,10 @@ Progress log, appended as work goes. Continue from the last entry.
 - Part 1 committed f1885dc6 (contract, payload, noir behind it; pnpm game green). Part 2: tiers (schema 13, migrateSave,
   client loader reads old saves through it). Full text digest vs baseline running for part 1.
 - Part 1's full text digest (behaviour lines in it) is the same as the baseline's (21.7 min on 3).
+- Part 3 (723055dc): fixture game (cairn/echo) + 30 contract tests; clone regression (module state was shared by
+  reference; fixed, tested); mechanic.contract registered at T4 (a blind gate is "No merge", so registering it at T3
+  would hold every game's T3 forever; T3's gate text names it); plan at games/<id>/bible/plan.ts written by T4.
+- Re-read synthesis 6.4 (round 2): adopted { pass, block } for the step before Block; opening hand = init after the
+  first shuffle (no path, tested); hub actions, tier count for ops, tellArrival's tell/scale left open (record).
+- Merged trunk again (af71a8d2). Final chain running: full text digest vs baseline, trace gate, trace proof (old
+  shapes). Then pnpm game and sim:coverage.

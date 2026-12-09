@@ -13,3 +13,5 @@ Run from `yard/`. Each prints what it found; none writes the repository.
   the engine unchanged: kept as evidence, not delve's modules (T4 writes those). Copy it to `yard/games/delve/` in a
   scratch worktree to run it; every reach around the contract is marked `REACH`. `test/x4-check-plants.test.ts` is
   the L62 and gate plants, for `yard/harness/test/`.
+- `revert.py <yard>`: undoes each of the check's fixes in turn and runs its regression tests (point it at a scratch
+  copy).

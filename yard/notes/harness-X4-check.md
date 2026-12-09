@@ -32,17 +32,17 @@ The first game: RESULT-FIRST-GAME
 
 ## How I checked
 
-- **The recipe, as T4 would.** A temporary worktree of `yard-x4` (scratchpad `x4c/cut`), with `yard/games/delve/`
-  given: `bible/plan.ts` (the plan of section 17), `mechanics/course.ts` (367 lines), `mechanics/noise.ts` (97),
-  `mechanics/cards.ts`, `content/index.ts` (a probe pack: section 3's starter, five Fell foes with `batter`, `reach`
-  and `rime` flags, five Fell fights) and two test files. Every place the cut reached around the contract is marked
-  `REACH` in its source. Not delve's modules: T4 writes those in its lane.
-- **Plants.** 19 faults in the engine, one at a time, against the builder's tests and mine (`x4c/plants.py`); 9 more
-  against L62 and the gate (`harness/test/x4-check-plants.test.ts` in the cut); and the document's two deliberate
-  breaks that the gate should catch, on the delve cut.
+- **The recipe, as T4 would.** A temporary worktree of `yard-x4`, with `yard/games/delve/` given: `bible/plan.ts` (the
+  plan of section 17), `mechanics/course.ts` (367 lines), `mechanics/noise.ts` (97), `mechanics/cards.ts`,
+  `content/index.ts` (a probe pack: section 3's starter, five Fell foes with `batter`, `reach` and `rime` flags, five
+  Fell fights) and two test files. It is kept as evidence in `yard/notes/x4-check-tools/delve-cut/`; every place it
+  reaches around the contract is marked `REACH`. Not delve's modules: T4 writes those in its lane.
+- **Plants.** 19 faults in the engine, one at a time, against the builder's tests and the cut's
+  (`notes/x4-check-tools/plants.py`); 10 more against L62 and the gate (`delve-cut/test/x4-check-plants.test.ts`); and
+  the document's two deliberate breaks that the gate should catch, on the cut.
 - **The first game.** The text digest (which carries every item's behaviour line) recorded at a clean worktree of the
-  base `8e0fca85` and read at the head; the trace gate's items replayed in the old shapes; real schema-12 saves made by
-  the base build, loaded and played on by the head; a grep for the old wiring.
+  base `8e0fca85` and read at the head; the trace gate's items replayed in the old shapes, before and after merging the
+  trunk; real schema-12 saves made by the base build, loaded and played on by the head; a grep for the old wiring.
 
 ## What the recipe met, worst first
 
@@ -119,7 +119,7 @@ The document's eight, against what was built:
 
 ## Defects fixed
 
-Each has a regression test that fails without its fix (`x4c/revert.py` reverted each fix and ran the tests).
+Each has a regression test that fails without its fix (`notes/x4-check-tools/revert.py` undid each fix in turn and ran the tests).
 
 | # | Defect | Fix | Test |
 |---|---|---|---|
@@ -193,7 +193,7 @@ records a thrown check as failed.
   only where the first game creates cards (`RunSetup.deck`, `addCard`, the examples' deck), as tier 0 or 1.
 - **A save made before X4 loads and plays on.** Real schema-12 saves made by the base build (a card reward, the Fence,
   a board after Study, a fight on turn 2 with an upgraded card) load through `migrateSave` and play on 55 to 71 greedy
-  steps exactly as the base build plays them (`x4c/tools/saves.ts`). The builder's own test writes this build's states
+  steps exactly as the base build plays them (`notes/x4-check-tools/saves.ts`). The builder's own test writes this build's states
   back in the old shape; these are the old build's.
 
 ## Loops
