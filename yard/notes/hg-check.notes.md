@@ -66,3 +66,21 @@ Head at start: 1f1a41923 (origin/yard-hg-a).
 - Calibration (cal-mine, seed 7, 30 pairs, opus/codex/sonnet seated): opening old 8/30 fail, new 1/20 (Ida's
   "That's my Dot... the Ragman" on "the Ragman" unknown); pairs old 9/30, new 5/30 (HG-C: 14/60 -> 5/60).
   Ten answers read: a reader's (specific to the screen and route), not boilerplate.
+- Text digest, method slip and its mend: my first base tree (git archive of 7be0fcdf0, node_modules symlinked from
+  yard-hg-a) resolved @yard/protocol, @yard/core and the rest to yard-hg-a's packages (require.resolve showed it),
+  so its run mixed the trunk's sim and content with the head's narration: 98 of 101 lines differed. Not a finding;
+  a wrong base. Mended: removed the links, `pnpm install --offline --frozen-lockfile` in base/yard (899 ms), and
+  @yard/protocol now resolves inside base. Its first line equals the head's. The integrator's note says its base
+  was "a git archive with node_modules linked": the same trap, if it linked from the head.
+- slice2: bee566043 (r2) + yard-hg-a merged (a80ab5840), no conflict.
+- First game at 1f1a41923 vs 7be0fcdf0: text digest 100/100 same (1063010 skipped), base with its own install;
+  trace 2 shards: 100 played, 0 differ, 1063010 not recorded; pnpm game --workers 2: ok 38/38, 410 s; wiki built at
+  base and head into scratch: 365 files each, diff -r empty (site and report).
+- slice2 (r2 + HG): pnpm gfx green 75.1 s (24/24 plants); gfx:input 14/14 (seed 15 every kind); T7 gate: every gate
+  passes (truth: 480 controls, 0 figures), art.screens 7/20 out, words list advisory examined 0.
+- The same merged code gated on the lane's own r2 records (facts walker 57cd2312ceba, resize record; copied read-only
+  into slice2, mine put back after): every screen gate and screen.truth examined 0 -> fail; resize-sweep passes on
+  the pre-merge build. Finding 1 on real records.
+- Briefs suite at head: 73 passed. Screen truth + words tests: 24 passed; open-asks: 5 passed.
+- Fetched again at the end: origin/yard-hf 5454f8c97 and origin/yard-trunk 7be0fcdf0, nothing new to merge.
+- Report written: notes/harness-HG-check.md.
