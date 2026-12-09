@@ -60,6 +60,15 @@ describe("the client template", () => {
         expect(tagsWith(markup, { "data-plate-of": "hero" })).toHaveLength(1);
         expect(tagsWith(markup, { "data-zone": "hand" })).toHaveLength(1);
         expect(markup).toContain("data-intent-of=");
+        // The figures the facts say the state holds (screen.truth's held side, ask T7-screen-truth) are those the page
+        // draws: a plate each, each held status a chip under its figure, each held intent chip's glyph in its row.
+        const figures = template.facts.figures!(snap.obs!);
+        expect(figures.length).toBeGreaterThan(1);
+        for (const f of figures) {
+          expect(tagsWith(markup, { "data-plate-of": f.figure }), f.figure).toHaveLength(1);
+          for (const s of Object.keys(f.statuses)) expect(tagsWith(markup, { "data-status-of": f.figure, "data-status": s }).length, `${f.figure} ${s}`).toBeGreaterThan(0);
+          for (const c of f.intent?.chips ?? []) expect(tagsWith(markup, { "data-chip-glyph": c.glyph }).length, `${f.figure} ${c.glyph}`).toBeGreaterThan(0);
+        }
         expect(template.views.stage(snap.model, { size: { w: 1440, h: 900 }, scale: 1, offset: { x: 0, y: 0 }, fx: 1, fy: 1 })?.figures.length).toBeGreaterThan(1);
       }
       if (page.view === "run") {

@@ -5,7 +5,7 @@
 // first turn of every encounter of the pack. A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`): the
 // wiring check holds every encounter of the acts built to a frame so tagged.
 
-import type { Action, CaseDef, EncounterState, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
+import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
@@ -13,6 +13,29 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
 import { HERO, enemyId } from "./table.tsx";
+
+/** An intent's part as the state holds it, by the glyph the screen draws it with (table.tsx chipOf). */
+function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+  switch (p.part) {
+    case "hit":
+      return { glyph: "hit", n: p.perHit, times: p.hits };
+    case "block":
+      return { glyph: "guard", n: p.amount, times: 1 };
+    case "status":
+      return { glyph: p.status, n: p.stacks, times: 1 };
+    case "arrives":
+    case "call":
+      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+    case "flees":
+      return { glyph: "flee", n: null, times: 1 };
+    case "heal":
+      return { glyph: "act", n: p.amount, times: 1 };
+    case "mend":
+      return { glyph: "health", n: p.amount, times: 1 };
+    default:
+      return { glyph: "act", n: null, times: 1 };
+  }
+}
 
 export const facts: FactsTable<Shape> = {
   budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
@@ -28,6 +51,21 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   reach: ["hand"],
+  // Each figure as the observation holds it: its statuses, and its intent's parts as the chips the screen draws them
+  // with (a hit, a guard, a status by its id), or unread when hidden.
+  figures: (o) => {
+    if (o.screen.view !== "encounter") return [];
+    const held = (s: Readonly<Record<string, number>>) => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
+    const e = o.screen;
+    return [
+      { figure: HERO, statuses: held(e.statuses), intent: null },
+      ...e.enemies.map((x) => ({
+        figure: enemyId(x.uid),
+        statuses: held(x.statuses),
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+      })),
+    ];
+  },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
   // The step's cast (L78): on the player's turn the hero acts, on the enemies of the room; the pack's cases declare no
   // bystander. A game's names are those its screen draws: the hero, and each enemy by its kind's name.

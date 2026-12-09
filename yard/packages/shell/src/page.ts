@@ -109,6 +109,17 @@ export const encounterTag = (id: string): string => `case:${id}`;
 export const INTRO_TAG = "intro";
 
 /**
+ * A figure as the state holds it, by the id its plate, status chips and intent row carry: every status by its glyph id
+ * (`data-status`) with its count (0 is not held), and its intent's chips (glyph, number, times), or `unread` when the
+ * intent is hidden. The screen truth check holds what the page draws to it.
+ */
+export type FigureFacts = {
+  readonly figure: string;
+  readonly statuses: Readonly<Record<string, number>>;
+  readonly intent: { readonly unread: boolean; readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number }[] } | null;
+};
+
+/**
  * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
  * number the screen may show, by field, as the engine says it.
@@ -121,6 +132,8 @@ export type GamePageFacts = {
   readonly intro?: { readonly who: string; readonly doing: string };
   /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
+  /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (`FigureFacts`). */
+  readonly figures?: readonly FigureFacts[];
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
