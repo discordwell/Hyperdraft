@@ -92,8 +92,11 @@ F6 runs the same `pnpm full` in its own job, and the same check at its gate.
 
 | What | Result |
 |---|---|
-| `pnpm full --game stub` | green in 65.5 s: four runs (Regular 76 actions, Hard 87, at both sizes), each won in act 1 of 1, in step, its record replayed to its hash; the plants run in the bench's proof |
-| `pnpm full --game bench` | green in 161 s: four runs (Regular 96 actions, 62 by drag and 34 by click; Hard 108), each won, in step, replayed; plants caught: view-number at the start (gold shown 100, the engine 99), refused-action at action 4 (fire), dropped-action refused at action 11 (`takeCard:scaffold_brace is not legal there`) |
+| `pnpm full --game stub` (build, then the test, at the head after the trunk merge) | green in 85.2 s: four runs (Regular 76 actions, 65 by click and 11 by drag; Hard 87), each won in act 1 of 1, in step, its record replayed to its hash; plants caught: view-number at the start (gold shown 100, the engine 99), refused-action at action 4 (`endTurn:`), dropped-action refused at action 10 |
+| `pnpm full --game bench` (the same) | green in 167.6 s: four runs (Regular 96 actions, 62 by drag and 34 by click; Hard 108), each won, in step, replayed; plants caught: view-number at the start, refused-action at action 4 (fire), dropped-action refused at action 11 (`takeCard:scaffold_brace is not legal there`) |
+| `yard check --check screen.recording-replays` on each real record, the build under the root | pass, 4 examined, on both |
+| `pnpm game --workers 2` on the first game | ok in 1318 s wall: the fast tests (3607 passed) waited about 16 minutes for the worker lock (load 139 to 154 on 16 cores) and ran 327 s; the wiki check 30 s; harness tests 148 |
+| The frames record's resume, on the real script | a round kept in its folder made the next start resume after it; a whole round could not be played here, the lock being full (notes, item 3) |
 | `pnpm gfx --game stub`, `--game bench` (2 pages) | green in 18.4 s and 17.4 s |
 | `pnpm gfx:input --game stub`, `--game bench` | green in 232 s and 242 s; the play spec on the shared driver |
 | `pnpm typecheck` | clean |
