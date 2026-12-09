@@ -2,7 +2,7 @@
 // acts), the story between cases (noirStory), the board's hooks, the city, the words and statuses, and the wiki's
 // data. Every row's key is the table's own path to the string, so a later tool can find it again by key.
 
-import type { ActDef, ActNo, CaseDef, CastRef, Condition, Content, EndingSays, Game, LeadDef, Line, TextCtx } from "../../packages/core/src/index.ts";
+import type { ActDef, ActNo, CaseDef, CastRef, Condition, Content, EndingSays, EndingSlot, Game, LeadDef, Line, TextCtx } from "../../packages/core/src/index.ts";
 import { actionText, cardTextAt, relicText, upgradeText } from "../../packages/core/src/index.ts";
 import type { CaseStory, ChannelId, LeadStory, Speaker, Story, Words } from "../../packages/content-noir/src/index.ts";
 import { leadHooks, noirCity, noirStatuses, noirWords, wiki } from "../../packages/content-noir/src/index.ts";
@@ -64,6 +64,36 @@ export function walkContent(ctx: Ctx): void {
     ctx.rows.push({ ...r, status: r.status ?? "built" });
 
   for (const act of content.acts) walkAct(ctx, act, rel, seenCases, seenLeads, row);
+
+  // The cutscenes between acts (rule 186): an act's closing after its boss, the next act's opening after its card.
+  // yard-story builds them (story v3 7.2 and 7.3); an act with none shows none. Read as the ending is.
+  content.acts.forEach((act, i) => {
+    const scenes = act as ActDef & { readonly closing?: readonly EndingSlot[]; readonly opening?: readonly EndingSlot[] };
+    for (const [field, after] of [["opening", act.act - 1], ["closing", act.act]] as const) {
+      const phase = after === 1 ? PHASE.seam12 : after === 2 ? PHASE.seam23 : null;
+      if (phase === null) continue;
+      (scenes[field] ?? []).forEach((slot, j) =>
+        slot.forEach((choice, k) =>
+          saysOf(choice.says).forEach((l, n) =>
+            ctx.rows.push(
+              {
+                key: `content.acts[${i}].${field}[${j}][${k}].says[${n}].says`,
+                text: l.says,
+                kind: "seam panel",
+                screen: "a cutscene between acts, a painted panel with its line",
+                who: lineWho(content, l),
+                when: `${field === "closing" ? `every run that wins Act ${act.act}` : `every run that reaches Act ${act.act}`}${choice.when.length === 0 ? "" : ` ${condsText(choice.when)}`}`,
+                picture: ctx.pics.of(choice.panel),
+                status: "built",
+                act: act.act,
+              },
+              phase,
+            ),
+          ),
+        ),
+      );
+    }
+  });
 
   // The ending (the last act's), after its boss.
   ctx.rows.phase = PHASE.ending;
