@@ -249,3 +249,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: A3's pool answers what T5's players found in play, each with its measure: arrivals outgrow long fights once the act's count passes about 10 (one arrives every Work; Hall fights ran 10 and 13 turns and ended only when the roll skipped; the two boss fights ran on after the boss fell); the Hall's first turn can be unanswerable (the glare hides every intent: 47 hidden damage on turn 1); the Fell costs a strong player nothing (two runs left Act 1 at 70 of 70); night things are not marked, so the Pail and the shy silently do nothing to other foes; the Hall's dig is right in only 4 to 5% of the best policy's turns, so the top tier rarely lands in a run; the Fell's first minute keeps T5 round 2's lines (order beats a random order in at least 44.8% of turns, a budget turn could replace under 8%) as a measure the pool must not lose.
 - mark: instruction, kept
 - placed: A3
+
+## LN31
+
+- at: 2026-12-09T09:35:42.827Z
+- by: maintainer
+- rule: T7 reads three things the stages before it left: (1) delve's style stage ran before the one packet format, so its packet is docs/yard/delve/style/packet.md and no packet-print.md exists: write docs/yard/delve/style/packet-print.md in the format of yard/tools/art/packets.ts from packet.md's words (the catalog finds it by art.style), keep packet.md as the record, and prove the art tool reads it; (2) the open asks to graphics are this stage's: T3-course-screen and T3-course-screen-r2 (the course on the fight screen), T4-fold-client where harness unit X4c has not already closed it, and T5-client-forge (the forge on the reward screen, the ore on the run line, a game with no days off, a raise's next face, a hit's flags as a mark on the intent); answer each with pnpm yard ask; (3) the encounter the slice opens on is one where the row's order decides the turn (T5 round 2 measures the Fell's first minute; its report names the hand and the foes), and a first-timer's surprises from T5 are the slice's checklist: a card's width is seen on its face, a hit that passes or batters walls or leaves rime says so on the intent, several cards are laid by gesture and then one Work, a refused row says why, and nothing on screen uses the first game's words.
+- mark: instruction, kept
+- placed: T7
