@@ -125,7 +125,8 @@ export function CaseCard(props: { readonly intro: Intro }) {
           {followed !== null && followed.pays[0] !== undefined && (
             <div className="pays" data-region="card-pays">
               <Fact sym="coin" n={followed.pays[0].gold} tone="paper" size={22} focusable={false} tip={{ title: `${followed.pays[0].gold} gold`, line: "Paid when the case closes." }} />
-              {followed.pays[0].card && <Fact sym="gift" tone="paper" size={22} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
+              {/* An elite's own card joins its take (rule 100, the one tuning, 2026-12-08): still a card to pick. */}
+              {(followed.pays[0].card || followed.pays[0].takes.length > 0) && <Fact sym="gift" tone="paper" size={22} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
               {followed.pays[0].relic && <Fact sym="relic" tone="paper" size={22} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
             </div>
           )}

@@ -13,6 +13,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
@@ -25,6 +26,8 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   words: {
+    // The run's introduction (L109), in intro.ts: the game's story stage writes it; the intro question reads it.
+    intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },

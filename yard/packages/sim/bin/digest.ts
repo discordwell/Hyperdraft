@@ -8,7 +8,7 @@
 //
 //   [--workers N]                 threads, 2 by default; each plays whole items
 //   [--content path=value]...     play a variant of the content (a rule change shows here), as the sim tools take it
-//   [--tuning NAME]               a named tuning (extra-loose); `--tuning path=value` sets one number
+//   [--tuning NAME]               a named tuning of a game that has them; `--tuning path=value` sets one number
 //   [--game ID]                   another game (default four-dollars); one whose content lacks the STAND-IN bench's
 //                                 cases plays every item but the bench, and says so
 

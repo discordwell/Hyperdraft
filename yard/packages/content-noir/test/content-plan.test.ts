@@ -60,14 +60,16 @@ const groupOf = (c: CardDef) => (c.type !== "junk" && c.archetype === "drink" ? 
 const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
 
 describe("reward cards: part 1 section 5's 100, as part 4 prints them", () => {
-  it("100 cards: 30 common, 50 uncommon, 20 rare", () => {
+  // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): each deck's power is uncommon, so it is offered
+  // before the boss: 55 uncommon and 15 rare, where the plan wrote 50 and 20.
+  it("100 cards: 30 common, 55 uncommon, 15 rare", () => {
     expect(rewardCards).toHaveLength(100);
-    expect(["common", "uncommon", "rare"].map((r) => count(rewardCards, (c) => c.rarity === r))).toEqual([30, 50, 20]);
+    expect(["common", "uncommon", "rare"].map((r) => count(rewardCards, (c) => c.rarity === r))).toEqual([30, 55, 15]);
   });
 
-  it("5 archetypes of 13 (4 common, 6 uncommon, 3 rare), 10 bridge uncommons, 25 neutral (10/10/5) with 8 drinks", () => {
+  it("5 archetypes of 13 (4 common, 7 uncommon, 2 rare), 10 bridge uncommons, 25 neutral (10/10/5) with 8 drinks", () => {
     const split = (group: string) => (["common", "uncommon", "rare"] as Rarity[]).map((r) => count(rewardCards, (c) => groupOf(c) === group && c.rarity === r));
-    for (const a of ["bruiser", "legwork", "grifter", "fixer", "scholar"]) expect(split(a), a).toEqual([4, 6, 3]);
+    for (const a of ["bruiser", "legwork", "grifter", "fixer", "scholar"]) expect(split(a), a).toEqual([4, 7, 2]);
     expect(split("bridge")).toEqual([0, 10, 0]);
     expect(split("neutral")).toEqual([10, 10, 5]);
     expect(count(rewardCards, (c) => c.archetype === "drink")).toBe(8);

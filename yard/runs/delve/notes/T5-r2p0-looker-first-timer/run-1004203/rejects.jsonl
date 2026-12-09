@@ -1,0 +1,3 @@
+{"afterLine":29,"command":"Work: Swing Through+ #5 on 3, Mattock+ #3 on 4","reason":"rejected by the game: card #3 is 2 wide: from block 4 it runs past the course's 4 blocks","at":{"act":1,"day":5,"hp":55,"screen":"encounter","turn":2,"case":"delve_fight_4"}}
+{"afterLine":29,"command":"Work: Read the Grain+ #6 on 3, Mattock+ #3 on 4","reason":"rejected by the game: card #3 is 2 wide: from block 4 it runs past the course's 4 blocks","at":{"act":1,"day":5,"hp":55,"screen":"encounter","turn":2,"case":"delve_fight_4"}}
+{"afterLine":37,"command":"Work: Brace+ #7 on 4","reason":"unknown command \"Work: Brace+ #7 on 4\": type an action's number, its name, or its key","at":{"act":1,"day":6,"hp":66,"screen":"encounter","turn":5,"case":"delve_fight_7"}}

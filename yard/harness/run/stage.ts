@@ -36,7 +36,7 @@ import { type Reading, bench } from "./bench.ts";
 import { type Fault, declaredPaths, gameLanesIn, guard, matchesAny } from "./guard.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
-import { fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
+import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
 import { reapStage, records, runTracked, startedDir } from "./reap.ts";
 import type { VerdictFile } from "./verdict.ts";
@@ -885,7 +885,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
 async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Promise<Fault | null> {
   if (c.remote === null) return null;
   if (picturesToPush(repo, c.remote, c.trunk).length > 0) {
-    const r = await renewToken(c.renew, repo, limit);
+    const r = await renewToken(c.renew === undefined ? defaultRenew(repo, c.remote) : c.renew, repo, limit);
     if (!r.ok) return { code: r.code, path: c.remote, message: r.message };
   }
   const p = await pushTrunk(repo, c.remote, c.trunk, limit);
@@ -968,7 +968,16 @@ export function laneLines(repo: string): readonly string[] {
     const dirty = existsSync(w) ? L.dirtyFiles(w).length : -1;
     const what = r.state === "held" ? `held by ${r.game} ${r.stage}${r.primary !== l ? ` (works in ${r.primary})` : ` on ${r.branch}`}` : r.last ? `free; last ${r.last.game} ${r.last.stage}, merged ${r.last.merged.slice(0, 12)}` : "free";
     return `${l.padEnd(9)} ${what}${dirty > 0 ? `; ${dirty} uncommitted` : dirty < 0 ? "; its worktree is missing" : ""}  ${w}`;
-  });
+  }).concat([renewLine(repo, c)]);
+}
+
+/** Which command renews the art store's write token before a push that carries pictures, and where it comes from. */
+function renewLine(repo: string, c: L.LaneConfig): string {
+  if (c.remote === null) return "renew     no remote: nothing is pushed";
+  if (c.renew === null) return "renew     none (lanes.json says never): a push that carries pictures stays pending";
+  if (c.renew !== undefined) return `renew     ${c.renew.join(" ")} (lanes.json)`;
+  const d = defaultRenew(repo, c.remote);
+  return d === null ? "renew     none: a push that carries pictures stays pending until `--renew \"<command>\"` names one" : `renew     ${d.join(" ")} (the repository's own helper)`;
 }
 
 // ---- for the runner: a fault of the machine's ---------------------------------------------------------------------------

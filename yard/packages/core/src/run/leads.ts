@@ -11,7 +11,8 @@ import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
-import { grantText } from "../ops/reward.ts";
+import type { OfferSlot } from "./economy.ts";
+import { offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
@@ -514,10 +515,16 @@ export type LeadInfo = {
 export type TakeTier = "rare" | "power";
 
 /**
- * What a case pays as the board shows it (rules 100, 118): its gold, whether a relic and a card come with it, and the
- * takes its own close adds, soured or not, each by what it offers.
+ * A take as the board shows it (rule 100): what it offers first, and each card of its one choice as it will be drawn,
+ * with the relics the run holds (economy.ts offerSlots), so a relic that changes a reward's size changes what it says.
  */
-export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakeTier[] };
+export type TakePay = { readonly tier: TakeTier; readonly slots: readonly OfferSlot[] };
+
+/**
+ * What a case pays as the board shows it (rules 100, 118): its gold, whether a relic comes with it, whether its own card
+ * reward does (`card`; an elite's joins its take instead, rule 100), and the takes its own close adds, soured or not.
+ */
+export type LeadPay = { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakePay[] };
 
 /**
  * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
@@ -530,13 +537,6 @@ export type LeadCold =
   | { readonly cold: "sours"; readonly days: number }
   | { readonly cold: "consequence"; readonly says: string; readonly cases: readonly string[] };
 
-/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
-  // Each take keeps what it offers: on extra loose a power first (trunk check B: the lead had called it rares).
-  const takes = kase.onClose.flatMap((op): TakeTier[] => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
-  return { gold: game.content.economy.gold[kase.tier], relic: paysRelic(game, kase.tier), card: !soured, takes };
-}
-
 /**
  * Rules 100, 101: whether a case of this tier pays a relic in this pack: an elite's choice when the pack offers one and
  * has relics to offer, a boss's from its boss relics. A pack with none promised "a relic" on every elite, and none came
@@ -548,18 +548,48 @@ function paysRelic(game: Game, tier: CaseTier): boolean {
   return tier === "boss" && has(["boss"]);
 }
 
-/** rewardOf in words ("30 gold, a relic, a card and a rare card"); a take in its grant's words ("a power or a rare card"). */
-export function rewardText(game: Game, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): string {
-  const pay = rewardOf(game, kase, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...pay.takes.map((tier) => grantText({ grant: "card", tier }))];
+/**
+ * Rule 100: whether an elite's own card reward joins its take as one choice (the one tuning, 2026-12-08), as closeCase
+ * pays it: an elite case's, not soured (a soured lead pays no card of its own), to its first take.
+ */
+export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean {
+  return kase.tier === "elite" && !soured;
+}
+
+/** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
+export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
+  let joined = false;
+  // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
+  const takes = kase.onClose.flatMap((op): TakePay[] => {
+    if (op.op !== "reward" || op.grant.grant !== "card" || (op.grant.tier !== "rare" && op.grant.tier !== "power")) return [];
+    const joins = !joined && joinsTake(kase, soured);
+    joined ||= joins;
+    return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
+  });
+  return { gold: game.content.economy.gold[kase.tier], relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+}
+
+/** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
+function takeText(slots: readonly OfferSlot[]): string {
+  const n = (s: OfferSlot) => slots.filter((x) => x === s).length;
+  const one = (s: OfferSlot, word: string) => (n(s) === 0 ? [] : [n(s) === 1 ? `a ${word}` : `${n(s)} ${word}s`]);
+  const parts = [...one("power", "power"), ...one("rare", "rare"), ...(n("elite") > 0 ? [`${n("elite")} at elite odds`] : []), ...(n("normal") > 0 ? [`${n("normal")} at a case's odds`] : [])];
+  const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  return `a card of ${slots.length}: ${list}`;
+}
+
+/** rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"). */
+export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): string {
+  const pay = rewardOf(game, run, kase, soured);
+  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => caseDef(game.content, c));
-  const rewards = [...new Set(cases.map((c) => rewardText(game, c, open.soured)))];
-  const pays = [...new Map(cases.map((c) => rewardOf(game, c, open.soured)).map((p) => [`${p.gold}|${p.relic}|${p.card}|${p.takes.join(",")}`, p])).values()];
+  const rewards = [...new Set(cases.map((c) => rewardText(game, run, c, open.soured)))];
+  const pays = [...new Map(cases.map((c) => rewardOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)

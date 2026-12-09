@@ -19,7 +19,7 @@ import { joinJob } from "../jobs/J1.job.ts";
 import { variantsJob } from "../jobs/F4.job.ts";
 import { integrationJob } from "../jobs/F6.job.ts";
 import { foldHead } from "../jobs/head.ts";
-import { foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
+import { LADDER_RUNGS, foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
 import { LIMITS } from "../targets.ts";
 
 const TARGETS_SEEDS = LIMITS["seeds.confirm"].value;
@@ -133,12 +133,15 @@ describe("every stage with a job has its job file", () => {
     const withJob = STAGES.filter((g) => g.work.includes("job")).map((g) => g.id);
     expect(withJob).toEqual(["T6", "T5", "A2", "A5", "J1", "F2", "F4", "F6"]);
     for (const id of withJob) expect(existsSync(join(YARD, "harness", "jobs", `${id}.job.ts`)), id).toBe(true);
-    // The first game has every part (a client, variants, the sim's own run policy): each job's bill prints.
-    for (const id of ["A2", "A5", "J1", "F2", "F4", "F6"]) {
+    // The first game has a client and the sim's own run policy: each job's bill prints. It has one tuning since the
+    // owner's ruling (2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"), so F4, the stage that writes a game's
+    // variants, refuses it by name (its bill on a game with variants is held below, in the jobs at one head).
+    for (const id of ["A2", "A5", "J1", "F2", "F6"]) {
       const sp = await loadSpec({ game: "four-dollars", stage: id, round: 1, yard: YARD }, null);
       expect(sp, id).not.toBeNull();
       expect(billLines(id, 1, sp!, [])[0], id).toMatch(new RegExp(`^job ${id}, round 1: `));
     }
+    await expect(loadSpec({ game: "four-dollars", stage: "F4", round: 1, yard: YARD }, null)).rejects.toThrow(/four-dollars's pack lists no variant in its `tunings`/);
   });
 });
 
@@ -154,6 +157,8 @@ describe("the ladder (A5, F2)", () => {
     writeFileSync(join(root, "yard/games/toy/players/run-policy.json"), "{}");
     const fitted = rungsOf(manifest(root));
     expect(fitted.rungs.map((r) => r.id)).toEqual(["random", "greedy", "search", "reference", "rollouts"]);
+    // The ladder's gate reads a ladder whole by this list.
+    expect(fitted.rungs.map((r) => r.id)).toEqual([...LADDER_RUNGS]);
     expect(fitted.rungs[3]!.flags).toEqual(["--bot", "t2", "--policy", "games/toy/players/run-policy.json"]);
     expect(fitted.lacks).toEqual([]);
     // The sim's own first game plays its default table.
@@ -187,18 +192,24 @@ describe("the ladder (A5, F2)", () => {
 });
 
 describe("the jobs at one head (J1, F4, F6)", () => {
-  const game = (client: boolean, variants: readonly string[] = []) => ({ m: { id: "toy", root: tmp } as unknown as Manifest, client, variants });
+  const game = (client: boolean | "app", variants: readonly string[] = []) => ({ m: { id: "toy", root: tmp, ...(client === true ? { client: "yard/games/toy/client/index.tsx" } : client === "app" ? { client: "yard/packages/toy-client" } : {}) } as unknown as Manifest, client: client !== false, variants });
   const ids = (sp: JobSpec) => sp.chunks.map((c) => c.id);
 
   it("runs each lane's loop, the build and the browser once at one head, and refuses the parts no tool makes", () => {
     const j1 = parseSpec(joinJob(game(true, ["base", "bold-1"])), "J1");
-    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "build", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
+    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "pilot", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
     // The join holds the whole game to the acts it holds built (graph.ts heldActs): pnpm full is told the stage.
     expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-6)).toEqual(["pnpm", "full", "--game", "toy", "--stage", "J1"]);
     expect(j1.chunks.find((c) => c.id === "runs-bold-1-random-regular")!.cmd!.join(" ")).toContain("--variant bold-1 --bot random");
-    expect(j1.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one art top-up/), expect.stringMatching(/^one model pilot/)]);
+    // The art top-up and the model pilot are steps now; a client with a build of its own has no pilot, refused by name.
+    expect(j1.chunks.find((c) => c.id === "art")!.cmd!.join(" ")).toContain("pnpm yard art-topup --game toy --paint");
+    expect(j1.chunks.find((c) => c.id === "pilot")!.cmd!.join(" ")).toContain("pnpm pilot --game toy --minutes 20");
+    expect(j1.lacks).toBeUndefined();
+    const app = parseSpec(joinJob(game("app")), "J1");
+    expect(ids(app)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "full", "head-after"]);
+    expect(app.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one model pilot/)]);
     // A game with no client has no graphics loop to run.
-    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "head-after"]);
+    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "art", "head-after"]);
   });
 
   it("the integration runs every gating check into the run's own folder", () => {
@@ -214,6 +225,11 @@ describe("the jobs at one head (J1, F4, F6)", () => {
     const f4 = parseSpec(variantsJob(game(true, ["base", "bold-1"])), "F4");
     expect(ids(f4).filter((i) => i.startsWith("soak-"))).toEqual(["soak-base", "soak-bold-1"]);
     expect(ids(f4).filter((i) => i.startsWith("runs-"))).toHaveLength(8);
+    // The graphics loop's facts pass on each variant of a shell game; a client with a build of its own draws none.
+    expect(ids(f4).filter((i) => i.startsWith("gfx-"))).toEqual(["gfx-base", "gfx-bold-1"]);
+    expect(f4.chunks.find((c) => c.id === "gfx-bold-1")!.cmd!.join(" ")).toContain("pnpm gfx:facts --game toy --variant bold-1");
+    expect(ids(parseSpec(variantsJob(game("app", ["base"])), "F4")).filter((i) => i.startsWith("gfx-"))).toEqual([]);
+    expect(f4.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/input specs and resize record on each variant/), expect.stringMatching(/breakers/)]);
     expect(() => variantsJob(game(true))).toThrow(/lists no variant in its `tunings`/);
   });
 

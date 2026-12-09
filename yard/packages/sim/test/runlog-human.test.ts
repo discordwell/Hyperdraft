@@ -182,6 +182,19 @@ describe("the shapes the retune brings: a tuning in the setup, another schema", 
     if (!r.ok) expect(r.refusal.reason).toBe(`its state schema is ${next}, this build's is ${SCHEMA}`);
     rmSync(dir, { recursive: true, force: true });
   });
+
+  // The one tuning (2026-12-08, BRIEF 5.19): a save of a tuning this build no longer has, at this build's schema, threw
+  // "the game has no named tunings" out of loadLogs (runLogFromSave's gameForRun); it is skipped with its reason.
+  it("a save of a tuning this build does not have is skipped with its reason, never thrown", () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-runlog-tuning-"));
+    const state = newRun(noir, { seed: seed(5), difficulty: "hard" });
+    const old = { ...state, contentHash: "585e444188bcfbd9", run: { ...state.run, tuning: "extra-loose" } };
+    writeFileSync(join(dir, "run-old.json"), JSON.stringify({ v: 1, schema: SCHEMA, contentHash: "585e444188bcfbd9", state: old, journal: [] }));
+    const { logs, skipped } = loadLogs(noir, [dir], { commit: null });
+    expect(logs).toHaveLength(0);
+    expect(skipped.map((k) => k.reason)).toEqual([expect.stringContaining('it was played on the tuning "extra-loose", which this build does not have')]);
+    rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe("the report", () => {

@@ -2,9 +2,11 @@
 //
 //   node tools/play-server/serve.ts --dir <built client> [--game <id>] [--logs <folder>] [--port 4840] [--host 127.0.0.1]
 //
-// GET / is the play page: every variant of the game it serves side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF
-// 5.11: "let me play both the loose and the extra loose ones"), each a link to the game under it and marked "draft, not
-// measured" until a certificate covers it. The game is --game, else the one whose shell build --dir is
+// GET / is the game itself when there is nothing to choose, and the play page when the game has two variants or more:
+// every variant side by side (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra
+// loose ones"), each a link to the game under it. The owner, 2026-12-09 (BRIEF 5.21), on a page that held one link
+// marked "draft, not measured": "Excess \"unmeasured\" a whole selection screen at the beginning": so a game with one
+// way to play opens straight into it, and no link carries a mark. The game is --game, else the one whose shell build --dir is
 // (packages/shell/dist/<id>), else the first game; a game the shell draws lists its engine's variants (the X5 check,
 // 2026-12-08: the page listed the first game's variants for any build it served). GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
@@ -25,9 +27,6 @@ import { runlogHandler } from "./handler.ts";
 
 /** Where run logs go when --logs names no folder: outside any checkout, so a public repository never holds them. */
 export const DEFAULT_LOGS = join(homedir(), ".yard", "runlogs");
-
-/** What a variant's link says until a certificate covers it (BUILD.md V1). */
-export const DRAFT = "draft, not measured";
 
 const esc = (t: string): string => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -51,12 +50,18 @@ export function gameOfDir(dir: string): string {
   return basename(dirname(resolve(dir))) === "dist" && basename(dirname(dirname(resolve(dir)))) === "shell" && gameIds().includes(id) ? id : DEFAULT_GAME;
 }
 
+/** Where `/` goes when the game leaves nothing to choose (no variant, or one): the game itself. Null: the play page is shown. */
+export function straightIn(game: PlayGame): string | null {
+  if (game.variants.length === 0) return "index.html";
+  if (game.variants.length === 1) return `index.html?variant=${encodeURIComponent(game.variants[0]!.name)}`;
+  return null;
+}
+
 /** The play page: the game's variants side by side, each a link to the game under it; a game with none links to itself. */
 export function playPage(game: PlayGame): string {
   const name = game.name;
   const card = (href: string, v: { readonly name: string; readonly title: string; readonly about: string | null }) => `    <a class="v" href="${href}" data-variant="${esc(v.name)}">
       <span class="t">${esc(v.title)}</span>${v.about === null ? "" : `\n      <span class="a">${esc(v.about)}</span>`}
-      <span class="d">${DRAFT}</span>
     </a>`;
   const cards = (game.variants.length === 0 ? [card("index.html", { name: "", title: name, about: null })] : game.variants.map((v) => card(`index.html?variant=${encodeURIComponent(v.name)}`, v))).join("\n");
   return `<!doctype html>
@@ -75,7 +80,6 @@ export function playPage(game: PlayGame): string {
     .v:hover, .v:focus { border-color: #f07b1f; outline: none; }
     .t { font: 400 34px/1 "League Gothic", Impact, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
     .a { font-style: italic; }
-    .d { font: 14px/1 "Courier New", monospace; color: #f07b1f; text-transform: uppercase; letter-spacing: .08em; }
   </style>
 </head>
 <body>
@@ -129,6 +133,7 @@ export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly 
   // its manifest's working title Four Dollars), else the manifest's (a shell game's page is titled as it runs).
   const titled = /<title>([^<]*)<\/title>/.exec(await readFile(join(root, "index.html"), "utf8").catch(() => ""))?.[1]?.trim() ?? "";
   const page = playPage(titled === "" ? game : { ...game, name: titled });
+  const direct = straightIn(game);
   const runlog = runlogHandler(resolve(o.logs));
   const server = createServer((req, res) => {
     void (async () => {
@@ -142,7 +147,12 @@ export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly 
         res.writeHead(204).end();
         return;
       }
-      if (url.pathname === "/") {
+      // One variant: its own address. None: the game's page is served at `/` itself (below), so no address changes.
+      if (url.pathname === "/" && direct !== null && direct !== "index.html") {
+        res.writeHead(302, { location: direct }).end();
+        return;
+      }
+      if (url.pathname === "/" && direct === null) {
         res.writeHead(200, { "content-type": TYPES[".html"]! }).end(req.method === "HEAD" ? undefined : page);
         return;
       }
@@ -198,5 +208,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
   const game = await playGameOf(o.gameId ?? gameOfDir(o.dir));
   const s = await startPlayServer({ ...o, game });
-  console.log(`play server: ${s.url} lists ${game.name}${game.variants.length === 0 ? "" : `: ${game.variants.map((v) => v.title).join(" and ")}`} (${DRAFT}), serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
+  console.log(`play server: ${s.url} ${straightIn(game) === null ? `lists ${game.name}: ${game.variants.map((v) => v.title).join(" and ")}` : `opens ${game.name}`}, serves ${resolve(o.dir)}; run logs to ${resolve(o.logs)}`);
 }

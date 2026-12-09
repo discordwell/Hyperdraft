@@ -74,6 +74,14 @@ describe("screen.wired", () => {
     expect(noHero.faults![0]!.fix).toMatch(/hero/);
   });
 
+  // The HD check (2026-12-09): a final whose name has one part (`logo`) gives no call, and the check skipped it, so a
+  // kept picture no page asks for passed.
+  it("fails a final whose name gives no call, which no page can ask for", async () => {
+    const v = await run(wiring({ finals: { names: [...finals, "logo"], from: "x" } }));
+    expect(faultsOf(v)).toEqual(["screen.wired-final logo"]);
+    expect(v.faults![0]!.message).toMatch(/gives no call/);
+  });
+
   it("holds the acts the stage holds built: a later act's encounter and enemy are not held at the join, and are at the integration", async () => {
     const c = game.content.cases[first as keyof typeof game.content.cases]!;
     const later = { ...game, content: { ...game.content, cases: { ...game.content.cases, later: { ...c, id: "later", act: 2 } }, enemies: { ...game.content.enemies, ghoul: { ...game.content.enemies[enemy as keyof typeof game.content.enemies]!, id: "ghoul", acts: [2] } } } } as unknown as Game;

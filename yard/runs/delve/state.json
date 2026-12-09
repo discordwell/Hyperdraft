@@ -231,18 +231,17 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 4,
+      "part": 0,
+      "role": "look-fix",
+      "why": "3 defects still open: S9: 'The last of them are in' shows while the noise has told an arrival. It is the chassis's stage line (protocol stageLines, core fightThrough), which reads written waves only. A fix needs a contract member that tells the chassis a risk module's told arrivals.; F11 small lines: the chassis's status line names an enemy twice ('Starving Wolf: Starving Wolf 1 has 2 Rise.'), and the first game's text is pinned to that line. A battered wall's 'takes 26' stands beside '13 taken by your walls'. The noise meter has no count. Temper's 'edge' is never defined.; S6, S14: the first game's furniture on delve's text screen: 'Scene: ... does nothing', 'Window: empty', rule numbers, boss numbers, one-line end screens. This chassis text is shared with the first game's pinned text, and T7's client draws its own screen.",
       "work": [
-        "job",
-        "play"
+        "look-fix"
       ],
-      "run": "wf_271eb4e9-8a3",
-      "started": "2026-12-09T07:47:17.827Z",
-      "progress": "2026-12-09T07:55:08.262Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-09T12:19:39.500Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -252,14 +251,14 @@
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-09T07:47:17.827Z",
         "cost": null
       },
       "listed": {

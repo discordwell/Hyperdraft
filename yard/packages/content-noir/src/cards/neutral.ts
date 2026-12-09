@@ -1,6 +1,10 @@
 // Bible part 4 section 7: the 25 neutral reward cards, the 8 drinks among
 // them, in the section's table order. Bourbon, Bathtub Gin and Smoking Gun are
 // part 1's samples.
+//
+// Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
+// since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
+// the plain hits hit harder.
 
 import type { CardDef, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -35,8 +39,8 @@ export const neutralCards: readonly CardDef[] = [
     // of offers (dev[0..200)), so it sits a point lower.
     // 2026-12-06, BRIEF 5.10 (multi-hits times Grit, and drink cards stronger for their bill): the drunker, the more
     // swings, each carrying Grit; the Drunk is read as the hits start, before its own Drink. Flat 7 was a damage dead end.
-    base: face(0, [damage(3, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
-    upgraded: face(0, [damage(4, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
+    base: face(0, [damage(4, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
+    upgraded: face(0, [damage(5, { times: { base: 2, per: 1, of: { count: "drunk" } } }), drink()]),
   },
   {
     id: cardId("coffee_royale"), name: "Coffee Royale", rarity: "common", archetype: "drink", type: "skill", symbols: ["lens"],
@@ -80,8 +84,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("brass_tacks"), name: "Brass Tacks", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(8), { op: "if", cond: { cond: "targetDefeated" }, then: [draw(1)], else: [] }]),
-    upgraded: face(1, [damage(11), { op: "if", cond: { cond: "targetDefeated" }, then: [draw(1)], else: [] }]),
+    base: face(1, [damage(10), { op: "if", cond: { cond: "targetDefeated" }, then: [draw(1)], else: [] }]),
+    upgraded: face(1, [damage(13), { op: "if", cond: { cond: "targetDefeated" }, then: [draw(1)], else: [] }]),
   },
   {
     id: cardId("off_the_books"), name: "Off the Books", rarity: "common", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -118,8 +122,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
-    base: face(1, [damage(per(exhausted, 3, 4))]),
-    upgraded: face(1, [damage(per(exhausted, 4, 5))]),
+    base: face(1, [damage(per(exhausted, 4, 4))]),
+    upgraded: face(1, [damage(per(exhausted, 5, 5))]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -138,8 +142,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("closing_in"), name: "Closing In", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(per({ count: "filledSteps" }, 4, 4))]),
-    upgraded: face(1, [damage(per({ count: "filledSteps" }, 5, 5))]),
+    base: face(1, [damage(per({ count: "filledSteps" }, 5, 5))]),
+    upgraded: face(1, [damage(per({ count: "filledSteps" }, 6, 6))]),
   },
   {
     id: cardId("night_owl"), name: "Night Owl", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],

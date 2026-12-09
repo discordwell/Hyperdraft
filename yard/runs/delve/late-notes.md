@@ -217,3 +217,76 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: X4b is on the trunk since 2408503d (Mechanic.value, hub, cardText, enemyOp, hesitate, Arrival.hp, starterTier, tell, unused screen parts): T4 is not done while mechanics/x4b.ts holds a stand-in, so each stand-in is wired to the contract's real member as docs/yard/harness/X4-contract.md and 'A game's T4' in yard/notes/harness-X4.md say, each example that WAITS names becomes a real example, fork dig-price's waiting chunk files are deleted, and the forks' waits lines are read again; yard/notes/x4b-check-tools/cut is a worked port to read, never to copy as the game.
 - mark: instruction, kept
 - placed: T4
+
+## LN27
+
+- at: 2026-12-09T09:35:00.566Z
+- by: maintainer
+- rule: T5 round 2 has one piece of work of its own and the rest of round 1's open list is routed, so do not reopen it: (1) THIS ROUND'S WORK is the Fell's first minute, the promise play broke (triage.md, promises 1): with the closed picks the fork runner reads fell-turn (a) 17.9% (order beats a random order) and (b) 17.5% (a budget turn could replace it), against the plan's at least 44.8% and under 8%; the slice the owner plays first is built from this pack, and a first fight where the row's order does not matter is the course played as a hand of costs; fix it in the probe pack, at the starter deck and the Fell's first foes and never at the measure: the starter holds cards that read where they stand (what lies to their left or right, the block's place, what fell earlier in the same Work), and the first foes ask for an order (a front foe that must fall before the one behind can be reached, a wall wanted before a hit lands); measure it with the fork's own runner on 20 dev seeds under the worker lock, before and after, and report (a), (b), the Fell's fights won and health lost; reach the plan's two lines or say what the best reached was and what stands in the way; closed forks stay closed unless the change moves one past the job's interval, and then say so; (2) also this round's: a lead's text repeats its title on the board; (3) ROUTED, not this round's: asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members are harness unit X4c's, in flight on branch yard-x4c and merged into the lane at the gate; T5-client-forge is T7's; T5-wiki-hint is W1's; the forks' numbers on the fixed tree and spike-bill's run-in-order population are A2's; O1, O3, O4, O5, O6 are A3's and A6's; O2 is A2's; O7 is W1's; the run layer of the game's own is A1's. List a routed item in your report's left, not its open, unless you found something new about it.
+- mark: instruction, kept
+- placed: T5
+
+## LN28
+
+- at: 2026-12-09T09:35:00.914Z
+- by: maintainer
+- rule: A1 builds the run layer the story decided and the probes played without: the player's own tunnels down through one layer an act, the Hanging House as home, food and ore between fights, noise billed later as one count an act; T5's six players all met the first game's board in its place (days, leads, cases, a must-follow day), and T5's fixer only made that board's words stop lying; what A1 keeps from T5: the forge reachable after every fight won, the ore shown on the run line, a card's width in its words, a hit's flags worded where the intent is read; gold has no use yet (350 to 550 unspent a run): give it one or remove it.
+- mark: instruction, kept
+- placed: A1
+
+## LN29
+
+- at: 2026-12-09T09:35:01.266Z
+- by: maintainer
+- rule: A2 reads three things T5 left to it before the tuning gates lean on the reference player: (1) the reference player cleared 0 of 20 Fell acts with the starter and a Pick where the model players cleared Act 1 in 10 of 10 runs, its row is within 5 health of a four-times-wider beam in only 63.5% of Hall turns, and nothing lets it hold ore back between fights (the run policy takes the first hub act): close that gap or the bands are tuned to a weak player; (2) the forks' numbers were read before T5's nine fixes (the light shies more often, the forge no longer offers a raise that changes nothing): re-read every closed fork on the fixed tree and say if one moved past its interval; (3) spike-bill stays open as the variant ring-and-a-half and is settled on the run in order over all three acts, each spike against a Pick, by health lost and Works added to arrivals per run and acts cleared.
+- mark: instruction, kept
+- placed: A2
+
+## LN30
+
+- at: 2026-12-09T09:35:01.621Z
+- by: maintainer
+- rule: A3's pool answers what T5's players found in play, each with its measure: arrivals outgrow long fights once the act's count passes about 10 (one arrives every Work; Hall fights ran 10 and 13 turns and ended only when the roll skipped; the two boss fights ran on after the boss fell); the Hall's first turn can be unanswerable (the glare hides every intent: 47 hidden damage on turn 1); the Fell costs a strong player nothing (two runs left Act 1 at 70 of 70); night things are not marked, so the Pail and the shy silently do nothing to other foes; the Hall's dig is right in only 4 to 5% of the best policy's turns, so the top tier rarely lands in a run; the Fell's first minute keeps T5 round 2's lines (order beats a random order in at least 44.8% of turns, a budget turn could replace under 8%) as a measure the pool must not lose.
+- mark: instruction, kept
+- placed: A3
+
+## LN31
+
+- at: 2026-12-09T09:35:42.827Z
+- by: maintainer
+- rule: T7 reads three things the stages before it left: (1) delve's style stage ran before the one packet format, so its packet is docs/yard/delve/style/packet.md and no packet-print.md exists: write docs/yard/delve/style/packet-print.md in the format of yard/tools/art/packets.ts from packet.md's words (the catalog finds it by art.style), keep packet.md as the record, and prove the art tool reads it; (2) the open asks to graphics are this stage's: T3-course-screen and T3-course-screen-r2 (the course on the fight screen), T4-fold-client where harness unit X4c has not already closed it, and T5-client-forge (the forge on the reward screen, the ore on the run line, a game with no days off, a raise's next face, a hit's flags as a mark on the intent); answer each with pnpm yard ask; (3) the encounter the slice opens on is one where the row's order decides the turn (T5 round 2 measures the Fell's first minute; its report names the hand and the foes), and a first-timer's surprises from T5 are the slice's checklist: a card's width is seen on its face, a hit that passes or batters walls or leaves rime says so on the intent, several cards are laid by gesture and then one Work, a refused row says why, and nothing on screen uses the first game's words.
+- mark: instruction, kept
+- placed: T7
+
+## LN32
+
+- at: 2026-12-09T11:07:48.535Z
+- by: maintainer
+- rule: T5 round 3 is the stage's last round of work and takes round 2's open list in this order: (1) the Fell is a walkover with the new starter (100% of fights won, 8.2 health a fight, some fights won on turn 1) and the build the owner plays first is the Fell on Hard, so size the Fell's foes now and not at A3: start from round 2's own probe (about 1.5 times health and 1.3 times hits read 46.5% and 2.1%, 97% won, 20.9 health a fight), hold the first minute's two lines (at least 44.8%, under 8%) on the fork's runner on 20 dev seeds under the worker lock, no first fight won on turn 1 by the reference player, and the Fell's boss a fight a careless row loses; report before and after; (2) a fight that never ends once built things fill the course (screen S1, the Salt with four spikes added) is fixed at its cause in the module with a test: a full course always leaves a way to end the fight or to clear a block; (3) the words: one word for Guard on every screen of this game (a game word in core Words, the first game's text unchanged), Hard's Rubble named and explained where it is first seen, the pieces of the morning by their names and not flag ids, a row naming a card not in the hand answered in the module's words; (4) the text game shows the forecast of the row as laid, from mechanics/course/forecast.ts, and a Work's lines name the card and its block; lookers read the new first minute as a first-timer (Wolves at the Fold with the bare starter) and say whether the order the fight asks for can be seen before it is paid for. In the result, open holds only a defect this stage could have fixed and did not; anything that is a later stage's by LN27 to LN31 goes in left.
+- mark: instruction, kept
+- placed: T5
+
+## LN33
+
+- at: 2026-12-09T11:26:22.603Z
+- by: maintainer
+- rule: The trunk now gates a shell game's intro (harness unit HE, on the trunk since b867ab76): the client declares it in client/intro.ts (the lines, and who the player is and what they are doing as a newcomer should say them), the shell draws it over a new run, and screen.intro-read fails a game that kept the template's intro; write this game's from the story's first scene when the slice is built, and read harness/stages/G4.wire.md for what the declaration holds. Two more checks read every page from now on: the smallest drawn text at each size (screen.text-size) and what lies over the cards in reach (screen.hand-veiled).
+- mark: instruction, kept
+- placed: T7
+
+## LN34
+
+- at: 2026-12-09T11:59:24.863Z
+- by: owner
+- rule: Every string a player of this game reads is held to docs/yard/harness/WORDS.md (the owner on the first game's opening line, 2026-12-09, BRIEF 5.21): a person would say it aloud in that moment; a newcomer who has seen only what the game has shown understands it; no line exists to carry a fact for the plan or to pass a check; whole plain sentences, never a run of clipped fragments each ending on a turn; far fewer words, the picture and the board first; the screen is budgeted, never the sentence; nothing from the workshop (a build's state, a stage's name, a rule number, an id) reaches the player; and no page or step with one choice stands before the game. The story stage's lines in the bible (the hook as shown, each person's voice lines, the seams' panels, the hints) were written before this rule and are rewritten to it by the stage that first puts each on a screen, judged by a reader who has not seen the game's documents and is shown the line with only what a player has seen before it.
+- quote: my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well. Excess "unmeasured" a whole selection screen at the beginning
+- mark: instruction, kept
+- placed: T7, A1, A4, F1, W1
+
+## LN35
+
+- at: 2026-12-09T12:19:39.104Z
+- by: maintainer
+- rule: T5's last look round (round 4) ends the stage, so it leaves nothing in open that this lane cannot fix: (1) lookers read every string the text game shows in the first act against docs/yard/harness/WORDS.md (LN34) as a newcomer would: the foes' and cards' names and words, the leads' text, the forecast's lines, the reward and forge lines: a line nobody would say, a term used before it is shown, a rule number or id, or a line the screen does not need is a finding with the words a person would use; the first-timer plays Wolves at the Fold through the Great Tor on Hard using the forecast and says whether the sized Fell is a fight worth playing or a chore; (2) the fixer fixes what is this lane's (delve's content, its modules, its words), and round 3's three open items are routed now: the stage line that says the last of them are in while an arrival is told, the status line that names a foe twice, and the first game's furniture on the text screen are the chassis's text, shared with the first game's pinned record: file one ask to the harness lane for the three with pnpm yard ask and list them in left; (3) open holds only a defect in this lane's own paths that the round did not fix, and a defect in another lane's paths is always an ask and goes in left.
+- mark: instruction, kept
+- placed: T5

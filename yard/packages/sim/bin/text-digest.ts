@@ -12,7 +12,7 @@
 //                                 on purpose
 //   [--workers N]                 threads, 2 by default; each plays whole items (the expert's are the slow ones: every
 //                                 item of the first game is about 15 minutes on 2)
-//   [--tuning NAME]               a named tuning (extra-loose); `--tuning path=value` sets one number
+//   [--tuning NAME]               a named tuning of a game that has them; `--tuning path=value` sets one number
 //   [--content path=value]...
 //   [--game ID]                   another game (default four-dollars); the bench is left out where the game lacks its
 //                                 cases, as the behaviour digest leaves it

@@ -79,7 +79,12 @@ export async function wiringFaults(game: Game, held: number, w: Wiring): Promise
   const said = [`${framed.length} of ${cases.length} encounters of acts 1 to ${held} have a frame (${w.framesFrom})`];
   if ("none" in w.finals) return { faults, examined: cases.length, said: [...said, `finals: ${w.finals.none}`] };
   if ("unread" in w.finals) return { faults, examined: cases.length, said: [...said, `finals not read: ${w.finals.unread}`] };
-  const names = w.finals.names.filter((n) => callOf(n, null) !== null && (finalAct(n, game, w.actOf) ?? 1) <= held).sort();
+  const held_ = w.finals.names.filter((n) => (finalAct(n, game, w.actOf) ?? 1) <= held);
+  // A final whose name gives no call (one part, an empty part: `logo`) is one the page can never ask for (the HD
+  // check, 2026-12-09: it was skipped, so a kept picture no page draws passed).
+  for (const n of held_.filter((x) => callOf(x, null) === null).sort())
+    fault("screen.wired-final", n, `${n} is a final whose name gives no call: the page asks for a picture by <kind>.<id> (\`card.<id>\`, \`char.<id>.<pose>\`, \`bg.<place>.<name>\`), so nothing draws it`, "rename it as the art catalog names it, or move it out of the kept finals");
+  const names = held_.filter((n) => callOf(n, null) !== null).sort();
   const hero = w.art?.hero ?? null;
   let drawn = 0;
   const enemies = game.content.enemies as Readonly<Record<string, unknown>>;

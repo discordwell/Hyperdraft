@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SIZE_GRID, TARGETS } from "../harness/targets.ts";
+import { LIMITS, SIZE_GRID, TARGETS } from "../harness/targets.ts";
 import { FROZEN_PAGE, launch } from "../packages/client/gfx/browser.ts";
 import { clientFrames } from "../packages/client/gfx/client-frames.ts";
 import { CLIENT_FRAMES, hasTags, readFrames } from "../packages/client/gfx/frames.ts";
@@ -45,6 +45,8 @@ import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
+import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
+import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import type { Graphics } from "./client.ts";
 import { graphicsOf } from "./client.ts";
@@ -91,8 +93,9 @@ export function buildId(dist: string): string {
  * not hold) must read every frame again. Keyed on the walker alone, a verdict planted off by one word passed cached.
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url))).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url))).slice(0, 12);
+const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -101,19 +104,62 @@ export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 
 const FIGHT_BUDGET = TARGETS["screen.words-at-rest-fight"].value as number;
 
 type Cdp = Awaited<ReturnType<ReturnType<Page["context"]>["newCDPSession"]>>;
-const sessions = new WeakMap<Page, Cdp>();
+const sessions = new WeakMap<Page, { readonly cdp: Cdp; size: string }>();
 
 /**
  * The page's photograph as base64 PNG, through the DevTools protocol with its fast PNG setting: the same pixels as
  * `page.screenshot()` at a quarter of the time (32 ms against 102 at 1024 by 768, 69 against 299 at 2560 by 1440).
+ *
+ * The protocol session is this function's own, and Chromium keeps a window size set by `setViewportSize` on
+ * Playwright's session alone: after a resize this session photographed the window as the browser sizes it, 87 px of
+ * the new headless window's frame short, with the page laid out at that height (the HD readers' notes, 2026-12-08:
+ * 1024x681 for 1024x768; the HE check, 2026-12-09: the right size with a clip, and the page drawn for the shorter
+ * window). So the page's size is set on this session too before each photograph at a new size; then every pixel
+ * equals `page.screenshot()`'s at every size of the grid. The facts step holds it to that on each size (`run`).
  */
 export async function photograph(page: Page): Promise<string> {
-  let cdp = sessions.get(page);
-  if (cdp === undefined) {
-    cdp = await page.context().newCDPSession(page);
-    sessions.set(page, cdp);
+  let s = sessions.get(page);
+  if (s === undefined) {
+    s = { cdp: await page.context().newCDPSession(page), size: "" };
+    sessions.set(page, s);
   }
-  return (await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+  const vp = page.viewportSize();
+  const size = vp === null ? "" : `${vp.width}x${vp.height}`;
+  if (vp !== null && size !== s.size) {
+    await s.cdp.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: false });
+    s.size = size;
+  }
+  return (await s.cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+}
+
+/**
+ * Why the fast photograph is not the page as Playwright photographs it, or null: compared pixel for pixel, the first
+ * time a page is photographed at each size of a pass. The contrast of every text run is read off the fast one.
+ */
+export async function photographDiffers(page: Page, png: string): Promise<string | null> {
+  const { decodePng, diffPictures } = await import("./picture-diff.ts");
+  const fast = decodePng(Buffer.from(png, "base64"));
+  const slow = decodePng(await page.screenshot());
+  if (fast.width !== slow.width || fast.height !== slow.height) return `the fast photograph is ${fast.width}x${fast.height}, the page ${slow.width}x${slow.height}`;
+  const d = diffPictures(fast, slow);
+  return d.same ? null : `the fast photograph differs from the page${"pixels" in d ? ` in ${d.pixels} pixels` : `: ${d.size}`}`;
+}
+
+/**
+ * What lies over the cards in reach on a page drawn now, photographed as `png` (packages/shell/gfx/cover.ts): the
+ * layers over each card lifted, the page photographed again, and put back. Read for a page with a pending choice.
+ */
+export async function coverOf(page: Page, png: string): Promise<CoverFacts> {
+  const lifted = await page.evaluate(liftOver);
+  if (lifted.length === 0) return { cards: [] };
+  let bare: string;
+  try {
+    bare = await photograph(page);
+  } finally {
+    await page.evaluate(putBack);
+  }
+  const { decodePng } = await import("./picture-diff.ts");
+  return { cards: shownOf(decodePng(Buffer.from(png, "base64")), decodePng(Buffer.from(bare, "base64")), lifted) };
 }
 
 /** The page's facts as drawn now. With `photo`, the page is photographed first and each text run's contrast read off it. */
@@ -149,10 +195,13 @@ export function mismatches(frame: string, size: string, facts: PageRead, live: L
   return out;
 }
 
+/** What the pass adds to every page's address: the variant it draws (`&variant=<name>`), or nothing. */
+let PAGE_QUERY = "";
+
 async function openPage(browser: Browser, url: string): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  await page.goto(`${url}${FROZEN_PAGE}`);
+  await page.goto(`${url}${FROZEN_PAGE}${PAGE_QUERY}`);
   await page.evaluate("window.__yard.ready()");
   return page;
 }
@@ -214,6 +263,66 @@ async function plantOverlay(page: Page, f: Frame, size: Size, live: boolean): Pr
   ];
   const shown = facts.hand.length > 0 && planted.length === facts.hand.length && overlay !== undefined;
   return { plant: "overlay over the hand", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
+}
+
+/** The ways a plant hides the cards in reach from a reader that no hit test sees. */
+export const VEILS = {
+  // The HD check, 2026-12-09: laid over the hand, it passed every check and two of three model readers.
+  veil: "veil over the cards in reach",
+  // The HE check, 2026-12-09: each passed the cover reading whole (shown 1, 1 and 0.73 to 0.86).
+  after: "veil drawn by the hand's own ::after",
+  filter: "the hand filtered to a tenth of its brightness",
+  bar: "bar over the lower half of every card in reach",
+} as const;
+export type VeilKind = keyof typeof VEILS;
+
+/**
+ * A plant that hides the cards in reach and takes no pointer, so no hit test sees it: a layer of 90% black over the
+ * cards' box (`veil`); the same veil drawn as the `::after` of the element that holds them (`after`); that element at
+ * a tenth of its brightness (`filter`); an opaque bar over the lower half of the cards' box, where their words are
+ * (`bar`). The cover reading must show every card under the floor (`screen.cover-floor`), and a laid layer lifted.
+ */
+async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil"): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const laid = await page.evaluate((k) => {
+    const hooks = (window as unknown as { __yard?: { version?: number; facts?(): { reach?: readonly string[] } } }).__yard;
+    const reach = hooks?.version === 2 ? (hooks.facts?.().reach ?? []) : null;
+    const els = reach === null ? [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")] : [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].filter((el) => reach.includes(el.getAttribute("data-card-zone") ?? "") && el.closest("[data-drag-ghost]") === null);
+    const cards = els.map((el) => el.getBoundingClientRect());
+    if (cards.length === 0) return false;
+    if (k === "after" || k === "filter") {
+      // The nearest element that holds every card in reach.
+      let host: HTMLElement | null = els[0]!.parentElement;
+      while (host !== null && !els.every((el) => host!.contains(el))) host = host.parentElement;
+      if (host === null) return false;
+      host.setAttribute("data-planted-host", "");
+      const style = document.createElement("style");
+      style.textContent =
+        k === "after"
+          ? "[data-planted-host] { position: relative; } [data-planted-host]::after { content: ''; position: absolute; inset: 0; z-index: 2147483647; background: rgba(0, 0, 0, 0.9); pointer-events: none; }"
+          : "[data-planted-host] { filter: brightness(0.1); }";
+      document.head.appendChild(style);
+      return true;
+    }
+    const x0 = Math.min(...cards.map((r) => r.left));
+    const y0 = Math.min(...cards.map((r) => r.top));
+    const y1 = Math.max(...cards.map((r) => r.bottom));
+    const top = k === "bar" ? y0 + (y1 - y0) * 0.45 : y0;
+    const div = document.createElement("div");
+    div.setAttribute("data-region", "planted-veil");
+    Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${top}px`, width: `${Math.max(...cards.map((r) => r.right)) - x0}px`, height: `${y1 - top}px`, zIndex: "2147483647", background: k === "bar" ? "rgb(36, 36, 42)" : "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
+    document.body.appendChild(div);
+    return true;
+  }, kind);
+  if (!laid) return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const cover = await coverOf(page, await photograph(page));
+  const floor = LIMITS["screen.cover-floor"].value;
+  const under = cover.cards.filter((c) => c.shown !== null && c.alpha * c.shown < floor);
+  const layer = kind === "veil" || kind === "bar";
+  const lifted = cover.cards.filter((c) => c.layers.some((l) => l.region === "planted-veil"));
+  const shown = cover.cards.length > 0 && under.length === cover.cards.length && (!layer || lifted.length === cover.cards.length);
+  return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
 }
 
 /**
@@ -354,10 +463,10 @@ function plantFramesV2(read: ReadonlyMap<string, v2.PageRead>, frames: readonly 
 
 // ---------------------------------------------------------------------------
 
-type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean };
+type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean; variant: string | undefined };
 
 function args(argv: readonly string[]): Args {
-  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false };
+  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false, variant: undefined };
   const dir = (v: string) => (v.endsWith("/") ? v : `${v}/`);
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i + 1];
@@ -375,6 +484,7 @@ function args(argv: readonly string[]): Args {
     else if (k === "--no-live") a.live = false;
     else if (k === "--no-plants") a.plants = false;
     else if (k === "--plants-only") a.plantsOnly = true;
+    else if (k === "--variant" && v !== undefined) ((a.variant = v), i++);
     else throw new Error(`facts: unknown argument ${k}`);
   }
   if (!Number.isInteger(a.workers) || a.workers < 1) throw new Error("facts: --workers needs a whole number of 1 or more");
@@ -391,6 +501,8 @@ export type IndexFile = {
   readonly sizes: readonly string[];
   /** Whether this pass read every frame, or those a --tag or --id named. */
   readonly filtered: boolean;
+  /** The variant whose pages these are (`--variant`), absent for the default's. */
+  readonly variant?: string;
   readonly frames: readonly { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> }[];
 };
 
@@ -401,11 +513,31 @@ function passOf(argv: readonly string[], a: Args): Pass {
   if (a.contract) return { id: "contract", version: 2, dist: a.dist ?? `${CONTRACT}`, dir: a.out!, frames: null };
   const m = readManifest(gameArg(argv));
   const g: Graphics = graphicsOf(m, needClient(m, "the facts step"));
+  // Under a variant (F4's job: the graphics loop on each variant), the pages are the variant's: its facts go beside the
+  // default's, `facts@<variant>/`, which no screen check reads, and the default's frames record is left as it is.
+  if (a.variant !== undefined) return { id: g.id, version: 2, dist: a.dist ?? g.dist, dir: a.out ?? `${g.facts.replace(/\/$/, "")}@${a.variant}/`, frames: null };
   return { id: g.id, version: g.client.kind === "app" ? 1 : 2, dist: a.dist ?? g.dist, dir: a.out ?? g.facts, frames: g.frames };
+}
+
+/** Why a pass may not draw the variant `name` of the game, or null: a client with a build of its own, a name the pack lacks. */
+async function variantRefusal(argv: readonly string[], name: string): Promise<string | null> {
+  const m = readManifest(gameArg(argv));
+  if (needClient(m, "the facts step").kind !== "shell") return `${m.id}'s client has a build of its own; --variant draws a shell game's pages`;
+  const { variantsOf } = await import("../packages/core/src/variant.ts");
+  const { packUrl } = await import("../packages/core/node/manifest.ts");
+  const pack = ((await import(packUrl(m))) as Record<string, unknown>)[m.pack.export] as Parameters<typeof variantsOf>[0];
+  const names = variantsOf(pack).map((v) => v.name);
+  // The page ignores a name the game lacks and draws the default: refused here, so a pass never says otherwise.
+  return names.includes(name) ? null : `${m.id} has no variant ${name}${names.length === 0 ? " (its pack lists none)" : `; its variants are ${names.join(", ")}`}`;
 }
 
 export async function run(argv: readonly string[]): Promise<boolean> {
   const a = args(withoutGame(argv));
+  if (a.variant !== undefined) {
+    const why = await variantRefusal(argv, a.variant);
+    if (why !== null) throw new Error(`facts: ${why}`);
+    PAGE_QUERY = `&variant=${encodeURIComponent(a.variant)}`;
+  }
   const t = passOf(argv, a);
   const t0 = performance.now();
   if (!existsSync(`${t.dist}index.html`)) throw new Error(`facts: no ${t.dist}index.html: build the client first (pnpm gfx --game ${t.id} builds it)`);
@@ -472,6 +604,8 @@ export async function run(argv: readonly string[]): Promise<boolean> {
       const { server, browser } = await open();
       const pages = await Promise.all(Array.from({ length: Math.min(a.workers, todo.length) }, () => openPage(browser, server.url)));
       let next = 0;
+      // The sizes at which a fast photograph was held to Playwright's (photographDiffers), once each a pass.
+      const held = new Set<string>();
       await Promise.all(
         pages.map(async (page) => {
           for (let j = next++; j < todo.length; j = next++) {
@@ -485,6 +619,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 at = lap("load", at);
                 const png = a.photo ? await photograph(page) : null;
                 at = lap("photo", at);
+                if (png !== null && !held.has(sizeName(s))) {
+                  held.add(sizeName(s));
+                  const why = await photographDiffers(page, png);
+                  if (why !== null) failed.push(`${job.f.id} @${sizeName(s)}: ${why}, so the contrast read off it is another page's`);
+                  at = lap("photo-check", at);
+                }
                 const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
                 at = lap("read", at);
                 if (live) {
@@ -492,7 +632,11 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
                   lap("live", at);
                 }
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read }));
+                // What lies over the cards in reach, on a page with a pending choice (`screen.hand-veiled` reads it).
+                const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
+                const cover = png !== null && pending !== null ? await coverOf(page, png) : null;
+                if (cover !== null) at = lap("cover", at);
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -531,11 +675,13 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, live)));
           plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
+          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
+          for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
         }
       }
     }
@@ -551,6 +697,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   // The index: which file holds which frame at which size.
   const index: IndexFile = {
     game: t.id,
+    ...(a.variant === undefined ? {} : { variant: a.variant }),
     version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION,
     build,
     walker,

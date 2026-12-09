@@ -158,7 +158,7 @@ const NIGHT_COURT = "night_court" as CaseId;
 /**
  * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on
  * the game whose content it was written from: the page's under the variant the state names (a frame of
- * `pnpm game:frames --tuning extra-loose`), or a reference state's staged game.
+ * `pnpm game:frames --tuning NAME`), or a reference state's staged game.
  */
 export function saveSession(game: Game, save: GameState): Session {
   const played = (g: Game): Game | null => {

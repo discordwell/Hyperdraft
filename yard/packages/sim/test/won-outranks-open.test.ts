@@ -33,7 +33,7 @@ describe("a won encounter outranks every open state of it (the fight tool's stal
   });
 
   it("the expert spends the key that closes the Ledger Cage, though Lead Pipe's Grit keeps growing", async () => {
-    const flags = parseFlags(["--skill", "expert", "--hard", "--tuning", "extra-loose"]);
+    const flags = parseFlags(["--skill", "expert", "--hard"]);
     const game = applyOverrides(await loadGame(NOIR), flags.overrides);
     const bot = makeBot(game, flags.spec);
     // Sample 3 of the fight tool's run D boards: the shipped evaluation was still in the Cage on turn 32.

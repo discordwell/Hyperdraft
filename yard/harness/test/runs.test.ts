@@ -37,8 +37,9 @@ describe("the owner's three recorded runs", () => {
     expect(asked).toEqual([]);
     expect(r.read).toBe(0);
     expect(r.notReplayed.map((x) => x.file).sort()).toEqual(["playtests/runlogs/r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl", "playtests/runlogs/r-c97019de-354e-4aa9-872a-0f90c3580c50.jsonl", "playtests/runlogs/r-ef5d21e2-11f4-4c76-98fa-eb386267a727.jsonl"]);
-    // Refused by content hash or by schema, whichever this tree has moved on: either way no other build is asked.
-    for (const x of r.notReplayed) expect(x).toMatchObject({ game: "noir", reason: expect.stringMatching(/^refused: its (content hash|state schema) .*; no builds\.jsonl names the builds the site served, so no other build is asked/) });
+    // Refused by content hash or by schema, whichever this tree has moved on, or (the run played on extra loose) by its
+    // tuning, which the game no longer names since the one tuning (2026-12-08): either way no other build is asked.
+    for (const x of r.notReplayed) expect(x).toMatchObject({ game: "noir", reason: expect.stringMatching(/^refused: (its (content hash|state schema) |it was played on the tuning "extra-loose", which this build cannot make ).*; no builds\.jsonl names the builds the site served, so no other build is asked/) });
     expect(runsText(r)).toMatch(/Not replayed: 2 runs of noir: refused: its (content hash|state schema) is /);
   }, 120_000);
 

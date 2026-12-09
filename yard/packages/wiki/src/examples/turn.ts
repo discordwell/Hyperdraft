@@ -185,9 +185,9 @@ export const pairedText: RunExample = {
   script: [
     expect({ check: "paired", are: ["Duck", "InsideA"] }),
     play("InsideA"),
-    expect({ check: "energy", is: 3 }, { check: "block", is: 6 }),
+    expect({ check: "energy", is: 3 }, { check: "block", is: 7 }),
     play("InsideB"),
-    expect({ check: "energy", is: 2 }, { check: "block", is: 12 }),
+    expect({ check: "energy", is: 2 }, { check: "block", is: 14 }),
   ],
 };
 
@@ -243,11 +243,11 @@ export const conArtist: RunExample = {
   script: [
     play("ConArtist"),
     play("MutualFriend", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 20 }, { check: "status", unit: "Mugger", status: "exposed", is: 1 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
     play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 16 }, { check: "enemyHp", enemy: "Pickpocket", is: 14 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 12 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 10 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 3 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
   ],
 };
 
@@ -379,7 +379,7 @@ export const playedThisTurn: RunExample = {
   script: [
     play("Jab", "Mugger"),
     play("Combination", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 22 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 21 }),
   ],
 };
 

@@ -1,0 +1,24 @@
+// A frame of a built shell game, photographed as the reader stage's camera does. node shot.ts <yard> <game> <frame> <size> <out.png>
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { writeFileSync } from "node:fs";
+const [Y, game, frameId, size, out] = process.argv.slice(2) as [string, string, string, string, string];
+const imp = (p: string) => import(pathToFileURL(join(Y, p)).href);
+const { launch } = await imp("packages/shell/gfx/browser.ts");
+const { serve } = await imp("packages/shell/gfx/serve.ts");
+const { pageFrames } = await imp("packages/shell/gfx/frames.ts");
+const { loadFrame } = await imp("loops/facts.ts");
+const { clientOf, readManifest } = await imp("packages/core/node/manifest.ts");
+const { underYard } = await imp("harness/checks/screen/facts.ts");
+const dist = join(underYard(Y, clientOf(readManifest(game)).dist), "/");
+const server = await serve(4879, dist);
+const browser = await launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+await page.goto(`${server.url}index.html?hooks=1&frozen=1`);
+await page.evaluate("window.__yard.ready()");
+const f = (await pageFrames(page)).find((x: { id: string }) => x.id === frameId);
+const [w, h] = size.split("x").map(Number);
+await loadFrame(page, f, { width: w, height: h });
+writeFileSync(out, await page.screenshot());
+await browser.close();
+server.close();

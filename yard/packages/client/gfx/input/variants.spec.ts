@@ -1,9 +1,11 @@
-// Variants in a real browser (BUILD.md V1; the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra
-// loose ones"): on NEW RUN the game's variants stand side by side above REGULAR and HARD, loose first, the address's
-// chosen; a click or a tap chooses another; the run starts under the choice, the address and the page's title say it,
-// and the fight's run bar carries its mark; a page of another variant refuses the save with a sentence and opens it on
-// its own variant. By mouse and by touch, at 1440x900 and 1024x768.
+// The first game's one tuning in a real browser (the owner, 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors for
+// 'sort of more powerful' and 'even more powerful' ... I like the regular and hard selections"): NEW RUN offers REGULAR
+// and HARD alone, whole and inside the window; an address that names a variant (an old link: `?variant=extra-loose`)
+// changes nothing; the fight's run bar carries no variant mark; and a save of the old extra loose continues on the one
+// tuning. By mouse and by touch, at 1440x900 and 1024x768. The variant mechanism the harness's other games use is held
+// by the unit tests on a test game (test/run/variants.test.ts).
 
+import { readFileSync } from "node:fs";
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -22,7 +24,7 @@ const press = (page: Page, selector: string, touch: boolean): Promise<void> => (
 
 for (const size of SIZES)
   for (const touch of [false, true])
-    test(`a new run chooses its variant by ${touch ? "touch" : "mouse"} at ${size.width}x${size.height}`, async ({ browser }) => {
+    test(`a new run offers Regular and Hard alone, by ${touch ? "touch" : "mouse"} at ${size.width}x${size.height}`, async ({ browser }) => {
       const page = await pageFor(browser, size, touch);
       const errors = watchErrors(page);
       await page.goto("index.html?hooks=1&variant=extra-loose");
@@ -31,59 +33,41 @@ for (const size of SIZES)
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
       await press(page, "[data-control=new-run]", touch);
-      const options = page.locator("[data-region=variants] [role=radio]");
-      await expect(options).toHaveCount(2);
-      expect(await options.evaluateAll((els) => els.map((e) => e.getAttribute("data-variant")))).toEqual(["loose", "extra-loose"]);
-      // The address preselects extra loose; the page's title names it.
-      await expect(page.locator("[data-variant=extra-loose]")).toHaveAttribute("aria-checked", "true");
-      await expect(page).toHaveTitle(/Her Mark · Extra loose/);
-      // Each option is whole and inside the window, and the difficulty buttons below it too.
-      for (const sel of ["[data-variant=loose]", "[data-variant=extra-loose]", "[data-control=regular]", "[data-control=hard]"]) {
+      await expect(page.locator("[data-region=variants]")).toHaveCount(0);
+      await expect(page.locator("[role=radio]")).toHaveCount(0);
+      await expect(page).not.toHaveTitle(/loose/i);
+      for (const sel of ["[data-control=regular]", "[data-control=hard]"]) {
         const box = (await page.locator(sel).boundingBox())!;
         expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height, `${sel} inside ${size.width}x${size.height}`).toBe(true);
       }
-      await shot(page, `variants-new-run-${touch ? "touch" : "mouse"}`);
-      // Another is chosen with one press, and the title follows.
-      await press(page, "[data-variant=loose]", touch);
-      await expect(page.locator("[data-variant=loose]")).toHaveAttribute("aria-checked", "true");
-      await expect(page.locator("[data-variant=extra-loose]")).toHaveAttribute("aria-checked", "false");
-      await expect(page).not.toHaveTitle(/Extra loose/);
-      await press(page, "[data-variant=extra-loose]", touch);
+      await shot(page, `one-tuning-new-run-${touch ? "touch" : "mouse"}`);
       await press(page, "[data-control=hard]", touch);
       await expect(page.locator("body")).toHaveAttribute("data-screen", /intro|encounter/);
       const obs = await hooks(page, (y) => y.observation());
-      expect(obs.run.tuning).toEqual({ name: "extra-loose", title: "Extra loose", isDefault: false });
+      expect(obs.run.tuning).toBeNull();
       expect(obs.run.difficulty).toBe("hard");
-      await expect(page).toHaveTitle(/Her Mark · Extra loose/);
-      expect(new URL(page.url()).searchParams.get("variant")).toBe("extra-loose");
       await hooks(page, (y) => y.settle());
-      await expect(page.locator("[data-region=run-bar] [data-variant=extra-loose]")).toHaveCount(1);
-      await shot(page, `variants-fight-${touch ? "touch" : "mouse"}`);
+      await expect(page.locator("[data-region=run-bar] [data-variant]")).toHaveCount(0);
+      await shot(page, `one-tuning-fight-${touch ? "touch" : "mouse"}`);
       expect(errors).toEqual([]);
       await page.context().close();
     });
 
-test("a page of another variant refuses the save with a sentence, and opens it under its own", async ({ page }) => {
+test("a save of the old extra loose continues on the one tuning", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1&variant=extra-loose");
-  await page.evaluate(() => localStorage.clear());
+  const saved = readFileSync(new URL("../../test/shared/old-saves/extra-loose.board.json", import.meta.url), "utf8").trim();
+  await page.goto("index.html?hooks=1");
+  await page.evaluate((text) => {
+    localStorage.clear();
+    localStorage.setItem("yard.noir.save", text);
+  }, saved);
   await page.reload();
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await page.locator("[data-control=new-run]").click();
-  await page.locator("[data-control=regular]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", /intro|encounter/);
-  await page.goto("index.html?hooks=1&variant=loose");
-  await hooks(page, (y) => y.ready());
-  await expect(page.locator("[data-region=other-variant]")).toHaveText("Your saved run is Extra loose.");
-  await expect(page.locator("[data-control=continue]")).toHaveCount(0);
-  await shot(page, "variants-refused-save");
-  await page.locator("[data-control=open-variant]").click();
-  await page.waitForURL(/variant=extra-loose/);
-  await hooks(page, (y) => y.ready());
   await page.locator("[data-control=continue]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", /intro|encounter/);
+  await hooks(page, (y) => y.settle());
   const obs = await hooks(page, (y) => y.observation());
-  expect(obs.run.tuning?.name).toBe("extra-loose");
+  expect(obs.run.tuning).toBeNull();
+  expect([obs.run.act, obs.run.day]).toEqual([1, 2]);
   expect(errors).toEqual([]);
 });
