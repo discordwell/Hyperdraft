@@ -46,7 +46,7 @@ type Entry = { readonly key: string; readonly old: string | null; readonly new: 
 
 // ------------------------------------------------------------------------------------------------ What a cut does
 
-type Cut = { readonly waits: string; readonly what: string } | { readonly how: "element" | "deleteProp" | "nullProp"; readonly prop?: string };
+type Cut = { readonly waits: string; readonly what: string } | { readonly how: "element" | "line" | "deleteProp" | "nullProp"; readonly prop?: string };
 
 /**
  * A content cut by its key: removed where its type lets it go, else waiting on the unit that stops showing it
@@ -75,6 +75,9 @@ const CUTS: readonly (readonly [RegExp, Cut])[] = [
   [/^noirStory\.daysOff\[[^\]]+\]\.(line|lineWhen\[\d+\]\.then)\[\d+\]$/, { how: "element" }],
   [/^noirStory\.acts\[\d\]\.beat\[\d+\]$/, { how: "element" }],
   [/^wiki\..*\[\d+\]$/, { how: "element" }],
+  // A cutscene's line (rule 186; yard-story builds the closings and openings): the line goes from its panel's list, or
+  // its panel says nothing (EndingSays may be null).
+  [/^content\.acts\[\d+\]\.(closing|opening|ending)\[\d+\]\[\d+\]\.says\[\d+\]\.says$/, { how: "line" }],
   [/^content\.cases\[[^\]]+\]\.opening\.says$/, { how: "nullProp", prop: "opening" }],
   [/^noirCity\.districts\[[^\]]+\]\.owner$/, { how: "nullProp", prop: "owner" }],
   [/^content\.cases\[[^\]]+\]\.beats\[\d+\]\.line\.says$/, { how: "deleteProp", prop: "line" }],
@@ -326,6 +329,17 @@ for (const e of contentTodo) {
   if (how.how === "element") {
     if (up(1)?.type !== "ArrayExpression") cutUnplaced(e, `not an element of an array literal (${placeOf(lit.file, lit.start)}); a person takes the string out where it stands`);
     else remove(lit.file, up(1)!, up(1)!["elements"] as Node[], up(0)!, e.key, "element");
+  } else if (how.how === "line") {
+    // The line: the call or object nearest the string that stands in a list (a panel helper's arguments, an array), or
+    // as the panel's whole `says`, which then says nothing.
+    const li = path.findLastIndex((n, i) => i > 0 && i < path.length - 1 && (n.type === "CallExpression" || n.type === "ObjectExpression") && (path[i - 1]!.type === "ArrayExpression" || (path[i - 1]!.type === "CallExpression" && (path[i - 1]!["arguments"] as Node[]).includes(n)) || propName(path[i - 1]!) === "says"));
+    const line = path[li];
+    const holder = path[li - 1];
+    if (line === undefined || holder === undefined) cutUnplaced(e, `no line of a panel holds it (${placeOf(lit.file, lit.start)}); a person takes it out where it stands`);
+    else if (holder.type === "Property") {
+      addEdit(lit.file, { start: line.start, end: line.end, text: "null" });
+      outcome.set(e.key, { kind: "removed", file: lit.file });
+    } else remove(lit.file, holder, (holder.type === "ArrayExpression" ? holder["elements"] : holder["arguments"]) as Node[], line, e.key, "element");
   } else {
     // The property that holds the string, or the nearest one above it with the rule's name.
     const pi = how.prop === undefined ? path.length - 2 : path.findLastIndex((n) => propName(n) === how.prop);
@@ -495,7 +509,11 @@ for (const r of removals.values()) {
     const middle = [...r.take.keys()].filter((i) => i < last);
     if (middle.length > 0) {
       const cutKey = r.take.get(middle[0]!)![0]!;
-      const keyAt = (j: number) => cutKey.replace(/\[\d+\]$/, `[${j}]`);
+      // The key's own index (its last [n], or says[n] in a cutscene's key), counted from where the list's lines start
+      // (a panel helper's first argument is its picture).
+      const index = /says\[(\d+)\]\.says$/.test(cutKey) ? /(?<=says\[)\d+(?=\]\.says$)/ : /(?<=\[)\d+(?=\]$)/;
+      const offset = Number(index.exec(cutKey)![0]) - middle[0]!;
+      const keyAt = (j: number) => cutKey.replace(index, String(j + offset));
       const gone = new Set([...r.take.keys()].map(keyAt));
       const afterText = (k: string) => (outcome.get(k)?.kind === "rewritten" ? entryOf.get(k)!.new! : live.get(k));
       const later = r.items.map((_, j) => j).filter((j) => j > Math.min(...middle) && !r.take.has(j)).map(keyAt).filter((k) => live.has(k));
