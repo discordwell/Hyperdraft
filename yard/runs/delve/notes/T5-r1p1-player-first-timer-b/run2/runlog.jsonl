@@ -1,0 +1,12 @@
+{"t":"head","format":1,"game":"delve-probe","build":{"commit":"5af2e8b9","contentHash":"b215579ab4b36864","schema":13,"tuning":"3fa610e3b32ecbb4"},"setup":{"seed":1003524,"difficulty":"hard","coldOpen":"delve_fight_1"},"runId":"s-run200","playerId":"model-session-0000","startedAt":null,"who":{"kind":"model","name":"session"},"start":"3bb929a017cdb69e","source":"live"}
+{"t":"act","n":1,"key":"endTurn:10@0,4@1,1@2,7@3"}
+{"t":"act","n":2,"key":"endTurn:3@1,4@3"}
+{"t":"act","n":3,"key":"endTurn:2@1,1@2,7@3"}
+{"t":"act","n":4,"key":"takeCard:delve_sledge"}
+{"t":"act","n":5,"key":"follow:delve_lead_5"}
+{"t":"act","n":6,"key":"endTurn:10@0,12@1"}
+{"t":"act","n":7,"key":"endTurn:3@1,4@3"}
+{"t":"act","n":8,"key":"endTurn:3@1,4@3"}
+{"t":"act","n":9,"key":"takeCard:delve_sledge"}
+{"t":"act","n":10,"key":"follow:delve_lead_3"}
+{"t":"act","n":11,"key":"endTurn:10@0,13@1"}

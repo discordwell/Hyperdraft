@@ -1,0 +1,94 @@
+# T5 r1 p1 player-first-timer-b: notes
+
+- start 2026-12-09. Late notes read: LN1..LN26. Lane: yard-trunk-lanes/gameplay. Lens: a first-timer who has read only the front page.
+
+## Setup
+- No wiki, manual or front page exists for delve at T5 (game.json names no wiki). A first-timer is shown: title "The Buried Sun", the hook, and the text game's screens. That is all I read before play (plus the late notes the brief requires; they describe the course, so my lens is not fully blind: noted).
+- Decision: play first, then read forks.json and the job's numbers, so the play stays first-timer. Brief's stage text says read the job first; my seat's lens wins for the play part.
+- Session folder: run/notes/T5-r1p1-player-first-timer-b/run1 (seed 1003524, dev pool index 503, --hard).
+
+## Run 1 log
+- L0 screen. Lost points: every hand card says "[cannot play: ...]"; the Actions list offers only one card per Work; the multi-card form is only in "Work: endTurn:<card>@<block>,... blocks counted from 0" while the course and actions count blocks from 1. Card widths not shown anywhere; only the legal placements reveal Mattock is 2 wide. "Window: empty" unexplained.
+- Rejected: "Work: Drystone Wall+ #9 on 1, Chisel+ #4 on 2, ..." (my guess from the screen's words). Then the key form worked.
+- [1] endTurn:9@0,4@1,1@2,2@3 = Wall@1, Chisel@2, Pick@3, Pick@4(face). Why: wall soaks 8 incoming; Chisel tiers the Pick; try the seam. Result: Wolf2 -5 (Chisel), Wolf1 -8 (tiered Pick: +3 a tier), dug 2 ore, noise "oo.". Wolf2's hidden intent was an 8 hit. Wall took 10 and lay flat; I lost 6 (HP 64).
+  - Surprise: "Exhausted: 1" with no exhaust message; show --all lists the standing Wall under Exhausted.
+  - Wording: "Starving Wolf: you take 8: 2 taken before Block, 0 into Block, 6 off your HP" (the 2 was the wall; "taken before Block" reads as damage to me).
+- [2] endTurn:3@1,4@3 = Mattock@2-3 (kills Wolf1 12), Chisel@4 (Wolf2 -5). Flat wall "stands again with health 5" (so a flat wall still fires). Wolf2's hidden intent was Howl (2 Rise).
+  - Wording: "Incoming: 10, 0 after Block" with Block 0: the number counts the wall's coming mend. Read twice.
+- [3] endTurn:2@1,1@2,7@3 = Pick, Pick, Brace. Won turn 3. "You heal 6, to 70" (no rule told me fights heal). Chose not to dig: the screen never says what ore is for.
+- [4] take Sledge (width 3 learned only from legal placements on 1-2). Run layer is a lead board: "Hints: boot", "Cold: vanishes", "0 days off left": unexplained words.
+- [5] follow Three Wolves. [6] Wall@1 + Sledge@2: all three -8. Wall flat again; HP 64.
+- [7] Mattock@2 kills Wolf1, Chisel@4 Wolf3 -5. Lost 13 (Wolf2 Rise bite 10, Wolf3 hidden 8). HP 51.
+- [8] Chisel@2 kills Wolf3; Mattock@3-4 on the face digs 4 (Chisel's tier did not raise the dig). Noise level 1: "Something stirs past the light ... in a turn or two after its tell." Seam dug out.
+  - Surprise: screen kept "The last of them are in: beat the 1 standing" while an arrival was told.
+- [9] Sledge kills Wolf2: "What stirred past the light never came." Won turn 4, "You heal 12, to 63" (not full: heal size never stated).
+- [10] take Sledge #2. Day 3 board shows "New lead: Wolves at the Fold" but no action follows it; "follow Wolves at the Fold" rejected. Possible defect.
+  - Forge appears unannounced: "Between fights ... Raise Mattock #3 to bluesilver: 4 bluesilver ore". No ore count shown; no text of what the raise does. "Raise ... to bluesilver" rejected; only the full line with "(4 bluesilver ore)" works.
+- [11] Raised Mattock: now "Mattock+ #3: Hit 18 ... dig 6" (was 12/4). Name unchanged; tier not shown.
+- [12] follow The Stones Get Up (Risen Stone 36, Crush 14). Hand/actions mismatch: hand says "Mattock+ #3", actions say "Mattock++ #3".
+- [13] Wall@1, Mattock@2-3 (18), Pick@4 dig 2. Wall took 10, lay flat; I lost 4.
+- [14] Swing Through@2, Chisel@3 (fired twice: 5+5), Brace@4 at two tiers: 13 Block. Lost 0.
+- [15] Read the Grain@2, Chisel@3 (8, kills), Pick@4 on the face. Fight ended when the Stone fell: the Pick never dug.
+  - Surprise: the row stops at the fight's end, and the face is the rightmost block, so a killing Work never digs.
+- [16] take Set a Prop. Board: "“Wolves at the Fold” is gone: its case is already closed." So [10]'s lead was a closed case offered as new.
+- [17] Raise Drystone Wall to bluesilver: health 16, mends 8 (was 10/5).
+- [18] follow The Bread Store (2 Noonmen, 23). [19] Wall@1, Sledge@2: both -8; lost 2. [20] Mattock@2 kills N1, Pick@4 digs 2; lost 2.
+- [21] Set a Prop@2, Chisel@3, Pick@4 (free turn: N2 Stand Firm). Log order: Chisel hit, Pick dug, THEN "The course gains a block". Surprise: the prop at block 2 resolved after the cards to its right.
+  - Turn 4 drew 7 cards on a 5-block course (6 on 4 blocks). Hand size is never stated.
+- [22] Read the Grain@2, Mattock@3 (26 through 6 Block), Brace@5. Won turn 4.
+- [23] take Topple. Day 5: "Today you can only follow The Woken Bear: the act's midpoint lead must be followed on day 11 if it is still open (rule 120)" beside "on day 5 it must be followed". Day 11 vs day 5.
+  - Defect: the forge's raises are listed under "Between fights (does not end the day)" with 4 ore in hand, but the only action is "follow The Woken Bear". "Raise Sledge #12 to slate (4 bluesilver ore)" rejected.
+- [24] follow The Woken Bear (47, Maul 15). Turn 1 already says "Something stirs past the light": the Bread Store's noise level 1 carried into this fight. Surprise: [22] said "What stirred past the light never came", yet it came here.
+- [25] Wall@1, Chisel@2, Pick@3, Brace@4: wall took 15; Brace's 6 went unused (walls first).
+- [26] Sledge@2: Bear 26; lost 7. Wolf (level 1) arrives.
+- [27] Mattock@2-3 (18) + Topple@4: wall mended to 8, thrown down, 8 to the Bear: dead. Wolf left: the "boss" fight goes on.
+- [28] Sledge@1, Pick@4 dig 2. [29] Chisel@1, Pick@2: wolf dead. Won turn 5.
+- [30] take Temper ("every edge to the right fires that many tiers higher. Rings."). "edge" and "Rings" never defined. Then The Great Tor (143) begins at once: no board, no forge, though I held 6 ore.
+- [31] Wall@1, Temper@2, Chisel@3, Set a Prop@4. "A spike rings" = 1 noise mark. Prop added block 5, and the face moved to block 5.
+- [32] Mattock@3-4 at Temper 2: 50 damage. Pick@5 at +2 dug 4 (the tier raises digs; in [8] the dig was capped by the 4 ore left). Noise jumped level 1 to 3.
+- [33] Swing Through@3, Pick@4 twice at +3: 24 + 24. Brace@5 got no tiers (not an "edge"). Wording: "A wall took 16 ... you take 13: 8 taken before Block, 5 into Block": the numbers do not add up for a reader.
+- [34] Mattock@3-4 at +4: 90, Tor dead turn 4; Pick@5 34 kills the wolf. +100 gold. Act 1 cleared at full HP 70.
+- [35] take Temper #2. Act 2 (The Salt) starts at once: no forge, 10 bluesilver ore unspent since day 4.
+- [36] Salt-Eels x2 (50, Ravenous 3, Lash 9x2 = 36). Temper@1, Lampstone@2 (lit: "has no Ravenous", hits 6), Mattock@3-4 26, Pick@5 dug 3. Lost 24.
+- [37] Swing Through@3, Pick@4 at +2: 12 + 12 kills Eel1. Brace 6. Lost 6.
+- [38] Temper#2@3, Pick@4 (+4): 34. Two rings a Work: noise level 2. Eel3 arrives.
+- [39] Pick@4, Chisel@5 at +6: 54 and 54, both dead. Room clears, Eel4 in; level-2 Eel5 (65) arrives.
+- [40] Pick@4, Chisel@5 at +8: 74 and 74. Won turn 5, HP 46. Pick ladder seen: +0 5, +1 8, +2 12, +3 24, +4 34, +6 54, +8 74.
+- [41] take Dazzle. Board shows "The Sea Serpent (red pencil)": a word from the other game. Forge back: [42] Raise Temper #16 to slate, [43] Raise Pick #1 to bluesilver.
+  - Surprise: "Temper+ #16" text is word for word Temper's; the raise shows no change. Pick #1 now Hit 8, dig 3.
+- [44] Road-Crawlers: 3 x 38, Ravenous 3, incoming 50 at HP 46. Noise started at level 0 here though the Eels ended at level 3.
+- [45] Temper@1, Lampstone@2, Dazzle@3, Brace@4, Prop@5. Dazzle hit 4 (no tier from Temper 1). Lost 29: HP 17.
+- [46] Swing Through@3, Chisel@4 (12, 12 to C3), Pick@5 at +4 (34 kills C1), Brace@6. HP 3.
+- [47] Chisel@3 (+3: 24 kills C3), Mattock@4-5 (+4: 90 kills C2). Won at HP 3; healed to 15.
+- [48] take Pail of Daylight. HP 15, no rest offered ("0 days off left"), gold 304 with nothing to buy.
+- [49] The Shell-Beast (100, Ravenous). Noise level 1 stirring again at the start (carried from [47]).
+- [50] Temper+@1 (started at number 1 like Temper), Wall@2, Prop@3, Swing Through@4, Chisel@5 (8, 8).
+- [51] Read the Grain@3, Mattock@4-5 (+3: 70), Brace@6: Brace got 9 from Read the Grain but never a tier from Temper. "edge" = a hit card, learned only by play.
+- [52] Temper#2@3, Mattock@4-5 (+4: 90, Beast dead), Chisel@6 (+4: 34 to the eel). Two rings: level 2 eel stirs.
+- [53] Pick@4 at +6: 54. Won turn 4. "2 things that stirred past the light never came." HP 27.
+- [54] skip. Day 4 board: two leads both say "on day 5 it must be followed" (Sea Serpent rule 132, Watch on the Shelf rule 120).
+- [55] Watch on the Shelf: 2 Stair Watch (65, Strike 14 each = 28) at HP 27, plus the carried level-1 eel.
+- [56] Temper+@1, Read the Grain@2, Swing Through@3, Brace@4: Brace twice at +1 = 9 + 9. Lost 10: HP 17. Eel arrives.
+- [57] Temper#2@2, Mattock@3-4 (+3: 70, W1 dead), Chisel@5 (+3: 24 to the eel, the farthest). Took W2's 16: HP 1. Only turn where one line was plainly the only one: no guard card in hand, a kill was the only way to live.
+- [58] Wall@3, Pick#1@4 (+5: 54 to W2), Pail@5: "A foe turns to stone and loses its next move", eel takes 10 (Pail got no tiers). W2 only blocked. HP 1 held.
+- [59] Pick@4 (+7: 64), Chisel@5 (+7: 64): both dead. Won at HP 1, healed to 13.
+- [60] take Set a Prop. Day 5: "Today you can only follow The Sea Serpent: on Hard the act's first elite lead must be followed by day 10 (rule 132)" beside "on day 5 it must be followed". Same mismatch as [23].
+- [61] The Sea Serpent (248, Coil). [62] Wall@1, Lampstone@2, Prop@3, Prop@4, Brace@5: "The course gains 2 blocks" (7 blocks, 9-card hand).
+- [63] Temper@3, Read the Grain@4, Mattock@5-6 (+2: 50), Brace@7 (9). Lost 0. L2 eel arrives.
+- [64] Swing Through@4, Mattock@5-6 (50 + 50), Pail@7: both foes stoned, 10 each. Lost 0.
+  - Wording: turn 4 screen "Incoming: 19, 19 after Block" with a wall at 8 that mends 8; at [62] the same screen counted the wall and its mend.
+- [65] Mattock@4-5 (70), Pick#1@6 (34): Serpent dead. Topple@7: wall thrown, eel takes 16 (no tier).
+- [66] Brace@1, Chisel@4 (+4: 34), Pick@5 (+5: 44): eel dead. Won. +30 gold, a card. Defect: the lead promised "30 gold, a relic and a card"; no relic given (show --all: Relics none; summary relics []).
+- [67] take Pail. Act boss "Maren on the Salt Stair" (413) begins at once at HP 25, no board, no forge (ore unspent).
+- [68] Prop@1, Temper@2, Temper+@3, Brace@4, Dazzle@5. Spear 14x2: HP 3.
+- [69] Lampstone@1, Prop@4, Pick#1@5 (+4: 44). Maren calls a Stair Watch.
+- [70] Wall@4, Pail@5, Brace@6, Brace@7: eel stoned, wall soaks the Watch. HP 3 held. Level-3 eel arrives.
+- [71] Incoming 64 with no guard card in hand; Break 34 alone beats wall + HP. Sledge@5-7 at +8: 130 to every foe (3 die). Maren's Break: "A wall took 10 ... you take 34: 5 taken before Block, 29 off your HP". Run lost, Act 2 boss turn 4, line 71.
+  - Surprise: Sledge (unraised) at +8 hit 130, while Dazzle (unraised) at +1 stayed 4. Nothing on screen shows a card's ladder.
+  - Surprise: some hits strike walls double ("Break 34": wall took 10 for 5; Tor's Batter at [33]: wall took 16 for 8). No text says so.
+
+## After play: forks and job read (2026-12-09)
+- forks.json read: fell-turn, fell-light, spike-bill, walls, won-fight, seam-pay, course-length, draw, dig-price. Job chunks read (jobs/T5/r1/p0).
+- Next: run2, same seed, Act 1's first two several-foe fights with the Lampstone laid (fell-light probe against run1's [1]-[9]).
+- run2 [1]: "A night thing shies from the light and loses its next move." (not on the Lampstone's card). [6]: two wolves shied. Two wolf fights: light 26 lost, wall (run1) 25 lost. [11] Bread Store: Noonmen do not shy; lost 18 on turn 1 (run1: 2). Run 2 stopped at line 11 by choice.
+- Report written: run/results/T5/r1/p1/player-first-timer-b.md. Late notes at last read: LN1..LN26 (26 rows). No asks to gameplay.
