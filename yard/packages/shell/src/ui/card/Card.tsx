@@ -233,8 +233,12 @@ export function Card(props: CardProps) {
             </span>
           )}
         </div>
-        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center" }}>
-          <RulesText text={f.text} size={textSize} tips={props.tips === true} />
+        {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
+            above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
+        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center" }}>
+          <div>
+            <RulesText text={f.text} size={textSize} tips={props.tips === true} />
+          </div>
         </div>
       </div>
       {slots?.band !== undefined && (
