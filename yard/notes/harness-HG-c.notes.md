@@ -74,3 +74,12 @@
 - Stub real path: the stub's dist was rebuilt by the loop at 11:31, so its facts went stale and the route was empty;
   the stage calibrated anyway (fixed: stops before any call). gfx again, facts copied to scratch root, run started.
 - Calibration files are from yard-words at 2d2d369ac (it has moved since: words.json and first-run.new.md changed).
+
+## End (11:50 to 12:05)
+
+- cal2: opening before 11/30 fail, after 1/20 (a rules note, 2-1); pairs 14 -> 5 of 60; both read 45; splits 0.
+  The owner's line fails every time but 8 of 12 answers fail it on "carbon"/"Dot" unknown, not on wording: reported.
+- Stub real path (scratch root): 82 lines, 48 sampled, 30 read, 18 failed (template's id-bearing hover names, the
+  stub tagline, the shell's settings words); a second run asked nothing (0.5 s).
+- Dry run 28/28 (7.1 min); pnpm game --game four-dollars ok 38/38 at 142e46def; typecheck clean.
+- Report: yard/notes/harness-HG-c.md.

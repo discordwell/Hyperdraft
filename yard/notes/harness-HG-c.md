@@ -286,6 +286,11 @@ touched only the index; the working tree and every commit are as written.
 
 ## Open
 
+- **The readers' ear.** They fail a line no newcomer would follow far more readily than a line nobody would say:
+  "Read me this carbon. Bring my Dot home." failed every time, but mostly for "carbon" and "Dot", and the old quip
+  "An X isn't a signature without a witness. I was the witness." passed both runs. A stronger first question would
+  need readers who hear speech better, or a plant of a well-taught line nobody would say; I found neither in this unit.
+  The lookers' and the writers' reading aloud (now in every stage text) is the hold on it.
 - **Words in a painting.** The route holds a page's words, not its painting. A reader sees the page's photograph, so a
   name painted on the page it reads is in sight; a name painted only on an earlier page is not found by the route's
   lookup, and a reader that does not know it fails the line.
