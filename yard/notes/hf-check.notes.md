@@ -98,3 +98,6 @@ Started 2026-12-09. Worktree yard-hf, branch yard-hf, checking the HF unit (buil
   and the audio cache copied from yard-story (read only), frames record cut to round 1 in the lane only
   (`ROUNDS = 1`, HF_CHECK_ROUND1 lets it write with needed items missing), as HF did. Content hash 4212ffca37cc7226;
   no frames file on the machine is of it (yard-story, yard-x4c, the trunk and its graphics lane hold older ones).
+- First game's client built in `fd/` with its finals from the main checkout's art run (YARD_ART_OUT, read only): 498 of
+  558 keys real, build in 5 s. Frames recorded afresh, round 1 only (1364 s on 2 workers); the rare needed items
+  missing, as HF's. Facts step started on them at 10:25.
