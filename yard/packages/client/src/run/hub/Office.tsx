@@ -90,7 +90,7 @@ function Prop(props: { readonly id: string; readonly art: string; readonly pic: 
 function ChalkCage() {
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ width: "100%", height: "100%" }} data-stand-in="office/prop/chalk_cage">
-      <g fill="none" stroke="#EDE8DA" strokeOpacity={0.85} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="var(--paper)" strokeOpacity={0.85} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round">
         <path d="M50 8 v9 M30 22 Q50 12 70 22" />
         <path d="M24 24 L76 23 L77 86 L23 87 Z" />
         <path d="M37 25 L36 86 M50 24 L50 86 M63 24 L64 86" />

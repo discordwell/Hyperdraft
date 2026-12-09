@@ -25,3 +25,18 @@ loops, push, then the play build.
   - 11 plainLine drops a cutscene line's [panel.key] (live region and LOG). flags.test.
   - 12 the cold open's card shows its hint disc and one day pip. seam.test.
   - nit: Scenes buttons "Watch again: the end/start of act N". seam.test.
+- pnpm game at c858d82a: 3 reds: the two guarded (anchor "the-boss passes", harness story.test.ts:147) and the text
+  digest: two runs' board text moved by rule 109's new reason (+11 chars, 4 times each), play identical. Sample
+  re-recorded (commit after c858d82a). Content hash unchanged (aad4d23c), so the frames record (323 frames) stands.
+- Not fixed, listed (no ruling lets this part change them):
+  - 2 (ruled, split 10 and 12): Act 2 day 1's Rosa call and Last Call's "little black book"; Act 2's boss close
+    (Dunne, the book sold back) against its closing (Hale); the Ball's subpoena for Mayor Hale; the old Act 2 painting
+    under the act card. C3, C4, C6 and C8 clear them.
+  - 3 "Gorski had City Hall by midnight. The Trust still had its paper." is story v3's panel.ledger line, word for word.
+    Gorski comes with C4 (the Last Rally, day 10's handbill: STORY v3 5.2); the Trust is named before it by the paymaster's
+    stamp and the Last Rally's close ("every one endorsed to the Ashworth Trust"). Right once the Act 2 wave lands; no
+    rewording.
+  - 4c no words tie a tipped elite to its tip: the documents give the tip no arrival line; the elite comes by its own
+    channel. Adding one is new words. For the maintainer.
+  - nit: Act 2's day 7 passage opens with the phone channel's own joint ("The telephone. A voice that gave no name:"),
+    as v3's R8 row writes it; the earlier arrival on that channel prints the same joint. As written; for the maintainer.

@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
+import { restHold } from "../../src/shared/app/store.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
@@ -67,7 +68,8 @@ describe("a step that leaves a screen", () => {
     store.setSettings({ speed: "normal" });
     store.press(rest!.key);
     const restingDays = new Set<number>();
-    for (let t = 0; t < 4000 && store.getSnapshot().busy; t += 50) {
+    // The beat holds the heal's rise and the time Rest's line takes to read (store.ts restHold).
+    for (let t = 0; t < restHold(o.run.act) + 4000 && store.getSnapshot().busy; t += 50) {
       const snap = store.getSnapshot();
       if (snap.resting) restingDays.add(snap.shown!.run.day);
       clock.advance(50);
