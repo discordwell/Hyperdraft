@@ -35,7 +35,7 @@ Output: `docs/yard/noir/words/voices/talk/` (voice.md, cut.md, first-run.md). Wr
 - [x] read aloud: fixed "Bring her home" (an order) to "Will you bring her home?", "writes down every ticket",
       the rival note, the fire shout, two people sharing "a gent in a gray homburg", five people saying "Mr. Sloane"
 - [x] least-sure three, at the end of cut.md
-- [ ] commit and push
+- [x] commit and push (172db2152)
 
 ## Later decisions
 
