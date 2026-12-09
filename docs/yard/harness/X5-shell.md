@@ -116,6 +116,15 @@ did not start skips instead.
   above and below its lines inside the box that clips it: the browser rounds a slab face's ascent down and floors the
   half-leading, so its capitals stood above the line box and lost their tops. The facts walker reads each run's ink past
   a clipping box (`TextRun.inkCut`, from the font's outlines) and `screen.clipping` fails it.
+- **A game states its figures for the screen's truth.** `FactsTable.figures(obs)` gives each figure on a fight as the
+  observation holds it (page.ts `FigureFacts`: its statuses by glyph id, its intent's chips, or unread), and
+  `__yard.facts()` carries it; `screen.truth` holds what the page draws to it. The template states them; a game that
+  states none has its figures counted as not compared.
+- **A control's words are a player's.** The template's `engine.name` is @yard/protocol `spokenName`: a card by its
+  label, a target by the name the screen gives it, no id or arrow. The text game keeps `actionNames`.
+- **A glyph and the text touching it are one run** a line does not break inside (`keywords.ts glyphGroups`).
+- **The title and new-run pages.** No CONTINUE for a run that has ended; each difficulty has its tooltip; the new-run
+  page says when a new run gives up a saved one. The run bar's settings button has its tooltip.
 
 ## 3. What T7 of a game does
 
