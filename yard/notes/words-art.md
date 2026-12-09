@@ -121,3 +121,15 @@ on the machine (pgrep before each). No client code changes; words are never pain
 - w7 (17:45Z-17:48:43Z): 7 ok. PASS the water tower (boots small in the band's shadow, layout kept), panel.room9.face_down
   try 2 (the room empty), lead.pit_mouth try 2 (crates, nobody), office.glass.super and motorman (composed by hub.py),
   office.prop.landing_lamp (no glow), office.window.3.lamps.
+- Finals after w6 and w7: 38 files added or changed (the water tower keeps its `yard_office` way), manifest's office
+  lists gain the new glass, prop and window keys. Checks green but the four old falls. Commit 3c7988986 pushed.
+- The chrome's renamed card and relics (chrome.pictures.md): new briefs for Cheap Wine (card/sneaky_pete; its
+  amendment passing the Jungle Buzzard's sheet dropped), Inside Pocket, Address Book, Nickel for the Phone and Head
+  Start (relic/float, the top-up 6 roll of bills). Crowbar's picture is already a crowbar and no man; Open Tab keeps
+  its slate, since a bar tab on a spike is relic/bar_tab's picture.
+- w8 (17:57Z-17:59:51Z): 5 ok, painted to staging/, all PASS alone and at 64 px beside the other relics
+  (relics64.png); redo.py set each old raw aside, the new one put in place.
+- Final checks: art check FAIL on the four old falls only (hue 25.5%, chroma 20.7, strong 35.3%, busyness 6.5%,
+  coverage 0 missing); tests game 76, tools 57, check 47 (+12 skipped), client catalog 12; `pnpm typecheck` 0.
+- final/B frozen whole as final/B-frozen-words (693 files, sha256 lists equal). Production's mount is not changed here.
+- Report: yard/notes/words-art-report.md. 163 calls, all made; 4 redone; 144 new pictures and 15 painted again.

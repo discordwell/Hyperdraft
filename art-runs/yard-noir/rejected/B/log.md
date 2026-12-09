@@ -146,3 +146,8 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - lead.pit_mouth.a1.png (attempt 1): Words-art (2026-12-09): a man in a fedora and coat in front, a second detective who is not Augie; the card shows the crates and nobody
 - panel.a2.dawn_walt.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the same moment as the new dawn, women still waiting
 - bg.case.chalk_on_the_water_tower.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: a pair of boots standing empty under the tower (BUILD-WORDS §4 Act 1)
+- card.sneaky_pete.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.sleeve_holdout.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.little_black_book.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.telephone_slug.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.float.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
