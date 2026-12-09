@@ -10,7 +10,9 @@
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
 // the last calibration), and again with this calibration's measure before the pages are asked. At most `AT_ONCE` calls
-// run at once, each under a time limit; a refusal that says to retry later is waited for and tried once more.
+// run at once, each under a time limit; a refusal that says to retry later is waited for and tried once more. One page
+// a call: several pages in one call made the answers lean on each other, though the calibration pictures asked
+// together agreed (yard/notes/harness-HD-readers.notes.md, the first game's 50 pages).
 //
 // Exit: 0 when the panel is seated and every page it lacked was answered; 1 when calibration could not seat enough
 // readers, or a page was not drawn or not answered; 2 for a usage fault; 3 when a tool did not answer and too few
@@ -35,7 +37,7 @@ import { AT_ONCE, call, gate, poolFor } from "./models.ts";
 import type { Camera } from "./pictures.ts";
 import { QUESTIONS } from "./questions.ts";
 import { SCRIPTED_POOL } from "./scripted.ts";
-import type { Answer, BadAnswer, Calibration, ModelReader, Picture, Question, Reader, ScriptedReader, Spend, ToolFault } from "./types.ts";
+import type { Answer, Calibration, ModelReader, Picture, Question, Reader, ScriptedReader, Spend } from "./types.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const PANEL = 3;
@@ -213,22 +215,19 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     }
     let asked = 0;
     let silent = 0;
-    const put = (p: Page, r: ModelReader, answer: Answer): void => {
-      cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer, at: new Date().toISOString() });
-      asked++;
-    };
-    const none = (ps: readonly Page[], r: ModelReader, got: { readonly fault: ToolFault } | { readonly bad: BadAnswer }): void => {
-      for (const p of ps) failed.push(`${p.at} by ${r.id}: ${"fault" in got ? got.fault.message : `refused, ${got.bad.message}`}`);
-      if ("fault" in got) silent += ps.length;
-    };
     await Promise.all(
       todo.map(({ p, r }) =>
         at(async () => {
           const picture = shots.get(p.at);
           if (picture === undefined) return;
           const got = await call(r, q, picture, opts.wait);
-          if ("answer" in got) put(p, r, got.answer);
-          else none([p], r, got);
+          if ("answer" in got) {
+            cache.put({ key: keyOf(p), question: q.id, reader: r.id, version: r.version, answer: got.answer, at: new Date().toISOString() });
+            asked++;
+          } else if ("fault" in got) {
+            silent++;
+            failed.push(`${p.at} by ${r.id}: ${got.fault.message}`);
+          } else failed.push(`${p.at} by ${r.id}: refused, ${got.bad.message}`);
         }),
       ),
     );
