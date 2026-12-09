@@ -111,6 +111,21 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     expect((await onFrames(covered, t.ctx, [g], "v2-covered-drawer")).state).toBe("pass");
   });
 
+  // The X5b check, 2026-12-08: with a control wholly inside the one over it let off (as a control's own label is), every
+  // test stayed green. A small control under a bigger one is the worst cover there is: no press reaches it at all.
+  it("screen.covered: a control wholly under a bigger one", async () => {
+    const g = baseFrameV2("fight");
+    const p = g.pages["1440x900"] as unknown as { controls: { i: number; attrs: Record<string, string>; box: { x: number; y: number; w: number; h: number }; coveredBy: unknown[] }[] };
+    const undo = p.controls.find((c) => c.attrs["control"] === "undo")!;
+    const e = p.controls.find((c) => c !== undo)!;
+    // UNDO grown over the other button, which stands wholly inside it.
+    undo.box = { x: e.box.x - 10, y: e.box.y - 10, w: e.box.w + 20, h: e.box.h + 20 };
+    e.coveredBy = [{ tag: "button", region: null, label: "UNDO", control: undo.i, veil: false, overlay: null }];
+    const v = await onFrames(covered, t.ctx, [g], "v2-covered-whole");
+    expect(v.state).toBe("fail");
+    expect(v.entries!.map((x) => x.path)).toEqual([expect.stringMatching(/is partly under "↶"/)]);
+  });
+
   it("screen.words-at-rest: a page between fights over its game's budget", async () => {
     const v = await onPlant(wordsOther, v2Page, t.ctx);
     expect(v.entries!.map((e) => e.path)).toEqual([expect.stringMatching(/^contract\/between @1920x1080: \d+ words on reward over 20/)]);
