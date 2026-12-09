@@ -53,4 +53,9 @@ screen (6). Another builder holds harness/readers and the reader stage in this w
 - Dry run green on sparse lanes: 28 of 28 in 503 s.
 - `pnpm gfx --game stub` green (21 frames, 105 facts files). On those facts: `screen.wired` pass, 3 of 3 encounters
   framed, no art run named; `screen.one-tuning` pass, 5 pages of the new-run page, no tuning offered.
-- pnpm game --game four-dollars --workers 2: ok in 1281 s (fast tests 3608 passed after waiting for the worker lock; harness tests 178; screen 108; briefs 68). origin/yard-trunk has nothing past this branch's base.
+- pnpm game --game four-dollars --workers 2: ok in 1281 s (fast tests 3608 passed after waiting for the worker lock; harness tests 178; screen 108; briefs 68). (Before the trunk merge.)
+- Merged origin/yard-trunk (X4b, the mechanic contract; 18 commits) with no conflict. At the merged head: tsc clean;
+  screen 109, shell 218, briefs 68, jobs + players + scorecard 35, stage 48, lanes-run 14, dry run 28 of 28 (916 s);
+  pnpm full stub green (155 s) and bench green (191 s); pnpm game --game four-dollars --workers 2: 37 of 38 steps
+  green in 954 s (fast tests 3635, harness 186); the one red, harness/stop/test/restart.test.ts "a finished run: the
+  owner is told once", read nothing in time under load and passes alone, 67 of 67, twice.
