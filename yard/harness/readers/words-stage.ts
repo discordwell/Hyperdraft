@@ -247,30 +247,38 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
   const seated: WordsReader[] = [];
   let camera: Promise<Camera> | null = null;
   const cam = (): Promise<Camera> | null => (g.set === null || opts.camera === undefined ? null : (camera ??= opts.camera(g.set)));
+  // The pages a set of lines stands on, photographed one at a time before any reader is asked (one browser draws them
+  // all; the calls that follow run at once).
   const shots = new Map<string, Picture | null>();
-  const pictureOf = async (r: Route, i: number): Promise<Picture | null> => {
-    const s = r.lines[i]!.shown;
-    if (!("page" in s)) return null;
-    if (shots.has(s.page)) return shots.get(s.page)!;
-    const p = g.pages.get(s.page);
-    const c = cam();
-    let pic: Picture | null = null;
-    if (p !== undefined && c !== null) {
-      const shot = await (await c).page(p);
-      if ("why" in shot) failed.push(`${s.page}: not photographed: ${shot.why}`);
-      else pic = shot.picture;
+  const photograph = async (lines: readonly { readonly route: Route; readonly at: number }[]): Promise<void> => {
+    if (opts.pool.every((r) => r.kind === "scripted")) return;
+    for (const { route: rt, at: i } of lines) {
+      const s = rt.lines[i]!.shown;
+      if (!("page" in s) || shots.has(s.page)) continue;
+      const p = g.pages.get(s.page);
+      const c = cam();
+      let pic: Picture | null = null;
+      if (p !== undefined && c !== null) {
+        const shot = await (await c).page(p);
+        if ("why" in shot) failed.push(`${s.page}: not photographed: ${shot.why}`);
+        else pic = shot.picture;
+      }
+      shots.set(s.page, pic);
     }
-    shots.set(s.page, pic);
-    return pic;
+  };
+  const pictureOf = (rt: Route, i: number): Picture | null => {
+    const s = rt.lines[i]!.shown;
+    return "page" in s ? (shots.get(s.page) ?? null) : null;
   };
   const ask = async (r: WordsReader, rt: Route, i: number): Promise<{ answer: Answer; spend?: Spend } | { fault: string; tool: string } | { bad: string }> => {
     if (r.kind === "scripted") return { answer: r.readLine(rt, i) };
-    const got = await call(r, askOf(rt, i), await pictureOf(rt, i), opts.wait);
+    const got = await call(r, askOf(rt, i), pictureOf(rt, i), opts.wait);
     return "answer" in got ? got : "fault" in got ? { fault: got.fault.message, tool: r.tool } : { bad: got.bad.message };
   };
 
   try {
     // ---- calibration, in waves of the seats still empty
+    if (first.some((r) => !onFile.has(`${r.id}@${r.version}`))) await photograph(cal.map((c) => ({ route: c.route, at: c.at })));
     let next = 0;
     while (seated.length < panel && next < opts.pool.length) {
       const wave = opts.pool.slice(next, next + panel - seated.length);
@@ -313,6 +321,9 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
     const had = sample.reduce((n, i) => n + seated.filter((r) => has(i, r)).length, 0);
     const todoLines = sample.filter((i) => seated.some((r) => !has(i, r)));
     const now = todoLines.slice(0, limit);
+    await photograph(now.map((i) => ({ route, at: i })));
+    const drawing = camera as Promise<Camera> | null;
+    if (drawing !== null) await (await drawing).closeBrowser();
     let asked = 0;
     let silent = 0;
     await Promise.all(
@@ -337,7 +348,8 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
     if (left > 0) log(`  ${left} lines left for the next run (the bound is ${limit} lines a run)`);
     return result(silent > 0 ? 3 : failed.length > 0 || left > 0 ? 1 : 0, asked, left, had);
   } finally {
-    if (camera !== null) await (await camera).close();
+    const drawn = camera as Promise<Camera> | null;
+    if (drawn !== null) await (await drawn).close();
   }
 
   function result(code: 0 | 1 | 3, asked: number, left: number, onFile: number): WordsStageResult {
