@@ -1,0 +1,609 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T6",
+  "round": 2,
+  "part": 0,
+  "role": "amend-packet",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r2/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Every picture, measure and check went through the harness's tools: codex_image.py for the probe, measure.py and pnpm yard art check for the numbers. keep.py still stands in for finals, and ask T6-finals is filed."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The reference game's turn furniture is removed: no cost seal, energy, piles or End turn. Each fight's caption says the turn is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It is T3's mechanic. The style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The world is now a block world drawn in the print's own way: block grounds, a dig grid for the run, and a home raised in blocks."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is Four Dollars' animation. Delve's pose plan (packet section 8) is unchanged."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The new names (heather, salt-iron, roots-metal, drystone wall) were checked against 'Belongs to one game'. The blocks avoid the founder's textures, grass top, isometric cube, crack overlay, aimed outline and cyan tier."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is T2's story. The run screen still draws the story's dug layer."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Each place's colour comes from its sky, stone, water and light. Red plus orange (at most 0.2%) and near-black are printed for every screen. Terrain and blocks are drawn in code, no creature is built from boxes, and the probe prompts carry no banned word."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is T3's. The bottom row is left free as a placeholder for a bench."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No new identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is T2's. Its lights and built things (lampstone, drystone wall, no flame) are drawn as the story names them."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "The treatment's screens are rebuilt at 1440x900 and 1024x768 and measured with measure.py. The pick, game.json and references.json are unchanged; references.json was rebuilt byte-identical."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "All six rulings: (1) blocks in code for the three fights, the run and the home; (2) place hues, with every screen at or over the accepted screens' least of 3.83 hues; (3) busyness measured on every composed fight; (4) furniture removed and captioned; (5) no third treatment, and the stop look shows the print at two strengths beside the tabletop; (6) asks T6-finals and T6-partial (with a plant and a failing regression test) filed, and T6-poses already open to the harness."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Salt and Noon Hall fights are over the busyness line (10.55%) at both strengths: Noon 14.7% at 1440x900 and 18.4% at 1024x768, Salt 11.9% and 13.8%. The figures' interior cut-lines and paper grain cause it. A two-picture probe with a 'few cut-lines' closing brought the Noon fight to 12.8%; it helps the heat-hungry but barely Stowe. The fix belongs in batch 1's figure prompts.",
+          "worst": 3
+        },
+        {
+          "what": "The T6 gate fails (examined 0) until the harness records references/delve.json (ask T6-refs).",
+          "worst": 3
+        },
+        {
+          "what": "The art check passes a batch it only partly read (ask T6-partial). art-runs/yard-delve/plants/partial-read/test_partial_read.py fails today.",
+          "worst": 3
+        },
+        {
+          "what": "The art check reads no composed screen. The screen anchors (3.83 hues, 10.55% busy) live only in this stage's script (ask T6-screens).",
+          "worst": 2
+        },
+        {
+          "what": "Finals for a second game (T6-finals), poses (T6-poses), delve's plant (T6-plant) and the outline reading (T6-outline) wait on the harness.",
+          "worst": 2
+        },
+        {
+          "what": "L139: judgment seats run on the session's model (ask T6-strongest).",
+          "worst": 2
+        },
+        {
+          "what": "Keld still holds a spanner. The tongs clause is untested.",
+          "worst": 1
+        },
+        {
+          "what": "The 1024x768 screens read busier than the 1440x900 ones, because the check scales them up to 1920x1080.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The Salt and Noon Hall fights do not meet the busyness line. Batch 1's prompts must fix the figures' cut-lines and grain.",
+        "The stage gate cannot pass until the harness records references/delve.json.",
+        "The 'further' strength steps up the drawn parts only. Its pictures wait on batch 1, if the owner picks it.",
+        "Nothing is committed. The integrator or the stage's end commits the lane: final/print grounds, keep.py, packet.md, style/packet/ and plants/."
+      ],
+      "decisions": [
+        {
+          "kind": "line",
+          "what": "The hue line is the least of the first game's accepted screens (3.83 hues).",
+          "alternative": "Their mean (4.98). No delve screen reaches it; the highest is 4.86.",
+          "evidence": "style/packet/measure/anchors.json: B cleared's three composed fights read 3.83, 5.38 and 5.74 hues.",
+          "overrule": "Switch the check in measure_screens.py from hues_min to hues_mean and rerun it."
+        },
+        {
+          "kind": "anchor",
+          "what": "The accepted screens are B cleared's three composed fights (review/b-quiet/img/screen_cleared*.jpg), the only composed screens the owner answered ('that's fine').",
+          "alternative": "The play builds' screenshots, or the accepted plates alone.",
+          "evidence": "docs/yard/noir/style/packet-B.md; BRIEF.md 342.",
+          "overrule": "Run measure_screens.py --anchors on other screens."
+        },
+        {
+          "kind": "style",
+          "what": "Grounds are printed in calm inks (C* under 20), so strong colour sits on the cast, the lights, the ore and the stamps.",
+          "alternative": "Saturated grounds in each place's hue. Round 1 did this and read 2.0 to 2.9 hues.",
+          "evidence": "measure/screens.md: every screen now reads 3.85 to 4.86 hues.",
+          "overrule": "Raise the C* values in kit.py _grounds() and rerun screens.py and measure_screens.py."
+        },
+        {
+          "kind": "style",
+          "what": "Madder rose is the one warm accent, and it marks danger: an enemy's health, the strike glyph, the noise, a fight on the map. Heather and salt-iron use it too.",
+          "alternative": "Gold as the accent. Gold measures in the orange band, and the story keeps it to the sun.",
+          "evidence": "LN16 (2) allows rose, madder or the sun's gold. Red plus orange stays at 0.2% or less.",
+          "overrule": "Change the ink names in screens.py (put, heather, the noise, the map stamps)."
+        },
+        {
+          "kind": "scope",
+          "what": "'One step further in colour' moves the drawn parts only: their inks at 1.4 times chroma, lights at 1.16, stamps filled in rose. The pictures stay as picked.",
+          "alternative": "Regenerate the cast without the 'soft and a little chalky' sentence.",
+          "evidence": "No art tool changes a generated picture's pixels (packet section 10). Packet section 13 sets out the batch-1 path.",
+          "overrule": "Edit STRENGTHS in kit.py, or ask batch 1 to drop the sentence."
+        },
+        {
+          "kind": "paths",
+          "what": "The stop's look is written to run/stops/1/look/ and look.json.",
+          "alternative": "File an ask and leave the page without the two-treatments statement.",
+          "evidence": "LN16 (5) asks the stop page to say it, and harness/stop/read.ts reads only that folder. A scratch render embedded all 15 pictures.",
+          "overrule": "Delete run/stops/1/look and look.json."
+        },
+        {
+          "kind": "fault left open",
+          "what": "The busyness faults on the Salt and Noon Hall fights are reported rather than met by shrinking the cast or the furniture.",
+          "alternative": "Shrink or drop figures until the line passes.",
+          "evidence": "Smaller Noon figures and calmer furniture gained under a point. The probe puts the cause in the pictures' cut-lines and grain.",
+          "overrule": "Change figure heights in screens.py fight(), or regenerate the Noon's figures at batch 1."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/plants/partial-read/test_partial_read.py: the regression test for the art check passing a partly read batch. It fails today (the check exits 0 after reading 2 of 8 pictures) and passes once the harness fixes ask T6-partial.",
+        "art-runs/yard-delve/style/packet/scripts/measure_screens.py: exits 1 while any composed screen is under the hue line, over the busyness line, led by red plus orange, or losing an outline. It lists the eight busyness faults."
+      ],
+      "model_runs": 2
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r2/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held in the table: answered. Pictures and measures went through the harness's tools; keep.py stands in for finals (ask T6-finals)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held: partly. The turn's furniture is gone, but the staging and a row of five cards remain, both disclaimed as T3's (reading R4)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "It is T3's mechanic. The style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held: answered, with LN16 (1)'s caveat that the plain blocks read as faint tile. The block marks were checked against 'Belongs to one game'."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "Held: answered for delve's pose plan (packet section 8, unchanged). Four Dollars' animation is not this stage's."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The new names (heather, salt-iron, roots-metal, drystone wall) and the drawn block marks were checked against the list. None is on it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is T2's story."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held: answered. Red plus orange (at most 0.2%) and near-black (at most 0.3%) were reread for every screen; the blocks and grounds are drawn in code; the probe prompts carry no banned word."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is T3's. Cited only for the row left free for a bench."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held: answered. No identifier carries the title or the hook; two docstrings name the title."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is T2's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "It is T2's. Its dark and light are cited for reading R6."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Held: answered as ruled by LN16 (5). The synthesis items stand; refs.mts rebuilds references.json byte-identical; keep.py --check passes."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Held ruling by ruling: (1) partly; (2) answered with reading R1 and finding F4; (3) measured but failing (F2); (4) partly (R4); (5) partly (F3); (6) answered except F1."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: The T6 gate blocks again on an open ask. Round 1's gate failed on 'asks' (T1-art-poses, to graphics). That ask is still 'open' in run/asks.jsonl, and harness/run/state.ts:357 blocks the gate on it whatever the art does. Fix: set T1-art-poses to 'declined', giving the reason: its change is in yard/tools/art/check/game.ts, which is in no lane's paths, and it was forwarded as T6-poses.",
+          "worst": 4
+        },
+        {
+          "what": "F2: L57 is contradicted on two of three composed fights. The Salt reads 11.9% and 13.8%, and the Noon Hall 14.7% and 18.4%, against the accepted 10.55%, at both strengths. The cause is half tested. Ground and furniture carry 5.4 to 5.7 points of the band on every fight. The Noon Hall stands three figures (16% of the band). The people's interior edges are 39 to 50%. The probe kept the grain, gouge and chalky sentences and used Stowe's hatched sheet. Fix: pull Wren and Stowe without the grain and gouge clause (and once without the sheet), cut the block joints and furniture in the band, and remeasure.",
+          "worst": 3
+        },
+        {
+          "what": "F3: 'One step further' cannot be told from 'as picked'. Mean dE is 0.6 to 2.5 per screen, mean chroma rises only 0.6 to 2.5, and 2 to 9% of pixels move by more than 10. On the Salt it lowers the hues from 4.42 to 3.86, and on the Fell it moves the lead to emerald. This is LN16 (5)'s offer in place of a third treatment. Fix: print the grounds in their place's strong ink, pull a few figures without the 'soft and a little chalky' sentence, and measure.",
+          "worst": 3
+        },
+        {
+          "what": "F4: The Salt's hue pass rests on the placeholder card row. Without the row it holds 3.73 hues as picked and 3.13 further, under 3.83. The accepted screens hold 3.81 to 5.90 without their cards, and the row is T3's. Fix: measure every fight with the row out too, and give the Salt's figure band a second strong ink.",
+          "worst": 2
+        },
+        {
+          "what": "F5: Wren's health bar disagrees with the HUD (38/50) on two screens: 31/50 on the Salt and 42/50 on the Noon Hall (screens.py).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The T6 gate blocks on T1-art-poses (F1). It also fails 'examined 0' on both checks until the harness records references/delve.json (ask T6-refs).",
+          "worst": 4
+        },
+        {
+          "what": "The Salt and Noon Hall composed fights are over the busyness line (F2).",
+          "worst": 3
+        },
+        {
+          "what": "The step further is near invisible (F3). Screen chroma is 13 to 25 against the accepted 40 to 41 (reading R2).",
+          "worst": 3
+        },
+        {
+          "what": "The Salt's hue pass rests on the placeholder row (F4).",
+          "worst": 2
+        },
+        {
+          "what": "L139 is contradicted at the judgment seats: this seat ran on the session's model (ask T6-strongest). The harness asks T6-partial, T6-screens, T6-finals, T6-poses, T6-plant and T6-outline are still open.",
+          "worst": 2
+        },
+        {
+          "what": "Keld still holds a spanner, so the packet's tongs clause is untested. The 1024x768 busyness readings are scaled up by the measure.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No fix was made: the referee changes no code, and F1 to F5 go to a fixer.",
+        "The busyness cause (the style block's grain and gouge sentence, against the ground) is untested by a picture.",
+        "The other reading of 'every thing in its own strong colour' (grounds in their place's strong ink) was not drawn or measured.",
+        "No looker has been asked which existing game the block screens look like."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I held L57 and L58 (scoped to Four Dollars) as the owner rows behind delve's gate checks, as round 1's referee did.",
+          "alternative": "Hold only L13-style and the carried lines named in the brief.",
+          "evidence": "DESIGN.md lines 1674-1675 place L57 and L58 at T6. The brief's targets art.hue-spread and art.vibrancy are their checks.",
+          "overrule": "Drop the L57 and L58 rows from the report's table, and drop F2's L57 framing."
+        },
+        {
+          "kind": "measure",
+          "what": "I measured hue spread with the placeholder card row boxed out, and called the Salt's dependence on it a finding (F4), not a failure of LN16 (2).",
+          "alternative": "Accept the whole-screen numbers only, as the revise and LN16 (2) state them.",
+          "evidence": "A probe with measure.py's colour(), which reproduces the whole-screen numbers exactly: without the row the Salt holds 3.73 hues as picked and 3.13 further, and the accepted screens hold 3.81 to 5.90.",
+          "overrule": "Drop F4. The whole-screen line stands as the revise measured it."
+        },
+        {
+          "kind": "judgment",
+          "what": "I judged the step further by per-pixel CIELAB dE and chroma against the picked screens, and by eye, and called it a defect (F3).",
+          "alternative": "Accept it as the revise's decision 5: the drawn parts only, because no tool changes a generated picture.",
+          "evidence": "Mean dE is 0.6 to 2.5 per screen, and only 2 to 9% of pixels move by more than 10. The image tool was used this round for the probe, so pictures could have been pulled.",
+          "overrule": "Accept decision 5, and mark F3 as the owner's to judge at the stop."
+        },
+        {
+          "kind": "severity",
+          "what": "I rated the open ask T1-art-poses at worst 4, above the art findings, because it blocks the gate whatever the art does.",
+          "alternative": "Treat it as not mine (the harness's ask bookkeeping).",
+          "evidence": "journal.jsonl gate|T6|r1 shows blocking ['asks']. harness/run/state.ts:357 pushes a blocking fail for each open ask to the lane.",
+          "overrule": "Lower F1, or close the ask by another route."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/plants/partial-read/test_partial_read.py (existing; I reran it: exit 1, as meant while the art check passes a batch it only partly read)"
+      ],
+      "claims": [
+        "Round 2's gate blocks on the open ask T1-art-poses, as round 1's did (harness/run/state.ts:357).",
+        "All 20 composed screens hold 3.85 to 4.86 hues against the 3.83 line; the Salt holds 3.73 (picked) and 3.13 (further) without the card row.",
+        "The Salt and Noon Hall composed fights read 11.9 to 18.4% edges in the figure band against 10.55%.",
+        "The step further moves each screen by mean dE 0.6 to 2.5."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "revise: taken (Every picture, measure and check went through the harness's tools: codex_image.py for the probe, measure.py and pnpm yard art check for the numbers. keep.py still stands in for finals, and ask T6-finals is filed.)",
+        "referee: taken (Held in the table: answered. Pictures and measures went through the harness's tools; keep.py stands in for finals (ask T6-finals).)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "revise: taken (The reference game's turn furniture is removed: no cost seal, energy, piles or End turn. Each fight's caption says the turn is T3's.)",
+        "referee: taken (Held: partly. The turn's furniture is gone, but the staging and a row of five cards remain, both disclaimed as T3's (reading R4).)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T3's mechanic. The style adds no rule.)",
+        "referee: not mine (It is T3's mechanic. The style adds no rule.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "revise: taken (The world is now a block world drawn in the print's own way: block grounds, a dig grid for the run, and a home raised in blocks.)",
+        "referee: taken (Held: answered, with LN16 (1)'s caveat that the plain blocks read as faint tile. The block marks were checked against 'Belongs to one game'.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "taken",
+      "by": [
+        "revise: not mine (It is Four Dollars' animation. Delve's pose plan (packet section 8) is unchanged.)",
+        "referee: taken (Held: answered for delve's pose plan (packet section 8, unchanged). Four Dollars' animation is not this stage's.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T1's research.)",
+        "referee: not mine (It is T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (The new names (heather, salt-iron, roots-metal, drystone wall) were checked against 'Belongs to one game'. The blocks avoid the founder's textures, grass top, isometric cube, crack overlay, aimed outline and cyan tier.)",
+        "referee: taken (The new names (heather, salt-iron, roots-metal, drystone wall) and the drawn block marks were checked against the list. None is on it.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T2's story. The run screen still draws the story's dug layer.)",
+        "referee: not mine (It is T2's story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "revise: taken (Each place's colour comes from its sky, stone, water and light. Red plus orange (at most 0.2%) and near-black are printed for every screen. Terrain and blocks are drawn in code, no creature is built from boxes, and the probe prompts carry no banned word.)",
+        "referee: taken (Held: answered. Red plus orange (at most 0.2%) and near-black (at most 0.3%) were reread for every screen; the blocks and grounds are drawn in code; the probe prompts carry no banned word.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T3's. The bottom row is left free as a placeholder for a bench.)",
+        "referee: not mine (It is T3's. Cited only for the row left free for a bench.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T1's.)",
+        "referee: not mine (It is T1's.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken (No new identifier carries the title or the hook.)",
+        "referee: taken (Held: answered. No identifier carries the title or the hook; two docstrings name the title.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T2's.)",
+        "referee: not mine (It is T2's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T2's. Its lights and built things (lampstone, drystone wall, no flame) are drawn as the story names them.)",
+        "referee: not mine (It is T2's. Its dark and light are cited for reading R6.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "taken",
+      "by": [
+        "revise: taken (The treatment's screens are rebuilt at 1440x900 and 1024x768 and measured with measure.py. The pick, game.json and references.json are unchanged; references.json was rebuilt byte-identical.)",
+        "referee: taken (Held: answered as ruled by LN16 (5). The synthesis items stand; refs.mts rebuilds references.json byte-identical; keep.py --check passes.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "revise: taken (All six rulings: (1) blocks in code for the three fights, the run and the home; (2) place hues, with every screen at or over the accepted screens' least of 3.83 hues; (3) busyness measured on every composed fight; (4) furniture removed and captioned; (5) no third treatment, and the stop look shows the print at two strengths beside the tabletop; (6) asks T6-finals and T6-partial (with a plant and a failing regression test) filed, and T6-poses already open to the harness.)",
+        "referee: taken (Held ruling by ruling: (1) partly; (2) answered with reading R1 and finding F4; (3) measured but failing (F2); (4) partly (R4); (5) partly (F3); (6) answered except F1.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "art-runs/yard-delve/plants/partial-read/test_partial_read.py: the regression test for the art check passing a partly read batch. It fails today (the check exits 0 after reading 2 of 8 pictures) and passes once the harness fixes ask T6-partial.",
+    "art-runs/yard-delve/style/packet/scripts/measure_screens.py: exits 1 while any composed screen is under the hue line, over the busyness line, led by red plus orange, or losing an outline. It lists the eight busyness faults.",
+    "art-runs/yard-delve/plants/partial-read/test_partial_read.py (existing; I reran it: exit 1, as meant while the art check passes a batch it only partly read)"
+  ],
+  "left": [
+    "The Salt and Noon Hall fights do not meet the busyness line. Batch 1's prompts must fix the figures' cut-lines and grain.",
+    "The stage gate cannot pass until the harness records references/delve.json.",
+    "The 'further' strength steps up the drawn parts only. Its pictures wait on batch 1, if the owner picks it.",
+    "Nothing is committed. The integrator or the stage's end commits the lane: final/print grounds, keep.py, packet.md, style/packet/ and plants/.",
+    "No fix was made: the referee changes no code, and F1 to F5 go to a fixer.",
+    "The busyness cause (the style block's grain and gouge sentence, against the ground) is untested by a picture.",
+    "The other reading of 'every thing in its own strong colour' (grounds in their place's strong ink) was not drawn or measured.",
+    "No looker has been asked which existing game the block screens look like."
+  ],
+  "claims": [
+    "Round 2's gate blocks on the open ask T1-art-poses, as round 1's did (harness/run/state.ts:357).",
+    "All 20 composed screens hold 3.85 to 4.86 hues against the 3.83 line; the Salt holds 3.73 (picked) and 3.13 (further) without the card row.",
+    "The Salt and Noon Hall composed fights read 11.9 to 18.4% edges in the figure band against 10.55%.",
+    "The step further moves each screen by mean dE 0.6 to 2.5."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "line",
+      "what": "The hue line is the least of the first game's accepted screens (3.83 hues).",
+      "alternative": "Their mean (4.98). No delve screen reaches it; the highest is 4.86.",
+      "evidence": "style/packet/measure/anchors.json: B cleared's three composed fights read 3.83, 5.38 and 5.74 hues.",
+      "overrule": "Switch the check in measure_screens.py from hues_min to hues_mean and rerun it."
+    },
+    {
+      "kind": "anchor",
+      "what": "The accepted screens are B cleared's three composed fights (review/b-quiet/img/screen_cleared*.jpg), the only composed screens the owner answered ('that's fine').",
+      "alternative": "The play builds' screenshots, or the accepted plates alone.",
+      "evidence": "docs/yard/noir/style/packet-B.md; BRIEF.md 342.",
+      "overrule": "Run measure_screens.py --anchors on other screens."
+    },
+    {
+      "kind": "style",
+      "what": "Grounds are printed in calm inks (C* under 20), so strong colour sits on the cast, the lights, the ore and the stamps.",
+      "alternative": "Saturated grounds in each place's hue. Round 1 did this and read 2.0 to 2.9 hues.",
+      "evidence": "measure/screens.md: every screen now reads 3.85 to 4.86 hues.",
+      "overrule": "Raise the C* values in kit.py _grounds() and rerun screens.py and measure_screens.py."
+    },
+    {
+      "kind": "style",
+      "what": "Madder rose is the one warm accent, and it marks danger: an enemy's health, the strike glyph, the noise, a fight on the map. Heather and salt-iron use it too.",
+      "alternative": "Gold as the accent. Gold measures in the orange band, and the story keeps it to the sun.",
+      "evidence": "LN16 (2) allows rose, madder or the sun's gold. Red plus orange stays at 0.2% or less.",
+      "overrule": "Change the ink names in screens.py (put, heather, the noise, the map stamps)."
+    },
+    {
+      "kind": "scope",
+      "what": "'One step further in colour' moves the drawn parts only: their inks at 1.4 times chroma, lights at 1.16, stamps filled in rose. The pictures stay as picked.",
+      "alternative": "Regenerate the cast without the 'soft and a little chalky' sentence.",
+      "evidence": "No art tool changes a generated picture's pixels (packet section 10). Packet section 13 sets out the batch-1 path.",
+      "overrule": "Edit STRENGTHS in kit.py, or ask batch 1 to drop the sentence."
+    },
+    {
+      "kind": "paths",
+      "what": "The stop's look is written to run/stops/1/look/ and look.json.",
+      "alternative": "File an ask and leave the page without the two-treatments statement.",
+      "evidence": "LN16 (5) asks the stop page to say it, and harness/stop/read.ts reads only that folder. A scratch render embedded all 15 pictures.",
+      "overrule": "Delete run/stops/1/look and look.json."
+    },
+    {
+      "kind": "fault left open",
+      "what": "The busyness faults on the Salt and Noon Hall fights are reported rather than met by shrinking the cast or the furniture.",
+      "alternative": "Shrink or drop figures until the line passes.",
+      "evidence": "Smaller Noon figures and calmer furniture gained under a point. The probe puts the cause in the pictures' cut-lines and grain.",
+      "overrule": "Change figure heights in screens.py fight(), or regenerate the Noon's figures at batch 1."
+    },
+    {
+      "kind": "scope",
+      "what": "I held L57 and L58 (scoped to Four Dollars) as the owner rows behind delve's gate checks, as round 1's referee did.",
+      "alternative": "Hold only L13-style and the carried lines named in the brief.",
+      "evidence": "DESIGN.md lines 1674-1675 place L57 and L58 at T6. The brief's targets art.hue-spread and art.vibrancy are their checks.",
+      "overrule": "Drop the L57 and L58 rows from the report's table, and drop F2's L57 framing."
+    },
+    {
+      "kind": "measure",
+      "what": "I measured hue spread with the placeholder card row boxed out, and called the Salt's dependence on it a finding (F4), not a failure of LN16 (2).",
+      "alternative": "Accept the whole-screen numbers only, as the revise and LN16 (2) state them.",
+      "evidence": "A probe with measure.py's colour(), which reproduces the whole-screen numbers exactly: without the row the Salt holds 3.73 hues as picked and 3.13 further, and the accepted screens hold 3.81 to 5.90.",
+      "overrule": "Drop F4. The whole-screen line stands as the revise measured it."
+    },
+    {
+      "kind": "judgment",
+      "what": "I judged the step further by per-pixel CIELAB dE and chroma against the picked screens, and by eye, and called it a defect (F3).",
+      "alternative": "Accept it as the revise's decision 5: the drawn parts only, because no tool changes a generated picture.",
+      "evidence": "Mean dE is 0.6 to 2.5 per screen, and only 2 to 9% of pixels move by more than 10. The image tool was used this round for the probe, so pictures could have been pulled.",
+      "overrule": "Accept decision 5, and mark F3 as the owner's to judge at the stop."
+    },
+    {
+      "kind": "severity",
+      "what": "I rated the open ask T1-art-poses at worst 4, above the art findings, because it blocks the gate whatever the art does.",
+      "alternative": "Treat it as not mine (the harness's ask bookkeeping).",
+      "evidence": "journal.jsonl gate|T6|r1 shows blocking ['asks']. harness/run/state.ts:357 pushes a blocking fail for each open ask to the lane.",
+      "overrule": "Lower F1, or close the ask by another route."
+    }
+  ],
+  "modelRuns": 2,
+  "stopped": []
+}

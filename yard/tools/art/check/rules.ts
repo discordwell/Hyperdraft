@@ -53,10 +53,54 @@ export type References = {
   };
   /** The picked style's measure on its own cast (the vibrancy floor, L57): "I love the vibrancy of B". Null until a style is picked. */
   readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number } | null;
-  /** The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band. Null until the owner accepts one. */
-  readonly accepted: { readonly what: string; readonly plates: readonly { readonly batch: string; readonly file: string; readonly edgeBand: number }[]; readonly edgeBandMax: number } | null;
+  /**
+   * The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band; the
+   * composed screens themselves, measured whole (`screens`); and the outline line of figures on composed screens
+   * (`outline`). Null until the owner accepts one.
+   */
+  readonly accepted: {
+    readonly what: string;
+    readonly plates: readonly { readonly batch: string; readonly file: string; readonly edgeBand: number }[];
+    readonly edgeBandMax: number;
+    readonly screens?: ScreenAnchors;
+    readonly outline?: OutlineLine;
+  } | null;
   /** The palettes the owner discarded, measured on their cast as every style is (L58); none before a style is shown. */
   readonly discarded: readonly { readonly style: string; readonly why: string; readonly n: number; readonly redOrange: number; readonly top: Band }[];
+};
+
+/**
+ * The composed screens the owner accepted, measured whole by screen.py (record.ts `--screens`), as the anchors a
+ * composed screen is held to (T6-screens, T6-widths): the hues each holds, and its figure band's edge share read at
+ * each width a game ships, since the measure's cover crop scales a narrower screen up and an upscale fattens edges.
+ */
+export type ScreenAnchors = {
+  readonly what: string;
+  /** screen.py and measure.py's hash when these were measured (pixels.ts `screenMethod`). */
+  readonly method: string;
+  /** The widths read, as screen.py reads a screen's width (the cover crop's scale as a 16:9 width). */
+  readonly widths: readonly number[];
+  readonly files: readonly { readonly file: string; readonly sha256: string; readonly size: readonly [number, number]; readonly hues: number; readonly edgeBand: Readonly<Record<string, number>> }[];
+  /** The least hues an accepted screen holds: a composed screen holds at least as many. */
+  readonly hues: number;
+  /** The busiest accepted screen's figure band at each width: a composed screen read at that width is at most it. */
+  readonly edgeBandAt: Readonly<Record<string, number>>;
+};
+
+/**
+ * The outline line (T6-outline; LN15): how far a figure on a composed screen may lose its edge on its ground. Read by
+ * screen.py on the figures of the screens recorded (record.ts `--outline`), each figure's median difference across
+ * its alpha edge and its share of the edge under `dE`: a figure holds when its median is at least the least recorded
+ * and its share under `dE` at most the most recorded.
+ */
+export type OutlineLine = {
+  readonly what: string;
+  readonly method: string;
+  /** The CIE76 difference under which a point of the edge counts as lost. */
+  readonly dE: number;
+  readonly median: number;
+  readonly under: number;
+  readonly figures: readonly { readonly screen: string; readonly box: readonly number[]; readonly median: number; readonly under: number }[];
 };
 
 /** What the references are of, in a few words a line can carry: the style named, or the pictures' own description. */
@@ -203,6 +247,101 @@ export function busyness(plates: readonly { readonly file: string; readonly edge
   };
 }
 
+/** What the screens part reads of one composed screen. */
+export type ScreenFacts = { readonly file: string; readonly width: number; readonly hues: number; readonly edgeBand: number };
+
+/**
+ * Composed screens (L57, "judged on a composed game screen"; L58; T6-screens, T6-widths): each screen, measured whole,
+ * holds at least as many hues as the least of the screens the owner accepted, and its figure band is at most as busy
+ * as their busiest, read at the screen's own width. A screen read at a width the references hold no reading for fails:
+ * a narrower screen read against the full-width line would read busier than it is, and a wider one would pass easier.
+ * Before the references record accepted screens the reading is undecided.
+ */
+export function screens(shots: readonly ScreenFacts[], refs: References): Reading {
+  if (shots.length === 0) return notRead("screens: no composed screens in the batch");
+  const a = refs.accepted?.screens;
+  if (a === undefined)
+    return {
+      state: "undecided",
+      examined: shots.length,
+      line: `screens: ${shots.length} composed screens; no line: ${refs.game}'s references record no accepted composed screens (record.ts --screens): undecided`,
+      printed: [],
+      faults: [],
+    };
+  const faults: { path: string; message: string }[] = [];
+  const printed: string[] = [];
+  for (const s of shots) {
+    const at = a.edgeBandAt[String(s.width)];
+    if (s.hues < a.hues) faults.push({ path: s.file, message: `holds ${s.hues.toFixed(2)} hues, under the accepted screens' least ${a.hues.toFixed(2)}` });
+    if (at === undefined) faults.push({ path: s.file, message: `is read at ${s.width} wide, and the references hold the accepted screens' figure band only at ${a.widths.join(", ")} wide: record them at ${s.width} (record.ts --screens --widths)` });
+    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide` });
+    printed.push(`${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide${at === undefined ? "" : ` (line ${pct(at)})`}`);
+  }
+  const state: ReadingState = faults.length === 0 ? "pass" : "fail";
+  const widths = [...new Set(shots.map((s) => s.width))].sort((x, y) => y - x);
+  return {
+    state,
+    examined: shots.length,
+    value: Math.min(...shots.map((s) => s.hues)),
+    line: `screens: ${shots.length} composed screens, hues at least ${a.hues.toFixed(2)} (the least of the accepted screens), figure band at most their busiest at the same width (${widths.map((w) => `${w} wide ${a.edgeBandAt[String(w)] === undefined ? "none recorded" : pct(a.edgeBandAt[String(w)]!)}`).join(", ")}); ${new Set(faults.map((f) => f.path)).size} of ${shots.length} out: ${state}`,
+    printed,
+    faults,
+  };
+}
+
+/** What the outline part reads: each figure of each screen with a mask, and the screens without one. */
+export type OutlineFacts = {
+  readonly figures: readonly { readonly screen: string; readonly box: readonly number[]; readonly median: number; readonly under: number }[];
+  /** The screens whose masks were read, figures or none. */
+  readonly masked: readonly string[];
+  /** The screens with no mask beside them, or with one that could not be read, and why. */
+  readonly unmasked: readonly { readonly file: string; readonly why: string }[];
+};
+
+/** The CIE76 difference under which a point of a figure's edge counts as lost, when the references record none (the ask's 10). */
+export const OUTLINE_DE = 10;
+
+/** Why a screen's figures were not read when no mask is beside it. */
+export const NO_MASK = "has no figure mask beside it (masks/<file>, the figures over 127), so its figures' outlines were not read";
+
+/**
+ * Outlines (T6-outline; LN15: a treatment fails "whose figures lose their outline on their ground"): every figure on a
+ * composed screen keeps its edge on its ground at least as well as the figures the references record: its median
+ * difference across the edge at least theirs, its share of the edge under the difference line at most theirs. A screen
+ * with no mask beside it (`masks/<file>`, the figures over 127) has figures no one read, and fails: a check that
+ * looked at too little has not passed.
+ */
+export function outline(facts: OutlineFacts, refs: References): Reading {
+  const screensRead = facts.masked.length;
+  if (facts.masked.length === 0 && facts.unmasked.length === 0) return notRead("outline: no composed screens in the batch");
+  if (facts.figures.length === 0 && facts.unmasked.length === 0) return notRead(`outline: the masks of ${screensRead} screens hold no figure`);
+  const line = refs.accepted?.outline;
+  const unmasked = facts.unmasked.map((u) => ({ path: u.file, message: u.why }));
+  if (line === undefined)
+    return {
+      state: unmasked.length > 0 ? "fail" : "undecided",
+      examined: facts.figures.length,
+      line: `outline: ${facts.figures.length} figures on ${screensRead} screens; no line: ${refs.game}'s references record no outline line (record.ts --outline): ${unmasked.length > 0 ? "fail" : "undecided"}`,
+      printed: [],
+      faults: unmasked,
+    };
+  const faults: { path: string; message: string }[] = [...unmasked];
+  for (const f of facts.figures) {
+    const why = [...(f.median < line.median ? [`median difference ${f.median.toFixed(1)}, under ${line.median.toFixed(1)}`] : []), ...(f.under > line.under ? [`${pct(f.under)} of its edge under ${line.dE}, over ${pct(line.under)}`] : [])];
+    if (why.length > 0) faults.push({ path: `${f.screen}@${f.box.join(",")}`, message: `a figure loses its outline on its ground: ${why.join("; ")}` });
+  }
+  const state: ReadingState = faults.length === 0 ? "pass" : "fail";
+  const worst = facts.figures.reduce<OutlineFacts["figures"][number] | null>((w, f) => (w === null || f.median < w.median ? f : w), null);
+  return {
+    state,
+    examined: facts.figures.length,
+    ...(worst === null ? {} : { value: worst.median }),
+    line: `outline: ${facts.figures.length} figures on ${screensRead} screens, each with a median difference across its edge of at least ${line.median.toFixed(1)} and at most ${pct(line.under)} of its edge under ${line.dE} (the figures the references record)${worst === null ? "" : `; the weakest ${worst.median.toFixed(1)}, ${pct(worst.under)} under`}; ${faults.length} out: ${state}`,
+    printed: [],
+    faults,
+  };
+}
+
 /**
  * Coverage (L110; "Every new monster needs a new skin"). Every enemy and person has a picture of its own: one named
  * for its own id. Showing another's painting, or a stand-in the client draws in code, fails. A card or relic with no
@@ -236,12 +375,18 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
 }
 
 /** What consistency reads of one figure: its file, its size, and its matte. */
-export type FigureFacts = { readonly file: string; readonly id: string; readonly kind: "char" | "person"; readonly size: readonly [number, number]; readonly pieces: number; readonly stray: number; readonly cut: readonly string[] };
+/** `box`: the figure's alpha box on its canvas (its largest part's, the bottom row exclusive), where the measure read one. */
+export type FigureFacts = { readonly file: string; readonly id: string; readonly kind: "char" | "person"; readonly size: readonly [number, number]; readonly pieces: number; readonly stray: number; readonly cut: readonly string[]; readonly box?: readonly number[] | null };
+
+/** How far a figure's feet may stand from the manifest's baseline: the alpha threshold's row or two. */
+export const BASELINE_SLACK = 2;
 
 /**
  * Consistency, within the finals tool's limits (tools/art/finals.ts): a matte leaves a figure, and no stray piece at
  * the canvas's edge (the generator's opaque block in a corner, pilot 1); every pose of a character has the canvas the
- * manifest gives, so a pose swap does not move or rescale it; a figure faces the way the game's table says it is
+ * manifest gives, so a pose swap does not move or rescale it, and stands with its feet on the manifest's baseline (a
+ * final off its baseline, not made by the finals tool or left from an older table, passed before the HB check,
+ * 2026-12-08); a figure faces the way the game's table says it is
  * shown, since nothing is mirrored. Listed, deciding nothing: a figure the generator cut at the canvas edge, and a
  * figure in several pieces (a hit pose's flying hat or papers are pieces; the first game's matte gate failed eleven
  * such poses and its lookers kept them).
@@ -260,6 +405,8 @@ export function consistency(figures: readonly FigureFacts[], manifest: BatchMani
     const entry = f.kind === "char" ? manifest.characters[f.id] : manifest.people[f.id];
     if (entry?.canvas !== undefined && (entry.canvas[0] !== f.size[0] || entry.canvas[1] !== f.size[1]))
       faults.push({ path: f.file, message: `is ${f.size.join("x")}, but the manifest gives ${f.id} the canvas ${entry.canvas.join("x")}: the figure moves or rescales when the pose changes` });
+    else if (entry?.baseline !== undefined && f.box != null && Math.abs(f.box[3]! - entry.baseline) > BASELINE_SLACK)
+      faults.push({ path: f.file, message: `stands with its feet at row ${f.box[3]}, but the manifest gives ${f.id} the baseline ${entry.baseline}: the figure jumps when the pose changes` });
   }
   if (manifest !== null)
     for (const [id, want] of facing) {
@@ -353,10 +500,10 @@ export function likenessList(lk: Likeness, personOf: (id: string) => string, acc
 
 // ---- one verdict for a batch ------------------------------------------------------------------------------------
 
-export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness";
+export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness" | "screens" | "outline";
 
 /** Which parts decide the batch's verdict. Weather and likeness are lists: they never fail it. */
-export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false };
+export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false, screens: true, outline: true };
 
 export type BatchVerdict = "pass" | "fail" | "undecided";
 

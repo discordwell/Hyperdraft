@@ -1,0 +1,31 @@
+// React's view of the store: one context, read with useSyncExternalStore. The store is the page's one game's; a shell
+// part reads it as a store of any game (`GameShape`), and a game's views get their own model and `send` as props.
+
+import type { ComponentType } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
+import type { GameShape, StageProps } from "../game.ts";
+import type { Snapshot, Store } from "./store.ts";
+
+export const StoreContext = createContext<Store<GameShape> | null>(null);
+
+export function useStore(): Store<GameShape> {
+  const s = useContext(StoreContext);
+  if (s === null) throw new Error("useStore outside <StoreContext>");
+  return s;
+}
+
+export function useSnap(): Snapshot<GameShape> {
+  const store = useStore();
+  // The third argument lets tests render pages to markup in Node.
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+}
+
+/**
+ * The parts the boot hands the app that are not the store's: the stage (the stage builder's `Stage`, drawn behind the
+ * fight from `views.stage`). A test hands a stand-in, or none.
+ */
+export type ShellParts = { readonly Stage: ComponentType<StageProps> | null };
+
+export const PartsContext = createContext<ShellParts>({ Stage: null });
+
+export const useParts = (): ShellParts => useContext(PartsContext);

@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "../../../packages/core/src/manifest.ts";
-import { pathIn, readManifest } from "../../../packages/core/node/manifest.ts";
+import { clientOf, pathIn, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Bible, Story, StoryRule } from "../../../packages/lint/src/story/index.ts";
 import { fromBible, ruleById, viewOfGame } from "../../../packages/lint/src/story/index.ts";
 import type { ContentExtras, ShownPicture } from "../../../packages/lint/src/story/content.ts";
@@ -42,9 +42,13 @@ export function placesOf(gameId: string): { readonly telling: { readonly module:
     return null;
   }
   const fromYard = (p: string) => relative(YARD, pathIn(m, p));
+  // A client with its own build keeps its words in its `src/`; a client the shell draws is a module, and its words are
+  // in the module's folder (X5: the second game's client, from its slice on, is a module, whose `src` is no folder).
+  const client = clientOf(m);
+  const clientWords = client === null ? [] : [client.kind === "app" ? join(fromYard(client.dir), "src") : dirname(fromYard(client.module))];
   return {
     telling: m.story === undefined ? null : { module: pathIn(m, m.pack.module), export: m.story },
-    words: [TEXT_GAME, ...(m.client === undefined ? [] : [join(fromYard(m.client), "src")]), ...(m.wiki === undefined ? [] : [dirname(fromYard(m.wiki))])],
+    words: [TEXT_GAME, ...clientWords, ...(m.wiki === undefined ? [] : [dirname(fromYard(m.wiki))])],
   };
 }
 

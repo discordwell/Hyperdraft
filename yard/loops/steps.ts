@@ -5,9 +5,10 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Manifest, Part } from "../packages/core/node/manifest.ts";
-import { DEFAULT_GAME, ManifestError, gameArg, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
+import type { ClientPart, Manifest, Part } from "../packages/core/node/manifest.ts";
+import { ManifestError, clientOf, gameArg, gameIds, hasPart, needPart, pathIn, readManifest } from "../packages/core/node/manifest.ts";
 import { withSlots } from "../packages/lock/src/index.ts";
+import { noteWait } from "../packages/lock/src/waits.ts";
 import { defaultWorkers } from "../packages/sim/src/pool.ts";
 
 export const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -32,16 +33,24 @@ export type Done = { readonly step: Step; readonly ok: boolean; readonly seconds
 export function runStep(step: Step): Promise<Done> {
   const s = step.slots;
   if (s === undefined) return spawnStep(step);
+  noteWait("+");
+  let waiting = true;
+  const granted = (): void => {
+    if (waiting) noteWait("-");
+    waiting = false;
+  };
   return withSlots(
     s.hold,
-    ({ slots, env }) =>
-      spawnStep({
+    ({ slots, env }) => {
+      granted();
+      return spawnStep({
         ...step,
         args: step.args.map((a) => (a.startsWith("--maxWorkers=") ? `--maxWorkers=${Math.max(1, slots - (s.inner ?? 0))}` : a)),
         env: { ...step.env, ...env },
-      }),
+      });
+    },
     { what: step.name },
-  );
+  ).finally(granted);
 }
 
 function spawnStep(step: Step): Promise<Done> {
@@ -106,12 +115,27 @@ function packProject(game: Manifest): string {
 }
 
 /**
- * The graphics loops draw a game through its client. The client at yard/packages/client draws the first game alone until
- * it takes a game's skin (BUILD.md X5), so another game, with a client or without one, is refused, never drawn as it.
+ * The graphics loops draw a game through its client, which the manifest's `client` names (core's `clientOf`): a client
+ * with its own build (the first game's), or a module the shell draws (docs/yard/harness/X5-shell.md). A game without a
+ * client is refused, and so is a game naming a client with its own build that another game names too: such a client
+ * draws one game, and would draw that one in its place.
  */
-export function needClient(game: Manifest, what: string): void {
+export function needClient(game: Manifest, what: string): ClientPart {
   needPart(game, "client", what);
-  if (game.id !== DEFAULT_GAME) throw new ManifestError(`${game.id} names a client, but the client draws ${DEFAULT_GAME} alone until it takes a game's skin (BUILD.md X5), so ${what} cannot draw ${game.id}`);
+  const c = clientOf(game)!;
+  if (c.kind === "app") {
+    const others = gameIds().filter((id) => {
+      if (id === game.id) return false;
+      try {
+        const o = clientOf(readManifest(id));
+        return o?.kind === "app" && o.dir === c.dir;
+      } catch {
+        return false;
+      }
+    });
+    if (others.length > 0) throw new ManifestError(`${game.id} names the client ${c.dir}, which ${others.join(", ")} names too: a client with its own build draws one game, so ${what} cannot draw ${game.id} with it`);
+  }
+  return c;
 }
 
 /**

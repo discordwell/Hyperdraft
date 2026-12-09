@@ -12,6 +12,7 @@ import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HAND
 import { FULTON_STREET_AT_DAWN, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT, THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE, THE_ROOFS } from "../act1/spine.ts";
 import { COAL_CELLAR, JUNGLE_COFFEE, PADDY_WAGON, RAGMANS_CART, SHELL_GAME, TROLLEY_DIPS, TRUCK_OFF_THE_PIER, TWO_DRUNKS } from "../act1/street.ts";
 import { A1_1, A1_10, A1_11, A1_1B, A1_3, A1_3B, A1_6, A1_6B, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MIDPOINT } from "../act1/leads.ts";
+import { IDA_ON_THE_LANDING } from "./channels.ts";
 import type { ActStory, CaseStory, DayOffStory, FlagCondition, LeadStory } from "./types.ts";
 
 export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: true });
@@ -34,8 +35,8 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: NIGHT_COURT, speaker: "bust/june", knows: ["street", "precinct", "flats"],
     opening: ["June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just."],
-    cracked: ["June told it twice, the same both times. Dot ran from a gentleman in a good coat, not from the Ragman's boys. She ran toward the Viaduct."],
-    passed: ["The lawyer's men went out the side door and June went out the front. On the steps she told it fast: a gentleman in a good coat, and Dot running for the Viaduct."],
+    cracked: ["June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct."],
+    passed: ["The lawyer's men went out the side door and June went out the front. On the steps she told it fast: a gentleman in gray gloves, and Dot running for the Viaduct."],
     hands: "June knew one more thing.",
   },
   {
@@ -137,7 +138,7 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: BIG_SAL_OFFICE, speaker: "augie", knows: ["street", "flats"],
     opening: ["Sal sees anybody who owes him. I told his boys at the door I owed him plenty."],
-    cracked: ["Sal's ledger had every name on Tar Street. Ida Pruitt's was in it, nine dollars behind. I tore her page out, and Sal watched me do it."],
+    cracked: ["Sal's ledger had every name on Tar Street. Ida Pruitt's page said one girl, on account, 1921, and the witness was me. I tore it out, and Sal watched me do it."],
     hands: "One of Sal's boys had something to sell.",
   },
   {
@@ -225,7 +226,7 @@ export const act1Leads: readonly LeadStory[] = [
   { lead: A1_7, channel: "ida", circles: ["flats", "laundry"], about: ["bust/lottie"], what: ["Smoke over Tar Street. Number 112, where Lottie Brandt boards, Dot's last friend. The fire company was out front, haggling."] },
   { lead: A1_7B, channel: "window", circles: ["flats"], about: ["bust/lottie"], what: ["The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back."] },
   { lead: A1_8, channel: "door", circles: ["pawn", "street"], about: ["bust/sorkin"], what: ["Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room."] },
-  { lead: A1_8B, channel: "cobbler", circles: ["pawn", "laundry"], about: ["bust/sorkin", "bust/ida"], what: ["Ida had pawned her wedding band at Sorkin's to make my four dollars. Sorkin keeps a copy of every ticket he writes."] },
+  { lead: A1_8B, channel: "cobbler", circles: ["pawn", "laundry"], about: ["bust/sorkin", "bust/ida"], what: ["Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my mark. Who reads?'"] },
   {
     lead: A1_9, channel: "door",
     arrives: ["A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys."],
@@ -266,8 +267,10 @@ export const act1DaysOff: readonly DayOffStory[] = [
 
 export const act1Story: ActStory = {
   act: 1,
-  caption: "Cable Street, over the shoe repair. Four dollars on the blotter.",
-  beat: ["Nothing on the desk and nobody on the stairs. I walked the beat."],
+  // The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon. Story v3 7.1 and 10.4, word for word.
+  caption: "Cable Street. Ida's carbon on the blotter, my name on it.",
+  call: { channel: "ida", words: [`${IDA_ON_THE_LANDING} 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'`] },
+  beat: ["Nothing new on the desk, nobody on the stairs. I walked the beat."],
   hazed: {
     lantern_row: "The Row didn't know the Pruitt girl. Not yet.",
     cut: "A hole in the ground with the city's money in it.",

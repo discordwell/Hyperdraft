@@ -2,11 +2,13 @@
 // picture, a kicker (HARROW, 1931 · DAY 1 on the run's first case; ON THE BEAT when walked; else the day and the
 // district), the case's name (ringed in red pencil for an elite, the boss's name under a boss case), its opening (why
 // Augie is here, from the lead he followed), its steps in symbols and what it pays. An act's first case carries the
-// act's call above it. It holds for the intro beat; a press skips it, and the picture grows into the stage.
+// act's call above it (Act 1's on the cold open's card). It holds for the intro beat, the run's first a little longer
+// for the call's words; a press skips it, and the picture grows into the stage.
 
 import type { ActNo, BeatView, GoalView } from "@yard/core";
 import { noirCity, noirStory, openingFor } from "@yard/content-noir";
 import type { Intro } from "../shared/app/store.ts";
+import { firstCardCall } from "../shared/app/store.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -70,8 +72,10 @@ export function CaseCard(props: { readonly intro: Intro }) {
   const district = caseId === null ? null : (noirCity.where[caseId]?.district ?? null);
   const kicker = i.firstOfRun && act === 1 && i.day === 1 ? `${skin.title.place.toUpperCase()} · DAY ${i.day}` : walked ? `ON THE BEAT · DAY ${i.day}` : `DAY ${i.day}${district !== null ? ` · ${noirCity.districts[district].name.toUpperCase()}` : ""}`;
   const opening = caseId === null ? [] : openingFor(noirStory, caseId, followed?.lead ?? null);
-  // An act's first case: the act's call reached the office before it (§12.3).
-  const call = i.day === 1 && act > 1 ? (snap.told?.office.find((p) => p.leads.length === 0) ?? null) : null;
+  // An act's first case: the act's call reached the office before it (§12.3). Act 1 has no office before its cold open,
+  // so its call is on this card, the run's first, straight after the intro (story v3 7.1; the owner, 2026-12-08, BRIEF
+  // 5.17: Ida asks the witness to read her the carbon that names him).
+  const call = (i.firstOfRun ? firstCardCall(act, i.day) : null) ?? (i.day === 1 && act > 1 ? (snap.told?.office.find((p) => p.leads.length === 0)?.lines ?? null) : null);
   // The big type is the lead the player followed; the case it opens stands under it (hub look, defect 8: The Cigar Box
   // opened NINTH STREET SHAKEDOWN in the big type, which read as the wrong lead clicked).
   const leadTitle = followed === null ? null : (content.leads[followed.lead]?.title ?? null);
@@ -108,8 +112,8 @@ export function CaseCard(props: { readonly intro: Intro }) {
             </div>
           )}
           {call !== null && (
-            <p className="call" data-call="true">
-              <StoryLines lines={call.lines} />
+            <p className="call" data-call="true" data-words="story">
+              <StoryLines lines={call} />
             </p>
           )}
           {opening.length > 0 && (

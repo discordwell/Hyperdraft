@@ -1,0 +1,128 @@
+// The engine as the shell sees a game's rules (docs/yard/harness/X5-shell.md; game.ts re-exports all of it). Apart from
+// game.ts because it needs no DOM: what reads a game's runs in Node (the shell's node/replay.ts, which `pnpm sim:runlog`
+// and `pnpm yard owner-runs` call) types against this file alone.
+
+import type { ClientInfo } from "@yard/protocol";
+
+// ---------------------------------------------------------------------------
+// The engine: the browser's face of the game's rules. The session is the only holder of the state; everything else
+// sees the observation, the presented view and the shown log.
+
+/** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
+export type ActionKey = string & { readonly __actionKey: true };
+
+/** A game's event, tagged by its kind. A game event never has a `children` field: that marks a block. */
+export type GameEvent = { readonly e: string };
+
+/** A block of a step's log (a play, an enemy's act, a turn's start): its kind and label are the game's words. */
+export type Block<E extends GameEvent> = { readonly block: string; readonly label: string; readonly children: Log<E> };
+export type LogEntry<E extends GameEvent> = E | Block<E>;
+export type Log<E extends GameEvent> = readonly LogEntry<E>[];
+
+export const isBlock = <E extends GameEvent>(x: LogEntry<E>): x is Block<E> => "children" in x;
+
+/** The types one game works in, and its views' own. One parameter, so the shell's code is generic over one name. */
+export type GameShape = {
+  /** The whole state, held by the session alone: what a save stores and a frame loads. */
+  readonly state: unknown;
+  /** What a player may see now. */
+  readonly obs: unknown;
+  readonly action: unknown;
+  readonly event: GameEvent;
+  /** The presented view: every number that animates, folded event by event as the replay plays. */
+  readonly view: unknown;
+  /** What a player carries from run to run. */
+  readonly profile: unknown;
+  /** What the game's views draw from (Slice.model). */
+  readonly model: unknown;
+  /** What a view does before an action: a card picked up, a slot aimed at, a cursor. Never sent to the engine. */
+  readonly local: unknown;
+  /** A view's message to its local state. */
+  readonly msg: unknown;
+  /** A place of the run layer as the game draws it: a cell of a dug row, a node of a map (game.ts `RunLayer`). */
+  readonly place: unknown;
+};
+
+export type StateOf<G extends GameShape> = G["state"];
+export type ObsOf<G extends GameShape> = G["obs"];
+export type ActionOf<G extends GameShape> = G["action"];
+export type EventOf<G extends GameShape> = G["event"];
+export type ViewOf<G extends GameShape> = G["view"];
+export type ProfileOf<G extends GameShape> = G["profile"];
+export type ModelOf<G extends GameShape> = G["model"];
+export type LocalOf<G extends GameShape> = G["local"];
+export type MsgOf<G extends GameShape> = G["msg"];
+export type PlaceOf<G extends GameShape> = G["place"];
+
+export type Difficulty = "regular" | "hard";
+
+/** A named tuning a run may play under (BRIEF 5.11). */
+export type Variant = { readonly name: string; readonly title: string; readonly isDefault: boolean };
+
+export type RunSetup = { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null };
+
+export type Legal<G extends GameShape> = { readonly key: ActionKey; readonly action: ActionOf<G> };
+
+export type Stepped<G extends GameShape> = { readonly ok: true; readonly state: StateOf<G>; readonly action: ActionOf<G>; readonly log: Log<EventOf<G>> };
+export type Refused = { readonly ok: false; readonly reason: string };
+
+export type Engine<G extends GameShape> = {
+  /** The state's schema: a save of another is refused. */
+  readonly schema: number;
+  /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
+  contentHash(variant: string | null): string | null;
+  /** The named tunings; empty for a game with none. */
+  readonly variants: readonly Variant[];
+  newRun(setup: RunSetup, profile: ProfileOf<G>): StateOf<G>;
+  /** The variant a state plays, or null for the default. */
+  variantOf(state: StateOf<G>): string | null;
+  observe(state: StateOf<G>): ObsOf<G>;
+  legal(obs: ObsOf<G>): readonly Legal<G>[];
+  /** One action by its key, read again against the state: the new state and the step's whole log, or why not. */
+  step(state: StateOf<G>, key: ActionKey): Stepped<G> | Refused;
+  /** The presented view of a state: where a replay starts. */
+  present(state: StateOf<G>): ViewOf<G>;
+  /** One event folded into the presented view, as its cue starts. */
+  fold(view: ViewOf<G>, event: EventOf<G>): ViewOf<G>;
+  /** Why two presented views differ, or null when they are equal: a replay ends on the new state's view. */
+  differ(a: ViewOf<G>, b: ViewOf<G>): string | null;
+  /** What a player may see of a step's log: the replay plays this, never the whole log. */
+  shown(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): Log<EventOf<G>>;
+  /** An action's name, for a control's label or tooltip and for the log. */
+  name(obs: ObsOf<G>, key: ActionKey): string;
+  /** The step told in lines, for the log drawer and the live region. */
+  narrate(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly string[];
+  /** Whether a step's replay is the player's own (their play): a press during it finishes it; any other replay a press skips. */
+  own(action: ActionOf<G>): boolean;
+  /** Whether undo may take a step back: one that showed nothing hidden before it. */
+  undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /** How a step ended the run, or null. */
+  ended(log: Log<EventOf<G>>): "won" | "lost" | null;
+  /** Whether a step closes a chunk of the run's record (a fight's end, a new day, the run's end). */
+  closesChunk(log: Log<EventOf<G>>): boolean;
+  /** The run's seed once it is over, else null: a seed is public only then. */
+  seedIfOver(state: StateOf<G>): number | null;
+  readonly profiles: Profiles<G>;
+};
+
+export type Profiles<G extends GameShape> = {
+  readonly fresh: ProfileOf<G>;
+  /** A stored profile read with every missing field filled; anything unreadable is `fresh`. */
+  parse(raw: unknown): ProfileOf<G>;
+  /** The profile once a run has started (what a new run counts as seen). */
+  started(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
+  afterRun(profile: ProfileOf<G>, state: StateOf<G>, result: "won" | "lost"): ProfileOf<G>;
+};
+
+/**
+ * What a run's record starts with (BRIEF 5.13): who, from which build, on which client. The shell records every game's
+ * run itself (session/record.ts): the engine is deterministic, so the setup, the profile and the action keys replay it.
+ */
+export type RecordStart = {
+  readonly runId: string;
+  readonly playerId: string;
+  readonly commit: string | null;
+  readonly startedAt: string;
+  readonly setup: RunSetup;
+  readonly client: ClientInfo | null;
+};

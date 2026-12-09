@@ -945,12 +945,18 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   // orange (hue.py red+orange 62 and 84%, the brick and the detective's tan coat together), against the owner's "less
   // orange"; the door is now peacock blue on grey stone.
   // Story v2 (art-list.md A1, 2026-12-07): Dot is one person in one look in every act, so her coat here is her grey tweed
-  // one; painted again from its picture, changing only her coat.
+  // one; painted again from its picture, changing only her coat (from a2).
+  // Story v3 (Her Mark, story-v3/art-list.md job 10, 2026-12-08): painted again from that picture (a3), the small knot
+  // between their hands now Ida's carbon on the open handkerchief, so "What's it say?" asks of the paper.
   doorstep_home: {
     act: 1,
-    repaint: { from: "panel.doorstep_home.a2.png", change: "the young woman's coat is now a boy's grey tweed coat too big at the shoulders, in place of the lilac one" },
+    repaint: {
+      from: "panel.doorstep_home.a3.png",
+      change:
+        "the small white knot between their hands is gone: the young woman's hands now press a thin lilac-grey carbon copy of a printed form, folded in thirds, lying on an open white cotton handkerchief, into the older woman's hands, the paper plainly seen, with no letters, words or numbers anywhere on it; the doorway, the two women, the young woman's grey tweed coat and the man a step below with his hat stay exactly as painted",
+    },
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, presses a small knotted white handkerchief into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, presses a thin lilac-grey carbon copy of a printed form, folded in thirds and lying on an open white cotton handkerchief, with no letters, words or numbers on it, into the cracked red hands of her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan; the two of them are the focal point. A step below them stands a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his loosened tie a lamp gold, his dark brown fedora in his hand, his head bowed. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, painted a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   doorstep_shut: {
     act: 1,
@@ -976,10 +982,18 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
     scene:
       "Scene: the Ragman's loft in the Flats at night in 1931, the moment after a fight, seen close from a little below. A skylight high at the upper left is the one light source, a clear cream night light falling on a tall, badly stooped man of forty-one in a dusty golden-tan overcoat, his tie a dried-blood red, who stands under it with a small black pocket book open in his big taped hands, a short steel chain hanging from its spine; he is the focal point. Behind him at the right, by the open door of a wire cage, a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat holds a flat green cigarette tin to her chest and watches him. Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, with no heads, hands or faces in them, and an enormous empty coat of many coats lies heaped on the boards at the lower right. The ground is the loft's plank walls and rafters, a strong muted plum, going to a deep Prussian blue in the shade.",
   },
+  // Story v3 (Her Mark, story-v3/art-list.md job 3, 2026-12-08): each row of names was painted as two stroke groups, so
+  // there was no blank where a witness's name could be set; painted again from its picture (a1), the second group gone and
+  // a ruled witness column in its place, where the client sets "A. Sloane" in every row.
   "a1.pages": {
     act: 1,
+    repaint: {
+      from: "panel.a1.pages.a1.png",
+      change:
+        "on both pages each row of pencilled names keeps its first group of soft grey strokes at the left and loses the second group; a thin ruled pencil line runs straight down each page a little right of its middle, and to the right of that line every row's space is left empty, a blank column of clean paper beside every row of names; the rows are evenly spaced and parallel and the ruled line is straight; the taped hand, the small black book and its two open pages, the light, the ground and the pale curling marks on the right page stay exactly as painted; no letters, words or numbers anywhere",
+    },
     scene:
-      "Scene: close on the open pages of a small black pocket book held in a man's big hand, its knuckles wound in white tape, in 1931. On the left page, columns of small pencilled names are suggested as soft grey strokes with no letters. Partway down the right page they stop, and below them run marks in another hand: pale, thin strokes that curl back into themselves like hooks and coils, painted twice, doubled and a little out of register, so that the eye slides off them; they are the focal point, and no letter, number or known sign is among them. A match flame just out of frame at the upper left is the one light source, a clear white light on the paper. The ground is the book's black leather and the dark loft beyond, a deep Prussian blue, never black.",
+      "Scene: close on the open pages of a small black pocket book held in a man's big hand, its knuckles wound in white tape, in 1931. On each page, evenly spaced rows of small pencilled names are suggested as short groups of soft grey strokes at the left with no letters, and a thin ruled pencil line runs straight down the page a little right of its middle, with an empty space of clean paper to its right beside every row. Partway down the right page the rows stop, and below them run marks in another hand: pale, thin strokes that curl back into themselves like hooks and coils, painted twice, doubled and a little out of register, so that the eye slides off them; they are the focal point, and no letter, number or known sign is among them. A match flame just out of frame at the upper left is the one light source, a clear white light on the paper. The ground is the book's black leather and the dark loft beyond, a deep Prussian blue, never black.",
   },
   "a1.lighter": {
     act: 1,
@@ -988,19 +1002,33 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
   },
   // Top-up 4's independent look (2026-12-07, failure 5): he stood beside the mirror facing the wall, so the glass would not
   // hold his reflection anyway and its absence did not read; he now stands in front of its middle (the look's words).
+  // Story v3 (Her Mark, story-v3/art-list.md job 4, 2026-12-08): "a man in gray gloves" needs his gloves on screen; painted
+  // again from its picture (a2), his gloved right hand on the mirror's frame.
   "a1.hill": {
     act: 1,
+    repaint: {
+      from: "panel.a1.hill.a2.png",
+      change:
+        "the gentleman's right arm now reaches out to his right, and his right hand, in a fine dove-grey kid glove, rests on the right side of the mirror's carved gilt frame at shoulder height, fingers spread, plainly gloved; the tall room, the candle on its iron stand, the gilt mirror, the book burning far off in the glass, and the gentleman seen from behind in his grey homburg and dove-grey overcoat stay exactly as painted; nothing else changes",
+    },
     scene:
-      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands close in front of the middle of a tall gilt mirror in a carved frame, his back to us, his shoulders and homburg across the lower half of the glass; he is the focal point. The glass where his reflection should be shows no man at all: only a long dark corridor going far away and, small at its end, a little book burning with a pale flame. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
+      "Scene: a tall room in a great house on Crown Hill at night in 1931, seen from inside. A lean gentleman in a grey homburg and a dove-grey overcoat to the knee stands close in front of the middle of a tall gilt mirror in a carved frame, his back to us, his shoulders and homburg across the lower half of the glass, his right hand in a fine dove-grey kid glove resting on the frame's right side at shoulder height, fingers spread; he is the focal point. The glass where his reflection should be shows no man at all: only a long dark corridor going far away and, small at its end, a little book burning with a pale flame. A single tall candle on an iron stand at the upper left is the one light source, a clear cream light on his shoulders and on the gilt. The ground is the room's silk walls, a strong pallid lilac, going to bruised plum in the shade; the gilt is a sickly bile chartreuse.",
   },
   // A3: Act 2's seams.
   // Top-up 4's independent look (2026-12-07, failure 4): she stood at the right of the door glaring off to screen-right, a
   // cold shoulder; she now stands at the left of the doorway, nearer him, her head turned back to him (the look's words).
   // Its redo (try 2) put her right but gave him two fedoras, one on his head and one in his hand; he is now bare-headed.
+  // Story v3 (Her Mark, story-v3/art-list.md job 8, 2026-12-08): the knot in his palm was the size of a few coins, the old
+  // hook's purse; painted again from its picture (a3), Ida's carbon on the open handkerchief in its place.
   "a2.home": {
     act: 1,
+    repaint: {
+      from: "panel.a2.home.a3.png",
+      change:
+        "the small white knot in the man's open palm is gone: in its place a white cotton handkerchief lies open across his palm, and on it a thin lilac-grey carbon copy of a printed form, folded in thirds, a little longer than his palm is wide, with no letters, words or numbers on it; the stoop, the open blue door, the young woman in the grey tweed coat looking back, the older woman behind her, and the bare-headed man on the step below with his one fedora in his other hand stay exactly as painted",
+    },
     scene:
-      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, stands half turned on the threshold at the left side of the doorway, nearer the man than her mother is, her head turned back toward screen-left and down to the man on the step, her eyes on him; behind her at the right of the doorway her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan, has one hand on her daughter's arm. On the step below at the left, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his tie a dried-blood red, bare-headed, his one dark brown fedora taken off and held low in his other hand, so no hat is on his head, looks down at a small knotted white handkerchief in his open palm; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
+      "Scene: the stoop of a Flats tenement at morning, 1931, seen close. At the open door a small, slight young woman of nineteen with hacked short red hair, in a boy's grey tweed coat too big at the shoulders, stands half turned on the threshold at the left side of the doorway, nearer the man than her mother is, her head turned back toward screen-left and down to the man on the step, her eyes on him; behind her at the right of the doorway her mother, a worn woman of forty-six who looks sixty, in a faded slate-blue housedress and a man's grey cardigan, has one hand on her daughter's arm. On the step below at the left, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat worn open, his tie a dried-blood red, bare-headed, his one dark brown fedora taken off and held low in his other hand, so no hat is on his head, looks down at a white cotton handkerchief lying open across his palm, and on it a thin lilac-grey carbon copy of a printed form, folded in thirds, a little longer than his palm is wide, with no letters, words or numbers on it; he is the focal point. The one light is the clear morning light from the upper left, a pale cream. The ground is the tenement's front door and its frame, a strong peacock blue, and the pale grey stone of the stoop, going to a deep Prussian blue in the shade; no red brick.",
   },
   "a2.office": {
     act: 2,
@@ -1041,10 +1069,17 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
     scene:
       "Scene: close on a green felt blotter at night in 1931. A flat green cigarette tin lies open, a row of thin steel lockpicks in its lid; beside it a thin carbon copy of a printed form lies unfolded, its surface a pale lilac-grey with a broad, plain, empty band across its middle and no letters, words or numbers anywhere; a small, thin young woman's hand, slender and smooth-skinned, with narrow, tapering fingers no longer than the tin, painted cleanly in simple planes with no wrinkles or knuckle lines, its fingernails bitten down short and ragged, the cuff of a grey tweed sleeve at the wrist, holds the carbon flat; the carbon and the tin are the focal point. The one light is low at the left, a pale cold light raking across the paper. The ground is the blotter's strong bile chartreuse-green, going to bruised plum in the shade.",
   },
+  // Story v3 (Her Mark, story-v3/art-list.md job 5, 2026-12-08): painted again from its picture (a2), two changes: the four
+  // bills become Ida's carbon, filed as an exhibit, and the young woman's plum sleeve becomes Dot's grey tweed, her one look.
   "a3.clerk": {
     act: 3,
+    repaint: {
+      from: "panel.a3.clerk.a2.png",
+      change:
+        "the dollar bills are gone, and in the open handkerchief lies a thin lilac-grey carbon copy of a printed form, folded in thirds, with no letters, words or numbers on it; and, second, the young woman's small hand at the lower left keeps its place and pose, but its sleeve is now the coarse grey herringbone tweed of her coat in her portrait, not plum; the barred window, the brass bars, the marble counter, the light, the man's big taped hand pushing the white handkerchief under the bars and the clerk's hand with its sleeve garter reaching for it stay exactly as painted; nothing else is added",
+    },
     scene:
-      "Scene: the barred window of a county clerk's counter in 1931, seen close from the public side. On the worn marble counter a small knotted white handkerchief lies open, and in it four worn, creased dollar bills, their printing soft and unreadable; a man's big hand with taped knuckles pushes it under the brass bars, and a young woman's small hand rests on the marble beside it; the handkerchief and the bills are the focal point. Behind the bars a clerk's hand, a black sleeve garter on his arm, reaches for it. The one light is low at the left, a pale cold light on the bills and the brass. The ground is the clerk's office wall, a strong pallid lilac; the brass bars are a sickly chartreuse in the shade.",
+      "Scene: the barred window of a county clerk's counter in 1931, seen close from the public side. On the worn marble counter a small knotted white handkerchief lies open, and in it a thin lilac-grey carbon copy of a printed form, folded in thirds, with no letters, words or numbers on it; a man's big hand with taped knuckles pushes it under the brass bars, and a young woman's small hand in the cuff of a coarse grey herringbone tweed sleeve rests on the marble beside it; the handkerchief and the paper are the focal point. Behind the bars a clerk's hand, a black sleeve garter on his arm, reaches for it. The one light is low at the left, a pale cold light on the paper and the brass. The ground is the clerk's office wall, a strong pallid lilac; the brass bars are a sickly chartreuse in the shade.",
   },
   "a3.road": {
     act: 3,
@@ -1061,10 +1096,17 @@ export const PANEL_SCENES: Readonly<Record<string, PanelScene>> = {
     scene:
       "Scene: behind a mirror, the face of a tall dark house of many windows rising out of sight, seen close from below in 1931. Every blind has been thrown up, and out of the lit windows grown men and women in ordinary 1931 clothes, a stevedore's cap, a laundress's apron, a drifter's patched jacket, a clerk's waistcoat, climb down past a tall, stooped man in a dusty tan overcoat who stands at the bottom reaching up to help them; the people climbing down are the focal point. High up, some windows stay dark. Everyone in the picture is an adult; there are no children. The one light is the windows' own pale cream light, with a cold light low at the left. The ground is the house front, a strong pallid lilac, going to bruised plum in the shade.",
   },
+  // Story v3 (Her Mark, story-v3/art-list.md job 9, 2026-12-08): the knot the clerk passed back was the size of a few coins;
+  // painted again from its picture (a1), the paper returned: Ida's carbon on the open handkerchief.
   "end.court": {
     act: 1,
+    repaint: {
+      from: "panel.end.court.a1.png",
+      change:
+        "the small white knot the clerk holds out is gone: from his hand a white cotton handkerchief hangs open, and on it lies a thin lilac-grey carbon copy of a printed form, folded in thirds, held out across the rail to the young woman, with no letters, words or numbers on it; the courtroom, the two women at the table, the ledgers at the rail and the clerk's arm stay exactly as painted",
+    },
     scene:
-      "Scene: a county courtroom on a bright morning in 1931, seen close from the rail. At the plaintiffs' table a small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, stands straight; beside her, her mother, a worn woman of forty-six in her one good dark coat and hat, holds her arm; the two of them are the focal point. At the rail before them stand stacks of old leather ledgers, and a clerk in shirtsleeves and sleeve garters passes a small knotted white handkerchief back across the rail to them. The one light is the clear morning light through tall windows at the upper left, a pale cream. The ground is the courtroom's panelling, a strong bottle green, going to a deeper green in the shade.",
+      "Scene: a county courtroom on a bright morning in 1931, seen close from the rail. At the plaintiffs' table a small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat, stands straight; beside her, her mother, a worn woman of forty-six in her one good dark coat and hat, holds her arm; the two of them are the focal point. At the rail before them stand stacks of old leather ledgers, and a clerk in shirtsleeves and sleeve garters holds out across the rail to the young woman a white cotton handkerchief hanging open from his hand, a thin lilac-grey carbon copy of a printed form folded in thirds lying on it, with no letters, words or numbers on it. The one light is the clear morning light through tall windows at the upper left, a pale cream. The ground is the courtroom's panelling, a strong bottle green, going to a deeper green in the shade.",
   },
 };
 
@@ -1094,7 +1136,11 @@ export const PANEL_CAST: Readonly<Record<string, readonly { readonly file: strin
   "a2.dawn": [{ file: "bust.nell.png", who: "the woman at the gate, in her headscarf and pit coat" }],
   "a2.dawn_walt": [{ file: "bust.nell.png", who: "the woman at the gate, in her headscarf and pit coat" }, { file: "panel.a2.dawn.png", who: "the same place and crowd a moment earlier, so the two pictures are one moment", place: true }],
   "a3.office": [{ file: "office.base.png", who: "this room, the office: its door, desk, lamp and window", place: true }, { file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }, { file: "bust.dot.png", who: "the young woman with the red hair, in the grey tweed coat of her portrait" }],
-  "a3.clerk": [{ file: "sheet.augie.png", who: "the man whose taped hand this is, as a model sheet" }],
+  // Story v3 (2026-12-08): her sleeve is her grey tweed coat's, so her portrait is passed for it.
+  "a3.clerk": [
+    { file: "sheet.augie.png", who: "the man whose taped hand this is, as a model sheet" },
+    { file: "bust.dot.png", who: "the young woman whose small hand and coat sleeve are in this picture; only her hand and the cuff of her grey tweed coat show" },
+  ],
   "a3.road": [{ file: "sheet.augie.png", who: "the same tall stooped man, as a model sheet; his coat in this picture is his dark good one" }],
   mirror_open: [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }],
   "end.windows": [{ file: "sheet.augie.png", who: "the tall stooped man in the tan overcoat, as a model sheet" }],

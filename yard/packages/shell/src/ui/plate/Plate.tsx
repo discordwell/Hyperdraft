@@ -1,0 +1,60 @@
+// The plate under a figure (ui-v2 D1, D6, D8; game.ts `PlateModel`): one plate for any figure, the player's or a foe's.
+// It carries no name (D8: "The picture says who it is"): health as numbers and a bar in the owner's ink, Block's
+// shield, the status row under it; the figure's name is its tooltip. Its intent stands over the figure's head
+// (IntentChips.tsx), placed by the game's view. A plate that takes an action (a foe aimed at) is a button with the
+// action's key.
+//
+// The page contract (page.ts): `data-plate-of` marks the plate, the one element per figure.
+
+import type { CSSProperties } from "react";
+import type { PlateModel, Rect } from "../../game.ts";
+import { ActionButton } from "../Button.tsx";
+import { at } from "../place.ts";
+import { arrivedStyle, useArrived } from "../presence.ts";
+import type { TipWords } from "../Tip.tsx";
+import { useTip } from "../Tip.tsx";
+import { BlockShield, HpBar, HpNumbers, StatusRow } from "./PlateParts.tsx";
+
+/** Block's words, the shield's tooltip. */
+export const BLOCK_TIP = (n: number): TipWords => ({ title: `Block ${n}`, line: "Taken off a hit before health." });
+
+export function Plate(props: {
+  readonly plate: PlateModel;
+  /** Who it is: the tooltip's title. */
+  readonly name: string;
+  /** Where it stands in the design box; absent, it flows where the view puts it. */
+  readonly rect?: Rect | undefined;
+  readonly u?: number | undefined;
+  /** The key a press on it sends (a target), or null. */
+  readonly actionKey?: string | null | undefined;
+  readonly style?: CSSProperties | undefined;
+}) {
+  const p = props.plate;
+  const u = props.u ?? 1;
+  // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
+  const arrived = useArrived(p.figure);
+  const health = `${p.hp} of ${p.maxHp}`;
+  const tip = useTip({ title: props.name, line: `Health ${health}.` }, { focusable: props.actionKey == null });
+  const body = (
+    <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
+        {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block)} />}
+        <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
+        <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
+      </span>
+      <StatusRow figure={p.figure} statuses={p.statuses} u={u} />
+    </span>
+  );
+  const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
+  return (
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
+      {props.actionKey != null ? (
+        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
+          {body}
+        </ActionButton>
+      ) : (
+        body
+      )}
+    </div>
+  );
+}

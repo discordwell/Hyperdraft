@@ -1,0 +1,182 @@
+// The fight's table (packages/shell/src/game.ts `Views.fight`), drawn over the stage the shell draws from `stage`
+// (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the hand
+// along the bottom, the energy, the piles and END TURN. A card with one way to play it is a button that plays it; a
+// card with a target is picked up, then its target's plate plays it, or it is dragged onto the target. Words at rest
+// are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips.
+
+import type { PointerEvent } from "react";
+import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Shape } from "./engine.tsx";
+import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+
+type Props = ViewProps<Shape>;
+
+const CARD = { w: 120, h: 170 } as const;
+
+/** The plays of a card: its keys, each with its target (null: none). */
+export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
+  return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
+}
+
+/** END TURN with nothing spent. */
+export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
+  return legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst)?.key ?? null;
+}
+
+/** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
+function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+      <Glyph name={props.glyph} size={26} />
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
+    </span>
+  );
+}
+
+/**
+ * The pending choice's prompt, drawn in the band above END TURN and never over the hand: what to pick and how many are
+ * left. Its words are the prompt the screen checks read; DONE takes END TURN's place while the engine lets the player
+ * stop.
+ */
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+  return (
+    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
+      {what} <span data-value-of="choice-left">{props.choice.remaining}</span>
+    </span>
+  );
+}
+
+export function Fight(props: Props) {
+  const { model: m, send, box } = props;
+  const o = m.shown ?? m.obs;
+  const enc = encounterOf(o);
+  if (o === null || enc === null) return null;
+  const v = m.view?.encounter ?? null;
+  // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
+  // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
+  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  const aim = m.aim;
+  const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
+  const end = endTurnKey(m.legal);
+  const hp = m.view?.hp ?? o.run.hp;
+  // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
+  const held = presentedHand(m)!;
+  const act = (key: ActionKey) => send({ kind: "act", key });
+  const pick = (uid: number) => {
+    const plays = playsOf(m.legal, uid);
+    if (plays.length === 1) act(plays[0]!.key);
+    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+  };
+  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
+    startDrag({
+      uid,
+      from: "hand",
+      event: e.nativeEvent,
+      card: designRect(e.currentTarget),
+      blocked: () => m.shell.replayKind === "other",
+      onDrop: (card, target) => {
+        const plays = playsOf(m.legal, card);
+        const key = target === null ? null : (plays.find((x) => (x.target === null ? target === "stage" : enemyId(x.target) === target))?.key ?? null);
+        if (key === null) return "none";
+        act(key);
+        return "taken";
+      },
+    });
+  };
+  const hero = placed(HERO);
+  // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  return (
+    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+      <RunBar
+        style={{ ...at(l.bar) }}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        right={<BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />}
+        variant={o.run.tuning?.name ?? null}
+      />
+      {/* The stage takes a card dropped on no one: a play with no target. */}
+      <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {enemies.map((e) => {
+        const f = placed(enemyId(e.uid));
+        const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
+        const plate = enemyPlate(e, v, enc.intentsHidden);
+        return (
+          <div key={e.uid}>
+            {/* Where a card is dropped on this enemy: its figure on the stage down to its plate. */}
+            <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ position: "absolute", left: f.plate.x, top: f.intent.y, width: f.plate.w, height: f.plate.y + f.plate.h - f.intent.y, pointerEvents: "none" }} />
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
+          </div>
+        );
+      })}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+        <div className="col" style={{ position: "absolute", left: 20, top: 24, gap: 14 }}>
+          <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} title="Energy" line="Pays for the cards you play this turn." valueOf="energy" />
+          <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" />
+          <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" />
+        </div>
+        <div data-zone="hand" style={{ position: "absolute", left: l.hand.x, top: 18, width: l.hand.w, height: l.hand.h }}>
+          {l.slots(held.hand.length).map((r, i) => {
+            const h = held.hand[i];
+            const style = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
+            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
+            const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const face = <Card face={faceOf(h)} w={CARD.w} h={CARD.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            if (choice !== null)
+              return (
+                <ActionButton key={h.uid} actionKey={chosen} style={style}>
+                  {face}
+                </ActionButton>
+              );
+            return plays.length === 1 ? (
+              <ActionButton key={h.uid} actionKey={plays[0]!.key} style={style}>
+                {face}
+              </ActionButton>
+            ) : (
+              <UiButton key={h.uid} control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style}>
+                {face}
+              </UiButton>
+            );
+          })}
+        </div>
+        {choice !== null && <ChoicePrompt choice={choice} />}
+        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
+          <UndoButton />
+          {done !== null ? (
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              DONE
+            </ActionButton>
+          ) : (
+            <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+              END TURN
+            </ActionButton>
+          )}
+        </div>
+      </div>
+      <DragLayer faceOf={(uid) => {
+        const h = held.hand.find((x) => x.uid === uid);
+        return h === undefined ? null : faceOf(h);
+      }} />
+    </div>
+  );
+}

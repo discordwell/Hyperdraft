@@ -33,10 +33,11 @@ describe("a term the content adds", () => {
     expect(card.terms.map((t) => t.id)).toContain("damage");
   });
 
-  it("says the behaviour it maps onto, or that it is the game's own", () => {
+  // Story v3 (BUILD.md K11): "Her Mark's own." reads as a mark's, on every tooltip of a word only this game has.
+  it("says the behaviour it maps onto, or that it is only in this game", () => {
     const grit = terms.find((t) => t.id === "grit")!;
-    expect(familiarLine(grit, "Four Dollars")).toBe(`Familiar as ${CANONICAL.attackBonus.name}: ${CANONICAL.attackBonus.line}.`);
-    expect(familiarLine(terms.find((t) => t.id === "hunch")!, "Four Dollars")).toBe("Four Dollars' own.");
+    expect(familiarLine(grit, wiki.title)).toBe(`Familiar as ${CANONICAL.attackBonus.name}: ${CANONICAL.attackBonus.line}.`);
+    expect(familiarLine(terms.find((t) => t.id === "hunch")!, wiki.title)).toBe("Only in Her Mark.");
   });
 });
 
@@ -50,10 +51,20 @@ describe("matching", () => {
   it("never reads 'walk the beat' as a beat", () => {
     expect(findTerms(terms, "you walk the beat").some((h) => h.term.id === "beat")).toBe(false);
   });
+
+  // Story v3 (BUILD.md K11): a sentence that names the game links no term inside its title, though a term says "mark".
+  it("links no term inside the game's title, and the same word outside it", () => {
+    const mark: WikiTerm = { id: "mark", name: "Mark", kind: "term", short: "A sign.", forms: ["mark"], rules: [] };
+    const titled = compileTerms([...wiki.terms, mark], wiki.title);
+    const marks = (ts: ReturnType<typeof compileTerms>, text: string) => findTerms(ts, text).filter((h) => h.term.id === "mark").map((h) => h.start);
+    expect(marks(titled, "Her Mark is a roguelike deckbuilder.")).toEqual([]);
+    expect(marks(titled, "Only in Her Mark. Draw a mark on the door.")).toEqual([25]);
+    expect(marks(compileTerms([...wiki.terms, mark]), "Her Mark is a roguelike deckbuilder.")).toEqual([4]);
+  });
 });
 
-// Four Dollars' words: which map onto the genre's and which are its own (reported to the owner, 2026-12-06).
-describe("Four Dollars' mapping", () => {
+// Her Mark's words: which map onto the genre's and which are its own (reported to the owner, 2026-12-06).
+describe("Her Mark's mapping", () => {
   it("maps the genre's behaviours and keeps its own words its own", () => {
     const by = new Map(wiki.terms.map((t) => [t.id, t.canonical ?? null]));
     expect(by.get("grit")).toBe("attackBonus");

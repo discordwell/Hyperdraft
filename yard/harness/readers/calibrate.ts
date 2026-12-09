@@ -3,7 +3,7 @@
 // and the same frames with the owner's two faults planted, which must not: the tray over the hand, and a wall of words.
 // The frames come from the screen plants' base (harness/plants/screen/base.json.gz), so calibration needs no browser.
 
-import type { FrameFacts } from "../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../checks/screen/facts.ts";
 import type { BaseName, Mutable } from "../plants/screen/base.ts";
 import { baseFrame } from "../plants/screen/base.ts";
 import { layTray } from "../plants/screen/hand-covered.plant.ts";

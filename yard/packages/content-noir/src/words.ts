@@ -1,5 +1,5 @@
-// The first game's words and statuses (BUILD.md X3): what core's sentences and the text game name things by in Four
-// Dollars. Beside `content`, as the rules are, so no content hash moves. Each status is one of core's behaviours
+// The first game's words and statuses (BUILD.md X3): what core's sentences and the text game name things by in Her
+// Mark. Beside `content`, as the rules are, so no content hash moves. Each status is one of core's behaviours
 // (core statuses.ts) under the bible's name, with the note the text game prints while it is on the board.
 
 import type { StatusTable, Words } from "@yard/core";

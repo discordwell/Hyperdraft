@@ -4,7 +4,7 @@
 import type { Plant } from "../../checks/types.ts";
 import type { Mutable } from "./base.ts";
 import { baseFrame, plantRoot } from "./base.ts";
-import type { FrameFacts } from "../../checks/screen/facts.ts";
+import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 
 export const SIZE = "1024x768";
 

@@ -16,6 +16,7 @@ export type JournalEvent =
   | "gate"
   | "cell" // one verdict and what DESIGN 2.6 says follows it
   | "merge"
+  | "trunk" // the trunk merged into a stage's lane before a launch or at a gate (stage.ts trunkIntoHeld)
   | "note"
   | "load"
   | "agent-hours"

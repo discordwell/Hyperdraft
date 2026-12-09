@@ -1,9 +1,9 @@
 // NEW RUN, then REGULAR or HARD (SPEC §7.9). The seed is the client's to pick;
 // the test hooks take seeds (§14). With a run in progress, the screen says the
 // new run replaces it (the save has one slot, §3.5). Read by eye (screen R4,
-// 2026-12-05): the story's epigraph opens the run, where the four dollars
-// start; what a run starts with is a heart, a coin and the deck with their
-// numbers; HARD's note is its tooltip.
+// 2026-12-05): the story's epigraph opens the run, where Ida's carbon starts;
+// what a run starts with is a heart, a coin and the deck with their numbers;
+// HARD's note is its tooltip.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (the line under NEW RUN says so).
 //
@@ -24,8 +24,11 @@ import { TitleBackdrop } from "./Title.tsx";
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
 export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
 
-/** Story bible part 2 §1: the line that sets the tone, word for word. */
-const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.";
+/**
+ * Story bible part 2 §1: the line that sets the tone, word for word. The owner, 2026-12-08 (BRIEF 5.17): the new hook,
+ * Ida's carbon; "copy" says once what the carbon is, where a player first meets the word (story v3 changes, W3).
+ */
+const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.";
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
 function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {

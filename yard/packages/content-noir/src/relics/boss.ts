@@ -52,7 +52,8 @@ export const bossRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "drawPerTurn", delta: 2 }, { mod: "spendLimitAlways", delta: -1 }, { mod: "hunchThreshold", n: 6 }] },
   },
   {
-    id: relicId("four_dollars"), name: "Four Dollars", rarity: "boss",
+    // The owner, 2026-12-08 (BRIEF 5.17): no name or id keeps the old hook. Story v3: The Float, effect as built.
+    id: relicId("float"), name: "The Float", rarity: "boss",
     passives: {
       triggers: [{ on: "encounterStart", when: null, effect: [fill(2)] }],
       statics: [{ mod: "economy", field: "healAfterCase", set: 0 }],

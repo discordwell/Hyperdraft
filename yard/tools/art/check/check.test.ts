@@ -25,6 +25,10 @@ import { BANDS, likeness, measure } from "./pixels.ts";
 import type { References } from "./rules.ts";
 import { batchVerdict, busyness, consistency, coverage, hueSpread, likenessList, vibrancy, weather } from "./rules.ts";
 import { draftName } from "../../../harness/plants/art/partial-read.plant.ts";
+import { noir } from "../../../packages/content-noir/src/index.ts";
+import { buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
+import { artRows } from "../../../games/four-dollars/art/rows.ts";
+import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
 
 const colour = (bands: Partial<Record<Band, number>>, chroma = 20, saturated = 0.35): Colour => {
   const all = Object.fromEntries(BANDS.map((b) => [b, bands[b] ?? 0])) as Record<Band, number>;
@@ -106,6 +110,15 @@ describe("the rules", () => {
     expect(r.line).toMatch(/^coverage: 8 keys \(2 enemies in 8 poses,/);
   });
 
+  // Regression (HB): a second game's art stages run while its pool may still be the scaffold's, and coverage asked a
+  // picture of each scaffold card, enemy and case, which no stage paints, so the art gate could not pass.
+  it("asks no picture of the scaffold's stand-in keys", () => {
+    const game = { content: { enemies: { eel: { id: "eel", role: "minion" }, scaffold_brute: { id: "scaffold_brute", role: "minion" } }, people: {}, cards: { scaffold_strike: {}, pick: {} }, relics: {}, cases: { scaffold_case: {} } } } as never;
+    expect(wantedFromContent(game).map((w) => w.own[0])).toEqual(["char.eel.idle", "char.eel.attack", "char.eel.hit", "card.pick"]);
+    // The scaffold's own pack, which every new game starts from, asks for nothing.
+    expect(wantedFromContent(scaffoldGame)).toEqual([]);
+  });
+
   it("reads a game's pose plan from its style folder, and refuses one that is not a plan", () => {
     const root = mkdtempSync(join(tmpdir(), "yard-poses-"));
     try {
@@ -128,6 +141,15 @@ describe("the rules", () => {
     expect(r.faults.map((f) => f.path)).toEqual(["char.mugger.idle", "char.mugger.attack", "mugger"]);
     expect(r.printed.join(" ")).toMatch(/several pieces, listed: 1/);
     expect(consistency([fig("char.mugger.hit", { pieces: 4 })], { ...manifest, characters: { mugger: { facing: "left", canvas: [100, 200] } } }, new Map([["mugger", "left"]])).state).toBe("pass");
+  });
+
+  // Regression (the HB check, 2026-12-08): a final whose figure stood 60 px above its baseline, on the canvas the
+  // manifest gives, passed: consistency read the canvas and the facing, never where the feet stand.
+  it("fails a pose whose feet are off the manifest's baseline, within the alpha threshold's two rows", () => {
+    const fig = (file: string, bottom: number) => ({ file, id: "mugger", kind: "char" as const, size: [100, 200] as const, pieces: 1, stray: 0, cut: [], box: [10, 20, 90, bottom] });
+    const manifest = { characters: { mugger: { facing: "left", canvas: [100, 200], baseline: 196 } }, people: {}, backgrounds: {} };
+    const r = consistency([fig("char.mugger.idle", 196), fig("char.mugger.hit", 194), fig("char.mugger.attack", 136)], manifest, new Map([["mugger", "left"]]));
+    expect(r.faults.map((f) => [f.path, f.message])).toEqual([["char.mugger.attack", "stands with its feet at row 136, but the manifest gives mugger the baseline 196: the figure jumps when the pose changes"]]);
   });
 
   it("counts the rain and never fails on it", () => {
@@ -184,6 +206,15 @@ describe("the rules", () => {
     for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
     expect(draftName("char.augie.idle")).toBe("augie.idle");
     expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");
+  });
+
+  // Regression (HB): the first game's art tables paint five ritual pieces (`piece.<id>`, hub.ts) that the check could
+  // not place, so its own kept finals would have failed the art check as a batch read in part once they were made.
+  // The class: every file a game's art tables name is a name the check places.
+  it("places every file the first game's art tables name", () => {
+    const rows = artRows(buildCatalog(noir.content), () => true);
+    expect(rows.filter((r) => r.file.startsWith("piece.")).length).toBeGreaterThan(0);
+    expect(rows.filter((r) => parseName(r.file).kind === "other").map((r) => r.file)).toEqual([]);
   });
 });
 
@@ -340,17 +371,6 @@ Image.new("RGB", (1920, 1080), (40, 60, 120)).save(f"{d}/bg.fell.ground.png")
     const lk = likeness([{ id: "bust/a", path: join(dir, "face_a.png") }, { id: "bust/b", path: join(dir, "face_b.png") }]);
     expect(lk.faces["bust/a"]).not.toBeNull();
     expect(lk.pairs[0]![2]).toBeGreaterThan(0.95);
-  });
-});
-
-// The second game's own copy of the defect, where its art run is on disk (art-runs/yard-delve/plants/partial-read):
-// eight of its kept pictures, six saved under a draft's names. Its Python test (test_partial_read.py) runs the command.
-const DELVE_PLANT = join(REPO, "art-runs/yard-delve/plants/partial-read/batch");
-describe.skipIf(!existsSync(DELVE_PLANT))("on the second game's partial-read plant", () => {
-  it("fails it and names the six pictures it could not place", () => {
-    const report = artCheck({ batch: readBatch(DELVE_PLANT), refs: referencesFor("four-dollars")!, margin: 0.05, wanted: null, parts: ["hue", "busyness"], workers: 2 });
-    expect(report.verdict).toBe("fail");
-    expect([...report.unnamed].sort()).toEqual(["eel.idle.png", "ground_fell.png", "hungry.idle.png", "stone.idle.png", "stowe.hit.png", "wren.idle.png"]);
   });
 });
 

@@ -1,0 +1,6 @@
+{
+  "stage": "T0",
+  "verdict": "pass",
+  "why": "p0.json: four of five gate items proved (pack compiles, a whole text run won, pnpm game green in 87 s, a test picture staged as an LFS pointer, five intake rows with no conflict). The selftest is not built (K1), so that item is unproved. The disk plan fits at 100 pictures only; research counts 445 to 515, so space must be freed before the Act 1 art batch.",
+  "at": "2026-12-08T02:18:11.567Z"
+}

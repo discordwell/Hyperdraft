@@ -1,45 +1,60 @@
-// `node loops/facts.ts`: frame facts (docs/yard/harness/BUILD.md S1; DESIGN.md 7.4), the graphics loop's step that
-// lets a screen check run with no browser. For every recorded frame (loops/frames.jsonl and the client's own, as the
-// frames pass reads them) at every size of the grid (harness/targets.ts SIZE_GRID), one JSON file of facts
-// (packages/client/src/shared/facts.ts): each control's box, clip, what covers it and what says why it is disabled;
-// the words at rest; every overlay; intents and statuses as drawn; every number beside the engine's value.
+// `node loops/facts.ts --game <id>`: frame facts (docs/yard/harness/BUILD.md S1; DESIGN.md 7.4), the graphics loop's
+// step that lets a screen check run with no browser. For every frame of the game at every size of the grid
+// (harness/targets.ts SIZE_GRID), one JSON file of facts: each control's box, clip, what covers it and what says why it
+// is disabled; the words at rest; every overlay; intents and statuses as drawn; every number beside the engine's value.
+// The game's client decides the walker (loops/client.ts):
 //
-// While it reads each page it holds itself to the live page: the graphics loop's own checks for words at rest, a
-// control inside the window, a control that moves the game on, and an overlay over the hand (hooks/checks.ts) must give
-// the same sentences from the fact file as from the page. Then two planted faults, the ones the owner found by eye
-// (BRIEF 5.12, 5.13): a move-on control pushed half off the window must show a box outside it, and an overlay laid over
-// the hand must show in the hand's `coveredBy`. Any mismatch, a plant not shown, or a frame that does not load fails.
+// - the first game's own client: version 1 (packages/client/src/shared/facts.ts), over its recorded frames
+//   (loops/frames.jsonl and the client's own, as its frames pass reads them). While it reads each page it holds itself
+//   to the live page: the client's own checks for words at rest, a control inside the window, a control that moves the
+//   game on, and an overlay over the hand (hooks/checks.ts) must give the same sentences from the fact file as from
+//   the page.
+// - a game the shell draws: version 2 (packages/shell/gfx/facts.ts), over the frames its page scripts
+//   (`__yard.frames()`, kept in loops/.cache/<id>/frames.jsonl). The walker's verdicts are the one judge: there are no
+//   live checks to hold it to.
+//
+// Then three planted faults, the ones the owner found by eye (BRIEF 5.12, 5.13; DESIGN 7.4): a move-on control pushed
+// half off the window must show a box outside it, an overlay laid over the cards a choice must leave in sight must show
+// in their `coveredBy`, and a wall of words on a fight must go over the budget. Any mismatch, a plant not shown, or a
+// frame that does not load fails.
 //
 // Facts are cached by the frame's hash, the build and the walker, at each size: an unchanged frame on an unchanged
-// build costs nothing. Budget: a full pass of every frame at five sizes on 2 pages, about 4 minutes on this machine
-// with nothing cached (the note in yard/notes/harness-S1.notes.md has the measured figures); seconds when cached.
+// build costs nothing. Budget: a full pass of the first game's frames at five sizes on 2 pages, about 4 minutes on this
+// machine with nothing cached (yard/notes/harness-S1.notes.md); seconds when cached.
 //
-//   node loops/facts.ts [--tag t]... [--id id]... [--frames file.jsonl] [--workers 2] [--size 1440x900]...
+//   node loops/facts.ts [--game ID] [--tag t]... [--id id]... [--frames file.jsonl] [--workers 2] [--size 1440x900]...
 //                       [--dist DIR] [--force] [--no-photo] [--no-live] [--no-plants] [--plants-only]
+//   node loops/facts.ts --contract --out DIR      the shell walker over the contract page (packages/shell/gfx/test/page)
 //
-// The client must be built (`pnpm client:build`; `pnpm gfx` builds it first). It serves dist/ (or --dist) on
-// YARD_GFX_PORT (4831), as the frames pass does, so the two run one after the other. Output, not in git:
-// loops/.cache/facts/<key>@<w>x<h>.json, index.json (which file holds which frame at which size) and report.json.
+// The client must be built (`pnpm gfx --game <id>` builds it first). It serves the build (or --dist) on YARD_GFX_PORT
+// (4831), as the frames pass does, so the two run one after the other. Output, not in git: loops/.cache/<id>/facts/
+// (or --out): <key>@<w>x<h>.json, index.json (which file holds which frame at which size) and report.json.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SIZE_GRID } from "../harness/targets.ts";
+import { SIZE_GRID, TARGETS } from "../harness/targets.ts";
 import { FROZEN_PAGE, launch } from "../packages/client/gfx/browser.ts";
 import { clientFrames } from "../packages/client/gfx/client-frames.ts";
-import type { Frame } from "../packages/client/gfx/frames.ts";
-import { CLIENT_FRAMES, GAME_FRAMES, hasTags, readFrames } from "../packages/client/gfx/frames.ts";
-import { serve } from "../packages/client/gfx/serve.ts";
-import type { FrameFacts, MatchedId, PageRead } from "../packages/client/src/shared/facts.ts";
+import { CLIENT_FRAMES, hasTags, readFrames } from "../packages/client/gfx/frames.ts";
+import { serve as serveClient } from "../packages/client/gfx/serve.ts";
+import type { MatchedId, PageRead } from "../packages/client/src/shared/facts.ts";
 import { FACTS_VERSION, MATCHED, collectFacts, compareVerdict, handCovers, moveOnProblems, outsideWindow, wordsProblems } from "../packages/client/src/shared/facts.ts";
+import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
+import { CONTRACT } from "../packages/shell/gfx/run.ts";
+import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
+import * as v2 from "../packages/shell/gfx/facts.ts";
+import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
+import type { Graphics } from "./client.ts";
+import { graphicsOf } from "./client.ts";
+import { needClient } from "./steps.ts";
 
 type Browser = Awaited<ReturnType<typeof launch>>;
 type Page = Awaited<ReturnType<Browser["newPage"]>>;
 type Size = { readonly width: number; readonly height: number };
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
-export const FACTS_DIR = `${YARD}loops/.cache/facts/`;
-const DIST = `${YARD}packages/client/dist/`;
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 export const GRID: readonly Size[] = SIZE_GRID.map(([width, height]) => ({ width, height }));
 const sizeName = (s: Size) => `${s.width}x${s.height}`;
@@ -52,6 +67,9 @@ const sha = (...parts: readonly (string | Buffer)[]) => {
   for (const p of parts) h.update(p).update("\0");
   return h.digest("hex");
 };
+
+/** A frame of either kind: `{ id, tags, save }`, its save the first game's GameState or a shell game's own state. */
+type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
 
 /** The frame's hash: its id, tags and save. */
 export const frameHash = (f: Frame): string => sha(JSON.stringify({ id: f.id, tags: f.tags, save: f.save })).slice(0, 16);
@@ -71,8 +89,16 @@ export function buildId(dist: string): string {
  * The walker's identity: the facts' version and the whole facts module, the walker and the verdicts both. A cached file
  * is never held to the live page again, so a change to a verdict (wordsProblems and the others, which the build does
  * not hold) must read every frame again. Keyed on the walker alone, a verdict planted off by one word passed cached.
+ * Version 1 is the first game's client's walker, version 2 the shell's.
  */
 export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url))).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url))).slice(0, 12);
+
+/** The walker of a facts version, as an index names it. */
+export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
+
+/** The fight's words at rest, the owner's count (targets.ts), handed to the shell walker's verdict. */
+const FIGHT_BUDGET = TARGETS["screen.words-at-rest-fight"].value as number;
 
 type Cdp = Awaited<ReturnType<ReturnType<Page["context"]>["newCDPSession"]>>;
 const sessions = new WeakMap<Page, Cdp>();
@@ -216,21 +242,123 @@ async function plantWall(page: Page, f: Frame, size: Size, live: boolean): Promi
   return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
 }
 
-/** The frames the plants use: a turn's start with END TURN, and a choice with the hand drawn. */
+/** The first game's frames the plants use: a turn's start with END TURN, and a choice with the hand drawn. */
 function plantFrames(frames: readonly Frame[]): { readonly clipped: Frame | undefined; readonly overlay: Frame | undefined } {
   const real = frames.filter((f) => !f.id.startsWith("ref/") && !f.id.startsWith("ex/"));
+  const tagged = (f: Frame, want: readonly string[]) => hasTags(f as Parameters<typeof hasTags>[0], want);
   return {
-    clipped: real.find((f) => hasTags(f, ["turn-start", "beat:1", "!choice:"])),
-    overlay: real.find((f) => hasTags(f, ["choice:exhaustFromHand"])) ?? real.find((f) => hasTags(f, ["choice:topdeck"])) ?? real.find((f) => hasTags(f, ["choice:scryPlace"])),
+    clipped: real.find((f) => tagged(f, ["turn-start", "beat:1", "!choice:"])),
+    overlay: real.find((f) => tagged(f, ["choice:exhaustFromHand"])) ?? real.find((f) => tagged(f, ["choice:topdeck"])) ?? real.find((f) => tagged(f, ["choice:scryPlace"])),
+  };
+}
+
+// The same three plants on a page drawn on the shell (version 2), on the page contract: a move-on control, the cards in
+// the zones the game says a choice must leave in sight (`facts().reach`), and the fight's page.
+
+const settledFrame = (page: Page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const factsV2 = async (page: Page): Promise<v2.PageRead> => (await page.evaluate(v2.collectFacts, { png: null })) as v2.PageRead;
+
+async function plantClippedV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const name = await page.evaluate(() => {
+    const el = [...document.querySelectorAll<HTMLElement>("[data-move-on]")].find((x) => !(x as HTMLButtonElement).disabled && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    if (el === undefined) return null;
+    const r = el.getBoundingClientRect();
+    // A shell page draws in a design box scaled to the window: a translate is in the control's own pixels.
+    const k = el.offsetWidth > 0 ? r.width / el.offsetWidth : 1;
+    el.style.translate = `${(innerWidth - r.left - r.width / 2) / k}px 0`;
+    return el.getAttribute("data-move-on");
+  });
+  if (name === null) return { plant: "clipped control", frame: f.id, size: sizeName(size), shown: false, saw: ["no enabled move-on control to push"], mismatches: [] };
+  await settledFrame(page);
+  const facts = await factsV2(page);
+  const c = facts.controls.find((x) => x.moveOn === name);
+  const problems = v2.moveOnProblems(facts);
+  const shown = v2.outsideWindow(facts).some((x) => x.moveOn === name) && (c?.clip === "window" || c?.clip === "both") && problems.some((p) => p.startsWith(`${name} stands outside the window`));
+  return { plant: "clipped control", frame: f.id, size: sizeName(size), shown, saw: [c === undefined ? `no control move-on:${name} in the facts` : `move-on:${name} clip ${c.clip}`, ...problems], mismatches: [] };
+}
+
+/** A label cut inside its own control (the X5 check, 2026-12-08): the move-on control narrowed with its overflow hidden. */
+async function plantLabelCutV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const name = await page.evaluate(() => {
+    const el = [...document.querySelectorAll<HTMLElement>("[data-move-on]")].find((x) => !(x as HTMLButtonElement).disabled && x.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && (x.textContent ?? "").trim().length > 3);
+    if (el === undefined) return null;
+    Object.assign(el.style, { width: `${Math.max(8, el.offsetWidth * 0.4)}px`, minWidth: "0", overflow: "hidden", whiteSpace: "nowrap" });
+    return el.getAttribute("data-move-on");
+  });
+  if (name === null) return { plant: "label cut", frame: f.id, size: sizeName(size), shown: false, saw: ["no enabled move-on control with words to narrow"], mismatches: [] };
+  await settledFrame(page);
+  const facts = await factsV2(page);
+  const c = facts.controls.find((x) => x.moveOn === name);
+  const shown = c?.labelCut === true && v2.cutLabels(facts).some((x) => x.moveOn === name);
+  return { plant: "label cut", frame: f.id, size: sizeName(size), shown, saw: [c === undefined ? `no control move-on:${name} in the facts` : `move-on:${name} "${c.text}" labelCut ${c.labelCut}`], mismatches: [] };
+}
+
+async function plantOverlayV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const laid = await page.evaluate(() => {
+    const reach = (window as unknown as { __yard: { facts(): { reach: readonly string[] } } }).__yard.facts().reach;
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].filter((el) => reach.includes(el.getAttribute("data-card-zone") ?? "") && el.closest("[data-drag-ghost]") === null).map((el) => el.getBoundingClientRect());
+    if (cards.length === 0) return false;
+    const x0 = Math.min(...cards.map((r) => r.left));
+    const y0 = Math.min(...cards.map((r) => r.top));
+    const div = document.createElement("div");
+    div.setAttribute("data-region", "planted-overlay");
+    Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${Math.max(...cards.map((r) => r.right)) - x0}px`, height: `${Math.max(...cards.map((r) => r.bottom)) - y0}px`, zIndex: "2147483647", background: "rgba(40, 40, 40, 0.9)" });
+    document.body.appendChild(div);
+    return true;
+  });
+  if (!laid) return { plant: "overlay over the cards in reach", frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to cover"], mismatches: [] };
+  await settledFrame(page);
+  const facts = await factsV2(page);
+  const reach = v2.reachCards(facts);
+  const planted = reach.filter((c) => c.coveredBy.some((h) => h.region === "planted-overlay"));
+  const problems = v2.reachProblems(facts);
+  const shown = reach.length > 0 && planted.length === reach.length && facts.overlays.some((o) => o.region === "planted-overlay");
+  return { plant: "overlay over the cards in reach", frame: f.id, size: sizeName(size), shown, saw: [`${planted.length} of ${reach.length} cards in reach have the planted overlay in coveredBy`, ...problems.slice(0, 3)], mismatches: [] };
+}
+
+async function plantWallV2(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const laid = await page.evaluate(() => {
+    if (document.body.getAttribute("data-page-kind") !== "fight") return false;
+    const div = document.createElement("div");
+    div.setAttribute("data-region", "planted-wall");
+    div.textContent = "This planted paragraph stands on the fight screen to say in plain words what the pictures and the chips already show, which is exactly the kind of reading the owner does not want to do while a fight is on.";
+    Object.assign(div.style, { position: "fixed", left: "30%", top: "30%", width: "40%", zIndex: "50", background: "#222", color: "#eee", font: "16px serif", padding: "8px" });
+    document.body.appendChild(div);
+    return true;
+  });
+  if (!laid) return { plant: "wall of words", frame: f.id, size: sizeName(size), shown: false, saw: ["no fight page to lay it on"], mismatches: [] };
+  await settledFrame(page);
+  const words = v2.wordsProblems(await factsV2(page), FIGHT_BUDGET);
+  const shown = words.some((p) => / words at rest /.test(p)) && words.some((p) => p.startsWith("a block of ") && p.includes("This planted paragraph"));
+  return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw: words.map((p) => p.slice(0, 120)), mismatches: [] };
+}
+
+/** A shell game's frames the plants use, read from their facts at 1440 by 900: a fight at rest with a move-on control, a choice with cards in reach. */
+function plantFramesV2(read: ReadonlyMap<string, v2.PageRead>, frames: readonly Frame[]): { readonly clipped: Frame | undefined; readonly overlay: Frame | undefined } {
+  const at = (f: Frame) => read.get(f.id);
+  return {
+    clipped: frames.find((f) => {
+      const r = at(f);
+      return r !== undefined && v2.fightAtRest(r) && r.page.pending === null && r.controls.some((c) => c.moveOn !== null && !c.disabled && c.shown);
+    }),
+    overlay: frames.find((f) => {
+      const r = at(f);
+      return r !== undefined && v2.fightAtRest(r) && r.page.pending !== null && v2.reachCards(r).length > 0;
+    }),
   };
 }
 
 // ---------------------------------------------------------------------------
 
-type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean };
+type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: string[]; dist: string | undefined; out: string | undefined; contract: boolean; force: boolean; photo: boolean; live: boolean; plants: boolean; plantsOnly: boolean };
 
 function args(argv: readonly string[]): Args {
-  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: DIST, force: false, photo: true, live: true, plants: true, plantsOnly: false };
+  const a: Args = { tags: [], ids: [], frames: undefined, workers: 2, sizes: [], dist: undefined, out: undefined, contract: false, force: false, photo: true, live: true, plants: true, plantsOnly: false };
+  const dir = (v: string) => (v.endsWith("/") ? v : `${v}/`);
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i + 1];
     const k = argv[i];
@@ -239,7 +367,9 @@ function args(argv: readonly string[]): Args {
     else if (k === "--frames" && v !== undefined) ((a.frames = v), i++);
     else if (k === "--workers" && v !== undefined) ((a.workers = Number(v)), i++);
     else if (k === "--size" && v !== undefined) (a.sizes.push(v), i++);
-    else if (k === "--dist" && v !== undefined) ((a.dist = v.endsWith("/") ? v : `${v}/`), i++);
+    else if (k === "--dist" && v !== undefined) ((a.dist = dir(resolve(v))), i++);
+    else if (k === "--out" && v !== undefined) ((a.out = dir(resolve(v))), i++);
+    else if (k === "--contract") a.contract = true;
     else if (k === "--force") a.force = true;
     else if (k === "--no-photo") a.photo = false;
     else if (k === "--no-live") a.live = false;
@@ -248,10 +378,13 @@ function args(argv: readonly string[]): Args {
     else throw new Error(`facts: unknown argument ${k}`);
   }
   if (!Number.isInteger(a.workers) || a.workers < 1) throw new Error("facts: --workers needs a whole number of 1 or more");
+  if (a.contract && a.out === undefined) throw new Error("facts: --contract writes to --out DIR, never a game's cache");
   return a;
 }
 
 export type IndexFile = {
+  /** The game whose pages these are: a reader refuses another game's (the X5 check, 2026-12-08). */
+  readonly game: string;
   readonly version: number;
   readonly build: string;
   readonly walker: string;
@@ -261,28 +394,35 @@ export type IndexFile = {
   readonly frames: readonly { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> }[];
 };
 
+/** What one pass reads: the walker's version, the build it serves, where it writes, and where its frames come from. */
+type Pass = { readonly id: string; readonly version: 1 | 2; readonly dist: string; readonly dir: string; readonly frames: string | null };
+
+function passOf(argv: readonly string[], a: Args): Pass {
+  if (a.contract) return { id: "contract", version: 2, dist: a.dist ?? `${CONTRACT}`, dir: a.out!, frames: null };
+  const m = readManifest(gameArg(argv));
+  const g: Graphics = graphicsOf(m, needClient(m, "the facts step"));
+  return { id: g.id, version: g.client.kind === "app" ? 1 : 2, dist: a.dist ?? g.dist, dir: a.out ?? g.facts, frames: g.frames };
+}
+
 export async function run(argv: readonly string[]): Promise<boolean> {
-  const a = args(argv);
+  const a = args(withoutGame(argv));
+  const t = passOf(argv, a);
   const t0 = performance.now();
-  if (!existsSync(`${a.dist}index.html`)) throw new Error(`facts: no ${a.dist}index.html: build the client first (pnpm client:build)`);
-  const named = a.frames ?? process.env["YARD_FRAMES"];
-  if (named === undefined && !existsSync(GAME_FRAMES)) throw new Error(`facts: no ${GAME_FRAMES}: run \`pnpm game:frames\` first`);
-  if (named === undefined && !existsSync(CLIENT_FRAMES)) await clientFrames();
-  const all = readFrames(named === undefined ? [GAME_FRAMES, CLIENT_FRAMES] : [named]);
-  const frames = all.filter((f) => (a.ids.length === 0 || a.ids.includes(f.id)) && hasTags(f, a.tags));
+  if (!existsSync(`${t.dist}index.html`)) throw new Error(`facts: no ${t.dist}index.html: build the client first (pnpm gfx --game ${t.id} builds it)`);
   const sizes = a.sizes.length === 0 ? GRID : GRID.filter((s) => a.sizes.includes(sizeName(s)));
   if (sizes.length === 0) throw new Error(`facts: --size names none of the grid (${GRID.map(sizeName).join(", ")})`);
-  const build = buildId(a.dist);
-  mkdirSync(FACTS_DIR, { recursive: true });
+  const live = t.version === 1 && a.live;
+  const named = a.frames ?? process.env["YARD_FRAMES"];
 
-  type Job = { readonly f: Frame; readonly hash: string; readonly key: string };
-  const jobs: Job[] = frames.map((f) => {
-    const hash = frameHash(f);
-    return { f, hash, key: sha(hash, build, WALKER).slice(0, 16) };
-  });
-  const fileOf = (key: string, s: Size) => `${key}@${sizeName(s)}.json`;
-  const todo = a.plantsOnly ? [] : jobs.filter((j) => a.force || sizes.some((s) => !existsSync(`${FACTS_DIR}${fileOf(j.key, s)}`)));
-
+  // The server and the browser, started once when first needed: a shell game's frames come from its page.
+  let opened: { readonly server: { readonly url: string; close(): void }; readonly browser: Browser } | null = null;
+  const open = async () => {
+    if (opened === null) {
+      const server = t.version === 1 ? await serveClient(PORT, undefined, t.dist) : await serveShell(PORT, t.dist);
+      opened = { server, browser: await launch() };
+    }
+    return opened;
+  };
   const found: Mismatch[] = [];
   const failed: string[] = [];
   /** Where the time went, summed over pages: load (the save, the place, settled), photo, read, live. */
@@ -295,85 +435,134 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   const compared: Record<string, number> = {};
   let written = 0;
   let plants: PlantResult[] = [];
-  const t1 = performance.now();
-  if (todo.length > 0 || (a.plants && !a.plantsOnly) || a.plantsOnly) {
-    const server = await serve(PORT, undefined, a.dist);
-    const browser = await launch();
-    try {
-      if (todo.length > 0) {
-        const pages = await Promise.all(Array.from({ length: Math.min(a.workers, todo.length) }, () => openPage(browser, server.url)));
-        let next = 0;
-        await Promise.all(
-          pages.map(async (page) => {
-            for (let j = next++; j < todo.length; j = next++) {
-              const job = todo[j]!;
-              for (const s of sizes) {
-                const file = `${FACTS_DIR}${fileOf(job.key, s)}`;
-                if (!a.force && existsSync(file)) continue;
-                try {
-                  let t = performance.now();
-                  await loadFrame(page, job.f, s);
-                  t = lap("load", t);
-                  const png = a.photo ? await photograph(page) : null;
-                  t = lap("photo", t);
-                  const read = (await page.evaluate(collectFacts, { png })) as PageRead;
-                  t = lap("read", t);
-                  if (a.live) {
-                    found.push(...mismatches(job.f.id, sizeName(s), read, await liveReport(page)));
-                    compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
-                    lap("live", t);
-                  }
-                  const facts: FrameFacts = { version: FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read };
-                  writeFileSync(file, JSON.stringify(facts));
-                  written++;
-                } catch (e) {
-                  failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
+  let all: Frame[] = [];
+  let frames: Frame[] = [];
+  let jobs: { readonly f: Frame; readonly hash: string; readonly key: string }[] = [];
+  let todo: typeof jobs = [];
+  const build = buildId(t.dist);
+  const walker = walkerOf(t.version);
+  const fileOf = (key: string, s: Size) => `${key}@${sizeName(s)}.json`;
+  let ms = 0;
+  try {
+    if (t.version === 1) {
+      const first = t.frames!;
+      if (named === undefined && !existsSync(first)) throw new Error(`facts: no ${first}: run \`pnpm game:frames --game ${t.id}\` first`);
+      if (named === undefined && !existsSync(CLIENT_FRAMES)) await clientFrames();
+      all = readFrames(named === undefined ? [first, CLIENT_FRAMES] : [named]);
+    } else {
+      const { server, browser } = await open();
+      const page = await openPage(browser, server.url);
+      try {
+        all = await pageFrames(page);
+      } finally {
+        await page.context().close();
+      }
+      if (t.frames !== null) writeFrames(t.frames, all);
+    }
+    frames = all.filter((f) => (a.ids.length === 0 || a.ids.includes(f.id)) && hasTags(f as Parameters<typeof hasTags>[0], a.tags));
+    mkdirSync(t.dir, { recursive: true });
+    jobs = frames.map((f) => {
+      const hash = frameHash(f);
+      return { f, hash, key: sha(hash, build, walker).slice(0, 16) };
+    });
+    todo = a.plantsOnly ? [] : jobs.filter((j) => a.force || sizes.some((s) => !existsSync(`${t.dir}${fileOf(j.key, s)}`)));
+
+    const t1 = performance.now();
+    if (todo.length > 0) {
+      const { server, browser } = await open();
+      const pages = await Promise.all(Array.from({ length: Math.min(a.workers, todo.length) }, () => openPage(browser, server.url)));
+      let next = 0;
+      await Promise.all(
+        pages.map(async (page) => {
+          for (let j = next++; j < todo.length; j = next++) {
+            const job = todo[j]!;
+            for (const s of sizes) {
+              const file = `${t.dir}${fileOf(job.key, s)}`;
+              if (!a.force && existsSync(file)) continue;
+              try {
+                let at = performance.now();
+                await loadFrame(page, job.f, s);
+                at = lap("load", at);
+                const png = a.photo ? await photograph(page) : null;
+                at = lap("photo", at);
+                const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
+                at = lap("read", at);
+                if (live) {
+                  found.push(...mismatches(job.f.id, sizeName(s), read as PageRead, await liveReport(page)));
+                  compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
+                  lap("live", at);
                 }
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read }));
+                written++;
+              } catch (e) {
+                failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
               }
             }
-          }),
-        );
-      }
-      if (a.plants || a.plantsOnly) {
-        const p = plantFrames(all);
-        // Each plant on a page of its own: what one lays (a node the app does not own, a style) stays until the page goes.
-        const fresh = async (plant: string, f: Frame | undefined, lay: (page: Page, f: Frame) => Promise<PlantResult>): Promise<PlantResult> => {
-          if (f === undefined) return { plant, frame: "-", size: "-", shown: false, saw: ["no frame of the kind it needs"], mismatches: [] };
-          const page = await openPage(browser, server.url);
-          try {
-            return await lay(page, f);
-          } finally {
-            await page.context().close();
           }
-        };
-        plants = [];
-        for (const s of [GRID[2]!, GRID[0]!]) {
-          plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, a.live)));
-          plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, a.live)));
-          plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, a.live)));
+        }),
+      );
+    }
+    if (a.plants || a.plantsOnly) {
+      const { server, browser } = await open();
+      let p: ReturnType<typeof plantFrames>;
+      if (t.version === 1) p = plantFrames(all);
+      else {
+        const full = GRID[2]!;
+        const read = new Map<string, v2.PageRead>();
+        for (const j of jobs) {
+          const file = `${t.dir}${fileOf(j.key, full)}`;
+          if (existsSync(file)) read.set(j.f.id, JSON.parse(readFileSync(file, "utf8")) as v2.PageRead);
+        }
+        p = plantFramesV2(read, frames);
+      }
+      // Each plant on a page of its own: what one lays (a node the app does not own, a style) stays until the page goes.
+      const fresh = async (plant: string, f: Frame | undefined, lay: (page: Page, f: Frame) => Promise<PlantResult>): Promise<PlantResult> => {
+        if (f === undefined) return { plant, frame: "-", size: "-", shown: false, saw: ["no frame of the kind it needs"], mismatches: [] };
+        const page = await openPage(browser, server.url);
+        try {
+          return await lay(page, f);
+        } finally {
+          await page.context().close();
+        }
+      };
+      plants = [];
+      for (const s of [GRID[2]!, GRID[0]!]) {
+        if (t.version === 1) {
+          plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, live)));
+          plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
+          plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
+        } else {
+          plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
+          plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
+          plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
+          plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
         }
       }
-    } finally {
-      await browser.close();
-      server.close();
+    }
+    ms = performance.now() - t1;
+  } finally {
+    const o = opened as { readonly server: { close(): void }; readonly browser: Browser } | null;
+    if (o !== null) {
+      await o.browser.close();
+      o.server.close();
     }
   }
-  const ms = performance.now() - t1;
 
   // The index: which file holds which frame at which size.
   const index: IndexFile = {
-    version: FACTS_VERSION,
+    game: t.id,
+    version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION,
     build,
-    walker: WALKER,
+    walker,
     sizes: sizes.map(sizeName),
     filtered: a.ids.length > 0 || a.tags.length > 0 || named !== undefined,
-    frames: jobs.map((j) => ({ id: j.f.id, tags: j.f.tags, hash: j.hash, files: Object.fromEntries(sizes.filter((s) => existsSync(`${FACTS_DIR}${fileOf(j.key, s)}`)).map((s) => [sizeName(s), fileOf(j.key, s)])) })),
+    frames: jobs.map((j) => ({ id: j.f.id, tags: j.f.tags, hash: j.hash, files: Object.fromEntries(sizes.filter((s) => existsSync(`${t.dir}${fileOf(j.key, s)}`)).map((s) => [sizeName(s), fileOf(j.key, s)])) })),
   };
-  if (!a.plantsOnly) writeFileSync(`${FACTS_DIR}index.json`, `${JSON.stringify(index, null, 1)}\n`);
+  if (!a.plantsOnly) writeFileSync(`${t.dir}index.json`, `${JSON.stringify(index, null, 1)}\n`);
   const missingFiles = a.plantsOnly ? 0 : index.frames.reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0);
   const plantMismatches = plants.flatMap((p) => p.mismatches);
-  const report = { build, walker: WALKER, frames: frames.length, sizes: sizes.map(sizeName), computed: todo.length, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
-  writeFileSync(`${FACTS_DIR}report.json`, `${JSON.stringify(report, null, 1)}\n`);
+  const report = { game: t.id, version: index.version, build, walker, frames: frames.length, sizes: sizes.map(sizeName), computed: todo.length, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
+  writeFileSync(`${t.dir}report.json`, `${JSON.stringify(report, null, 1)}\n`);
 
   for (const m of [...found, ...plantMismatches].slice(0, 20)) {
     console.log(`MISMATCH ${m.check} ${m.frame} @${m.size}`);
@@ -383,9 +572,11 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   for (const f of failed.slice(0, 10)) console.log(`FAIL ${f}`);
   for (const p of plants) console.log(`plant ${p.plant} ${p.shown ? "shown" : "NOT SHOWN"} (${p.frame} @${p.size}): ${p.saw.join("; ")}`);
   const checks = Object.values(compared).reduce((x, y) => x + y, 0);
-  const ok = found.length === 0 && plantMismatches.length === 0 && failed.length === 0 && missingFiles === 0 && plants.every((p) => p.shown);
+  const noFrames = frames.length === 0 ? [`${t.id} gives no frame to read`] : [];
+  for (const n of noFrames) console.log(`FAIL ${n}`);
+  const ok = noFrames.length === 0 && found.length === 0 && plantMismatches.length === 0 && failed.length === 0 && missingFiles === 0 && plants.every((p) => p.shown);
   console.log(
-    `facts: ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${checks} pages held to the live checks, ${found.length} mismatches; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${FACTS_DIR}`,
+    `facts: ${t.id} (walker version ${index.version}): ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${live ? `${checks} pages held to the live checks, ${found.length} mismatches` : "no live checks (the walker's verdicts are the judge)"}; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${t.dir}`,
   );
   return ok;
 }

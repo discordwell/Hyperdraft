@@ -84,7 +84,8 @@ import {
 } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
-import { type EndOut, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, mergeTrunkForRegate, parkStage, stagePaths, startStage, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { commitRunFolder } from "../run/run-folder.ts";
 import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
@@ -314,8 +315,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (changed.length > 0) throw new Error(`--regate ${id}: the lane changed since round ${round}'s checkpoint, so its gate would read other work: ${changed.join("; ")}`);
     // The gate runs the lane's own checks, and the fix is on the trunk: the lane takes the trunk first, as its end
     // would, or a fix to a check is read again on the lane's old check.
-    const m = await mergeTrunkForRegate(a);
-    if (m.fault !== null) throw new Error(`--regate ${id}: ${m.fault.message} (${m.fault.path})`);
+    const m = await trunkIntoHeld(a);
+    if (m.kind === "conflict") throw new Error(`--regate ${id}: ${m.fault.message} (${m.fault.path})`);
+    if (m.kind === "waits") throw new Error(`--regate ${id}: the trunk was not merged into the lane: ${m.reasons.join("; ")}`);
   }
 
   // Back to round `round`'s gate; the fix round its failure opened is withdrawn, and its count given back.
@@ -432,6 +434,37 @@ function startInLane(o: AdvanceOptions, s: RunState, id: StageId): { readonly ok
     return { ok: true, folder: r.worktree, lines: [] };
   } catch (e) {
     return { ok: false, folder: null, lines: [`${id} cannot start in its lane: ${e instanceof Error ? e.message : String(e)}`] };
+  }
+}
+
+/**
+ * Before a launch's brief is written, the stage's lane takes the trunk (`trunkIntoHeld`), so each round runs the
+ * harness the trunk holds now: a fix on the trunk reaches the stage's own job and checks with no merge by hand (the
+ * second game's style stage needed three, 2026-12-08). A lane holding the uncommitted work of the round in flight is not
+ * touched: the launch goes out on the lane as it is, its line says so, and the round's gate commits that work and then
+ * takes the trunk. A merge that conflicts is undone and the stage does not launch; its line names the files. The lines
+ * are the same each advance until something changes; a merge is a journal row, not a line.
+ */
+async function trunkAtLaunch(o: AdvanceOptions, t: Tx, id: StageId, round: number, part: number): Promise<{ readonly ok: boolean; readonly lines: readonly string[] }> {
+  const m: TrunkIn = await trunkIntoHeld({ repo: o.repo, game: o.game, stage: id });
+  switch (m.kind) {
+    case "current":
+      return { ok: true, lines: [] };
+    case "merged":
+      // Keyed by the launch, not the commit: a killed advance's rerun and an unbroken run write the same journal keys.
+      t.log("trunk", `trunk|${id}|r${round}|p${part}|launch`, { stage: id, round, part, when: "launch", from: m.from, to: m.to });
+      return { ok: true, lines: [] };
+    case "waits": {
+      const shown = m.reasons.slice(0, 3).join("; ") + (m.reasons.length > 3 ? `; and ${m.reasons.length - 3} more` : "");
+      return { ok: true, lines: [`${id} r${round} launches without the trunk merged into its lane (${shown}): it runs on the harness its lane holds, and its gate takes the trunk once it has committed the round's work`] };
+    }
+    case "conflict":
+      return {
+        ok: false,
+        lines: [
+          `${id} does not launch: merging the trunk into its lane conflicts in ${m.fault.path}; the merge was undone and the lane is as it was. Merge it by hand in the lane (\`pnpm yard stage where ${id} --game ${o.game}\`) with the subject "merge(${o.game} ${id}): the trunk into the lane", then run advance again.`,
+        ],
+      };
   }
 }
 
@@ -742,6 +775,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   const launches: Launch[] = [];
   const lines: string[] = regated === null ? [] : [regated];
   const index = STAGES.some((g) => s.stages[g.id]!.status === "ready") ? await briefIndex(o.harness) : null;
+  const merges = tx();
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
     if (st.status !== "ready") continue;
@@ -751,11 +785,15 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       lines.push(...lane.lines);
       if (!lane.ok) continue;
       folder = lane.folder;
+      const trunk = await trunkAtLaunch(o, merges, g.id, st.round, st.part);
+      lines.push(...trunk.lines);
+      if (!trunk.ok) continue;
     }
     launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why, index!, folder));
     const mine = asksOf(readAsks(dir), g.id);
     if (mine.length > 0) lines.push(`${g.id} must close ${mine.length} open ask${mine.length === 1 ? "" : "s"} before its end: ${mine.map((a) => a.id).join(", ")} (its briefs list them; \`pnpm yard ask --game ${o.game} --list\`)`);
   }
+  commit(merges);
   // A ready stage that cannot start in its lane launches nothing: the run waits, and the lines say on what.
   const standing = launches.length === 0 && standingOf(s) === "launches printed" ? "waiting" : standingOf(s);
   writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o));
@@ -777,6 +815,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     ...redLines(dir, journal, o.game),
     ...owed.map((n) => `owed: ${LAST} waits, because late note ${n.row.id} ("${n.row.rule}") has no round left to read it. Back to intake: place it with \`pnpm yard note --game ${o.game} --place ${n.row.id}=<stage, check or path>\`.`),
   ];
+  // The run's record, committed on the trunk by its path alone (run-folder.ts): nothing else commits it.
+  lines.push(...(await commitRunFolder({ repo: o.repo, dir, game: o.game, now: o.now })).lines);
   return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines, notes, judge };
 }
 
@@ -830,8 +870,10 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       // What a regate holds the lane to: its head once the round's work is committed.
       const head = sha(whereStage(a), "HEAD");
       if (head !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: head }, null, 2)}\n`);
+      // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
+      const trunk = await trunkAtGate(a, t, st.round);
       const g1 = await inLane(null);
-      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), g1.out].join("\n") };
+      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out].join("\n") };
     } else if (where === "ended" || where === "parked")
       // Only an advance stopped before it wrote state.json leaves a gating stage ended, or parked by a later launch.
       r = { code: existsSync(vfile) ? 0 : 2, out: `${id} was ${where} by an advance stopped before it wrote state.json; its gate is read as that advance left it` };
@@ -893,6 +935,27 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   file = withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) })!;
   writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
   return afterGate(s, t, input(file, "")).then(() => true);
+}
+
+/**
+ * At a gate, once the round's work is committed, the lane takes the trunk before its checks are read, so a gate reads
+ * the checks the trunk holds now, as its end's loop will: a launch that found the round's work uncommitted left the
+ * merge to here. A merge that conflicts is undone; the gate then reads the lane as it is, and its end refuses on the same
+ * conflict, which sends it to a fix round whose launch names the files. Returns the lines for the gate's log.
+ */
+async function trunkAtGate(a: { readonly repo: string; readonly game: string; readonly stage: StageId }, t: Tx, round: number): Promise<readonly string[]> {
+  const m = await trunkIntoHeld(a);
+  switch (m.kind) {
+    case "current":
+      return [];
+    case "merged":
+      t.log("trunk", `trunk|${a.stage}|r${round}|gate`, { stage: a.stage, round, when: "gate", from: m.from, to: m.to });
+      return [`the lane took the trunk before its gate (${m.from.slice(0, 12)} to ${m.to.slice(0, 12)})`];
+    case "waits":
+      return [`the trunk was not merged before the gate: ${m.reasons.join("; ")}`];
+    case "conflict":
+      return [`the trunk does not merge into the lane (${m.fault.path}): the merge was undone, the gate reads the lane as it is, and its end refuses on the same conflict`];
+  }
 }
 
 /** F4's dropped variant (2.2): its lanes are freed and its branch kept under dropped/, read as a stage end. */

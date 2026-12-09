@@ -1,0 +1,15 @@
+{
+  "//": "The bench fixture's own TypeScript project, as a game's client folder has (pnpm gfx --game bench typechecks it). React and Vite come from the shell's package.",
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": [],
+    "typeRoots": ["../../node_modules/@types"],
+    "paths": { "*": ["../../node_modules/@types/*", "../../node_modules/*"] }
+  },
+  "include": ["**/*.tsx", "../../../../harness/scaffold/client/**/*.tsx"],
+  "exclude": ["node_modules"]
+}

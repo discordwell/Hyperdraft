@@ -25,6 +25,7 @@
 //   overlays `fx/mirror_door` and `scene/landlord`, and `bust/<id>` for the voices (people.ts VOICES).
 // - The screens between cases (art-hub, 2026-12-06; hub.ts): `map/<id>`, `office/<id>`, `shop/<id>`, `dayoff/<id>`
 //   and `panel/intro/<id>`, each filed under its key with dots for slashes.
+// - Story v3 (2026-12-08): no row for a client row in RETIRED.
 
 import type { AssetKind, CatalogRow, Facing } from "../../../packages/client/src/shared/assets/catalog.ts";
 import { ACT_FIGURES, ACT_PLATES, OVERLAYS, posesOf } from "./acts.ts";
@@ -84,6 +85,19 @@ export const STORY_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2
 // 2026-12-06): Airtight Case, Dead to Rights, Method, On the Payroll, Rub Salt In, Throw the Book at Him.
 export const EXTRA_CARDS = ["sneaky_pete", "airtight_case", "dead_to_rights", "method", "on_the_payroll", "rub_salt_in", "throw_the_book"] as const;
 
+/**
+ * Story v3 (Her Mark, docs/yard/noir/story-v3/art-list.md, 2026-12-08): the old hook's pictures, painted no more, each
+ * by the key that took its place. Content and the client renamed them, so no row asks for them; the catalog names each
+ * among the skipped with why (tables.ts), so the four files that stay in final/B are accounted for (finals.ts removes
+ * only a file a row names). A client that still lists one is not asked to paint it.
+ */
+export const RETIRED: Readonly<Record<string, { readonly kind: string; readonly by: string }>> = {
+  "relic/four_dollars": { kind: "relic", by: "relic/float" },
+  "panel/intro/four_dollars": { kind: "panel", by: "panel/intro/desk" },
+  "panel/intro/stairs": { kind: "panel", by: "panel/intro/stove" },
+  "office/prop/dollars": { kind: "office", by: "office/prop/blotter" },
+};
+
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 
 const ahead = (key: string, kind: ArtKind, contentId: string, file: string, facing: Facing, pose: string | null = null, act: number | null = null): ArtRow => ({
@@ -123,7 +137,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
     if (r.kind === "hub" && hub !== undefined) return { ...r, kind: hub.kind };
     return own(r) ? { ...r, parent: null } : r;
   };
-  const out: ArtRow[] = rows.map(mine);
+  const out: ArtRow[] = rows.filter((r) => RETIRED[r.key] === undefined).map(mine);
   const after = (pred: (r: ArtRow) => boolean, add: readonly ArtRow[]): void => {
     const fresh = add.filter((r) => !have.has(r.key));
     const at = out.map(pred).lastIndexOf(true);

@@ -68,7 +68,8 @@ export function officeLayout(base: City, office: HubOffice | null): OfficeLayout
       tag: { at: slot, height: 0.06 },
       paper: { at: slot, height: 0.07 },
       chalk: { at: middle(door), height: 0.08 },
-      dollars: { at: middle(boxOf(t.four_dollars)), height: 0.05 },
+      // Ida's carbon on the blotter, at the painting's height for it (art top-up 6: at 0.045 it was a speck).
+      blotter: { at: middle(boxOf(t.blotter)), height: 0.06 },
     },
   };
 }

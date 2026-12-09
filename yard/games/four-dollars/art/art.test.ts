@@ -33,7 +33,7 @@ import type { StyleId as SkinId } from "./packets.ts";
 import { STYLES as SKINS, packet as readPacket } from "./packets.ts";
 import { ACT_CASES, ACT_FIGURES, ACT_PLATES, ACT_REUSED_PLATES, OVERLAYS, posesOf } from "./acts.ts";
 import { PEOPLE, VOICES } from "./people.ts";
-import { ACT_PANELS, EXTRA_CARDS, STORY_PANELS, artRows } from "./rows.ts";
+import { ACT_PANELS, EXTRA_CARDS, RETIRED, STORY_PANELS, artRows } from "./rows.ts";
 import { PANEL_CAST, PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
 import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
@@ -732,7 +732,12 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
     for (const id of STORY_PANELS) {
       const j = job(`panel/${id}`);
       expect(j.prompt, id).toContain(core(PANEL_SCENES[id]!.act === 3 ? 3 : 1));
-      expect(j.refs ?? [], id).toEqual((PANEL_CAST[id] ?? []).map((c) => expect.stringMatching(new RegExp(`/${c.file.replace(/\./g, "\\.")}$`))));
+      // Story v3: a panel painted again passes its earlier picture last, from the rejected images.
+      const again = PANEL_SCENES[id]!.repaint;
+      expect(j.refs ?? [], id).toEqual([
+        ...(PANEL_CAST[id] ?? []).map((c) => expect.stringMatching(new RegExp(`/${c.file.replace(/\./g, "\\.")}$`))),
+        ...(again === undefined ? [] : [expect.stringMatching(new RegExp(`/rejected/${again.from.replace(/\./g, "\\.")}$`))]),
+      ]);
       if ((PANEL_CAST[id] ?? []).some((c) => c.place === true)) expect(j.prompt.startsWith("The reference images show who and what is in this picture"), id).toBe(true);
     }
     for (const id of ["book", "bell", "candle", "chant", "chalk"]) {
@@ -742,6 +747,64 @@ describe("top-up 4 (2026-12-07): the motion study's poses, every enemy its own s
     }
     expect(job("bg/case/down_number_nine").prompt).toContain("great wall of glossy black glass");
     expect(job("person/old_miner").refs).toEqual([expect.stringMatching(/\/person\.old_sandhog\.png$/)]);
+  });
+});
+
+describe("story v3 (Her Mark, 2026-12-08): the four dollars leave every picture, and Ida's carbon is one paper", () => {
+  /** A picture's own words: its scene or object line, not the reference sentence that names what an earlier picture held. */
+  const subject = (key: string): string => job(key).prompt.split("\n").find((l) => /^(Scene|Object): /.test(l)) ?? "";
+  const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const REPAINTED = ["a1.pages", "a1.hill", "a3.clerk", "a2.home", "end.court", "doorstep_home"];
+
+  it("paints the list's ten pictures, each repaint passing its earlier picture last and changing what the list names", () => {
+    expect(job("panel/intro/stove").refs).toEqual([expect.stringMatching(/\/raw\/char\.ashworth\.idle\.png$/)]);
+    expect(subject("panel/intro/stove")).toMatch(/dove-grey kid glove holds a black fountain pen .* a patrolman's dark blue wool tunic .* No face is in the picture\./);
+    const desk = job("panel/intro/desk");
+    expect(desk.refs).toEqual([expect.stringMatching(/\/raw\/bust\.ida\.png$/), expect.stringMatching(/\/raw\/panel\.intro\.four_dollars\.png$/)]);
+    expect(desk.prompt.split("\n")[0]).toMatch(/^The reference images are two\. The first .* The last reference image is an earlier painting of this same picture: .* change only this: the dollar bills .* are gone/);
+    for (const id of REPAINTED) {
+      const again = PANEL_SCENES[id]!.repaint!;
+      expect(job(`panel/${id}`).refs!.at(-1), id).toMatch(new RegExp(`/rejected/${escape(again.from)}$`));
+      expect(job(`panel/${id}`).prompt, id).toContain(`change only this: ${again.change}`);
+    }
+    // The one reference of a panel that passes no people is its earlier picture, named so.
+    expect(job("panel/a1.pages").prompt.split("\n")[0]).toMatch(/^The reference image is an earlier painting of this same picture: .* not an edit of the reference\.$/);
+    expect(job("panel/a3.clerk").refs).toContainEqual(expect.stringMatching(/\/raw\/bust\.dot\.png$/));
+    expect(subject("panel/a3.clerk")).toMatch(/grey herringbone tweed sleeve/);
+    expect(subject("panel/a1.hill")).toMatch(/dove-grey kid glove resting on the frame/);
+    expect([job("office/prop/blotter").transparent, job("relic/float").transparent]).toEqual([true, true]);
+    expect(job("relic/float").prompt).toMatch(/Object: A thick roll of worn paper banknotes .* red rubber band, with no handkerchief and nothing else\.\n/);
+  });
+
+  it("names the same carbon in every picture that shows it, with no bills and no coin-sized knot, and paints only blanks for the client's words", () => {
+    for (const key of ["panel/intro/desk", "panel/a3.clerk", "panel/a2.home", "panel/end.court", "panel/doorstep_home", "office/prop/blotter"]) {
+      expect(subject(key), key).toMatch(/a thin lilac-grey carbon copy of a printed form,? folded in thirds/);
+      expect(subject(key), key).not.toMatch(/dollar|\bbills?\b|coin/);
+      expect(subject(key), key).toMatch(/no letters, words,? (or )?numbers/);
+    }
+    expect(subject("panel/a2.home")).not.toMatch(/knotted white handkerchief in his/);
+    for (const key of ["panel/intro/desk", "panel/intro/stove"]) expect(subject(key), key).toMatch(/a broad plain empty band across/);
+    expect(subject("panel/a1.pages")).toMatch(/an empty space of clean paper to its right beside every row/);
+  });
+
+  it("retires the old hook's pictures with why and renames the office's spot, keeping the files", () => {
+    const keys = new Set(cat.jobs.map((j) => j.key));
+    expect(Object.keys(RETIRED).sort()).toEqual(["office/prop/dollars", "panel/intro/four_dollars", "panel/intro/stairs", "relic/four_dollars"]);
+    for (const [key, r] of Object.entries(RETIRED)) {
+      expect(keys.has(key), key).toBe(false);
+      expect(keys.has(r.by), r.by).toBe(true);
+      // Painted no more, and named among the skipped with why, so its file in the finals is accounted for.
+      expect(cat.skipped.find((x) => x.key === key)?.why, key).toMatch(new RegExp(`^retired with the old hook .*: ${escape(r.by)} took its place; painted no more, its files kept$`));
+    }
+    // A client that still lists a retired row is not asked to paint it.
+    expect(artRows([...rows, { ...rows.find((r) => r.kind === "relic")!, key: "relic/four_dollars", contentId: "four_dollars", file: "relic.four_dollars" }], () => false).some((r) => RETIRED[r.key] !== undefined)).toBe(false);
+    expect(briefs.relic["float"]).toBeDefined();
+    expect(briefs.relic["four_dollars"]).toBeUndefined();
+    const office = HUB_SPOTS["B"]!["office/base"]!;
+    expect(Object.keys(office.hotspots)).toContain("blotter");
+    expect(Object.keys(office.hotspots)).not.toContain("four_dollars");
+    expect(Object.keys(office.props)).toEqual(["note", "tag", "paper", "chalk", "blotter"]);
+    expect(Object.keys(readDesign()["office/base"].hotspots)).toContain("blotter");
   });
 });
 
@@ -951,7 +1014,7 @@ describe("cards, objects and panels", () => {
 
   it("draws a relic with the relic frame, the object closing and the object background, never the figure closing or a ground", () => {
     const relics = cat.jobs.filter((j) => j.kind === "relic");
-    expect(relics.length).toBe(Object.keys(content.relics).length);
+    expect(relics.map((j) => j.key).sort()).toEqual(Object.keys(content.relics).map((id) => `relic/${id}`).sort());
     const someRelic = Object.keys(content.relics)[0]!;
     const grounded = catalogOf("B", { card: {}, relic: { [someRelic]: "A battered brass lighter. The ground behind it is a clear red." } });
     expect(grounded.jobs.find((x) => x.key === `relic/${someRelic}`)!.prompt).toContain("Object: A battered brass lighter.\n");
@@ -1225,11 +1288,11 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
       "office/base", "office/window.1", "office/window.2", "office/window.3",
       "office/prop/note", "office/prop/tag", "office/prop/paper", "office/prop/chalk",
       "office/glass/ida", "office/glass/tuesday", "office/glass/cobbler", "office/glass/kowalczyk",
-      "panel/intro/city", "panel/intro/four_dollars", "panel/intro/dot", "panel/intro/stairs",
+      "panel/intro/city", "panel/intro/desk", "panel/intro/dot", "panel/intro/stove",
       "shop/pawnshop", "shop/gilded_bell", "dayoff/library",
     ];
-    // And Act 1's four dollars on the blotter (§2), which the office painting leaves bare for Act 2; and story v2's five ritual pieces (top-up 4).
-    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/dollars", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant"].sort());
+    // And Ida's carbon on the blotter (story v3), which the office painting leaves bare for Act 3; and story v2's five ritual pieces (top-up 4).
+    expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant"].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);
     expect(job("bust/vendor").prompt).toMatch(/Great War ribbon/);

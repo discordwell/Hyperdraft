@@ -1,0 +1,196 @@
+// The replay: a step's shown log laid out by its beats, folded event by event as each cue starts, delivered on the
+// page's clock, skipped, finished, and checked against the new state's view at its end. Nothing here reads a game's
+// event kinds: the fixture's cue table says what each cue means, and the shell times that.
+
+import { describe, expect, it } from "vitest";
+import type { Delivered, Log } from "../../src/game.ts";
+import { ManualClock } from "../../src/stage/clock.ts";
+import { RETURN_MS, STAMP, cueTiming } from "../../src/stage/timing.ts";
+import { createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
+import { ACT_LEAD, hitStop, windowPause } from "../../src/stage/weight.ts";
+import type { FxEvent, FxShape, FxView } from "./fixture.ts";
+import { act, fixtureCues, fixtureEngine, fold, view } from "./fixture.ts";
+
+const CAST = [{ id: "e1" }, { id: "e2", weight: "heavy" as const }];
+const V = view(CAST);
+
+const lay = (log: Log<FxEvent>, o: { readonly level?: "off" | "light" | "lively"; readonly reach?: number; readonly speed?: "normal" | "fast" | "instant"; readonly panels?: readonly string[] } = {}) =>
+  layoutReplay<FxShape>(V, { shown: log, panels: o.panels ?? [] }, { engine: fixtureEngine, cues: fixtureCues, obs: V, timing: { level: o.level ?? "light", reach: () => o.reach ?? 0 } }, o.speed ?? "normal");
+
+const endOf = (log: Log<FxEvent>): FxView => {
+  const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
+  return flat(log).reduce(fold, V);
+};
+
+describe("the layout", () => {
+  it("starts a cue nothing shows with the cue before it, so a number lands on the blow's frame", () => {
+    const { cues } = lay(act("e1", "hero", { amount: 6 }));
+    const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    const hp = cues.find((c) => c.cue.t === "event" && c.cue.event.e === "hp")!;
+    expect(hp.at).toBe(hit.at);
+    expect(hp.beats).toEqual([]);
+    // The hp's fold lands with it: the view the hit's cue was delivered with is the hit's, the hp's has the new health.
+    expect(hp.view.hp["hero"]).toBe(14);
+  });
+
+  it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
+    for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
+      const near = lay(act(who, "hero"));
+      const far = lay(act(who, "hero"), { reach: 210 });
+      const at = (l: typeof near) => l.cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.at - l.cues.find((c) => c.beats.some((b) => b.beat === "attack"))!.at;
+      expect(at(near), who).toBe(lead);
+      expect(at(far), who).toBe(lead + 210);
+      // The attack's cue lasts until its first blow: the stage lands the blow on that frame.
+      expect(far.cues.find((c) => c.beats.some((b) => b.beat === "attack"))!.dur, who).toBe(lead + 210);
+    }
+    // A shot, a throw and a sweep never step out.
+    for (const swing of ["shot", "throw", "sweep"] as const) {
+      const l = lay(act("e1", "hero", { swing }), { reach: 210 });
+      expect(l.cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.at, swing).toBe(ACT_LEAD.medium);
+    }
+  });
+
+  it("ends an attack's cue on its first blow when something else comes between them", () => {
+    const log: Log<FxEvent> = [{ block: "act", label: "e1", children: [{ e: "strike", who: "e1", at: ["hero"], hits: 1, swing: "blow" }, { e: "mark", who: "e1", glyph: "x", n: 1 }, { e: "hurt", who: "hero", amount: 4 }] }];
+    const { cues } = lay(log);
+    const attack = cues.find((c) => c.beats.some((b) => b.beat === "attack"))!;
+    const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(hit.at - attack.at).toBe(ACT_LEAD.medium + STAMP.gap);
+    expect(attack.dur).toBe(hit.at - attack.at);
+  });
+
+  it("holds the next cue for the attacker's walk home after its attack's last hit, and not between its hits", () => {
+    const { cues } = lay([...act("e1", "hero", { hits: 2, amount: 6 }), ...act("e2", "hero")]);
+    const hits = cues.filter((c) => c.beats.some((b) => b.beat === "hit"));
+    const window = 220 + windowPause(6, "medium");
+    expect(hits[1]!.at - hits[0]!.at).toBe(window);
+    const next = cues.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.label === "e2")!;
+    expect(next.at).toBe(hits[1]!.at + window + RETURN_MS);
+  });
+
+  it("times a heavy blow's pause and a boss's fall longer only while the stage moves: at off as before the weights", () => {
+    const heavy = (level: "off" | "light") => lay(act("e2", "hero", { amount: 6 }), { level }).cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.dur;
+    expect(heavy("off")).toBe(220 + hitStop(6));
+    expect(heavy("light")).toBe(220 + windowPause(6, "heavy"));
+    expect(heavy("light")).toBeGreaterThan(heavy("off"));
+    const fall = (level: "off" | "light") => cueTiming([{ beat: "defeat", who: "e2", how: "fall", weight: "boss" }], { level, reach: () => 0 }).dur;
+    expect(fall("off")).toBe(400);
+    expect(fall("light")).toBe(800);
+    // A whole turn of heavies at off is as long as one of men, and longer at light.
+    const turn = (level: "off" | "light") => lay([...act("e2", "hero"), ...act("e2", "hero")], { level, reach: 200 }).total;
+    const men = lay([...act("e1", "hero"), ...act("e1", "hero")], { level: "off" }).total;
+    expect(turn("off")).toBe(men);
+    expect(turn("light")).toBeGreaterThan(men);
+  });
+
+  it("plays a panel before the events, for as long as its beats hold it", () => {
+    const { cues } = lay(act("e1", "hero"), { panels: ["opening"] });
+    expect(cues[0]!.cue).toMatchObject({ t: "panel", panel: "opening", edge: "start" });
+    expect(cues[1]!.cue).toMatchObject({ t: "panel", edge: "end" });
+    expect(cues[1]!.at).toBe(1000);
+    expect(cues[2]!.at).toBe(1000);
+  });
+
+  it("halves every time at Fast and folds at once at Instant", () => {
+    const normal = lay(act("e1", "hero"));
+    const fast = lay(act("e1", "hero"), { speed: "fast" });
+    expect(fast.total).toBe(normal.total / 2);
+    expect(fast.cues.map((c) => c.at)).toEqual(normal.cues.map((c) => c.at / 2));
+    expect(lay(act("e1", "hero"), { speed: "instant" }).total).toBe(0);
+  });
+});
+
+describe("the replayer", () => {
+  const make = (strict = true) => {
+    const clock = new ManualClock();
+    const r = createReplayer<FxShape>({ clock, engine: fixtureEngine, cues: fixtureCues, obs: () => V, motion: () => "full", strict });
+    r.reset(V);
+    const got: Delivered<FxEvent>[] = [];
+    r.subscribe((d) => got.push(d));
+    const settled: { foldOk: boolean }[] = [];
+    r.onSettle((s) => settled.push(s));
+    return { clock, r, got, settled };
+  };
+
+  it("delivers each cue on the clock with its beats, folds as each starts, and settles on the expected view", () => {
+    const { clock, r, got, settled } = make();
+    const log = act("e1", "hero", { amount: 6 });
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    expect(r.busy()).toBe(true);
+    expect(r.kind()).toBe("other");
+    expect(got.map((d) => d.cue.t)).toEqual(["block", "event"]);
+    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1 });
+    clock.advance(ACT_LEAD.medium);
+    expect(got.some((d) => d.beats.some((b) => b.beat === "hit"))).toBe(true);
+    expect(r.view().hp["hero"]).toBe(14);
+    for (let i = 0; i < 100 && r.busy(); i++) clock.advance(16);
+    expect(r.busy()).toBe(false);
+    expect(r.progress()).toBeNull();
+    expect(settled).toEqual([{ replay: 1, foldOk: true, mismatch: null }]);
+    expect(got.every((d) => !d.snap)).toBe(true);
+  });
+
+  it("plays the rest at 4 times speed on a first skip and jumps to the end, as snaps, on a second", () => {
+    const { clock, r, got } = make();
+    const log = [...act("e1", "hero", { hits: 3 }), ...act("e2", "hero", { hits: 3 })];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(20);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(20 + 40, 5);
+    const before = got.length;
+    r.skip();
+    expect(r.busy()).toBe(false);
+    expect(got.slice(before).length).toBeGreaterThan(0);
+    expect(got.slice(before).every((d) => d.snap)).toBe(true);
+    expect(r.view()).toEqual(endOf(log));
+  });
+
+  it("folds at once at Instant, every cue a snap", () => {
+    const { r, got } = make();
+    r.setSpeed("instant");
+    const log = act("e1", "hero");
+    r.play({ shown: log, expected: endOf(log), kind: "own", panels: [] });
+    expect(r.busy()).toBe(false);
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((d) => d.snap)).toBe(true);
+  });
+
+  it("checks the fold at the end: a mismatch throws in strict mode, else is counted and the expected view shown", () => {
+    const strict = make(true);
+    const log = act("e1", "hero", { amount: 6 });
+    const wrong = { ...endOf(log), hp: { ...endOf(log).hp, hero: 1 } };
+    strict.r.setSpeed("instant");
+    expect(() => strict.r.play({ shown: log, expected: wrong, kind: "other", panels: [] })).toThrow(/fold mismatch after replay 1/);
+    const loose = make(false);
+    loose.r.setSpeed("instant");
+    loose.r.play({ shown: log, expected: wrong, kind: "other", panels: [] });
+    expect(loose.r.errors).toHaveLength(1);
+    expect(loose.settled).toEqual([{ replay: 1, foldOk: false, mismatch: expect.any(String) }]);
+    expect(loose.r.view()).toEqual(wrong);
+  });
+
+  it("finishes a replay still playing when the next starts, and reset ends one and shows the view given", () => {
+    const { clock, r, settled } = make();
+    const log = act("e1", "hero");
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(30);
+    r.play({ shown: [], expected: endOf(log), kind: "own", panels: [] });
+    expect(settled.length).toBe(2);
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    r.reset(V);
+    expect(r.busy()).toBe(false);
+    expect(r.view()).toEqual(V);
+  });
+
+  it("asks the stage how far a blow must travel, only for a blow struck hand to hand", () => {
+    const { r } = make();
+    const asked: string[] = [];
+    r.setReach((who, at) => {
+      asked.push(`${who}>${at}`);
+      return 100;
+    });
+    r.play({ shown: [...act("e1", "hero"), ...act("e2", "hero", { swing: "shot" })], expected: V, kind: "other", panels: [] });
+    expect(asked).toEqual(["e1>hero"]);
+  });
+});

@@ -1,0 +1,2169 @@
+{
+ "about": "The shell's file list (docs/yard/harness/X5-shell.md): for every file of the client study's shell and mixed piles, whether packages/shell takes a copy, where it goes, who owns it, and for a mixed file what is cut and what interface member (packages/shell/src/game.ts, page.ts) replaces it; the loop and check files a builder changes in place; the files written new; and what is left out on day one, with why. packages/client is never edited. Held to the tree by packages/shell/test/copy.test.ts.",
+ "census": "yard/notes/x5-shell.notes.md, appendix (trunk 8fe59168; packages/client is unchanged since). `hits` are its code lines that name the first game (N), its fight's turn (F) or its run layer (R).",
+ "owners": [
+  {
+   "prefix": "yard/packages/shell/src/game.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/src/page.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/src/engine.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/src/virtual.d.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/package.json",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/COPY.json",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/test/game.test.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/test/copy.test.ts",
+   "owner": "architect"
+  },
+  {
+   "prefix": "yard/packages/shell/src/stage/",
+   "owner": "C"
+  },
+  {
+   "prefix": "yard/packages/shell/test/stage/",
+   "owner": "C"
+  },
+  {
+   "prefix": "yard/packages/shell/gfx/",
+   "owner": "A"
+  },
+  {
+   "prefix": "yard/loops/",
+   "owner": "A"
+  },
+  {
+   "prefix": "yard/harness/checks/screen/",
+   "owner": "A"
+  },
+  {
+   "prefix": "yard/harness/plants/screen/",
+   "owner": "A"
+  },
+  {
+   "prefix": "yard/harness/readers/",
+   "owner": "A"
+  },
+  {
+   "prefix": "yard/packages/shell/",
+   "owner": "B"
+  },
+  {
+   "prefix": "yard/harness/scaffold/client/",
+   "owner": "B"
+  },
+  {
+   "prefix": "yard/games/stub/",
+   "owner": "B"
+  }
+ ],
+ "exports": [
+  {
+   "path": "yard/packages/shell/src/stage/Stage.tsx",
+   "owner": "C",
+   "export": "Stage(props: StageProps)",
+   "usedBy": "B's App, behind the fight view when `views.stage(model)` is not null"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/clock.ts",
+   "owner": "C",
+   "export": "BrowserClock (a TestClock), ManualClock",
+   "usedBy": "B's boot and hooks; B's tests"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/timeline.ts",
+   "owner": "C",
+   "export": "createReplayer<G>(deps: ReplayerDeps<G>): Replayer<G>",
+   "usedBy": "B's store"
+  },
+  {
+   "path": "yard/packages/shell/src/hooks/hooks.ts",
+   "owner": "B",
+   "export": "installs window.__yard: ShellHooks (page.ts) on ?hooks=1",
+   "usedBy": "A's frames runner, facts walker and resize sweep"
+  },
+  {
+   "path": "yard/packages/shell/gfx/facts.ts",
+   "owner": "A",
+   "export": "collectFacts (the walker, self-contained), the v2 FrameFacts and their verdicts",
+   "usedBy": "A's loops and the screen checks"
+  }
+ ],
+ "new": [
+  {
+   "path": "yard/packages/shell/src/app/Title.tsx",
+   "owner": "B",
+   "what": "the shell's title page when a game gives none: its title and hook, CONTINUE, NEW RUN, SETTINGS"
+  },
+  {
+   "path": "yard/packages/shell/src/app/NewRun.tsx",
+   "owner": "B",
+   "what": "the shell's new-run page: Regular or Hard, and a variant for a game with named tunings"
+  },
+  {
+   "path": "yard/harness/scaffold/client/",
+   "owner": "B",
+   "what": "the client template, a game on core's chassis: index.ts (defineGame), engine.ts (core's step, observe, playerView, foldEvents, playerEvents, narrate, the undo rule), beats.ts (core's events to beats), views (run, fight, reward, a service, ending), skin.ts, glyphs.ts, art.ts (drawn stand-ins for every key), facts.ts, frames.ts (scripted frames from core's examples), tsconfig.json; it imports only by paths from yard/ at depth three and its pack as ../content/index.ts, so a copy into games/<id>/client/ needs no edit"
+  },
+  {
+   "path": "yard/games/stub/game.json",
+   "owner": "B",
+   "what": "the stub game: pack harness/scaffold/content/index.ts (export game), client harness/scaffold/client/index.ts"
+  },
+  {
+   "path": "yard/packages/shell/gfx/test/",
+   "owner": "A",
+   "what": "the walker's and the frames runner's tests (in the shell's vitest config)"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/beats.ts",
+   "owner": "C",
+   "what": "one rule, shared by the replay and the director, for which attack threw a hit"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/harness/harness.tsx",
+   "owner": "C",
+   "what": "a dev page that drives the stage with no game"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/harness/index.html",
+   "owner": "C",
+   "what": "the dev page's document"
+  },
+  {
+   "path": "yard/packages/shell/src/stage/harness/skin.ts",
+   "owner": "C",
+   "what": "the dev page's inks (a colour literal lives in a skin file)"
+  },
+  {
+   "path": "yard/packages/shell/src/ui/DragLayer.tsx",
+   "owner": "B",
+   "what": "the copy of a dragged card under the pointer"
+  },
+  {
+   "path": "yard/packages/shell/src/ui/UndoButton.tsx",
+   "owner": "B",
+   "what": "UNDO, enabled while the session can take a step back"
+  },
+  {
+   "path": "yard/packages/shell/test/fixture/engine.ts",
+   "owner": "B",
+   "what": "the shell's tests' fixture game: every part of the engine's contract with no harness engine behind it"
+  },
+  {
+   "path": "yard/packages/shell/test/fixture/game.tsx",
+   "owner": "B",
+   "what": "the fixture game's client"
+  },
+  {
+   "path": "yard/packages/shell/test/fixture/replayer.ts",
+   "owner": "B",
+   "what": "a stand-in replayer and a manual clock"
+  },
+  {
+   "path": "yard/packages/shell/test/helpers.ts",
+   "owner": "B",
+   "what": "the store and session as a page makes them, on the fixture game"
+  },
+  {
+   "path": "yard/packages/shell/test/layout.test.ts",
+   "owner": "B",
+   "what": "the design box"
+  },
+  {
+   "path": "yard/packages/shell/test/no-game.test.ts",
+   "owner": "B",
+   "what": "the lint: no game's name and no import of a game in the shell"
+  },
+  {
+   "path": "yard/packages/shell/test/parts.test.ts",
+   "owner": "B",
+   "what": "card, plate, intent, labels, glyphs, title, new run"
+  },
+  {
+   "path": "yard/packages/shell/test/template.test.ts",
+   "owner": "B",
+   "what": "the client template typechecks in place and as a copy in a game folder"
+  },
+  {
+   "path": "yard/packages/shell/vitest.soak.config.ts",
+   "owner": "B",
+   "what": "the shell's soaks"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/fixture.ts",
+   "owner": "C",
+   "what": "a fixture stage table with two figure kinds"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/actors.test.ts",
+   "owner": "C",
+   "what": "a figure as Pixi draws it"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/backdrop.test.ts",
+   "owner": "C",
+   "what": "the backdrop and the shade under the band"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/names.test.ts",
+   "owner": "C",
+   "what": "the lint: no first-game word and no import from outside the package in the stage"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/timeline.test.ts",
+   "owner": "C",
+   "what": "the replay laid out by beats, folded, skipped and checked"
+  },
+  {
+   "path": "yard/packages/shell/gfx/input/contract.spec.ts",
+   "owner": "A",
+   "what": "the walker and the frames runner on the contract page"
+  },
+  {
+   "path": "yard/packages/shell/gfx/test/page/index.html",
+   "owner": "A",
+   "what": "a page written on the page contract: the walker's proof and the v2 plants' base"
+  },
+  {
+   "path": "yard/packages/shell/src/engine.ts",
+   "owner": "architect",
+   "what": "the engine's contract apart from game.ts (which re-exports it), with no DOM: what Node reads a game's runs by (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/src/session/record.ts",
+   "owner": "B",
+   "what": "the run's record for any game (X5b): @yard/protocol's run log format 1, the header with the setup and the profile, each action's key, time, undos and looks, settled lines in chunks"
+  },
+  {
+   "path": "yard/packages/shell/node/replay.ts",
+   "owner": "B",
+   "what": "a shell game's run replayed from its setup and keys through its own engine, every hash checked; the decision rows and the account a reader writes (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/node/load.ts",
+   "owner": "B",
+   "what": "a shell game's client module loaded in Node through vite's module runner, for the readers (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/node/runs.ts",
+   "owner": "B",
+   "what": "the run logs under some paths split by the game their header names, shell runs read through their game's engine: what pnpm sim:runlog and pnpm yard owner-runs call (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/src/ui/presence.ts",
+   "owner": "B",
+   "what": "who stands in their place on the stage, as the stage tells it: a figure's plate, intent and statuses wait for it (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/input/start.spec.ts",
+   "owner": "A",
+   "what": "a fight's start read frame by frame at two sizes and each motion level, and the first turn's cards flowing (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/input/policy.ts",
+   "owner": "A",
+   "what": "the play test's progress rule: never a state seen since the last commit; commits first, a reversible step only toward fewer choices (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/gfx/test/policy.test.ts",
+   "owner": "A",
+   "what": "the progress rule on a bench of three slots in memory, and the old rule looping on it (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/test/bench/",
+   "owner": "B",
+   "what": "the bench fixture (games/bench): a game the shell draws in the second game's shape, three slots and no pool, its own engine and fight on the client template; the shell's second standing proof (X5b)"
+  },
+  {
+   "path": "yard/packages/shell/test/stage/presence.test.ts",
+   "owner": "C",
+   "what": "a fight's start on the director: each fighter walks in, presence once in place (X5b)"
+  }
+ ],
+ "take": [
+  {
+   "from": "yard/packages/client/gfx/browser.ts",
+   "to": "yard/packages/shell/gfx/browser.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 16
+  },
+  {
+   "from": "yard/packages/client/gfx/frames.ts",
+   "to": "yard/packages/shell/gfx/frames.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 73,
+   "cut": "the one frames file of the first game and its `GameState` save",
+   "by": "page.ts `FrameRecord`; a game's frames under `loops/.cache/<id>/`, and its scripted frames from `__yard.frames()`"
+  },
+  {
+   "from": "yard/packages/client/gfx/playwright.config.ts",
+   "to": "yard/packages/shell/gfx/playwright.config.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 38
+  },
+  {
+   "from": "yard/packages/client/gfx/run.ts",
+   "to": "yard/packages/shell/gfx/run.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 276,
+   "cut": "the live checks (`__yard.check`), the first game's known faults, specific checks, client frames and skin A sample",
+   "by": "the facts walker's verdicts (one judge); `__yard.frames()`; `ShellHooks.errors()`"
+  },
+  {
+   "from": "yard/packages/client/gfx/serve.ts",
+   "to": "yard/packages/shell/gfx/serve.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 78,
+   "cut": "serves packages/client/dist",
+   "by": "serves `clientOf(m).dist`"
+  },
+  {
+   "from": "yard/packages/client/gfx/sheets.ts",
+   "to": "yard/packages/shell/gfx/sheets.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 84
+  },
+  {
+   "from": "yard/packages/client/gfx/input/resize.spec.ts",
+   "to": "yard/packages/shell/gfx/input/resize.spec.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 62,
+   "cut": "the first game's screens",
+   "by": "one frame of each page kind the game's frames hold"
+  },
+  {
+   "from": "yard/packages/client/index.html",
+   "to": "yard/packages/shell/index.html",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 13,
+   "cut": "the first game's title and favicon",
+   "by": "`GameWords.title`, set at boot"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/place.ts",
+   "to": "yard/packages/shell/src/ui/place.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 14
+  },
+  {
+   "from": "yard/packages/client/src/run/variant.ts",
+   "to": "yard/packages/shell/src/app/variant.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 25,
+   "cut": "the first game's page title",
+   "by": "`GameWords.title`, `Engine.variants`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/context.tsx",
+   "to": "yard/packages/shell/src/app/context.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 19,
+   "cut": "the first game's Store and Snapshot types",
+   "by": "the shell's store over `GameClient<G>`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/input.ts",
+   "to": "yard/packages/shell/src/app/input.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 41
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/looks.ts",
+   "to": "yard/packages/shell/src/app/looks.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 49,
+   "cut": "core's CardFaceView",
+   "by": "`CardFace`; `Input` look"
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/viewport.ts",
+   "to": "yard/packages/shell/src/app/viewport.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 77
+  },
+  {
+   "from": "yard/packages/client/src/shared/assets/draw/seed.ts",
+   "to": "yard/packages/shell/src/art/seed.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 25
+  },
+  {
+   "from": "yard/packages/client/src/shared/layout/screens.ts",
+   "to": "yard/packages/shell/src/layout/screens.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 113,
+   "cut": "`Frame`",
+   "by": "`DesignBox`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/theme/weight.ts",
+   "to": "yard/packages/shell/src/stage/weight.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 84,
+   "cut": "the table of the first game's enemies by id",
+   "by": "`Weight` on `StageFigure` and in beats"
+  },
+  {
+   "from": "yard/packages/client/src/shared/timeline/clock.ts",
+   "to": "yard/packages/shell/src/stage/clock.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 98
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Art.tsx",
+   "to": "yard/packages/shell/src/ui/Art.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 21,
+   "cut": "the first game's catalog",
+   "by": "`ArtTable` picture or stand-in"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Button.tsx",
+   "to": "yard/packages/shell/src/ui/Button.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 91
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Drawer.tsx",
+   "to": "yard/packages/shell/src/ui/Drawer.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 36
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Inspect.tsx",
+   "to": "yard/packages/shell/src/ui/Inspect.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 26
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/LiveRegion.tsx",
+   "to": "yard/packages/shell/src/ui/LiveRegion.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 15
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/ScrollMore.tsx",
+   "to": "yard/packages/shell/src/ui/ScrollMore.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 75
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Stamp.tsx",
+   "to": "yard/packages/shell/src/ui/Stamp.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 14
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Tip.tsx",
+   "to": "yard/packages/shell/src/ui/Tip.tsx",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 262
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/click.ts",
+   "to": "yard/packages/shell/src/ui/click.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 23
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/fonts.ts",
+   "to": "yard/packages/shell/src/ui/fonts.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 41,
+   "cut": "the first game's faces",
+   "by": "`Skin.fonts`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/glide.ts",
+   "to": "yard/packages/shell/src/ui/glide.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 85
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/card/diff.ts",
+   "to": "yard/packages/shell/src/ui/card/diff.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 38
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/card/style.ts",
+   "to": "yard/packages/shell/src/ui/card/style.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 67
+  },
+  {
+   "from": "yard/packages/client/src/stage/driver.ts",
+   "to": "yard/packages/shell/src/stage/driver.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 162,
+   "cut": "core's UnitRef",
+   "by": "`FigureId`"
+  },
+  {
+   "from": "yard/packages/client/src/stage/level.ts",
+   "to": "yard/packages/shell/src/stage/level.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 30
+  },
+  {
+   "from": "yard/packages/client/src/stage/motion.ts",
+   "to": "yard/packages/shell/src/stage/motion.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 205
+  },
+  {
+   "from": "yard/packages/client/src/stage/resolution.ts",
+   "to": "yard/packages/shell/src/stage/resolution.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 16
+  },
+  {
+   "from": "yard/packages/client/src/stage/shade.ts",
+   "to": "yard/packages/shell/src/stage/shade.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 34,
+   "cut": "the skin import",
+   "by": "`ShellTokens.stage.shade`, `StageScene.bandTop`"
+  },
+  {
+   "from": "yard/packages/client/test/shared/contrast.test.ts",
+   "to": "yard/packages/shell/test/contrast.test.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 98,
+   "cut": "the first game's skins",
+   "by": "the template's skin"
+  },
+  {
+   "from": "yard/packages/client/test/shared/fonts.test.ts",
+   "to": "yard/packages/shell/test/fonts.test.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 31
+  },
+  {
+   "from": "yard/packages/client/test/shared/hooks-order.test.ts",
+   "to": "yard/packages/shell/test/hooks-order.test.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 53,
+   "cut": "reads packages/client/src",
+   "by": "reads packages/shell/src and the client template"
+  },
+  {
+   "from": "yard/packages/client/test/shared/theme.test.ts",
+   "to": "yard/packages/shell/test/theme.test.ts",
+   "owner": "B",
+   "pile": "shell",
+   "lines": 171,
+   "cut": "the first game's theme folder",
+   "by": "the colour-literal lint over packages/shell/src, the template and every `games/*/client`"
+  },
+  {
+   "from": "yard/packages/client/test/stage/marks.test.ts",
+   "to": "yard/packages/shell/test/stage/marks.test.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 53
+  },
+  {
+   "from": "yard/packages/client/test/stage/plate.test.ts",
+   "to": "yard/packages/shell/test/stage/plate.test.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 31,
+   "into": "yard/packages/shell/test/stage/backdrop.test.ts"
+  },
+  {
+   "from": "yard/packages/client/test/stage/shade.test.ts",
+   "to": "yard/packages/shell/test/stage/shade.test.ts",
+   "owner": "C",
+   "pile": "shell",
+   "lines": 43,
+   "into": "yard/packages/shell/test/stage/backdrop.test.ts"
+  },
+  {
+   "from": "yard/packages/client/gfx/resize.ts",
+   "to": "yard/packages/shell/gfx/resize.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 428,
+   "cut": "SCREENS, the first game's screens by name",
+   "by": "one frame of each page kind from the game's frames",
+   "hits": {
+    "N": "18,116,119,120,238,301,311,360-362,364,366,368,369,373,383,391",
+    "R": "21,120,121,349,360,373,376,384"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/EnemyPlate.tsx",
+   "to": "yard/packages/shell/src/ui/plate/Plate.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 251,
+   "cut": "the enemy's kind, its cast face and the first game's meter rows",
+   "by": "`PlateModel`: one plate for any figure, `data-plate-of`",
+   "hits": {
+    "N": "13,23,50,55,57,61,62,101,102,105,121,148,182,188",
+    "F": "30,35,57,78,96,97,99,106,121,145,146,150,153,155,156,158,163,164,176,177,181,182,199,205,216,219"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/IntentChips.tsx",
+   "to": "yard/packages/shell/src/ui/plate/IntentChips.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 232,
+   "cut": "core's intent parts, symbols and the scene's chips",
+   "by": "`Intent` of glyph chips; `data-intent-of`, `data-chip-*`",
+   "hits": {
+    "N": "25,28",
+    "F": "33,58,61,73",
+    "R": "187"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/LabelLayer.tsx",
+   "to": "yard/packages/shell/src/stage/LabelLayer.tsx",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 85,
+   "cut": "nothing names the first game",
+   "by": "`Settings.labels`"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/PlateParts.tsx",
+   "to": "yard/packages/shell/src/ui/plate/PlateParts.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 123,
+   "cut": "the first game's rows and words",
+   "by": "`PlateModel`, `StatusChip`, `data-status-of`",
+   "hits": {
+    "N": "12-14,20,34,50,64,88,94",
+    "R": "94"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/drag.ts",
+   "to": "yard/packages/shell/src/ui/drag.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 217,
+   "cut": "spend and aim",
+   "by": "a card (`data-card-uid`) dragged to a `data-drop` target; the view maps it to an action key",
+   "hits": {
+    "N": "17,68,83-85,151,154",
+    "F": "21,67,85,90,149,154,168,170,177"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/fx/FxLayer.tsx",
+   "to": "yard/packages/shell/src/stage/fx/FxLayer.tsx",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 94,
+   "cut": "symbols and the clip",
+   "by": "beats: `card`, `status`, `hit` (number pops)",
+   "hits": {
+    "N": "33,42,51,52,76,85"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/encounter/fx/fx.ts",
+   "to": "yard/packages/shell/src/stage/fx/fx.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 491,
+   "cut": "symbol tokens, the clip and the case",
+   "by": "card flights between `data-zone`s, stamps and number pops from beats",
+   "hits": {
+    "N": "17,33,40,43,44,54,109,112-115,139,146,154,155,184,225,256,261,292,294,326,336,348,351,356,357,369,393,419,470",
+    "F": "303,320,326,352,371"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/main.tsx",
+   "to": "yard/packages/shell/src/main.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 101,
+   "cut": "the fonts, the game's import, initAssets, knownVariant",
+   "by": "`virtual:yard-game`; `game.skin`, `game.engine.variants`",
+   "hits": {
+    "N": "10,60,62,89"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/run/Settings.tsx",
+   "to": "yard/packages/shell/src/ui/Settings.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 183,
+   "cut": "skins A and B and the first game's labels",
+   "by": "`Settings`; a skin choice only for a game with two",
+   "hits": {
+    "N": "36,37,55,129,153,159,160"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/App.tsx",
+   "to": "yard/packages/shell/src/app/App.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 214,
+   "cut": "the nine screens, the hub's keys, the case card, opening, act card, margin and close",
+   "by": "`views.route`, `views.over`, `views.keys`, `views.drawers`; the stage drawn from `views.stage`",
+   "hits": {
+    "N": "13,22,23,26,27,32,33,56,77-82,112,122,141,201,202,205",
+    "F": "56",
+    "R": "21-24,28,64,70,73,74,101,102,127,201,203"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/store.ts",
+   "to": "yard/packages/shell/src/app/store.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 1144,
+   "cut": "staging, aim, the hub, the intro, act and beat panels, the telling, journal, receipt, known enemies and intents",
+   "by": "`Slice` (model, update, onStep, onCue, onSettle, kept) and `ShellState`; weights and reach as beats and `Replayer.setReach`",
+   "hits": {
+    "N": "11,24,32,34,36,47,54,55,59,72,74,78,150,164,179,181,185,189,204,230,276,299,301,370,416,450,475,510,523,525,529,540,551,556,562,572,580,591,592,598,+33",
+    "F": "34,36,121,126,181,185,189,194,197,198,204,206,208,277,279,285,388,391,392,793,929,933,934,939,945,948,951,961,962,968,976,977,982,988,989,995,1011,1016,1020,1024,+11",
+    "R": "32,59,62,69,114,115,156,175,179,269,270,299,302,382,383,412,523,540,541,543,572,597-600,611,612,622,623,630,632,765,814,818-820,827,837,841,842,+6"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/assets/resolve.ts",
+   "to": "yard/packages/shell/src/art/resolve.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 311,
+   "cut": "catalog rows, casts and paintings",
+   "by": "`ArtTable` picture, figure and stand-in, loaded before they show",
+   "hits": {
+    "N": "7,13,17,19,20,83,96-98,113-115,119,120,124,125,144,148,149,157,158,163,193,209,214,220,221",
+    "R": "14,81,235"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/facts.ts",
+   "to": "yard/packages/shell/gfx/facts.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 820,
+   "cut": "reads of the first game's observation (`enc.hand`, `leads`) and its marks (`data-energy`, `data-hand-uid`, `data-enemy-uid`)",
+   "by": "page.ts `ATTR` and `__yard.facts()`; `FACTS_VERSION` 2",
+   "hits": {
+    "N": "43,170,179,182,245,274,281-283,351,583,584,597,617,618,703,722,724,725,731,737,747,754,807",
+    "F": "169,194,273,327,419-421,423,428,433,438,440,606,619,691,768,769,771,775,785,813",
+    "R": "177,274,280-282,703,722,724"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/hooks/test-hooks.ts",
+   "to": "yard/packages/shell/src/hooks/hooks.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 257,
+   "cut": "fixtures, driveTo, galleries, symbol sheet, act card, ending, beat panel",
+   "by": "page.ts `ShellHooks`; `game.hooks` under `__yard.game`",
+   "hits": {
+    "N": "6,18,49,54,71,135,136,143,144,157,181,183,184,207,248",
+    "F": "54,133,134,219",
+    "R": "8,49,73,138-140,250"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/runlog.ts",
+   "to": "yard/packages/shell/src/session/runlog.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 334,
+   "cut": "the first game's keys and its RunRecorder",
+   "by": "`storageKey(ns, …)`, `PLAYER_KEY`, `Engine.record`",
+   "hits": {
+    "N": "23-26",
+    "R": "44,172"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/save.ts",
+   "to": "yard/packages/shell/src/session/save.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 210,
+   "cut": "the first game's keys, the v1 envelope, skins A and B in Settings",
+   "by": "`storageKey`, `Envelope` v2 with `game`, `openEnvelope`, `Settings`",
+   "hits": {
+    "N": "17,21,22,37,75,134"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/session.ts",
+   "to": "yard/packages/shell/src/session/session.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 525,
+   "cut": "core's step, observe and playerView, the story's telling, journal, receipt, marks, previews, patterns, days off",
+   "by": "`Engine<G>`; `Slice.kept`; `Engine.record`",
+   "hits": {
+    "N": "22,29,30,33,61,63,80,116,153,286,293,299,316,364-366,443,444,454-456,464,466,475,481,482,486",
+    "F": "10,12,443,444,454-456",
+    "R": "12,95,147,150,153,156,172,178,179,286,292,475,476,481,486,487"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/theme/css.ts",
+   "to": "yard/packages/shell/src/theme/css.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 237,
+   "cut": "the act's spot colours, symbol chips, the case band",
+   "by": "`ShellTokens` as custom properties; `Skin.game` as `--game-*`",
+   "hits": {
+    "N": "10,22,32-37,55,56,95,97-101,104-111,163,176,182,190,198,199,201,202",
+    "F": "107-110",
+    "R": "97"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/timeline/durations.ts",
+   "to": "yard/packages/shell/src/stage/timing.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 199,
+   "cut": "the table by core's event kinds",
+   "by": "a table by `BeatKind`, weights from beats",
+   "hits": {
+    "N": "44,48,51,53,77,78,90,140,142,159,172,173,179",
+    "F": "44-47,49,51,53,76,158",
+    "R": "106,170,188,189"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/timeline/timeline.ts",
+   "to": "yard/packages/shell/src/stage/timeline.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 378,
+   "cut": "core's foldEvents, marks, the enemy row, weight by uid, the dash",
+   "by": "`Replayer<G>` over `Log<E>`: `cues.beats`, `Engine.fold`/`differ`, `setReach`",
+   "hits": {
+    "N": "146,157,162",
+    "F": "110,114"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Glyph.tsx",
+   "to": "yard/packages/shell/src/ui/Glyph.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 38,
+   "cut": "the first game's glyph table",
+   "by": "`GlyphSet` (game.glyphs)",
+   "hits": {
+    "N": "3,8,11,29,31-33"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/RunBar.tsx",
+   "to": "yard/packages/shell/src/ui/RunBar.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 124,
+   "cut": "day, act, gold, relics and drawers by name",
+   "by": "the bar's frame; its items from the game's run view; the variant shown",
+   "hits": {
+    "N": "11,15,27,31,59,96,105,115",
+    "R": "65,66,68,70,103,116"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/card/Card.tsx",
+   "to": "yard/packages/shell/src/ui/card/Card.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 510,
+   "cut": "the spend band, cost disc, symbols and habit bar",
+   "by": "`CardFace`, `CardSlots`; `data-card-uid`, `data-card-zone`",
+   "hits": {
+    "N": "17,23-25,107,125,137,146,155,157,170,172,230,273,274,408,446,452,453,460,462,478,481,483,484,488,490",
+    "F": "425"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/card/keywords.ts",
+   "to": "yard/packages/shell/src/ui/card/keywords.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 112,
+   "cut": "the first game's keywords",
+   "by": "`GameWords.keywords`",
+   "hits": {
+    "N": "16,72"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/card/rarity.tsx",
+   "to": "yard/packages/shell/src/ui/card/rarity.tsx",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 146,
+   "cut": "the first game's rarity words",
+   "by": "`Rarity`, `ShellTokens.card.rarity`",
+   "hits": {
+    "N": "29,37,102,104,139"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/StageCanvas.tsx",
+   "to": "yard/packages/shell/src/stage/Stage.tsx",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 157,
+   "cut": "stageEnv's reads of the store (poses, targets, guards, intents)",
+   "by": "`StageProps`; what the director needs comes in beats",
+   "hits": {
+    "N": "14,23,32,39,97,105,106,129,148,149,153",
+    "F": "32,43,44"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/actors.ts",
+   "to": "yard/packages/shell/src/stage/actors.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 720,
+   "cut": "the cast and paintings by act",
+   "by": "`ArtTable.figure`/`standIn`, `StageTable.poses`/`looks`",
+   "hits": {
+    "N": "151,152,155,156,161,163,185,189,244,292,324,325,327,328,334,335,368,369,377,378,389,390,399,402,403,431-433,436,480,490,503,504,545,546,599,618,639,655,672,+1"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/app.ts",
+   "to": "yard/packages/shell/src/stage/app.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 630,
+   "cut": "the plate, the look layer, rain, the tie, the lamp",
+   "by": "`StageTable.backdrop`/`pool`, `ShellTokens.stage`",
+   "hits": {
+    "N": "29,32,35,57,63,71,118,124,133,143,159,184,186,201,202,205,207,210,212,215,218,219,222,234,235,265,273,318-321,323,326,327,334,347,349,350,352,355,+42"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/director.ts",
+   "to": "yard/packages/shell/src/stage/director.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 2135,
+   "cut": "the hero by name, the lamp, the sway, the tie, the paintings' poses",
+   "by": "beats, `StageFigure`, `StageTable`",
+   "hits": {
+    "N": "19,23,26,29,269,301,303,387,398,403,405,407,412,417,429,447,448,496,516,524,583-591,595,603,604,607,626,629,632-635,658,+142"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/effects.ts",
+   "to": "yard/packages/shell/src/stage/effects.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 332,
+   "cut": "the skin import",
+   "by": "`ShellTokens.stage`, `HitLook`, `DefeatLook`",
+   "hits": {
+    "N": "17,53,56,83,86,87,156,188,202,203,213,220,234,241,249,266,329"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/fallback.tsx",
+   "to": "yard/packages/shell/src/stage/fallback.tsx",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 121,
+   "cut": "the first game's plate and scene",
+   "by": "the scene's backdrop drawing and stand-ins, no WebGL",
+   "hits": {
+    "N": "16,17,19,25,74-76,79,80,86,88,90,91,97,100,104,112"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/plate.ts",
+   "to": "yard/packages/shell/src/stage/backdrop.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 99,
+   "cut": "case and act plate keys",
+   "by": "`StageTable.backdrop`: a picture or a drawing made in code",
+   "hits": {
+    "N": "15,20,22,24,26,30"
+   }
+  },
+  {
+   "from": "yard/packages/client/src/stage/rig.ts",
+   "to": "yard/packages/shell/src/stage/rig.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 285,
+   "cut": "the first game's idle sway and its hero's own lean",
+   "by": "none on day one: every figure idles by its weight",
+   "hits": {
+    "N": "146,153,154,170,221,224,231,234,237,239,253,256,259,261-263,269,274,276"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/encounter/drag.test.ts",
+   "to": "yard/packages/shell/test/drag.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 73,
+   "cut": "spend and aim",
+   "by": "drag to a drop target",
+   "hits": {
+    "N": "17,18,22,23,28,32,33,37,57",
+    "F": "13,24,32,33,37,46,47,50,57,61,69"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/encounter/fx.test.ts",
+   "to": "yard/packages/shell/test/stage/fx.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 113,
+   "cut": "the first game's effects",
+   "by": "effects from beats",
+   "hits": {
+    "N": "7,20,26,35,39,54,88,103,106",
+    "F": "32-34,64,69,78,82"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/assets.test.ts",
+   "to": "yard/packages/shell/test/art.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 60,
+   "cut": "the first game's catalog",
+   "by": "the template's `ArtTable`",
+   "hits": {
+    "N": "7,16,19-21,25,26,31,32,36,44,52"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/controls.test.ts",
+   "to": "yard/packages/shell/test/controls.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 133,
+   "cut": "the first game's screens",
+   "by": "the stub's model: a control is enabled exactly when its key is legal",
+   "hits": {
+    "N": "11,47,55,63,86,88,93,102,128",
+    "F": "98,100,102",
+    "R": "50,106,109,110,112,118,128"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/facts.test.ts",
+   "to": "yard/packages/shell/gfx/test/facts.test.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 174,
+   "cut": "the first game's observation",
+   "by": "a page on the page contract",
+   "hits": {
+    "N": "18,19,67,68,70,73,74,89,90,97,129,131-133",
+    "F": "19,21,68,71,74,78,79,83,96,97,99,101,103,106,109-112,116,124,125,131",
+    "R": "15,16,18,131"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/replay-screens.test.ts",
+   "to": "yard/packages/shell/test/replay-screens.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 79,
+   "cut": "the first game's screens",
+   "by": "the stub's routes",
+   "hits": {
+    "N": "10,17,20,30,44,61",
+    "F": "32",
+    "R": "20,23,24,30-32,38,41,58,64,66,72,75,76"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/replay.soak.test.ts",
+   "to": "yard/packages/shell/test/replay.soak.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 107,
+   "cut": "the first game's runs",
+   "by": "the stub's",
+   "hits": {
+    "N": "10,98"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/runlog.test.ts",
+   "to": "yard/packages/shell/test/runlog.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 395,
+   "cut": "the first game's keys and runs",
+   "by": "the stub's namespace and runs",
+   "hits": {
+    "N": "9,57,62,65,81,85,94,111,114,116,122,127,137,138,159,172,189,204,212,230,254,259,261,263,269,271,292,315,317,328,353,357,367,371,375,377,380,388,391",
+    "F": "233,240,243,250,299,301,307",
+    "R": "81,226,249,260,267,271,272,274,276,277,282"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/runs.ts",
+   "to": "yard/packages/shell/test/runs.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 38,
+   "cut": "the first game's runs",
+   "by": "the stub's",
+   "hits": {
+    "N": "7,20,21,23,28,31"
+   },
+   "into": "yard/packages/shell/test/fixture/engine.ts"
+  },
+  {
+   "from": "yard/packages/client/test/shared/save.soak.test.ts",
+   "to": "yard/packages/shell/test/save.soak.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 40,
+   "cut": "the first game's runs",
+   "by": "the stub's",
+   "hits": {
+    "N": "6,14,16,24"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/save.test.ts",
+   "to": "yard/packages/shell/test/save.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 53,
+   "cut": "the v1 envelope",
+   "by": "v2, and a save of another game refused",
+   "hits": {
+    "N": "7,14,16,24,27,40,48"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/store-runs.ts",
+   "to": "yard/packages/shell/test/store-runs.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 14,
+   "cut": "the first game",
+   "by": "the stub",
+   "hits": {
+    "N": "4,10"
+   },
+   "into": "yard/packages/shell/test/helpers.ts"
+  },
+  {
+   "from": "yard/packages/client/test/shared/store.test.ts",
+   "to": "yard/packages/shell/test/store.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 95,
+   "cut": "the first game's screens and staging",
+   "by": "the stub's slice",
+   "hits": {
+    "N": "9,39,53,59,62,63,68,71,73,80,82,86,87",
+    "F": "39,53,60-62,64,68,82",
+    "R": "17,21,22,25,82"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/shared/undo.soak.test.ts",
+   "to": "yard/packages/shell/test/undo.soak.test.ts",
+   "owner": "B",
+   "pile": "mixed",
+   "lines": 49,
+   "cut": "the first game's runs",
+   "by": "the stub's",
+   "hits": {
+    "N": "8,19"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/crossing.test.ts",
+   "to": "yard/packages/shell/test/stage/crossing.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 149,
+   "cut": "the first game's figures",
+   "by": "stand-in figures of each weight",
+   "hits": {
+    "N": "33,35-37,54,56,108",
+    "F": "14,25,74,97,131"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/dash.test.ts",
+   "to": "yard/packages/shell/test/stage/dash.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 135,
+   "cut": "the hero by name",
+   "by": "an `attack` beat on a far figure",
+   "hits": {
+    "N": "12,19,38,47,76,80,81,88,91,102,110,112,115,120,127,131,132",
+    "F": "34,35,42"
+   },
+   "into": "yard/packages/shell/test/stage/crossing.test.ts"
+  },
+  {
+   "from": "yard/packages/client/test/stage/director.test.ts",
+   "to": "yard/packages/shell/test/stage/director.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 113,
+   "cut": "the first game's cues",
+   "by": "beats",
+   "hits": {
+    "N": "9,14,20,21,28,31,37,40,42,45-48,76,83,85-87,89-91,96,103,105,106,108-110"
+   },
+   "into": "yard/packages/shell/test/stage/motion.test.ts"
+  },
+  {
+   "from": "yard/packages/client/test/stage/motion.test.ts",
+   "to": "yard/packages/shell/test/stage/motion.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 1148,
+   "cut": "the first game's figures and fights",
+   "by": "idle, hit and attack for any figure, at each level; each test's claim kept",
+   "hits": {
+    "N": "22,36,42,48,49,56,57,59,65,68,74,119,148,150,153,161,190,195,207,242,270,271,274,277,287,293-297,300,301,308,312,333,342,343,346,348,364,+143",
+    "F": "32,938,964,993,1126"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/reach.test.ts",
+   "to": "yard/packages/shell/test/stage/reach.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 172,
+   "cut": "the first game's row",
+   "by": "`setReach` from where figures stand",
+   "hits": {
+    "N": "10,12,13,18,23,30,43,45,47,50,51,59,63-66,70,71,78,81,85,92-95,103-106,110,112,114,118,119,122-125,127,130,+5",
+    "F": "65,137"
+   },
+   "into": "yard/packages/shell/test/stage/crossing.test.ts"
+  },
+  {
+   "from": "yard/packages/client/test/stage/relayout.test.ts",
+   "to": "yard/packages/shell/test/stage/relayout.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 81,
+   "cut": "the first game's scenes",
+   "by": "a scene resized",
+   "hits": {
+    "N": "9,15,21,22,29,32,38,39,46,47,49,57,59,61,62,65,67,68,73-76,78"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/returns.test.ts",
+   "to": "yard/packages/shell/test/stage/returns.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 120,
+   "cut": "the first game's figures",
+   "by": "stand-ins",
+   "hits": {
+    "N": "8,14,22,26,28,44,48,49,56,59,63,67,82-84,86-89,92,93,95,99,102,106,112"
+   },
+   "into": "yard/packages/shell/test/stage/crossing.test.ts"
+  },
+  {
+   "from": "yard/packages/client/test/stage/stage-harness.ts",
+   "to": "yard/packages/shell/test/stage/stage-harness.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 141,
+   "cut": "the first game's store",
+   "by": "a replayer over a stub log and its beats",
+   "hits": {
+    "N": "7,19,20,36,38,39,63,71,72,85,95,116,136",
+    "F": "38,135,136,139"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/stage.test.ts",
+   "to": "yard/packages/shell/test/stage/stage.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 170,
+   "cut": "the first game's fights",
+   "by": "beats on stand-in figures",
+   "hits": {
+    "N": "8,22,39,44,45,47-49,56,58,59,68,76,87,96,98,119,124,125,127-130,133,139,151,156,159,161",
+    "F": "13,23,65,83,105,120,142"
+   }
+  },
+  {
+   "from": "yard/packages/client/test/stage/turn-length.test.ts",
+   "to": "yard/packages/shell/test/stage/turn-length.test.ts",
+   "owner": "C",
+   "pile": "mixed",
+   "lines": 109,
+   "cut": "the first game's enemy turn",
+   "by": "beat timings by weight",
+   "hits": {
+    "N": "23,63,71,83,84,88,90,92",
+    "F": "18,51"
+   },
+   "into": "yard/packages/shell/test/stage/timeline.test.ts"
+  }
+ ],
+ "place": [
+  {
+   "path": "yard/loops/gfx.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 74,
+   "cut": "builds and draws the first game alone",
+   "by": "`clientOf(m)`: a shell game runs packages/shell's typecheck, unit tests, build and gfx/run.ts; the first game's path is unchanged"
+  },
+  {
+   "path": "yard/loops/gfx-input.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 43,
+   "cut": "the first game's client alone",
+   "by": "a shell game runs packages/shell/gfx/input"
+  },
+  {
+   "path": "yard/harness/checks/screen/clipping.check.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 139,
+   "cut": "the first game's facts",
+   "by": "any game's"
+  },
+  {
+   "path": "yard/harness/checks/screen/first-look.check.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 63,
+   "cut": "nothing: it reads facts through facts.ts",
+   "by": "facts.ts per game"
+  },
+  {
+   "path": "yard/harness/checks/screen/glyphs.check.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 59,
+   "cut": "owners found by `attrs[\"enemy-uid\"]`",
+   "by": "a status's owner by `data-plate-of`"
+  },
+  {
+   "path": "yard/harness/checks/screen/sweep.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 148,
+   "cut": "`RECORD_SUBPATH`, one record",
+   "by": "a record per game"
+  },
+  {
+   "path": "yard/harness/checks/screen/words-at-rest-fight.check.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 39,
+   "cut": "the first game's fight",
+   "by": "page kind `fight`"
+  },
+  {
+   "path": "yard/harness/checks/screen/words-at-rest.check.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 36,
+   "cut": "the first game's run targets",
+   "by": "the page's budget in its facts"
+  },
+  {
+   "path": "yard/harness/checks/screen/test/ctx.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 36,
+   "cut": "the first game's id",
+   "by": "a game id the test names"
+  },
+  {
+   "path": "yard/harness/checks/screen/test/registry.test.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 43,
+   "cut": "nothing: it reads facts through facts.ts",
+   "by": "unchanged"
+  },
+  {
+   "path": "yard/harness/checks/screen/test/sweep.test.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 113,
+   "cut": "one record path",
+   "by": "a record per game"
+  },
+  {
+   "path": "yard/harness/checks/screen/test/vitest.config.ts",
+   "owner": "A",
+   "pile": "shell",
+   "lines": 14,
+   "cut": "nothing: it reads facts through facts.ts",
+   "by": "unchanged"
+  },
+  {
+   "path": "yard/loops/frames.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 313,
+   "cut": "the first game's city and frames file",
+   "by": "frames per game under `loops/.cache/<id>/`; a shell game's scripted frames come from the page",
+   "hits": {
+    "N": "30,112,113,122,127-129,132,133,136,143,148-150,154,155,158,186,223,229,231,262,264,265,267-270,272-275,279,302,306",
+    "F": "128,130",
+    "R": "114,115,117,277"
+   }
+  },
+  {
+   "path": "yard/loops/resize.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 412,
+   "cut": "the first game's screens and record path",
+   "by": "a record per game; a shell game's screens from its frames by page kind",
+   "hits": {
+    "N": "136,139,140",
+    "F": "207,220",
+    "R": "140,141"
+   }
+  },
+  {
+   "path": "yard/loops/facts.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 394,
+   "cut": "one facts folder, the client's walker and build",
+   "by": "`factsDir(gameId)`; the walker and build by `clientOf(m)`",
+   "hits": {
+    "N": "161,224",
+    "F": "110,169,179,186,189,190,224,352"
+   }
+  },
+  {
+   "path": "yard/harness/checks/screen/facts.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 142,
+   "cut": "`CLIENT_GAME` and one facts folder",
+   "by": "`ctx.gameId`'s facts; blind with `no frame facts for <id>: run pnpm gfx --game <id>`; v1 and v2 facts read through one adapter",
+   "hits": {
+    "N": "54,73 (by hand)"
+   }
+  },
+  {
+   "path": "yard/harness/checks/screen/pending-choice.check.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 107,
+   "cut": "`engine.pending`, `engine.view === \"encounter\"`, the hand",
+   "by": "the page's `pending`, page kind `fight`, cards in the zones of `reach`",
+   "hits": {
+    "F": "51-53,57,76,87"
+   }
+  },
+  {
+   "path": "yard/harness/checks/screen/resize-sweep.check.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 85,
+   "cut": "`CLIENT_GAME`, packages/client/dist",
+   "by": "the game's record and `clientOf(m).dist`",
+   "hits": {
+    "N": "11,19 (by hand),56",
+    "F": "59-61,65"
+   }
+  },
+  {
+   "path": "yard/harness/checks/screen/test/facts-checks.test.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 209,
+   "cut": "the first game's facts only",
+   "by": "and a shell page's facts",
+   "hits": {
+    "N": "32,36,39,52,54,55,58,61,67-69,77,78,80,84,86,89-92,101,162,169,173,186,206",
+    "F": "17,36,127,130,161,162,206",
+    "R": "21,169,173"
+   }
+  },
+  {
+   "path": "yard/harness/checks/screen/words.ts",
+   "owner": "A",
+   "pile": "mixed",
+   "lines": 46,
+   "cut": "`isFight` reads the first game's view",
+   "by": "page kind `fight`",
+   "hits": {
+    "N": "28 (by hand)"
+   }
+  },
+  {
+   "path": "yard/loops/steps.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "`needClient` refuses every game but the default",
+   "by": "`needClient` takes any game whose client `clientOf` reads; `pnpm full` keeps refusing a shell game until e2e"
+  },
+  {
+   "path": "yard/loops/full.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "needClient",
+   "by": "refuses a shell game by name until the lockstep e2e exists"
+  },
+  {
+   "path": "yard/loops/picture-diff.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the first game's frames",
+   "by": "a game's frames (the first game's unchanged)"
+  },
+  {
+   "path": "yard/loops/game.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "`tsc packages/client` as the contract",
+   "by": "unchanged; the integrator adds `tsc packages/shell` beside it"
+  },
+  {
+   "path": "yard/harness/plants/screen/base.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "one base of the first game's facts",
+   "by": "a base per facts version; a v2 base from the stub"
+  },
+  {
+   "path": "yard/harness/plants/screen/make-base.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the first game's facts folder",
+   "by": "`factsDir(gameId)`"
+  },
+  {
+   "path": "yard/harness/plants/screen/hand-covered.plant.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the hand",
+   "by": "cards in a reach zone"
+  },
+  {
+   "path": "yard/harness/readers/stage.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the first game's facts folder",
+   "by": "`factsDir(gameId)`"
+  },
+  {
+   "path": "yard/harness/readers/scripted.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the first game's facts folder",
+   "by": "`factsDir(gameId)`"
+  },
+  {
+   "path": "yard/harness/readers/types.ts",
+   "owner": "A",
+   "pile": "pins a game",
+   "cut": "the first game's facts type",
+   "by": "either version"
+  }
+ ],
+ "leave": [
+  {
+   "from": "yard/packages/client/e2e/helpers.ts",
+   "pile": "shell",
+   "lines": 69,
+   "why": "the lockstep e2e of `pnpm full`: later, with the gesture table (X4)"
+  },
+  {
+   "from": "yard/packages/client/e2e/serve.ts",
+   "pile": "shell",
+   "lines": 7,
+   "why": "the lockstep e2e of `pnpm full`: later, with the gesture table (X4)"
+  },
+  {
+   "from": "yard/packages/client/e2e/words.ts",
+   "pile": "shell",
+   "lines": 13,
+   "why": "the lockstep e2e of `pnpm full`: later, with the gesture table (X4); the walker counts words"
+  },
+  {
+   "from": "yard/packages/client/gfx/idle.ts",
+   "pile": "shell",
+   "lines": 106,
+   "why": "the idle-cost probe of an open fight: later, once a game's fight is drawn"
+  },
+  {
+   "from": "yard/packages/client/gfx/drawn/faces.spec.ts",
+   "pile": "shell",
+   "lines": 71,
+   "why": "the drawn galleries: the rarity mark on every card view is the affordances gate, not T7's; later"
+  },
+  {
+   "from": "yard/packages/client/gfx/drawn/rarity.spec.ts",
+   "pile": "shell",
+   "lines": 91,
+   "why": "the drawn galleries: the rarity mark on every card view is the affordances gate, not T7's; later"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/audio.spec.ts",
+   "pile": "shell",
+   "lines": 90,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/skins.spec.ts",
+   "pile": "shell",
+   "lines": 34,
+   "why": "skins A and B are the first game's"
+  },
+  {
+   "from": "yard/packages/client/playwright.config.ts",
+   "pile": "shell",
+   "lines": 37,
+   "why": "the lockstep e2e of `pnpm full`: later, with the gesture table (X4)"
+  },
+  {
+   "from": "yard/packages/client/tsconfig.json",
+   "pile": "shell",
+   "lines": 11,
+   "why": "the shell's own is written new (architect)"
+  },
+  {
+   "from": "yard/packages/client/vite.config.ts",
+   "pile": "shell",
+   "lines": 73,
+   "why": "the shell's own is written new (architect; B's from here): the game from the manifest as `virtual:yard-game`, `dist/<id>`; the wiki beside the page and the dev run-log endpoint come later"
+  },
+  {
+   "from": "yard/packages/client/src/audio/files.ts",
+   "pile": "shell",
+   "lines": 51,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/src/audio/mixer.ts",
+   "pile": "shell",
+   "lines": 103,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/emphasis.tsx",
+   "pile": "shell",
+   "lines": 13,
+   "why": "draws flag meanings from the first game's observation"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/intent.ts",
+   "pile": "shell",
+   "lines": 12,
+   "why": "reads core's IntentView; a game's model makes `Intent` chips"
+  },
+  {
+   "from": "yard/packages/client/src/shared/app/legal.ts",
+   "pile": "shell",
+   "lines": 19,
+   "why": "filters core's actions by type; the shell reads `Engine.legal` and a view finds its keys in its model"
+  },
+  {
+   "from": "yard/packages/client/src/shared/assets/heads.ts",
+   "pile": "shell",
+   "lines": 74,
+   "why": "the first game's painted heads"
+  },
+  {
+   "from": "yard/packages/client/src/shared/layout/stand.ts",
+   "pile": "shell",
+   "lines": 142,
+   "why": "spots and perspective of the first game's pictures; a game lays its own figures out in `StageScene`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/save-format.ts",
+   "pile": "shell",
+   "lines": 27,
+   "why": "the shelf's save-format.json: later, with the site building each game"
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/undo.ts",
+   "pile": "shell",
+   "lines": 42,
+   "why": "core's undo rule: the scaffold's client template carries it as the stub's `Engine.undoable` (B)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/timeline/actor.ts",
+   "pile": "shell",
+   "lines": 30,
+   "why": "who acts, read from core's blocks; a game's beats name who acts"
+  },
+  {
+   "from": "yard/packages/client/src/shared/timeline/cue.ts",
+   "pile": "shell",
+   "lines": 88,
+   "why": "replaced by game.ts `Cue`, `Delivered` and `Beat`; the per-kind tables are the game's `cues.beats`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/RelicTile.tsx",
+   "pile": "shell",
+   "lines": 25,
+   "why": "later: the run bar's relics"
+  },
+  {
+   "from": "yard/packages/client/src/stage/figure-shade.ts",
+   "pile": "shell",
+   "lines": 8,
+   "why": "an empty table of the first game's"
+  },
+  {
+   "from": "yard/packages/client/src/stage/fit.ts",
+   "pile": "shell",
+   "lines": 37,
+   "why": "the row's fit told back to the page; a game lays its figures out and places its plates by them"
+  },
+  {
+   "from": "yard/packages/client/src/stage/reach.ts",
+   "pile": "shell",
+   "lines": 22,
+   "why": "the store's binding of the stage's reach: `Replayer.setReach`"
+  },
+  {
+   "from": "yard/packages/client/test/audio/files.test.ts",
+   "pile": "shell",
+   "lines": 126,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/test/audio/mixer.test.ts",
+   "pile": "shell",
+   "lines": 81,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/test/shared/opening.test.ts",
+   "pile": "shell",
+   "lines": 68,
+   "why": "tests stand.ts, which is left"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/loudness.ts",
+   "pile": "shell",
+   "lines": 117,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/measure.ts",
+   "pile": "shell",
+   "lines": 122,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/paths.ts",
+   "pile": "shell",
+   "lines": 42,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/render-sfx.ts",
+   "pile": "shell",
+   "lines": 67,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/synth.ts",
+   "pile": "shell",
+   "lines": 185,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/README.md",
+   "pile": "mixed",
+   "lines": 331,
+   "why": "the shell's account is docs/yard/harness/X5-shell.md; a README for packages/shell comes with the port"
+  },
+  {
+   "from": "yard/packages/client/gfx/drawn/screens.spec.ts",
+   "pile": "mixed",
+   "lines": 47,
+   "why": "the title and new-run pages are frames with no save (page.ts `FrameRecord`)"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/frames.ts",
+   "pile": "mixed",
+   "lines": 51,
+   "why": "picks the first game's frames for its input specs"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/screens.spec.ts",
+   "pile": "mixed",
+   "lines": 60,
+   "why": "the first game's screens"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/seams.spec.ts",
+   "pile": "mixed",
+   "lines": 75,
+   "why": "the first game's fight seams"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/variants.spec.ts",
+   "pile": "mixed",
+   "lines": 90,
+   "why": "later, with the new-run page's variant picker on a game with variants"
+  },
+  {
+   "from": "yard/packages/client/gfx/input/words.spec.ts",
+   "pile": "mixed",
+   "lines": 147,
+   "why": "words at rest are the walker's verdicts"
+  },
+  {
+   "from": "yard/packages/client/package.json",
+   "pile": "mixed",
+   "lines": 38,
+   "why": "the shell's own is written new (architect)"
+  },
+  {
+   "from": "yard/packages/client/public/audio/CREDITS.md",
+   "pile": "mixed",
+   "lines": 20,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/scripts/save-format.ts",
+   "pile": "mixed",
+   "lines": 16,
+   "why": "the shelf's save-format.json: later, with the site building each game"
+  },
+  {
+   "from": "yard/packages/client/scripts/sync-art.ts",
+   "pile": "mixed",
+   "lines": 108,
+   "why": "art per game: later (the stub draws stand-ins; `ArtTable` reads a game's own)"
+  },
+  {
+   "from": "yard/packages/client/scripts/wiki-art.ts",
+   "pile": "mixed",
+   "lines": 79,
+   "why": "the wiki per game: later"
+  },
+  {
+   "from": "yard/packages/client/src/audio/engine.ts",
+   "pile": "mixed",
+   "lines": 579,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/src/audio/install.ts",
+   "pile": "mixed",
+   "lines": 89,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/Inspect.tsx",
+   "pile": "mixed",
+   "lines": 178,
+   "why": "the first game's reference panel for enemies, the scene and steps; later, with patterns"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/Pattern.tsx",
+   "pile": "mixed",
+   "lines": 64,
+   "why": "later: every enemy's pattern on hover (B 5.15), from rows the game supplies"
+  },
+  {
+   "from": "yard/packages/client/src/encounter/PlayerPlate.tsx",
+   "pile": "mixed",
+   "lines": 113,
+   "why": "its parts are PlateParts'; one plate for any figure is Plate.tsx"
+  },
+  {
+   "from": "yard/packages/client/src/run/Credits.tsx",
+   "pile": "mixed",
+   "lines": 36,
+   "why": "a game's own"
+  },
+  {
+   "from": "yard/packages/client/src/shared/assets/catalog.ts",
+   "pile": "mixed",
+   "lines": 465,
+   "why": "the first game's catalog builder; a game's `ArtTable`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/hooks/checks.ts",
+   "pile": "mixed",
+   "lines": 932,
+   "why": "the in-page live checks: on the shell the walker's verdicts are the one judge (A)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/hooks/cue-rows.ts",
+   "pile": "mixed",
+   "lines": 147,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind (the audio report's rows)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/hooks/rarity-sheet.tsx",
+   "pile": "mixed",
+   "lines": 97,
+   "why": "the drawn galleries: the rarity mark on every card view is the affordances gate, not T7's; later"
+  },
+  {
+   "from": "yard/packages/client/src/shared/preview/preview.ts",
+   "pile": "mixed",
+   "lines": 88,
+   "why": "later: the result before taking (L118)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/session/profile.ts",
+   "pile": "mixed",
+   "lines": 40,
+   "why": "`Engine.profiles`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/theme/skin.ts",
+   "pile": "mixed",
+   "lines": 329,
+   "why": "the first game's skin type; the shell's is game.ts `ShellTokens` and `Skin`, picked by `SkinSet.pick`"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/CardFace.tsx",
+   "pile": "mixed",
+   "lines": 90,
+   "why": "the first game's compact face; the shell's Card draws every size"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Face.tsx",
+   "pile": "mixed",
+   "lines": 55,
+   "why": "faces cut from the first game's paintings"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Peek.tsx",
+   "pile": "mixed",
+   "lines": 348,
+   "why": "later: any card's upgraded face (L118)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/Sym.tsx",
+   "pile": "mixed",
+   "lines": 244,
+   "why": "the first game's symbols"
+  },
+  {
+   "from": "yard/packages/client/src/shared/ui/flags.ts",
+   "pile": "mixed",
+   "lines": 40,
+   "why": "the first game's flags"
+  },
+  {
+   "from": "yard/packages/client/src/stage/cues.ts",
+   "pile": "mixed",
+   "lines": 110,
+   "why": "the stage's table over core's events: beats"
+  },
+  {
+   "from": "yard/packages/client/src/stage/harness/harness.tsx",
+   "pile": "mixed",
+   "lines": 63,
+   "why": "the first game's dev harness; one on the stub is C's to make if it helps"
+  },
+  {
+   "from": "yard/packages/client/src/stage/harness/index.html",
+   "pile": "mixed",
+   "lines": 15,
+   "why": "the first game's dev harness"
+  },
+  {
+   "from": "yard/packages/client/src/stage/rain.ts",
+   "pile": "mixed",
+   "lines": 172,
+   "why": "weather: later; the stage table has none on day one"
+  },
+  {
+   "from": "yard/packages/client/test/audio/cues.soak.test.ts",
+   "pile": "mixed",
+   "lines": 64,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/test/audio/cues.test.ts",
+   "pile": "mixed",
+   "lines": 105,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/test/encounter/fit.test.ts",
+   "pile": "mixed",
+   "lines": 33,
+   "why": "tests fit.ts, which is left"
+  },
+  {
+   "from": "yard/packages/client/test/encounter/patterns.test.ts",
+   "pile": "mixed",
+   "lines": 59,
+   "why": "tests Pattern.tsx, which is left"
+  },
+  {
+   "from": "yard/packages/client/test/run/variants.test.ts",
+   "pile": "mixed",
+   "lines": 216,
+   "why": "the first game's variants; the shell's new-run page is tested on its own"
+  },
+  {
+   "from": "yard/packages/client/test/shared/flags.test.ts",
+   "pile": "mixed",
+   "lines": 38,
+   "why": "tests flags.ts, which is left"
+  },
+  {
+   "from": "yard/packages/client/test/shared/frames.ts",
+   "pile": "mixed",
+   "lines": 29,
+   "why": "the first game's frame helper"
+  },
+  {
+   "from": "yard/packages/client/test/shared/preview-beats.test.ts",
+   "pile": "mixed",
+   "lines": 104,
+   "why": "tests preview, which is left"
+  },
+  {
+   "from": "yard/packages/client/test/shared/preview.test.ts",
+   "pile": "mixed",
+   "lines": 45,
+   "why": "tests preview, which is left"
+  },
+  {
+   "from": "yard/packages/client/test/shared/save-format.test.ts",
+   "pile": "mixed",
+   "lines": 33,
+   "why": "tests save-format, which is later"
+  },
+  {
+   "from": "yard/packages/client/test/shared/wiki-art.test.ts",
+   "pile": "mixed",
+   "lines": 43,
+   "why": "the wiki per game: later"
+  },
+  {
+   "from": "yard/packages/client/test/stage/actor-masks.test.ts",
+   "pile": "mixed",
+   "lines": 52,
+   "why": "masks of the first game's paintings"
+  },
+  {
+   "from": "yard/packages/client/test/stage/art-geometry.json",
+   "pile": "mixed",
+   "lines": 2,
+   "why": "measures of the first game's paintings"
+  },
+  {
+   "from": "yard/packages/client/test/stage/art-geometry.ts",
+   "pile": "mixed",
+   "lines": 45,
+   "why": "measures of the first game's paintings"
+  },
+  {
+   "from": "yard/packages/client/tools/audio/music.ts",
+   "pile": "mixed",
+   "lines": 475,
+   "why": "audio: the shell's first build plays no sound (`GameClient.audio` null); later, by beat and page kind"
+  },
+  {
+   "from": "yard/packages/client/e2e/palette.ts",
+   "pile": "shell",
+   "lines": 66,
+   "why": "the palette rule is the first game's skin: a shell game's colours are held by its skin files and the contrast test (builder A)"
+  },
+  {
+   "from": "yard/packages/client/gfx/resize-capture.ts",
+   "pile": "shell",
+   "lines": 122,
+   "why": "a film tool for judging a look, not a check (builder A)"
+  },
+  {
+   "from": "yard/packages/client/src/shared/hooks/words.ts",
+   "pile": "mixed",
+   "lines": 140,
+   "why": "the facts walker (gfx/facts.ts) counts words; a second counter would be a second judge (builder A)"
+  }
+ ]
+}
