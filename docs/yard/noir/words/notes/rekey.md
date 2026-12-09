@@ -44,3 +44,13 @@ report is `rekey-report.md`.
   through rewrite-section.ts); account.ts:34 is placed now the census reads SHOP; wiki.differ.standard[2] and [3] go,
   since the lines after them show texts nothing else in the list shows, so the re-key step follows [4] and [5]. Left
   for a person: LeadCard.tsx:247 and :247:2 (RouteButton has no name for the other route; W5).
+- Proof of item 4 on the head, in a scratch worktree at 45e36239d: apply.ts wrote 127 files (the two splits read
+  `joint: { 1: "Old Tuesday sent me.", 3: CHALK }` and `scene: { ...loft, name: "The Roofs" }`; the wiki's standard
+  list lost its lines 2 and 3); census.ts, then rekey.ts followed wiki.differ.standard[4] and [5] down to [2] and [3]
+  and retired the two cuts; census.ts --check, census.ts sections --check and join.ts --check pass; apply.ts --check
+  fails only on LeadCard.tsx:247 and :247:2 (a person's); a second apply.ts writes no file; pnpm typecheck clean.
+- Two more fixes it found. The census forgot a cut's plan line once join.ts dropped the cut from words.json (census,
+  join, census listed «Nothing new on the desk...» as planned): table.ts now reads the section files, which keep every
+  entry. And `census.ts sections` failed after the apply (BREAKS named names the apply had rewritten): sections.ts reads
+  a name as the table was made from it (table.ts asMade). A cut whose key apply.ts removed was listed because the same
+  words stand in another case: a cut gone from its scope is done.

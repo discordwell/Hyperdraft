@@ -123,6 +123,10 @@ describe("planRekey: a built string at a new key", () => {
     const plan = planRekey([row(`${F}:1`, "Other.")], [entry(`${F}:4`, "CASE CLOSED", null), entry(`${F}:1`, "Other.", "Other.")]);
     expect(plan.counts.gone).toBe(1);
     expect(plan.listed).toEqual([]);
+    // The same words in another case are another string: apply.ts removed this case's opening, and it is done.
+    const other = planRekey([row("content.cases[b].opening.says", "Next stop.")], [entry("content.cases[a].opening.says", "Next stop.", null, "act2"), entry("content.cases[b].opening.says", "Next stop.", null, "act1")]);
+    expect(other.counts.gone).toBe(1);
+    expect(other.listed).toEqual([]);
   });
 
   it("retires a cut whose string is gone when another string follows to its key", () => {
