@@ -43,12 +43,13 @@ describe("an intent's chips", () => {
     const swings = chipsOf(e, "The Peacoat");
     expect(swings.map(look)).toEqual([{ family: "harm", sym: "fist", times: 2, n: String(swings[0]!.hit!.perHit), riders: [], byThen: null, faces: [] }]);
     expect(swings[0]!.tip.title).toBe(`Two Swings 2×${swings[0]!.hit!.perHit}`);
-    expect(swings[0]!.tip.line).toMatch(/^2 hits of \d+, \d+ in all, each before your Block\.$/);
-    expect(swings[0]!.tip.math).toMatch(/^Counts its Grit \d+ \(\+\d+ a hit\)/);
+    // The words table's words (2026-12-09).
+    expect(swings[0]!.tip.line).toMatch(/^Hits you 2 times, \d+ damage each, before your Block\.$/);
+    expect(swings[0]!.tip.math).toMatch(/^These numbers count its Grit \d+ \(\+\d+ a hit\)/);
     const grab = chipsOf(e, "Goon", 0);
     const g = String(grab[0]!.hit!.perHit);
     expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: g, riders: ["exposed 2"], byThen: null, faces: [] }]);
-    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, before your Block, then 2 Exposed on you.` });
+    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, before your Block. It also puts 2 Exposed on you.` });
     const punch = chipsOf(e, "Goon", 1);
     // The by-then mark carries the count the status will have by then (screen look 1, defect 10): the Grab's Exposed 2.
     expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", { status: "exposed", stacks: 2 }]]);
@@ -141,7 +142,7 @@ describe("a body's status row", () => {
     const row = statusChips(peacoat.statuses);
     expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
     const grit = row.find((s) => s.status === "grit")!;
-    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `+${grit.n} damage on each hit of its attacks. Lasts the whole fight.` });
+    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.` });
   });
 });
 
@@ -221,7 +222,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
-    expect(chips[1]!.tip.line).toContain("It will take 5, where it takes 4 now.");
+    expect(chips[1]!.tip.line).toContain("It will need 5 symbols instead of 4.");
     expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);

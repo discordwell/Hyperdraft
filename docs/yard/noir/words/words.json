@@ -4883,9 +4883,9 @@
   },
   {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:407",
-   "old": "In the casebook: {meaning}",
-   "new": "In your Casebook: {meaning}",
-   "why": "Words build (2026-12-09): stage 4a gave the clue its flag's own meaning (R7), which says what it changes better than the table's general line; the Casebook keeps its one name and capital, and it is yours (rule 7)",
+   "old": "In your Casebook: {meaning}",
+   "new": "In the casebook: {meaning}",
+   "why": "Words build (2026-12-09): stage 4a gave the clue its flag's own meaning (R7), which says what it changes better than the table's general line, in the same words as the step's tooltip (band.ts partLine, «In the casebook: {p.meaning}», a line the census does not read yet). One name for one thing would capitalise it as the drawer is named, Casebook, in both places: W7's, with the census reading partLine",
    "section": "chrome"
   },
   {

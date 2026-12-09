@@ -39,10 +39,10 @@ describe("Room 9", () => {
     expect(images.length).toBeGreaterThan(0);
     const spots = [1, 2, 3].map((a) => skin.color.acts[a as 1 | 2 | 3].spot.toLowerCase());
     for (const svg of images) for (const spot of spots) expect(svg).not.toContain(spot);
-    // With every scene seen, Strand reads back the case the run went down in, and no turn.
+    // With every scene seen, Strand's read-back, in the words table's words (2026-12-09), and no turn.
     for (const sc of ROOM9_SCENES) store.markRoom9(sc.id);
     const text = render(store).replace(/<[^>]+>/g, " ");
-    expect(text).toMatch(/You say you went down in .+, Mr\. Sloane/);
+    expect(text).toContain("Your statement stops here. Take it from the top, slower this time.");
     expect(text).not.toMatch(/\bturns?\s*\d+\b/i);
   });
 });

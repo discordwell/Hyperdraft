@@ -68,7 +68,10 @@ export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" }
  */
 export const CAST_FIGURES = ["debtor_june", "debtor_leon", "debtor_haller", "debtor_stanley", "debtor_yard_man_1", "debtor_yard_man_2", "debtor_yard_man_3"] as const;
 
-/** Each cast name in content, to the person whose bust it shows, or null for a nameless face ("a yard man"). */
+/**
+ * Each cast name in content, to the person whose bust it shows, or null for a nameless face ("a yard man"). The names
+ * are the words table's (BUILD-WORDS W1, 2026-12-09); a name it cuts stays until W7 takes it off its plate.
+ */
 export const CAST: Readonly<Record<string, PersonId | null>> = {
   "June Lacey": "june",
   "Leon Hatch": "leon",
@@ -76,16 +79,16 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   "Stanley Kowalczyk": "stanley",
   "a yard man": null,
   // Somebody's Been in Her Room's last wave (encounter v2 6.2): a Mugger under the name, no portrait of his own.
-  "the Ragman's yard man": null,
+  "the Ragman's man": null,
   // Encounter v2 batch B2 (2026-12-04): the people the ten cases it staged name over an enemy, none with a portrait.
   "the lawyer's man": null,
   "the road kid": null,
   "the footman": null,
-  "the Alderman's driver": null,
+  "the Ashworths' driver": null,
   "the gate bull": null,
   "the yard boss": null,
   "the Packard's driver": null,
-  "their collector": null,
+  "the collector": null,
   // Encounter v2 batches B3 and B4 (2026-12-04): the names the elites and the street cases give their enemies, none
   // with a portrait (Stanley Kowalczyk, above, has his).
   "the shell man": null,
@@ -106,12 +109,12 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   // Acts 2 and 3 (yard-acts, 2026-12-06): the names the cases give their enemies, none with a portrait.
   ...Object.fromEntries(
     [
-      "the dry squad dick", "Coyle's man", "Coyle's gun", "the dock boss", "the harbor dick", "the walking delegate", "the dig's cop", "the shift boss", "Dunne's gunman", "the sergeant", "Coyle's bagman",
-      "the night man", "the man with the kerosene", "the stoker", "his choir", "the inspector Gus paid", "the squad car", "the policy writer", "his muscle", "the lookout", "Coyle's collector",
-      "the tunnel cop", "the night foreman", "the brother", "Feeney", "the widow's brother", "the bag man", "the scab foreman", "the one with the suitcase", "the dry agent",
-      "the house usher", "a footman", "a guest who doesn't run", "the night porter", "the man in the rain", "the League's usher", "the hearse man", "the gentleman", "the gentleman's man",
-      "the Hill's lamplighter", "the League's brother", "the Forty-First", "the second rank", "the night clerk", "the corner's lamplighter", "the undertaker's man", "the chalker",
-      "the carter", "the undertaker", "the hymn-singer", "an usher boarding",
+      "the dry squad dick", "Coyle's man", "Coyle's gun", "the dock boss", "the harbor dick", "the walking delegate", "the company cop", "the gang boss", "Dunne's gunman", "the sergeant", "Coyle's bagman",
+      "the night man", "the man with the kerosene", "the stoker", "his choir", "Gus's detective", "Benny's driver", "the numbers man", "his muscle", "the lookout",
+      "the night boss", "the brother", "Feeney", "the widow's brother", "the bag man", "the special policeman", "the one with the suitcase", "the dry agent",
+      "the house usher", "a footman", "a guest who doesn't run", "the night porter", "the man in the rain", "the League's usher", "the hearse man", "a masked gentleman", "the gentleman's man",
+      "the Hill's lamplighter", "the League's brother", "the Forty-First", "the back row", "the night clerk", "the corner's lamplighter", "the undertaker's man", "the chalker",
+      "the cart driver", "the undertaker", "the hymn-singer", "an usher boarding",
     ].map((n) => [n, null]),
   ),
 };

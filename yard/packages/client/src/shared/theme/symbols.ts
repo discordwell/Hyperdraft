@@ -404,7 +404,7 @@ export const SYMBOLS = {
     name: "Clue",
     title: "Clue",
     // R7 (story v3 10.3, 2026-12-09): the flag's casebook meaning, as the step's own tooltip says it (band.ts partLine).
-    line: "In your Casebook: {meaning}",
+    line: "In the casebook: {meaning}",
   },
   tip: {
     family: "reward",

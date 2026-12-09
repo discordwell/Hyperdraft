@@ -70,13 +70,14 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
     ],
   },
   // Story v3 7.1, panel 4: the form's clean middle between the two hands' shadows (0.431, 0.515, 0.173, 0.223): Ida's X
-  // in the pen's ink, and WITNESS with nothing after it but the form's blank line.
+  // in the pen's ink, and under it the witness line the patrolman has just signed (the words table, 2026-12-09), so the
+  // form's blank line is gone. W11 sets the note's foot large in its own boxes, with the date and "Ida Pruitt, her mark".
   "panel/intro/stove": {
     size: [1672, 941],
     blocks: [
       {
         box: [721, 485, 289, 210],
-        lines: [[{ text: "X", ink: "pen" }], [{ text: "Witness: A. Sloane, Fourth Pct. ", ink: "print" }, { text: "__________", ink: "print" }]],
+        lines: [[{ text: "X", ink: "pen" }], [{ text: "Witness: A. Sloane, Fourth Pct.", ink: "print" }]],
         hand: 64,
         print: 40,
         align: "middle",

@@ -62,7 +62,8 @@ describe("the store", () => {
     const hand = obs.screen.hand.map((h) => h.uid);
     for (const uid of hand.slice(0, limit + 1)) store.stage(uid);
     expect(store.getSnapshot().staging.spend).toHaveLength(limit);
-    expect(store.getSnapshot().status).toBe(`${limit} of ${limit} spends used.`);
+    // The words table's words (2026-12-09).
+    expect(store.getSnapshot().status).toBe("Your spend slots are full.");
     const key = store.endTurnKey();
     expect(key).not.toBeNull();
     expect(store.press(key!)).toBeNull();

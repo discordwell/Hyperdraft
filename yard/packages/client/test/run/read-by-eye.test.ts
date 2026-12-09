@@ -66,7 +66,8 @@ describe("between cases", () => {
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
-      expect(one, l.lead).toContain(leadHooks[l.lead]!);
+      // A card whose title says it has no line (the words table, 2026-12-09: the Packard on Pier Nine's).
+      if (leadHooks[l.lead] !== undefined) expect(one, l.lead).toContain(leadHooks[l.lead]!);
       // The whole text is a click away, not on the card at rest.
       expect(one, l.lead).not.toContain(l.text);
     }
@@ -96,12 +97,13 @@ describe("between cases", () => {
       expect(markup).toContain('data-rarity-mark="rare"');
       return markup;
     };
-    expect(tip([], false)).toContain("Pick one of 5 when the case closes: a Habit, a rare and 3 at elite odds.");
+    // In the words table's words (2026-12-09).
+    expect(tip([], false)).toContain("When the case closes, you pick one of 5 cards: a Habit, a rare and 3 at elite odds.");
     const retainer = tip(["retainer"], false);
-    expect(retainer).toContain("Pick one of 4 when the case closes: a Habit, a rare and 2 at elite odds.");
+    expect(retainer).toContain("When the case closes, you pick one of 4 cards: a Habit, a rare and 2 at elite odds.");
     expect(retainer).not.toContain("of 5");
-    expect(tip(["retainer"], true)).toContain("Pick one of 2 when the case closes: a Habit and a rare.");
-    expect(tip([], true)).toContain("Pick one of 3 when the case closes: a Habit and 2 rares.");
+    expect(tip(["retainer"], true)).toContain("When the case closes, you pick one of 2 cards: a Habit and a rare.");
+    expect(tip([], true)).toContain("When the case closes, you pick one of 3 cards: a Habit and 2 rares.");
   });
 
   it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {

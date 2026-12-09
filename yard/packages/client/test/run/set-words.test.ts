@@ -38,15 +38,15 @@ describe("words set on pictures", () => {
     expect(runs(desk).filter((r) => r.ink !== "print").map((r) => [r.text.trim(), r.ink])).toEqual([["IDA PRUITT,", "carbon"], ["X", "carbon"], ["A. SLOANE,", "carbon"]]);
   });
 
-  it("sets an X in the pen's ink on the stove's form, and WITNESS with nothing after it", () => {
+  it("sets an X in the pen's ink on the stove's form, and the witness line signed (the words table, 2026-12-09)", () => {
     const stove = SET_WORDS["panel/intro/stove"]!;
     expect(noirStory.intro.at(-1)!.panel).toBe("panel/intro/stove");
     expect(shares(stove, 0)).toEqual([0.431, 0.515, 0.173, 0.223]);
     const all = runs(stove);
     expect(all.filter((r) => r.ink !== "print").map((r) => [r.text, r.ink])).toEqual([["X", "pen"]]);
-    // Nothing follows WITNESS but the form's blank line.
-    expect(all.filter((r) => r.ink === "print").map((r) => r.text.replace(/_+/g, "").trim()).filter((t) => t !== "")).toEqual(["WITNESS"]);
-    expect(wordsOf(stove)).toMatch(/^X WITNESS _+$/);
+    // The patrolman has signed: the blank holds his name, and no blank line follows it.
+    expect(all.filter((r) => r.ink === "print").map((r) => r.text)).toEqual(["Witness: A. Sloane, Fourth Pct."]);
+    expect(wordsOf(stove)).toBe("X Witness: A. Sloane, Fourth Pct.");
   });
 
   it("writes A. Sloane in pencil in every row of the Ragman's pages, right of each page's rule, no two rows meeting", () => {
@@ -64,9 +64,9 @@ describe("words set on pictures", () => {
 
   it("sets the carbon's whole band on Act 3's opening, turned along the paper between its folds (story v3 7.3, K1)", () => {
     const carbon = SET_WORDS["panel/a3.carbon"]!;
-    // Story v3 7.3: IDA PRUITT, HER X MARK · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · WITNESS A. SLOANE, FOURTH PCT.
-    expect(text(carbon)).toEqual(["IDA PRUITT, HER X MARK · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · WITNESS A. SLOANE, FOURTH PCT."]);
-    expect(runs(carbon).filter((r) => r.ink !== "print").map((r) => [r.text.trim(), r.ink])).toEqual([["IDA PRUITT,", "carbon"], ["X", "carbon"], ["A. SLOANE,", "carbon"]]);
+    // The words table (2026-12-09): the form's printed words in capitals, the two hands' names as they wrote them.
+    expect(text(carbon)).toEqual(["Ida Pruitt, HER X MARK · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · WITNESS A. Sloane, FOURTH PCT."]);
+    expect(runs(carbon).filter((r) => r.ink !== "print").map((r) => [r.text.trim(), r.ink])).toEqual([["Ida Pruitt,", "carbon"], ["X", "carbon"], ["A. Sloane,", "carbon"]]);
     // Measured on the kept painting: the folds fall 0.13 px a pixel to the right, the upper through (800, 305), the lower
     // through (800, 583); turned so, the block's corners stay between them and right of Dot's fingertips (x 790).
     const b = carbon.blocks[0]!;

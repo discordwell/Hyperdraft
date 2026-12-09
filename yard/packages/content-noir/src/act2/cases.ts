@@ -11,7 +11,7 @@ import { GOON } from "../act1/enemies.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { LETTER_FOUND } from "../flags.ts";
 import { COYLE_ASKING, DUNNE_PAYING, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "./flags.ts";
-import { HALE, MEN_IN_THE_FORMS, OSTROW, ROSA, SHIFT_BOSS, TRAPPED_SANDHOG } from "./people.ts";
+import { HALE, MEN_IN_THE_FORMS, OSTROW, ROSA, STRAND, TRAPPED_SANDHOG } from "./people.ts";
 import { BENNY_LUSK, BOOKKEEPER, BOOTLEGGER, BOUNCER, COYLE, FLATFOOT, GUS, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, TORPEDO } from "./enemies.ts";
 
 export const MOLLY_B = caseId("crates_off_the_molly_b");
@@ -193,7 +193,9 @@ const fall = action("the_fall", "Rockfall", [damage(9, { target: player })], "ea
 export const sectionFour: CaseDef = {
   id: SECTION_FOUR, name: "Section Four", act: 2, tier: "normal", street: false,
   place: { plate: "bg/case/section_four", mirror: false, ways: [] },
-  opening: { who: { by: "person", person: SHIFT_BOSS }, says: "This is company business, Mr. Sloane. Go home." },
+  // BUILD-WORDS W2 (2026-12-09): Strand's warning, moved here by the words table, in his voice at the gate; after an Act 2
+  // death the profile swaps it (rule 150, client LineBubble.tsx PROFILE_LINES).
+  opening: { who: { by: "person", person: STRAND }, says: "This is company business, Mr. Sloane. Go home." },
   people: [{ who: TRAPPED_SANDHOG, at: 0.72 }],
   enemies: [],
   waves: [],

@@ -96,7 +96,8 @@ describe("drinking on the encounter screen", () => {
     expect(chip[0]).toContain('data-drunk="2"');
     expect(chip[0]).not.toContain("data-drunk-miss");
     expect(chip[0]).toContain("var(--chip-board)");
-    expect(chip[0]).toContain(`aria-label="Drunk 2. Nothing happens at ${enc(store).drinking.free} or under. It drops by 1 as each of your turns starts."`);
+    // The words table's words (2026-12-09).
+    expect(chip[0]).toContain(`aria-label="Drunk 2. At ${enc(store).drinking.free} or under it does nothing. It drops by 1 as each of your turns starts."`);
     expect(inner(markup, 'data-region="drunk"')).toBe("2");
   });
 

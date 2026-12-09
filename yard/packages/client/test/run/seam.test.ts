@@ -297,8 +297,9 @@ describe("the cutscene player", () => {
     const run = { ...bossReward().run, act: 3 as const };
     const opening = scenesOf(noir, run).find((c) => c.id === "3-opening")!;
     const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, frame: frameAt(1024, 768), next: () => {} }))));
-    expect(draw(1)).toContain("“Ma's carbon. Your name under her mark. That's a case.” DOT PRUITT");
-    expect(draw(2)).toContain("“Plaintiff's name?” THE CLERK “Dorothy Pruitt. Spell it right.” DOT PRUITT");
+    // The words table's seams (2026-12-09): Dot's one line on panel 2; panel 3 is a picture (its clerk's words cut).
+    expect(draw(1)).toContain("“We can sue the Ashworth Trust over Ma's paper. You're the witness.” DOT PRUITT");
+    expect(draw(2)).not.toContain("THE CLERK");
     const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);
     expect(plain(carbon)).toContain("PAY TO THE ASHWORTH TRUST");

@@ -4,7 +4,7 @@
 
 import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { BENNY, CHAIRMAN, DOT, STRAND } from "./people.ts";
+import { BENNY, CHAIRMAN, DOT } from "./people.ts";
 import { CAVE_IN_UNANSWERED, COYLE_ASKING, DUNNE_PAYING, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "./flags.ts";
 import { LAST_WAVE_TURN, action, advance, apply, attack, cycle, damage, defeat, fleeAll, later, player, rewrite, rewritten, self, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
@@ -34,9 +34,9 @@ const bellFloor: Place = { plate: "bg/case/last_call_at_the_gilded_bell", mirror
 export const lastCallAtTheGildedBell: CaseDef = {
   id: LAST_CALL_AT_THE_GILDED_BELL, name: "Last Call at the Gilded Bell", act: 2, tier: "normal", street: false,
   place: bellFloor,
-  // run-whole.md R2 (2026-12-06): "Raid at midnight, Sloane. Be somewhere else." After an Act 2 death the profile
-  // shows "Raid at midnight. And stay out of the Cut." (rule 150's one line of words; never what a seed deals).
-  opening: { who: { by: "person", person: STRAND }, says: "Coat room's closed, pal." },
+  // The words table (2026-12-09) moves Strand's warning to Section Four, Act 2's cold open, and the profile's swap with
+  // it (client LineBubble.tsx); here the bouncer at the coat room's half door says what he wants (BUILD-WORDS W2).
+  opening: { who: { by: "enemy", enemy: BOUNCER }, says: "Coat room's closed, pal." },
   people: [{ who: DOT, at: 0.12 }, { who: BENNY, at: { x: 0.96, lift: 0.1 } }],
   enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
   waves: [

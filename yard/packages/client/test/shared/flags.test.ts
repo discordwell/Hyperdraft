@@ -14,8 +14,8 @@ const meanings = { cufflink: "You took a cufflink off Mr. Ashworth's desk.", let
 
 describe("flags in words", () => {
   it("say what a set flag means", () => {
-    expect(flagParts("sets *cufflink*", meanings)).toEqual([{ text: "writes in the casebook: " }, { meaning: "Augie pocketed the cufflink in the Ashworth study" }]);
-    expect(plainLine("Rewrite step 3 to 3 of book, and set *letter_burned*", meanings)).toBe("Rewrite step 3 to 3 of book, and write in the casebook: The Ashworth butler burned the Alderman's papers");
+    expect(flagParts("sets *cufflink*", meanings)).toEqual([{ text: "writes in the Casebook: " }, { meaning: "You took a cufflink off Mr. Ashworth's desk" }]);
+    expect(plainLine("Rewrite step 3 to 3 of book, and set *letter_burned*", meanings)).toBe("Rewrite step 3 to 3 of book, and write in the Casebook: The butler burned the letter");
     expect(plainLine("Flag set: *letter_found*: Augie has the letter.", meanings)).toBe("In the casebook: Augie has the letter.");
   });
 

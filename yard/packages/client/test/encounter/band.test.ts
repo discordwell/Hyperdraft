@@ -193,7 +193,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Ask who paid him”, in any order.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills when the Peacoat is beaten, even before this opens. Open together with “Ask who paid him”, in any order.");
   });
 });
 
@@ -266,7 +266,8 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(band).toContain("The runner reaches the Ragman · 0 of 3");
     const warned = e.meter!.resultParts.find((p) => p.part === "flag");
     expect(warned?.part === "flag" && warned.meaning).toBe(noir.content.flags[flagId("ragman_warned")]!.meaning);
-    expect(band).toContain(`Full: In the casebook: ${warned?.part === "flag" ? warned.meaning.replaceAll("'", "&#x27;") : ""} Beat the Runner and it stops.`);
+    // The words table's words (2026-12-09): "If it fills:" where the band said "Full:".
+    expect(band).toContain(`If it fills: In the casebook: ${warned?.part === "flag" ? warned.meaning.replaceAll("'", "&#x27;") : ""} Beat the Runner and it stops.`);
     expect(band).not.toMatch(/\*\w+\*/);
   });
 
@@ -278,7 +279,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tile[0]).toContain('data-tone="optional"');
     expect(tile[0]).not.toContain("data-current");
     expect(tile[0]).toContain(`data-tip="${opt.name} · optional"`);
-    expect(tile[0]).toContain("If filled: 10 gold.");
+    expect(tile[0]).toContain("If it fills: 10 gold.");
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
     expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
@@ -328,9 +329,10 @@ describe("a pass by fighting that sets a flag", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
     const plain = bandOf({ ...e, fightThrough: { standing: 2 }, ifCleared: { ...passed, text: "the case is passed" } }, inputs);
-    expect(plain.fist?.tip.line).toBe("Beat these 2 and the case is passed. Nothing extra for it.");
+    // The game closes a case however it ends (the words table, noirWords.passed «closed»).
+    expect(plain.fist?.tip.line).toBe("Beat these 2 and the case closes. Nothing extra for it.");
     const warned = bandOf({ ...e, fightThrough: { standing: 1 }, ifCleared: passed }, inputs);
     expect(warned.fist?.sets).toEqual(["The Ragman was warned"]);
-    expect(warned.fist?.tip.line).toBe("Beat this one and the case is passed. In the casebook: The Ragman was warned.");
+    expect(warned.fist?.tip.line).toBe("Beat this one and the case closes. In the casebook: The Ragman was warned.");
   });
 });
