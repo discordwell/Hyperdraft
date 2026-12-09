@@ -22,7 +22,7 @@ import { SORKINS_VAULT, THE_LEDGER_CAGE, THE_ROOFS } from "../src/act1/spine.ts"
 import { JUNGLE_COFFEE, TWO_DRUNKS } from "../src/act1/street.ts";
 import { DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, STEWARD } from "../src/act2/cases.ts";
 import { UNION_HALL_THURSDAY_NIGHT } from "../src/act2/spine.ts";
-import { WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
+import { POLICY_WRITER, WAKE_AT_THE_ANCHOR } from "../src/act2/street.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, MAN_IN_THE_RAIN, STOP_PRESS } from "../src/act3/cases.ts";
 import { THE_READING_ROOM, THE_SPUR } from "../src/act3/spine.ts";
 import { FIRE_UNANSWERED, LETTER_FOUND } from "../src/flags.ts";
@@ -120,22 +120,17 @@ describe("the story's coverage", () => {
     expect(story.intro).toHaveLength(4);
   });
 
-  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act, told by Augie alone, so they
-  // hand on nothing; the Fence's host still can.
-  it("rests and studies at home in every act, in Augie's words, handing on nothing", () => {
-    const LINES: Readonly<Record<string, string>> = {
-      rest2: "Rain on the glass all night. Doc came up at six and sewed what he could.",
-      study2: "Dot brought the colliery's safety reports. We read them under the lamp till two.",
-      rest3: "The lamp outside burned till dawn. I slept with the blind down.",
-      study3: "Dot and the Trust's ledgers, and the lamp until two.",
-    };
+  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act, so they hand on nothing; the
+  // Fence's host still can. The words table (2026-12-09) leaves a day off's close a picture with no words (BUILD-WORDS
+  // W4: the desk at two, the cot with his shoes on).
+  it("rests and studies at home in every act, with no words, handing on nothing", () => {
     for (const act of [1, 2, 3] as const) {
       const drawn = story.leads.filter((l) => l.what !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
       for (const off of ["rest", "study"] as const) {
         const told = tell(story, { kind: "dayOff", off }, drawn, [], act, DAY);
         expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
         expect(told.scene?.under, `Act ${act} ${off}`).toBeUndefined();
-        if (act > 1) expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([LINES[`${off}${act}`]]);
+        expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([]);
       }
       expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act, DAY).scene?.under, `Act ${act}'s Fence`).toBeDefined();
     }
@@ -156,31 +151,9 @@ describe("the story's coverage", () => {
 });
 
 describe("the story's word limits (section 12.1)", () => {
-  // A day off's line is 16: story v3 10.1's Act 2 Rest ("Rain on the glass all night. Doc came up at six and sewed what
-  // he could.") is 16 words, and the Rest screen's 20 (run bar 4 and the line) still holds.
-  const LIMIT: Record<string, number> = { opening: 30, cracked: 45, passed: 45, add: 15, hands: 10, what: 25, arrives: 45, soured: 20, joint: 10, line: 16, panel: 12, caption: 12, teaser: 12, call: 25, beat: 15, day: 45 };
-  it("keeps every field within its limit", () => {
-    const over = items().filter((i) => words(i.text) > LIMIT[i.field]!).map((i) => `${i.key} ${i.field} ${words(i.text)}/${LIMIT[i.field]}: ${i.text}`);
-    expect(over).toEqual([]);
-  });
-
-  it("counts a field's sentences together", () => {
-    const over: string[] = [];
-    const check = (key: string, field: string, ws: readonly string[] | undefined): void => {
-      if (ws !== undefined && all(ws) > LIMIT[field]!) over.push(`${key} ${field} ${all(ws)}`);
-    };
-    for (const c of story.cases) { check(c.case, "opening", c.opening); check(c.case, "cracked", c.cracked); check(c.case, "passed", c.passed); }
-    for (const l of story.leads) { check(l.lead, "what", l.what); check(l.lead, "arrives", l.arrives); check(l.lead, "soured", l.soured); }
-    expect(over).toEqual([]);
-  });
-
-  // Story v3 7.1: the intro's four panels are 45 words, the black line is one short sentence.
-  it("keeps the intro within 46 words, each panel within 12, and the black line within 5", () => {
-    expect(all(story.intro.map((p) => p.line))).toBeLessThanOrEqual(46);
-    for (const p of story.intro) expect(words(p.line), p.panel).toBeLessThanOrEqual(12);
-    expect(words(story.black)).toBeLessThanOrEqual(5);
-  });
-
+  // The words build (BUILD-WORDS W1, 2026-12-09) retired the per-field limits (an opening 30, a close 45, a joint 10, a
+  // panel 12, the intro 46, the black line 5, and the rest): WORDS.md rule 6 budgets a screen, never a sentence, and
+  // the words table holds each line as decided and read aloud (join.ts --check). A close scene's budget stands.
   it("keeps a close scene within 85 words: the how, an add, the hands and a what", () => {
     const over = everyJoin(story, acts).filter((j) => j.passage.where === "scene" && words(prose(j.passage)) > 85).map((j) => j.label);
     expect(over).toEqual([]);
@@ -204,11 +177,13 @@ describe("the joining rules (section 11.2)", () => {
     }
   });
 
-  it("gives every channel a lead uses a joint in that lead's act, ending in a colon", () => {
+  // The words build (2026-12-09) retired "a joint in that lead's act, ending in a colon": an arrival is a picture in
+  // the office (BUILD-WORDS W4), and the one joint the table keeps is a person's line, the road kid's "Old Tuesday sent
+  // me.", which ends as a sentence does.
+  it("gives every lead a channel the office has", () => {
     for (const l of story.leads) {
       const ch = story.channels.find((c) => c.id === l.channel);
       expect(ch, `${l.lead}: ${l.channel}`).toBeDefined();
-      if (l.what !== undefined) expect(ch!.joint[leadAct(l.lead)], `${l.lead}: ${l.channel} in act ${leadAct(l.lead)}`).toMatch(/:$/);
     }
     for (const a of story.acts) if (a.call !== undefined) expect(story.channels.some((c) => c.id === a.call!.channel)).toBe(true);
   });
@@ -225,12 +200,14 @@ describe("the joining rules (section 11.2)", () => {
     expect(lonely.map((l) => l.lead)).toEqual([]);
   });
 
-  it("never says you, and never tells process: no days, turns, steps or symbols", () => {
+  // The words build (2026-12-09) retired "never says you": the people in the picture talk to Augie (VOICE.md rule 1).
+  // That the story never teaches a rule (VOICE rule 7) stands.
+  it("never tells process: no days, turns, steps or symbols", () => {
     const bad = items()
       .filter((i) => i.field !== "panel")
       .filter((i) => {
         const outsideQuotes = i.text.replace(/'[^']*'/g, "");
-        return /\byou(r)?\b/i.test(outsideQuotes) || /\b(day \d+|turn \d+|symbols?|HP)\b/i.test(outsideQuotes);
+        return /\b(day \d+|turn \d+|symbols?|HP)\b/i.test(outsideQuotes);
       })
       .map((i) => `${i.key} ${i.field}: ${i.text}`);
     expect(bad).toEqual([]);
@@ -256,9 +233,9 @@ describe("tell", () => {
 
   it("lets the case's speaker tell a what she would know (the maid, the dame)", () => {
     const told = tell(story, { kind: "case", case: TAR_STREET, way: "cracked" }, [{ lead: A1_8B, why: "drawn", soured: false }], [], 1, DAY);
-    expect(prose(told.scene!)).toBe(
-      "Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman. Wrapped in my coat, she told me one more thing. Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my mark. Who reads?'",
-    );
+    // Lottie's close in the words table's words, beside her portrait (W2); the lead she hands on is a pin under it.
+    expect(told.scene!.speaker).toBe("bust/lottie");
+    expect(told.scene!.lines).toEqual(["You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman."]);
     expect(told.scene!.leads).toEqual([A1_8B]);
     expect(told.office).toEqual([]);
   });
@@ -286,13 +263,15 @@ describe("tell", () => {
   });
 
   it("reads a how's variants by the flags the case's close set", () => {
+    // The words table's closes (2026-12-09): Joe walking to the fire is a picture with no words; put down, Tuesday says
+    // his mark stays. The Last Rally's close is Gorski's; with the cave-in unanswered it is a picture.
     const named = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [], 3, DAY).scene!;
     const down = tell(story, { kind: "case", case: MAN_IN_THE_RAIN, way: "cracked" }, [], [JOE_PUT_DOWN], 3, DAY).scene!;
-    expect(named.lines[0]).toMatch(/^I said his name/);
-    expect(down.lines[0]).toMatch(/^I put him down/);
+    expect(named.lines).toEqual([]);
+    expect(down.lines).toEqual(["You never said his name, Sloane. His mark stays on my pillar."]);
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THURSDAY_NIGHT, way: "cracked" }, [], flags, 2, DAY).scene!);
-    expect(hall([])).toMatch(/went home/);
-    expect(hall([CAVE_IN_UNANSWERED])).not.toMatch(/went home/);
+    expect(hall([])).toMatch(/^We're going down to sit in Number Nine/);
+    expect(hall([CAVE_IN_UNANSWERED])).toBe("");
   });
 
   it("opens an act by its call, and tells nothing more on a day nothing arrives", () => {
@@ -302,7 +281,7 @@ describe("tell", () => {
       { where: "office", speaker: "ida", lines: ["Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'"], leads: [] },
     ]);
     const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1, DAY);
-    expect(boss.scene!.lines[0]).toMatch(/^Fenn died laughing/);
+    expect(boss.scene!.lines).toEqual(["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."]);
     expect(boss.office).toEqual([]);
   });
 
@@ -335,13 +314,14 @@ describe("a day's passage (R8)", () => {
     ]);
   });
 
-  it("keeps each within 45 words, after day 1, on a channel with a joint in its act", () => {
+  // The words build (2026-12-09) retired the 45-word limit and the joint ending in a colon (WORDS rule 6; BUILD-WORDS W4
+  // makes each passage a picture in the office).
+  it("falls after day 1 and within the act, on a channel the office has", () => {
     for (const { act, day, p } of dayPassages) {
-      expect(all(p.words), `${act}.${day}`).toBeLessThanOrEqual(45);
       // Day 1's one leadless office passage is the act's call (the client reads it so).
       expect(day, `${act}.${day}`).toBeGreaterThan(1);
       expect(day, `${act}.${day}`).toBeLessThanOrEqual(content.economy.daysPerAct);
-      expect(story.channels.find((c) => c.id === p.channel)?.joint[act], `${act}.${day}: ${p.channel}`).toMatch(/:$/);
+      expect(story.channels.some((c) => c.id === p.channel), `${act}.${day}: ${p.channel}`).toBe(true);
     }
   });
 
@@ -404,7 +384,8 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
   const mercer = or(only(CLEAN_HANDS, A1_10, MAN_IN_THE_RAIN, THE_READING_ROOM));
   const lottie = only(TAR_STREET, A1_7, A1_7B, STOP_PRESS, A3_3);
   const haller = only(WINE_CELLAR, ANCHOR);
-  const ashworth = or(inAct(1), only(HILL_ACCOUNT, A2_4, A3_4, ASHWORTHS_MIRRORS));
+  // Act 3 names him from its cold open, the Ball; Big Sal names his Trust in Act 2's Numbers Man (the words table).
+  const ashworth = or(inAct(1, 3), only(HILL_ACCOUNT, A2_4, POLICY_WRITER));
   const sorkin = or(inAct(1), only(A3_4));
   const pacek = only(A2_2, STEWARD, GLASS_PLATES, THE_SPUR);
   return {
@@ -428,7 +409,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
     Honoria: only(ATHENAEUM_CHOIR), Vail: only(ATHENAEUM_CHOIR),
     Recorder: only(A3_6, EVERY_DEATH),
     // The Ashworth Trust: named on screen first by Act 2's closing ("The Trust still had its paper.").
-    Trust: inAct(3),
+    Trust: or(inAct(3), only(POLICY_WRITER)),
     // Coyle and Dunne: Act 2's men. Act 1 no longer names them: story v3 C1's close took the Dunne people out of the
     // Ragman's last words.
     Coyle: inAct(2, 3), Dunne: inAct(2, 3),
@@ -447,6 +428,7 @@ const KNOWN = new Set(`
   On Outside Over Page Pinned She Since Smoke So Somebody Something That The Then They This Tonight Under We Whatever When Whose
   Wrapped You Your Big Four Packard Front Mr Sloane Wrapping Public Library Nothing Ball Saturday Through Men Nineteen
   An X Read Bring Who Chalk
+  All And Costs Cousins Go Here Hold Last Look Out Some Take Tear Thanks There Those Want Well Where Will Would
 `.split(/\s+/).filter((w) => w !== ""));
 
 describe("names (rule 7 of section 11.2)", () => {

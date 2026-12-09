@@ -11,14 +11,14 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
 | story (narration and speech) | 447 | 190 | 1067 | 560 | 2751 | 1097 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 54 | 155 | 63 | 273 | 79 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 346 | 339 | 851 | 803 |
+| the screen's own words (buttons, headings, labels, notices) | 91 | 54 | 151 | 63 | 269 | 79 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 346 | 339 | 854 | 803 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 81 | 74 | 104 | 97 | 104 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 13 | 0 | 33 | 0 | 33 |
-| **Words, each string once** | **849** | **559** | **2108** | **1528** | **4831** | **2961** |
-| Distinct strings | 136 | 114 | 304 | 261 | 647 | 501 |
-| Words as shown, repeats included | 991 | 668 | 2707 | 1980 | 6854 | 4462 |
+| **Words, each string once** | **849** | **559** | **2104** | **1528** | **4830** | **2961** |
+| Distinct strings | 136 | 114 | 304 | 261 | 648 | 501 |
+| Words as shown, repeats included | 991 | 668 | 2703 | 1980 | 6850 | 4462 |
 | Screens | 39 | 36 | 115 | 103 | 319 | 283 |
 | Screens with no words | 0 | 8 | 2 | 19 | 15 | 70 |
 
@@ -32,10 +32,10 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 19 | 95 | 8 | 1636 | 226 |
 | act1 | 221 | 137 | 158 | 9 | 4996 | 2263 |
-| act2 | 150 | 116 | 93 | 27 | 3029 | 1396 |
+| act2 | 150 | 116 | 93 | 27 | 3029 | 1397 |
 | act3 | 123 | 116 | 133 | 20 | 3190 | 1350 |
 | chrome | 869 | 279 | 90 | 2 | 5725 | 5357 |
-| **All** | **1376** | **667** | **569** | **66** | **18576** | **10592** |
+| **All** | **1376** | **667** | **569** | **66** | **18576** | **10593** |
 
 ## The story, in play order
 
@@ -1536,7 +1536,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Close it | Close the gate |
 | new |  | Ashworth Trust |
 | step name | Who paid | Get the men out |
-| step name | Defeat Harlan Dunne | Defeat Mayor Hale |
+| step name | Defeat Mayor Hale | Defeat Harlan Dunne |
 
 ## Act 2, not on the walk
 
@@ -1616,7 +1616,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | The Darkroom | *kept* |
 | enemy name | the man with the kerosene | *kept* |
 | step name | Develop the plate | Develop the pictures |
-| step name | Keep them off the line | Keep them off Ostrow |
+| step name | Keep them off Ostrow | Keep them off the plates |
 | step name | Read the bearings | The old plate |
 | new |  | Number Nine · 1889 |
 | case line | Eighteen eighty-nine. The mayor's grandfather. Spitting image. | That's the mayor's grandfather, at the flood in 1889. Spitting image, isn't he? |

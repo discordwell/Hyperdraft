@@ -207,7 +207,8 @@ describe("bible part 4: relics that use section 10's additions", () => {
     [
       "Late Hours (V32)",
       relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offDutyPerAct", delta: -1 }]),
-      "Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act.",
+      // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09).
+      "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     ],
     [
       "Lamp Pin (V29)",

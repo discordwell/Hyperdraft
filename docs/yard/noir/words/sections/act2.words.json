@@ -641,9 +641,9 @@
   },
   {
    "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name",
-   "old": "Defeat Harlan Dunne",
-   "new": "Defeat Mayor Hale",
-   "why": "Hale is the boss (STORY.md 5.2)."
+   "old": "Defeat Mayor Hale",
+   "new": "Defeat Harlan Dunne",
+   "why": "Words build (2026-12-09): kept as built while the step defeats Dunne. The plan makes Hale the boss here (STORY.md 5.2), and its step is «Defeat Mayor Hale»: the story build that puts Hale in the water renames the step with him. Written ahead, the step named a man who was not in the fight (lint 20)"
   },
   {
    "key": "content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name",
@@ -935,9 +935,9 @@
   },
   {
    "key": "content.cases[glass_plates].beats[0].steps[keep_them_off_the_line].name",
-   "old": "Keep them off the line",
-   "new": "Keep them off Ostrow",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'what line?' (the reader). The step is keeping the men who broke in away from Ostrow at his trays."
+   "old": "Keep them off Ostrow",
+   "new": "Keep them off the plates",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'what line?' (the reader). The step is keeping the men who broke in away from Ostrow at his trays. Words build (2026-12-09): «Keep them off Ostrow» named a man the step is not worked on (lint 20's facing clause: Augie's boot faces the men, not Ostrow at his trays); the plates are what they broke in for («They want my plates»), so the step names them"
   },
   {
    "key": "content.cases[glass_plates].beats[1].steps[read_the_bearings].name",

@@ -1,6 +1,7 @@
 // Rule 186's cutscenes between the acts (story v3 7.2 and 7.3; story-v3 BUILD 5, R1 and C11): an act's closing and the
-// next act's opening, each picture's line 12 words or fewer, a cutscene's lines with its act card 48 or fewer, speaker
-// labels not counted.
+// next act's opening, a cutscene's lines with its act card 48 or fewer, speaker labels not counted. The words build
+// (BUILD-WORDS W1 and W12, 2026-12-09) put the seams in the words table's words (seams.words.json): pictures, at most one
+// spoken line a panel, often none; it retired the per-line limit (12 words; WORDS.md rule 6 budgets the screen).
 
 import { describe, expect, it } from "vitest";
 import type { ActDef, EndingSlot } from "@yard/core";
@@ -36,50 +37,50 @@ describe("the seams between acts (rule 186)", () => {
     }
   });
 
-  it("each picture's line has 12 words or fewer", () => {
-    for (const a of acts) for (const l of [...lines(a.closing ?? []), ...lines(a.opening ?? [])]) expect(words(l.says), l.says).toBeLessThanOrEqual(12);
+  it("each picture has at most one spoken line, the doorstep's two aside", () => {
+    for (const a of acts) for (const slot of [...(a.closing ?? []), ...(a.opening ?? [])]) for (const c of slot) expect(endingLines(c.says).length, c.panel).toBeLessThanOrEqual(1);
   });
 
-  it("the cutscenes' totals: Act 1's closing 45, Act 2's opening 39 with its card, Act 2's closing 33, Act 3's opening 43 with its card", () => {
+  it("the cutscenes' totals: Act 1's closing 12, Act 2's opening 31 with its card, Act 2's closing 0, Act 3's opening 17 with its card", () => {
+    // The act cards still carry the names the words table cuts (W3 takes them off): ACT TWO · BLACK WATER.
     expect([cardWords(act2!), cardWords(act3!)]).toEqual([4, 5]);
-    expect(total(act1.closing ?? [])).toBe(45);
-    expect(total(act2!.opening ?? []) + cardWords(act2!)).toBe(39);
-    expect(total(act2!.closing ?? [])).toBe(33);
-    expect(total(act3!.opening ?? []) + cardWords(act3!)).toBe(43);
+    expect(total(act1.closing ?? [])).toBe(12);
+    expect(total(act2!.opening ?? []) + cardWords(act2!)).toBe(31);
+    expect(total(act2!.closing ?? [])).toBe(0);
+    expect(total(act3!.opening ?? []) + cardWords(act3!)).toBe(17);
     for (const n of [total(act1.closing ?? []), total(act2!.opening ?? []) + cardWords(act2!), total(act2!.closing ?? []), total(act3!.opening ?? []) + cardWords(act3!)]) expect(n).toBeLessThanOrEqual(48);
   });
 
   it("the pictures and their words, as the story writes them (story v3 7.2, 7.3)", () => {
     const said = (slots: readonly EndingSlot[]) =>
       slots.map((slot) => [slot[0]!.panel, ...endingLines(slot[0]!.says).map((l) => `${l.who.by === "augie" ? "" : `${l.who.by === "person" ? l.who.person : "?"}: `}${l.says}`)]);
+    // The words table's seams (seams.words.json, 2026-12-09): Augie's one line on Act 1's closing panel 3, Ida's and
+    // Dot's opening Act 2 (W2: Ida says panel 1), Dot's on Act 3's opening panel 2; every other panel a picture.
     expect(said(act1.closing ?? [])).toEqual([
-      ["panel.a1.book", "Ten years of names. Some marked for the Hill. Hers, too."],
-      ["panel.a1.pages", "A. Sloane, every row. Past them, marks that hurt to look at."],
+      ["panel.a1.book"],
+      ["panel.a1.pages"],
       ["panel.a1.lighter", "I signed the Ragman's papers for two years and never read one."],
-      ["panel.a1.hill", "Up on the Hill, a man in gray gloves felt it burn."],
+      ["panel.a1.hill"],
     ]);
     expect(said(act2!.opening ?? [])).toEqual([
-      ["panel.a2.home", "Keep it, Mr. Sloane. I won't have it in the house."],
-      ["panel.a2.office", "dot: You know the Ragman's paper, mister. Hale's miners owe on it."],
-      ["panel.a2.pithead", "Number Nine killed Tom Pruitt in '21. It fell again at dawn."],
+      ["panel.a2.home", "ida: Keep it, Mr. Sloane. I won't have it in the house."],
+      ["panel.a2.office", "dot: Half the miners at Number Nine signed one of these, mister. They're still paying on them."],
+      ["panel.a2.pithead"],
     ]);
-    expect(said(act2!.closing ?? [])).toEqual([
-      ["panel.a2.under", "Hale went under like a man going home. He never came up."],
-      ["panel.a2.dawn", "The men came up at dawn. Most of them."],
-      ["panel.ledger", "Gorski had City Hall by midnight. The Trust still had its paper."],
-    ]);
+    expect(said(act2!.closing ?? [])).toEqual([["panel.a2.under"], ["panel.a2.dawn"], ["panel.ledger"]]);
     expect(said(act3!.opening ?? [])).toEqual([
-      ["panel.a3.office", "dot: You burned it? That was evidence. There's a whole legal system."],
-      ["panel.a3.carbon", "dot: Ma's carbon. Your name under her mark. That's a case."],
-      ["panel.a3.clerk", "clerk: Plaintiff's name?", "dot: Dorothy Pruitt. Spell it right."],
-      ["panel.a3.road", "dot: Serve him at the League's ball. By the books, mister."],
+      ["panel.a3.office"],
+      ["panel.a3.carbon", "dot: We can sue the Ashworth Trust over Ma's paper. You're the witness."],
+      ["panel.a3.clerk"],
+      ["panel.a3.road"],
     ]);
   });
 
   // Regression (Her Mark 4a's look, finding 1): the boss's close comes just before Act 1's closing, which shows Augie
   // with the black book and Dot by the open cage, then burns the book. The old close had the Ragman sell the book to the
-  // Dunne people and never let Dot out. Every form closes on story v3 C1's words: Dot out, the book on Augie.
-  it("Act 1's boss close, in every form, leads into its closing: Dot comes out and Augie takes the book it burns", () => {
+  // Dunne people and never let Dot out. Every form closes on the words table's line, the Ragman's, dying (BUILD-WORDS
+  // C1 and W2); Dot out of the cage and the book in Augie's hand are the close's picture.
+  it("Act 1's boss close, in every form, is the Ragman's one line, and leads into its closing", () => {
     const forms = [...act1!.boss.variants.map((v) => v.case), act1!.boss.fallback];
     expect(new Set(forms).size).toBe(3);
     for (const c of forms) {
@@ -87,16 +88,16 @@ describe("the seams between acts (rule 186)", () => {
       expect(told?.cracked, c).toEqual([
         "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
       ]);
-      expect(words(told!.cracked.join(" ")), c).toBe(41);
+      expect(told!.speaker, c).toBe("bust/ragman");
     }
   });
 
-  it("every speaker is a person of the content: Dot Pruitt and the clerk, a speaker only", () => {
+  it("every speaker is a person of the content: Ida and Dot Pruitt (the clerk's line is cut, W1)", () => {
     const people = new Map(Object.values(content.people).map((p) => [p.id as string, p.name]));
     const speakers = new Set(acts.flatMap((a) => lines([...(a.closing ?? []), ...(a.opening ?? [])])).flatMap((l) => (l.who.by === "person" ? [l.who.person as string] : [])));
     expect([...speakers].map((p) => [p, people.get(p)])).toEqual([
+      ["ida", "Ida Pruitt"],
       ["dot", "Dot Pruitt"],
-      ["clerk", "The clerk"],
     ]);
   });
 

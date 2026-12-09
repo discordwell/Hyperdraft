@@ -92,7 +92,8 @@ describe("text: every relic prints the bible's text", () => {
     smoked_glasses: "Gain 1 more energy each turn. You cannot see enemy intents.",
     desk_drawer: "Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn.",
     retainer: "Gain 1 more energy each turn. Card rewards offer 1 fewer card.",
-    late_hours: "Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act.",
+    // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
+    late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
     blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",

@@ -169,7 +169,7 @@ export const sluiceGateNine: CaseDef = {
     {
       steps: [
         step("who_paid", "Get the men out", [symbols(3, "lips", "book")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG)] }),
-        step("defeat_harlan_dunne", "Defeat Mayor Hale", [defeat(DUNNE)], { at: 0.36, pose: "boot" }),
+        step("defeat_harlan_dunne", "Defeat Harlan Dunne", [defeat(DUNNE)], { at: 0.36, pose: "boot" }),
       ]
     },
   ],

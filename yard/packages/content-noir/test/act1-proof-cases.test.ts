@@ -157,20 +157,20 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
 
   it("the fire burns 5 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
     let s = street();
-    expect(screen(s).scene.intent?.text).toBe("Fire: 5 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
     // Turn 1: Find her fills. Turn 2: Gumshoe's key and Duck's key put 2 of 3 on the door.
     s = end(noir, s, [1, 2]);
     expect(s.run.hp).toBe(65);
     s = end(noir, s, [6, 7]);
     expect(s.run.hp).toBe(60);
-    expect(screen(s).scene.intent?.text).toBe("Fire: 5 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
     // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 8 at once, and burns 8.
     const r = act(noir, s, spendAction([11 as never, 12 as never]));
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
     expect(s.run.hp).toBe(52);
-    expect(screen(s).scene.intent?.text).toBe("Fire: 8 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Flames: 8 damage to you");
     // Lottie stands in her doorway once the door is open (rule 184).
     expect(people(s)).toEqual([["Lottie Brandt", 0.86]]);
     expect(open(s)).toEqual(["Out the window"]);
@@ -250,10 +250,12 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
   const deck = ["index_cards", "cross_reference", "duck", "duck", "duck", ...ducks(10)];
   const cage = () => start(noir, { case: "the_ledger_cage", deck, hp: 999 });
 
-  it("opens on the Ragman by his cage with a Debtor in front, asking about a debt, and Read out their debts open first", () => {
+  // The words table cuts the Loft's own question (2026-12-09): the plan's arrival line opens all three forms when the
+  // story build lands it (BUILD-WORDS C1), so the Loft would not ask twice.
+  it("opens on the Ragman by his cage with a Debtor in front, and Read out their debts open first", () => {
     const s = cage();
     const v = screen(s);
-    expect(v.stage.line).toMatchObject({ name: "The Ragman", says: "Come about a debt, Mr. Sloane?" });
+    expect(v.stage.line).toBeNull();
     expect(onBoard(s)).toEqual(["debtor", "ragman"]);
     expect(open(s)).toEqual(["Read out their debts"]);
     expect(augie(s)).toMatchObject({ at: 0.22, pose: "lips" });

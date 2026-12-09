@@ -800,11 +800,11 @@ describe("section 6.5: four encounters", () => {
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; the housekeeper is the opening line", () => {
+  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
     const c = caseOf("ashworth_study");
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
-    expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
+    expect(c.opening).toBeNull();
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 

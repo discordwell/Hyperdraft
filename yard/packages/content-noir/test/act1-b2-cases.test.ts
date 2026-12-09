@@ -73,9 +73,10 @@ describe("Night Court (encounter v2 6.6)", () => {
 });
 
 describe("Fulton Street at Dawn (encounter v2 6.6)", () => {
-  it("Augie's line says what he spotted, no one is drawn but the fight, and three steps go in order", () => {
+  // The words build (BUILD-WORDS W2, 2026-12-09): Dot's old crew says the line from the stoop, never Augie.
+  it("the crew's line says Dot isn't there, no one is drawn but the fight, and three steps go in order", () => {
     const s = start(noir, { case: "fulton_street_at_dawn", deck: ducks(10) });
-    expect(screen(s).stage.line).toMatchObject({ name: "Augie", says: "Dot ain't here, mister, and we don't know nothing." });
+    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "pickpocket" }, says: "Dot ain't here, mister, and we don't know nothing." });
     expect(people(s)).toEqual([]);
     expect(beats(s)).toEqual([
       ["open", ["Which one has her scarf: 2 of lens or lips"]],
@@ -199,9 +200,10 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
 describe("The Ashworth Study (encounter v2 6.6)", () => {
   const studyOf = (deck: string[]) => start(noir, { case: "ashworth_study", deck, picks: [1, 2, 3, 4].map((turn) => ({ actor: 2, turn, action: "punch" })) });
 
-  it("the housekeeper's warning is the opening line, a voice; the Butler and the footman are in the study", () => {
+  // The words table cuts the housekeeper's warning (2026-12-09): Bridget holds the kitchen door in the picture.
+  it("opens with no line; the Butler and the footman are in the study", () => {
     const s = studyOf(ducks(10));
-    expect(screen(s).stage.line).toMatchObject({ name: "The housekeeper", says: "Mr. Ashworth dines out Thursdays. You were never here." });
+    expect(screen(s).stage.line).toBeNull();
     expect(people(s)).toEqual([]);
     expect(onBoard(s)).toEqual(["butler", "the footman"]);
     expect(beats(s)).toEqual([["open", ["Search the study: 4 of lens or key"]], ["locked", ["The locked cabinet: 2 of key"]]]);
@@ -297,9 +299,10 @@ describe("The Packard on Pier Nine (encounter v2 6.6)", () => {
 });
 
 describe("No Name on the Tag (encounter v2 6.6)", () => {
-  it("Doc's line is a voice; the morgue is mirrored so the slab with the coat is on Augie's side; a picker is at the coat", () => {
+  // The words table cuts Doc's line (2026-12-09): his card already shows he is helping.
+  it("opens with no line; the morgue is mirrored so the slab with the coat is on Augie's side; a picker is at the coat", () => {
     const s = start(noir, { case: "a_clean_pair_of_hands", deck: ducks(10) });
-    expect(screen(s).stage.line).toMatchObject({ name: "Doc Hennessy", says: "Coal door's open. You didn't get it from me." });
+    expect(screen(s).stage.line).toBeNull();
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/a_clean_pair_of_hands", mirror: true });
     expect(onBoard(s)).toEqual(["ragpicker"]);
     expect(beats(s)).toEqual([["open", ["The coat lining: 2 of lens"]], ["locked", ["Who he was: 4 of lips or book"]]]);

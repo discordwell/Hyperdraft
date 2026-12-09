@@ -170,7 +170,7 @@ export const glassPlates: CaseDef = {
   beats: [
     together(
       step("develop_the_plate", "Develop the pictures", [symbols(3, "lens", "book")], { at: 0.14, pose: "lens", faces: "left", subject: { thing: "the trays", at: 0.08 } }),
-      step("keep_them_off_the_line", "Keep them off Ostrow", [symbols(3, "boot", "lips")], { at: 0.3, pose: "boot" }),
+      step("keep_them_off_the_line", "Keep them off the plates", [symbols(3, "boot", "lips")], { at: 0.3, pose: "boot" }),
     ),
     {
       steps: [step("read_the_bearings", "The old plate", [symbols(3, "lens")], { at: 0.18, pose: "look", faces: "left", subject: { thing: "the plate under the safelight", at: 0.05 } })],

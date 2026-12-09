@@ -511,10 +511,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
   });
 
   // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
-  it("Smoke Over Tar Street: 'Fire: 5 damage to you', and 'Fire: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
+  // The words table (2026-12-09) names the two moves apart: the smoke while the door is shut, the flames once it opens.
+  it("Smoke Over Tar Street: 'Smoke: 5 damage to you', and 'Flames: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
     const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
-    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 5 damage to you");
-    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 8 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Smoke: 5 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Flames: 8 damage to you");
     let s = start(g, { case: "smoke_over_tar_street", deck });
     const shown: (string | undefined)[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -523,6 +524,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       shown.push(o.screen.scene.intent?.text);
       s = end(g, s, []);
     }
-    expect(shown).toEqual(["Fire: 5 damage to you", "Fire: 5 damage to you", "Fire: 5 damage to you"]);
+    expect(shown).toEqual(["Smoke: 5 damage to you", "Smoke: 5 damage to you", "Smoke: 5 damage to you"]);
   });
 });

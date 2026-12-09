@@ -38,25 +38,26 @@ const execOf = (fs: Fight[], enemy: string): Executed[] => fs.flatMap((f) => f.e
 const land = (n: number, x: Executed) => Math.floor(((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 2 : 3)) / 3);
 
 type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
+// Keyed by the intents' names as the screen shows them: the words table's (BUILD-WORDS W1, 2026-12-09).
 const WANT: Record<string, Want> = {
   // tune-attrition (2026-12-05): the regulars at hallway numbers; the Mugger gains 2 Grit with each Swing (ruling 17).
   Shakedown: { hits: [8] }, Punch: { hits: [7] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3], grit: 2 }, Jostle: { hits: [5] }, Hook: { hits: [6] }, Bottle: { hits: [6] },
   "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [5, 5] },
   Razor: { hits: [6], status: { bleeding: 2 } }, Grab: { hits: [3], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [11], status: { shaken: 2 } },
   Distract: { hits: [], status: { exposed: 2 } },
-  Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
+  Collect: { per: (x) => Array(x.before.debtors).fill(4) },
   // Extra loose (2026-12-06, BRIEF 5.11; the one tuning since 2026-12-08): each elite's Grit gain doubled, the Peacoat's 1
   // to 3, the Ragman's two 2.
-  "Count the Money": { hits: [], block: 10, grit: 4 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 3 },
-  "Hold Forth": { hits: [], block: 12, grit: 4 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 2 },
+  "Count the Money": { hits: [], block: 10, grit: 4 }, "Duck Away": { hits: [], block: 6 }, "Hang Back": { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 3 },
+  "Hold Forth": { hits: [], block: 12, grit: 4 }, "Raise the Lantern": { hits: [], block: 8 }, "Two Hooks": { hits: [7, 7], grit: 2 },
   Swig: { hits: [], grit: 2, card: "sneaky_pete" },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 1 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   // tune-summons (2026-12-06; the owner, BRIEF 5.13): the Professor keeps 1 Pickpocket (was 2), the Ragman 2 Debtors (was 3).
-  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 1 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
-  "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 }, grit: 2 },
-  Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feeds the Fire": { hits: [], meter: 1 },
+  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 1 } }, "Call a Debtor": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
+  "Call Another Debtor": { hits: [], arrive: { enemy: "debtor", upTo: 2 }, grit: 2 },
+  Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feed the Fire": { hits: [], meter: 1 },
   // Encounter v2 batch B2 (2026-12-04): the Butler's lamps (the Rewrite is the case track's, checked in content.test.ts) and the Nightbird's second whistle.
-  "Turns Down the Lamps": { hits: [], meter: 1 }, "Whistles Again": { hits: [], arrive: { enemy: "mack", upTo: 1 } },
+  "Turn Down the Lamps": { hits: [], meter: 1 }, "Whistle Again": { hits: [], arrive: { enemy: "mack", upTo: 1 } },
 };
 
 /** Every executed action against its intent text; returns the mismatches. */
