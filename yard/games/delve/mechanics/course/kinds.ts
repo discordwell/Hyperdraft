@@ -1,6 +1,7 @@
-// The twenty card kinds of section 3 of docs/yard/delve/mechanic/synthesis.md, at draft numbers, written in the
-// course's vocabulary (types.ts `CourseOp`), and the card definition each makes. The probe pack's cards are these; A3
-// writes the pool in the same words. Every number is the section's (M and D come from the card's tier, 2.7).
+// The card kinds of section 3 of docs/yard/delve/mechanic/synthesis.md (the twenty, and since T5 r2 the starter's Cairn
+// and Drive Home), at draft numbers, written in the course's vocabulary (types.ts `CourseOp`), and the card definition
+// each makes. The probe pack's cards are these; A3 writes the pool in the same words. Every number is the section's (M
+// and D come from the card's tier, 2.7).
 //
 // A card's width is its face's cost, the same on both faces (section 11). Its face carries no operation: the course
 // fires it (`course/work.ts`), and its words are the course's (`cardText`, X4b).
@@ -25,12 +26,14 @@ export const KINDS = {
   mattock: { name: "Mattock", width: 2, type: "attack", rarity: "starter", course: { kind: "edge", digs: 2, ops: [{ op: "hit", who: "front", size: s(2, 2) }] } },
   sledge: { name: "Sledge", width: 3, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "every", size: s(2, 2) }] } },
   chisel: { name: "Chisel", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "tier", at: "next", n: 1 }] } },
+  drive: { name: "Drive Home", width: 1, type: "attack", rarity: "starter", course: { kind: "edge", ops: [{ op: "follow", who: "front", size: s(1) }] } },
   brace: { name: "Brace", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "guard", size: s(1, 1) }] } },
   swing: { name: "Swing Through", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "twice", at: "next" }] } },
   grain: { name: "Read the Grain", width: 1, type: "skill", rarity: "starter", course: { kind: "move", ops: [{ op: "tier", at: "right", n: 1 }] } },
   prop: { name: "Set a Prop", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "widen", n: 1 }] } },
   wall: { name: "Drystone Wall", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "mason", ops: [], wall: { health: s(2), mend: s(1) } } },
   lamp: { name: "Lampstone", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }] } },
+  cairn: { name: "Cairn", width: 1, type: "skill", rarity: "starter", course: { kind: "stands", ops: [{ op: "tier", at: "right", n: 1 }] } },
   hone: { name: "Hone", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "edge", ops: [{ op: "tier", at: "next", n: 1 }] } },
   topple: { name: "Topple", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "topple", who: "front" }] } },
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1) }] } },
@@ -54,8 +57,13 @@ export type KindKey = keyof typeof KINDS;
 /** A kind's content id: `delve_<key>`. */
 export const kindId = (key: KindKey) => cardId(`delve_${key}`);
 
-/** The starter (section 3): two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, two Braces, a Drystone Wall and a Lampstone; at slate. */
-export const STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"];
+/**
+ * The starter (section 3): two Picks, a Mattock, a Chisel, a Swing Through, a Read the Grain, a Cairn, a Drive Home, a
+ * Drystone Wall and a Lampstone; at slate. T5 r2 (LN27, the Fell's first minute) put the Cairn and Drive Home where the
+ * two Braces were: a thing that stands and raises every card to its right, and a hit that reads what fired to its left,
+ * so the order of a row decides the first turn. Its drafts and their measures are in the run's results/T5/r2/p0/fixer.md.
+ */
+export const STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"];
 
 /** The card definition a kind makes: both faces cost its width and carry no operation; `mech.course` is its data. */
 export function cardDefOf(key: KindKey): ActionCardDef {

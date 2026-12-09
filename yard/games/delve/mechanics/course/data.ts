@@ -31,6 +31,7 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
 /** The fields of each op besides `op`, each with its test. */
 const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+  follow: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
   hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
   guard: { size: (v) => isSize(v) },
   tier: { at: (v) => one(WHERE, v), n: isInt },
@@ -130,9 +131,15 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
 export function parseFoeData(v: Json | undefined, where = "mech.course"): { readonly data: CourseFoeData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a foe says whether it is a night thing`] };
-  strays(v, ["night"], where, out);
+  strays(v, ["night", "snaps"], where, out);
   if (typeof v["night"] !== "boolean") out.push(`${where}.night is not true or false`);
+  if (v["snaps"] !== undefined && !(isInt(v["snaps"]) && v["snaps"] >= 1)) out.push(`${where}.snaps is not a whole number from 1`);
   return out.length === 0 ? { data: v as unknown as CourseFoeData, problems: [] } : { data: null, problems: out };
+}
+
+/** What a foe snaps back for when struck in the open (its `mech.course.snaps`); 0 for a foe that does not. */
+export function snapsOf(game: Game, enemy: EnemyId): number {
+  return parseFoeData(mechOf(game.content.enemies[enemy])).data?.snaps ?? 0;
 }
 
 /** A hit word's rime, as blocks (types.ts HitFlag): `rime` is 1, `rime:N` is N; null for any other word. */

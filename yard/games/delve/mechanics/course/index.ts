@@ -10,7 +10,7 @@ import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mec
 import { changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
-import { RAVENOUS, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, workRules } from "./data.ts";
+import { RAVENOUS, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, snapsOf, workRules } from "./data.ts";
 import { forge, oreOf } from "./forge.ts";
 import { coursePort } from "./port.ts";
 import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
@@ -84,16 +84,17 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     emitMech(es, COURSE, "walled", took);
     if (w.health > 0) continue;
     w.flat = true;
-    emitMech(es, COURSE, "flat", 1);
     if (t.wallFlat === "leaves" && cardData(es.game, w.card)?.kind !== "spike") {
+      // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
+      emitMech(es, COURSE, "broke", 1);
       c.built = c.built.filter((b) => b !== w);
       toDiscard(es, w.uid as CardUid);
-    }
+    } else emitMech(es, COURSE, "flat", 1);
   }
   return Math.max(0, pass);
 }
 
-const rimeText = (n: number): string => `rimes ${n === 1 ? "a block" : `${n} blocks`} of the course`;
+const rimeText = (n: number): string => `rimes ${n === 1 ? "the rightmost free block" : `the ${n} rightmost free blocks`} of the course through your next turn`;
 
 /** The words of an enemy's hit words (types.ts HitFlag), shown with its intent: what each does to the course (rule course.guard-first, 2.8). */
 function hitWords(game: Game, flag: string): string | null {
@@ -182,10 +183,19 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
-    // Only while there is a face: a thing built on the last block covers it, and nothing digs (rule course.face-covered).
-    reach: face === null ? [] : handOf(es, r.t).filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal)).map((h) => h.uid),
+    // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
+    // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8).
+    reach: face === null || free[face] !== true ? [] : handOf(es, r.t).filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal)).map((h) => h.uid),
+    diggers: handOf(es, r.t).filter((h) => h.digs > 0).length,
     lit: lit(c, r.data),
-    foes: es.enc.enemies.map((e) => ({ uid: e.uid, lit: foeLit(es, c, e.uid), night: isNight(es.game, e.enemy) })),
+    foes: es.enc.enemies.map((e) => ({
+      uid: e.uid,
+      name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,
+      front: e.uid === frontOf(es),
+      lit: foeLit(es, c, e.uid),
+      night: isNight(es.game, e.enemy),
+      snaps: snapsOf(es.game, e.enemy),
+    })),
   };
   return view as unknown as Json;
 }
@@ -208,6 +218,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, in the shuffle's order." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   { id: "light.fell", text: "On the Fell the front foe stands in the splinter's light. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
+  // T5 r2 (LN27): the Fell's first foes ask for an order.
+  { id: "course.snaps", text: "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard. A wall laid to the left of the hits stands before they land." },
   { id: "light.fell-shy", text: "On the Fell a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
   { id: "light.salt", text: "In the Salt every unlit night thing is Ravenous: each of its hits deals more. A light puts it back to sleep." },
   { id: "light.hall", text: "In the Noon Hall the glare hides every foe's intent until a light stands." },

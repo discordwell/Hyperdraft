@@ -285,14 +285,16 @@ const courseOf = (es: EncSim): CourseState => {
 };
 
 /**
- * What stands on the course at a turn's start: something stands (a flat wall does not: it lies in its block, LN23
- * (1)'s stricter count); a wall stands; blocks are under rime this turn (the rightmost `rime.n` free blocks, through
- * turn `rime.until`).
+ * What stands on the course at a turn's start: something stands in a block (a flat wall does not: it lies in its
+ * block, LN23 (1)'s stricter count; nor does a Lampstone beside the course, which holds no block: the measure reads
+ * "nothing standing on the course", T5 r2 looker-rules F1); a wall stands; blocks are under rime this turn (the
+ * rightmost `rime.n` free blocks, through turn `rime.until`).
  */
 export function courseFacts(c: CourseState, turn: number, data: (card: string) => CourseCardData | undefined): { readonly standing: boolean; readonly wallStands: boolean; readonly rime: boolean } {
+  const onCourse = c.built.filter((b) => b.at >= 0 && !b.flat);
   return {
-    standing: c.built.some((b) => !b.flat),
-    wallStands: c.built.some((b) => !b.flat && isWall(data(b.card))),
+    standing: onCourse.length > 0,
+    wallStands: onCourse.some((b) => isWall(data(b.card))),
     rime: c.rime.n > 0 && turn <= c.rime.until,
   };
 }

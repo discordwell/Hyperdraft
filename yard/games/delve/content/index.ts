@@ -110,7 +110,8 @@ const content: Content = {
 };
 
 /** The chassis's sentences in delve's words: every fight is won by clearing the room, so "fighting through" says nothing. */
-const words: Partial<Words> = { hero: "Wren", fightPassed: "Fight won", eliteLead: "elite" };
+// A hit meets Guard first, then the walls (fork walls, T5 r1): the walls' share is told after Block.
+const words: Partial<Words> = { hero: "Wren", fightPassed: "Fight won", eliteLead: "elite", takenAfterBlock: "taken by your walls" };
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,

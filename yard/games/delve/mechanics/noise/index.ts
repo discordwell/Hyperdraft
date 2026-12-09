@@ -158,7 +158,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
-    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs past the light.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once and first acts in the foes' turn after the turn it came in.",
+    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs past the light.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the Fell it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
   },
   { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },

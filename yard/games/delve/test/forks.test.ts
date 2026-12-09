@@ -49,7 +49,7 @@ describe("the counts of a turn, as sim.ts defines them", () => {
     for (const k of ["standing", "builds", "rime", "faceDig"] as const) expect(M.budgetTurn(turn({ [k]: true }))).toBe(false);
   });
 
-  it("a flat wall is not counted as standing; a standing wall and a thing beside the course are", () => {
+  it("a flat wall and a thing beside the course are not counted as standing on the course; a standing wall is (T5 r2 looker-rules F1)", () => {
     const course = (built: CourseState["built"], rime = { n: 0, until: 0 }): CourseState => ({
       place: "fell", len: 4, built, rime, seam: { metal: 2, ore: 4, start: 4 }, dug: 0, loose: 0, litAlways: false, shied: [],
     });
@@ -58,7 +58,8 @@ describe("the counts of a turn, as sim.ts defines them", () => {
     expect(courseFacts(course([wall]), 2, data)).toEqual({ standing: false, wallStands: false, rime: false });
     expect(courseFacts(course([{ ...wall, flat: false, health: 10 }]), 2, data)).toEqual({ standing: true, wallStands: true, rime: false });
     const lamp = { uid: 3, card: kindId("lamp"), tier: 1, at: -1, width: 0, health: 0, flat: false, n: 0 };
-    expect(courseFacts(course([lamp]), 2, data)).toEqual({ standing: true, wallStands: false, rime: false });
+    expect(courseFacts(course([lamp]), 2, data)).toEqual({ standing: false, wallStands: false, rime: false });
+    expect(courseFacts(course([{ ...lamp, at: 0, width: 1 }]), 2, data)).toEqual({ standing: true, wallStands: false, rime: false });
     expect(courseFacts(course([], { n: 1, until: 2 }), 2, data).rime).toBe(true);
     expect(courseFacts(course([], { n: 1, until: 2 }), 3, data).rime).toBe(false);
   });

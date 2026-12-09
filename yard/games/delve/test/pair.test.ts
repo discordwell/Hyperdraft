@@ -27,12 +27,21 @@ const courseJson = (es: EncSim): string => JSON.stringify([es.enc.mech?.["course
  * an arrival due at the turn now under way.
  */
 function billed(): GameState {
-  let s = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: SLATE, relics: [], flags: [], hp: 70 }, 7);
-  const es = read(s);
-  const first = (k: "wall" | "lamp") => es.enc.piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(k));
-  const wall = first("wall");
-  const lamp = first("lamp");
-  if (wall === undefined || lamp === undefined) throw new Error("the first hand holds no wall or no Lampstone");
+  // The first hand holds two of the starter's three built things (T5 r2 added the Cairn): the first run seed from 7 whose
+  // first hand holds the wall and the Lampstone.
+  for (let sd = 7; sd < 50; sd++) {
+    const s = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: SLATE, relics: [], flags: [], hp: 70 }, sd);
+    const es = read(s);
+    const first = (k: "wall" | "lamp") => es.enc.piles.hand.map((h) => h.uid).find((u) => s.run.deck[u]!.card === kindId(k));
+    const wall = first("wall");
+    const lamp = first("lamp");
+    if (wall !== undefined && lamp !== undefined) return built(s, wall, lamp);
+  }
+  throw new Error("no first hand from seed 7 to 49 holds the wall and the Lampstone");
+}
+
+function built(start: GameState, wall: number, lamp: number): GameState {
+  let s = start;
   const l = legalAction(game, s, `endTurn:${wall}@0,${lamp}@1`);
   const r = step(game, s, l!.action);
   if (!r.ok) throw new Error(r.rejected.reason);

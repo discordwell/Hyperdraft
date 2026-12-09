@@ -15,7 +15,8 @@ import { story } from "./story.ts";
  * Section 16.2's promises, in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7").
  * T5 r1 closed the forks (bible/forks.json `settled`; the run's results/T5/r1/p1/triage.md) and rewrote the promises they
  * changed: 5 (fell-light's lamp-free), 6 (walls' guard-first), 18 (fell-turn's flat-wall-leaves) and 23 (dig-price's
- * forge-cheaper). Fork spike-bill stays open as the variant ring-and-a-half (variants/).
+ * forge-cheaper). Fork spike-bill stays open as the variant ring-and-a-half (variants/). T5 r2 (LN27, the Fell's first
+ * minute) added 24 and 25 with the starter's Drive Home and the Fell's snapping wolves (the run's results/T5/r2/p0/fixer.md).
  */
 export const PROMISES = [
   "The course fires from left to right, laid cards and built things alike.",
@@ -41,6 +42,8 @@ export const PROMISES = [
   "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+  "A foe that snaps, struck by a card while no wall stands on the course, snaps back at Wren at once; a wall laid to the left of the hits turns every snap.",
+  "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
 ] as const;
 
 export const plan: Plan = {
@@ -61,7 +64,7 @@ export const plan: Plan = {
   growth: [
     "the course's length: four, five, six blocks by place, and props in a fight",
     "the ladder: a card's tier, raised at the forge, the last step a jump",
-    "the row: next and to the right, fire twice and gain a tier",
+    "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
     "what stands: walls, hones and spikes firing at every Work",
     "keepsakes and the house",
   ],

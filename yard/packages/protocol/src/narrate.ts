@@ -325,7 +325,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const kind = e.attack ? "" : " (not an attack)";
         const hp = e.amount - (e.taken ?? 0) - e.absorbed;
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
-        if (e.taken !== undefined) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.taken} taken before Block, ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);
+        // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
+        if (e.taken !== undefined) {
+          const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before Block, ${e.absorbed} into Block` : `${e.absorbed} into Block, ${e.taken} ${w.takenAfterBlock}`;
+          lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} HP.`);
+        }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
         else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} Block stops all ${e.amount}${kind}; no HP lost.`);
         else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);

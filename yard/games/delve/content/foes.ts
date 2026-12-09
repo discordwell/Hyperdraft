@@ -49,6 +49,8 @@ type Foe = {
   readonly place: Place;
   readonly hp: number;
   readonly night: boolean;
+  /** It snaps back at Wren for this much at each hit a card lands on it while no wall stands (CourseFoeData `snaps`). */
+  readonly snaps?: number;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
   /** Odds for a foe that picks at random, one a move (the simulation's weights, as whole numbers); absent: it cycles. */
@@ -61,7 +63,9 @@ type Foe = {
 
 const FOES = {
   // The Fell
-  wolf: { name: "Starving Wolf", place: "fell", hp: 12, night: true, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Snap", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
+  // T5 r2 (LN27): the Fell's first foes ask for an order. A wolf struck in the open snaps back, so a wall laid to the
+  // left of the hits turns every snap; the measures are in the run's results/T5/r2/p0/fixer.md.
+  wolf: { name: "Starving Wolf", place: "fell", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Snap", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
   stone: { name: "Risen Stone", place: "fell", hp: 28, night: true, role: "regular", moves: [move("Crush", "earth", hit(11)), move("Frost Grind", "earth", rimed(6, 1)), move("Settle", null, guard(8), rise(2))], weights: [9, 6, 5] },
   noonman: { name: "Noonman", place: "fell", hp: 18, night: false, role: "regular", moves: [move("Strike", "fist", hit(7)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6), rise(1))] },
   bear: { name: "Woken Bear", place: "fell", hp: 36, night: true, role: "regular", moves: [move("Maul", "bite", hit(12)), move("Swipe", "bite", hit(6, 2)), move("Roar", null, rise(3))] },
@@ -144,7 +148,7 @@ function defOf(key: FoeKey, scale: Scale): EnemyDef {
     f.weights === undefined
       ? { kind: "cycle" as const, order }
       : { kind: "pick" as const, options: actions.map((a, i): PickOption => ({ action: a.id, weight: f.weights![i]!, notTwice: false })) as [PickOption, ...PickOption[]] };
-  const course: CourseFoeData = { night: f.night };
+  const course: CourseFoeData = f.snaps === undefined ? { night: f.night } : { night: f.night, snaps: f.snaps };
   return {
     id: foeId(key),
     name: f.name,

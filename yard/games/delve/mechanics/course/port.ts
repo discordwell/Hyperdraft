@@ -5,7 +5,7 @@ import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/in
 import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { isNight } from "./data.ts";
+import { isNight, snapsOf } from "./data.ts";
 
 /** A card leaves the hand for the exhausted pile, where it waits while it stands or after it is used up. */
 function leaveHand(es: EncSim, card: number): void {
@@ -21,6 +21,14 @@ export function coursePort(es: EncSim): WorkPort {
     night: (foe) => {
       const e = enemyByUid(es, foe as EnemyUid);
       return e !== null && isNight(es.game, e.enemy);
+    },
+    snaps: (foe) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null ? 0 : snapsOf(es.game, e.enemy);
+    },
+    snap: (foe, amount) => {
+      if (amount <= 0) return;
+      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true);
     },
     hit: (card, foe, amount) => {
       if (amount <= 0) return;

@@ -28,6 +28,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean): st
   switch (op.op) {
     case "hit":
       return `hit ${whoFor(op.who)}${n(op.size)}`;
+    case "follow":
+      return `hit ${whoFor(op.who)}${n(op.size)}, and ${n(op.size)} more for each card fired before it this Work`;
     case "hitPer":
       return op.count === "oreDug"
         ? `hit ${whoFor(op.who)}${op.per === 1 ? "" : `${op.per} `}for ${op.per === 1 ? "" : "each of "}the ore dug this fight`
@@ -83,7 +85,8 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning):
   // Fork fell-light's lamp-free (T5 r1): a set-down light that is not a spike leaves its block on the Fell.
   if (t.lampFree && data.kind === "stands" && data.wall === undefined && steady.some((o) => o.op === "light")) parts.push("On the Fell it keeps its block only for the Work it is laid, then stands beside the course");
   if (data.digs !== undefined) parts.push(`On the seam's face, dig ${data.digs * digAt(t, tier)} in place of the rest`);
-  if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "Its ring is that ore falling" : "Rings");
+  // What a ring is, on the card (T5 r2 looker-first-timer F4: "Rings." named the bill and said nothing of it).
+  if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "Its ring is that ore falling: one noise, heard as ore is" : "Rings: one noise at every Work, which the dark hears");
   if (data.usedUp === true) parts.push("Used up");
   return `${parts.join(". ")}.`;
 }
@@ -116,6 +119,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A wall took ${n}.`;
     case "flat":
       return "A wall lies flat.";
+    case "broke":
+      return "A wall breaks and goes to the discard pile; its block is free.";
     case "stood":
       return `A flat wall stands again with health ${n}.`;
     case "mended":
@@ -165,13 +170,36 @@ export type CourseView = {
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
-  /** Hand cards that would dig the seam laid on its face. */
+  /** Hand cards that would dig the seam laid on its face: none while the face is covered or under rime. */
   readonly reach: readonly number[];
+  /** Hand cards that dig, whatever their metal. */
+  readonly diggers: number;
   /** Every foe is lit (a light stands, or the fight is lit). */
   readonly lit: boolean;
-  /** Each standing foe, lit or not, and whether it is a night thing. Never its intent: the chassis shows or hides that. */
-  readonly foes: readonly { readonly uid: number; readonly lit: boolean; readonly night: boolean }[];
+  /**
+   * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
+   * for (0 for none). Never its intent: the chassis shows or hides that.
+   */
+  readonly foes: readonly { readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number }[];
 };
+
+/**
+ * Why a card can or cannot dig the seam this turn, one cause each (T5 r2 looker-first-timer F5): the face covered by a
+ * thing built on the last block, the face under rime, no digging card in hand, no digging card of a metal that reaches.
+ */
+function faceLine(v: CourseView): string {
+  const last = v.blocks[v.len - 1];
+  if (last?.stands != null) return `the face is covered by ${last.stands.name}: nothing digs while it stands on the last block`;
+  if (last?.rime === true) return "the face is under rime this turn: no card can be laid on it";
+  if (v.reach.length > 0) return `${v.reach.map((u) => `#${u}`).join(", ")} reach it (block ${v.len}, the face)`;
+  return v.diggers === 0 ? "no card in hand digs" : `no digging card in hand is of a metal that reaches ${tierName(v.seam.metal)}`;
+}
+
+/** A foe as the course sees it: the front one, lit or in the dark, a night thing, and its snap. */
+function foeLine(f: CourseView["foes"][number]): string {
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : "in the dark", f.night ? "night thing" : null, f.snaps > 0 ? `snaps back ${f.snaps} at each hit while no wall stands` : null];
+  return `${f.name} (${marks.filter((m) => m !== null).join(", ")})`;
+}
 
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
@@ -182,7 +210,8 @@ function blockLine(b: BlockView): string {
 }
 
 const DARK: Readonly<Record<Place, string>> = {
-  fell: "the foes behind the front stand in the dark: their intents are unread",
+  // The hit past Guard is the Fell's dark; the line said only "unread" (T5 r2 looker-first-timer F1, looker-rules F5).
+  fell: "the foes behind the front stand in the dark: their intents are unread, and their hits pass your Guard (not your walls)",
   salt: "the night things in the dark are Ravenous",
   hall: "the glare hides every intent",
 };
@@ -193,9 +222,9 @@ export function courseLines(view: Json): string[] {
   const lines = [`Course (${PLACE_NAMES[v.place]}, ${v.len} blocks): ${v.blocks.map(blockLine).join(" | ")}`];
   if (v.beside.length > 0) lines.push(`  Beside the course: ${v.beside.map((b) => b.name).join(", ")}`);
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ore of ${tierName(v.seam.metal)} left` : "dug out";
-  const reach = v.reach.length === 0 ? "no card in hand reaches it" : `${v.reach.map((u) => `#${u}`).join(", ")} reach it`;
-  lines.push(`  Seam: ${seam}; ${v.dug + v.loose} ore dug this fight; ${v.seam.ore > 0 ? reach : "nothing left to take"}`);
+  lines.push(`  Seam: ${seam}; ${v.dug + v.loose} ore dug this fight; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}`);
   lines.push(`  ${v.lit ? "Every foe is lit" : `Dark: ${DARK[v.place]}`}`);
+  if (v.foes.length > 0) lines.push(`  Foes, front first: ${v.foes.map(foeLine).join("; ")}`);
   // Typed as the actions name a row, several cards joined (T5 r1 finding F6: only the key form, from block 0, was read).
   lines.push('  Work: type a row as the actions name one, its cards joined by commas, blocks from 1 ("Work: Pick #1 on 1, Chisel #4 on 2")');
   return lines;

@@ -239,7 +239,7 @@ describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wre
   it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
     const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
     expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("rimes 2 blocks of the course");
+    expect(course.enemyOp!.text("rime", 2)).toBe("rimes the 2 rightmost free blocks of the course through your next turn");
   });
 });
 
@@ -788,7 +788,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(courseText(KINDS.mattock.course, 1, t)).toBe("Hit 12. On the seam's face, dig 4 in place of the rest.");
     expect(courseText(KINDS.chisel.course, 2, t)).toBe("Hit the farthest foe 8. The next card gains a tier.");
     expect(courseText(KINDS.wall.course, 1, t)).toBe("Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it goes to the discard pile.");
-    expect(courseText(KINDS.temper.course, 1, t)).toBe("Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings.");
+    expect(courseText(KINDS.temper.course, 1, t)).toBe("Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings: one noise at every Work, which the dark hears.");
     expect(courseText(KINDS.prop.course, 1, t)).toBe("The course gains a block for this fight. Used up.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Width 1. Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.");
   });
@@ -816,15 +816,17 @@ describe("the course's words: a card's text from its course data, and the course
       wall: "Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it goes to the discard pile.",
       lamp: "Stands. Every foe is lit. On the Fell it keeps its block only for the Work it is laid, then stands beside the course.",
       hone: "Stands. The next card gains a tier.",
+      cairn: "Stands. Every card to the right gains a tier.",
+      drive: "Hit 5, and 5 more for each card fired before it this Work.",
       topple: "Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free.",
       dazzle: "Hit every lit foe 6.",
       pail: "Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.",
       muffle: "Digs to the right make no noise this Work.",
       burst: "Hit every foe for the ore dug this fight.",
-      temper: "Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings.",
-      fold: "Stands. At each Work its number grows by 1, with no top; every wall mends 4 more for each point of its number and hits the front foe for what it mends. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it lies flat and keeps its block. Rings.",
-      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. Rings.",
-      lode: "Stands. At each Work its number grows by 1, with no top; every foe takes 3 for each point of its number; one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling.",
+      temper: "Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings: one noise at every Work, which the dark hears.",
+      fold: "Stands. At each Work its number grows by 1, with no top; every wall mends 4 more for each point of its number and hits the front foe for what it mends. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you meet your Guard first, then walls. At no health it lies flat and keeps its block. Rings: one noise at every Work, which the dark hears.",
+      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. Rings: one noise at every Work, which the dark hears.",
+      lode: "Stands. At each Work its number grows by 1, with no top; every foe takes 3 for each point of its number; one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling: one noise, heard as ore is.",
     };
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, `Width ${KINDS[k].width}. ${SECTION_3[k]}`]);
   });

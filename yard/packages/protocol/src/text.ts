@@ -236,8 +236,11 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
   lines.push(...stageLines(v, w));
   for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
-  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
-  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
+  // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
+  // three hidden hits of 14 came (T5 r2 looker-screen S2).
+  const allHidden = v.intentsHidden || v.enemies.every((e) => e.intentHidden === true);
+  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");

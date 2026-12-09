@@ -36,17 +36,21 @@ export function payloadOf(row: readonly Laid[]): string {
 export function rowProblem(v: RowView, row: readonly Laid[]): string | null {
   const seen = new Set<number>();
   let after = 0;
+  let prev: Laid | null = null;
   for (const l of row) {
     const card = v.hand.find((h) => h.uid === l.uid);
     if (card === undefined) return `card #${l.uid} is not in your hand`;
     if (seen.has(l.uid)) return `card #${l.uid} is laid twice`;
     seen.add(l.uid);
     if (l.at < 0) return `card #${l.uid} is laid off the course, before block 1`;
+    // Two cards on one block read as a block taken, not as an order (T5 r2 looker-screen S15).
+    if (l.at < after && prev !== null && l.at >= prev.at) return `card #${l.uid} on block ${l.at + 1}: block ${l.at + 1} is taken by card #${prev.uid}`;
     if (l.at < after) return `card #${l.uid} on block ${l.at + 1} is not to the right of the card before it, which ends on block ${after}`;
     const end = l.at + card.width - 1;
     if (end >= v.len) return `card #${l.uid} is ${card.width} wide: from block ${l.at + 1} it runs past the course's ${v.len} blocks`;
     for (let b = l.at; b <= end; b++) if (!v.free[b]) return `card #${l.uid} is ${card.width} wide: block ${b + 1} is not free`;
     after = end + 1;
+    prev = l;
   }
   return null;
 }

@@ -572,13 +572,15 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     return dug;
   }
 
-  it("the searching player digs every Fell fight, and holds back the dig that would wake the dark, which it takes without the noise's value", () => {
+  // T5 r2's starter (the Cairn and Drive Home) wins some of the Fell's first fights on their first turn, before any dig,
+  // so the fights read here are the ones that last: the Bread Store, Three Wolves, the Ice Cave and the Great Tor.
+  it("without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
     const { value: _priced, ...unpriced } = noise;
     const deaf = { ...pack, rules: { ...pack.rules, mechanics: { ...pack.rules.mechanics, risk: unpriced } } };
-    const fights = [1, 2, 3, 4].flatMap((n) => [1, 2].map((runSeed) => ({ n, runSeed })));
+    const fights = [3, 5, 6, 7].flatMap((n) => [1, 2].map((runSeed) => ({ n, runSeed })));
     const heard = fights.map((f) => oreDug(pack, f.n, f.runSeed));
     const deafDug = fights.map((f) => oreDug(deaf, f.n, f.runSeed));
-    expect(heard.every((d) => d > 0)).toBe(true);
+    expect(deafDug.every((d) => d > 0)).toBe(true);
     expect(heard.reduce((a, d) => a + d, 0)).toBeLessThan(deafDug.reduce((a, d) => a + d, 0));
     expect(fights.some((_, i) => heard[i]! < NOISE_TUNING.mark && deafDug[i]! >= NOISE_TUNING.mark)).toBe(true);
   }, 120_000);

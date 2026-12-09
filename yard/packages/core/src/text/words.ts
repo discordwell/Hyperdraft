@@ -43,6 +43,13 @@ export type Words = {
    * states every other word need not state it.
    */
   readonly eliteLead?: string;
+  /**
+   * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
+   * hit then reads "N into Block, M <this>". Absent: the module's share comes before Block, "M taken before Block, N into
+   * Block" (ask T3-contract 1). delve's walls meet a hit after Guard (fork walls, T5 r1), and the fixed words put them
+   * first (T5 r2 looker-rules F5).
+   */
+  readonly takenAfterBlock?: string;
 };
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */

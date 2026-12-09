@@ -185,29 +185,37 @@ function promise12(m: Course): void {
   }
 }
 
-/** Promise 18 (the Work's part): a wall at no health lies flat, keeps its block, and stands again when it next fires; Topple to its right frees the block. */
+/**
+ * Promise 18 (the Work's part): a spike that is a wall (Raise the Fold), at no health, lies flat, keeps its block, and
+ * stands again when it next fires; Topple to its right throws down a drystone wall and frees its block. A drystone wall
+ * at no health leaves at the foes' hit, in the course module (course.test.ts); the example set one flat by hand, a state
+ * the rule no longer makes (T5 r2 looker-rules F6).
+ */
 function promise18(m: Course): void {
   const r = rulesOf("fell");
   const t = COURSE_TUNING;
   const c = plain("fell");
-  m.work(c, [lay(1, "wall", 0)], fakeFight().port, r);
-  const wall = builtOf(c, 1)!;
-  expect(wall.health).toBe(2 * magnitudeAt(t, SLATE));
-  // A hit of 12 takes its 10 and it lies flat (the course module's step before Guard does this; here it is set so).
-  wall.health = 0;
-  wall.flat = true;
+  m.work(c, [lay(1, "fold", 0)], fakeFight().port, r);
+  const fold = builtOf(c, 1)!;
+  expect(fold.health).toBe(2 * magnitudeAt(t, SLATE));
+  // A hit takes its health and it lies flat (the course module's step after Guard does this; here it is set so).
+  fold.health = 0;
+  fold.flat = true;
   expect(m.freeBlocks(c, 2, r)).toEqual([false, true, true, true]);
   const stands = fakeFight();
   m.work(c, [], stands.port, r);
-  expect(builtOf(c, 1)).toMatchObject({ at: 0, flat: false, health: magnitudeAt(t, SLATE) });
-  expect(eventsOf(stands.calls, "stood")).toEqual([magnitudeAt(t, SLATE)]);
-  // Topple to its right: the wall mends as it fires, then is thrown down for its health and its block is free.
+  // It mends M and 4 a point of its number (now 2), and stands again with that.
+  const mend = magnitudeAt(t, SLATE) + 4 * 2;
+  expect(builtOf(c, 1)).toMatchObject({ at: 0, flat: false, health: mend });
+  expect(eventsOf(stands.calls, "stood")).toEqual([mend]);
+  // Topple to the right of a drystone wall: the wall stands as it fires, then is thrown down for its health and its
+  // block is free; the Fold, a spike, stands.
   const topple = fakeFight();
-  m.work(c, [lay(2, "topple", 1)], topple.port, r);
-  expect(callsOf(topple.calls, "toppled").map((x) => x.card)).toEqual([1]);
-  expect(hitsBy(topple.calls, 2)).toEqual([2 * magnitudeAt(t, SLATE)]);
-  expect(builtOf(c, 1)).toBeUndefined();
-  expect(m.freeBlocks(c, 3, r)).toEqual([true, true, true, true]);
+  m.work(c, [lay(2, "wall", 1), lay(3, "topple", 2)], topple.port, r);
+  expect(callsOf(topple.calls, "toppled").map((x) => x.card)).toEqual([2]);
+  expect(builtOf(c, 2)).toBeUndefined();
+  expect(builtOf(c, 1)).toMatchObject({ at: 0 });
+  expect(m.freeBlocks(c, 3, r)).toEqual([false, true, true, true]);
 }
 
 /** Promise 19: a thing built on the last block covers the face: no card digs while it stands there. */
@@ -322,7 +330,7 @@ describe("the Work's promises", () => {
   it("promise 5: a built thing keeps its block for the fight and fires at every Work", () => promise5(real));
   it("promise 7: a slate Pick on the Fell's face digs, a bare one hits, and a prop moves the face", () => promise7(real));
   it("promise 12: each spike for forty Works reads forty, Swing Through before it adds two, and it rings at every Work", () => promise12(real));
-  it("promise 18: a flat wall keeps its block and stands again at its next fire; Topple to its right frees the block", () => promise18(real));
+  it("promise 18: a spike that is a wall lies flat, keeps its block and stands again at its next fire; Topple to its right throws down a drystone wall and frees its block", () => promise18(real));
   it("promise 19: no card digs while a wall stands on the last block; a prop moves the face past it", () => promise19(real));
   it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle quiets it", () => promise22(real));
 });

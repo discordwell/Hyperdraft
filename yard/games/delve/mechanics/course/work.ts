@@ -90,6 +90,8 @@ export const work: WorkFn = (c, row, port, r) => {
   const quiet = new Array<boolean>(len).fill(false);
   let widen = 0;
   const builtNow: Built[] = [];
+  /** Fires made so far this Work, every block's and every fire of a card fired twice (what Drive Home reads). */
+  let fires = 0;
 
   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
   const foesOf = (who: Who): FoeRef[] => {
@@ -107,12 +109,22 @@ export const work: WorkFn = (c, row, port, r) => {
         return all.filter((f) => port.night(f));
     }
   };
-  /** Hits each foe that still stands for what `amount` gives it; a hit of nothing is not made. */
-  const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number): void => {
+  /** A wall stands on the course now: built, in a block, not flat. */
+  const wallStands = (): boolean => c.built.some((b) => b.at >= 0 && !b.flat && b.health > 0 && r.data(b.card).wall !== undefined);
+  /**
+   * Hits each foe that still stands for what `amount` gives it; a hit of nothing is not made. A foe that snaps, hit and
+   * still standing while no wall stands on the course, snaps back at Wren at once (CourseFoeData `snaps`).
+   */
+  const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned = false): void => {
     for (const f of foes) {
       if (!port.foes().includes(f)) continue;
       const n = amount(f);
-      if (n > 0) port.hit(card, f, n);
+      if (n <= 0) continue;
+      port.hit(card, f, n);
+      // A foe turned to stone by the hit's own card does not snap.
+      const back = stoned ? 0 : port.snaps(f);
+      if (back > 0 && !port.over() && port.foes().includes(f) && !wallStands()) port.snap(f, back);
+      if (port.over()) return;
     }
   };
   /** A sized hit at the card's tier, a tier higher per `litTier` against a lit foe. */
@@ -215,6 +227,12 @@ export const work: WorkFn = (c, row, port, r) => {
         case "hit":
           strike(s.uid, foesOf(op.who), sized(tier, op.size));
           break;
+        case "follow": {
+          const each = sized(tier, op.size);
+          const times = 1 + fires;
+          strike(s.uid, foesOf(op.who), (f) => times * each(f));
+          break;
+        }
         case "hitPer": {
           const count = op.count === "oreDug" ? c.dug + c.loose : (self?.n ?? 0);
           strike(s.uid, foesOf(op.who), () => count * op.per);
@@ -243,7 +261,7 @@ export const work: WorkFn = (c, row, port, r) => {
           for (const f of foesOf(op.who)) {
             if (!port.foes().includes(f)) continue;
             if (port.stone(f)) port.emit("stoned", 1);
-            strike(s.uid, [f], hit);
+            strike(s.uid, [f], hit, true);
           }
           break;
         }
@@ -271,6 +289,7 @@ export const work: WorkFn = (c, row, port, r) => {
       const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0);
       port.fired(b, s.uid, tier, k);
       fire(s, b, tier);
+      fires++;
     }
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
   }

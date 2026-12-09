@@ -54,6 +54,11 @@ export type Count = "oreDug" | "own";
 export type CourseOp =
   /** Hit foes for a size. */
   | { readonly op: "hit"; readonly who: Who; readonly size: Size }
+  /**
+   * Hit foes for a size, and that size again for each fire before it this Work (Drive Home: it reads what lies to its
+   * left, 2.4; a card fired twice counts twice, and so does a built thing to its left). T5 r2, the Fell's first minute.
+   */
+  | { readonly op: "follow"; readonly who: Who; readonly size: Size }
   /** Hit foes for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number }
   /** Wren gains Guard. */
@@ -121,8 +126,12 @@ export type CourseCaseData = {
 /** `mech.noise` on a case: the kind the place sends when the noise wakes something (6.2). */
 export type NoiseCaseData = { readonly sends: string };
 
-/** `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). Stowe's people are not. */
-export type CourseFoeData = { readonly night: boolean };
+/**
+ * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). Stowe's people are not. `snaps`:
+ * each hit a card lands on it while no wall stands on the course, it snaps back at Wren for that much, at once, through
+ * her Guard as a hit of its own (a wall laid to the left of the hits turns them all; T5 r2, the Fell's first foes).
+ */
+export type CourseFoeData = { readonly night: boolean; readonly snaps?: number };
 
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
@@ -232,6 +241,10 @@ export type WorkPort = {
   readonly foes: () => readonly FoeRef[];
   /** Whether a foe is a night thing (its `mech.course.night`). */
   readonly night: (foe: FoeRef) => boolean;
+  /** What a foe snaps back for when a card's hit lands on it in the open (its `mech.course.snaps`); 0 for none. */
+  readonly snaps: (foe: FoeRef) => number;
+  /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
+  readonly snap: (foe: FoeRef, amount: number) => void;
   /** A card's hit on a foe (core `dealHit`, an attack). */
   readonly hit: (card: number, foe: FoeRef, amount: number) => void;
   /** Wren gains Guard (core `addBlock`). */
@@ -281,7 +294,8 @@ export const COURSE_EVENTS = {
   quiet: "ore dug or shaken loose with a Muffle to its left, or loose ore while `lodeHeard` is false: no noise (n: ore)",
   rang: "a spike rang (n: 1). Struck Lode's ring is the ore it shook loose falling: heard as ore is, so a Muffle to its left quiets it",
   walled: "a wall took a hit (n: what it took)",
-  flat: "a wall lay flat (n: 1)",
+  flat: "a spike that is a wall lay flat (n: 1)",
+  broke: "a drystone wall at no health went to the discard pile, freeing its block (n: 1)",
   stood: "a flat wall stood again (n: its health)",
   mended: "a standing wall mended (n: what it mended)",
   toppled: "walls were thrown down (n: how many)",
