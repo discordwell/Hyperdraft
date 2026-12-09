@@ -220,7 +220,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", null, { title: `${i.name} · Changes a move`, line: "One of its moves becomes another." }));
         break;
       case "flag":
-        out.push(plain("case", null, { title: i.name, line: words("clue").line }));
+        out.push(plain("case", null, { title: i.name, line: words("clue", { meaning: p.meaning }).line }));
+        break;
+      case "tip":
+        out.push(plain("case", p.gold === null ? null : `+${p.gold}`, { title: i.name, line: p.gold === null ? words("tip").line : words("coin", { n: p.gold }).title }));
         break;
       case "reward":
         out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : "A reward." }));

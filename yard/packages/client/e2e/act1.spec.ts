@@ -19,7 +19,7 @@ import { CUE_ROWS } from "../src/shared/hooks/cue-rows.ts";
 import { exampleIds } from "../src/shared/hooks/fixtures.ts";
 import { PATCHES } from "../tools/audio/patches.ts";
 import { expected, shown } from "./displayed.ts";
-import { perform, performLook, waitIdle } from "./drive.ts";
+import { followSeam, perform, performLook, waitIdle } from "./drive.ts";
 import { hooks, screenKind, shot, watchErrors } from "./helpers.ts";
 import { COLD_OPEN, Mirror, findSeed } from "./mirror.ts";
 import type { Plan } from "./policy.ts";
@@ -91,6 +91,13 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
       mirror.apply(action);
     }
     await waitIdle(page);
+    // Rule 186: an act's end plays the seam and holds the next act's cold open behind its office; the player goes
+    // through it and follows the office's one pin before the page shows the fight the observation already is.
+    if ((await page.locator("body[data-seam]").count()) > 0) {
+      await capture("seam");
+      await followSeam(page);
+      await waitIdle(page);
+    }
     await check(page, mirror, errors, `${label} after ${key} (step ${steps})`, true);
   }
   return steps;
@@ -108,6 +115,8 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   await capture("title");
   await page.locator("[data-control=new-run]").click();
   await page.locator(`[data-control=${difficulty}]`).click();
+  // Story v3 7.1 (K9): every run opens on the cold open frozen and the black line; Esc takes each on to the case card.
+  for (let i = 0; i < 3 && (await page.locator("[data-region=prologue]").count()) > 0; i++) await page.keyboard.press("Escape");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "intro");
   await hooks(page, (y) => y.setSpeed("fast"));
   await waitIdle(page);

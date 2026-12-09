@@ -50,9 +50,9 @@ export type ActCity = {
   /** Rain clipped to these districts, and to the districts of these leads while they are on the board. */
   readonly rain: { readonly districts: readonly DistrictId[]; readonly whileLead: readonly LeadId[] };
   readonly fog: readonly DistrictId[];
-  /** Where each day off is taken: a building, or in Act 1 the office's cot and desk lamp. */
-  readonly rest: BuildingId | "cot";
-  readonly study: BuildingId | "desk";
+  /** Rest and Study are the office's cot and desk lamp in every act (story v3 10.1); the Fence is a building in the city. */
+  readonly rest: "cot";
+  readonly study: "desk";
   readonly fence: BuildingId;
   readonly office: { readonly window: ArtKey; readonly dusk: boolean };
 };

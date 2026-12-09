@@ -18,6 +18,7 @@ export const SHIFT_BOSS = personId("shift_boss");
 export const OLD_SANDHOG = personId("old_sandhog");
 export const TRAPPED_SANDHOG = personId("trapped_sandhog");
 export const FOREMAN = personId("foreman");
+export const CLERK = personId("clerk");
 
 export const laterPeople: readonly PersonDef[] = [
   { id: DOT, name: "Dot Pruitt" },
@@ -38,4 +39,6 @@ export const laterPeople: readonly PersonDef[] = [
   // run-whole.md R12: painted into the Section Four plate, as Act 1's truck driver is painted into his.
   { id: TRAPPED_SANDHOG, name: "The trapped sandhog" },
   { id: FOREMAN, name: "The night foreman" },
+  // Story v3 7.3: the county clerk asks the plaintiff's name in Act 3's opening, a speaker only, never in a fight.
+  { id: CLERK, name: "The clerk" },
 ];

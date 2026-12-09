@@ -9,7 +9,8 @@
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol } from "@yard/core";
+import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
+import { partLine, rewardMarks } from "../encounter/band.ts";
 import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
@@ -38,12 +39,28 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       <div className="receipt-facts">
         <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />
         {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "What the case paid." }} data={{ "paid-gold": r.gold }} />}
+        {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
       {r.relics.map((id) => {
         const rel = props.relics.find((x) => x.relic === id);
         return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
       })}
     </div>
+  );
+}
+
+/** The optional step that filled, after the case's own pay: its marks as the band drew them, its name and pay a tooltip. */
+function OptionalPaid(props: { readonly name: string; readonly parts: readonly PartView[] }) {
+  const pays = props.parts.filter((p) => p.part !== "flag");
+  const line = pays.map((p) => partLine(p, (k) => k)).filter((l): l is string => l !== null).join(" ");
+  const marks = rewardMarks(pays);
+  if (marks.length === 0) return null;
+  return (
+    <span className="receipt-optional" data-optional-paid={marks.map((m) => m.sym).join(" ")}>
+      {marks.map((m, i) => (
+        <Fact key={i} sym={m.sym} n={m.n} tip={{ title: `${props.name} · optional`, line }} />
+      ))}
+    </span>
   );
 }
 

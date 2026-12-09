@@ -187,7 +187,7 @@ const act1: Scene[] = [
     key: "a1.night-court", title: "Night Court", act: 1, slot: "cold-open", day: 1, group: "a1.cold-open", fight: true,
     meets: meet(["june", "augie"], ["sergeant", "augie"]), states: ["dot-ran-from-gloves"], names: { people: ["dot", "ragman"] },
     opening: say("augie", "Night court, and June Lacey in the dock with the Ragman's lawyer watching her."),
-    lines: [say("sergeant", "June Lacey's on the bench. Ragman's lawyer's on his way.", { when: "the cold open's first frame" })],
+    lines: [say("sergeant", "June Lacey's in the dock. Ragman's lawyer's on his way.", { when: "the cold open's first frame" })],
     close: say("augie", "June told it twice, the same both times. Dot ran from a gentleman in gray gloves, not from the Ragman's boys. She ran toward the Viaduct."),
     shows: [{ picture: "person.june" }],
   },

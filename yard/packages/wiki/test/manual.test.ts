@@ -25,7 +25,9 @@ describe("the manual", () => {
     const waves = manual.sections.find((s) => s.id === "waves")!;
     expect(waves.title).toBe("Waves, passing by fighting and bystanders");
     expect(waves.blocks.flatMap((b) => (b.kind === "rules" ? b.rules.map((r) => r.n) : []))).toEqual([175, 176, 177, 178, 179, 180, 181, 182, 184]);
-    expect(md).toContain("- **Bystander:** Someone in the picture who is not in the fight");
+    // The glossary points to rule 184, quoted in this chapter (Her Mark 4a, 2026-12-09: under 12,000 words).
+    expect(md).toContain("- **Bystander:** Rule 184.");
+    expect(md).toContain("- **184.** **Bystanders:** a person in the picture who is not in the fight");
     expect(md).not.toContain("(Retired");
     for (const n of [36, 50, 84, 153, 159]) expect(md, `rule ${n}`).not.toContain(`- **${n}.** `);
   });

@@ -6,7 +6,7 @@
 
 import { createRoot } from "react-dom/client";
 import type { CSSProperties, ReactNode } from "react";
-import type { CardFaceView, GameState } from "@yard/core";
+import type { CardFaceView, CardId, CardInstance, CardOrigin, CardUid, GameState } from "@yard/core";
 import { newRun, observe, seed } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { StoreContext } from "../app/context.tsx";
@@ -58,7 +58,9 @@ export async function mountRaritySheet(store: Store, size: RaritySheetSize, grey
   for (const id of ROWS.flatMap((r) => r.cards)) {
     if (id === null) continue;
     for (const upgraded of [false, true]) {
-      deck[uid] = { uid, card: id, upgraded, lifetime: "run", origin: `${uid}` } as never;
+      // A tier of 1 plays the upgraded face (X4 put the tier in place of `upgraded`, which this sheet went on setting:
+      // every "upgraded" cell drew the plain face, and the rarity spec met two Smoking Guns).
+      deck[uid] = { uid: uid as CardUid, card: id as CardId, tier: upgraded ? 1 : 0, lifetime: "run", origin: `${uid}` as CardOrigin } satisfies CardInstance;
       uid++;
     }
   }

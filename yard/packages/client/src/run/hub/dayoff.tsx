@@ -20,9 +20,12 @@ import { OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
 
-/** Why no day off may be taken today, from the observation: its own sentence where it gives one, else none left, else the lead that must be followed. */
+/**
+ * Why no day off may be taken today, from the observation: its own sentence where it gives one, else none left, else the
+ * lead that must be followed. Each a sentence with its stop (the core's has none: the text game cites the rule after it).
+ */
 export function offDutyWhyNot(board: BoardView): string {
-  if (board.offDutyNot !== null) return board.offDutyNot;
+  if (board.offDutyNot !== null) return `${board.offDutyNot}.`;
   if (board.offDutyLeft === 0) return "No days off are left in this act.";
   if (board.mustFollow !== null) return "A lead must be followed today.";
   return "Not today.";

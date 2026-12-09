@@ -30,6 +30,7 @@ describe("the anchor's content", () => {
  * (harness/fixtures/anchor.md). Every one must still fail, so the list cannot outlive its reason.
  */
 const NO_LONGER_APPLY: Readonly<Record<string, string>> = {
+  "the-boss": "192a6eed the seam between acts (rule 186): the heal after a boss is the heal between acts, given when the day ends, so closing the boss's case leaves HP as the fight left it",
   "exposed-rounds-down": "5e0b7061 just in (rule 54): Big Sal, called in during your turn, sits the enemy turn out",
   "on-fill-and-swap": "5e0b7061 just in (rule 54): the yard bull who comes in as the room clears does not club at once",
   "scry-and-the-window": "3169ccba one-panel scry (rules 86 to 89): the tag's answer placed one card at a time",

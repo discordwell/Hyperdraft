@@ -7,8 +7,10 @@
 // animate come from the presented View.
 
 import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { SymbolName } from "../theme/symbols.ts";
+import type { Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { BUILD_COMMIT } from "../../run/variant.ts";
 import { Art } from "./Art.tsx";
@@ -65,10 +67,56 @@ function VariantMark(props: { readonly fight: boolean }) {
 function Days(props: { readonly day: number }) {
   const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the boss's.` });
   return (
-    <span {...tip} className="row" style={{ gap: 2, alignItems: "center" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
+    <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
+    </span>
+  );
+}
+
+/** A heal shown on the bar (rule 186's heal between acts): HP from `from` to `to` of `max`, filling over `ms`. */
+export type BarHeal = { readonly from: number; readonly to: number; readonly max: number; readonly ms: number };
+
+/**
+ * The HP bar filling (rule 186; story v3 7: "the heal between acts, shown as the HP bar filling with no words"): the
+ * heart, a bar from what was left to what the heal gives, and the number counting up with it.
+ */
+function HealBar(props: { readonly heal: BarHeal }) {
+  const store = useStore();
+  const h = props.heal;
+  const [hp, setHp] = useState(h.ms === 0 ? h.to : h.from);
+  useEffect(() => {
+    if (h.ms === 0) {
+      setHp(h.to);
+      return;
+    }
+    const clock = store.clock;
+    const t0 = clock.now();
+    let live = true;
+    clock.loop(() => {
+      if (!live) return false;
+      const f = Math.min(1, (clock.now() - t0) / h.ms);
+      setHp(Math.round(h.from + (h.to - h.from) * f));
+      return f < 1;
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, h.from, h.to, h.ms]);
+  const share = (n: number) => `${(100 * Math.max(0, Math.min(n, h.max))) / Math.max(1, h.max)}%`;
+  return (
+    // The track gives up width before anything on the bar wraps. Regression (Her Mark 4a's look, finding 8): at 1024 with
+    // five relics its fixed 220 px wrapped the act's name ("ACT 2 BLACK / WATER") and the days (10 + 2).
+    <span data-heal-bar="true" data-hp={hp} data-hp-to={h.to} role="img" aria-label={`HP ${hp} of ${h.max}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, flex: "0 1 auto", minWidth: 0, whiteSpace: "nowrap" }}>
+      <Sym name="heart" size={18} />
+      <span style={{ position: "relative", flex: "0 1 220px", minWidth: 48, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: "var(--ink)" }}>
+        <span data-heal-from="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(h.from), background: "var(--paper)", opacity: 0.55 }} />
+        <span data-heal-fill="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: share(hp), background: "var(--spot)" }} />
+      </span>
+      <span className="num">
+        {hp}/{h.max}
+      </span>
     </span>
   );
 }
@@ -78,14 +126,15 @@ function Days(props: { readonly day: number }) {
  * tooltip there (screen look 3, defect 6, 2026-12-05: the owner's 30 words at rest on a fight screen, which a sixth card
  * in hand passed; the name is three words of every fight screen and nothing the fight reads).
  */
-export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSProperties }) {
+export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSProperties; readonly heal?: BarHeal; readonly obs?: Observation }) {
   const store = useStore();
   const snap = useSnap();
-  // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it.
-  const obs = snap.shown ?? snap.obs;
+  // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it. The heal
+  // between acts shows the act that ended (rule 186: the next act's card comes after it).
+  const obs = props.obs ?? snap.shown ?? snap.obs;
   if (obs === null) return null;
   const run = obs.run;
-  const view = snap.view;
+  const view = props.obs === undefined ? snap.view : null;
   const actName = store.game.content.acts.find((a) => a.act === run.act)?.name ?? "";
   // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it.
   const bar = { minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
@@ -94,14 +143,14 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   const deck = view?.deck.length ?? run.deck.length;
   return (
     <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
-      <span title={props.fight === true ? actName : undefined}>
+      <span title={props.fight === true ? actName : undefined} style={{ flex: "none", whiteSpace: "nowrap" }}>
         ACT {run.act}
         {props.fight !== true && <span className="spot"> {actName.toUpperCase()}</span>}
       </span>
       {run.difficulty === "hard" && <span data-hard="true">HARD</span>}
       <VariantMark fight={props.fight === true} />
       <Days day={run.day} />
-      {props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} data={{ hp }} />}
+      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} data={{ hp }} />}
       <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent at the Fence." }} data={{ gold }} />
       <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
         {run.relics.map((r) => (

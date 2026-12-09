@@ -275,7 +275,7 @@ export const boss: RunExample = {
   kind: "run",
   id: "the-boss",
   title: "The boss case, and the end of the act",
-  teaches: [101, 102, 146],
+  teaches: [101, 102, 146, 186],
   setup: inCase("the_ledger_cage", {
     day: 12,
     hp: 30,
@@ -313,14 +313,15 @@ export const boss: RunExample = {
     // symbols as that spend began (rule 28).
     play("DC3", "Ragman"),
     expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then all of the 45 missing (rule 101; 2026-12-06,
-    // BRIEF 5.14: a full heal between acts).
+    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
+    // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and
+    // Act 2's cold open.
     endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 70 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 25 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
-    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
+    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 25 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "screen", is: "encounter" }, { check: "playing", case: caseId("last_call_at_the_gilded_bell") }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "hp", is: 70 }, { check: "screen", is: "encounter" }, { check: "playing", case: caseId("last_call_at_the_gilded_bell") }, { check: "card", card: "Rare", inDeck: true }),
   ],
 };
 

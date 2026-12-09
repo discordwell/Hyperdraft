@@ -15,7 +15,8 @@ export const DOT_WILLING = flagId("dot_willing");
 
 export const act3Flags: readonly FlagDef[] = [
   { id: LEAGUE_KNOWS, meaning: "The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane." },
-  { id: TENANTS_OUT, meaning: "The Long Night is close, and the Landlord's Tenants walk Harrow after dark." },
+  // Story v3 BUILD 5, C11: the flag's meaning is the cobbler's lamp on Augie's landing.
+  { id: TENANTS_OUT, meaning: "A lamp was lit on my landing." },
   { id: RENT_ROLL_READ, meaning: "Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk." },
   { id: COLUMN_PULLED, meaning: "Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short." },
   { id: MIRROR_BROKEN, meaning: "Augie broke Alderman Ashworth's mirror on Crown Hill." },

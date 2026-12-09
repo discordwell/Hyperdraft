@@ -1,4 +1,4 @@
-// Closing a case and card offers (rules 96, 98, 100-102, 118, 123-125, 133).
+// Closing a case and card offers (rules 96, 98, 100-102, 118, 123-125, 133, 186).
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,11 +151,11 @@ describe("closing a case (rules 96, 98, 100)", () => {
 });
 
 describe("bosses (rules 101, 102, 133)", () => {
-  it("rule 101: after an Act 1 boss you heal 75% of missing HP rounded down, choose 1 of 3 boss relics, then 1 of 3 rares", () => {
+  it("rule 101: after an Act 1 boss you choose 1 of 3 boss relics, then 1 of 3 rares, and then heal 75% of missing HP rounded down between the acts (rule 186)", () => {
     const s = sim(game2(), { hp: 30 });
     closeOn(s, "boss", { day: 12 });
-    // 30 + 5 = 35; 75% of the 35 missing is 26.25, so 26.
-    expect(s.state.run.hp).toBe(61);
+    // Rule 96's 5 as the case closes; the heal between acts waits for the rewards.
+    expect(s.state.run.hp).toBe(35);
     const relicChoice = rewardActions(s.game, s.state);
     expect(relicChoice.map((a) => a.t)).toEqual(["takeRelic", "takeRelic", "takeRelic"]);
     expect(relicChoice.every((a) => a.t === "takeRelic" && a.relic.startsWith("rb"))).toBe(true);
@@ -164,17 +164,20 @@ describe("bosses (rules 101, 102, 133)", () => {
     expect(cards).toHaveLength(3);
     expect(cards.every((a) => a.t === "takeCard" && a.card.startsWith("r"))).toBe(true);
     rewardAction(s, { t: "skipCard" });
-    expect(s.state.run).toMatchObject({ act: 2, day: 1 });
+    // 75% of the 35 missing is 26.25, so 26.
+    expect(s.state.run).toMatchObject({ act: 2, day: 1, hp: 61 });
   });
 
-  it("rule 133: on Hard you heal 3 after a case and 50% of missing HP after a boss", () => {
+  it("rule 133: on Hard you heal 3 after a case and 50% of missing HP between acts", () => {
     const s = sim(game2(), { hp: 30, difficulty: "hard" });
     closeOn(s, "x");
     expect(s.state.run.hp).toBe(33);
     skipRewards(s);
     closeOn(s, "boss", { day: 12 });
+    expect(s.state.run.hp).toBe(36);
+    skipRewards(s);
     // 33 + 3 = 36; 50% of the 34 missing is 17.
-    expect(s.state.run.hp).toBe(53);
+    expect(s.state.run).toMatchObject({ act: 2, day: 1, hp: 53 });
   });
 
   it("rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run at once and pays nothing", () => {

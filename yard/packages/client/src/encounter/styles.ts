@@ -90,7 +90,9 @@ button.enc-first[data-selected="true"] { background: var(--step-done); color: va
 }
 .enc-boxes { display: flex; gap: calc(3 * var(--u)); }
 /* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
-.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); }
+/* Its cuts in the band's colour, as the joins have theirs. Regression (Her Mark 4a's look, finding 4): with --cut unset
+   the cuts were not drawn, so the hot tip's card and clock read as one yellow blob, and the coin lost its sign. */
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); --cut: var(--step-band); }
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }
