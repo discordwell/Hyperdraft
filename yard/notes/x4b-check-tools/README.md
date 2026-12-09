@@ -12,6 +12,7 @@ Run from `yard/`. None writes the repository but `plants.py` and `revert.py`, wh
   - `node games/x4bcut/check/gate.ts`: `mechanic.contract` on the cut and on 19 planted copies, as the gate runs it
     (`yard check` would write a verdict under `yard/runs`).
   - `node games/x4bcut/check/probe-reach.ts`: how far the gate's random probe got on the cut before the check's fix.
+  - `node games/x4bcut/check/same.ts`: whether the greedy and the searching player take the same row every turn.
   Delete `yard/games/x4bcut/` after: it is not a game of the repository.
 - `plants.py [--fast] [name ...]`: 38 engine plants, finer than the builder's `notes/x4b-tools/plants.py`, against the
   builder's tests of X4b and the gate's (or, `--fast`, a wider lock-free set: core, mechanics, protocol, wiki, the sim's

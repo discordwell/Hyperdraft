@@ -64,3 +64,10 @@ Progress log, appended as work goes. Continue from the last entry.
   stopped it (only my process: the other agent's `trace.ts --write --workers 3` untouched) and played the items by
   notes/x4b-check-tools/trace-shard.ts in two shards (the sim's own traceLine against digest.txt). Shard 1: 50 items,
   0 differ.
+- Trace at the merged head e62cf127 by two shards: 101 of 101 the same as digest.txt (unchanged since 230e96c7).
+- Trunk moved again (4dc09ad0, harness HC): merged clean at 88295b75; typecheck green; contract + gate tests green;
+  touches no file the digest or the play reads.
+- pnpm game --workers 2 at 88295b75: ok in 1139.7 s, 38 steps (fast tests 3635 in 278.7 s after waiting on the lock;
+  harness tests 173; ledger ok).
+- greedy vs t2 on the cut: 20 of 20 fights the same row every turn, 129 turns (cut/check/same.ts).
+- Report written: yard/notes/harness-X4b-check.md.
