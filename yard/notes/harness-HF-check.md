@@ -225,8 +225,33 @@ the stage declares, and no check holds that at G4.
 
 ## 5. The builder's plants, the first game, the trunk
 
-TODO
+- **HF's plants** are in its suites, and all of them are green at the final head: `screen.first-look-stale`,
+  `screen.first-look-copied`, `screen.text-faint`, `screen.hand-veiled-play`, `jobs.one-head-stale` and
+  `jobs.one-head-unsigned`. Its live plants in the facts step show on both walkers: 24 of 24 on the stub and wick, and 22
+  of 22 on the first game. My clear-layer plant is among them.
+- **The trunk** was merged once at `a31eba24`. It brought X4c: core, protocol, wiki, and the first game's client (its
+  store, timeline, save format and symbols). It touched none of my files. The first game's content hash did not change,
+  so its recorded frames stand. Its client did change, so I built it again and read its facts again at the final head:
+  the same three contrast pages, and nothing else changed. A last fetch found nothing new. The branch is pushed, and the
+  trunk is not.
+- **At the final head** (`348ae9a6`, then notes only):
+  - `pnpm game --game four-dollars --workers 2` is ok in 297 s, with every step green: 3984 fast tests, 219 harness
+    tests, 141 screen check tests and the wiki check's 360 pages. It ran in the first game's scratch clone, whose
+    frames record alone is cut to one round.
+  - `pnpm gfx --game stub` is green in 68 s, with 24 of 24 plants. `pnpm gfx:input --game stub` is green: 11 specs, and
+    the sweep's 8 screens.
+  - The suites are green: harness unit 219, machine 42, stage 49, lanes-run 14, the dry run 28 of 28, briefs 68, screen
+    and readers 141, intake 67, and the shell's unit tests. The typecheck of every project in `pnpm game` is clean.
 
 ## Open
 
-TODO
+- **The contrast floor and the first game.** Three plate numbers read 2.37:1 and 2.43:1, under the floor of 2.5.
+  Either they are a defect for the first game's waves, or the floor moves to 2.2.
+- **Contrast reads the declared colour.** Words under an ancestor's opacity or filter are measured at full strength.
+- **Staging has no panel, and its frames hold only the poses a game has finals for.** A pose with no final is drawn
+  as the template's stand-in at the idle final's scale. No check holds a final for each pose the stage declares.
+- **The facts files are unsigned.** They are what every screen check reads.
+- **A rebuild costs a calibration.** Every new build id calibrates each seated reader again: 21 to 35 calls a question,
+  even when nothing drawn changed. A 2 px move asks every page again.
+- **F6 does not measure again** the pilot, the art top-up, or each variant's soak, facts and runs (HF's open item, still
+  open).
