@@ -645,7 +645,7 @@ No stage has a token budget (L3).
 | Loop | With a stop waiting | With no stops | At the end |
 |---|---|---|---|
 | Fix after a failed gate | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
-| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. |
+| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. An item about filed asks alone (their ids in its `ask`, or every part of its words naming one) waits while they are all open: it opens no round and is listed with them. An own defect that names an ask in passing goes round. |
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |

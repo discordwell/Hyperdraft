@@ -247,8 +247,8 @@ export type StageResult = {
   agentHours: number | null;
   modelRuns: number;
   /**
-   * Look-and-fix defects still open, worst first. `asks`: the asks an item says it waits on, by id (its `ask`, or "ask
-   * <id>" in its words): an item only another lane or the harness can fix.
+   * Look-and-fix defects still open, worst first. `asks`: the ids its `ask` field holds, the asks the fixer says the item
+   * waits on (`waitsOf` reads its words too).
    */
   open: { what: string; worst: number; asks: string[] }[];
   /** Pictures to redo, of a batch; cards and relics drawn in code; enemies and people still without one. */
@@ -262,9 +262,29 @@ export type StageResult = {
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-/** The asks an open item's words name: "ask <id>", the id with or without backticks (an ask's id is its stage and a slug). */
+/** An ask's id: its stage and a slug, "T7-glyph-break". */
+const ASK_ID = /\b[A-Z][A-Z0-9]*\d-[a-z0-9]+(?:-[a-z0-9]+)*\b/g;
+
+/** The asks an open item's words name outright: "ask <id>", the id with or without backticks. */
 export function asksNamedIn(what: string): string[] {
   return [...what.matchAll(/\bask\s+`?([A-Z][A-Z0-9]*\d-[a-z0-9]+(?:-[a-z0-9]+)*)`?/g)].map((m) => m[1]!);
+}
+
+/**
+ * What an open item says of the asks (the HG check's finding 5, 2026-12-09). Fixers name an ask in the item's `ask` and
+ * in its words: "ask <id>", in backticks, in parentheses, in a list, after "waiting on". An item waits only when it is
+ * about its asks alone: the fixer put their ids in its `ask`, or every part of its words (split at ";") names one of
+ * them. An item of the stage's own work that names a filed ask in passing ("the holds in beats.tsx are long; the
+ * shell's share is `T7-off-pace`") is about more than an ask, and goes round. It waits while every ask it names is
+ * open: one since answered leaves the stage work it can do now. `unfiled`: the ids its `ask` or "ask <id>" names that
+ * were never filed, which fail the round. A bare id is read only when it is filed.
+ */
+export function waitsOf(item: { readonly what: string; readonly asks: readonly string[] }, filed: ReadonlyMap<string, string>): { readonly on: readonly string[]; readonly unfiled: readonly string[] } {
+  const inWords = (text: string): string[] => (text.match(ASK_ID) ?? []).filter((id) => filed.has(id));
+  const unfiled = [...new Set([...item.asks, ...asksNamedIn(item.what)])].filter((a) => !filed.has(a));
+  const named = [...new Set([...item.asks, ...inWords(item.what)])].filter((a) => filed.has(a));
+  const about = item.asks.length > 0 || item.what.split(";").every((part) => inWords(part).length > 0);
+  return { on: about && named.length > 0 && named.every((a) => filed.get(a) === "open") ? named : [], unfiled };
 }
 
 export function parseResult(raw: unknown, failedRows = 0): StageResult {
@@ -273,7 +293,9 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const open = Array.isArray(r["open"])
     ? r["open"].map(obj).map((x) => {
         const what = String(x["what"] ?? "");
-        return { what, worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: [...new Set([...(typeof x["ask"] === "string" ? [x["ask"]] : strings(x["ask"])), ...asksNamedIn(what)])] };
+        // One id, or several as a list or written with commas between.
+        const asks = [...new Set((typeof x["ask"] === "string" ? [x["ask"]] : strings(x["ask"])).flatMap((a) => a.match(ASK_ID) ?? []))];
+        return { what, worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks };
       })
     : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
@@ -720,16 +742,15 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // Look and fix (2.5): defects still open go round again, then to the page, worst first. An item only another lane or
   // the harness can fix names its ask: while that ask is filed and open, the item opens no round (another round cannot
   // fix it) and is listed with its ask; one that names an ask never filed fails the round (the second game's slice,
-  // 2026-12-09: rounds were spent on items waiting on asks already filed).
+  // 2026-12-09: rounds were spent on items waiting on asks already filed). Which items wait: `waitsOf`.
   const filed = new Map((input.filed ?? []).map((a) => [a.id, a.status]));
-  // A filed ask's id in backticks names it too, as a fixer writes one ("until `T7-card-name-ink` lands").
   const all = results
     .flatMap((x) => x.open)
-    .map((d) => ({ ...d, asks: [...new Set([...d.asks, ...[...d.what.matchAll(/`([^`\s]+)`/g)].map((m) => m[1]!).filter((id) => filed.has(id))])] }))
+    .map((d) => ({ ...d, w: waitsOf(d, filed) }))
     .sort((a, b) => b.worst - a.worst);
-  const unfiled = all.flatMap((d) => d.asks.filter((a) => !filed.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`));
+  const unfiled = all.flatMap((d) => d.w.unfiled.map((a) => `${d.what} (names ask ${a}, which is not filed)`));
   if (unfiled.length > 0) return fixLoop(s, tx, input, `open items name asks that are not filed: ${unfiled.join("; ")}`);
-  const waits = (d: (typeof all)[number]): string[] => d.asks.filter((a) => filed.get(a) === "open");
+  const waits = (d: (typeof all)[number]): readonly string[] => d.w.on;
   const waiting = all.filter((d) => waits(d).length > 0);
   const defects = all.filter((d) => waits(d).length === 0);
   if (waiting.length > 0) {
