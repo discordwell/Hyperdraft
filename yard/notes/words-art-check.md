@@ -58,3 +58,75 @@ yard/notes/words-art-report.md; the plan is BUILD-WORDS.md section 4.
   relics telephone_slug, little_black_book, sleeve_holdout, float keep (all read at 64 px, none cut at the edge);
   card.sneaky_pete keep (1536 x 1024, as card.jimmy).
 - Faces: miner, cobbler, harbor_cop, night_man and super against Sorkin and the motorman: seven different men.
+- Busts again (b0 shipped: dot, sorkin, tuesday, lottie, augie, strand, landlady, haller; b1-b3 the new 24): every
+  new bust is in the shipped hand (gouache, warm skin, soft rim light, cut-out at the chest, three-quarter turn).
+  Each is what §4 asked: augie_paper (lilac paper, blank), big_sal (camel coat, wine suit, grey fedora), ragman (coats,
+  chained red-brown book), peacoat (red knit cap, holding his jaw), professor (mortarboard, gown, pointer), daly (mob
+  cap, ladle), kowalczyk (church hat with flowers), neighbor (shouting), cobbler (apron, newspaper), road_kid and
+  fulton_kid (late teens, adult proportions, stubble-free but not children), harbor_cop (oilskin cape, anchor cap),
+  sal_boy (slicked hair, pock marks, palm out; not Haller's face), miner (walrus moustache, mug), pour_man (concrete,
+  wrists tied), night_man (shaved head), stevedore (hook), pit_miner (lamp), foreman (eyeshade, ink apron), graves
+  (service bell), vail (baton), yard_man (striped cap), truck_driver (chalked palms), strand_statement (Strand's face,
+  glasses, squaring blank pages). Act 3's three (foreman, vail, truck_driver) carry Act 3's lilac wash, as its plates
+  do. The foreman's green eyeshade echoes Sorkin's, but the faces differ (wild hair, no glasses, no moustache): keep.
+- Busts beside their sources (src1, src2): big_sal, ragman, peacoat, professor, graves (char.butler), vail, miner
+  (person.old_miner), foreman (person.foreman), truck_driver (person.laundry_driver), cobbler and kowalczyk (their
+  door-glass figures) each keep the stage's face and costume; daly is not the housekeeper. At 96 px (busts96) all 25
+  read; truck_driver is the weakest (lilac on lilac), its chalked palms still read. benny_jaw is Benny's face.
+- Act 1 closes, c1: dots_room REPAINT (the double pencil line runs across all four columns at one height, so it
+  reads as a fold or a crossing-out, not one train chosen). dots_room.fought keep (the landlady's face). fire keep
+  (alone, in his coat, coughing). jungle keep (headline box blank, about x 895-1430, y 310-415, ~530 x 95 for 41 chars
+  on two lines; the sergeant's photo reads as a younger Augie; a second buff card beside the ticket is unexplained
+  but harmless). jungle.tuesday_taught keep. sal REPAINT for size: the page head is blank (curling, about 650 x 120)
+  but the clean row is about x 415-1110, y 590-645 (~690 x 55, tilted ~-5) for a 66-char row, about 18 px type in the
+  painting, 11 px on a 1024-wide screen: the game's key fact, too small to read at a glance.
+- Act 1 closes, c2: wine_cellar, wine_cellar.fought keep. study keep (the letter about x 228-984, y 538-890, a
+  trapezoid with a soft fold at y ~665; an upright box about x 240-740, y 555-880 holds the 107-char letter in five
+  lines at ~40 px; the cufflink a small brass oil lamp in his palm). study.fought keep (a red mark at the temple and a
+  spot on his shirt; the letter on the rug is small, about 260 x 135: set no words there, or the five lines fall to
+  ~20 px). study.letter_burned keep (flourishes only). anchor REPAINT: the hat on the bar is a grey felt hat with a
+  black band while Haller wears his blue-grey flat cap; act1.pictures.md asks for Haller's hat, and a grey felt hat
+  with a black band reads as the gentleman's grey homburg, a false clue. Letter about x 485-1080, y 650-860, his hands
+  at both ends: the box must stop inside them.
+- The Anchor's plate: same fault, smaller; its hat at the bar is grey with a black band (x 880-1000, y 545-595).
+- Act 1 closes, c3: school keep (Stanley reads nineteen). water_tower keep (chalk door, notebook copy, a small flat
+  match flame). water_tower.fought keep. under_the_pier keep (two blank stencil panels, about x 103-650 and
+  1035-1598, y 698-859; the drowned man's chalk-white palms read at 2x; OCR's "WAY" is his hair). morgue keep
+  (dented harmonica, blank tag). night_court.fought keep. lead.picket's OCR "the" is cap brushwork, no letters.
+- Act 1 closes, c4: fulton, fulton.fought keep (at 2x the kid has a man's jaw, brow and nose: late teens, not a
+  child; same face as bust.fulton_kid). ragman keep (dying and laughing, the broken chain on the book in Augie's hand,
+  Dot apart by the open cage with her tin, not taking his hand). shell_game, coal_cellar (white flat flames), truck
+  (the existing driver's figure, blue lips, in Augie's coat) keep.
+- Act 1, c5 and c6: two_drunks, cart, coffee, trolley, lead.packard (brass padlock on the hasp), lead.no_name,
+  lead.cigar_box, lead.smoke (nobody on the hose), lead.two_drunks keep; dayoff.desk (plain clock at two), cot
+  (asleep in coat and shoes), counter, counter.nailed (a raw plank across the curtain, nail heads) keep.
+- Act 2 closes, d1: section_four keep (four men in blankets, Hale in white tie for the flash; the photographer in a
+  grey fedora is seen from behind: a reader might take him for the man in grey, a small risk). last_call REPAINT the
+  seal only: it is the eagle of the United States' Great Seal, which says federal government on a sheet the words
+  call the Office of the Mayor, City of Harrow; ask a plain embossed ring with a small city device (a lamp or a
+  tower) or nothing in it. Its blank: between the seal and the first bar, about x 480-1130, y 355-435 (two lines at
+  ~28 px for 77 chars). down_number_nine REPAINT for size: the two stencil panels are about 208 x 95 (x 1308-1516,
+  y 316-411) and 213 x 88 (x 1335-1548, y 498-586) for 64 chars: ~15 px type split over both crates; bring the crates
+  nearer so each panel is about 450 x 110. walt_home keep. bennys_envelope keep (the red pool lies at the coupe's
+  mouth, a drink; envelope about x 206-1331, y 424-810, rotated ~15, ample for 36 chars). sergeants_game keep.
+- Act 2 closes, d2: pour_night keep. coyles_furnace keep (band about x 820-1270, y 450-560, tilted ~5: two lines at
+  ~24 px for 59 chars). last_rally keep (violet stamp box about x 727-1209, y 489-585, tilted; two lines for 38
+  chars; the three Hales' plaques blank). sluice_gate keep (two violet boxes, ample for «Ashworth Trust»). hill_account
+  keep (see above). molly_b keep (lid plain).
+- last_car keep: the yellow chalk smudge on the marked man's hat band is about 35 x 25 px, plain at 2x.
+- card.sneaky_pete REPAINT: Card.tsx shows card art in a 3:1 band (2:1 on the bar skin, down to 12:1 on long text),
+  object-fit cover. The new 1536 x 1024 picture stands the bagged bottle up the full height, so the 3:1 band cuts
+  off its neck and cork and shows a crumpled paper bag (sheet cardcrop). card.jimmy, also 1536 x 1024, keeps its
+  crowbar in the band. The old 1536 x 768 picture fit.
+- final/B-frozen-words: 693 files, sha256 list equal to final/B (checked). Production still mounts B-frozen-acts.
+- client catalog.gen.ts holds none of the 144 new keys (generated from content by `pnpm client:art`).
+
+## Blank sizes, measured (painting px; type size the longest string allows, at line height 1.25 and ~0.6 em a char)
+The shipped set-words print at 30-40 px and write at 30-64 px (set-words.ts). My bar: about 25 px or more (15 px on a
+1024-wide screen). Under it: sal's row (~22), hill_account's row (~20), stewards_report's receipt (~15). At it:
+down_number_nine's crates (~25 split over both), glass_plates' label (~24 on two lines in a rotated box). So I take
+back the REPAINT I wrote above for down_number_nine: keep, borderline. Over it: everything else.
+
+## Verdict
+Repaint 10, keep 149, drop 0. Repaint: close.dots_room, close.sal, close.anchor with the Anchor's plate,
+close.numbers_man, lead.fish_trucks, close.last_call, close.hill_account, close.stewards_report, card.sneaky_pete.
