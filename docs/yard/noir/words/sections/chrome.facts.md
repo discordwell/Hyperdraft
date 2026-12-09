@@ -10,7 +10,7 @@ Every fact the story (the bible, `yard/games/four-dollars/bible/story.ts`, and `
 | It is Harrow, in 1931. | The title screen (seams); `wiki.tagline`. |
 | You play Augie Sloane, a private detective. | The door's glass, `client/run/hub/Office.tsx:337`, `:338` «A. SLOANE · INQUIRIES»; `wiki.people[augie].line`. |
 | Augie was a policeman and is not one now. | The step «Not a cop anymore» (`content.cases[the_jungle_under_the_viaduct]...steps[not_a_bull].name`); panel 4's blue cuff and Ida's «a policeman» (seams). |
-| Augie's office is his home, over the shoe repair in the Flats. One name, the office, for the place. | `client/run/hub/CityMap.tsx:273:3` and `client/run/hub/Close.tsx:204:3` «Home, over the shoe repair.»; the boot sign on the map and in the office window. |
+| Augie's office is his home, over the shoe repair in the Flats. One name, the office, for the place. | The boot sign over the office on the map and in the office window, and the cot he sleeps on; the sign's tooltip «The office» (`client/run/hub/CityMap.tsx:273:2`, `client/run/hub/Close.tsx:204:2`). «Home, over the shoe repair.» is cut (round 3). |
 | Ida's paper lies on Augie's desk. | The blotter's tooltip, `client/run/hub/Office.tsx:358` «Ida's paper», and the paper painted on the blotter. |
 | Ida is the client, and Dot is her daughter. | The intro panels (seams); `wiki.people[ida].line`. |
 | Harrow has five districts: the Flats, the Narrows, Lantern Row, the Cut and Crown Hill. | The map's names, `noirCity.districts[*].name`, once a profile and under the pointer after. |
@@ -52,7 +52,8 @@ Every fact the story (the bible, `yard/games/four-dollars/bible/story.ts`, and `
 | What each status does, and that Shaken cuts a third. | `client/shared/theme/symbols.ts:153` to `:185`, with `:168` corrected. |
 | What Drunk does, and that at 10 no Drink card can be played. | `client/shared/theme/symbols.ts:193`, `:222`; `wiki.differ.different[9].text`. |
 | Cards side by side that share a symbol are Paired. | `client/shared/theme/symbols.ts:491`; `guided.ts:69`. |
-| A wild counts as any symbol; a Hunch and the Floor give wilds. | `client/shared/theme/symbols.ts:572:3`; `client/encounter/SpendClip.tsx:318:2`, `:333:2`; the wiki. |
+| A wild counts as any symbol; a Hunch and a bad hand give wilds. | `client/shared/theme/symbols.ts:572:3`; `client/encounter/SpendClip.tsx:318:2` (Hunch), `:333`, `:333:2` («Bad hand +1 wild», what was once the Floor); the wiki's «Five symbols, and wilds» and «A bad hand». |
+| What a scry does. | The scry panel's line under SCRY, «The top of your draw pile. Drag to order: 1 is drawn next.» (`client/encounter/ScryPanel.tsx:36`), the first time a card scries; `wiki.differ.different[8].text`. |
 | What you learn is written in the Casebook and changes later cases. | `client/shared/theme/symbols.ts:406`, `:557`; `client/run/drawers/Drawers.tsx:98`. |
 | Beating everyone closes a case but pays nothing extra. | `client/shared/theme/symbols.ts:383`, `:384` («Beat everyone»); `client/encounter/band.ts:270:2`; the reward says CASE CLOSED either way (`client/run/Reward.tsx:32`). |
 | A relic works for the rest of the run. | `client/run/Reward.tsx:84:2`; `client/run/Fence.tsx:195:4`. |
@@ -64,6 +65,10 @@ Every fact the story (the bible, `yard/games/four-dollars/bible/story.ts`, and `
 
 Reader r1 (`../cold2/chrome.r1.md`) told it as: Augie Sloane, an ex-cop turned private eye in Harrow in 1931, plays one small fight a day for twelve days to close a case, spending the days on a map of leads, in the office or on a day off; a card is played for its text or set aside to fill a row of symbol steps; the story is the hunt for Dot, which this section barely touches. That is right, but for one thing: each fight is a case of its own, and the act is twelve days of them. The words that said it were spread thin (the calendar's and the map's copies of «Day 12 is the act's last case.»); now the run bar's day says it once, the reward says CASE CLOSED after every fight, and the first fight's note says «Fill the steps to close the case.» It is not the chrome's to tell the story.
 
+Reader r2 (`../cold2/chrome.r2.md`) told it as: the game's interface and rules text as a first-time player meets it; the player picks a run, follows leads on a map from an office, closes each case by filling its steps with symbols from a hand of cards, takes a reward, and works through twelve days an act toward a boss. That is right. Where it went wrong was in the words, not the telling: case, fight, encounter and room seemed four names for one thing; the window had two meanings; scry, the Floor, ghost, interest and rival were never said; and the wiki named another game's terms. Now the wiki says once that every fight is a case and then says case; the room is the place, which acts and is cleared; the window has the rules' one meaning in the tooltip and the wiki; the scry panel says what it holds; the Floor is «a bad hand» on screen; ghost and rival were values the read-through printed by name (a count, and the red track's own name); the interest says what it does; the other game's names are cut. «Encounter» is left only in card and relic text, which is in no section.
+
+The reader answered «no one would say it» for every label, button, card and relic name, plate, step name and line of card text, as its own note says the test makes it. Those stand: they are the game's own words, which belong to nobody (VOICE rule 7), and card and relic text is rules text, in no section. The step and plate names it quoted from Act 1's fights (Sorkin's tickets, The runner reaches the Ragman, Ragpicker, The Runner) are act1's rows, and ACT ONE is the seams'. The strings it read in Part 2's [Not shown] lists (the hazed teasers, the case card, «No music or ambience files yet.») were already cut; the lists now say [Cut].
+
 ## The cold read's unknown terms, and where each is shown now
 
 | Term | Shown now by |
@@ -71,8 +76,14 @@ Reader r1 (`../cold2/chrome.r1.md`) told it as: Augie Sloane, an ex-cop turned p
 | lead, case, step, spend, symbols | The first fight's demonstration and its notes (Margin.tsx:44, :45), the map's notes (:34); the spend slot's label SPEND |
 | relic | The red-ringed pin's pay, drawn; the reward's «A relic works for the rest of the run.» |
 | Casebook, notebook, case file | The case file is now «Today's leads» (Office.tsx:299); the Casebook's tooltip says what it holds (RunBar.tsx:115:3); the notebook holds what people said |
-| wild, Hunch, the Floor | The wild's tooltip «Counts as any one symbol.»; the spend's Hunch and Floor say what earned or gave the wild (SpendClip.tsx:318:2, :329:2, :333:2) |
-| window | Titled «Window» on the seen cards (symbols.ts:459, :460); the wiki's «Pairs and the window» |
+| wild, Hunch, the Floor | The wild's tooltip «Counts as any one symbol.»; the spend's Hunch says what earned the wild (SpendClip.tsx:318:2); the Floor is gone from the screen: «Bad hand +1 wild» and «No wild for a bad hand» (:329, :333), BAD HAND +1 WILD, the log's «Bad hand: 1 wild.» |
+| window | Titled «Window» on the seen cards (symbols.ts:459, :460), with one meaning in its tooltip and the wiki: the cards on top of your draw pile that you have seen, drawn left to right (symbols.ts:461; `wiki.differ.different[8].text`) |
+| scry, scries | The scry panel's line (ScryPanel.tsx:36); «scries» is gone (:217:2), and the panel's reset says «in the order it was shown» (:170:2); the wiki says what scrying is |
+| ghost, rival | Values, not words: the read-through printed their names. The step's line now reads «Ending your turn now fills 2 more.» (band.ts:181:2, :242:4); the red track's title is its own name, «The runner reaches the Ragman: 2 of 5» (symbols.ts:391) |
+| interest | Said by what it does: «In 5 turns the Ragman starts gaining 2 Grit every turn.» (chips.ts:247), under the loft's title «Interest due in 5» |
+| free, cap (Drunk) | Numbers, not words: «At 2 or under it does nothing.», «At 10 you can't play a Drink card.» (PlayerPlate.tsx:39, :43, :93:3) |
+| Scene, beat | Gone from the wiki: the room acts (`wiki.differ.different[7].text`); steps open in order (`[2]`) |
+| spend limit, encounter, Hesitate | Card and relic text, in no section: for the editor (the screen's words are spend slot and case; Hesitate is the intent «Hesitates», «Does nothing this turn.») |
 | Both | Said by what it did, on the spend slot (SpendClip.tsx:292:2) |
 | rival, boxes | Gone: «the red track» (symbols.ts:390; chips.ts:208:2; narrate.ts:406, :409; cues.ts:78) |
 | staged, spends (a noun) | Gone: «spend slot» (store.ts:203 to :213, :993, :1079; SpendClip.tsx:154, :189:2, :191:2; band.ts:181:2, :242:4; symbols.ts:583) |
@@ -96,3 +107,7 @@ Reader r1 (`../cold2/chrome.r1.md`) told it as: Augie Sloane, an ex-cop turned p
 - **The envelope in Benny's name.** «The envelope's sergeant» is now «Benny Lusk». Act 2's lead «Benny's Envelope» carries the envelope; it reads.
 - **«At 0 the run is over.» and «Spent at the shop.» under the heart and the coin.** Cut in round 2: the cold read would not miss the first, and nobody says the second. Room 9, the summary and the wiki carry the first; the shop's prices carry the second.
 - **«Choose where this card goes.»** Cut in round 2: the banner over every choice says it in full.
+- **«Home, over the shoe repair.»** Cut in round 3: the reader would not miss it. The boot sign over the door and the cot in the office show it; the walk home is a picture.
+- **What a run's record holds, in words.** Round 3 cut the list (the cards, the choices, the times, the screen's size, a random number in this browser) from under the RECORD RUNS switch. The notice still says the record has no name, what it is for, and what off means; the list can go on a wiki page if the owner wants it shown.
+- **The wiki's map to another game's names** («Grit is Strength», «Habits (Powers)», «Junk is a Curse», «There is no branching path»). Cut in round 3. Each status and card word has its own tooltip and rule; nothing a player needs went with them.
+- **The count of runs played on the title.** Cut in round 3; nothing is decided by it.

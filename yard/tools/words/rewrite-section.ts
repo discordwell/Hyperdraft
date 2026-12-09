@@ -12,7 +12,9 @@
 // screen (a value that holds a whole sentence). `at` names the read-through's `## ` heading to change the line under,
 // needed only when another row shows the same line elsewhere. `shownOnly` holds { key, shown, was? } for a row whose
 // words stay but whose read-through line was rendered badly. A cut row's line leaves the read-through and joins its
-// heading's [Not shown: ...] list. An answer already applied is passed over, so the same file can be run again after
+// heading's [Cut: ...] list (a list labelled [Not shown: ...], as earlier rounds wrote it, is kept under its own label;
+// a cold reader took "not shown" to mean "not on this route"). An answer already applied is passed over, so the same
+// file can be run again after
 // it grows. An answer whose `new` is the row's text as it stands only records `why`: why the line stands.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -135,7 +137,7 @@ function drop(lines: string[], i: number): void {
   else lines.splice(i, 1);
 }
 
-/** Adds a cut line to its block's description: `[Not shown: «a», «b».]` */
+/** Adds a cut line to its block's description: `[Cut: «a», «b».]`, or to an older `[Not shown: ...]` list. */
 function noteCut(lines: string[], i: number, text: string): void {
   const b = blocks(lines).findLast((x) => x.from <= i);
   if (b === undefined) return;
@@ -143,8 +145,9 @@ function noteCut(lines: string[], i: number, text: string): void {
   if (d < 0) return;
   const line = lines[d]!;
   if (line.includes(`«${text}»`)) return;
-  const m = /\[Not shown: (.*)\.\]\*$/.exec(line);
-  lines[d] = m !== null ? line.replace(/\[Not shown: (.*)\.\]\*$/, `[Not shown: ${m[1]}, «${text}».]*`) : line.replace(/\*$/, ` [Not shown: «${text}».]*`);
+  const list = /\[(Cut|Not shown): (.*)\.\]\*$/;
+  const m = list.exec(line);
+  lines[d] = m !== null ? line.replace(list, `[${m[1]}: ${m[2]}, «${text}».]*`) : line.replace(/\*$/, ` [Cut: «${text}».]*`);
 }
 
 function apply(section: string, answers: Answers, check: boolean): void {
@@ -174,7 +177,7 @@ function apply(section: string, answers: Answers, check: boolean): void {
     }
     const hits = find(lines, was, together ? undefined : at);
     if (hits.length === 0) {
-      // Already applied: the new line is there, or a cut line is in its block's [Not shown] list.
+      // Already applied: the new line is there, or a cut line is in its block's [Cut] list.
       const applied = now === null ? lines.some((l) => l.startsWith("*") && l.includes(`«${was}»`)) : find(lines, now, together ? undefined : at).length > 0;
       if (!applied) faults.push(`${key}: «${was}» is not in the read-through${at === undefined ? "" : ` under "${at}"`}`);
       return;

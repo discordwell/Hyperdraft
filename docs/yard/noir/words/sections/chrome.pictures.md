@@ -22,7 +22,9 @@ One line each, for the art list and the client's builders, in the order a player
 - The first fight, once a profile: the demonstration (first-run.new.md 11: a pale card slides onto the lit step, its symbols light the step's, and the card is spent) now carries what the first note no longer says, that a spent card's symbols fill the step. The note beside the step says only «Fill the steps to close the case.»
 - The rival's track is drawn red in every case, with its runner's face on it: the tooltips and the log now call it the red track (no «rival», no «boxes»).
 - The step's dots: each symbol a step needs is a dot on the tile, filled as it is placed; the tooltip calls them dots.
-- The draw pile's seen cards: the row of cards seen on top is labelled Window under the pointer, so card text that says window («If your window holds 2 or more cards») is understood.
+- The draw pile's seen cards: the row of cards seen on top is labelled Window under the pointer, so card text that says window («If your window holds 2 or more cards») is understood. The tooltip and the wiki now give it one meaning, the rules' (rule 85): the cards on top of your draw pile that you have seen, drawn left to right.
+- The scry panel: its line under SCRY says what it holds («The top of your draw pile.»), so the first scry shows what the word means.
+- The map's office sign and the close's «To the office»: the tooltip is «The office» alone; the boot sign over the door and the cot in the office show that he lives there.
 - The tutorial's end: CASE CLOSED, as on the reward screen, with NEW RUN and TITLE.
 
 ## The interface
@@ -45,3 +47,12 @@ One line each, for the art list and the client's builders, in the order a player
   - «Day 12 is the act's last case.» is said once, on the run bar's day; the calendar and the map's day no longer repeat it.
   - Strings in the code that are not census rows and carry the same faults: chips.ts:103's «(25% less)» for Shaken in the «That's counting» line should read «(a third less)», as Shaken's tooltip now does; Over.tsx:129's «Augie went down.» inside a day's line on the summary should read «You went down.» (the game's own words speak to you).
   - The spend's notices use the screen's own word, spend slot, never staged (store.ts:203 to :213, :993, :1079; SpendClip.tsx:154; band.ts:181:2, :242:4; symbols.ts:583). «2 of 2 spends used.» is now «Your spend slots are full.», with no numbers.
+- Round 3 (cold read r2, `../cold2/chrome.r2.md`; answers in `../notes/chrome-r3.answers.json`):
+  - The Floor is «a bad hand» wherever a player meets it: the spend's chips «Bad hand +1 wild» and «No wild for a bad hand» (SpendClip.tsx:329, :333), the cue BAD HAND +1 WILD (cues.ts:70), the log «Bad hand: 1 wild.» (narrate.ts:384), the wiki's title «A bad hand». The wiki's rules page and the glossary (in no section) still call it the Floor; they can keep it as the rule's name or follow.
+  - A split lead's route button names the other route (LeadCard.tsx:247, :247:2, `{other}`, the case title of the route not pressed).
+  - The heart's tooltip lists its sources as «Goon 5 and 3, Ragpicker 4», with no colon inside the list (plan.ts:78), then «Your Block takes 4.» (plan.ts:86, symbols.ts:414).
+  - The loft's countdown says what the interest does: «In 5 turns the Ragman starts gaining 2 Grit every turn.» (chips.ts:247). It is written for the only interest in the game (content-noir act1/spine.ts:229); another would need its own line.
+  - The hit chip's line drops its total (chips.ts:119): the title «2×5» and the heart carry it. A status rider is its own sentence, «It also puts 1 Shaken on you.» (chips.ts:124).
+  - The key help's descriptions (Drawers.tsx:221 to :236, not census rows) follow the renames: «R S F: rest, study, the shop», «Between cases: M F N: the map, today's leads, the notebook», «S: spend or take back the selected card» (no «stage»).
+  - The record notices are two plain sentences each (protocol runlog/words.ts:11, :14). If the owner wants the full list of what a record holds (the cards, the choices, the times, the screen's size, a random number kept in this browser), it belongs on a wiki page that Settings links to, not under the switch.
+  - The title screen drops its count of runs played (Title.tsx:200).
