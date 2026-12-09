@@ -91,3 +91,6 @@
 - brand.md's Settings line already says "Off: nothing is recorded or sent." (your 0084689e); the code now makes it
   true. The words live in yard/packages/protocol/src/runlog/words.ts with the dated comment.
 - The four route-path cases of attack.mjs are the Python route's: against the bare service they are 200.
+- pnpm game --workers 2 after the join and the test fix (b1b... see git log): ok, 1,532 s (fast 199 files / 3,590;
+  harness 138; play-server 26), most of it waiting on the lock. Then joined origin/yard-trunk f26eaf99 (stage texts
+  only; harness briefs and shapes tests pass, harness typecheck clean) and pushed.
