@@ -1,0 +1,20 @@
+[
+  {
+    "round": 3,
+    "why": "the stage's end was refused by a harness fault: pnpm gfx needs loops/frames.jsonl, which git ignores and the lane did not hold; the frames are now recorded in the lane (pnpm game:frames), and three harness tests pinned to the game's state before its style was picked are fixed on the trunk (b3e1ad66)",
+    "at": "2026-12-08T18:35:39.155Z",
+    "trunk": "261e22a7a10ce6c1d4879019f928e20a3eef5709"
+  },
+  {
+    "round": 3,
+    "why": "the stage's end ran the first game's graphics loop for a stage of a game with no client, in a lane without that game's pictures (19 drawn tests failed on 404s by hand, and it ran past its budget under load); a stage's end now runs its loop on its own game and skips the graphics loop with a reason when the game has no client (337db7b8)",
+    "at": "2026-12-08T18:51:11.019Z",
+    "trunk": "337db7b85b1740726b025a6bb6b73c203b154643"
+  },
+  {
+    "round": 3,
+    "why": "a browser left by the maintainer's own by-hand run of the graphics loop in the lane (started 12:44, parent gone) was still working there; it is closed",
+    "at": "2026-12-08T18:51:26.740Z",
+    "trunk": "337db7b85b1740726b025a6bb6b73c203b154643"
+  }
+]

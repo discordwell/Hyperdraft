@@ -1,0 +1,999 @@
+{
+  "shape": "build",
+  "game": "delve",
+  "stage": "T1",
+  "round": 2,
+  "part": 0,
+  "role": "gap-briefs",
+  "agents": [
+    {
+      "role": "architect",
+      "name": "gap-briefs",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r2/p0/gap-briefs.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The round runs inside the harness's own stage, lane and units."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "why": "",
+          "how": "How a turn plays is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Round 1's block-world research stands unchanged, and unit confirm vouches for it."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation, not delve's research. Ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No reading is repeated. The T1 row's debts were met in round 1, and this round adds no reading."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2. This round names, draws and sounds nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look is T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts and their simulations are T3's."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "One unit, confirm, changes nothing. It checks that the lane is clean at 4e8bef13 with the fixer's 13 files and that the three tools' test suites pass. The integrator has nothing to commit, because the stage end's checkpoint already took the fixer's files. No title is rewritten. The fixed guard still refuses the second Veloren title on 3 lines, which is filed to the harness as ask T1-clock."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The trunk's guard fix (9a9be635) clears only the zero-led clock time. Run over the lane's diff (90876505..4e8bef13), it still lists secret.address at docs/yard/delve/research/look.md:848, references/references.json:12770 and references/sources.json:1706. All three are the second Veloren picture title. T1's next stage end refuses on these lines unless the harness acts on ask T1-clock first.",
+          "worst": 3
+        },
+        {
+          "what": "Round 1's open items stand: the asks T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses; check.md's 30 untagged blocks; the 9 tool mutations that change no output on the real files; section 8's unreached sources.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Unit confirm still has to run its steps: the git checks of the tree, the three test suites (test_tools.py, test_measure_refs.py, probe-search.test.ts), and tags.py and refs.py as the gate's evidence.",
+        "Ask T1-clock waits on the harness lane. No words unit can clear the stage end's three remaining faults without rewriting a title, and LN11 forbids that."
+      ],
+      "units": [
+        {
+          "name": "confirm",
+          "paths": [
+            "docs/yard/delve/research/**"
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "The unit's paths are docs/yard/delve/research/**. The unit only reads them and runs their tests.",
+          "alternative": "An empty path list",
+          "evidence": "A unit carries paths, and this folder is the tree the unit vouches for. Its contract says it writes nothing there.",
+          "overrule": "Give unit confirm no paths."
+        },
+        {
+          "kind": "evidence",
+          "what": "Unit confirm also reruns tags.py, refs.py check and refs.py new and states their counts next to the fixer's.",
+          "alternative": "Run only the three test suites LN11 names",
+          "evidence": "The session judges T1's gate by hand from the report, and these outputs are the gate's two parts. They are evidence, not a new bar.",
+          "overrule": "Drop step 3 of the unit's contract."
+        },
+        {
+          "kind": "routing",
+          "what": "The guard's remaining miss on the second Veloren title is filed to the harness as ask T1-clock. No unit is planned for it.",
+          "alternative": "A words unit that rewrites the title or keys the pictures some other way",
+          "evidence": "LN11 forbids rewriting a title. harness/run/guard.ts belongs to the harness lane.",
+          "overrule": "Plan a words unit for it, or close the ask."
+        },
+        {
+          "kind": "wording",
+          "what": "The report, notes and ask name the title by file and line and never write out its clock time.",
+          "alternative": "Quote the title",
+          "evidence": "runs/ is tracked, and the guard would read the quoted clock time as an address. A guard scan of all three files finds 0 faults.",
+          "overrule": "Quote it once the guard reads clock times correctly."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-1-confirm",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r2/p0/unit-1-confirm.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The unit ran inside the harness's T1 stage and words lane, using the lane's own tools and tests."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays belongs to T3."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic belongs to T3."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Confirmed that the block-world research stands unchanged at 4e8bef13 and that its tests and gate tools pass."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This is Four Dollars' animation, placed at T0. Ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Repeated no reading. Reran the measure tests and the reference checks: 43 visual references were measured, 253 pictures, none failed."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2. This unit names, draws and sounds nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story belongs to T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look belongs to T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts belong to T3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Changed nothing in the lane. The tree is clean at 4e8bef13 and the checkpoint holds exactly the fixer's 13 files, so the integrator has nothing to commit. The tests pass at 22, 17 and 13. No title was rewritten."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "From the gap-briefs report, not rerun by this unit: the fixed push guard still reads the second Veloren picture title as an address on three lines (look.md:848, references/references.json:12770, references/sources.json:1706). The stage end refuses again unless the harness acts on ask T1-clock first.",
+          "worst": 3
+        },
+        {
+          "what": "Round 1's open items stand: asks T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses; check.md's 30 untagged blocks; 9 tool mutations that change no output; section 8's unreached sources.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The push guard's remaining miss (ask T1-clock) belongs to the harness lane, and the stage end depends on it.",
+        "Round 1's open asks and untested mutations are unchanged."
+      ],
+      "decisions": [
+        {
+          "kind": "interpretation",
+          "what": "The 'eight reader files' are readers.py's MERGED list: READERS without check.md.",
+          "alternative": "Include check.md in the tags.py run.",
+          "evidence": "tools/readers.py MERGED; research.md's gate puts check.md's 30 on a separate line.",
+          "overrule": "Run tags.py on check.md too. It lists 30, as round 1 states."
+        },
+        {
+          "kind": "interpretation",
+          "what": "tags.py exiting 1 counts as a match, because it lists the same 3 and 19 non-claims as round 1.",
+          "alternative": "Count the exit 1 as a miss.",
+          "evidence": "The plan expects '3 listed' and '19 listed', and the tool exits 1 whenever it lists anything.",
+          "overrule": "Make the bar tags.py exit 0. That means tagging or exempting the 22 non-claims."
+        },
+        {
+          "kind": "interpretation",
+          "what": "'Nothing printed' for refs.py new means an empty stdout. Its stderr summary line (0 new entries) is allowed.",
+          "alternative": "Require an empty stderr too.",
+          "evidence": "refs.py writes its entries to stdout and its summary line to stderr.",
+          "overrule": "Require silence on both streams."
+        },
+        {
+          "kind": "scope",
+          "what": "Did not rerun the push guard over the lane's diff.",
+          "alternative": "Rerun secretsIn over the lane diff.",
+          "evidence": "The bar names only the tree and the tests. guard.ts belongs to the harness lane, and gap-briefs already ran it.",
+          "overrule": "Add a guard run to the unit."
+        }
+      ],
+      "tests": [
+        "docs/yard/delve/research/tools/test_tools.py: 22 ok",
+        "docs/yard/delve/research/references/test_measure_refs.py: 17 ok",
+        "docs/yard/delve/research/engine/probe-search.test.ts: 13 pass"
+      ],
+      "claims": [
+        "Lane yard-trunk-lanes/words is clean at 4e8bef13 with no later commit. 83f3b094..4e8bef13 lists exactly the fixer's 13 files.",
+        "tags.py lists 3 on research.md and 19 on the eight readers plus parity.md, with no unresolved citation.",
+        "refs.py check exits 0 with nothing printed. refs.py new exits 0 with an empty stdout.",
+        "43 visual references are listed and measured, with 253 pictures and none failed."
+      ]
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r2/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The round ran inside the harness's stage and lane, and the integrator ran its whole-game loop (pnpm game --game delve, ok)."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays belongs to T3."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic belongs to T3."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block-world research stands unchanged at 4e8bef13, and the loop passes on it."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This is Four Dollars' animation. Ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No reading was repeated. The T1 row's debts were met in round 1, and the unit's counts hold at the same head."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "It is placed at T2. This round names, draws and sounds nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story belongs to T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look belongs to T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts belong to T3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The fixer left nothing uncommitted (4e8bef13 holds its 13 files), so nothing was committed. No title was rewritten. The guard's remaining miss is ask T1-clock."
+        }
+      ],
+      "found": [
+        {
+          "what": "T1's stage end will refuse again. The trunk's fixed guard (secretsIn at 9a9be635), run over the lane's diff 90876505..4e8bef13, still lists 3 secret.address faults: docs/yard/delve/research/look.md:848, references/references.json:12770 and references/sources.json:1706. All three are the second Veloren picture title, whose clock time has no zero-led part. guard.ts belongs to the harness, so this is ask T1-clock, and LN11 rules out rewriting the title.",
+          "worst": 3
+        }
+      ],
+      "open": [
+        {
+          "what": "The stage end refuses on 3 lines until the harness acts on ask T1-clock.",
+          "worst": 3
+        },
+        {
+          "what": "Round 1's open items stand: asks T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses; check.md's 30 untagged blocks; 9 tool mutations that change no output; section 8's unreached sources.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The stage end's push guard still refuses on 3 lines. This waits on the harness's ask T1-clock, which is outside the words lane."
+      ],
+      "decisions": [
+        {
+          "kind": "commit",
+          "what": "No checkpoint commit. The unit added no path to the lane.",
+          "alternative": "An empty checkpoint commit",
+          "evidence": "Lane HEAD is 4e8bef13 and git status is clean. The unit's report says it wrote nothing in the lane.",
+          "overrule": "Ask for an empty commit at the unit's result."
+        },
+        {
+          "kind": "workers",
+          "what": "Ran pnpm game on 4 workers",
+          "alternative": "The default: the fast cores less 4, which is 8 here",
+          "evidence": "The load average was near 8, and loops/game.ts gives its budget on 4 workers.",
+          "overrule": "Run pnpm game --game delve with the default worker count."
+        },
+        {
+          "kind": "verification",
+          "what": "Did not rerun tags.py, refs.py or the tools' tests",
+          "alternative": "Rerun them at the integrator",
+          "evidence": "HEAD is 4e8bef13, the commit the unit measured, and the tree is clean.",
+          "overrule": "Rerun them at the stage end."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "Lane yard/delve/T1 is clean at 4e8bef13. Nothing was left to join or commit.",
+        "pnpm game --game delve --workers 4 passed in 61.5 s: 181 test files, 3429 tests passed, 1 skipped, and every tsc and harness suite passed.",
+        "The trunk's guard still finds 3 secret.address faults in the lane's diff."
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r2/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Checked the round as the harness ran it: its lane, its tools and the trunk's own guard()."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays belongs to T3."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic belongs to T3."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block-world research is unchanged at 4e8bef13, and its gate checks pass when I rerun them in the lane."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation. Ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "I repeated no reading. The T1 row's debts still hold: 43 references measured, and look.md's tables equal measure_refs.py's output."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2. This round names, draws and sounds nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story belongs to T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look belongs to T6. The red plus orange and near-black figures it will read are right today. Finding 5 is about the code that prints them."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts belong to T3. Finding 1 is about the probe T3 may run for fork K13."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Confirmed that the round changed nothing, that nothing was left uncommitted and that no title was rewritten. The guard's miss the round left open is gone at the trunk's head, da35a63b."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2 (the story's hook, title and villain). It was written after this round's part started."
+        }
+      ],
+      "found": [
+        {
+          "what": "The wide measure in engine/probe-search.ts is research.md's beam 10 against beam 50 figure and fork K13's named measure (research.md:1377), which T3 and T5 run on draft cards. Its tests miss these breaks: the gap's sign flipped, the wide search run at the default beam, worse cut at a gap of 1, and the summary's wide below, gapWhenWorse, capHits, share and ms. The test's own six decisions all have gap 0, so its worse count compares 0 with 0. Fix: a widen test where the wider beam finds a better plan and gap > 0, proof that the wider beam was used, and the wide summary checked field by field on made-up decisions.",
+          "worst": 2
+        },
+        {
+          "what": "The re-run check in measure() is tested on only one of its three conditions, the plan count. Dropping the best-value or the cap-flag comparison passes (P2, P3). Fix: one throwing case for each.",
+          "worst": 1
+        },
+        {
+          "what": "Four parts of the fixer's tag fixes in readers.py are untested: the end rule of _TAG_START (T2), a trailing caption read inside code (T5), code blanking keeping newlines and so line numbers (T6), and a list caption covering paragraphs inside a list, as its docstring says (T8). None changes the real files' output. Fix: four planted cases in test_tools.py.",
+          "worst": 1
+        },
+        {
+          "what": "Three rules of refs.py check are untested. The first is repository_top's git ls-tree half for sparse worktrees (T16); the lane is sparse, but no row needs it today. The second is MERGED's membership: dropping engine passes (T23). The third is an entry with no bracket (T24). Fix: a row under a folder only ls-tree lists, a row planted in engine-costs.md, and an entry with no bracket.",
+          "worst": 1
+        },
+        {
+          "what": "measure_refs.py's printers have no test: table, orange_table, compare and counts. Neither do the mean orange split, orange_split's copy of measure.py's saturation rule, or the upscale cut. Breaks M19 to M25 all pass, and nothing checks look.md against table's output. Today look.md equals that output. Fix: printer tests on a fixture references.json, a fixture pixel at C* 15 in the orange-split test, and pictures enlarged by 4% and 6%.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Ask T1-clock is overtaken. Trunk da35a63b removed the address scan, and the trunk's guard() over 90876505..4e8bef13 finds 0 faults. The three reports' worst-3 blocker is stale, so the stage end can run now. The harness lane can close the ask; asks.jsonl is not my path.",
+          "worst": 1
+        },
+        {
+          "what": "Findings 1 to 5, for a fixer. None of them blocks the gate.",
+          "worst": 2
+        },
+        {
+          "what": "Round 1's open items stand: the asks T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder and T1-art-poses; check.md's 30 untagged blocks; round 1's 9 surviving tool breaks; and section 8's unreached sources.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The surviving breaks are reported, not fixed: the verifier fixes nothing.",
+        "pnpm game was not rerun. The integrator ran it at this head (ok, 61.5 s), and only an integrator runs the whole-game loop.",
+        "Round 1's tool breaks were not rerun. Only the fixer's 13 files and the code around them were broken this round.",
+        "Ask T1-clock was not closed. asks.jsonl is not my path."
+      ],
+      "decisions": [
+        {
+          "kind": "judgment",
+          "what": "I judged the stage end by the trunk's guard at da35a63b, which finds 0 faults, not by 9a9be635, which finds 3.",
+          "alternative": "Keep the reports' blocker, worst 3, until the harness acts on T1-clock.",
+          "evidence": "stage.ts imports guard from the harness it runs. The trunk's head is da35a63b. Running guard() at that head over the lane's diff gives 0 faults.",
+          "overrule": "Run the stage end with a harness at 9a9be635."
+        },
+        {
+          "kind": "scope",
+          "what": "I aimed the breaks at round 1's fixer's 13 files, which no verifier had checked, plus the code around them.",
+          "alternative": "Rerun round 1's 69 breaks.",
+          "evidence": "Round 1's verifier ran before its fixer. This round changed nothing.",
+          "overrule": "Rerun round 1's whole set."
+        },
+        {
+          "kind": "method",
+          "what": "I made the breaks in a scratch copy of the research folder, with the lane's yard/ linked read-only. The copy was restored byte for byte after.",
+          "alternative": "Break the files in the lane and restore them after.",
+          "evidence": "The brief gives me no path in the lane.",
+          "overrule": "None needed."
+        },
+        {
+          "kind": "scale",
+          "what": "Findings are ranked from 1 to 5, and 5 fails the gate.",
+          "alternative": "No scale.",
+          "evidence": "Round 1 used the same scale.",
+          "overrule": "Re-rank them."
+        }
+      ],
+      "tests": [
+        "No new tests: the verifier fixes nothing. Existing suites reran green: tools/test_tools.py 22, references/test_measure_refs.py 17, engine/probe-search.test.ts 13."
+      ],
+      "claims": [
+        "The lane is clean at 4e8bef13, and 83f3b094..4e8bef13 is exactly the fixer's 13 files.",
+        "The trunk's guard at da35a63b finds 0 faults on 90876505..4e8bef13.",
+        "tags.py lists 3 and 19 (0 unresolved), refs.py check exits 0, and refs.py new prints no entry.",
+        "Of 58 breaks, 29 are caught and 29 pass. Every fix the fixer made fails its test when undone."
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T1/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Worked inside the harness's T1 stage and words lane, with the lane's tools and the verifier's break runner."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "How a turn plays is T3's."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The block-world research stands unchanged; its tools are now tested where the verifier found them loose, and the gate's counts (3, 19, exit 0, no new entry) hold."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animation; ask T1-ln5-scope stands."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No reading repeated and no research words changed; look.md's measures table is now held to table's output by a test."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2; this round names, draws and sounds nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The look is T6's; the red plus orange and near-black printers it will read are now tested."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The drafts are T3's; the wide measure K13 runs is now tested."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "No title rewritten; the four changed files are left uncommitted for the integrator or stage end to commit."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story's hook, title and villain."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Ask T1-clock is overtaken (the trunk's guard at da35a63b finds 0 faults on the lane's diff, per the verifier); the harness lane can close it. Not my path.",
+          "worst": 1
+        },
+        {
+          "what": "Round 1's asks to other lanes stand: T1-refs, T1-parity, T1-story-table, T1-ln5-scope, T1-ln4-holder, T1-art-poses.",
+          "worst": 1
+        },
+        {
+          "what": "check.md's 30 untagged blocks stand: round 0's independent check, which research.md's gate lists on a line of its own.",
+          "worst": 1
+        },
+        {
+          "what": "Section 8's unreached sources stand: reaching them is reading, which LN6 rules out this round.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Four changed files in the words lane are uncommitted, for the integrator or the stage end (LN11): engine/probe-search.test.ts, references/test_measure_refs.py, tools/test_tools.py, tools/readers.py (docstring).",
+        "The break runners (t1fix/mutate.py, t1fix/mutate_r1.py) and their results live in the session scratch folder, not in the repository."
+      ],
+      "tests": [
+        "docs/yard/delve/research/engine/probe-search.test.ts: summarise > the wide block counts and spreads each wide field of its own, and refuses a mix (P15-P19)",
+        "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > widen: the gap is the wide best less the default's, and any gap above zero is worse (P8, P11)",
+        "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a wider beam that finds a better plan: the probe reports that beam's gap and calls the default worse (P8, P10)",
+        "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a re-run that is not the bot's own search is refused: another plan count, best value or cap flag (P2, P3)",
+        "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a decision's time is its re-run's own, and the bot's time is kept apart (P7)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag_and_cites_nothing (T2)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_citation_after_a_code_span_across_lines_keeps_its_line (T6)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_trailing_caption_reads_its_tag_outside_code (T5)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_table_caption_covers_rows_and_a_list_caption_bullets, extended (T8)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_path_under_a_folder_a_sparse_worktree_lacks_passes_the_check (T16)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_row_of_every_merged_reader_must_be_named (T23)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_entry_with_no_bracket_fails_the_check (T24)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_entry_is_compared_with_every_row_its_bracket_names (T13)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_address_ending_in_a_dot_is_its_entrys_and_site_names_are_not_compared, extended (T14)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_entry_s_address_is_its_last_part_when_its_title_holds_a_full_stop (T30)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_outside_address_is_not_held_to_the_repository_root (T18)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_range_covers_every_id_in_an_entry_s_bracket_and_in_a_citation (round 1: ranges)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_entry_wrapped_over_two_lines_keeps_its_bracket (round 1: wrapped entries)",
+        "docs/yard/delve/research/tools/test_tools.py: test_an_unknown_or_missing_reader_in_an_entry_s_bracket_fails_the_check (round 1: empty or unknown reader)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_file_with_its_own_table_cites_it_by_bare_id (round 1: own table)",
+        "docs/yard/delve/research/tools/test_tools.py: test_a_headline_under_a_heading_a_bare_id_and_a_comment (round 1: headline after heading, bare ids, HTML comments)",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_orange_split_adds_up_to_the_orange_band, extended with a C* 14.3 orange stripe (M19)",
+        "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_both_edge_kinds_and_the_upscale_mark, extended with 4% and 6% enlargements (M24)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_a_reference_mean_weighs_its_pictures_alike_on_every_orange_part (M25)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_table_prints_red_plus_orange_and_the_three_largest_bands (M22, M23)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_the_orange_table_prints_each_part (M25)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_compare_flags_a_move_of_more_than_3_points (M21)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_counts_cut_near_black_at_44_5_percent (M20)",
+        "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_look_md_holds_the_table_as_printed (look.md against table)"
+      ],
+      "decisions": [
+        {
+          "kind": "behaviour",
+          "what": "Kept the trailing-caption rule reading a paragraph's opening tag with code spans blanked (so a `code` span then [counted: ...] under a table captions it), stated it in readers.py's _cover docstring and pinned it with a test (T5).",
+          "alternative": "Read the raw text, so a paragraph opening with a code span captions nothing.",
+          "evidence": "Round 1's F5 reads tags with code blanked everywhere; no real file holds such a paragraph, so the real output is the same either way.",
+          "overrule": "In readers.py _cover change b.prose.lstrip() to b.text.lstrip() and flip the last assertion of test_a_trailing_caption_reads_its_tag_outside_code."
+        },
+        {
+          "kind": "test design",
+          "what": "The wider-beam test looks through up to 200 searches of dev seed 0 for the first where beam 50 beats the default (about 3.5 s).",
+          "alternative": "Pin one decision by index.",
+          "evidence": "An engine change would move the index; the search for it does not break.",
+          "overrule": "Pin the index found today."
+        },
+        {
+          "kind": "test scope",
+          "what": "test_look_md_holds_the_table_as_printed includes the first game's row, which table reads from the graphics lane's four-dollars.json.",
+          "alternative": "Compare delve's rows only.",
+          "evidence": "look.md prints that row; a change to that file leaves look.md stale.",
+          "overrule": "Skip rows starting 'The first game' in that test."
+        },
+        {
+          "kind": "scope",
+          "what": "Also tested T13, T14, T18, T30 and round 1's nine surviving tool breaks, beyond the five numbered findings.",
+          "alternative": "Fix only findings 1 to 5.",
+          "evidence": "Same class of surviving break; each test a few lines; all nine round 1 breaks survive the HEAD suite and fail the new one.",
+          "overrule": "Drop those tests."
+        },
+        {
+          "kind": "artifact",
+          "what": "The break runners stay in the session scratch folder, not the repository.",
+          "alternative": "Add a runner such as tools/breaks.py to the research folder.",
+          "evidence": "No stage asked for one; the verifier kept its runner outside the repository.",
+          "overrule": "Ask for tools/breaks.py."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (The round runs inside the harness's own stage, lane and units.)",
+        "unit-1-confirm: taken (The unit ran inside the harness's T1 stage and words lane, using the lane's own tools and tests.)",
+        "integrator: taken (The round ran inside the harness's stage and lane, and the integrator ran its whole-game loop (pnpm game --game delve, ok).)",
+        "verifier: taken (Checked the round as the harness ran it: its lane, its tools and the trunk's own guard().)",
+        "fixer: taken (Worked inside the harness's T1 stage and words lane, with the lane's tools and the verifier's break runner.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (How a turn plays is T3's.)",
+        "unit-1-confirm: not mine (How a turn plays belongs to T3.)",
+        "integrator: not mine (How a turn plays belongs to T3.)",
+        "verifier: not mine (How a turn plays belongs to T3.)",
+        "fixer: not mine (How a turn plays is T3's.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (The defining mechanic is T3's.)",
+        "unit-1-confirm: not mine (The defining mechanic belongs to T3.)",
+        "integrator: not mine (The defining mechanic belongs to T3.)",
+        "verifier: not mine (The defining mechanic belongs to T3.)",
+        "fixer: not mine (The defining mechanic is T3's.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's block-world research stands unchanged, and unit confirm vouches for it.)",
+        "unit-1-confirm: taken (Confirmed that the block-world research stands unchanged at 4e8bef13 and that its tests and gate tools pass.)",
+        "integrator: taken (The block-world research stands unchanged at 4e8bef13, and the loop passes on it.)",
+        "verifier: taken (The block-world research is unchanged at 4e8bef13, and its gate checks pass when I rerun them in the lane.)",
+        "fixer: taken (The block-world research stands unchanged; its tools are now tested where the verifier found them loose, and the gate's counts (3, 19, exit 0, no new entry) hold.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (Four Dollars' animation, not delve's research. Ask T1-ln5-scope stands.)",
+        "unit-1-confirm: not mine (This is Four Dollars' animation, placed at T0. Ask T1-ln5-scope stands.)",
+        "integrator: not mine (This is Four Dollars' animation. Ask T1-ln5-scope stands.)",
+        "verifier: not mine (Four Dollars' animation. Ask T1-ln5-scope stands.)",
+        "fixer: not mine (Four Dollars' animation; ask T1-ln5-scope stands.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (No reading is repeated. The T1 row's debts were met in round 1, and this round adds no reading.)",
+        "unit-1-confirm: taken (Repeated no reading. Reran the measure tests and the reference checks: 43 visual references were measured, 253 pictures, none failed.)",
+        "integrator: taken (No reading was repeated. The T1 row's debts were met in round 1, and the unit's counts hold at the same head.)",
+        "verifier: taken (I repeated no reading. The T1 row's debts still hold: 43 references measured, and look.md's tables equal measure_refs.py's output.)",
+        "fixer: taken (No reading repeated and no research words changed; look.md's measures table is now held to table's output by a test.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (Placed at T2. This round names, draws and sounds nothing.)",
+        "unit-1-confirm: not mine (Placed at T2. This unit names, draws and sounds nothing.)",
+        "integrator: not mine (It is placed at T2. This round names, draws and sounds nothing.)",
+        "verifier: not mine (Placed at T2. This round names, draws and sounds nothing.)",
+        "fixer: not mine (Placed at T2; this round names, draws and sounds nothing.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (The story is T2's.)",
+        "unit-1-confirm: not mine (The story belongs to T2.)",
+        "integrator: not mine (The story belongs to T2.)",
+        "verifier: not mine (The story belongs to T2.)",
+        "fixer: not mine (The story is T2's.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (The look is T6's.)",
+        "unit-1-confirm: not mine (The look belongs to T6.)",
+        "integrator: not mine (The look belongs to T6.)",
+        "verifier: not mine (The look belongs to T6. The red plus orange and near-black figures it will read are right today. Finding 5 is about the code that prints them.)",
+        "fixer: not mine (The look is T6's; the red plus orange and near-black printers it will read are now tested.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "gap-briefs: not mine (The drafts and their simulations are T3's.)",
+        "unit-1-confirm: not mine (The mechanic drafts belong to T3.)",
+        "integrator: not mine (The drafts belong to T3.)",
+        "verifier: not mine (The drafts belong to T3. Finding 1 is about the probe T3 may run for fork K13.)",
+        "fixer: not mine (The drafts are T3's; the wide measure K13 runs is now tested.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (One unit, confirm, changes nothing. It checks that the lane is clean at 4e8bef13 with the fixer's 13 files and that the three tools' test suites pass. The integrator has nothing to commit, because the stage end's checkpoint already took the fixer's files. No title is rewritten. The fixed guard still refuses the second Veloren title on 3 lines, which is filed to the harness as ask T1-clock.)",
+        "unit-1-confirm: taken (Changed nothing in the lane. The tree is clean at 4e8bef13 and the checkpoint holds exactly the fixer's 13 files, so the integrator has nothing to commit. The tests pass at 22, 17 and 13. No title was rewritten.)",
+        "integrator: taken (The fixer left nothing uncommitted (4e8bef13 holds its 13 files), so nothing was committed. No title was rewritten. The guard's remaining miss is ask T1-clock.)",
+        "verifier: taken (Confirmed that the round changed nothing, that nothing was left uncommitted and that no title was rewritten. The guard's miss the round left open is gone at the trunk's head, da35a63b.)",
+        "fixer: taken (No title rewritten; the four changed files are left uncommitted for the integrator or stage end to commit.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "verifier: not mine (Placed at T2 (the story's hook, title and villain). It was written after this round's part started.)",
+        "fixer: not mine (Placed at T2: the story's hook, title and villain.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "docs/yard/delve/research/tools/test_tools.py: 22 ok",
+    "docs/yard/delve/research/references/test_measure_refs.py: 17 ok",
+    "docs/yard/delve/research/engine/probe-search.test.ts: 13 pass",
+    "No new tests: the verifier fixes nothing. Existing suites reran green: tools/test_tools.py 22, references/test_measure_refs.py 17, engine/probe-search.test.ts 13.",
+    "docs/yard/delve/research/engine/probe-search.test.ts: summarise > the wide block counts and spreads each wide field of its own, and refuses a mix (P15-P19)",
+    "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > widen: the gap is the wide best less the default's, and any gap above zero is worse (P8, P11)",
+    "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a wider beam that finds a better plan: the probe reports that beam's gap and calls the default worse (P8, P10)",
+    "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a re-run that is not the bot's own search is refused: another plan count, best value or cap flag (P2, P3)",
+    "docs/yard/delve/research/engine/probe-search.test.ts: on the first game's runs > a decision's time is its re-run's own, and the bot's time is kept apart (P7)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag_and_cites_nothing (T2)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_citation_after_a_code_span_across_lines_keeps_its_line (T6)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_trailing_caption_reads_its_tag_outside_code (T5)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_table_caption_covers_rows_and_a_list_caption_bullets, extended (T8)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_path_under_a_folder_a_sparse_worktree_lacks_passes_the_check (T16)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_row_of_every_merged_reader_must_be_named (T23)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_entry_with_no_bracket_fails_the_check (T24)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_entry_is_compared_with_every_row_its_bracket_names (T13)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_address_ending_in_a_dot_is_its_entrys_and_site_names_are_not_compared, extended (T14)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_entry_s_address_is_its_last_part_when_its_title_holds_a_full_stop (T30)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_outside_address_is_not_held_to_the_repository_root (T18)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_range_covers_every_id_in_an_entry_s_bracket_and_in_a_citation (round 1: ranges)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_entry_wrapped_over_two_lines_keeps_its_bracket (round 1: wrapped entries)",
+    "docs/yard/delve/research/tools/test_tools.py: test_an_unknown_or_missing_reader_in_an_entry_s_bracket_fails_the_check (round 1: empty or unknown reader)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_file_with_its_own_table_cites_it_by_bare_id (round 1: own table)",
+    "docs/yard/delve/research/tools/test_tools.py: test_a_headline_under_a_heading_a_bare_id_and_a_comment (round 1: headline after heading, bare ids, HTML comments)",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_orange_split_adds_up_to_the_orange_band, extended with a C* 14.3 orange stripe (M19)",
+    "docs/yard/delve/research/references/test_measure_refs.py: MeasureRefs.test_both_edge_kinds_and_the_upscale_mark, extended with 4% and 6% enlargements (M24)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_a_reference_mean_weighs_its_pictures_alike_on_every_orange_part (M25)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_table_prints_red_plus_orange_and_the_three_largest_bands (M22, M23)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_the_orange_table_prints_each_part (M25)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_compare_flags_a_move_of_more_than_3_points (M21)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_counts_cut_near_black_at_44_5_percent (M20)",
+    "docs/yard/delve/research/references/test_measure_refs.py: Printers.test_look_md_holds_the_table_as_printed (look.md against table)"
+  ],
+  "left": [
+    "Unit confirm still has to run its steps: the git checks of the tree, the three test suites (test_tools.py, test_measure_refs.py, probe-search.test.ts), and tags.py and refs.py as the gate's evidence.",
+    "Ask T1-clock waits on the harness lane. No words unit can clear the stage end's three remaining faults without rewriting a title, and LN11 forbids that.",
+    "The push guard's remaining miss (ask T1-clock) belongs to the harness lane, and the stage end depends on it.",
+    "Round 1's open asks and untested mutations are unchanged.",
+    "The stage end's push guard still refuses on 3 lines. This waits on the harness's ask T1-clock, which is outside the words lane.",
+    "The surviving breaks are reported, not fixed: the verifier fixes nothing.",
+    "pnpm game was not rerun. The integrator ran it at this head (ok, 61.5 s), and only an integrator runs the whole-game loop.",
+    "Round 1's tool breaks were not rerun. Only the fixer's 13 files and the code around them were broken this round.",
+    "Ask T1-clock was not closed. asks.jsonl is not my path.",
+    "Four changed files in the words lane are uncommitted, for the integrator or the stage end (LN11): engine/probe-search.test.ts, references/test_measure_refs.py, tools/test_tools.py, tools/readers.py (docstring).",
+    "The break runners (t1fix/mutate.py, t1fix/mutate_r1.py) and their results live in the session scratch folder, not in the repository."
+  ],
+  "claims": [
+    "Lane yard-trunk-lanes/words is clean at 4e8bef13 with no later commit. 83f3b094..4e8bef13 lists exactly the fixer's 13 files.",
+    "tags.py lists 3 on research.md and 19 on the eight readers plus parity.md, with no unresolved citation.",
+    "refs.py check exits 0 with nothing printed. refs.py new exits 0 with an empty stdout.",
+    "43 visual references are listed and measured, with 253 pictures and none failed.",
+    "Lane yard/delve/T1 is clean at 4e8bef13. Nothing was left to join or commit.",
+    "pnpm game --game delve --workers 4 passed in 61.5 s: 181 test files, 3429 tests passed, 1 skipped, and every tsc and harness suite passed.",
+    "The trunk's guard still finds 3 secret.address faults in the lane's diff.",
+    "The lane is clean at 4e8bef13, and 83f3b094..4e8bef13 is exactly the fixer's 13 files.",
+    "The trunk's guard at da35a63b finds 0 faults on 90876505..4e8bef13.",
+    "tags.py lists 3 and 19 (0 unresolved), refs.py check exits 0, and refs.py new prints no entry.",
+    "Of 58 breaks, 29 are caught and 29 pass. Every fix the fixer made fails its test when undone."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "The unit's paths are docs/yard/delve/research/**. The unit only reads them and runs their tests.",
+      "alternative": "An empty path list",
+      "evidence": "A unit carries paths, and this folder is the tree the unit vouches for. Its contract says it writes nothing there.",
+      "overrule": "Give unit confirm no paths."
+    },
+    {
+      "kind": "evidence",
+      "what": "Unit confirm also reruns tags.py, refs.py check and refs.py new and states their counts next to the fixer's.",
+      "alternative": "Run only the three test suites LN11 names",
+      "evidence": "The session judges T1's gate by hand from the report, and these outputs are the gate's two parts. They are evidence, not a new bar.",
+      "overrule": "Drop step 3 of the unit's contract."
+    },
+    {
+      "kind": "routing",
+      "what": "The guard's remaining miss on the second Veloren title is filed to the harness as ask T1-clock. No unit is planned for it.",
+      "alternative": "A words unit that rewrites the title or keys the pictures some other way",
+      "evidence": "LN11 forbids rewriting a title. harness/run/guard.ts belongs to the harness lane.",
+      "overrule": "Plan a words unit for it, or close the ask."
+    },
+    {
+      "kind": "wording",
+      "what": "The report, notes and ask name the title by file and line and never write out its clock time.",
+      "alternative": "Quote the title",
+      "evidence": "runs/ is tracked, and the guard would read the quoted clock time as an address. A guard scan of all three files finds 0 faults.",
+      "overrule": "Quote it once the guard reads clock times correctly."
+    },
+    {
+      "kind": "interpretation",
+      "what": "The 'eight reader files' are readers.py's MERGED list: READERS without check.md.",
+      "alternative": "Include check.md in the tags.py run.",
+      "evidence": "tools/readers.py MERGED; research.md's gate puts check.md's 30 on a separate line.",
+      "overrule": "Run tags.py on check.md too. It lists 30, as round 1 states."
+    },
+    {
+      "kind": "interpretation",
+      "what": "tags.py exiting 1 counts as a match, because it lists the same 3 and 19 non-claims as round 1.",
+      "alternative": "Count the exit 1 as a miss.",
+      "evidence": "The plan expects '3 listed' and '19 listed', and the tool exits 1 whenever it lists anything.",
+      "overrule": "Make the bar tags.py exit 0. That means tagging or exempting the 22 non-claims."
+    },
+    {
+      "kind": "interpretation",
+      "what": "'Nothing printed' for refs.py new means an empty stdout. Its stderr summary line (0 new entries) is allowed.",
+      "alternative": "Require an empty stderr too.",
+      "evidence": "refs.py writes its entries to stdout and its summary line to stderr.",
+      "overrule": "Require silence on both streams."
+    },
+    {
+      "kind": "scope",
+      "what": "Did not rerun the push guard over the lane's diff.",
+      "alternative": "Rerun secretsIn over the lane diff.",
+      "evidence": "The bar names only the tree and the tests. guard.ts belongs to the harness lane, and gap-briefs already ran it.",
+      "overrule": "Add a guard run to the unit."
+    },
+    {
+      "kind": "commit",
+      "what": "No checkpoint commit. The unit added no path to the lane.",
+      "alternative": "An empty checkpoint commit",
+      "evidence": "Lane HEAD is 4e8bef13 and git status is clean. The unit's report says it wrote nothing in the lane.",
+      "overrule": "Ask for an empty commit at the unit's result."
+    },
+    {
+      "kind": "workers",
+      "what": "Ran pnpm game on 4 workers",
+      "alternative": "The default: the fast cores less 4, which is 8 here",
+      "evidence": "The load average was near 8, and loops/game.ts gives its budget on 4 workers.",
+      "overrule": "Run pnpm game --game delve with the default worker count."
+    },
+    {
+      "kind": "verification",
+      "what": "Did not rerun tags.py, refs.py or the tools' tests",
+      "alternative": "Rerun them at the integrator",
+      "evidence": "HEAD is 4e8bef13, the commit the unit measured, and the tree is clean.",
+      "overrule": "Rerun them at the stage end."
+    },
+    {
+      "kind": "judgment",
+      "what": "I judged the stage end by the trunk's guard at da35a63b, which finds 0 faults, not by 9a9be635, which finds 3.",
+      "alternative": "Keep the reports' blocker, worst 3, until the harness acts on T1-clock.",
+      "evidence": "stage.ts imports guard from the harness it runs. The trunk's head is da35a63b. Running guard() at that head over the lane's diff gives 0 faults.",
+      "overrule": "Run the stage end with a harness at 9a9be635."
+    },
+    {
+      "kind": "scope",
+      "what": "I aimed the breaks at round 1's fixer's 13 files, which no verifier had checked, plus the code around them.",
+      "alternative": "Rerun round 1's 69 breaks.",
+      "evidence": "Round 1's verifier ran before its fixer. This round changed nothing.",
+      "overrule": "Rerun round 1's whole set."
+    },
+    {
+      "kind": "method",
+      "what": "I made the breaks in a scratch copy of the research folder, with the lane's yard/ linked read-only. The copy was restored byte for byte after.",
+      "alternative": "Break the files in the lane and restore them after.",
+      "evidence": "The brief gives me no path in the lane.",
+      "overrule": "None needed."
+    },
+    {
+      "kind": "scale",
+      "what": "Findings are ranked from 1 to 5, and 5 fails the gate.",
+      "alternative": "No scale.",
+      "evidence": "Round 1 used the same scale.",
+      "overrule": "Re-rank them."
+    },
+    {
+      "kind": "behaviour",
+      "what": "Kept the trailing-caption rule reading a paragraph's opening tag with code spans blanked (so a `code` span then [counted: ...] under a table captions it), stated it in readers.py's _cover docstring and pinned it with a test (T5).",
+      "alternative": "Read the raw text, so a paragraph opening with a code span captions nothing.",
+      "evidence": "Round 1's F5 reads tags with code blanked everywhere; no real file holds such a paragraph, so the real output is the same either way.",
+      "overrule": "In readers.py _cover change b.prose.lstrip() to b.text.lstrip() and flip the last assertion of test_a_trailing_caption_reads_its_tag_outside_code."
+    },
+    {
+      "kind": "test design",
+      "what": "The wider-beam test looks through up to 200 searches of dev seed 0 for the first where beam 50 beats the default (about 3.5 s).",
+      "alternative": "Pin one decision by index.",
+      "evidence": "An engine change would move the index; the search for it does not break.",
+      "overrule": "Pin the index found today."
+    },
+    {
+      "kind": "test scope",
+      "what": "test_look_md_holds_the_table_as_printed includes the first game's row, which table reads from the graphics lane's four-dollars.json.",
+      "alternative": "Compare delve's rows only.",
+      "evidence": "look.md prints that row; a change to that file leaves look.md stale.",
+      "overrule": "Skip rows starting 'The first game' in that test."
+    },
+    {
+      "kind": "scope",
+      "what": "Also tested T13, T14, T18, T30 and round 1's nine surviving tool breaks, beyond the five numbered findings.",
+      "alternative": "Fix only findings 1 to 5.",
+      "evidence": "Same class of surviving break; each test a few lines; all nine round 1 breaks survive the HEAD suite and fail the new one.",
+      "overrule": "Drop those tests."
+    },
+    {
+      "kind": "artifact",
+      "what": "The break runners stay in the session scratch folder, not the repository.",
+      "alternative": "Add a runner such as tools/breaks.py to the research folder.",
+      "evidence": "No stage asked for one; the verifier kept its runner outside the repository.",
+      "overrule": "Ask for tools/breaks.py."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

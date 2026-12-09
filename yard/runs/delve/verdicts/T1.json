@@ -1,0 +1,50 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T1"
+  },
+  "at": "2026-12-08T04:51:21.758Z",
+  "machine": {
+    "mechanicsHash": "08f0ac450632f510",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "ba67d2d1baf5",
+    "load": 3.39
+  },
+  "plan": {
+    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "08f0ac450632f510",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "ba67d2d1baf5",
+        "load": 3.39
+      },
+      "evidence": "judged by the session, by hand: Round 2 changed nothing by design: the lane is as round 1's fixer left it and its three tool suites pass (22, 17, 13). Round 1's gate reading stands. The guard's address scan that refused round 1, and would have refused the second picture title too, has since been removed on the trunk."
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

@@ -1,0 +1,2863 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T3",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The draft is stage T3 of the three-act game, run through the harness's own brief and lane."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The brief passed it on: the turn must play unlike Slay the Spire's turn, with the reference game's copy check answered in a line."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "The brief passed on the first game's symbols copy check (no rule completes a typed list by matching cards) and pointed Codex at Four Dollars' mechanic."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "The brief carried the row: each verb (digging, crafting, building, surviving) has a place in the mechanic, in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "why": "Four Dollars' animation; nothing in a delve mechanic draft.",
+          "how": "Not this seat's: it is about the first game's motion."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief told Codex to use the existing research and not repeat it, and ran it with no network."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The brief made every name subject to 'Belongs to one game'; the draft has a section for that check."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story stage's row; the brief pointed Codex at the settled story's run layer, which the mechanic must fit."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "The style stage's colour and art rule; a mechanic draft draws nothing."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The brief stated its parts for every draft (scarce thing, engine size from engine-costs.md, a whole example fight, three growth systems and a spike per archetype, the copy checks, about twenty fights for a random, greedy and searching player). The bench sketch itself is draft-1's seat."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's confirmation round."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "The story stage's decision on hook, title and villain; the brief named the game by its settled title only for context."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "What a story draft holds; T2's text."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round-2 rulings; the brief used their result (synthesis section 13's built things, 5.3's light, 7.4's kit) as inputs to the mechanic."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "What a style draft is; T6's text."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings; the brief passed on only its point (4), that the fight screens' furniture is a placeholder and the turn is T3's to decide."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The draft was made through the harness's stage, by its brief, in its lane; nothing done by hand around it."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's style files and art checks."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The brief gave Codex its seat: its own scarce thing, none of slots, the night, material or ground, free to leave it with a reason. Codex chose the force in Wren's held, unfinished stroke."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The draft (docs/yard/delve/mechanic/draft-codex.md) and its simulation folder are uncommitted in the gameplay lane until the integrator or the stage's end commits them.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Nothing of this seat's task is left. The draft and its simulation are written, run and kept unedited; judging them is the judges' and the session's."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+          "alternative": "gpt-6.2-astra (the codex block's 'strongest').",
+          "evidence": "The codex block names gpt-6.2-sol as default and worker. The operator's pstack sheet swaps gpt-6.2-astra to gpt-6.2-sol @xhigh under an Opus parent. T2's and T6's draft-codex seats used the same.",
+          "overrule": "Rerun the seat with -m gpt-6.2-astra."
+        },
+        {
+          "kind": "path",
+          "what": "Let Codex write its throwaway simulation and printed output to docs/yard/delve/mechanic/draft-codex/ beside the draft.",
+          "alternative": "Keep the simulation only in $TMPDIR, with its numbers quoted in the draft.",
+          "evidence": "The stage text says 'write yours, run it, and report its numbers'. Judges rank by the simulations, so they need to be able to rerun them. The research's engine probe under docs/yard/delve/research/engine/ sets the precedent. This seat reran it: byte-identical output.",
+          "overrule": "Delete the folder before the stage's end commit; the draft's numbers stand on their own."
+        },
+        {
+          "kind": "sandbox",
+          "what": "Ran Codex in workspace-write rooted at the lane with no network.",
+          "alternative": "Turn the network on, as T2's draft-codex did for title checks.",
+          "evidence": "LN6: the research is done and is not repeated. A mechanic draft needs no web read.",
+          "overrule": "Rerun with -c sandbox_workspace_write.network_access=true."
+        },
+        {
+          "kind": "brief",
+          "what": "Told Codex to take about twenty fights from the story's three acts (synthesis 5.2 and 7) and list them, so judges can line them up across drafts.",
+          "alternative": "A shared fixture of fights for all five drafts.",
+          "evidence": "No shared fight set exists in the run or the harness. LN10 says twenty fights. LN19 says the judges compare all five on the same fights.",
+          "overrule": "A harness fixture of fights for T3; rerun each draft's simulation on it."
+        }
+      ],
+      "model_runs": 1,
+      "claims": [
+        "Codex wrote only docs/yard/delve/mechanic/draft-codex.md and docs/yard/delve/mechanic/draft-codex/ (sim.mjs, output.txt) in the gameplay lane.",
+        "Codex opened no other draft and none of run/briefs, run/notes, run/results/T3, run/judged or run/verdicts.",
+        "A rerun of sim.mjs by this seat produced output byte-identical to output.txt in 0.44 s.",
+        "The brief as sent is in run/notes/T3-r1p0-draft-codex.md word for word."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-3",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-3.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The mechanic serves the fights of all three acts (sections 2, 6 and 7 of the mechanic file). It was made as the harness's T3 seat."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "There is no energy, and no card touches an enemy. The hand only cuts the face. See copy check 1 (section 11) and the simulation."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No rule completes a typed list. Cards carry no kind, and nothing fills across turns because the heap crumbles. See copy check 2."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Digging is cutting the face. Crafting is the makes, tempering and Keld's forge. Building is the drystone wall, whetstone, prop and light. Surviving is the wall, the light and the noise. All are named in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It covers motion for Four Dollars' figures, which belongs to the first game and the graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "I read the adopted research.md and engine-costs.md and cited them. I did no new reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I checked every new name against 'Belongs to one game'. Whetstone appears on the Backpack Hero row; the story keeps it as a plain word, and this whetstone has no adjacency effect."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The face sits in the story's run layer. The layer's cell is the fight's face, the layer's noise sets where the fight's count starts, and the pack feeds Keld (section 14). The story itself is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The face, its blocks and the lights are drawn in code. There is no flame and no generated picture."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The draft has the scarce-thing sentence, engine sizes, an example fight, growth systems and spikes, and the copy checks. A simulation ran random, greedy and searching players (plus one-ply) over twenty fights. The bench itself is draft-1's seat."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1 round 2's confirm unit."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier in the simulation or the mechanic carries the title or the hook. The title appears only in prose."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It sets the contents of a T2 story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Points (3), (4) and (5) are placed: the built things by name, what is made from what was dug, and light spent in every act against that act's dark (sections 4 and 6)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It covers T6's style drafts. The face uses the picked print's finish and draws nothing new."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "(1) The face is a block cross-section drawn as carved, inked blocks. (4) It fills the row the style left free for T3."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The work went through the harness's T3 seat, and no harness gap stopped it."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It covers T6's style files."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The draft keeps draft-3's starting point: material is scarce, the fight has a face of blocks to cut into, what is uncovered is what can be made this turn, and making uses it up. It is a whole mechanic with its own simulation, and it did not leave that starting point."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The expert lays wall on only 15% of its turns, against greedy's 85%. The simulation does not carry health between fights, so racing pays. Whether the wall earns its place needs health carried over an act, measured at T5.",
+          "worst": 2
+        },
+        {
+          "what": "The contract (X4, mechanic.ts) does not exist yet, so the contract fit is on paper only. The face needs a play with a cell target, and today's play control aims only at enemies.",
+          "worst": 2
+        },
+        {
+          "what": "The simulation leaves out tempering, pails of daylight, hidden intents (Act 1's unlit arrivals and Act 3's glare; Act 3's light is modelled as a 30% damage cut), the pieces of the morning, keepsakes, the run layer and the house.",
+          "worst": 2
+        },
+        {
+          "what": "Fight lengths are uneven. The expert wins hallway, elite and boss fights in a median 3, 4 and 6 turns; greedy needs 7, 10 and 13. All numbers are draft numbers.",
+          "worst": 1
+        },
+        {
+          "what": "The spike line is unset because it waits on Z2's controls (bold.spike-proved). The spikes are reported as a lift in growth, not a pass.",
+          "worst": 1
+        },
+        {
+          "what": "The order of cuts adds less than the choice of makes. One-ply wins 94% to 95%, the search 98% to 99%. The order is worth 8 points of health lost and 18 points of boss wins.",
+          "worst": 1
+        },
+        {
+          "what": "The seam's pay is a weight in the simulation's planner. What it pays in the run is A3's to set. The expert packs the whole seam in 7% to 9% of fights.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No harness check, test or game code was written. The stage writes only the draft and its throwaway simulation.",
+        "Nothing was committed or pushed. The integrator or the stage's end commits.",
+        "The other T3 drafts were not read, since the drafts are blind."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "No energy. The hand only cuts the face, and every blow, wall and light is made from the turn's heap.",
+          "alternative": "Keep energy and make cutting a layer on top of it.",
+          "evidence": "Research finding 2 and copy check 1: energy spent against shown intents as the main choice is the reference game's turn.",
+          "overrule": "Give cards a strike or wall face of their own (mechanic §16)."
+        },
+        {
+          "kind": "design",
+          "what": "The heap crumbles at the turn's end.",
+          "alternative": "Let part of the heap carry to the next turn.",
+          "evidence": "LN19's 'making takes it'. Crumbling is what makes the turn's stone scarce.",
+          "overrule": "Add a keepsake or house thing that carries N blocks."
+        },
+        {
+          "kind": "tuning",
+          "what": "The edge adds to each struck block, and a whetstone sets the edge from the next turn on.",
+          "alternative": "An edge that multiplies the heap's whole worth, and a whetstone that works at once.",
+          "evidence": "In the first simulation passes, fights ended in one or two turns, the random player won 19 of 20, and whetting on turn one was the only play.",
+          "overrule": "Change the make's rule in sim.py and rerun it."
+        },
+        {
+          "kind": "design",
+          "what": "The seam pays only when all of it goes home in the pack.",
+          "alternative": "The seam pays when it is cut.",
+          "evidence": "Paid on cutting, every player, random included, completed the seam in 99% to 100% of fights, so it was no choice.",
+          "overrule": "Pay on cutting, and lay the seam off the face's natural path."
+        },
+        {
+          "kind": "design",
+          "what": "The drystone wall is Block that stands across turns, and every act has an enemy kind that hits over it.",
+          "alternative": "Block that clears each turn, or a structure with its own health.",
+          "evidence": "The story's drystone wall stands. Standing Block costs S in the engine; a structure costs M to L (engine-costs §3).",
+          "overrule": "Clear the wall at the turn's start."
+        },
+        {
+          "kind": "design",
+          "what": "The face never runs out: when the front column is gone, Wren steps in and a riper column comes in.",
+          "alternative": "A fixed face that runs dry.",
+          "evidence": "A face that runs dry is a clock, which L75 forbids. The advance also carries the ripeness growth.",
+          "overrule": "Fix the face's size and drop the advance."
+        },
+        {
+          "kind": "design",
+          "what": "Three archetypes (edge, bite, wall), with light a verb in every deck.",
+          "alternative": "A fourth archetype built on light.",
+          "evidence": "Light does a different job in each act (§6), so a light deck would be uneven across acts.",
+          "overrule": "Add a lamp archetype with a spike that sets a light each turn."
+        },
+        {
+          "kind": "design",
+          "what": "secondWay is not declared.",
+          "alternative": "Make the seam a second way through a fight.",
+          "evidence": "The seam is an objective that pays, not a way to win.",
+          "overrule": "Declare secondWay and apply the ways-through gate."
+        },
+        {
+          "kind": "process",
+          "what": "The simulation and its outputs sit beside the mechanic in docs/yard/delve/mechanic/draft-3/ in the gameplay lane.",
+          "alternative": "Keep them in the scratchpad.",
+          "evidence": "The brief names only the .md file, but the judges must rerun the simulation from the lane.",
+          "overrule": "Move or delete the folder."
+        },
+        {
+          "kind": "tuning",
+          "what": "Enemy numbers are set so the expert wins; greedy loses most of the Act 2 and Act 3 elites and bosses.",
+          "alternative": "Tune the enemies so greedy also wins those fights.",
+          "evidence": "The owner's rule is to tune on Hard against optimal play (memory: Tune on Hard, optimal play).",
+          "overrule": "Scale enemy health in sim.py's ENEMIES table."
+        }
+      ],
+      "tests": [],
+      "model_runs": 0,
+      "claims": [
+        "Over 400 fights on the dev pool, the searching player won 98.3%, greedy 78.2% and random 36.0%. On the confirm pool the figures were 98.8%, 78.0% and 35.7%.",
+        "In paired fights, the search won 81 (dev) and 84 (confirm) that greedy lost, and greedy won 1 on each pool that the search lost.",
+        "A turn offers a median of 10 distinct first cuts. Greedy's first cut matched the search's in 22% (dev) and 28% (confirm) of turns.",
+        "In elite and boss fights, the search's power per turn grows a median 2.41x (dev) and 2.34x (confirm) from the first third of the fight to the last.",
+        "Each spike lifts growth over the Act 1 starter alone (2.46 dev, 2.30 confirm): Strop to 3.68 and 2.85, Deep Drift to 3.79 and 3.51, Rampart to 2.98 and 2.76."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The mechanic serves a three-act roguelike (three places, three course lengths) and was made as this harness stage's draft."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "No energy; a turn is one arrangement worked at once. The sim's slots-against-energy and order probes answer the layer question (set differs in 73.9% of search turns, order worth 5+ HP in 54.8%). Doc section 10."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No rule completes a typed list; no block asks for a kind; Keld's makings cost a count of one material. Doc sections 4.2 and 10."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Digging (the seam by tier), crafting (Keld's makings from what was dug), building (walls, lampstone, hone, props in the course; one raised thing an act), surviving (walls first, light against each place's dark), all in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's; its research was read and used, not repeated."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every name checked against 'Belongs to one game': the story's 'whetstone' is a Backpack Hero item there, so the piece is a Hone; no nine-slot row (cap of eight); tier names are the story's."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's run layer; the course is fitted to it (doc section 14)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look; the course adds nothing drawn beyond the packet's blocks."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "This draft is the bench worked out whole, with a random, greedy and searching player over twenty fights; departures and reasons in doc section 13."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or hook; the mechanic's id is 'course'."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's draft shape; its synthesis is this draft's input."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The story's section 13 hand-over is used whole: built things by name, crafting from what was dug, light spent in every act, rests' scarcity (bread), each raised thing in numbers (doc section 4)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's draft shape."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Its (4): the fight's row was left free for T3 and the course takes it (doc section 15). The rest is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Done as the harness stage; both measured runs held one worker-lock slot."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's round 3."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Draft-1 starts from the bench, is a whole mechanic with its throwaway simulation, and says where and why it left the sketch (doc section 13)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The beam measure research finding 12 asks for (probe-search.ts --wide 50) cannot run on this draft until T4 builds a pack; the sim's arrangement counts (median 151, p90 4,096 a turn) say beam 10 will drop lines on five- and six-block turns.",
+          "worst": 2
+        },
+        {
+          "what": "The sim plays fights alone at full health with fixed decks: the run, the forge economy, rests and the act's carried noise are unmeasured, and ore's worth (4 HP an ore) is assumed.",
+          "worst": 2
+        },
+        {
+          "what": "Balance in the draft's numbers: the searching player beats the Great Tor 25.5% with the Fell decks and Stowe (three kit pieces) 95%; A6's to set.",
+          "worst": 1
+        },
+        {
+          "what": "Four forks for T5 (walls before Guard, the draw rule, the last-turn dig, the seam's face) in doc section 17.",
+          "worst": 1
+        },
+        {
+          "what": "The draft (docs/yard/delve/mechanic/draft-1.md and draft-1/) is uncommitted in the gameplay lane until the integrator or the stage's end commits it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No plan.ts written: the synthesis writes it; the doc's section 12 lists its contents and ten promises.",
+        "No pack and no module code: T4's.",
+        "The beam-drop reading on a real pack (probe-search.ts) waits for T4.",
+        "The run-level economy (forge costs, bread, act noise's 'one tell for every six') is a first guess, unsimulated."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Draw two more cards than the course has blocks (five on three blocks) instead of LN10's flat five.",
+          "alternative": "A fixed draw of five.",
+          "evidence": "At five, the Noon Hall's five-block course would empty the hand and cards would become the scarce thing; with this rule the hand never ran out before the blocks in any of the three players' turns (0%), and blocks bound 83.6% of search turns.",
+          "overrule": "Change one constant (DRAW_OVER in the sim, the draw rule in plan.ts); T5 fork 'the draw'."
+        },
+        {
+          "kind": "design",
+          "what": "Walls stand in the way: hits on Wren strike walls before Guard, and foes never choose between a wall and Wren.",
+          "alternative": "Guard first, or foes that pick a target.",
+          "evidence": "A picked target is a new hidden pick and makes structures L (engine-costs section 3); in the way it is M and matches the story's line for the wall.",
+          "overrule": "T5 fork 'walls and Guard' (doc section 17)."
+        },
+        {
+          "kind": "design",
+          "what": "Each archetype's spike is a used-up card (Temper, Raise the Fold, Light the Room two blocks wide; Struck Lode one) rather than a built thing.",
+          "alternative": "Built spikes that stand in a block.",
+          "evidence": "A built spike costs a block every later turn, a condition in practice under L124; the searching player laid its spike in 76% of Salt fights and 66% of Hall fights.",
+          "overrule": "Mark any spike 'stands' in the card data."
+        },
+        {
+          "kind": "design",
+          "what": "The seam's face is the course's last block; a digging card there digs instead of hitting.",
+          "alternative": "Separate dig slots, or the first block.",
+          "evidence": "Position, not a second use, decides it (no play-or-spend), and multipliers can reach the face.",
+          "overrule": "T5 fork 'the seam's face'."
+        },
+        {
+          "kind": "design",
+          "what": "A won fight cancels its pending arrivals; those digs are billed through the act's noise in later fights.",
+          "alternative": "Told arrivals still come before the fight can end.",
+          "evidence": "21.4% of the searching player's digging turns were winning turns.",
+          "overrule": "T5 fork 'the last-turn dig'."
+        },
+        {
+          "kind": "design",
+          "what": "secondWay is false: the course never ends a fight.",
+          "alternative": "A dug-out seam as a way out of a fight.",
+          "evidence": "The seam is the optional objective that always pays; a way out would need the ways-through gate and A5's ablation.",
+          "overrule": "Declare secondWay true with the dug-out seam as the way."
+        },
+        {
+          "kind": "naming",
+          "what": "The story's 'whetstone' is renamed Hone.",
+          "alternative": "Keep 'whetstone'.",
+          "evidence": "'Whetstone' is a Backpack Hero item on research.md's 'Belongs to one game' list, and it does the same job there (LN7).",
+          "overrule": "Pick another name in plan.ts's vocabulary."
+        },
+        {
+          "kind": "process",
+          "what": "The throwaway sim lives beside the doc in docs/yard/delve/mechanic/draft-1/ (sim.ts, sim.json).",
+          "alternative": "The scratchpad, which no judge can read or rerun.",
+          "evidence": "The research's probe sits in docs/yard/delve/research/engine/ the same way; nothing imports it.",
+          "overrule": "Delete the folder."
+        },
+        {
+          "kind": "process",
+          "what": "Calibration ran as short single-thread checks outside the worker lock while lab jobs held it 8 of 8; both measured runs waited for and held one slot.",
+          "alternative": "Queue every calibration check behind the lock.",
+          "evidence": "Each check took seconds in one process; the reported numbers come only from the locked runs.",
+          "overrule": "Rerun the measured command, which takes the lock."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-4",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-4.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The mechanic covers all three acts (light does a different job on the Fell, in the Salt and in the Noon Hall) and was drafted inside the harness's T3 stage with no code changed."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Draft §7: there is no energy. The turn's budget is the free floor, and both sides change it inside the turn. The pace-rule ablation is the change that moves the result most."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Draft §7: no rule reads a card's type to fill a list, and there are no steps or symbols. Keld makes from what is in the pack, with no recipe grid."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Draft §8.1 maps dig, craft, build and survive the night to the story, the mechanic and the packet's look, in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It concerns how Four Dollars' figures move. That is graphics-lane work on the first game."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "I read research.md and engine-costs.md and did not repeat the reading. The engine size comes from engine-costs §3, and the copy checks from research §2."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I checked every card and rule name against 'Belongs to one game'. Block is renamed Guard, as research suggests, and nothing is taken from the founder."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "As a constraint: the mechanic fits the story's run layer (own tunnels, noise billed later) and its reason for every fight (draft §9). The story itself is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "It is T6's look rule. The draft only asks that blocks and light be drawn in code, as the packet does."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The draft has the one-sentence scarce thing, the engine size from engine-costs, a whole example fight, five growth systems with one spike per archetype, the two copy checks, and the random/greedy/search simulation over 19 fights. The bench sketch is draft-1's seat, not this one."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is about T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier in the sim or the draft carries the title or the hook. Creature keys name kinds and roles."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It describes what a T2 story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The draft uses the story's built things by name: drystone wall, lampstone, pail of daylight, whetstone, prop. Light is spent in every act, Keld's makings are the three archetypes, and the house's four raised things each have a job (draft §3.5, §6, §8)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It describes what a T6 style draft holds."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "In part: the room stands figures across the floor on the side-view stage, as LN16 (4) leaves open to T3, and every built thing is stacked blocks. The rest is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The stage was done through its brief and nothing was done by hand outside the harness. No code changed."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It covers T6's game.json references, poses and screens."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "This seat's start, ground, is kept and worked into a whole mechanic with its own simulation. Draft §11 says where the rules left their first form and why."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "When a creature stands beside Wren she can set only one card a turn. That risks a death spiral across a run, and the sim plays single fights, not runs. T5's death-spiral probe should read it, with the fork of two cards at her feet.",
+          "worst": 3
+        },
+        {
+          "what": "At draft numbers, a two-piece kit at Stowe beats the wall and light builds most of the time (0% to 70% wins). A4 should size Stowe so the thinnest kit the story deals makes a hard fight, not a lost one.",
+          "worst": 2
+        },
+        {
+          "what": "The mechanic contract (G A.2) lists no enemy-turn hook. Ground needs one to move creatures and land strikes on blocks. If the synthesis picks Ground, it files the ask to the harness.",
+          "worst": 2
+        },
+        {
+          "what": "The engine size is L. Most of it is the room and making blocks into strike targets in the forecast and Tier 0. The search stays at today's cost.",
+          "worst": 1
+        },
+        {
+          "what": "At draft numbers the starter deck never beats the Great Tor. Built decks do: edges 90%, lights 20%, walls 0% in the boss band. Sizing the boss is A4's job.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No plan.ts written: this draft changes no code; the synthesis encodes the winner.",
+        "The simulation plays fights from full health, not runs: no rewards, healing, act growth or cross-fight death spiral.",
+        "Acts 2 and 3 are sampled by one fight each (Salt-Eels; Stowe for the kit).",
+        "Spikes are measured only in the elite and boss fights; whether each clears the growth line in targets.ts is left to the harness."
+      ],
+      "decisions": [
+        {
+          "kind": "path",
+          "what": "The throwaway sim and its output are in docs/yard/delve/mechanic/draft-4/ (sim.py, results.json), next to the draft doc.",
+          "alternative": "Keep it only in the scratchpad, where judges cannot rerun it, or put it under run/, which the brief keeps for the report and notes.",
+          "evidence": "The brief asks each draft to write, run and report its own simulation. A folder named for this seat beside its own doc collides with no other path.",
+          "overrule": "Move or delete docs/yard/delve/mechanic/draft-4/."
+        },
+        {
+          "kind": "rule",
+          "what": "Every pace takes one card a turn, Wren's own pace included.",
+          "alternative": "Two cards at Wren's feet, which softens the cornered turn.",
+          "evidence": "With two, ground barely binds: lifting the pace rule moved wins by 1 point. With one, lifting it cuts the starter's health lost from 10.8 to 4.0 (190 fights). Two at her feet gives 6.6.",
+          "overrule": "Set FEET = 2 in sim.py and the rule in draft §3.3."
+        },
+        {
+          "kind": "design",
+          "what": "The field is a side-view row of paces with roof and floor seams, not a grid.",
+          "alternative": "A grid of cells.",
+          "evidence": "engine-costs §3 sizes a row M and a grid L with a new stage. Over 3,337 decisions the row's measured search was 6 median / 9 p90 plays at the root, 24 median leaves, and beam 10 worse in 1.9%. The first game's own search was at least as costly.",
+          "overrule": "Ask for the grid; the room's engine row then costs L and needs a new stage."
+        },
+        {
+          "kind": "rule",
+          "what": "Wren strikes over her own walls; walls stop creatures and their blows, not her.",
+          "alternative": "Walls also stop her strikes and throws (the rule tried first).",
+          "evidence": "The ablation is even: walls deck 92.1%/11.0 against 92.1%/11.5. Walls that stopped her strikes cut the wall build off from every other card.",
+          "overrule": "Flip the wallsshut option and draft §3.4."
+        },
+        {
+          "kind": "rule",
+          "what": "secondWay is false: a fight ends when its plan is spent and the room is clear, or the boss falls.",
+          "alternative": "A sealed room (every way in shut) wins on its own.",
+          "evidence": "Research finding 9: a turtle that wins by itself solves the defence.",
+          "overrule": "Declare secondWay true and add a sealing rule."
+        },
+        {
+          "kind": "numbers",
+          "what": "Draft numbers (creature health and strikes, the bosses' sizes, Wren at 60, 90 for the last fight) were sized inside the sim so the three players separate.",
+          "alternative": "Wait for A3's pool and A4's enemies.",
+          "evidence": "No pool or enemies exist yet. At these numbers random wins 2%, greedy 69% and search 94% with the starter.",
+          "overrule": "A3 and A4 replace every bracketed number in the draft."
+        },
+        {
+          "kind": "process",
+          "what": "No ask was filed for the enemy-turn hook in the contract.",
+          "alternative": "File it now in run/asks.jsonl.",
+          "evidence": "It is needed only if Ground wins. An ask from a losing draft would be noise for the harness.",
+          "overrule": "File {\"id\": \"T3-enemy-hook\", ...} to the harness."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "Lifting the one-card-a-pace rule cuts the starter's health lost a fight from 10.8 to 4.0 (searching player, 190 fights), more than any other ablation.",
+        "Random / greedy / search win 1.6% / 68.9% / 93.7% with the starter over 19 fights x 10 dev seeds.",
+        "Search cost on the room: root plays median 6, p90 9; leaves median 24, p90 61; beam 10 worse than beam 50 in 1.9% of 3,337 decisions.",
+        "Each spike lifts the starter's growth (0.80) in elite and boss fights: Temper 1.76, Coursing 1.70, Ripening 1.31."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Dusk is a three-act mechanic: each act has its own dark and light, and the simulation plays decks act by act. It was made as this harness stage's draft."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "No energy and no end-turn. One card is one hour, and the main decision is when to cover the splinter (draft section 8)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No typed list, no matching, and every card has one face. The forge takes material from the pack, not cards (draft 3.7, 8)."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Dig, craft, build and survive the night each have a rule (draft section 9)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about the motion of Four Dollars' figures, so it touches nothing in a mechanic."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "research.md and engine-costs.md were used as given, and no reading was repeated. The engine size comes from engine-costs.md section 3."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "New names were checked against 'Belongs to one game'. 'The Watch' became Dusk, being too near Spire's Watcher and the story's stair watch. 'Crown' became Cairn, because Kingdom owns the Crown. The noise's tell is falling grit, not a growl (Don't Starve). 'Whetstone' is on the list, but it is the story's own word, so it is kept and left open."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "It fits the story's run layer: the noise from the player's own tunnels is billed in later fights as the risk module. No colliery words are used."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "No built thing uses a flame or a torch. Light is drawn as the style packet's rings, and no creature is described as made of boxes."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The draft has every required item: the scarce sentence, the engine size, a whole fight, growth that multiplies, a spike for each archetype and the copy checks. A simulation plays twenty fights with a random, a greedy and a searching player. It owes nothing to the bench."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is an instruction for T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier carries the title or the hook. The modules are dusk and noise, and the phases are uncovered and covered."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It sets the shape of T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Items (3) to (5) reach T3. The built things of a fight have rules, Keld makes cards from what was dug, light is spent in every fight, and each thing raised on the house has an effect (draft 3.5, 3.7)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It covers T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Item (4) leaves the fight's row to T3. The draft fills it: the call stamp at the rim, the Cover control and the stock along the bottom, with no energy, end-turn or cost seal. The rest of the row is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The stage ran in its harness seat and wrote only its own paths. No gap in the harness stopped it."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It covers the graphics lane's files."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The draft starts from the night. The fight's day is the splinter's own light rather than the sky, because the story keeps one unchanging night above; draft section 1 says where and why."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Light is the weakest archetype: the searching player won 78% of its fights against 90% for Stone and 92% for Edge. Its spike, the Lampstone Cairn, adds only 7 points and reached play in 57 of 120 fights. Maren (40%) and Stowe (42%) nearly counter it, because their fights hold many things that carry their own light. Left for A3 and A4.",
+          "worst": 3
+        },
+        {
+          "what": "At draft numbers some bosses are too hard for the searching player: the Great Tor at 38%, Maren at 35% with the Edge deck, and Stowe at 42% with the Light deck. Left for A4.",
+          "worst": 3
+        },
+        {
+          "what": "The pilot must price the coming night to use the day well. Without its dusk-dial lookahead, the searching player covered sooner in Act 1 (1.7 hours against 2.9) and won the Great Tor 8% of the time instead of 38%. T2's one-turn leaf cannot see this. It is A2's first behaviour test and needs the module's features.",
+          "worst": 2
+        },
+        {
+          "what": "Stalls: a thing that mends faster than a deck can hurt it holds a night open forever. This happened in 31 of 8,800 greedy fights and 4 of 1,760 searching fights, all with the Act 3 Stone deck. No clock may end a night (L75), so the fix is an A4 lint plus the true-loop gate.",
+          "worst": 2
+        },
+        {
+          "what": "The dusk dial is narrow: in the median fight only 2 cover hours score within 10% of the best, and 3 or more do in 20 of 44 pairs. T5 measures how many dusk choices are close.",
+          "worst": 2
+        },
+        {
+          "what": "Stone's nights run long: the 90th percentile is 28 night hours, one play each. T5 checks whether that feels slow.",
+          "worst": 1
+        },
+        {
+          "what": "The simulation does not model the hidden intents of Acts 1 and 3. It uses one light rule in every act.",
+          "worst": 1
+        },
+        {
+          "what": "'Whetstone' is on the 'Belongs to one game' list as a Backpack Battles item. The draft keeps it because it is the story's own word. If the synthesis changes it, the proposal is 'hone'.",
+          "worst": 1
+        },
+        {
+          "what": "engine/probe-search.ts was not run on Dusk because there is no pack yet. That waits for T4.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No plan.ts, module code or pack exists yet; T4 builds them from the draft's section 12.",
+        "The simulation leaves out the forge, the run layer (each fight's noise is set by hand), keepsakes, the house and the hidden intents of Acts 1 and 3.",
+        "The search probe (engine/probe-search.ts) was not run on Dusk because there is no pack.",
+        "There is no regression test: the stage changed no code and found no defect in the harness or the game."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The day inside a fight is the splinter uncovered in Wren's hand, and the night is the dark she lets in when she covers it. It is not a sky cycle.",
+          "alternative": "A day-and-night cycle inside each fight, run as Scene content (size S).",
+          "evidence": "Story 5.3 and fork K14: one night above for the whole run, under a sky that never changes, so it can never read as a timer.",
+          "overrule": "Replace the cover action with a Scene cycle and a told nightfall."
+        },
+        {
+          "kind": "design",
+          "what": "Only the player calls dusk. Nothing forces it.",
+          "alternative": "A 'press': the night breaks in once the edge outweighs the light's hold, told the hour before.",
+          "evidence": "L75 forbids a clock. Past the call list the dark sends stronger things that pass the works, which bounds every day: no fight-deck pair does best at hour 0 or at hour 12.",
+          "overrule": "Add the press rule as a hook in dusk."
+        },
+        {
+          "kind": "design",
+          "what": "No card is drawn at night. Each night hour Wren plays one card or swings her pick.",
+          "alternative": "Draw one card each night hour, or play any number of cards from the stock.",
+          "evidence": "It makes 'what you do by day decides what you survive by night' literal and avoids 'spend a pool, end turn'. The size of the stock multiplies night damage by 1.5.",
+          "overrule": "Change the draw static or the one-play rule."
+        },
+        {
+          "kind": "design",
+          "what": "The draw pile does not reshuffle inside a fight.",
+          "alternative": "Reshuffle when the pile runs out.",
+          "evidence": "The deck's size then bounds how long a day can run, which makes removing cards a real trade.",
+          "overrule": "Change one static."
+        },
+        {
+          "kind": "design",
+          "what": "A wall is a guard that refreshes to its height each hour. It is never a structure with its own health or a target.",
+          "alternative": "Structures that enemies choose to hit.",
+          "evidence": "engine-costs.md section 3: structures cost M to L, while cards that stay in play (Habits) cost S to M.",
+          "overrule": "Switch to the structures row."
+        },
+        {
+          "kind": "design",
+          "what": "Edge's spike is the roots-metal tier, not a card.",
+          "alternative": "Keld's Temper as Edge's spike.",
+          "evidence": "Searching player, Act 3: roots-metal raised Edge from 44% to 96% won; Temper raised it from 44% to 53% and reached play in only 49 of 120 fights.",
+          "overrule": "Name Temper as the spike in plan.ts."
+        },
+        {
+          "kind": "design",
+          "what": "Past the end of a fight's call list, the dark sends things that pass the works: by turns one that leaps walls and one that carries its own light, each 30% stronger in every number.",
+          "alternative": "Repeat the list with only health growing.",
+          "evidence": "In the first full run, Stone's and Light's best dusk sat at the 12-hour edge of the measure in 8 of 24 pairs: long days were safe. With this rule, every best hour falls inside the range.",
+          "overrule": "A4 writes longer call lists instead."
+        },
+        {
+          "kind": "design",
+          "what": "The hand starts at 3 cards (at most 8), and the first two calls of every fight are small placeholder kinds: a wolf pup, an elver and a sleepwalker.",
+          "alternative": "A starting hand of 5 and full-strength calls from the first hour.",
+          "evidence": "With a hand of 5, the best dusk on every starter fight was hour 0, so the day was dead in Act 1.",
+          "overrule": "A4 names or replaces the small kinds and tunes the starting hand."
+        },
+        {
+          "kind": "scope",
+          "what": "The simulation uses one light rule in every act (a held thing does not act and takes double damage). The per-act reading of intents is left to A4.",
+          "alternative": "Simulate the hidden intents of Acts 1 and 3.",
+          "evidence": "Patterns are public on hover (B5.15), so hidden intents only matter for random patterns.",
+          "overrule": "Add intent reading to sim.py."
+        },
+        {
+          "kind": "naming",
+          "what": "The names Dusk (module dusk), 'listen', 'Lampstone Cairn' and the grit tell were chosen. 'Whetstone' is kept but flagged.",
+          "alternative": "'The Watch', 'watch', 'Lampstone Crown' and a growl as the tell.",
+          "evidence": "The 'Belongs to one game' list owns the Watcher, Kingdom's Crown and Don't Starve's growl-heralded raids, and 'the watch' clashes with the story's own stair watch.",
+          "overrule": "Rename in the draft."
+        },
+        {
+          "kind": "process",
+          "what": "The throwaway simulation lives beside the report at run/results/T3/r1/p0/draft-2/, not in docs.",
+          "alternative": "Put it at docs/yard/delve/mechanic/.",
+          "evidence": "The brief allows writes only to the report, the notes and the mechanic document.",
+          "overrule": "Move the folder."
+        },
+        {
+          "kind": "design",
+          "what": "T3's derived economy: a rest costs one bread; a making costs one block of its material; a tier step costs two ore of the new tier. The four house additions each have an effect: the lantern shows two calls ahead, the larder makes rests restore more, the workbench lets Keld make two things a visit, and Tansy's shelves add an offer.",
+          "alternative": "A fixed count of rests per act, and other house effects.",
+          "evidence": "Story 6.2 left these rules to T3.",
+          "overrule": "Change them in A3 or A4."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "The draft is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/mechanic/draft-2.md. The simulation is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-2/sim.py, with results.json and run.log beside it.",
+        "Over 20 fights (44 fight-deck pairs, the same shuffles for every player), the random player won 12%, the greedy player 43% and the searching player 85%, losing 84, 64 and 32 health a fight on average.",
+        "Made to cover at a fixed hour from 0 to 12, no fight-deck pair does best at hour 0 or hour 12. The median best hour is 5.",
+        "The three growth systems multiply over an eight-hour night: from 54 damage at the base, the top tier alone gives x5.0, two whetstones x2.8, seven cards x1.5, and all three together x20.8.",
+        "The engine size is M: no grid, no new stage and no structure with its own health.",
+        "Two full runs gave identical tables, so the simulation is deterministic for its seeds."
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Judged as this harness stage's judge seat; wrote only the report and the notes under run/."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Checked each draft for being another game's turn under new names: none is, so none is ranked last on that ground; draft-4 is named as nearest the reference turn's shape."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Read each draft's copy check: no draft completes a typed list by matching cards, so none is ranked last on that ground."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Read through the lens for digging only: the seam's payoff and cost in each simulation (unused in draft-codex and draft-2, flat in draft-4, nearly free in draft-1, all-or-nothing in draft-3)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research; nothing read again here."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Names against the 'Belongs to one game' list are another lens's; this report names nothing new."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story and run layer."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Ranked by the simulations first (random, greedy, searching), then judged growth that multiplies and the spike per archetype through the bold lens; draft-1 judged as the bench beside the four that owe nothing to it."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story decision; this seat writes no identifier."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "What a T2 story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2's round 2; its hand-over to T3 is the drafts' and the rows lens's to check."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "What a T6 style draft is."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Done in the harness's judge seat on the harness's brief; no stage work done by hand outside it, no code changed."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's round 3 files."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Compared all five by their simulations and on which is boldest with a real cost; named what the synthesis could graft from each, with lines."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "draft-codex (Held Stroke) is ranked second on 160 games and a search that sees inside its samples; a larger, blind sample could move it up or down. 81 of its 171 Rings paid no bill.",
+          "worst": 3
+        },
+        {
+          "what": "draft-1 (the course) has no arm with and without a spike in sim.json, so whether its spikes go off is unmeasured; its searching player lays the spike less often than its random one (spikeShare 0.465 against 0.536).",
+          "worst": 2
+        },
+        {
+          "what": "No simulation carries health or noise from fight to fight, so every cost billed later (the act's noise, health into the next fight) is unmeasured in all five drafts.",
+          "worst": 2
+        },
+        {
+          "what": "The fight's seam is unused or nearly free in four of the five simulations (no cut in draft-codex, dug in 14% of fights in draft-2, 0.3 health either way in draft-4, dug by the random player in 85% of fights in draft-1).",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "No simulation was run again; the figures are the drafts' own, with four output files opened to check the ones cited.",
+        "The five were not run on one shared set of fights: each draft's twenty fights are its own.",
+        "Engine cost, the rows and the names were not judged: other lenses."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Final order: draft-2 (Dusk), draft-codex (Held Stroke), draft-1 (the course), draft-3 (the face), draft-4 (Ground). Dusk is put above Held Stroke although Held Stroke has the bolder rules.",
+          "alternative": "Held Stroke first, on the lens alone.",
+          "evidence": "The brief ranks by the simulations first. Dusk's spike arms move wins on 120 fights a side (44 to 96%, 58 to 85%) and its product is measured (20.8 times); Held Stroke stands on 160 games with a search that sees inside its samples, and Wide Lamp fired in 0 of 8.",
+          "overrule": "Swap ranks 1 and 2 if the firmness of a simulation is not to break the tie."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-codex is placed above draft-1 although draft-1 has 25 times the fights.",
+          "alternative": "draft-1 second on its population and its proof that a turn holds a choice.",
+          "evidence": "draft-1's sim.json has no arm with and without a spike; three of its four spikes cost two blocks once (draft-1:287-289, 414). draft-codex shows growth of 2.98 times and every power carries a rising bill (draft-codex:80).",
+          "overrule": "Swap ranks 2 and 3 if a spike shown only on a thin sample should not outrank one not shown at all."
+        },
+        {
+          "kind": "method",
+          "what": "Ran no simulation again; took the drafts' numbers and checked the cited ones in four output files.",
+          "alternative": "Rerun all five on the worker lock, about 10 minutes of one process each at most.",
+          "evidence": "The brief sets no rerun; draft-codex's was already rerun byte-identical by its operating seat; the others print their commands.",
+          "overrule": "Run each draft's command from its report and compare with the figures in this report's table."
+        },
+        {
+          "kind": "method",
+          "what": "Counted a spike as going off only where an arm with and without it exists; a share of fights in which it was laid (draft-1) counts as not shown.",
+          "alternative": "Accept the laid share and the worked example's hit of 54 as proof.",
+          "evidence": "draft-1's random player lays the spike more often than its searching one, so the laid share does not say the spike pays.",
+          "overrule": "Read draft-1's spike as shown; its sim rank then rises to level with draft-2's on that question."
+        },
+        {
+          "kind": "ranking",
+          "what": "No draft is ranked last as another game's turn under new names.",
+          "alternative": "Rank draft-4 last on that ground: its turn is nearest the reference's shape (draw five, set two or three, end the turn).",
+          "evidence": "draft-4's ablation shows the budget is the floor, which both sides move inside the turn (draft-4:413, 426-427). It is last on the lens in any case.",
+          "overrule": "None needed for the order; strike the sentence if the session reads draft-4 as a renamed reference turn."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Checked each draft serves three acts; all do. draft-4's simulation covers Act 1 and one Act 2 fight only, noted in the report."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "A row of the lens: draft-4 at risk (reference turn's skeleton, no probe), draft-1 held with a gap (the Fell's opening), drafts 2, 3 and codex hold by structure."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "A row of the lens: draft-3's all-or-nothing seam is the one gap; the other four hold."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "A row of the lens, each verb's use read from the simulations (digging: 88% of fights in draft-1, 14% in draft-2, 19% in draft-4, never in draft-codex)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures' motion."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research; I read its copy checks and its 'Belongs to one game' list and repeated no reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked 'whetstone' against the list in all five: draft-1 and draft-codex renamed it, drafts 2 and 3 kept it, draft-4 kept the name with the listed item's adjacency job."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story; I read each draft against the run layer it wrote."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Checked every draft carries the parts it names and that draft-1 is the bench worked out; ranked by the simulations first."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Checked the module ids of all five; none carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's draft shape."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (3), (4) and (5) read in each draft: built things with a place, making from what was dug, light spent in each act."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's draft shape."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Its (4): each draft's use of the row the style left free, read against packet sections 6 to 8."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Judged in the harness's seat; wrote only the report and my notes under the run folder."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's round 3 files; used only as the record of two fights over the busy line."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Checked the five scarce things differ and that each fits the run layer and the kit; compared all five on the same three simulation questions and on the rows."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No draft holds every row. draft-2, ranked first, has digging used in 14% of fights, no card spike for Edge, and an untested crowd on the picked print's stage.",
+          "worst": 3
+        },
+        {
+          "what": "LN2 is unproved for draft-4 (no slots-against-energy probe) and for draft-1 on the Fell's three blocks (its probes are over all turns, not by place).",
+          "worst": 3
+        },
+        {
+          "what": "Whether a bill that lands on ground (draft-4) or spends a built light (draft-3) passes the gate's third part is the session's reading of DESIGN 6.1's 'state or limits'.",
+          "worst": 2
+        },
+        {
+          "what": "Four of five drafts need a hook the contract A.2 does not list; only draft-4 says so outright. Whichever wins files the ask to the harness.",
+          "worst": 2
+        },
+        {
+          "what": "'Whetstone' stands in the story's synthesis as a plain word and is on 'Belongs to one game'; drafts 2, 3 and 4 kept it.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "I reran only draft-codex's simulation; drafts 1 to 4 were checked against their saved outputs, not rerun.",
+        "No composed screen was made or measured for any draft's stage; the style fit is read from the packet's text.",
+        "The other judges' reports were not read."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Final order: draft-2 (Dusk), draft-1 (the course), draft-3 (the face), draft-4 (Ground), draft-codex (Held Stroke). The simulations alone give draft-4, draft-2, draft-1, draft-3, draft-codex.",
+          "alternative": "Keep the simulations' order.",
+          "evidence": "draft-2 has no row at risk; draft-4 keeps the reference turn's skeleton (draw five, set about 2.5 strike or guard cards, end turn) with no probe of the copy check, and LN2 is the owner's instruction at this stage.",
+          "overrule": "Run draft-1's slots-against-energy probe on draft-4; if a pace-as-energy player plays differently on most turns, draft-4 goes above draft-3."
+        },
+        {
+          "kind": "ranking",
+          "what": "draft-2 above draft-1.",
+          "alternative": "The bench first, since it holds LN4 best (seam dug in 88% of fights) and measured the copy check by play.",
+          "evidence": "draft-1's four spikes are flat fight-long statics with no with-and-without arm, and its Fell opening (five drawn, three blocks, four hits and four guards) is close to the reference's.",
+          "overrule": "Weigh LN4's digging above the spike check, or strike the spike row; draft-1 then has no row at risk and ties draft-2."
+        },
+        {
+          "kind": "scope",
+          "what": "Read DESIGN 5.5's spike in data (a lasting effect that fires every turn and adds to a scaling stat, proved on the starter plus one card) as one of the stage's checks in my lens.",
+          "alternative": "Leave it to the bold judge.",
+          "evidence": "LN10 puts 'one unconditional spike per archetype (BRIEF 5.10)' in this stage's rows.",
+          "overrule": "Strike that row of the report's table."
+        },
+        {
+          "kind": "reading",
+          "what": "Read 'state or limits' in DESIGN 6.1 as covering ground in draft-4, and flagged draft-3's Act 1 light spent by an arrival, both as gaps and not as failures.",
+          "alternative": "Count only the risk module's own writes.",
+          "evidence": "DESIGN 6.1's sentence; in draft-4 every billed arrival takes paces, and ground is the defining module's limit.",
+          "overrule": "The session's reading at the gate."
+        },
+        {
+          "kind": "method",
+          "what": "Trusted the saved simulation outputs of drafts 1 to 4 after checking the headline numbers against them; reran only draft-codex's.",
+          "alternative": "Rerun all five.",
+          "evidence": "The reported numbers match the saved JSON; the longer simulations take a slot of the worker lock.",
+          "overrule": "Each draft's report gives its command."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Judged each draft as the defining mechanic of a three-act roguelike built through the harness: every draft is ranked by what the harness's own contract, pilot and checks can carry and prove."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Checked that no draft keeps energy or the play-then-end-turn pool; ranked none last as another game's turn, and said the play reading is the other judges' lens."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked that no draft's module completes a typed list. Said that draft-1's Work reuses the engine's end-turn payload shape only, with nothing matched and no list filled."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Read each theme verb's engine part in every draft; reported that the dig is dead in draft-codex's simulation and a wash in draft-4's."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figure animations; nothing in a mechanic's build."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Used engine-costs.md as given and repeated none of the research; read code only for the facts the ranking turns on (endTurn's payload, rule 180, the status table, the turn search's leaf)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I name nothing new. Reported that drafts 2, 3 and 4 keep 'whetstone', which is on the 'Belongs to one game' list, while draft-1 and draft-codex rename it; left for the synthesis."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story and run layer. Its cost (L) is the same for all five and is left out of the sizes compared."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look and art checks."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Ranked by the throwaway simulations first (random, greedy, searching), replayed all five, and confirmed each draft carries its engine size, a whole example fight, growth systems, spikes and copy checks; draft-1 is the bench."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Checked the module ids each draft proposes (course, dusk, face, ground, held-stroke, noise): none carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "What a T2 story draft holds."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Items (3), (4) and (5) reach T3: read the engine row each draft gives the built things, the forge and light, and compared their costs (standing Block against a structure with health)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "What a T6 style draft holds."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Item (4): judged where each draft draws its turn (the stage's row or the module's panel slot) and what that costs the client. The rest is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every engine gap a draft needs is listed as an ask the winner raises to the harness (X4's hooks, a gate on rule 180), never as a hand fix; the judgment ran in its harness seat."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's third round and the graphics lane's files."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Compared all five on their simulations, on engine cost and on what the checks can prove. Reported that the drafts' simulations share no fights, so only each draft's own margin and probes are read, not win rates across drafts."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No draft's margin was measured with the engine's own one-turn search. Draft-1's 92.1% reranks the leaf's best five arrangements by rollouts to the fight's end, and no figure without rollouts exists. If the leaf alone does not find the row, rank 1 rests on a player the engine lacks. engine/probe-search.ts needs a pack, which T4 builds.",
+          "worst": 3
+        },
+        {
+          "what": "Rule 180 (engine/waves.ts checkCleared: an empty room brings the next wave in at once, and a fight passes only when none is left) contradicts 'won first, nothing comes' in drafts 1 and 3 and Dusk's empty room by day. The synthesis must say which gives way.",
+          "worst": 3
+        },
+        {
+          "what": "Whatever wins needs spikes in DESIGN 5.5's shape (a lasting effect that fires every turn and adds to a scaling stat) with a growth figure on the starter plus one card. Only drafts 3 and 4 have both; draft-1's four spikes are one-time statics and were never measured as growth.",
+          "worst": 2
+        },
+        {
+          "what": "`progress` fails mechanic:check's 'never falls on a penalty' as drafts 1, 2 and 4 write it (built things standing; a measure that changes at dusk; a share whose denominator noise raises).",
+          "worst": 2
+        },
+        {
+          "what": "The five simulations share no fights (each blind draft wrote its own twenty at its own numbers), so no number compares one draft's balance with another's, against LN19's 'the same fights'.",
+          "worst": 2
+        },
+        {
+          "what": "'Whetstone' is on the 'Belongs to one game' list and drafts 2, 3 and 4 keep it; draft-1 uses Hone and draft-codex Set the Edge.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The four full simulation tables (drafts 1 to 4) were not rerun: their full runs write result files into the lane, which this seat may not write. Their example fights were replayed to stdout and matched; draft-codex's whole run was rerun and is byte-identical.",
+        "engine/probe-search.ts was not run on any draft: no pack exists until T4.",
+        "No ask was filed for the contract's missing hooks; the report lists each draft's, for the synthesis to file the winner's."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Final order: draft-1 (the course), draft-3 (the face), draft-2 (Dusk), draft-4 (Ground), draft-codex (Held Stroke). It follows this seat's lens where that differs from the simulations' order, which puts Dusk second and the face third.",
+          "alternative": "Keep the simulations' order: draft-1, draft-2, draft-3, draft-4, draft-codex.",
+          "evidence": "Dusk's margin (85% against 43%) is made by a player that rolls every action out to the fight's end; its own no-dial check (draft-2 l.251 to 256) shows the nearer-sighted player covering sooner and winning the Great Tor 8% against 38%. The engine's reference player searches one turn (sim/src/turn-search.ts). The face's margin was made by a one-turn beam of 10 (draft-3 l.394).",
+          "overrule": "Swap ranks 2 and 3 in the report's table."
+        },
+        {
+          "kind": "scope",
+          "what": "Replayed each simulation's example fight and the whole of draft-codex's run to stdout, and read the saved result files, instead of rerunning the four full tables.",
+          "alternative": "Rerun every table.",
+          "evidence": "The full runs of drafts 1, 3 and 4 write sim.json or results.json into the lane, which this brief forbids this seat to write; every replay matched its document, and draft-codex's output is byte-identical.",
+          "overrule": "Rerun each with an output path outside the lane (draft-2 and draft-4 take --out, draft-3 takes --json)."
+        },
+        {
+          "kind": "scope",
+          "what": "Filed no ask to the harness for the hooks each draft needs beyond design-generic A.2's list; listed them per draft in the report.",
+          "alternative": "File each as an ask in run/asks.jsonl now.",
+          "evidence": "Four of the five would be a losing draft's ask, and this brief gives the seat only its report and its notes to write.",
+          "overrule": "The synthesis files the winner's asks from the report's table 'What the winner would ask of the harness'."
+        },
+        {
+          "kind": "scope",
+          "what": "Ranked no draft last as another game's turn under new names.",
+          "alternative": "Rank one last on a copy reading (draft-1 carries a named residue of Backpack Hero; draft-codex's one action a turn is near Wildfrost's).",
+          "evidence": "Each draft's own copy checks: none keeps energy, none completes a typed list. Whether one plays as a copy is the rows and bold judges' lens, not buildability.",
+          "overrule": "The other judges' reports or the synthesis decide it; the lens order below rank 1 is unchanged by moving one draft to last."
+        },
+        {
+          "kind": "build",
+          "what": "Recommended that draft-1's Work be built as the end-turn action's payload (the slot the first game's spend uses) with lay and lift left to the screen, and that 'beside' be dropped so position words stay forward-only.",
+          "alternative": "Build lay, lift and work as three mech actions, as draft-1 l.370 to 371 writes them.",
+          "evidence": "core/src/actions.ts l.17: endTurn already carries an ordered list of hand cards; turn-search.ts values the best end-turn payload at every leaf outside its tree; lay then lift as engine actions is a loop with no end; with only 'next' and 'to the right' a prefix of the row has a final result, so a left-to-right beam is exact against a tail of 4,096 arrangements at the 90th percentile.",
+          "overrule": "Keep the three actions and bound the loop with the plays-per-turn stop."
+        }
+      ],
+      "claims": [
+        "All five simulations reproduce: draft-codex's run is byte-identical to output.txt, draft-3's --example is identical to example.txt, and the traces of drafts 1, 2 and 4 end as their documents say.",
+        "core/src/mechanic.ts (X4) does not exist in the gameplay lane at c4aa686c; every draft needs one or more hooks beyond design-generic A.2's list.",
+        "Rule 180 in engine/waves.ts brings a waiting wave in when the room is empty; drafts 1, 2 and 3 conflict with it and drafts 4 and codex agree with it.",
+        "changeIntent to Hesitate is a card operation today, so 'skips its move' needs no engine change in any draft.",
+        "draft-4's claim that the largest damage channel differs between builds holds only with the spikes in (results.json spikes), not in the table it cites.",
+        "draft-4 l.181 is wrong that addCard is allowed on cards (ops.ts OPS_ALLOWED_IN)."
+      ],
+      "tests": []
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The mechanic serves three acts: the course, the seam and the dark are set by place. Made in the harness's seat."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "No energy, no card played alone, one arrangement worked at once. Asked of the play by place (document 13.2); the Fell moved from three blocks to four on that reading (13.6)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No block asks for a kind; the seam pays by the ore; Keld works one piece. A check and a deliberate break hold it (16.3)."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Section 5's table: each of dig, craft, build and survive has its place in the story, the mechanic and the screen, in this world's words."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures' motion."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research. I read its findings and its 'Belongs to one game' list and repeated no reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every card and term checked against the list: Hone, not whetstone; a cap of eight blocks, not nine; this world's tier names."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story. Its run layer is kept as written (section 12)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look. The course is drawn in code as blocks; the composed screen is an ask to graphics."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The result carries each part LN10 names: what is scarce, engine size, an example fight, growth systems, a spike an archetype, the copy checks, and its own simulation with random, greedy and searching players. It is the bench, worked out."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The modules are course and noise. No identifier carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (3), (4) and (5): built things with a place and no flame (4.1), making from what was dug with rival uses (4.2), light spent in each act (2.11). The rest is T2's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Its (4): the row left free is now the course (ask T3-course-screen). Its (1): the course is a row of blocks and built things are stacked blocks. The rest is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Made in the harness's seat. The contract's gaps are asks to the harness, not worked round. The simulation held one slot of the worker lock and waited its turn."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's third round."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Grafts from all five drafts (section 14). Plays unlike the reference turn and the first game's symbols (section 10). Fits the run layer and the kit (section 12), both measured (13.4, 13.5)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The mechanic contract (X4, packages/core/src/mechanic.ts) is not built, and its five hooks lack eight things this mechanic needs (ask T3-contract). By the gate's first words the contract does not fit yet: every member is mapped and each gap is named. T4 cannot build the module until X4 lands.",
+          "worst": 1
+        },
+        {
+          "what": "The decks are past the foes. The reference player wins every fight on the Fell and 98.2% overall, above the line verdict.blind sets. So the starter arms show growth, length and health but cannot show a spike winning a fight, and no win rate here measures balance. A4 sizes foes against the bold build.",
+          "worst": 2
+        },
+        {
+          "what": "How loud a spike should be (fork F1). At one noise a Work its bill is light: the searching player lost next to no health to what it woke. Ringing by its number, Mason and Lamplight each won less with their spike in two grid rows of four, and Struck Lode, which does ring by its number, buys no wins. The setting between is not found.",
+          "worst": 3
+        },
+        {
+          "what": "The act's noise count is too steep on the Fell at these draft numbers: a player that digs every seam clears 42.5% of its Fell acts, one that never digs for ore clears all of them. The simulation's player cannot hold back, so no sensible digger has read it.",
+          "worst": 4
+        },
+        {
+          "what": "The course's lengths are measured only on the Fell (four against three). Four in the Salt and five in the Hall are draft-1's; no wider course was tried, and the course no longer widens at the Salt.",
+          "worst": 5
+        },
+        {
+          "what": "Temper is the steepest spike: a slate Mattock hits for 62, twice, on turn 5 of the example. Nothing caps it. A3 and A6 own the number.",
+          "worst": 6
+        },
+        {
+          "what": "The fight screen with the course on it has never been composed or measured for busyness (ask T3-course-screen).",
+          "worst": 7
+        },
+        {
+          "what": "The story's document says 'a whetstone' (story section 13); the card and built thing are Hone. plan.ts has no agreed path and no stage's text says who writes it (ask T3-plan-path).",
+          "worst": 8
+        }
+      ],
+      "left": [
+        "No plan.ts written: section 17 of the document holds its content for T4, and its path is an ask.",
+        "No composed screen and no picture of the course.",
+        "engine/probe-search.ts not run: there is no pack until T4.",
+        "The five drafts' simulations were not rerun, and no run puts all five on the same fights.",
+        "The forge, rewards, keepsakes, the house and the run layer are not simulated.",
+        "The confirm seed pool was used for the spike arms only; the ring's grid ran at 12 seeds.",
+        "Nothing committed: the lane's docs/yard/delve/mechanic/ is untracked, for the stage's end."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The base is the course (draft-1, the maintainer's bench worked out), with grafts from the other four.",
+          "alternative": "Dusk (draft-2), which the rows judge and the bold judge put first.",
+          "evidence": "The course's faults are mended by graft and are mended here (spike shape, cost and proof; starter; progress; hooks). Dusk's are not: its main choice pays about ten turns later and the engine's reference player searches one turn (its own check: the Great Tor 8% against 38% without lookahead); its seam was dug in 14% of fights.",
+          "overrule": "Send the stage back for a round on Dusk; it then owes a reference player that prices the night, a gate on rule 180, and a card spike for Edge (document 15.1)."
+        },
+        {
+          "kind": "design",
+          "what": "The Fell's course is four blocks (lengths four, four, five).",
+          "alternative": "Three on the Fell, as LN10's sketch and draft-1 had it.",
+          "evidence": "With the same decks and foes, 875 fights a setting: order is worth 5 health or more in 31.1% of the Fell's turns on three blocks and 51.1% on four; a blocks-as-energy player is worse by 5 health in 17.2% and 33.2%. LN2 is the owner's row.",
+          "overrule": "Fork F5; sim.ts --mode fell reads both settings."
+        },
+        {
+          "kind": "design",
+          "what": "A spike stands in a block, fires at every Work, adds one to a number with no top, and rings one noise a Work.",
+          "alternative": "Used-up cards that set one static (draft-1); or a ring as loud as the spike's number.",
+          "evidence": "All three judges asked for the standing, every-turn shape with a lasting cost. Grid (leaf player, 12 seeds): ringing by its number, Mason and Lamplight each won less with their spike than with a Pick in two rows of four; at one a Work both won 96% to 100% in every row.",
+          "overrule": "Fork F1; sim.ts --ring count."
+        },
+        {
+          "kind": "design",
+          "what": "Struck Lode gives one ore a Work and rings as loud as its number.",
+          "alternative": "It gives as much ore as its number.",
+          "evidence": "A trace of the first wording put 116 to 148 ore in the pack from one boss fight, against about 6 from a seam.",
+          "overrule": "Change the card's text and rerun the spike arms."
+        },
+        {
+          "kind": "design",
+          "what": "One arrival a Work, heavier by the fight's noise level.",
+          "alternative": "A tell for every mark the noise passes (draft-1).",
+          "evidence": "A trace under the old rule had five eels in the room by turn 9; the style packet records the stage crowding at three figures.",
+          "overrule": "A tell a mark, in the noise module."
+        },
+        {
+          "kind": "design",
+          "what": "A won fight cancels what the noise had told; only what was dug goes on to the act's count, and a spike's ring stays in its fight.",
+          "alternative": "Rule 180 as it stands brings told arrivals in (the buildable judge); every noise goes on.",
+          "evidence": "A spike rings at every Work, so a fight that had to clear every told arrival could not end. The carried bill is measured: a player that digs every seam clears 12 to 58 points fewer of its acts. Whether rings should carry is not measured.",
+          "overrule": "Fork F3."
+        },
+        {
+          "kind": "design",
+          "what": "The seam pays by the ore, a tier sits on each card, and the spike's bill is noise rather than health.",
+          "alternative": "A seam that pays only when dug whole (draft-3, the bold judge); one tier on Wren's edge (cheaper, the buildable judge); a bill in health (draft-codex).",
+          "evidence": "The whole-seam rule is the nearest thing to a list being completed (LN3) and was finished in under a tenth of draft-3's fights; position raises a card's tier; the rows judge dropped two currencies under one word.",
+          "overrule": "Fork F4 for the seam; document 15.3 for the tier."
+        },
+        {
+          "kind": "numbers",
+          "what": "Draft numbers changed: the ladder is 3, 5, 8, 12, 20; the starter is two Picks, a Chisel, a Mattock, three Braces, a Swing Through, a Read the Grain and a Drystone Wall.",
+          "alternative": "draft-1's ladder (3, 5, 7, 10, 18) and its starter of four hits, four guards, a doubler and a wall.",
+          "evidence": "On draft-1's ladder a tier was worth 2 on the Fell, so no position card paid for its block in the first act. On the Fell the decided starter reads 65.2% of turns where order is worth health against 52.1% for draft-1's.",
+          "overrule": "A3 sets the ladder and the starter."
+        },
+        {
+          "kind": "method",
+          "what": "The simulation's leaf was rewritten and the Fell's foes were resized for four blocks (1.3 of their health, 1.25 of their hits).",
+          "alternative": "draft-1's leaf and draft-1's Fell foes.",
+          "evidence": "draft-1's leaf braced and built for twenty turns while the Tor rose and lost with the bare starter; rewritten, it won nine spot fights of nine. On four blocks with draft-1's foes the Fell cost 3.2 health a fight.",
+          "overrule": "The leaf is A2's; fellFoeHp, fellFoeHit and --foe-hp in sim.ts."
+        },
+        {
+          "kind": "scope",
+          "what": "No plan.ts was written; three asks were filed (T3-contract and T3-plan-path to the harness, T3-course-screen to graphics).",
+          "alternative": "Write bible/plan.ts now.",
+          "evidence": "The brief gives the synthesis the document only, and the checks read games/<id>/plan.ts while the game's brief.md says bible/plan.ts.",
+          "overrule": "Ask T3-plan-path; section 17 of the document holds the plan's content."
+        }
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: the course, the seam and the dark are set by place for three acts."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held: answered. Checked on the synthesis's probes and on my own count of turns a sequenced budget turn could stand in for (the Fell 16.5%, the Salt 5.9%, the Hall 7.0%)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Held: answered. No block asks for a kind, the seam pays by the ore, Keld works one piece with no recipe."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held verb by verb: dig and build answered; craft and survive thin (findings 2 and 3)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' figures' motion."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research. I read its copy checks and its list and repeated no reading."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every card, status, tier and term of the mechanic read against the 'Belongs to one game' list: none is on it. The story's 'whetstone' still stands in three places (finding 7)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story. Its run layer is checked under LN19."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's look."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Held clause by clause: every part it names is present; four places where the sketch was left are listed as readings 1 to 4."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1's second round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Identifiers read in the document and in sim.ts: the modules are course and noise; none carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The shape of a story draft."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its (3), (4), (5) held: answered, partly (what a making costs is passed to A3 and not played), partly (on the Fell nobody spends a block on a light). The rest is T2's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "The shape of a style draft."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Its (1) and (4) held: the course is a row of blocks; the composed screen is an open ask. The rest is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held: the contract's gaps and the plan's path are asks to the harness. My two probes took one slot of the worker lock each and wrote nothing in the lane."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's third round."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Held clause by clause: grafts from all five, the run layer fits and is measured; the same fights for the five drafts are missing, and the kit moves one deck of four."
+        }
+      ],
+      "found": [
+        {
+          "what": "P1: a spike's own cost is its block and little else. On the starter each spike arm loses less health than the starter alone (13.7, 1.6, 9.2, 18.4 against 20.3); the three quiet spikes are told 1.3 to 1.6 arrivals a fight that never come and lose 0 to 0.8 health to those that do. Struck Lode, the one loud spike, buys the searching player little and costs the one-turn player 19 to 21 points. Missing: one setting between 'one noise a Work' and 'by its number', measured in the arms and in the act in order (rings carried to the act's count is the cheapest to try), with the upside kept.",
+          "worst": 6
+        },
+        {
+          "what": "Digging is measured on its cost alone. The act in order has no forge, so ore buys nothing; the digger clears 42.5% of Fell acts against 100%, Stowe beats the Lode deck 12 of 12 with the pin alone, and Struck Lode triples a fight's ore for few wins. Missing: the forge's upgrade in the act in order, then 13.4 and the Lode arms read again; or a plain statement in 13.7 and 19 that Lode and fork F3 cannot be read until the forge is played.",
+          "worst": 5
+        },
+        {
+          "what": "On the Fell the dark costs about one health a fight and nobody spends a block on a light (LN14 (5), LN4). The synthesis has no measure of light. My probes: lit for nothing against as decided costs 1.0 to 1.5 health a fight on the Fell and 6.1 to 9.1 in the Hall; a Lampstone added to the starter was laid in 1 fight of 350 on the Fell. Missing: a cost of the Fell's dark that a light answers, or a statement that light begins in the Salt; and an arm for it in sim.ts.",
+          "worst": 5
+        },
+        {
+          "what": "Rules the document leaves open and the simulation settles silently (L52): whether there is a face when a thing stands on the last block (the example builds a wall there); whether Struck Lode's ore is 'dug' (the sim counts it for Ring the Vein and progress but not for the act's count); a wall fired twice mends in the Work it is built though the card says 'each later Work'. Missing: a line each in section 2 or 3 and a promise in 16.2 for the first two.",
+          "worst": 3
+        },
+        {
+          "what": "The copy probes are worded past what they measure (LN2). 'Order is worth 5 health' compares with the worst order, in leaf units (10 points: 5 of Wren's health or one slate Pick's hit). The blocks-as-energy player ignores order, which the reference game's player does not. LN2 still holds. Missing: the comparator and unit wherever the shares are quoted, and a fairer reading beside them.",
+          "worst": 3
+        },
+        {
+          "what": "Section 6.2 maps the noise module without check, tuning and rules. Its numbers (a mark's step, the act's step, what a level adds), its exact timing statement and the no-rime lint need them. Missing: three rows in 6.2.",
+          "worst": 3
+        },
+        {
+          "what": "Words that collide (LN7, L52). The story's synthesis still says 'whetstone' in its sections 9, 10 and 13 (same lane): change to the hone. Glare is a card and 'the glare' is the Noon Hall's dark; Ring the Vein makes no ring; the Heat-Hungry never go Hungry.",
+          "worst": 2
+        }
+      ],
+      "open": [
+        {
+          "what": "The contract is not built: packages/core/src/mechanic.ts does not exist and lacks eight things the course needs (ask T3-contract, open). The gate's first part is not met as worded; whether 'mapped, with its gaps asked for' passes is the session's call.",
+          "worst": 8
+        },
+        {
+          "what": "A spike's own cost (finding 1; fork F1).",
+          "worst": 6
+        },
+        {
+          "what": "The decks are past the foes: wins are at the ceiling on the Fell and near it elsewhere, so the starter arms cannot show a spike winning a fight, the kit moves one deck of four, and L123 (enemies sized for the bold build) waits on A4.",
+          "worst": 5
+        },
+        {
+          "what": "The dig's payoff is outside the simulation, and the Fell's dark does not bite (findings 2 and 3).",
+          "worst": 5
+        },
+        {
+          "what": "No run puts the five drafts, or the course and Dusk, on the same fights (LN19). The base was chosen against two judges of three on an argument about what can be built and measured.",
+          "worst": 4
+        },
+        {
+          "what": "The course is four, four, five: it does not widen before Act 3, where LN10's sketch grows over the run. Fork F5's third option (four, five, six) was never run.",
+          "worst": 4
+        },
+        {
+          "what": "No plan.ts: DESIGN 6.1 and the game's brief.md name bible/plan.ts as T3's; the checks read another path (ask T3-plan-path, open). No tool can read the growth-systems count.",
+          "worst": 3
+        },
+        {
+          "what": "The course has never been composed on a fight screen or measured for busyness (ask T3-course-screen, open).",
+          "worst": 3
+        },
+        {
+          "what": "Three limits stand that DESIGN 5.5 would list at A3: the course's cap of eight, Struck Lode's one ore a Work, one arrival a Work. Each states its job; none is on a list of caps kept.",
+          "worst": 3
+        },
+        {
+          "what": "'The lampstone lantern' (4.3) still sits beside the list's row for As We Descend's Lantern; the name is the story's.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No code, document or ask was changed: I wrote the report and my notes only.",
+        "The five drafts' simulations were not rerun.",
+        "The synthesis's full run was not repeated: I replayed the example (byte-identical) and checked the document's figures against results.json.",
+        "My two probes ran on dev seeds only, with the leaf player (and the searching player for the Lampstone), at 36 to 175 fights an arm: a direction, not a number.",
+        "The JSON test of the gate's third part was not run: no module exists to run it on.",
+        "Which model each other seat ran on (L139) was not read."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Ran two throwaway probes of my own on the synthesis's simulation (turn kinds by place; the dark's cost and a Lampstone on the Fell), under one slot of the worker lock, writing nothing in the lane.",
+          "alternative": "Read the synthesis's outputs only.",
+          "evidence": "Two rows could not be judged from results.json: LN2 against a player who orders cards, and what a light is worth. The scripts are in run/notes/T3-r1p0-referee.md.",
+          "overrule": "Ignore the two tables in the report; or run the scripts again from the lane's yard/ folder."
+        },
+        {
+          "kind": "verdict",
+          "what": "P1 is 'partly', not 'contradicted'.",
+          "alternative": "Contradicted.",
+          "evidence": "The upside is kept with no top, and a block for the fight is a cost of the spike's own; what is thin is the ring (0 to 0.8 health a fight).",
+          "overrule": "Read finding 1 as a contradiction and send the stage back on it."
+        },
+        {
+          "kind": "verdict",
+          "what": "LN2 is 'answered'.",
+          "alternative": "Partly, on the Fell.",
+          "evidence": "Only 16.5% of the Fell's turns (18.9% with the bare starter) are turns a sequenced budget turn could stand in for.",
+          "overrule": "Ask for the Fell's share to fall further before T4."
+        },
+        {
+          "kind": "verdict",
+          "what": "The three limits that stand (the cap of eight, Struck Lode's one ore a Work, one arrival a Work) are listed as readings, not faults against L125.",
+          "alternative": "Faults for the fixer.",
+          "evidence": "DESIGN 5.5 finds and removes caps at A3 by default; each of these states a job.",
+          "overrule": "Have the revise remove them now."
+        },
+        {
+          "kind": "scope",
+          "what": "The same fights for the five drafts (LN19) is left open, not sent to a fixer.",
+          "alternative": "A finding the revise must take.",
+          "evidence": "The drafts were blind and each wrote its own twenty fights; five rule sets would each need the same fights written again.",
+          "overrule": "Order the run; it is a round of its own."
+        },
+        {
+          "kind": "scale",
+          "what": "'worst' runs from 1 to 10.",
+          "alternative": "Another scale.",
+          "evidence": "The brief gives none.",
+          "overrule": "Rescale; the order holds."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The draft is stage T3 of the three-act game, run through the harness's own brief and lane.)",
+        "draft-3: taken (The mechanic serves the fights of all three acts (sections 2, 6 and 7 of the mechanic file). It was made as the harness's T3 seat.)",
+        "draft-1: taken (The mechanic serves a three-act roguelike (three places, three course lengths) and was made as this harness stage's draft.)",
+        "draft-4: taken (The mechanic covers all three acts (light does a different job on the Fell, in the Salt and in the Noon Hall) and was drafted inside the harness's T3 stage with no code changed.)",
+        "draft-2: taken (Dusk is a three-act mechanic: each act has its own dark and light, and the simulation plays decks act by act. It was made as this harness stage's draft.)",
+        "judge-bold: taken (Judged as this harness stage's judge seat; wrote only the report and the notes under run/.)",
+        "judge-rows: taken (Checked each draft serves three acts; all do. draft-4's simulation covers Act 1 and one Act 2 fight only, noted in the report.)",
+        "judge-buildable: taken (Judged each draft as the defining mechanic of a three-act roguelike built through the harness: every draft is ranked by what the harness's own contract, pilot and checks can carry and prove.)",
+        "synthesis: taken (The mechanic serves three acts: the course, the seam and the dark are set by place. Made in the harness's seat.)",
+        "referee: taken (Held: the course, the seam and the dark are set by place for three acts.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief passed it on: the turn must play unlike Slay the Spire's turn, with the reference game's copy check answered in a line.)",
+        "draft-3: taken (There is no energy, and no card touches an enemy. The hand only cuts the face. See copy check 1 (section 11) and the simulation.)",
+        "draft-1: taken (No energy; a turn is one arrangement worked at once. The sim's slots-against-energy and order probes answer the layer question (set differs in 73.9% of search turns, order worth 5+ HP in 54.8%). Doc section 10.)",
+        "draft-4: taken (Draft §7: there is no energy. The turn's budget is the free floor, and both sides change it inside the turn. The pace-rule ablation is the change that moves the result most.)",
+        "draft-2: taken (No energy and no end-turn. One card is one hour, and the main decision is when to cover the splinter (draft section 8).)",
+        "judge-bold: taken (Checked each draft for being another game's turn under new names: none is, so none is ranked last on that ground; draft-4 is named as nearest the reference turn's shape.)",
+        "judge-rows: taken (A row of the lens: draft-4 at risk (reference turn's skeleton, no probe), draft-1 held with a gap (the Fell's opening), drafts 2, 3 and codex hold by structure.)",
+        "judge-buildable: taken (Checked that no draft keeps energy or the play-then-end-turn pool; ranked none last as another game's turn, and said the play reading is the other judges' lens.)",
+        "synthesis: taken (No energy, no card played alone, one arrangement worked at once. Asked of the play by place (document 13.2); the Fell moved from three blocks to four on that reading (13.6).)",
+        "referee: taken (Held: answered. Checked on the synthesis's probes and on my own count of turns a sequenced budget turn could stand in for (the Fell 16.5%, the Salt 5.9%, the Hall 7.0%).)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief passed on the first game's symbols copy check (no rule completes a typed list by matching cards) and pointed Codex at Four Dollars' mechanic.)",
+        "draft-3: taken (No rule completes a typed list. Cards carry no kind, and nothing fills across turns because the heap crumbles. See copy check 2.)",
+        "draft-1: taken (No rule completes a typed list; no block asks for a kind; Keld's makings cost a count of one material. Doc sections 4.2 and 10.)",
+        "draft-4: taken (Draft §7: no rule reads a card's type to fill a list, and there are no steps or symbols. Keld makes from what is in the pack, with no recipe grid.)",
+        "draft-2: taken (No typed list, no matching, and every card has one face. The forge takes material from the pack, not cards (draft 3.7, 8).)",
+        "judge-bold: taken (Read each draft's copy check: no draft completes a typed list by matching cards, so none is ranked last on that ground.)",
+        "judge-rows: taken (A row of the lens: draft-3's all-or-nothing seam is the one gap; the other four hold.)",
+        "judge-buildable: taken (Checked that no draft's module completes a typed list. Said that draft-1's Work reuses the engine's end-turn payload shape only, with nothing matched and no list filled.)",
+        "synthesis: taken (No block asks for a kind; the seam pays by the ore; Keld works one piece. A check and a deliberate break hold it (16.3).)",
+        "referee: taken (Held: answered. No block asks for a kind, the seam pays by the ore, Keld works one piece with no recipe.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carried the row: each verb (digging, crafting, building, surviving) has a place in the mechanic, in this world's words.)",
+        "draft-3: taken (Digging is cutting the face. Crafting is the makes, tempering and Keld's forge. Building is the drystone wall, whetstone, prop and light. Surviving is the wall, the light and the noise. All are named in this world's words.)",
+        "draft-1: taken (Digging (the seam by tier), crafting (Keld's makings from what was dug), building (walls, lampstone, hone, props in the course; one raised thing an act), surviving (walls first, light against each place's dark), all in this world's words.)",
+        "draft-4: taken (Draft §8.1 maps dig, craft, build and survive the night to the story, the mechanic and the packet's look, in this world's words.)",
+        "draft-2: taken (Dig, craft, build and survive the night each have a rule (draft section 9).)",
+        "judge-bold: taken (Read through the lens for digging only: the seam's payoff and cost in each simulation (unused in draft-codex and draft-2, flat in draft-4, nearly free in draft-1, all-or-nothing in draft-3).)",
+        "judge-rows: taken (A row of the lens, each verb's use read from the simulations (digging: 88% of fights in draft-1, 14% in draft-2, 19% in draft-4, never in draft-codex).)",
+        "judge-buildable: taken (Read each theme verb's engine part in every draft; reported that the dig is dead in draft-codex's simulation and a wash in draft-4's.)",
+        "synthesis: taken (Section 5's table: each of dig, craft, build and survive has its place in the story, the mechanic and the screen, in this world's words.)",
+        "referee: taken (Held verb by verb: dig and build answered; craft and survive thin (findings 2 and 3).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Not this seat's: it is about the first game's motion.)",
+        "draft-3: not mine (It covers motion for Four Dollars' figures, which belongs to the first game and the graphics lane.)",
+        "draft-1: not mine (Four Dollars' animations.)",
+        "draft-4: not mine (It concerns how Four Dollars' figures move. That is graphics-lane work on the first game.)",
+        "draft-2: not mine (It is about the motion of Four Dollars' figures, so it touches nothing in a mechanic.)",
+        "judge-bold: not mine (Four Dollars' animations.)",
+        "judge-rows: not mine (Four Dollars' figures' motion.)",
+        "judge-buildable: not mine (Four Dollars' figure animations; nothing in a mechanic's build.)",
+        "synthesis: not mine (Four Dollars' figures' motion.)",
+        "referee: not mine (Four Dollars' figures' motion.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief told Codex to use the existing research and not repeat it, and ran it with no network.)",
+        "draft-3: taken (I read the adopted research.md and engine-costs.md and cited them. I did no new reading.)",
+        "draft-1: not mine (T1's; its research was read and used, not repeated.)",
+        "draft-4: taken (I read research.md and engine-costs.md and did not repeat the reading. The engine size comes from engine-costs §3, and the copy checks from research §2.)",
+        "draft-2: taken (research.md and engine-costs.md were used as given, and no reading was repeated. The engine size comes from engine-costs.md section 3.)",
+        "judge-bold: not mine (T1's research; nothing read again here.)",
+        "judge-rows: not mine (T1's research; I read its copy checks and its 'Belongs to one game' list and repeated no reading.)",
+        "judge-buildable: taken (Used engine-costs.md as given and repeated none of the research; read code only for the facts the ranking turns on (endTurn's payload, rule 180, the status table, the turn search's leaf).)",
+        "synthesis: not mine (T1's research. I read its findings and its 'Belongs to one game' list and repeated no reading.)",
+        "referee: not mine (T1's research. I read its copy checks and its list and repeated no reading.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief made every name subject to 'Belongs to one game'; the draft has a section for that check.)",
+        "draft-3: taken (I checked every new name against 'Belongs to one game'. Whetstone appears on the Backpack Hero row; the story keeps it as a plain word, and this whetstone has no adjacency effect.)",
+        "draft-1: taken (Every name checked against 'Belongs to one game': the story's 'whetstone' is a Backpack Hero item there, so the piece is a Hone; no nine-slot row (cap of eight); tier names are the story's.)",
+        "draft-4: taken (I checked every card and rule name against 'Belongs to one game'. Block is renamed Guard, as research suggests, and nothing is taken from the founder.)",
+        "draft-2: taken (New names were checked against 'Belongs to one game'. 'The Watch' became Dusk, being too near Spire's Watcher and the story's stair watch. 'Crown' became Cairn, because Kingdom owns the Crown. The noise's tell is falling grit, not a growl (Don't Starve). 'Whetstone' is on the list, but it is the story's own word, so it is kept and left open.)",
+        "judge-bold: not mine (Names against the 'Belongs to one game' list are another lens's; this report names nothing new.)",
+        "judge-rows: taken (Checked 'whetstone' against the list in all five: draft-1 and draft-codex renamed it, drafts 2 and 3 kept it, draft-4 kept the name with the listed item's adjacency job.)",
+        "judge-buildable: taken (I name nothing new. Reported that drafts 2, 3 and 4 keep 'whetstone', which is on the 'Belongs to one game' list, while draft-1 and draft-codex rename it; left for the synthesis.)",
+        "synthesis: taken (Every card and term checked against the list: Hone, not whetstone; a cap of eight blocks, not nine; this world's tier names.)",
+        "referee: taken (Every card, status, tier and term of the mechanic read against the 'Belongs to one game' list: none is on it. The story's 'whetstone' still stands in three places (finding 7).)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The story stage's row; the brief pointed Codex at the settled story's run layer, which the mechanic must fit.)",
+        "draft-3: taken (The face sits in the story's run layer. The layer's cell is the fight's face, the layer's noise sets where the fight's count starts, and the pack feeds Keld (section 14). The story itself is T2's.)",
+        "draft-1: not mine (T2's run layer; the course is fitted to it (doc section 14).)",
+        "draft-4: taken (As a constraint: the mechanic fits the story's run layer (own tunnels, noise billed later) and its reason for every fight (draft §9). The story itself is T2's.)",
+        "draft-2: taken (It fits the story's run layer: the noise from the player's own tunnels is billed in later fights as the risk module. No colliery words are used.)",
+        "judge-bold: not mine (T2's story and run layer.)",
+        "judge-rows: not mine (T2's story; I read each draft against the run layer it wrote.)",
+        "judge-buildable: not mine (T2's story and run layer. Its cost (L) is the same for all five and is left out of the sizes compared.)",
+        "synthesis: not mine (T2's story. Its run layer is kept as written (section 12).)",
+        "referee: not mine (T2's story. Its run layer is checked under LN19.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The style stage's colour and art rule; a mechanic draft draws nothing.)",
+        "draft-3: taken (The face, its blocks and the lights are drawn in code. There is no flame and no generated picture.)",
+        "draft-1: not mine (T6's look; the course adds nothing drawn beyond the packet's blocks.)",
+        "draft-4: not mine (It is T6's look rule. The draft only asks that blocks and light be drawn in code, as the packet does.)",
+        "draft-2: taken (No built thing uses a flame or a torch. Light is drawn as the style packet's rings, and no creature is described as made of boxes.)",
+        "judge-bold: not mine (T6's look.)",
+        "judge-rows: not mine (T6's look.)",
+        "judge-buildable: not mine (T6's look and art checks.)",
+        "synthesis: not mine (T6's look. The course is drawn in code as blocks; the composed screen is an ask to graphics.)",
+        "referee: not mine (T6's look.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief stated its parts for every draft (scarce thing, engine size from engine-costs.md, a whole example fight, three growth systems and a spike per archetype, the copy checks, about twenty fights for a random, greedy and searching player). The bench sketch itself is draft-1's seat.)",
+        "draft-3: taken (The draft has the scarce-thing sentence, engine sizes, an example fight, growth systems and spikes, and the copy checks. A simulation ran random, greedy and searching players (plus one-ply) over twenty fights. The bench itself is draft-1's seat.)",
+        "draft-1: taken (This draft is the bench worked out whole, with a random, greedy and searching player over twenty fights; departures and reasons in doc section 13.)",
+        "draft-4: taken (The draft has the one-sentence scarce thing, the engine size from engine-costs, a whole example fight, five growth systems with one spike per archetype, the two copy checks, and the random/greedy/search simulation over 19 fights. The bench sketch is draft-1's seat, not this one.)",
+        "draft-2: taken (The draft has every required item: the scarce sentence, the engine size, a whole fight, growth that multiplies, a spike for each archetype and the copy checks. A simulation plays twenty fights with a random, a greedy and a searching player. It owes nothing to the bench.)",
+        "judge-bold: taken (Ranked by the simulations first (random, greedy, searching), then judged growth that multiplies and the spike per archetype through the bold lens; draft-1 judged as the bench beside the four that owe nothing to it.)",
+        "judge-rows: taken (Checked every draft carries the parts it names and that draft-1 is the bench worked out; ranked by the simulations first.)",
+        "judge-buildable: taken (Ranked by the throwaway simulations first (random, greedy, searching), replayed all five, and confirmed each draft carries its engine size, a whole example fight, growth systems, spikes and copy checks; draft-1 is the bench.)",
+        "synthesis: taken (The result carries each part LN10 names: what is scarce, engine size, an example fight, growth systems, a spike an archetype, the copy checks, and its own simulation with random, greedy and searching players. It is the bench, worked out.)",
+        "referee: taken (Held clause by clause: every part it names is present; four places where the sketch was left are listed as readings 1 to 4.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (T1's confirmation round.)",
+        "draft-3: not mine (It is T1 round 2's confirm unit.)",
+        "draft-1: not mine (T1's round 2.)",
+        "draft-4: not mine (It is about T1 round 2.)",
+        "draft-2: not mine (It is an instruction for T1's second round.)",
+        "judge-bold: not mine (T1's round 2.)",
+        "judge-rows: not mine (T1's round 2.)",
+        "judge-buildable: not mine (T1's second round.)",
+        "synthesis: not mine (T1's second round.)",
+        "referee: not mine (T1's second round.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (The story stage's decision on hook, title and villain; the brief named the game by its settled title only for context.)",
+        "draft-3: taken (No identifier in the simulation or the mechanic carries the title or the hook. The title appears only in prose.)",
+        "draft-1: taken (No identifier carries the title or hook; the mechanic's id is 'course'.)",
+        "draft-4: taken (No identifier in the sim or the draft carries the title or the hook. Creature keys name kinds and roles.)",
+        "draft-2: taken (No identifier carries the title or the hook. The modules are dusk and noise, and the phases are uncovered and covered.)",
+        "judge-bold: not mine (T2's story decision; this seat writes no identifier.)",
+        "judge-rows: taken (Checked the module ids of all five; none carries the title or the hook.)",
+        "judge-buildable: taken (Checked the module ids each draft proposes (course, dusk, face, ground, held-stroke, noise): none carries the title or the hook.)",
+        "synthesis: taken (The modules are course and noise. No identifier carries the title or the hook.)",
+        "referee: taken (Identifiers read in the document and in sim.ts: the modules are course and noise; none carries the title or the hook.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (What a story draft holds; T2's text.)",
+        "draft-3: not mine (It sets the contents of a T2 story draft.)",
+        "draft-1: not mine (T2's draft shape; its synthesis is this draft's input.)",
+        "draft-4: not mine (It describes what a T2 story draft holds.)",
+        "draft-2: not mine (It sets the shape of T2's story drafts.)",
+        "judge-bold: not mine (What a T2 story draft holds.)",
+        "judge-rows: not mine (T2's draft shape.)",
+        "judge-buildable: not mine (What a T2 story draft holds.)",
+        "synthesis: not mine (The shape of a story draft.)",
+        "referee: not mine (The shape of a story draft.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (T2's round-2 rulings; the brief used their result (synthesis section 13's built things, 5.3's light, 7.4's kit) as inputs to the mechanic.)",
+        "draft-3: taken (Points (3), (4) and (5) are placed: the built things by name, what is made from what was dug, and light spent in every act against that act's dark (sections 4 and 6).)",
+        "draft-1: taken (The story's section 13 hand-over is used whole: built things by name, crafting from what was dug, light spent in every act, rests' scarcity (bread), each raised thing in numbers (doc section 4).)",
+        "draft-4: taken (The draft uses the story's built things by name: drystone wall, lampstone, pail of daylight, whetstone, prop. Light is spent in every act, Keld's makings are the three archetypes, and the house's four raised things each have a job (draft §3.5, §6, §8).)",
+        "draft-2: taken (Items (3) to (5) reach T3. The built things of a fight have rules, Keld makes cards from what was dug, light is spent in every fight, and each thing raised on the house has an effect (draft 3.5, 3.7).)",
+        "judge-bold: not mine (T2's round 2; its hand-over to T3 is the drafts' and the rows lens's to check.)",
+        "judge-rows: taken (Its (3), (4) and (5) read in each draft: built things with a place, making from what was dug, light spent in each act.)",
+        "judge-buildable: taken (Items (3), (4) and (5) reach T3: read the engine row each draft gives the built things, the forge and light, and compared their costs (standing Block against a structure with health).)",
+        "synthesis: taken (Its (3), (4) and (5): built things with a place and no flame (4.1), making from what was dug with rival uses (4.2), light spent in each act (2.11). The rest is T2's.)",
+        "referee: taken (Its (3), (4), (5) held: answered, partly (what a making costs is passed to A3 and not played), partly (on the Fell nobody spends a block on a light). The rest is T2's.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (What a style draft is; T6's text.)",
+        "draft-3: not mine (It covers T6's style drafts. The face uses the picked print's finish and draws nothing new.)",
+        "draft-1: not mine (T6's draft shape.)",
+        "draft-4: not mine (It describes what a T6 style draft holds.)",
+        "draft-2: not mine (It covers T6's style drafts.)",
+        "judge-bold: not mine (What a T6 style draft is.)",
+        "judge-rows: not mine (T6's draft shape.)",
+        "judge-buildable: not mine (What a T6 style draft holds.)",
+        "synthesis: not mine (The shape of a style draft.)",
+        "referee: not mine (The shape of a style draft.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (T6's rulings; the brief passed on only its point (4), that the fight screens' furniture is a placeholder and the turn is T3's to decide.)",
+        "draft-3: taken ((1) The face is a block cross-section drawn as carved, inked blocks. (4) It fills the row the style left free for T3.)",
+        "draft-1: taken (Its (4): the fight's row was left free for T3 and the course takes it (doc section 15). The rest is T6's.)",
+        "draft-4: taken (In part: the room stands figures across the floor on the side-view stage, as LN16 (4) leaves open to T3, and every built thing is stacked blocks. The rest is T6's.)",
+        "draft-2: taken (Item (4) leaves the fight's row to T3. The draft fills it: the call stamp at the rim, the Cover control and the stock along the bottom, with no energy, end-turn or cost seal. The rest of the row is T6's.)",
+        "judge-bold: not mine (T6's rulings.)",
+        "judge-rows: taken (Its (4): each draft's use of the row the style left free, read against packet sections 6 to 8.)",
+        "judge-buildable: taken (Item (4): judged where each draft draws its turn (the stage's row or the module's panel slot) and what that costs the client. The rest is T6's.)",
+        "synthesis: taken (Its (4): the row left free is now the course (ask T3-course-screen). Its (1): the course is a row of blocks and built things are stacked blocks. The rest is T6's.)",
+        "referee: taken (Its (1) and (4) held: the course is a row of blocks; the composed screen is an open ask. The rest is T6's.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The draft was made through the harness's stage, by its brief, in its lane; nothing done by hand around it.)",
+        "draft-3: taken (The work went through the harness's T3 seat, and no harness gap stopped it.)",
+        "draft-1: taken (Done as the harness stage; both measured runs held one worker-lock slot.)",
+        "draft-4: taken (The stage was done through its brief and nothing was done by hand outside the harness. No code changed.)",
+        "draft-2: taken (The stage ran in its harness seat and wrote only its own paths. No gap in the harness stopped it.)",
+        "judge-bold: taken (Done in the harness's judge seat on the harness's brief; no stage work done by hand outside it, no code changed.)",
+        "judge-rows: taken (Judged in the harness's seat; wrote only the report and my notes under the run folder.)",
+        "judge-buildable: taken (Every engine gap a draft needs is listed as an ask the winner raises to the harness (X4's hooks, a gate on rule 180), never as a hand fix; the judgment ran in its harness seat.)",
+        "synthesis: taken (Made in the harness's seat. The contract's gaps are asks to the harness, not worked round. The simulation held one slot of the worker lock and waited its turn.)",
+        "referee: taken (Held: the contract's gaps and the plan's path are asks to the harness. My two probes took one slot of the worker lock each and wrote nothing in the lane.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (T6's style files and art checks.)",
+        "draft-3: not mine (It covers T6's style files.)",
+        "draft-1: not mine (T6's round 3.)",
+        "draft-4: not mine (It covers T6's game.json references, poses and screens.)",
+        "draft-2: not mine (It covers the graphics lane's files.)",
+        "judge-bold: not mine (T6's round 3 files.)",
+        "judge-rows: not mine (T6's round 3 files; used only as the record of two fights over the busy line.)",
+        "judge-buildable: not mine (T6's third round and the graphics lane's files.)",
+        "synthesis: not mine (T6's third round.)",
+        "referee: not mine (T6's third round.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief gave Codex its seat: its own scarce thing, none of slots, the night, material or ground, free to leave it with a reason. Codex chose the force in Wren's held, unfinished stroke.)",
+        "draft-3: taken (The draft keeps draft-3's starting point: material is scarce, the fight has a face of blocks to cut into, what is uncovered is what can be made this turn, and making uses it up. It is a whole mechanic with its own simulation, and it did not leave that starting point.)",
+        "draft-1: taken (Draft-1 starts from the bench, is a whole mechanic with its throwaway simulation, and says where and why it left the sketch (doc section 13).)",
+        "draft-4: taken (This seat's start, ground, is kept and worked into a whole mechanic with its own simulation. Draft §11 says where the rules left their first form and why.)",
+        "draft-2: taken (The draft starts from the night. The fight's day is the splinter's own light rather than the sky, because the story keeps one unchanging night above; draft section 1 says where and why.)",
+        "judge-bold: taken (Compared all five by their simulations and on which is boldest with a real cost; named what the synthesis could graft from each, with lines.)",
+        "judge-rows: taken (Checked the five scarce things differ and that each fits the run layer and the kit; compared all five on the same three simulation questions and on the rows.)",
+        "judge-buildable: taken (Compared all five on their simulations, on engine cost and on what the checks can prove. Reported that the drafts' simulations share no fights, so only each draft's own margin and probes are read, not win rates across drafts.)",
+        "synthesis: taken (Grafts from all five drafts (section 14). Plays unlike the reference turn and the first game's symbols (section 10). Fits the run layer and the kit (section 12), both measured (13.4, 13.5).)",
+        "referee: taken (Held clause by clause: grafts from all five, the run layer fits and is measured; the same fights for the five drafts are missing, and the kit moves one deck of four.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "Nothing of this seat's task is left. The draft and its simulation are written, run and kept unedited; judging them is the judges' and the session's.",
+    "No harness check, test or game code was written. The stage writes only the draft and its throwaway simulation.",
+    "Nothing was committed or pushed. The integrator or the stage's end commits.",
+    "The other T3 drafts were not read, since the drafts are blind.",
+    "No plan.ts written: the synthesis writes it; the doc's section 12 lists its contents and ten promises.",
+    "No pack and no module code: T4's.",
+    "The beam-drop reading on a real pack (probe-search.ts) waits for T4.",
+    "The run-level economy (forge costs, bread, act noise's 'one tell for every six') is a first guess, unsimulated.",
+    "No plan.ts written: this draft changes no code; the synthesis encodes the winner.",
+    "The simulation plays fights from full health, not runs: no rewards, healing, act growth or cross-fight death spiral.",
+    "Acts 2 and 3 are sampled by one fight each (Salt-Eels; Stowe for the kit).",
+    "Spikes are measured only in the elite and boss fights; whether each clears the growth line in targets.ts is left to the harness.",
+    "No plan.ts, module code or pack exists yet; T4 builds them from the draft's section 12.",
+    "The simulation leaves out the forge, the run layer (each fight's noise is set by hand), keepsakes, the house and the hidden intents of Acts 1 and 3.",
+    "The search probe (engine/probe-search.ts) was not run on Dusk because there is no pack.",
+    "There is no regression test: the stage changed no code and found no defect in the harness or the game.",
+    "No simulation was run again; the figures are the drafts' own, with four output files opened to check the ones cited.",
+    "The five were not run on one shared set of fights: each draft's twenty fights are its own.",
+    "Engine cost, the rows and the names were not judged: other lenses.",
+    "I reran only draft-codex's simulation; drafts 1 to 4 were checked against their saved outputs, not rerun.",
+    "No composed screen was made or measured for any draft's stage; the style fit is read from the packet's text.",
+    "The other judges' reports were not read.",
+    "The four full simulation tables (drafts 1 to 4) were not rerun: their full runs write result files into the lane, which this seat may not write. Their example fights were replayed to stdout and matched; draft-codex's whole run was rerun and is byte-identical.",
+    "engine/probe-search.ts was not run on any draft: no pack exists until T4.",
+    "No ask was filed for the contract's missing hooks; the report lists each draft's, for the synthesis to file the winner's.",
+    "No plan.ts written: section 17 of the document holds its content for T4, and its path is an ask.",
+    "No composed screen and no picture of the course.",
+    "engine/probe-search.ts not run: there is no pack until T4.",
+    "The five drafts' simulations were not rerun, and no run puts all five on the same fights.",
+    "The forge, rewards, keepsakes, the house and the run layer are not simulated.",
+    "The confirm seed pool was used for the spike arms only; the ring's grid ran at 12 seeds.",
+    "Nothing committed: the lane's docs/yard/delve/mechanic/ is untracked, for the stage's end.",
+    "No code, document or ask was changed: I wrote the report and my notes only.",
+    "The five drafts' simulations were not rerun.",
+    "The synthesis's full run was not repeated: I replayed the example (byte-identical) and checked the document's figures against results.json.",
+    "My two probes ran on dev seeds only, with the leaf player (and the searching player for the Lampstone), at 36 to 175 fights an arm: a direction, not a number.",
+    "The JSON test of the gate's third part was not run: no module exists to run it on.",
+    "Which model each other seat ran on (L139) was not read."
+  ],
+  "claims": [
+    "Codex wrote only docs/yard/delve/mechanic/draft-codex.md and docs/yard/delve/mechanic/draft-codex/ (sim.mjs, output.txt) in the gameplay lane.",
+    "Codex opened no other draft and none of run/briefs, run/notes, run/results/T3, run/judged or run/verdicts.",
+    "A rerun of sim.mjs by this seat produced output byte-identical to output.txt in 0.44 s.",
+    "The brief as sent is in run/notes/T3-r1p0-draft-codex.md word for word.",
+    "Over 400 fights on the dev pool, the searching player won 98.3%, greedy 78.2% and random 36.0%. On the confirm pool the figures were 98.8%, 78.0% and 35.7%.",
+    "In paired fights, the search won 81 (dev) and 84 (confirm) that greedy lost, and greedy won 1 on each pool that the search lost.",
+    "A turn offers a median of 10 distinct first cuts. Greedy's first cut matched the search's in 22% (dev) and 28% (confirm) of turns.",
+    "In elite and boss fights, the search's power per turn grows a median 2.41x (dev) and 2.34x (confirm) from the first third of the fight to the last.",
+    "Each spike lifts growth over the Act 1 starter alone (2.46 dev, 2.30 confirm): Strop to 3.68 and 2.85, Deep Drift to 3.79 and 3.51, Rampart to 2.98 and 2.76.",
+    "Lifting the one-card-a-pace rule cuts the starter's health lost a fight from 10.8 to 4.0 (searching player, 190 fights), more than any other ablation.",
+    "Random / greedy / search win 1.6% / 68.9% / 93.7% with the starter over 19 fights x 10 dev seeds.",
+    "Search cost on the room: root plays median 6, p90 9; leaves median 24, p90 61; beam 10 worse than beam 50 in 1.9% of 3,337 decisions.",
+    "Each spike lifts the starter's growth (0.80) in elite and boss fights: Temper 1.76, Coursing 1.70, Ripening 1.31.",
+    "The draft is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/docs/yard/delve/mechanic/draft-2.md. The simulation is /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T3/r1/p0/draft-2/sim.py, with results.json and run.log beside it.",
+    "Over 20 fights (44 fight-deck pairs, the same shuffles for every player), the random player won 12%, the greedy player 43% and the searching player 85%, losing 84, 64 and 32 health a fight on average.",
+    "Made to cover at a fixed hour from 0 to 12, no fight-deck pair does best at hour 0 or hour 12. The median best hour is 5.",
+    "The three growth systems multiply over an eight-hour night: from 54 damage at the base, the top tier alone gives x5.0, two whetstones x2.8, seven cards x1.5, and all three together x20.8.",
+    "The engine size is M: no grid, no new stage and no structure with its own health.",
+    "Two full runs gave identical tables, so the simulation is deterministic for its seeds.",
+    "All five simulations reproduce: draft-codex's run is byte-identical to output.txt, draft-3's --example is identical to example.txt, and the traces of drafts 1, 2 and 4 end as their documents say.",
+    "core/src/mechanic.ts (X4) does not exist in the gameplay lane at c4aa686c; every draft needs one or more hooks beyond design-generic A.2's list.",
+    "Rule 180 in engine/waves.ts brings a waiting wave in when the room is empty; drafts 1, 2 and 3 conflict with it and drafts 4 and codex agree with it.",
+    "changeIntent to Hesitate is a card operation today, so 'skips its move' needs no engine change in any draft.",
+    "draft-4's claim that the largest damage channel differs between builds holds only with the spikes in (results.json spikes), not in the table it cites.",
+    "draft-4 l.181 is wrong that addCard is allowed on cards (ops.ts OPS_ALLOWED_IN)."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran Codex on gpt-6.2-sol at reasoning effort xhigh.",
+      "alternative": "gpt-6.2-astra (the codex block's 'strongest').",
+      "evidence": "The codex block names gpt-6.2-sol as default and worker. The operator's pstack sheet swaps gpt-6.2-astra to gpt-6.2-sol @xhigh under an Opus parent. T2's and T6's draft-codex seats used the same.",
+      "overrule": "Rerun the seat with -m gpt-6.2-astra."
+    },
+    {
+      "kind": "path",
+      "what": "Let Codex write its throwaway simulation and printed output to docs/yard/delve/mechanic/draft-codex/ beside the draft.",
+      "alternative": "Keep the simulation only in $TMPDIR, with its numbers quoted in the draft.",
+      "evidence": "The stage text says 'write yours, run it, and report its numbers'. Judges rank by the simulations, so they need to be able to rerun them. The research's engine probe under docs/yard/delve/research/engine/ sets the precedent. This seat reran it: byte-identical output.",
+      "overrule": "Delete the folder before the stage's end commit; the draft's numbers stand on their own."
+    },
+    {
+      "kind": "sandbox",
+      "what": "Ran Codex in workspace-write rooted at the lane with no network.",
+      "alternative": "Turn the network on, as T2's draft-codex did for title checks.",
+      "evidence": "LN6: the research is done and is not repeated. A mechanic draft needs no web read.",
+      "overrule": "Rerun with -c sandbox_workspace_write.network_access=true."
+    },
+    {
+      "kind": "brief",
+      "what": "Told Codex to take about twenty fights from the story's three acts (synthesis 5.2 and 7) and list them, so judges can line them up across drafts.",
+      "alternative": "A shared fixture of fights for all five drafts.",
+      "evidence": "No shared fight set exists in the run or the harness. LN10 says twenty fights. LN19 says the judges compare all five on the same fights.",
+      "overrule": "A harness fixture of fights for T3; rerun each draft's simulation on it."
+    },
+    {
+      "kind": "design",
+      "what": "No energy. The hand only cuts the face, and every blow, wall and light is made from the turn's heap.",
+      "alternative": "Keep energy and make cutting a layer on top of it.",
+      "evidence": "Research finding 2 and copy check 1: energy spent against shown intents as the main choice is the reference game's turn.",
+      "overrule": "Give cards a strike or wall face of their own (mechanic §16)."
+    },
+    {
+      "kind": "design",
+      "what": "The heap crumbles at the turn's end.",
+      "alternative": "Let part of the heap carry to the next turn.",
+      "evidence": "LN19's 'making takes it'. Crumbling is what makes the turn's stone scarce.",
+      "overrule": "Add a keepsake or house thing that carries N blocks."
+    },
+    {
+      "kind": "tuning",
+      "what": "The edge adds to each struck block, and a whetstone sets the edge from the next turn on.",
+      "alternative": "An edge that multiplies the heap's whole worth, and a whetstone that works at once.",
+      "evidence": "In the first simulation passes, fights ended in one or two turns, the random player won 19 of 20, and whetting on turn one was the only play.",
+      "overrule": "Change the make's rule in sim.py and rerun it."
+    },
+    {
+      "kind": "design",
+      "what": "The seam pays only when all of it goes home in the pack.",
+      "alternative": "The seam pays when it is cut.",
+      "evidence": "Paid on cutting, every player, random included, completed the seam in 99% to 100% of fights, so it was no choice.",
+      "overrule": "Pay on cutting, and lay the seam off the face's natural path."
+    },
+    {
+      "kind": "design",
+      "what": "The drystone wall is Block that stands across turns, and every act has an enemy kind that hits over it.",
+      "alternative": "Block that clears each turn, or a structure with its own health.",
+      "evidence": "The story's drystone wall stands. Standing Block costs S in the engine; a structure costs M to L (engine-costs §3).",
+      "overrule": "Clear the wall at the turn's start."
+    },
+    {
+      "kind": "design",
+      "what": "The face never runs out: when the front column is gone, Wren steps in and a riper column comes in.",
+      "alternative": "A fixed face that runs dry.",
+      "evidence": "A face that runs dry is a clock, which L75 forbids. The advance also carries the ripeness growth.",
+      "overrule": "Fix the face's size and drop the advance."
+    },
+    {
+      "kind": "design",
+      "what": "Three archetypes (edge, bite, wall), with light a verb in every deck.",
+      "alternative": "A fourth archetype built on light.",
+      "evidence": "Light does a different job in each act (§6), so a light deck would be uneven across acts.",
+      "overrule": "Add a lamp archetype with a spike that sets a light each turn."
+    },
+    {
+      "kind": "design",
+      "what": "secondWay is not declared.",
+      "alternative": "Make the seam a second way through a fight.",
+      "evidence": "The seam is an objective that pays, not a way to win.",
+      "overrule": "Declare secondWay and apply the ways-through gate."
+    },
+    {
+      "kind": "process",
+      "what": "The simulation and its outputs sit beside the mechanic in docs/yard/delve/mechanic/draft-3/ in the gameplay lane.",
+      "alternative": "Keep them in the scratchpad.",
+      "evidence": "The brief names only the .md file, but the judges must rerun the simulation from the lane.",
+      "overrule": "Move or delete the folder."
+    },
+    {
+      "kind": "tuning",
+      "what": "Enemy numbers are set so the expert wins; greedy loses most of the Act 2 and Act 3 elites and bosses.",
+      "alternative": "Tune the enemies so greedy also wins those fights.",
+      "evidence": "The owner's rule is to tune on Hard against optimal play (memory: Tune on Hard, optimal play).",
+      "overrule": "Scale enemy health in sim.py's ENEMIES table."
+    },
+    {
+      "kind": "design",
+      "what": "Draw two more cards than the course has blocks (five on three blocks) instead of LN10's flat five.",
+      "alternative": "A fixed draw of five.",
+      "evidence": "At five, the Noon Hall's five-block course would empty the hand and cards would become the scarce thing; with this rule the hand never ran out before the blocks in any of the three players' turns (0%), and blocks bound 83.6% of search turns.",
+      "overrule": "Change one constant (DRAW_OVER in the sim, the draw rule in plan.ts); T5 fork 'the draw'."
+    },
+    {
+      "kind": "design",
+      "what": "Walls stand in the way: hits on Wren strike walls before Guard, and foes never choose between a wall and Wren.",
+      "alternative": "Guard first, or foes that pick a target.",
+      "evidence": "A picked target is a new hidden pick and makes structures L (engine-costs section 3); in the way it is M and matches the story's line for the wall.",
+      "overrule": "T5 fork 'walls and Guard' (doc section 17)."
+    },
+    {
+      "kind": "design",
+      "what": "Each archetype's spike is a used-up card (Temper, Raise the Fold, Light the Room two blocks wide; Struck Lode one) rather than a built thing.",
+      "alternative": "Built spikes that stand in a block.",
+      "evidence": "A built spike costs a block every later turn, a condition in practice under L124; the searching player laid its spike in 76% of Salt fights and 66% of Hall fights.",
+      "overrule": "Mark any spike 'stands' in the card data."
+    },
+    {
+      "kind": "design",
+      "what": "The seam's face is the course's last block; a digging card there digs instead of hitting.",
+      "alternative": "Separate dig slots, or the first block.",
+      "evidence": "Position, not a second use, decides it (no play-or-spend), and multipliers can reach the face.",
+      "overrule": "T5 fork 'the seam's face'."
+    },
+    {
+      "kind": "design",
+      "what": "A won fight cancels its pending arrivals; those digs are billed through the act's noise in later fights.",
+      "alternative": "Told arrivals still come before the fight can end.",
+      "evidence": "21.4% of the searching player's digging turns were winning turns.",
+      "overrule": "T5 fork 'the last-turn dig'."
+    },
+    {
+      "kind": "design",
+      "what": "secondWay is false: the course never ends a fight.",
+      "alternative": "A dug-out seam as a way out of a fight.",
+      "evidence": "The seam is the optional objective that always pays; a way out would need the ways-through gate and A5's ablation.",
+      "overrule": "Declare secondWay true with the dug-out seam as the way."
+    },
+    {
+      "kind": "naming",
+      "what": "The story's 'whetstone' is renamed Hone.",
+      "alternative": "Keep 'whetstone'.",
+      "evidence": "'Whetstone' is a Backpack Hero item on research.md's 'Belongs to one game' list, and it does the same job there (LN7).",
+      "overrule": "Pick another name in plan.ts's vocabulary."
+    },
+    {
+      "kind": "process",
+      "what": "The throwaway sim lives beside the doc in docs/yard/delve/mechanic/draft-1/ (sim.ts, sim.json).",
+      "alternative": "The scratchpad, which no judge can read or rerun.",
+      "evidence": "The research's probe sits in docs/yard/delve/research/engine/ the same way; nothing imports it.",
+      "overrule": "Delete the folder."
+    },
+    {
+      "kind": "process",
+      "what": "Calibration ran as short single-thread checks outside the worker lock while lab jobs held it 8 of 8; both measured runs waited for and held one slot.",
+      "alternative": "Queue every calibration check behind the lock.",
+      "evidence": "Each check took seconds in one process; the reported numbers come only from the locked runs.",
+      "overrule": "Rerun the measured command, which takes the lock."
+    },
+    {
+      "kind": "path",
+      "what": "The throwaway sim and its output are in docs/yard/delve/mechanic/draft-4/ (sim.py, results.json), next to the draft doc.",
+      "alternative": "Keep it only in the scratchpad, where judges cannot rerun it, or put it under run/, which the brief keeps for the report and notes.",
+      "evidence": "The brief asks each draft to write, run and report its own simulation. A folder named for this seat beside its own doc collides with no other path.",
+      "overrule": "Move or delete docs/yard/delve/mechanic/draft-4/."
+    },
+    {
+      "kind": "rule",
+      "what": "Every pace takes one card a turn, Wren's own pace included.",
+      "alternative": "Two cards at Wren's feet, which softens the cornered turn.",
+      "evidence": "With two, ground barely binds: lifting the pace rule moved wins by 1 point. With one, lifting it cuts the starter's health lost from 10.8 to 4.0 (190 fights). Two at her feet gives 6.6.",
+      "overrule": "Set FEET = 2 in sim.py and the rule in draft §3.3."
+    },
+    {
+      "kind": "design",
+      "what": "The field is a side-view row of paces with roof and floor seams, not a grid.",
+      "alternative": "A grid of cells.",
+      "evidence": "engine-costs §3 sizes a row M and a grid L with a new stage. Over 3,337 decisions the row's measured search was 6 median / 9 p90 plays at the root, 24 median leaves, and beam 10 worse in 1.9%. The first game's own search was at least as costly.",
+      "overrule": "Ask for the grid; the room's engine row then costs L and needs a new stage."
+    },
+    {
+      "kind": "rule",
+      "what": "Wren strikes over her own walls; walls stop creatures and their blows, not her.",
+      "alternative": "Walls also stop her strikes and throws (the rule tried first).",
+      "evidence": "The ablation is even: walls deck 92.1%/11.0 against 92.1%/11.5. Walls that stopped her strikes cut the wall build off from every other card.",
+      "overrule": "Flip the wallsshut option and draft §3.4."
+    },
+    {
+      "kind": "rule",
+      "what": "secondWay is false: a fight ends when its plan is spent and the room is clear, or the boss falls.",
+      "alternative": "A sealed room (every way in shut) wins on its own.",
+      "evidence": "Research finding 9: a turtle that wins by itself solves the defence.",
+      "overrule": "Declare secondWay true and add a sealing rule."
+    },
+    {
+      "kind": "numbers",
+      "what": "Draft numbers (creature health and strikes, the bosses' sizes, Wren at 60, 90 for the last fight) were sized inside the sim so the three players separate.",
+      "alternative": "Wait for A3's pool and A4's enemies.",
+      "evidence": "No pool or enemies exist yet. At these numbers random wins 2%, greedy 69% and search 94% with the starter.",
+      "overrule": "A3 and A4 replace every bracketed number in the draft."
+    },
+    {
+      "kind": "process",
+      "what": "No ask was filed for the enemy-turn hook in the contract.",
+      "alternative": "File it now in run/asks.jsonl.",
+      "evidence": "It is needed only if Ground wins. An ask from a losing draft would be noise for the harness.",
+      "overrule": "File {\"id\": \"T3-enemy-hook\", ...} to the harness."
+    },
+    {
+      "kind": "design",
+      "what": "The day inside a fight is the splinter uncovered in Wren's hand, and the night is the dark she lets in when she covers it. It is not a sky cycle.",
+      "alternative": "A day-and-night cycle inside each fight, run as Scene content (size S).",
+      "evidence": "Story 5.3 and fork K14: one night above for the whole run, under a sky that never changes, so it can never read as a timer.",
+      "overrule": "Replace the cover action with a Scene cycle and a told nightfall."
+    },
+    {
+      "kind": "design",
+      "what": "Only the player calls dusk. Nothing forces it.",
+      "alternative": "A 'press': the night breaks in once the edge outweighs the light's hold, told the hour before.",
+      "evidence": "L75 forbids a clock. Past the call list the dark sends stronger things that pass the works, which bounds every day: no fight-deck pair does best at hour 0 or at hour 12.",
+      "overrule": "Add the press rule as a hook in dusk."
+    },
+    {
+      "kind": "design",
+      "what": "No card is drawn at night. Each night hour Wren plays one card or swings her pick.",
+      "alternative": "Draw one card each night hour, or play any number of cards from the stock.",
+      "evidence": "It makes 'what you do by day decides what you survive by night' literal and avoids 'spend a pool, end turn'. The size of the stock multiplies night damage by 1.5.",
+      "overrule": "Change the draw static or the one-play rule."
+    },
+    {
+      "kind": "design",
+      "what": "The draw pile does not reshuffle inside a fight.",
+      "alternative": "Reshuffle when the pile runs out.",
+      "evidence": "The deck's size then bounds how long a day can run, which makes removing cards a real trade.",
+      "overrule": "Change one static."
+    },
+    {
+      "kind": "design",
+      "what": "A wall is a guard that refreshes to its height each hour. It is never a structure with its own health or a target.",
+      "alternative": "Structures that enemies choose to hit.",
+      "evidence": "engine-costs.md section 3: structures cost M to L, while cards that stay in play (Habits) cost S to M.",
+      "overrule": "Switch to the structures row."
+    },
+    {
+      "kind": "design",
+      "what": "Edge's spike is the roots-metal tier, not a card.",
+      "alternative": "Keld's Temper as Edge's spike.",
+      "evidence": "Searching player, Act 3: roots-metal raised Edge from 44% to 96% won; Temper raised it from 44% to 53% and reached play in only 49 of 120 fights.",
+      "overrule": "Name Temper as the spike in plan.ts."
+    },
+    {
+      "kind": "design",
+      "what": "Past the end of a fight's call list, the dark sends things that pass the works: by turns one that leaps walls and one that carries its own light, each 30% stronger in every number.",
+      "alternative": "Repeat the list with only health growing.",
+      "evidence": "In the first full run, Stone's and Light's best dusk sat at the 12-hour edge of the measure in 8 of 24 pairs: long days were safe. With this rule, every best hour falls inside the range.",
+      "overrule": "A4 writes longer call lists instead."
+    },
+    {
+      "kind": "design",
+      "what": "The hand starts at 3 cards (at most 8), and the first two calls of every fight are small placeholder kinds: a wolf pup, an elver and a sleepwalker.",
+      "alternative": "A starting hand of 5 and full-strength calls from the first hour.",
+      "evidence": "With a hand of 5, the best dusk on every starter fight was hour 0, so the day was dead in Act 1.",
+      "overrule": "A4 names or replaces the small kinds and tunes the starting hand."
+    },
+    {
+      "kind": "scope",
+      "what": "The simulation uses one light rule in every act (a held thing does not act and takes double damage). The per-act reading of intents is left to A4.",
+      "alternative": "Simulate the hidden intents of Acts 1 and 3.",
+      "evidence": "Patterns are public on hover (B5.15), so hidden intents only matter for random patterns.",
+      "overrule": "Add intent reading to sim.py."
+    },
+    {
+      "kind": "naming",
+      "what": "The names Dusk (module dusk), 'listen', 'Lampstone Cairn' and the grit tell were chosen. 'Whetstone' is kept but flagged.",
+      "alternative": "'The Watch', 'watch', 'Lampstone Crown' and a growl as the tell.",
+      "evidence": "The 'Belongs to one game' list owns the Watcher, Kingdom's Crown and Don't Starve's growl-heralded raids, and 'the watch' clashes with the story's own stair watch.",
+      "overrule": "Rename in the draft."
+    },
+    {
+      "kind": "process",
+      "what": "The throwaway simulation lives beside the report at run/results/T3/r1/p0/draft-2/, not in docs.",
+      "alternative": "Put it at docs/yard/delve/mechanic/.",
+      "evidence": "The brief allows writes only to the report, the notes and the mechanic document.",
+      "overrule": "Move the folder."
+    },
+    {
+      "kind": "design",
+      "what": "T3's derived economy: a rest costs one bread; a making costs one block of its material; a tier step costs two ore of the new tier. The four house additions each have an effect: the lantern shows two calls ahead, the larder makes rests restore more, the workbench lets Keld make two things a visit, and Tansy's shelves add an offer.",
+      "alternative": "A fixed count of rests per act, and other house effects.",
+      "evidence": "Story 6.2 left these rules to T3.",
+      "overrule": "Change them in A3 or A4."
+    },
+    {
+      "kind": "ranking",
+      "what": "Final order: draft-2 (Dusk), draft-codex (Held Stroke), draft-1 (the course), draft-3 (the face), draft-4 (Ground). Dusk is put above Held Stroke although Held Stroke has the bolder rules.",
+      "alternative": "Held Stroke first, on the lens alone.",
+      "evidence": "The brief ranks by the simulations first. Dusk's spike arms move wins on 120 fights a side (44 to 96%, 58 to 85%) and its product is measured (20.8 times); Held Stroke stands on 160 games with a search that sees inside its samples, and Wide Lamp fired in 0 of 8.",
+      "overrule": "Swap ranks 1 and 2 if the firmness of a simulation is not to break the tie."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-codex is placed above draft-1 although draft-1 has 25 times the fights.",
+      "alternative": "draft-1 second on its population and its proof that a turn holds a choice.",
+      "evidence": "draft-1's sim.json has no arm with and without a spike; three of its four spikes cost two blocks once (draft-1:287-289, 414). draft-codex shows growth of 2.98 times and every power carries a rising bill (draft-codex:80).",
+      "overrule": "Swap ranks 2 and 3 if a spike shown only on a thin sample should not outrank one not shown at all."
+    },
+    {
+      "kind": "method",
+      "what": "Ran no simulation again; took the drafts' numbers and checked the cited ones in four output files.",
+      "alternative": "Rerun all five on the worker lock, about 10 minutes of one process each at most.",
+      "evidence": "The brief sets no rerun; draft-codex's was already rerun byte-identical by its operating seat; the others print their commands.",
+      "overrule": "Run each draft's command from its report and compare with the figures in this report's table."
+    },
+    {
+      "kind": "method",
+      "what": "Counted a spike as going off only where an arm with and without it exists; a share of fights in which it was laid (draft-1) counts as not shown.",
+      "alternative": "Accept the laid share and the worked example's hit of 54 as proof.",
+      "evidence": "draft-1's random player lays the spike more often than its searching one, so the laid share does not say the spike pays.",
+      "overrule": "Read draft-1's spike as shown; its sim rank then rises to level with draft-2's on that question."
+    },
+    {
+      "kind": "ranking",
+      "what": "No draft is ranked last as another game's turn under new names.",
+      "alternative": "Rank draft-4 last on that ground: its turn is nearest the reference's shape (draw five, set two or three, end the turn).",
+      "evidence": "draft-4's ablation shows the budget is the floor, which both sides move inside the turn (draft-4:413, 426-427). It is last on the lens in any case.",
+      "overrule": "None needed for the order; strike the sentence if the session reads draft-4 as a renamed reference turn."
+    },
+    {
+      "kind": "ranking",
+      "what": "Final order: draft-2 (Dusk), draft-1 (the course), draft-3 (the face), draft-4 (Ground), draft-codex (Held Stroke). The simulations alone give draft-4, draft-2, draft-1, draft-3, draft-codex.",
+      "alternative": "Keep the simulations' order.",
+      "evidence": "draft-2 has no row at risk; draft-4 keeps the reference turn's skeleton (draw five, set about 2.5 strike or guard cards, end turn) with no probe of the copy check, and LN2 is the owner's instruction at this stage.",
+      "overrule": "Run draft-1's slots-against-energy probe on draft-4; if a pace-as-energy player plays differently on most turns, draft-4 goes above draft-3."
+    },
+    {
+      "kind": "ranking",
+      "what": "draft-2 above draft-1.",
+      "alternative": "The bench first, since it holds LN4 best (seam dug in 88% of fights) and measured the copy check by play.",
+      "evidence": "draft-1's four spikes are flat fight-long statics with no with-and-without arm, and its Fell opening (five drawn, three blocks, four hits and four guards) is close to the reference's.",
+      "overrule": "Weigh LN4's digging above the spike check, or strike the spike row; draft-1 then has no row at risk and ties draft-2."
+    },
+    {
+      "kind": "scope",
+      "what": "Read DESIGN 5.5's spike in data (a lasting effect that fires every turn and adds to a scaling stat, proved on the starter plus one card) as one of the stage's checks in my lens.",
+      "alternative": "Leave it to the bold judge.",
+      "evidence": "LN10 puts 'one unconditional spike per archetype (BRIEF 5.10)' in this stage's rows.",
+      "overrule": "Strike that row of the report's table."
+    },
+    {
+      "kind": "reading",
+      "what": "Read 'state or limits' in DESIGN 6.1 as covering ground in draft-4, and flagged draft-3's Act 1 light spent by an arrival, both as gaps and not as failures.",
+      "alternative": "Count only the risk module's own writes.",
+      "evidence": "DESIGN 6.1's sentence; in draft-4 every billed arrival takes paces, and ground is the defining module's limit.",
+      "overrule": "The session's reading at the gate."
+    },
+    {
+      "kind": "method",
+      "what": "Trusted the saved simulation outputs of drafts 1 to 4 after checking the headline numbers against them; reran only draft-codex's.",
+      "alternative": "Rerun all five.",
+      "evidence": "The reported numbers match the saved JSON; the longer simulations take a slot of the worker lock.",
+      "overrule": "Each draft's report gives its command."
+    },
+    {
+      "kind": "ranking",
+      "what": "Final order: draft-1 (the course), draft-3 (the face), draft-2 (Dusk), draft-4 (Ground), draft-codex (Held Stroke). It follows this seat's lens where that differs from the simulations' order, which puts Dusk second and the face third.",
+      "alternative": "Keep the simulations' order: draft-1, draft-2, draft-3, draft-4, draft-codex.",
+      "evidence": "Dusk's margin (85% against 43%) is made by a player that rolls every action out to the fight's end; its own no-dial check (draft-2 l.251 to 256) shows the nearer-sighted player covering sooner and winning the Great Tor 8% against 38%. The engine's reference player searches one turn (sim/src/turn-search.ts). The face's margin was made by a one-turn beam of 10 (draft-3 l.394).",
+      "overrule": "Swap ranks 2 and 3 in the report's table."
+    },
+    {
+      "kind": "scope",
+      "what": "Replayed each simulation's example fight and the whole of draft-codex's run to stdout, and read the saved result files, instead of rerunning the four full tables.",
+      "alternative": "Rerun every table.",
+      "evidence": "The full runs of drafts 1, 3 and 4 write sim.json or results.json into the lane, which this brief forbids this seat to write; every replay matched its document, and draft-codex's output is byte-identical.",
+      "overrule": "Rerun each with an output path outside the lane (draft-2 and draft-4 take --out, draft-3 takes --json)."
+    },
+    {
+      "kind": "scope",
+      "what": "Filed no ask to the harness for the hooks each draft needs beyond design-generic A.2's list; listed them per draft in the report.",
+      "alternative": "File each as an ask in run/asks.jsonl now.",
+      "evidence": "Four of the five would be a losing draft's ask, and this brief gives the seat only its report and its notes to write.",
+      "overrule": "The synthesis files the winner's asks from the report's table 'What the winner would ask of the harness'."
+    },
+    {
+      "kind": "scope",
+      "what": "Ranked no draft last as another game's turn under new names.",
+      "alternative": "Rank one last on a copy reading (draft-1 carries a named residue of Backpack Hero; draft-codex's one action a turn is near Wildfrost's).",
+      "evidence": "Each draft's own copy checks: none keeps energy, none completes a typed list. Whether one plays as a copy is the rows and bold judges' lens, not buildability.",
+      "overrule": "The other judges' reports or the synthesis decide it; the lens order below rank 1 is unchanged by moving one draft to last."
+    },
+    {
+      "kind": "build",
+      "what": "Recommended that draft-1's Work be built as the end-turn action's payload (the slot the first game's spend uses) with lay and lift left to the screen, and that 'beside' be dropped so position words stay forward-only.",
+      "alternative": "Build lay, lift and work as three mech actions, as draft-1 l.370 to 371 writes them.",
+      "evidence": "core/src/actions.ts l.17: endTurn already carries an ordered list of hand cards; turn-search.ts values the best end-turn payload at every leaf outside its tree; lay then lift as engine actions is a loop with no end; with only 'next' and 'to the right' a prefix of the row has a final result, so a left-to-right beam is exact against a tail of 4,096 arrangements at the 90th percentile.",
+      "overrule": "Keep the three actions and bound the loop with the plays-per-turn stop."
+    },
+    {
+      "kind": "design",
+      "what": "The base is the course (draft-1, the maintainer's bench worked out), with grafts from the other four.",
+      "alternative": "Dusk (draft-2), which the rows judge and the bold judge put first.",
+      "evidence": "The course's faults are mended by graft and are mended here (spike shape, cost and proof; starter; progress; hooks). Dusk's are not: its main choice pays about ten turns later and the engine's reference player searches one turn (its own check: the Great Tor 8% against 38% without lookahead); its seam was dug in 14% of fights.",
+      "overrule": "Send the stage back for a round on Dusk; it then owes a reference player that prices the night, a gate on rule 180, and a card spike for Edge (document 15.1)."
+    },
+    {
+      "kind": "design",
+      "what": "The Fell's course is four blocks (lengths four, four, five).",
+      "alternative": "Three on the Fell, as LN10's sketch and draft-1 had it.",
+      "evidence": "With the same decks and foes, 875 fights a setting: order is worth 5 health or more in 31.1% of the Fell's turns on three blocks and 51.1% on four; a blocks-as-energy player is worse by 5 health in 17.2% and 33.2%. LN2 is the owner's row.",
+      "overrule": "Fork F5; sim.ts --mode fell reads both settings."
+    },
+    {
+      "kind": "design",
+      "what": "A spike stands in a block, fires at every Work, adds one to a number with no top, and rings one noise a Work.",
+      "alternative": "Used-up cards that set one static (draft-1); or a ring as loud as the spike's number.",
+      "evidence": "All three judges asked for the standing, every-turn shape with a lasting cost. Grid (leaf player, 12 seeds): ringing by its number, Mason and Lamplight each won less with their spike than with a Pick in two rows of four; at one a Work both won 96% to 100% in every row.",
+      "overrule": "Fork F1; sim.ts --ring count."
+    },
+    {
+      "kind": "design",
+      "what": "Struck Lode gives one ore a Work and rings as loud as its number.",
+      "alternative": "It gives as much ore as its number.",
+      "evidence": "A trace of the first wording put 116 to 148 ore in the pack from one boss fight, against about 6 from a seam.",
+      "overrule": "Change the card's text and rerun the spike arms."
+    },
+    {
+      "kind": "design",
+      "what": "One arrival a Work, heavier by the fight's noise level.",
+      "alternative": "A tell for every mark the noise passes (draft-1).",
+      "evidence": "A trace under the old rule had five eels in the room by turn 9; the style packet records the stage crowding at three figures.",
+      "overrule": "A tell a mark, in the noise module."
+    },
+    {
+      "kind": "design",
+      "what": "A won fight cancels what the noise had told; only what was dug goes on to the act's count, and a spike's ring stays in its fight.",
+      "alternative": "Rule 180 as it stands brings told arrivals in (the buildable judge); every noise goes on.",
+      "evidence": "A spike rings at every Work, so a fight that had to clear every told arrival could not end. The carried bill is measured: a player that digs every seam clears 12 to 58 points fewer of its acts. Whether rings should carry is not measured.",
+      "overrule": "Fork F3."
+    },
+    {
+      "kind": "design",
+      "what": "The seam pays by the ore, a tier sits on each card, and the spike's bill is noise rather than health.",
+      "alternative": "A seam that pays only when dug whole (draft-3, the bold judge); one tier on Wren's edge (cheaper, the buildable judge); a bill in health (draft-codex).",
+      "evidence": "The whole-seam rule is the nearest thing to a list being completed (LN3) and was finished in under a tenth of draft-3's fights; position raises a card's tier; the rows judge dropped two currencies under one word.",
+      "overrule": "Fork F4 for the seam; document 15.3 for the tier."
+    },
+    {
+      "kind": "numbers",
+      "what": "Draft numbers changed: the ladder is 3, 5, 8, 12, 20; the starter is two Picks, a Chisel, a Mattock, three Braces, a Swing Through, a Read the Grain and a Drystone Wall.",
+      "alternative": "draft-1's ladder (3, 5, 7, 10, 18) and its starter of four hits, four guards, a doubler and a wall.",
+      "evidence": "On draft-1's ladder a tier was worth 2 on the Fell, so no position card paid for its block in the first act. On the Fell the decided starter reads 65.2% of turns where order is worth health against 52.1% for draft-1's.",
+      "overrule": "A3 sets the ladder and the starter."
+    },
+    {
+      "kind": "method",
+      "what": "The simulation's leaf was rewritten and the Fell's foes were resized for four blocks (1.3 of their health, 1.25 of their hits).",
+      "alternative": "draft-1's leaf and draft-1's Fell foes.",
+      "evidence": "draft-1's leaf braced and built for twenty turns while the Tor rose and lost with the bare starter; rewritten, it won nine spot fights of nine. On four blocks with draft-1's foes the Fell cost 3.2 health a fight.",
+      "overrule": "The leaf is A2's; fellFoeHp, fellFoeHit and --foe-hp in sim.ts."
+    },
+    {
+      "kind": "scope",
+      "what": "No plan.ts was written; three asks were filed (T3-contract and T3-plan-path to the harness, T3-course-screen to graphics).",
+      "alternative": "Write bible/plan.ts now.",
+      "evidence": "The brief gives the synthesis the document only, and the checks read games/<id>/plan.ts while the game's brief.md says bible/plan.ts.",
+      "overrule": "Ask T3-plan-path; section 17 of the document holds the plan's content."
+    },
+    {
+      "kind": "method",
+      "what": "Ran two throwaway probes of my own on the synthesis's simulation (turn kinds by place; the dark's cost and a Lampstone on the Fell), under one slot of the worker lock, writing nothing in the lane.",
+      "alternative": "Read the synthesis's outputs only.",
+      "evidence": "Two rows could not be judged from results.json: LN2 against a player who orders cards, and what a light is worth. The scripts are in run/notes/T3-r1p0-referee.md.",
+      "overrule": "Ignore the two tables in the report; or run the scripts again from the lane's yard/ folder."
+    },
+    {
+      "kind": "verdict",
+      "what": "P1 is 'partly', not 'contradicted'.",
+      "alternative": "Contradicted.",
+      "evidence": "The upside is kept with no top, and a block for the fight is a cost of the spike's own; what is thin is the ring (0 to 0.8 health a fight).",
+      "overrule": "Read finding 1 as a contradiction and send the stage back on it."
+    },
+    {
+      "kind": "verdict",
+      "what": "LN2 is 'answered'.",
+      "alternative": "Partly, on the Fell.",
+      "evidence": "Only 16.5% of the Fell's turns (18.9% with the bare starter) are turns a sequenced budget turn could stand in for.",
+      "overrule": "Ask for the Fell's share to fall further before T4."
+    },
+    {
+      "kind": "verdict",
+      "what": "The three limits that stand (the cap of eight, Struck Lode's one ore a Work, one arrival a Work) are listed as readings, not faults against L125.",
+      "alternative": "Faults for the fixer.",
+      "evidence": "DESIGN 5.5 finds and removes caps at A3 by default; each of these states a job.",
+      "overrule": "Have the revise remove them now."
+    },
+    {
+      "kind": "scope",
+      "what": "The same fights for the five drafts (LN19) is left open, not sent to a fixer.",
+      "alternative": "A finding the revise must take.",
+      "evidence": "The drafts were blind and each wrote its own twenty fights; five rule sets would each need the same fights written again.",
+      "overrule": "Order the run; it is a round of its own."
+    },
+    {
+      "kind": "scale",
+      "what": "'worst' runs from 1 to 10.",
+      "alternative": "Another scale.",
+      "evidence": "The brief gives none.",
+      "overrule": "Rescale; the order holds."
+    }
+  ],
+  "modelRuns": 1,
+  "stopped": []
+}

@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, loopFor, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, loopFor, loopSaid, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -292,6 +292,14 @@ describe("the bench before the loop", () => {
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/budget scale: 2\.00 \(100% of the busy cores are from outside; capped at 2\)/);
     expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 6 s \(3 s, scaled for load from outside the harness\)/);
+  });
+
+  it("a failed loop's fault names its failed steps, not the lines of a step that waited for the worker lock", () => {
+    const err = Array.from({ length: 5 }, () => "worker lock: fast tests waits for slots (wants 7, holds 2); 8 of 8 held: pid 1 sim runs 3").join("\n");
+    const out = "ok   typecheck core (4.0 s)\nFAIL harness tests (31.2 s): Test Files 1 failed | 15 passed (16)\nok   wiki check (2.0 s)\n\n---- harness tests failed: vitest run\n AssertionError: expected 1 to be 2\n\npnpm game: 1 of 30 steps FAILED in 90.0 s";
+    expect(loopSaid({ out, err })).toBe("FAIL harness tests (31.2 s): Test Files 1 failed | 15 passed (16)");
+    // with no step named, the end of the output without the waiting lines
+    expect(loopSaid({ out: "", err: `${err}\nError: cannot find module x` })).toBe("Error: cannot find module x");
   });
 
   // 2026-12-08: a stage's end stopped its loop at its budget twice while the loop's test step stood waiting for the

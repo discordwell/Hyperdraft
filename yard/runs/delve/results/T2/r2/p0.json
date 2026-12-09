@@ -1,0 +1,520 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T2",
+  "round": 2,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r2/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The story is still three acts, written as data that the harness's T2 gate reads; it passes 13 of 13."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The fight's turn is T3's. The story offers light as a spend and things built in a fight, and forces neither."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's. Crafting names what is made from what (edges, lights, props) with no grid and no typed list (synthesis 6.2, founder screen 4)."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Building now has a place: the house is raised one thing an act, chosen by the player and seen in the well. Crafting makes new things. Round 1's verbs row is corrected to dig, craft, build, survive the night, go deeper."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "No research was repeated. The new names were checked against research.md's 'Belongs to one game' list."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every new name is in synthesis section 10, checked against the list and searched on the web. Lampstone is kept apart from the founder's owned glowstone."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "No colliery noun was added: 'prop' is the generic mining word. The run layer is unchanged, and the home now grows between fights."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The story's part: every light added is flameless (lampstone, pale green-white). Measuring is T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts are T3's. Synthesis section 13 renames the bench's wall, torch and furnace (drystone wall, lampstone, whetstone; plus a pail of daylight) instead of dropping them."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The hook has one home beside the title in game.json, kept by the one manifest reader and guarded by tests. No key carries the title or the hook. The stop page is asked of the harness (T2-stop-page)."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "The ten items stand. The bible is revised to match the prose, and all fifteen story rules run on it with 0 findings."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Items 1 to 7 are done one by one: Pip's ending panel, the pin, the house built up and the built things named, Keld's making, one night above with each act's dark and light, three covered Act 3 hints (3, 4, 5 before the statement), and the hook in game.json with an ask for the stop page. The hook, title and villain are unchanged. Nothing was changed to please the loop's budget."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The theme stop's page shows no title, hook or villain until the harness takes ask T2-stop-page.",
+          "worst": 3
+        },
+        {
+          "what": "Counted on the spine alone, the hints before the statement run 2, 3, 2. The bible-wide count, which is the check's, rises 3, 4, 5. A run that sees few of Act 3's rooms hears two hints before the statement.",
+          "worst": 2
+        },
+        {
+          "what": "What each thing raised on the house does, what a making costs, and how light is spent belong to T3 and A4. Until then, the four raised things are names with jobs.",
+          "worst": 2
+        },
+        {
+          "what": "Lampstone is close in kind to the founder's glowstone. Its look must stay pale quartz in veins, never a yellow or orange block (T6, G1).",
+          "worst": 1
+        },
+        {
+          "what": "Round 1's open items still stand: the run layer's size and interface, the kit split's seeded sampling, rule 9 at G1, and the asks T1-story-table and T2-chronology.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Not run: pnpm game --game delve. Only the integrator runs the whole-game loop.",
+        "Nothing is committed. The integrator or the stage's end commits the lane.",
+        "The stop page itself is the harness's to change (ask T2-stop-page)."
+      ],
+      "tests": [
+        "yard/games/delve/test/threads.test.ts: 'are closed at the ending for everyone a boss harmed' (fails on round 1's bible with ['friend'])",
+        "yard/games/delve/test/threads.test.ts: 'rises act by act without the statement and the lines after it' (fails on round 1's bible: 3, 4, 2)",
+        "yard/games/delve/test/story.test.ts: 'is the manifest, beside the title, as one sentence' (fails on the old reader: unknown key 'hook')",
+        "yard/packages/core/test/manifest.test.ts: 'keeps the hook sentence beside the title, and refuses an empty one (LN12)' (fails on the old reader)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The hook gets its home as an optional `hook` field, which packages/core/src/manifest.ts now accepts beside `title`. The old reader refused unknown keys.",
+          "alternative": "A separate file, or a field in the bible. Neither sits beside the title, and the page would need to read a second source.",
+          "evidence": "LN14 (7) names game.json beside the title. parseManifest threw \"unknown key 'hook'\" on delve, and every command reads the manifest through it.",
+          "overrule": "Move the sentence elsewhere and drop Manifest.hook and its test. The stop-page ask then needs the new place."
+        },
+        {
+          "kind": "design",
+          "what": "Four things can be raised on the house, one an act and three acts in all, so one is never raised: the lampstone lantern, the larder, the workbench and Tansy's shelves.",
+          "alternative": "One fixed thing an act, or a longer list.",
+          "evidence": "LN14 (3) asks for one thing an act that the player chooses and sees stand. Four for three acts makes the choice real.",
+          "overrule": "T3 or A4 edits the table in synthesis 6.2. The three house lines in the bible read the same for any list."
+        },
+        {
+          "kind": "design",
+          "what": "The new Act 3 hints are on The Household (spine), the Dew Room and the Warm Room (pool), not on the three cold opens.",
+          "alternative": "One hint on each cold open, so every run hears one on the spine.",
+          "evidence": "The check counts every group member, so hints on all three cold opens would count three where a run sees one. Before the statement, the count is 3, 4, 5 across the bible, and 2, 3, 2 on the spine alone.",
+          "overrule": "Move the hint lines in the bible. threads.test.ts holds the bible-wide rise before the statement."
+        },
+        {
+          "kind": "design",
+          "what": "Pip's closing panel on a run that did not find him says he climbs out of the Salt with his lamp lit. It does not mention the knockers.",
+          "alternative": "The knockers bring him up, or Amos says a line.",
+          "evidence": "No spine scene introduces the knockers, so a run that met none would read a name it was never given.",
+          "overrule": "Change the panel text in a3.end and in synthesis section 8."
+        },
+        {
+          "kind": "naming",
+          "what": "The bench's built things get this world's names: drystone wall (the wall), lampstone (the torch), whetstone (the furnace), and a pail of daylight (a stronger light).",
+          "alternative": "Other names, or dropping the torch and the furnace.",
+          "evidence": "LN14 (3) and referee finding 5 ask for renames with no flame. 'lampstone' turned up as no game's item in a search. 'Drystone' is a plain term.",
+          "overrule": "Edit the table in synthesis section 13 and the rows in section 10."
+        }
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T2/r2/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: the story is still three acts, written as data that the harness's T2 checks read. The gate passes 13 of 13."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. The story sets no fight rule. Checked: not contradicted."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. Checked: making maps a material to a kind, with no grid, recipe or list of parts (§6.2). Not contradicted."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held: building has the house (one thing raised an act) and the fight's built things handed to T3. Crafting is making. The verbs in §1 include build. Answered, with reading 3 on how thin the house's building is."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "This row is Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope)."
+        },
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held: no research was repeated. Round 2's new names were read against research.md's list."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held, and partly contradicted. The whetstone is on the Backpack Hero/Battles row, with the same use (finding 1). The lampstone lantern has no recorded check against As We Descend's 'The Lantern' (finding 4)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held: no colliery noun was added, and the run layer is unchanged. §6.4 adds what is built."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held, the story's part: every new light is flameless. The measures are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3. Checked: §13 renames the bench's wall, torch and furnace and drops none of them. The furnace's new name is finding 1."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1's round-2 plan."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Held: the hook lives in game.json beside the title, read by the one manifest parser, and a test guards it. No key carries a word of the title. The stop page is the harness's, through the open ask T2-stop-page."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Held: the ten items stand, and the bible matches the prose. The story checks run on it and pass."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Held item by item in the report's first table. All seven are answered. Items (1) and (3) carry small findings (2, 3). Item (6) is answered by the check's bible-wide count, and its per-run count is reading 1."
+        }
+      ],
+      "found": [
+        {
+          "what": "LN7: research.md's 'Belongs to one game' lists Whetstone on the Backpack Hero/Backpack Battles row. Delve's whetstone has the same use, improving the tool beside it (§13). §10 calls it a plain word without citing the row. Rename the furnace's job (e.g. a hone of Fell slate) and record the check in §10.",
+          "worst": 2
+        },
+        {
+          "what": "P7: games/delve/test/threads.test.ts counts a person as accounted for through the ending's names.people alone. With the 'Pip climbs up out of the Salt' line deleted and friend left in names, it still passes. Require an ending line that names the person.",
+          "worst": 1
+        },
+        {
+          "what": "B5.14-pieces: §6.2 says the raise is made 'in the act's house scene, from what was dug', but Act 1's house scene (day 0.7) comes before the first dig (day 1). Sample run 1 says Keld built a larder 'first thing'. Say the raise is made on any visit to the house in the act, and fix the sample run.",
+          "worst": 1
+        },
+        {
+          "what": "LN7: 'the lampstone lantern' is not checked in §10 against the list's 'The Lantern' (As We Descend, generic word 'the beacon'). Record the check, or use the plain words 'a lampstone light'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The theme stop's page shows no title, hook or villain until the harness takes ask T2-stop-page.",
+          "worst": 3
+        },
+        {
+          "what": "The whetstone's name, on the owned list (finding 1).",
+          "worst": 2
+        },
+        {
+          "what": "L139: only the premise seat runs on STRONGEST (harness/brief/cast.ts). Judges, synthesis and referee run on the session model. Only the owner can confirm or overrule this.",
+          "worst": 2
+        },
+        {
+          "what": "Hidden moves in Acts 1 and 3 (§5.3, Tansy's spine line) go against L8's default of telegraphed intents. Lampstone's Act 3 job overlaps the colour piece. §11's overrule claim ('house lines stay true') fails for Tansy's line. T3 decides.",
+          "worst": 1
+        },
+        {
+          "what": "Per-run hints before the turn: Act 3 hears no more than Act 2 on 437 of 1,000 sampled runs, and fewer on 58. One covered hint in each Act 3 cold open would cut 437 to 58.",
+          "worst": 1
+        },
+        {
+          "what": "Light spent as a resource is close to Darkest Dungeon's light meter (an owned-list row). T3 must make it delve's own rule.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The fixer's four findings: the whetstone's name, the Pip test's guard, the timing of the first raise, and the lantern's check in §10.",
+        "Ask T2-stop-page (harness): the stop page shows the title, hook and villain first.",
+        "The L139 seat models are the harness's to change in cast.ts.",
+        "T3: hidden intents vs L8, lampstone vs the colour piece, and light-spend as delve's own rule."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "I counted the whetstone as contradicting LN7, though the word is generic.",
+          "alternative": "Pass it as a plain word, as revise.md did.",
+          "evidence": "research.md 'Belongs to one game' lists Whetstone under Backpack Hero/Backpack Battles. The list's own rule owns a generic word only in that game's exact use. Delve's whetstone 'sets an edge on the tool beside it', which is that use (an item that buffs weapons).",
+          "overrule": "Record in §10 that the use is the maintainer's bench (LN10, 'a furnace that improves the card beside it') and keep the name."
+        },
+        {
+          "kind": "verdict",
+          "what": "I judged LN14 (6) answered by the bible-wide count (3, 4, 5) and listed the per-run shortfall as a reading, not a finding.",
+          "alternative": "Make it a finding: add covered hints to Act 3's cold opens so per-run counts rise.",
+          "evidence": "story.turn-teased and LN14 both use the bible-wide count. The sampler shows Act 3 at or below Act 2 on 437 of 1,000 runs, and strictly below on 58.",
+          "overrule": "Ask the fixer for one covered hint in each of a3.open.tenders, a3.open.hungry and a3.open.gate (the cold opens)."
+        },
+        {
+          "kind": "verdict",
+          "what": "I listed hidden moves in Acts 1 and 3 as a reading, not a contradiction of L8.",
+          "alternative": "Count it a contradiction of L8's default of telegraphed intents.",
+          "evidence": "L8 is a loose question row with a default. LN10's bench names 'a torch that lights hidden intents at night'. LN14 (5) asked the story to name what the dark does.",
+          "overrule": "Reword Tansy's a3.house line so it does not promise hidden moves, or tell T3 to keep intents shown in every act."
+        }
+      ],
+      "tests": [
+        "games/delve/test/threads.test.ts: reran it (it passes). Its predicates gave ['friend'] and 3,4,2 on round 1's bible, and still pass on this bible with the Pip panel line deleted (finding 2).",
+        "pnpm yard check --stage T2 --game delve --runs <scratch>: 13/13 pass",
+        "vitest run games/delve/test packages/core: 361/361 pass",
+        "tsc -p games/delve and tsc -p packages/core: clean"
+      ],
+      "claims": [
+        "The gate passes 13 of 13 at the lane's dirty head 504025b4.",
+        "LN14's seven items are all answered.",
+        "The whetstone is on research.md's owned list (Backpack Hero/Battles row) with the same use."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "revise: taken (The story is still three acts, written as data that the harness's T2 gate reads; it passes 13 of 13.)",
+        "referee: taken (Held: the story is still three acts, written as data that the harness's T2 checks read. The gate passes 13 of 13.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The fight's turn is T3's. The story offers light as a spend and things built in a fight, and forces neither.)",
+        "referee: not mine (Placed at T3. The story sets no fight rule. Checked: not contradicted.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The defining mechanic is T3's. Crafting names what is made from what (edges, lights, props) with no grid and no typed list (synthesis 6.2, founder screen 4).)",
+        "referee: not mine (Placed at T3. Checked: making maps a material to a kind, with no grid, recipe or list of parts (§6.2). Not contradicted.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "revise: taken (Building now has a place: the house is raised one thing an act, chosen by the player and seen in the well. Crafting makes new things. Round 1's verbs row is corrected to dig, craft, build, survive the night, go deeper.)",
+        "referee: taken (Held: building has the house (one thing raised an act) and the fight's built things handed to T3. Crafting is making. The verbs in §1 include build. Answered, with reading 3 on how thin the house's building is.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is about Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope).)",
+        "referee: not mine (This row is Four Dollars' figures, which belong to the graphics lane (ask T1-ln5-scope).)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "revise: taken (No research was repeated. The new names were checked against research.md's 'Belongs to one game' list.)",
+        "referee: taken (Held: no research was repeated. Round 2's new names were read against research.md's list.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (Every new name is in synthesis section 10, checked against the list and searched on the web. Lampstone is kept apart from the founder's owned glowstone.)",
+        "referee: taken (Held, and partly contradicted. The whetstone is on the Backpack Hero/Battles row, with the same use (finding 1). The lampstone lantern has no recorded check against As We Descend's 'The Lantern' (finding 4).)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "revise: taken (No colliery noun was added: 'prop' is the generic mining word. The run layer is unchanged, and the home now grows between fights.)",
+        "referee: taken (Held: no colliery noun was added, and the run layer is unchanged. §6.4 adds what is built.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "revise: taken (The story's part: every light added is flameless (lampstone, pale green-white). Measuring is T6's.)",
+        "referee: taken (Held, the story's part: every new light is flameless. The measures are T6's.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic drafts are T3's. Synthesis section 13 renames the bench's wall, torch and furnace (drystone wall, lampstone, whetstone; plus a pail of daylight) instead of dropping them.)",
+        "referee: not mine (Placed at T3. Checked: §13 renames the bench's wall, torch and furnace and drops none of them. The furnace's new name is finding 1.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (It is T1's round-2 plan.)",
+        "referee: not mine (It is T1's round-2 plan.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken (The hook has one home beside the title in game.json, kept by the one manifest reader and guarded by tests. No key carries the title or the hook. The stop page is asked of the harness (T2-stop-page).)",
+        "referee: taken (Held: the hook lives in game.json beside the title, read by the one manifest parser, and a test guards it. No key carries a word of the title. The stop page is the harness's, through the open ask T2-stop-page.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "taken",
+      "by": [
+        "revise: taken (The ten items stand. The bible is revised to match the prose, and all fifteen story rules run on it with 0 findings.)",
+        "referee: taken (Held: the ten items stand, and the bible matches the prose. The story checks run on it and pass.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "revise: taken (Items 1 to 7 are done one by one: Pip's ending panel, the pin, the house built up and the built things named, Keld's making, one night above with each act's dark and light, three covered Act 3 hints (3, 4, 5 before the statement), and the hook in game.json with an ask for the stop page. The hook, title and villain are unchanged. Nothing was changed to please the loop's budget.)",
+        "referee: taken (Held item by item in the report's first table. All seven are answered. Items (1) and (3) carry small findings (2, 3). Item (6) is answered by the check's bible-wide count, and its per-run count is reading 1.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/test/threads.test.ts: 'are closed at the ending for everyone a boss harmed' (fails on round 1's bible with ['friend'])",
+    "yard/games/delve/test/threads.test.ts: 'rises act by act without the statement and the lines after it' (fails on round 1's bible: 3, 4, 2)",
+    "yard/games/delve/test/story.test.ts: 'is the manifest, beside the title, as one sentence' (fails on the old reader: unknown key 'hook')",
+    "yard/packages/core/test/manifest.test.ts: 'keeps the hook sentence beside the title, and refuses an empty one (LN12)' (fails on the old reader)",
+    "games/delve/test/threads.test.ts: reran it (it passes). Its predicates gave ['friend'] and 3,4,2 on round 1's bible, and still pass on this bible with the Pip panel line deleted (finding 2).",
+    "pnpm yard check --stage T2 --game delve --runs <scratch>: 13/13 pass",
+    "vitest run games/delve/test packages/core: 361/361 pass",
+    "tsc -p games/delve and tsc -p packages/core: clean"
+  ],
+  "left": [
+    "Not run: pnpm game --game delve. Only the integrator runs the whole-game loop.",
+    "Nothing is committed. The integrator or the stage's end commits the lane.",
+    "The stop page itself is the harness's to change (ask T2-stop-page).",
+    "The fixer's four findings: the whetstone's name, the Pip test's guard, the timing of the first raise, and the lantern's check in §10.",
+    "Ask T2-stop-page (harness): the stop page shows the title, hook and villain first.",
+    "The L139 seat models are the harness's to change in cast.ts.",
+    "T3: hidden intents vs L8, lampstone vs the colour piece, and light-spend as delve's own rule."
+  ],
+  "claims": [
+    "The gate passes 13 of 13 at the lane's dirty head 504025b4.",
+    "LN14's seven items are all answered.",
+    "The whetstone is on research.md's owned list (Backpack Hero/Battles row) with the same use."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "The hook gets its home as an optional `hook` field, which packages/core/src/manifest.ts now accepts beside `title`. The old reader refused unknown keys.",
+      "alternative": "A separate file, or a field in the bible. Neither sits beside the title, and the page would need to read a second source.",
+      "evidence": "LN14 (7) names game.json beside the title. parseManifest threw \"unknown key 'hook'\" on delve, and every command reads the manifest through it.",
+      "overrule": "Move the sentence elsewhere and drop Manifest.hook and its test. The stop-page ask then needs the new place."
+    },
+    {
+      "kind": "design",
+      "what": "Four things can be raised on the house, one an act and three acts in all, so one is never raised: the lampstone lantern, the larder, the workbench and Tansy's shelves.",
+      "alternative": "One fixed thing an act, or a longer list.",
+      "evidence": "LN14 (3) asks for one thing an act that the player chooses and sees stand. Four for three acts makes the choice real.",
+      "overrule": "T3 or A4 edits the table in synthesis 6.2. The three house lines in the bible read the same for any list."
+    },
+    {
+      "kind": "design",
+      "what": "The new Act 3 hints are on The Household (spine), the Dew Room and the Warm Room (pool), not on the three cold opens.",
+      "alternative": "One hint on each cold open, so every run hears one on the spine.",
+      "evidence": "The check counts every group member, so hints on all three cold opens would count three where a run sees one. Before the statement, the count is 3, 4, 5 across the bible, and 2, 3, 2 on the spine alone.",
+      "overrule": "Move the hint lines in the bible. threads.test.ts holds the bible-wide rise before the statement."
+    },
+    {
+      "kind": "design",
+      "what": "Pip's closing panel on a run that did not find him says he climbs out of the Salt with his lamp lit. It does not mention the knockers.",
+      "alternative": "The knockers bring him up, or Amos says a line.",
+      "evidence": "No spine scene introduces the knockers, so a run that met none would read a name it was never given.",
+      "overrule": "Change the panel text in a3.end and in synthesis section 8."
+    },
+    {
+      "kind": "naming",
+      "what": "The bench's built things get this world's names: drystone wall (the wall), lampstone (the torch), whetstone (the furnace), and a pail of daylight (a stronger light).",
+      "alternative": "Other names, or dropping the torch and the furnace.",
+      "evidence": "LN14 (3) and referee finding 5 ask for renames with no flame. 'lampstone' turned up as no game's item in a search. 'Drystone' is a plain term.",
+      "overrule": "Edit the table in synthesis section 13 and the rows in section 10."
+    },
+    {
+      "kind": "verdict",
+      "what": "I counted the whetstone as contradicting LN7, though the word is generic.",
+      "alternative": "Pass it as a plain word, as revise.md did.",
+      "evidence": "research.md 'Belongs to one game' lists Whetstone under Backpack Hero/Backpack Battles. The list's own rule owns a generic word only in that game's exact use. Delve's whetstone 'sets an edge on the tool beside it', which is that use (an item that buffs weapons).",
+      "overrule": "Record in §10 that the use is the maintainer's bench (LN10, 'a furnace that improves the card beside it') and keep the name."
+    },
+    {
+      "kind": "verdict",
+      "what": "I judged LN14 (6) answered by the bible-wide count (3, 4, 5) and listed the per-run shortfall as a reading, not a finding.",
+      "alternative": "Make it a finding: add covered hints to Act 3's cold opens so per-run counts rise.",
+      "evidence": "story.turn-teased and LN14 both use the bible-wide count. The sampler shows Act 3 at or below Act 2 on 437 of 1,000 runs, and strictly below on 58.",
+      "overrule": "Ask the fixer for one covered hint in each of a3.open.tenders, a3.open.hungry and a3.open.gate (the cold opens)."
+    },
+    {
+      "kind": "verdict",
+      "what": "I listed hidden moves in Acts 1 and 3 as a reading, not a contradiction of L8.",
+      "alternative": "Count it a contradiction of L8's default of telegraphed intents.",
+      "evidence": "L8 is a loose question row with a default. LN10's bench names 'a torch that lights hidden intents at night'. LN14 (5) asked the story to name what the dark does.",
+      "overrule": "Reword Tansy's a3.house line so it does not promise hidden moves, or tell T3 to keep intents shown in every act."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
