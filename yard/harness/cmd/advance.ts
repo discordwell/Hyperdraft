@@ -88,6 +88,7 @@ import type { VerdictFile } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
+import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
@@ -162,6 +163,8 @@ export type AdvanceOptions = {
   readonly judged?: readonly Judged[];
   /** A failed gate read again after a fix to the harness (`--regate`). */
   readonly regate?: Regate | null;
+  /** How the disk is read when an art batch launches (run/art-disk.ts); a test gives its own. */
+  readonly artDisk?: ArtDisk;
 };
 
 /** The session's judgment of a stage's gate where no check is registered: a `by hand` act, counted on every page. */
@@ -802,14 +805,19 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (!moved) break;
   }
 
-  // 5. Report.
+  // 5. Report. An art batch first reads the disk again (2.5): a volume that cannot hold its plan halts the run here.
+  {
+    const t = tx();
+    const read = await artDiskAtLaunch(s, t, run, o.artDisk ?? artDiskNow);
+    if (read.length > 0) commit(t);
+  }
   const launches: Launch[] = [];
   const lines: string[] = regated === null ? [] : [regated];
   const index = STAGES.some((g) => s.stages[g.id]!.status === "ready") ? await briefIndex(o.harness) : null;
   const merges = tx();
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
-    if (st.status !== "ready") continue;
+    if (st.status !== "ready" || s.halt !== null) continue;
     let folder: string | null = null;
     if (g.lanes.length > 0) {
       const lane = startInLane(o, s, g.id);
@@ -850,6 +858,37 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   // The run's record, committed on the trunk by its path alone (run-folder.ts): nothing else commits it.
   lines.push(...(await commitRunFolder({ repo: o.repo, dir, game: o.game, now: o.now })).lines);
   return { game: o.game, standing, launches, revive, messages: s.outbox.map((m) => ({ key: m.key, message: m.message })), halt: s.halt?.message ?? null, lines, notes, judge };
+}
+
+/**
+ * Before an art batch launches (2.5 "Disk"): the run's disk plan read again at the art plan's count of pictures and the
+ * free disk now. A volume that does not hold it with the floor halts the run (`disk-floor`) with the figure, and no line
+ * is printed for any stage: no agent starts and no picture is generated. The stage stays ready, and launches once the
+ * halt is answered and the disk holds the plan. Returns the stages read.
+ */
+export async function artDiskAtLaunch(s: RunState, t: Tx, run: RunConfig, read: ArtDisk): Promise<readonly StageId[]> {
+  const disk = run.disk;
+  if (disk === undefined || s.halt !== null) return [];
+  const out: StageId[] = [];
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    if (st.status !== "ready" || st.work[st.part] !== "art-batch") continue;
+    out.push(g.id);
+    const d = await read(run.game, disk);
+    t.log("load", `disk|${g.id}|r${st.round}|p${st.part}|${d.ok ? "holds" : "short"}`, { stage: g.id, round: st.round, part: st.part, disk: d.ok ? "holds the plan" : "short", lines: d.lines });
+    if (d.ok) continue;
+    haltRun(
+      s,
+      t,
+      "disk-floor",
+      g.id,
+      `Before its art batch was launched, the disk plan was read again at the art plan's count of pictures, and this volume does not hold it with the floor: ${d.lines.join(" ")} No picture was generated.`,
+      false,
+      `Free the disk (\`pnpm yard reap disk --game ${run.game}\`, \`pnpm yard reap output\`), then the session runs \`pnpm yard advance --game ${run.game} --resume "<what was freed>"\`, which reads the disk again before the batch launches.`,
+    );
+    break;
+  }
+  return out;
 }
 
 function reviveLine(game: string, id: StageId, runId: string, stopped: readonly { label: string; why: string }[], failed: number): string {

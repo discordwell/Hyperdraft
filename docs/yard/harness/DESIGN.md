@@ -622,7 +622,7 @@ No stage has a token budget (L3).
 | Codex runs | A count beside the image count, set from the plan's measured cost | The player runner. |
 | Sim workers | 8 for the machine, held by one lock module that the sim's pool, the lab's pool and the loops all import | Every job waits for it, whoever started it. |
 | Browsers, image jobs, fetching agents | 1, 3, about 8 | The slot file. |
-| Disk | A disk plan at T0: the pictures (each is held twice, in the tree and in the store), the kept builds, four worktrees' modules, sim output. The run does not start under the plan plus a floor of 5 GiB†. The floor is checked again before every batch and every sim job. | `yard new` refuses. A job refuses to start. |
+| Disk | A disk plan at T0: the pictures (each is held twice, in the tree and in the store), the kept builds, four worktrees' modules, sim output. The run does not start under the plan plus a floor of 5 GiB†. The floor is checked again before every batch and every sim job, and before an art batch launches the plan is read again at the art plan's own count of pictures against the free disk then. | `yard new` refuses. A job refuses to start. `advance` halts before an art batch's launch line, with the figure. |
 | Agent-hours and model runs | The plan in `run.json`. The plan is measured: the acceptance run and the rehearsal write it. Until then it is 250† agent-hours a game. | At twice a stage's plan: a premise attack. At twice the game's plan: one message to the owner, with the bill and what is still moving. Cost alone never ends a run. |
 
 | Loop | With a stop waiting | With no stops | At the end |
