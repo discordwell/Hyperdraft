@@ -7,8 +7,8 @@
 //   not trusted;
 // - every final the art run keeps (`<art run>/final/<style>/`, the pictures the art stages accepted) for those acts is
 //   named in the client's art table and is the file drawn: the call its name gives (packages/shell/src/art/names.ts
-//   `callOf`) returns a URL that loads that final, not the stand-in drawn in code, another picture, or one plate drawn
-//   for several finals.
+//   `callOf`) returns a URL that loads that final's own file, not the stand-in drawn in code, another picture, or one
+//   plate drawn for several finals.
 //
 // The HC check (2026-12-08) found the client template, with no final named and no frame of an encounter, passing every
 // screen check but the readers' and the resize sweep. Its plants are those two: a client with no finals named, and an
@@ -80,7 +80,6 @@ export async function wiringFaults(game: Game, held: number, w: Wiring): Promise
   if ("unread" in w.finals) return { faults, examined: cases.length, said: [...said, `finals not read: ${w.finals.unread}`] };
   const names = w.finals.names.filter((n) => callOf(n, null) !== null && (finalAct(n, game, w.actOf) ?? 1) <= held).sort();
   const hero = w.art?.hero ?? null;
-  const byUrl = new Map<string, string[]>();
   let drawn = 0;
   const enemies = game.content.enemies as Readonly<Record<string, unknown>>;
   for (const name of names) {
@@ -93,13 +92,10 @@ export async function wiringFaults(game: Game, held: number, w: Wiring): Promise
     }
     const url = w.art === null ? null : call.kind === "figure" ? w.art.figure(call.art, call.pose) : w.art.picture(call.key);
     if (url === null) fault("screen.wired-final", name, `${callText(call)} returns nothing, so the page draws the stand-in made in code for this final`, `name ${name} in the client's art table`);
+    // A plate drawn for several finals loads another's name for all but one of them, so this catches it too.
     else if (!loadsFinal(url, name)) fault("screen.wired-final", name, `${callText(call)} draws ${fileOfUrl(url) === null ? "a drawing made in code" : `the file ${fileOfUrl(url)}`}, not the final ${name}`, `point ${callText(call)} at the final's own file in the art run`);
-    else {
-      drawn++;
-      byUrl.set(url, [...(byUrl.get(url) ?? []), name]);
-    }
+    else drawn++;
   }
-  for (const [url, of] of byUrl) if (of.length > 1) fault("screen.wired-plate", of.join(", "), `one file (${url}) is drawn for ${of.length} finals`, "point each final's call at its own file");
   said.push(`${drawn} of ${names.length} finals of acts 1 to ${held} drawn from their own files (${w.finals.from}${hero === null ? "" : `; the hero is ${hero}`})`);
   return { faults, examined: cases.length + names.length, said };
 }
