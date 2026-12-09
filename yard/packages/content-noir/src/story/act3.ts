@@ -205,7 +205,8 @@ export const act3DaysOff: readonly DayOffStory[] = [
 export const act3Story: ActStory = {
   act: 3,
   caption: "A gas lamp outside my window. The Flats never had one.",
-  call: { channel: "door", words: ["A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday."] },
+  // C11 (story v3 7.3, word for word): the call is the lamp outside the window, after Act 3's opening cutscene.
+  call: { channel: "window", words: ["The lamp outside my window lit itself at dusk. Nobody climbed the pole."] },
   beat: ["Nothing new on the desk. The lamp outside lit for nobody. I walked the beat."],
   // R8 (story v3 10.2 and BUILD C11, word for word).
   days: { 9: { channel: "cobbler", words: ["Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up."] } },

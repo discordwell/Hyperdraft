@@ -750,7 +750,7 @@ Per-field limits (lint): opening 30; how 45; add 15; hands 10; what 25; arrives 
 |---|---|---|
 | 1 | "Cable Street, over the shoe repair. Four dollars on the blotter." | (the intro) |
 | 2 | "Rain on Cable Street. Coyle's car across the way, motor running." | phone: "The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'" |
-| 3 | "A gas lamp outside my window. The Flats never had one." | door: "A Treasury man left a subpoena for Mayor Hale on my desk, and no way in. The Civic Improvement Ball was Saturday." |
+| 3 | "A gas lamp outside my window. The Flats never had one." | window: "The lamp outside my window lit itself at dusk. Nobody climbed the pole." (story v3 7.3: the papers to serve come from Act 3's opening cutscene, where Dot files her case) |
 
 The later acts' days off (story v3 10.1): Rest at the cot and Study at the desk lamp, Augie's lines, knowing nothing and handing nothing on. Act 2 Rest: "Rain on the glass all night. Doc came up at six and sewed what he could." Act 2 Study: "Dot brought the colliery's safety reports. We read them under the lamp till two." Act 3 Rest: "The lamp outside burned till dawn. I slept with the blind down." Act 3 Study: "Dot and the Trust's ledgers, and the lamp until two." The Fence at the Bell: Act 2 Rosa's line as today, "I sell drinks and I sell what I hear. Only one of them's watered."; Act 3 "The Hill drinks here now. They tip in silver."; hands "Rosa poured one more and sold me something.", knows lantern, precinct, docks, street.
 

@@ -73,3 +73,11 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
   word in the names test.
 - **The bible** office-and-city.md §11.1, §11.3, §11.4 (with the days' table), §12.1 (a day's passage 45; a day-off
   line 16; Rest's 20).
+- **R8 committed** 6fced3d6.
+- **C11's story text.** Act 3's call is the window's: "The lamp outside my window lit itself at dusk. Nobody climbed
+  the pole." (13 words; Act 3's window joint exists, "Through the window, from under the new lamp:", and the call
+  prints its own words, no joint, as every call does). Its test: the call as written, ≤25 words, told by the act's
+  start on day 1 as the office's one passage. Act 3's caption, the walk's line, Act 1's call, the black line and the
+  intro stay. The day passages are R8's above; Act 3's Rest and Study are R3's. Bible §12.3's Act 3 row.
+- **The built contradiction** (split ruling 10): the Ball's opening (`story/act3.ts:28`, C8's) still names "A Treasury
+  man's subpoena for Mayor Hale", which the old call set up. Left for C8.

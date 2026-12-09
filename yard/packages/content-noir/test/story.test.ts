@@ -306,6 +306,15 @@ describe("tell", () => {
     expect(boss.office).toEqual([]);
   });
 
+  // C11 (story v3 7.3, word for word): Act 3 opens on the lamp outside the window, in 25 words or fewer.
+  it("opens Act 3 on the window's channel: the lamp that lit itself", () => {
+    const call = story.acts.find((a) => a.act === 3)!.call!;
+    expect(call).toEqual({ channel: "window", words: ["The lamp outside my window lit itself at dusk. Nobody climbed the pole."] });
+    expect(all(call.words)).toBeLessThanOrEqual(25);
+    expect(story.channels.find((c) => c.id === "window")!.joint[3]).toMatch(/:$/);
+    expect(tell(story, { kind: "actStart" }, [], [], 3, 1).office).toEqual([{ where: "office", speaker: "window", lines: [...call.words], leads: [] }]);
+  });
+
   it("is pure: the same inputs give the same words", () => {
     const run = () => tell(story, { kind: "case", case: STOP_PRESS, way: "passed" }, [{ lead: A3_1, why: "drawn", soured: false }, { lead: A3_6, why: "elite", soured: true }], [FIRE_UNANSWERED], 3, DAY);
     expect(run()).toEqual(run());
