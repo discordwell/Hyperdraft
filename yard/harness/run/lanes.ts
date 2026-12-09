@@ -286,6 +286,16 @@ export function makeLanes(repo: string, folder: string, opts: { readonly trunk?:
   return config;
 }
 
+/** Names the command that renews the art store's write token before a push that carries pictures (`renew`). */
+export function setRenew(repo: string, cmd: readonly string[]): LaneConfig {
+  const c = readJson<LaneConfig>(configPath(repo));
+  if (c === null) throw new Error(`no lanes on this machine (${configPath(repo)}); \`pnpm yard stage lanes --make <folder>\` makes them first`);
+  if (cmd.length === 0) throw new Error("--renew names a command: its words, as one argument");
+  const config: LaneConfig = { ...c, renew: [...cmd] };
+  writeJson(configPath(repo), config);
+  return config;
+}
+
 // ---- which stage holds a lane ----------------------------------------------------------------------------------
 
 export type Held = {

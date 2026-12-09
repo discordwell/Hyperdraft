@@ -1,0 +1,1564 @@
+{
+  "shape": "look-fix",
+  "game": "delve",
+  "stage": "T5",
+  "round": 2,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r2/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0, which is done; this game is played through the harness's stages, as I did."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3 (the mechanic). F2 notes that the text game never shows the row, which is what makes the turn its own."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3; the course has no symbol-filling rule, and nothing in my play showed one."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1 (theme)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0; about Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1 (research)."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2 (names); I named nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 and routed to A1 by LN28; the first game's board still shows (F6, F11), listed under left."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6 (style)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3 (the mechanic's drafts)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2 (story)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2 (story drafts)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2; no story reaches the text game yet (\"No story between cases\"), listed under left."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Played only through the harness's session driver (pnpm play:session) and changed no code; every finding goes to the fixer through the harness."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3; its first-minute item (1) is carried by LN27, which this look took."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8; I stopped for no one."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3 (art)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4; its fork measures are the fixer's to run this round (LN27)."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7 (client reader hooks)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "This look covers the Fell's first minute as a first-timer sees it: first hands on 6 dev seeds (Wall and Lampstone in 6 of 6, no neighbour card in 11.9% by the deal, Rubble in 44%), the first fight won on turn 2 at 70/70 with turn 2 a budget turn, and why order cannot be seen (F1, F2). It also covers item (2), the lead's repeated title (F11, content/acts.ts:23). I did not run the fork runner; LN27 gives that to the fixer. Routed items are listed under left."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1 (run layer); listed under left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3. One data point for it, under left: as a first-timer I ended Act 1 at 70/70."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T7. The report's 'Surprises' section is written as its slice checklist, and F6 bears on its 'no first game's words'."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: the Fell's dark is hidden. The screen says only that intents are unread. Hits from unlit foes pass Guard, but no screen, Incoming line or hit line says so. At [13] 8 HP went past 4 standing Block. The Lampstone's card does not say what lit does (reads intents, hits meet Guard, night things shy), and the splinter lighting the front foe is never said. Where: course/words.ts:185 DARK.fell; rules light.fell and light.fell-shy (course/index.ts:210-211) are on no screen; protocol narrate.ts:329 prints a bare 'you take N'. See it: seed 1004203 Hard, replay to [13].",
+          "worst": 4
+        },
+        {
+          "what": "F2: a Work never shows the row. The course's narration names no card and no block ('A card stands on the course', 'A spike rings', 'A wall took 6'), and card hits name no source. Core's MechEvent (packages/core/src/mechanic.ts:27) carries only by/ev/n. The text game has no forecast of your own row: Swing Through on the last block fired into nothing with no word ([23]), so promise 3's 'the forecast says so' cannot be seen. Where: course/words.ts:103-133 tell.",
+          "worst": 3
+        },
+        {
+          "what": "F3: guard-first, the closed pick, is narrated as walls-first. 'A wall took 2.' then 'you take 8: 2 taken before Block, 6 into Block' ([30], [34]), against the card's 'meet your Guard first, then walls'. A battering hit shows 'A wall took 14' beside '7 taken before Block' with no word for batter ([36]). Where: protocol narrate.ts:328 has one fixed wording for any module step before Block.",
+          "worst": 3
+        },
+        {
+          "what": "F4: the spike's bill is not worded. 'Rings.' never says the card is a spike or that a ring is a noise mark, and the noise line never says what makes a mark. Two spikes took the noise from level 2 to 6 in the Act 1 boss ([33]-[38]). 'edge' (Temper) and 'the pack' (Struck Lode) are never defined. Where: course/words.ts card texts and the noise line.",
+          "worst": 3
+        },
+        {
+          "what": "F5: a built thing on the last block covers the face without a word. After the Wall went on '4 (the face)', the seam said 'no card in hand reaches it' with Pick and Mattock in hand, and the fight's ore was lost ([1]). The same line also stands for no digger in hand ([33]) and a metal too low. Where: course/index.ts observe, the seam line.",
+          "worst": 3
+        },
+        {
+          "what": "F6: the first game's furniture is on every fight screen. 'Scene: The Fell; does nothing' appears while the dark acts. 'Window: empty'. '(rule N)' cites a rulebook no player can open. The '[cannot play: ... (rule course.width)]' tag on every card reads as an error. 'Clear the room' and 'The last of them are in' say one thing twice. 'Exhausted: 3' counts standing cards ([15]). The run opens with '(No story between cases)'. Where: protocol/src/text.ts:236, 251-253; X4b's unusedParts covers neither Scene nor Window.",
+          "worst": 2
+        },
+        {
+          "what": "F7: Block and Guard are two words for one number. Cards say Guard; the screen, Incoming and log say Block.",
+          "worst": 2
+        },
+        {
+          "what": "F8: Hard's Rubble is unexplained. 'Junk cannot be played (rule 9)' with Junk never introduced, and nothing says Hard adds it. It is in 44% of first hands. Where: content/index.ts:28-29, 109.",
+          "worst": 2
+        },
+        {
+          "what": "F9: rime is unexplained: which blocks, for how long, what a rimed block does. Twice it froze the face and one more block, leaving one free block for a 6-card hand ([5], [8]).",
+          "worst": 2
+        },
+        {
+          "what": "F10: a tier's worth is never shown in a fight, and a tier given to a card that reads none is silent. Read the Grain before Light the Room left the Light at 5 ([16]).",
+          "worst": 2
+        },
+        {
+          "what": "F11 (LN27 item 2): a lead's text repeats its title, e.g. 'The Ice Cave (elite): The Ice Cave', and a lead never names its foes, place or seam. Where: content/acts.ts:23 text: f.name.",
+          "worst": 2
+        },
+        {
+          "what": "F12: smaller lines. The forge's offer name drops the hand's mark ('Forge Mattock #3' against 'Mattock+ #3'). 'Mattock+ is upgraded' names no metal. The metal ladder and 'up to the place's metal' are never shown. A row naming a card not in hand gets 'unknown command'. A fight opens with 'Something stirs' right after the last one's 'never came' ([17]-[20]): the noise's carry is unstated.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The fixer's new starter and first foes (LN27) land after this look, so no first-timer has read them. Any front-and-back or wall-before-hit foe will be unreadable until F1 and F2 are fixed. LN31 has T7 open the slice on that encounter.",
+          "worst": 3
+        }
+      ],
+      "left": [
+        "The first-minute measures (a) and (b) with the fork runner on 20 dev seeds: the fixer's, per LN27; I ran no runner.",
+        "Acts 2 and 3: only Act 2's opening screen was read ([40]); the Salt and the Noon Hall were not played.",
+        "Routed by LN27: asks T4-won-fight, T4-mend-enemy, T4-tier-word (the '+' and '++' marks I saw at [14] and [37]) and T5-contract-members are X4c's; T5-client-forge is T7's; T5-wiki-hint is W1's.",
+        "Routed by LN27: O7 (no front page or manual; the text game shows no title, hook or villain at the run's start) is W1's; the run layer of the game's own (leads, days, 'Cold: vanishes', gold with no use) is A1's per LN28.",
+        "Routed by LN27: O4, that the Fell costs little, is A3's and A6's. Data point: a first-timer on Hard ended Act 1 at 70/70 (seed 1004203, [38]).",
+        "Routed by LN27: O6 (night things not marked) is A3's; the Pail still names 'night thing' with no mark on any foe ([17] reward)."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I put the round-1 O8 lines I saw again (Exhausted counting standing cards, 'The last of them are in' with a stir due, the noise's carry) into found as F6 and F12, not left.",
+          "alternative": "List them under left as round 1's open list, which LN27 says not to reopen.",
+          "evidence": "LN27 names an owner for O1 to O7 but none for O8. A first-timer meets these lines in the first fight.",
+          "overrule": "Move F6's Exhausted and 'last of them' items and F12's carry item to left, and the fixer skips them."
+        },
+        {
+          "kind": "scope",
+          "what": "I counted the first-hand odds from the deal rule (two built things first, then 4 of the 9 others) and six dealt seeds. I did not run the fork runner.",
+          "alternative": "Run players/forks.ts on 20 dev seeds under the worker lock for (a) and (b).",
+          "evidence": "LN27 gives the before-and-after measure to the fixer. A looker changes nothing, and a run before the fix would duplicate the fixer's own 'before' number.",
+          "overrule": "Have the fixer quote this report's 11.9% and 44% beside its runner's numbers, or ask a looker to run the runner."
+        },
+        {
+          "kind": "finding",
+          "what": "I filed the text game's missing row forecast and its card-less narration (F2) as a gameplay finding, though asks T3-course-screen and -r2 have the client draw a laid card's forecast and the dark's stamp.",
+          "alternative": "Leave it to the client (T7) as already asked.",
+          "evidence": "The T5 probes, the reference players and every first-timer seat play the text game, and promise 3's 'the forecast says so' is not visible there ([23]).",
+          "overrule": "Mark F2 as the client's, with no text-game change."
+        }
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r2/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: the run's three-act shape through the harness. This look found nothing against it."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Checked the rules against it. The Fell's low order share (F2) is where the turn plays as a hand of costs."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "course.check refuses a block that asks for a kind of card. No breach found. It is listed as a limit on the fix."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1: the theme."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0: animations in the first game."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2: names. I wrote no names."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story and the run layer (A1's)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6: art."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's drafting instruction. The course it produced is what I checked."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1: research round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: the story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2: the story round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: style."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6: style round 2."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "I measured through the harness's own fork runner, under its worker lock, and did no stage work by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3: the drafts' scarce things."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Item (1)'s lines are this round's measure. I measured them on the lane's tree (F2) and found the runner's (b) undercounts (F1)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I asked nothing and waited on no one. My reading of the measure is in decisions, with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: painting."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "I checked the runner against item (1)'s measure words. That check found F1."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4: building on the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7: client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4: X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "(1) I measured the baseline with the runner on 20 dev seeds under the lock and found the measure's defect F1. (2) I confirmed where the repeated lead text is (F7). (3) The routed items are in left, not open."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at A1: the run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2: the reference player and re-reading the forks."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3: the pool's measures."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T7. F4 tells it that ask T3-course-screen-r2 is stale, and F3 that no block-forecast source exists."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: fell-turn's (b) counts a Lampstone standing beside the course as standing on the course. The cause is record.ts courseFacts, standing = built.some(!flat), and forks.test.ts:61 pins it. The measure says 'nothing standing on the course', promise 5 says the Lampstone stands beside the course, and sim.ts counts only things in blocks. On 20 dev seeds: (b) is 22.9% by the measure's words, not 17.5%. On fight 1 it is 15.3%, not 5.8%. The fix makes the line harder, so it does not move it. Regression test: courseFacts with only a beside Lampstone gives standing false.",
+          "worst": 4
+        },
+        {
+          "what": "F2: The Fell's first minute is unmet (LN27 (1)). Baseline on the lane's tree, 20 dev seeds: (a) 17.9%, (b) 17.5% as counted and 22.9% by the measure's words, 97.9% of fights won, 15.7 health lost a fight. Fight 1 with the starter: (a) 17.0%, (b) 9.1% by the measure's words, 1.9 health lost. Cause in the rules: foes act after the whole Work, only 3 of the starter's 10 cards change a neighbour, and only the face reads its place.",
+          "worst": 4
+        },
+        {
+          "what": "F3: No screen can show a block's fire or tier (rule 2.3, promise 3's forecast, 6.1's one-line-a-block narration). course/port.ts fired is a no-op, endTurnPlan collects only mech events, and the text game never names a tier. Ask T3-course-screen asks T7 to draw this from a source that does not exist. The promise 3 test passes only on a fake port.",
+          "worst": 3
+        },
+        {
+          "what": "F4: The closed forks are not written back where later stages read them. synthesis.md 2.2, 2.5, 2.8, 3, 4.1, 5, 6.1 beforeBlock and 16.2 rows 5, 6, 18 and 23 still say a wall keeps its block, walls take hits before Guard, the Lampstone keeps its block, and the forge costs one plain seam. Ask T3-course-screen-r2 (T7's) still asks for a flat drystone wall that stands again and omits the Lampstone beside the course.",
+          "worst": 2
+        },
+        {
+          "what": "F5: Player-facing words contradict the rules or give half of them. A drystone wall that leaves is narrated 'A wall lies flat.' Under guard-first the chassis says 'N taken before Block'. The Fell's dark line omits that unlit hits pass Guard. Rule noise.bill says an arrival 'shows its intent at once' and drops the dark's exception.",
+          "worst": 2
+        },
+        {
+          "what": "F6: work.test.ts:325, the promise 18 test, sets a drystone wall flat by hand and asserts that it keeps its block. The rule no longer makes that state. Use the Fold, or rename the test.",
+          "worst": 1
+        },
+        {
+          "what": "F7: A lead's text repeats its title on the board ('The Ice Cave (elite): The Ice Cave'). The cause is content/acts.ts leadOf, text: f.name (LN27 (2)).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1's reading of 'standing on the course' for fell-turn (b). My pick is in decisions; the fixer applies it before measuring.",
+          "worst": 4
+        },
+        {
+          "what": "The first minute (a) >= 44.8% and (b) < 8% is unmet on every count. This is the fixer's work this round.",
+          "worst": 4
+        },
+        {
+          "what": "No source exists for a block's forecast, which T7 needs (F3).",
+          "worst": 3
+        },
+        {
+          "what": "F4 to F7, for the fixer.",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "Routed by LN27 (3), not this round's: asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members (harness unit X4c, branch yard-x4c)",
+        "Routed: T5-client-forge (T7); T5-wiki-hint (W1)",
+        "Routed: the forks' numbers on the fixed tree and spike-bill's run-in-order population (A2)",
+        "Routed: O1, O3, O4, O5, O6 (A3, A6); O2 (A2); O7 (W1); the game's own run layer (A1)",
+        "Not checked by me: the Salt's and the Noon Hall's rules in play, Hard, and whole runs",
+        "Not re-run by me: any fork but fell-turn (A2 owns the re-read)"
+      ],
+      "decisions": [
+        {
+          "kind": "reading of a measure",
+          "what": "I read fell-turn (b)'s 'nothing standing on the course' as leaving out a Lampstone that stands beside the course on the Fell. By that reading, (b) is 22.9%, not 17.5%.",
+          "alternative": "T4's reading, pinned in forks.test.ts:61: a thing beside the course counts as standing, so (b) is 17.5% and fight 1 reads 5.8%, under the 8% line.",
+          "evidence": "Promise 5 says the Lampstone 'stands beside the course'. The T3 sim counts only things in blocks (sim.ts 963 to 970). A beside Lampstone makes no block's position matter, and a budget turn means no position matters. Measured on 20 dev seeds: 9.7% of the Fell's turns stand only on a beside Lampstone.",
+          "overrule": "Keep courseFacts and forks.test.ts:61 as they are, and judge (b) as the runner counts it today (17.5%)."
+        }
+      ],
+      "model_runs": 0,
+      "tests": []
+    },
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r2/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "I worked only through the harness's own tools: play:session, the sim's t2 bot, sessionScreen, the facts loop and the worker lock."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Used as a lens. The first game's words on the fight screen make the course read as the old turn: S4 (\"+\" and \"upgraded\"), S5 (Block), S14 (Window, Exhausted, Junk, Clear the room)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked all 362 line forms on delve's screens. No line fills symbols or steps (no Hints, no steps)."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme is the story and style stages' work. The screen lens changes no theme."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "It is about Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "It is T1's research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Checked every screen line against research.md's 'Belongs to one game' list. Junk is on a fight screen (S14). Leads and Cold are on the board, and they are A1's (LN28)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story and the run layer belong to A1 (routed by LN27 and LN28)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "It is the art's colour. delve has no drawn screen at T5."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "It is the mechanic's judgment, at T3."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "It is T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "It is the story's title, hook and identifiers, at T2."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "It is the story draft's contents, at T2."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "These are the story round 2 rulings, at T2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "These are the style drafts, at T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "These are the style rulings on composed screens, at T6. They are not the game's screen."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every look went through the harness. The size grid's gap is the missing client, which T7 builds; I did no stage work by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "It is the style's references, at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "It is the T3 drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is T3's revise round. Its first-minute measure is the fixer's work this round. S3 bears on it."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "I asked nothing. I made each choice myself and wrote it in decisions."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "It is the image tool's batches, at G1 and G3."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "It sets the forks for T4 and T5's closing seats. A looker settles no fork. The report reads forks.json's state for the gate."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "It is T4's contract build."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "It is the client's reader hooks, at T7. No client exists yet."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "It is T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Item 2, a lead's text repeating its title, is confirmed still present as S13 for the fixer. Item 1, the first minute, is the fixer's; S3 (no forecast) and S12 (front unmarked) bear on it. Routed items are listed in left, not open."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "It is A1's run layer. The board's first-game words are listed in left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "It is A2's reading of the reference player and the forks."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "It is A3's pool. S1 is new and belongs with its 'arrivals outgrow long fights' row if this round does not take S1."
+        },
+        {
+          "id": "LN31",
+          "status": "taken",
+          "how": "Read its first-timer checklist on the text screen. Width on the face, hit flags on intents, several cards in one Work and refusals that say why all hold (S15 has two exceptions). The first game's words do not hold: S4, S5, S14."
+        }
+      ],
+      "found": [
+        {
+          "what": "S1: a fight never ends once built things fill the course. Regular seeds 1000185 and 1000199, with the four spikes added: Salt-Eels capped at 20,000 actions (turn 19,966). The only action left is 'Work an empty course', every card reads 'cannot play', and arrivals come every Work. Same family as O1, but new: a full course leaves no legal play. Causes: stands keep their block, Raise the Fold keeps its block when flat, Topple needs a free block (mechanics/course). Test: a full five-block Salt course ends or offers a way to free a block.",
+          "worst": 4
+        },
+        {
+          "what": "S2: with every intent hidden, the Hall shows 'Incoming: 0, 0 after Block' (the Household, turn 1, then took 42). Cause: protocol/src/text.ts:240 prints 'unknown' only for v.intentsHidden, not for a module's per-foe intentHidden. Test: no number when every foe's intent is hidden.",
+          "worst": 3
+        },
+        {
+          "what": "S3: the text screen has no forecast of a row. Core's endTurnPlan returns the course's events, but nothing prints them. Promise 3's 'the forecast says so' is tested only on fired calls (test/work.test.ts promise3). Test: a printed forecast for a typed row matches the Work.",
+          "worst": 3
+        },
+        {
+          "what": "S4: a card's tier cannot be read. Any tier shows as one '+' (protocol text.ts:27, :104, :278; players screen.ts:30). A forged bluesilver Mattock still reads 'Mattock+', and a Hall hand shows 'Pick+ #15: Hit 24' beside 'Pick+ #1: Hit 12'. The raise is narrated 'Mattock+ is upgraded.' (narrate.ts:495). Test: slate and bluesilver copies read differently.",
+          "worst": 3
+        },
+        {
+          "what": "S5: Guard is called Block (research.md flagged this hazard), beside 'blocks' meaning places on the course. Seen in 'You: Block 0', 'Incoming: N after Block' (which counts walls), and 'You gain 6 Block' for a Guard 6 card. Also '7 taken before Block', which states the wall-first order that guard-first reversed. Words has no entry. Causes: text.ts:240, narrate.ts:328, :330, :465. Test: no 'Block' for Guard on delve's screens.",
+          "worst": 3
+        },
+        {
+          "what": "S6: 'Scene: The Fell; does nothing' sits on every fight beside the place's Dark line (intents unread, Ravenous, glare). Cause: content/fights.ts:83 gives pattern null, and text.ts:236 prints that as 'does nothing'.",
+          "worst": 2
+        },
+        {
+          "what": "S7: the status notes do not name their status. Two 'Note: ... each hit deals 1 more a stack' lines sit under 'Rise 3, Ravenous 3' (Hard seed 1000122, Sea Serpent). Cause: games/delve/content/statuses.ts:18-19.",
+          "worst": 2
+        },
+        {
+          "what": "S8: a rimed face is still listed as reached. Hard seed 1000073, Stones turn 3: '4 rime (the face)' with '#2, #3 reach it', and no row can lay on block 4. Cause: mechanics/course/index.ts:186 does not check free[face] (F7's class). Test: a rimed face is reached by no card.",
+          "worst": 2
+        },
+        {
+          "what": "S9: 'The last of them are in' is printed beside a told arrival ('Something stirs past the light ...'). Cause: text.ts:174; core's fightThrough ignores the noise's tells (r1 O8, still present).",
+          "worst": 2
+        },
+        {
+          "what": "S10: every hand card carries '[cannot play: a card is laid on the course ...]', 6 to 8 times a screen, and it hides the real reason when no block is free. Cause: text.ts:250.",
+          "worst": 2
+        },
+        {
+          "what": "S11: the pieces of the morning show only as a raw flag id ('Flag set: *delve_warmth*: ...'). Neither the run line nor Stowe's screen says which pieces Wren holds. Causes: narrate.ts:429, players screen.ts:38, the run line.",
+          "worst": 2
+        },
+        {
+          "what": "S12: no foe is marked front or lit, though cards target 'front', 'farthest' and 'every lit foe' and the course view holds foes[].lit. courseLines prints neither. LN27's front-foe fights need the front shown.",
+          "worst": 2
+        },
+        {
+          "what": "S13 (LN27 item 2): a lead's text repeats its title on the board ('Three Wolves: Three Wolves', 'The Ice Cave (elite): The Ice Cave').",
+          "worst": 2
+        },
+        {
+          "what": "S14: dead lines and the first game's words on every fight. 'Window: empty'; 'Exhausted: N' counting standing things; 'Junk cannot be played'; 'Clear the room'; an unlabelled noise meter 'Noise: o..'; 'A card stands on the course.' and 'A spike rings.' naming no card; numbered bosses ('Maren 1', 'Aldous Stowe 1'); and an end screen of one line.",
+          "worst": 1
+        },
+        {
+          "what": "S15: two refusals give the wrong reason. A card not in hand reads 'unknown command'. Two cards on one block read 'not to the right of the card before it', not 'block taken'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The size grid is not looked at. delve has no client (loops/facts.ts refuses: 'delve has no client'), so there is no drawn screen to walk at 1024x768 to 2560x1440 until T7.",
+          "worst": 3
+        },
+        {
+          "what": "If this round does not take S1 (a fight with no end on a full course), it goes with O1 to A3's pool. Its cause is in the rules.",
+          "worst": 4
+        }
+      ],
+      "left": [
+        "Not done: the size grid look. No drawn delve screen exists until T7's client.",
+        "Routed, not this round's (LN27): asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members to X4c; T5-client-forge to T7; T5-wiki-hint to W1.",
+        "Routed (LN27, LN28): the board's first-game words, 'Leads', 'Cold: vanishes' and 'It never goes cold', and the run layer, go to A1.",
+        "Routed (LN27, LN30): O1 arrivals outgrow long fights, O3 the Hall's first turn, O4, O5 gold with no use, O6 night things not marked (S12 covers only the front and lit marks), to A3/A6. O2 (the reference player reaches no Act 3 in 33 runs here) to A2. O7 to W1.",
+        "Outside my lens, for whoever tunes offers: reward cards are bare in every act (upgradedOfferByAct [0,0,0]). Act 3 offers 'Sledge: Hit every foe 8' beside the deck's 'Sledge+: 26'."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I took the text game (play:session) as 'the screen' at T5 and walked every state I could reach.",
+          "alternative": "Wait for T7's client, or build a throwaway shell page for delve to walk the size grid.",
+          "evidence": "game.json names no client, and node loops/facts.ts --game delve refuses with 'delve has no client ... the facts step needs one'. T5's players play the text game.",
+          "overrule": "Have a screen look rerun the size grid once T7 names a client in game.json."
+        },
+        {
+          "kind": "routing",
+          "what": "I filed S1, the fight with no end on a full course, as a finding for this round's fixer rather than listing it under the routed O1.",
+          "alternative": "List it in left with O1 for A3.",
+          "evidence": "LN27 says to list a routed item in left unless I found something new. O1 is arrivals outgrowing long fights. S1 is a full course with no legal play and no end: 2 of 4 seeds capped at 20,000 actions.",
+          "overrule": "Move S1 to A3's pool beside O1."
+        },
+        {
+          "kind": "routing",
+          "what": "I filed r1's O8 leftovers (S9 'last of them are in', and the 'Exhausted' and 'after Block' lines in S14 and S5) as findings.",
+          "alternative": "Leave them to later stages as O8.",
+          "evidence": "LN27 routes O1 and O3 to O7 but not O8, and the lines are still on screen at b53f57e11.",
+          "overrule": "Drop them from the fixer's list and leave them in O8."
+        },
+        {
+          "kind": "severity",
+          "what": "I raised S5 (Guard called Block) to worst 3.",
+          "alternative": "Worst 2, as a wording issue.",
+          "evidence": "research.md 'Belongs to one game' named this exact hazard and the word table meant to fix it. The narration's 'taken before Block' also states the wall-first order that the closed fork guard-first reversed.",
+          "overrule": "Lower it to 2 in the fixer's queue."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "The work went through the harness's own tools: fork fell-turn's runner and the worker lock, the gameplay lane, asks for gaps."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The first minute now turns on order: 46.8% of the Fell's turns, 65.9% of fight 1's on the bare starter. A row is not a hand of costs."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "No block asks for a kind of card. The Cairn reads its own place, Drive Home what fired to its left, the snap whether a wall stands. course.check is unchanged."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Block-world words: a Cairn, Drive Home, a drystone wall that turns a wolf's snap."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations, the graphics lane's."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The new names (Cairn, Drive Home, snap) were checked against research.md's 'Belongs to one game' list. None is on it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story and the run layer, A1's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's colour."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's drafts. This round's own drafts are in the report (L11)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier added carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Measured only with the fork's own runner functions. The gaps the harness owns are asks: T5-forecast-member to harness, T5-course-screen-r3 to graphics."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "(1) The first minute's lines hold on the Fell: (a) 46.8%, (b) 3.4%. The rest is T3's and the forks'."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "No stop waited. Each choice is in decisions with its alternative and how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's painting."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "fell-turn is measured as its measure is worded: the runner's (b) no longer counts a Lampstone beside the course. Every fork's arms were read again before and after; no pick flipped."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract. The new pieces are module-side; the forecast member is an ask."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "(1) Starter: a Cairn and Drive Home for the two Braces. Wolves snap 6. The fork's runner, 20 dev seeds, worker lock: (a) 17.9% to 46.8%, (b) 22.9% to 3.4%, won 97.9% to 100%, health lost 15.7 to 8.2. (2) A lead's text names its foes. (3) Routed items are listed in left."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. The report gives A2 the fixed tree's fork numbers, and fell-light's direction failing in every arm."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool. first-minute.soak.test.ts holds the lines A3 must keep."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. The report and ask T5-course-screen-r3 name the slice's opening encounter and hand."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The Fell is easier for the reference player with the new starter: 8.2 health a fight against 15.7, 100% won, and some fights won on turn 1. Not re-sized here, since LN27 limits the change and O4 is A3's. With every Fell foe at 1.5x health and 1.3x hits the lines still hold (46.5%, 2.1%) at 20.9 health a fight.",
+          "worst": 4
+        },
+        {
+          "what": "Screen S1: a fight never ends once built things fill the course (the Salt, four spikes added). It is O1's family, arrivals outgrowing a long fight, by a new way in. For A3 with O1.",
+          "worst": 4
+        },
+        {
+          "what": "fell-light's direction holds in no arm on the fixed tree, before or after this change. Against a Brace in its slot the light costs 2.05 health before and 3.71 after. A2, LN29 (2).",
+          "worst": 3
+        },
+        {
+          "what": "The text game prints no forecast, and the Work's lines name no card or block (rules F3, first-timer F2, screen S3). The source exists in course/forecast.ts. Asks T5-course-screen-r3 and T5-forecast-member are open.",
+          "worst": 3
+        },
+        {
+          "what": "Block and Guard are two words for one number (first-timer F7, screen S5). Core Words has no entry for Block.",
+          "worst": 2
+        },
+        {
+          "what": "The first game's furniture is on delve's fight screen: Scene 'does nothing', Window, rule numbers, '[cannot play]' on every card, Exhausted (first-timer F6, screen S6, S10, S14). That chassis text is shared with the first game's pinned text.",
+          "worst": 2
+        },
+        {
+          "what": "Hard's Rubble is called Junk and not explained (first-timer F8). The pieces of the morning print as flag ids (screen S11).",
+          "worst": 2
+        },
+        {
+          "what": "A row that names a card not in the hand reads 'unknown command' (screen S15, its first half).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members: harness unit X4c. A card's tier on its face (screen S4, first-timer F10 and F12) waits on T4-tier-word.",
+        "T5-client-forge: T7. T5-wiki-hint: W1.",
+        "The forks' numbers on the fixed tree, and spike-bill's run-in-order population: A2.",
+        "O1, O3, O4, O5 and O6: A3 and A6. O2: A2. O7: W1. O8 (screen S9's 'the last of them are in'): not reopened.",
+        "The game's own run layer: A1.",
+        "Not committed: the integrator or the stage's end commits the lane."
+      ],
+      "tests": [
+        "yard/games/delve/test/first-minute.test.ts: 'promise 25: hits M, and M more for each fire before it this Work...'",
+        "yard/games/delve/test/first-minute.test.ts: 'the same row in another order is worth less: Drive Home first hits once'",
+        "yard/games/delve/test/first-minute.test.ts: 'promise 24: each hit on a foe that snaps, while no wall stands, is answered at once...'",
+        "yard/games/delve/test/first-minute.test.ts: 'a foe the hit fells does not snap, nor one the hit's own card turns to stone, nor a foe with no snap'",
+        "yard/games/delve/test/first-minute.test.ts: 'on the pack's fight 1, the front wolf snaps at Wren through the engine's own hit...'",
+        "yard/games/delve/test/first-minute.test.ts: 'a Hone with a block after it is worth more than one on the last block; a Cairn more the more blocks lie to its right' (value.ts regression)",
+        "yard/games/delve/test/first-minute.test.ts: 'the starter holds a card that changes the cards to its right, a thing that stands, and a hit that reads what fired to its left'",
+        "yard/games/delve/test/first-minute.test.ts: 'Wolves at the Fold with the bare starter, 20 dev seeds, the reference player: order beats a random order in at least 44.8%... under 8.0%'",
+        "yard/games/delve/test/first-minute.test.ts: 'no lead's text is its title, and each names the foes of its fight' (LN27 (2))",
+        "yard/games/delve/test/first-minute.soak.test.ts: 'order beats a random order in at least 44.8% of the Fell's turns, and a budget turn could replace under 8.0%'",
+        "yard/games/delve/test/forks.test.ts: 'a flat wall and a thing beside the course are not counted as standing on the course; a standing wall is (T5 r2 looker-rules F1)'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S8: with rime on the face, no card in hand is listed as reaching it, and the line says why'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F5 (1): a drystone wall at no health is told as going to the discard pile, never as lying flat'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F5 (1): a spike that is a wall still lies flat and keeps its block'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F5 (3): the Fell's dark line says the hits from the dark pass Guard'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F5 (4): the noise's bill says an arrival shows its intent unless the place's dark hides it'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S12: the course's lines name the front foe and which foes are lit'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S12: the pack's wolves say they snap back while no wall stands'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S7: every note of the pack's own statuses opens with the status's name'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F4: a spike's words say a ring is noise the dark hears'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F9: rime says which blocks and for how long'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F3: before Work, the forecast names each block's fire and its tier, the same the Work then makes, and changes nothing'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S2: in the Noon Hall's glare with no light standing, the Incoming line prints no number'",
+        "yard/games/delve/test/probes-r2.test.ts: 'S15: two cards on one block read as a block taken, and a card laid left of the one before as out of order'",
+        "yard/games/delve/test/probes-r2.test.ts: 'F5 (2): on the pack's fight 1 with a wall built, the walls' share of a wolf's hit is told after Block, never before it'"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The starter puts a Cairn (stands; every card to its right gains a tier) and Drive Home (hit M, and M more for each fire before it this Work) where the two Braces were.",
+          "alternative": "Seven other drafts: a second wall (18.8%, 8.2%); Drive Home alone (34.3%, 24.0%); Long Haft (32.9%, 26.8%); Drive Home and a wall (34.1%, 11.4%); a Cairn alone (26.8%, 1.9%); a Cairn and Long Haft (44.9%, 4.4%); a Cairn and Drive Home for a Brace and a Pick (41.8%, 3.5%).",
+          "evidence": "Fork fell-turn's runner, 20 dev seeds, worker lock: 46.8% and 3.4%. It is the only draft that holds both lines, and it has the largest swing in what a turn does. Fight 1 on the bare starter reads 65.9% and 0.0%.",
+          "overrule": "Set STARTER in yard/games/delve/mechanics/course/kinds.ts."
+        },
+        {
+          "kind": "design",
+          "what": "The Fell's first foes ask for an order: a Starving Wolf struck by a card while no wall stands snaps back 6 at once, through Guard.",
+          "alternative": "Snap 0, 4 or 8, or a new front foe.",
+          "evidence": "With draft 7, fight 1 reads 50.8% and 11.3% with no snap, and 61.2% and 2.5% at 6. The whole Fell reads 45.0% and 4.8% with no snap, and 46.8% and 3.4% at 6. At 8 the gain is no more than 0.1 point.",
+          "overrule": "Change or remove snaps on the wolf in yard/games/delve/content/foes.ts."
+        },
+        {
+          "kind": "scope",
+          "what": "The Fell's later foes are not re-sized, though the new starter makes the Fell cheaper (8.2 health a fight against 15.7).",
+          "alternative": "Every Fell foe at 1.5x health and 1.3x hits. That holds the lines (46.5%, 2.1%) at 20.9 health a fight and 97.0% won.",
+          "evidence": "LN27 limits the change to the starter and the first foes, and O4 is A3's. A probe that is not shipped measured the re-size.",
+          "overrule": "Re-size the Fell's foes in content/foes.ts RESIZE.fell; first-minute.soak.test.ts holds the lines."
+        },
+        {
+          "kind": "design",
+          "what": "The leaf's worth of a standing thing reads where it stands: 'next' and 'to the right' count the blocks actually there.",
+          "alternative": "The average place, (len-1)/2, as before.",
+          "evidence": "It moved no number of the old starter's population. Without it the reference player does not build the Cairn, and the first-fight test fails.",
+          "overrule": "Revert opYield's reached() in yard/games/delve/mechanics/course/value.ts."
+        },
+        {
+          "kind": "plan",
+          "what": "The plan gains promises 24 (the snap) and 25 (Drive Home), so it holds what the module does. synthesis.md 16.2 carries both rows.",
+          "alternative": "Leave the plan at 23 and keep the rules only in the module.",
+          "evidence": "A1 writes rules.json from the rules; promises.test.ts holds that every promise has a test.",
+          "overrule": "Drop them from yard/games/delve/bible/plan.ts PROMISES and rename the two test titles."
+        },
+        {
+          "kind": "words",
+          "what": "The walls' share of a hit is told after Block through a new optional game word, Words.takenAfterBlock. delve says 'taken by your walls'.",
+          "alternative": "A field on the module's HitAnswer saying where its share falls.",
+          "evidence": "The word is one line, and the first game's text is unchanged. The narration had told guard-first as walls-first.",
+          "overrule": "Remove takenAfterBlock from delve's words in content/index.ts. The chassis wording returns."
+        },
+        {
+          "kind": "words",
+          "what": "A drystone wall at no health is a new event, 'broke'. 'flat' is kept for a spike that is a wall.",
+          "alternative": "Keep 'flat' for both and change its words.",
+          "evidence": "Under flat-wall-leaves the drystone wall leaves its block. 'A wall lies flat.' was false for it.",
+          "overrule": "Emit 'flat' again in strikeWalls in mechanics/course/index.ts."
+        }
+      ],
+      "model_runs": 0,
+      "claims": [
+        "Fork fell-turn's lines hold on the real module: (a) 46.76%, (b) 3.38% over 700 fights at 20 dev seeds (node games/delve/players/forks.ts --fork fell-turn --arm as-decided).",
+        "No closed fork's pick moved past the job's interval when every arm was re-read before and after."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T0, which is done; this game is played through the harness's stages, as I did.)",
+        "looker-rules: not mine (Placed at T0: the run's three-act shape through the harness. This look found nothing against it.)",
+        "looker-screen: taken (I worked only through the harness's own tools: play:session, the sim's t2 bot, sessionScreen, the facts loop and the worker lock.)",
+        "fixer: taken (The work went through the harness's own tools: fork fell-turn's runner and the worker lock, the gameplay lane, asks for gaps.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T3 (the mechanic). F2 notes that the text game never shows the row, which is what makes the turn its own.)",
+        "looker-rules: taken (Checked the rules against it. The Fell's low order share (F2) is where the turn plays as a hand of costs.)",
+        "looker-screen: taken (Used as a lens. The first game's words on the fight screen make the course read as the old turn: S4 (\"+\" and \"upgraded\"), S5 (Block), S14 (Window, Exhausted, Junk, Clear the room).)",
+        "fixer: taken (The first minute now turns on order: 46.8% of the Fell's turns, 65.9% of fight 1's on the bare starter. A row is not a hand of costs.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T3; the course has no symbol-filling rule, and nothing in my play showed one.)",
+        "looker-rules: taken (course.check refuses a block that asks for a kind of card. No breach found. It is listed as a limit on the fix.)",
+        "looker-screen: taken (Checked all 362 line forms on delve's screens. No line fills symbols or steps (no Hints, no steps).)",
+        "fixer: taken (No block asks for a kind of card. The Cairn reads its own place, Drive Home what fired to its left, the snap whether a wall stands. course.check is unchanged.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T1 (theme).)",
+        "looker-rules: not mine (Placed at T1: the theme.)",
+        "looker-screen: not mine (The theme is the story and style stages' work. The screen lens changes no theme.)",
+        "fixer: taken (Block-world words: a Cairn, Drive Home, a drystone wall that turns a wolf's snap.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T0; about Four Dollars' animations.)",
+        "looker-rules: not mine (Placed at T0: animations in the first game.)",
+        "looker-screen: not mine (It is about Four Dollars' animations.)",
+        "fixer: not mine (Four Dollars' animations, the graphics lane's.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T1 (research).)",
+        "looker-rules: not mine (Placed at T1: research.)",
+        "looker-screen: not mine (It is T1's research adoption.)",
+        "fixer: not mine (T1's research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T2 (names); I named nothing.)",
+        "looker-rules: not mine (Placed at T2: names. I wrote no names.)",
+        "looker-screen: taken (Checked every screen line against research.md's 'Belongs to one game' list. Junk is on a fight screen (S14). Leads and Cold are on the board, and they are A1's (LN28).)",
+        "fixer: taken (The new names (Cairn, Drive Home, snap) were checked against research.md's 'Belongs to one game' list. None is on it.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T2 and routed to A1 by LN28; the first game's board still shows (F6, F11), listed under left.)",
+        "looker-rules: not mine (Placed at T2: the story and the run layer (A1's).)",
+        "looker-screen: not mine (The story and the run layer belong to A1 (routed by LN27 and LN28).)",
+        "fixer: not mine (T2's story and the run layer, A1's.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T6 (style).)",
+        "looker-rules: not mine (Placed at T6: art.)",
+        "looker-screen: not mine (It is the art's colour. delve has no drawn screen at T5.)",
+        "fixer: not mine (T6's colour.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T3 (the mechanic's drafts).)",
+        "looker-rules: not mine (T3's drafting instruction. The course it produced is what I checked.)",
+        "looker-screen: not mine (It is the mechanic's judgment, at T3.)",
+        "fixer: not mine (T3's drafts. This round's own drafts are in the report (L11).)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T1.)",
+        "looker-rules: not mine (Placed at T1: research round 2.)",
+        "looker-screen: not mine (It is T1 round 2.)",
+        "fixer: not mine (T1 round 2.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T2 (story).)",
+        "looker-rules: not mine (Placed at T2: the story.)",
+        "looker-screen: not mine (It is the story's title, hook and identifiers, at T2.)",
+        "fixer: taken (No identifier added carries the title or the hook.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T2 (story drafts).)",
+        "looker-rules: not mine (Placed at T2: the story drafts.)",
+        "looker-screen: not mine (It is the story draft's contents, at T2.)",
+        "fixer: not mine (T2's story drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T2; no story reaches the text game yet (\"No story between cases\"), listed under left.)",
+        "looker-rules: not mine (Placed at T2: the story round 2.)",
+        "looker-screen: not mine (These are the story round 2 rulings, at T2.)",
+        "fixer: not mine (T2 round 2.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T6.)",
+        "looker-rules: not mine (Placed at T6: style.)",
+        "looker-screen: not mine (These are the style drafts, at T6.)",
+        "fixer: not mine (T6's style drafts.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T6.)",
+        "looker-rules: not mine (Placed at T6: style round 2.)",
+        "looker-screen: not mine (These are the style rulings on composed screens, at T6. They are not the game's screen.)",
+        "fixer: not mine (T6.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (Played only through the harness's session driver (pnpm play:session) and changed no code; every finding goes to the fixer through the harness.)",
+        "looker-rules: taken (I measured through the harness's own fork runner, under its worker lock, and did no stage work by hand.)",
+        "looker-screen: taken (Every look went through the harness. The size grid's gap is the missing client, which T7 builds; I did no stage work by hand.)",
+        "fixer: taken (Measured only with the fork's own runner functions. The gaps the harness owns are asks: T5-forecast-member to harness, T5-course-screen-r3 to graphics.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T6.)",
+        "looker-rules: not mine (Placed at T6.)",
+        "looker-screen: not mine (It is the style's references, at T6.)",
+        "fixer: not mine (T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T3.)",
+        "looker-rules: not mine (Placed at T3: the drafts' scarce things.)",
+        "looker-screen: not mine (It is the T3 drafts.)",
+        "fixer: not mine (T3's drafts.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T3; its first-minute item (1) is carried by LN27, which this look took.)",
+        "looker-rules: taken (Item (1)'s lines are this round's measure. I measured them on the lane's tree (F2) and found the runner's (b) undercounts (F1).)",
+        "looker-screen: not mine (It is T3's revise round. Its first-minute measure is the fixer's work this round. S3 bears on it.)",
+        "fixer: taken ((1) The first minute's lines hold on the Fell: (a) 46.8%, (b) 3.4%. The rest is T3's and the forks'.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T8; I stopped for no one.)",
+        "looker-rules: taken (I asked nothing and waited on no one. My reading of the measure is in decisions, with how to overrule it.)",
+        "looker-screen: taken (I asked nothing. I made each choice myself and wrote it in decisions.)",
+        "fixer: taken (No stop waited. Each choice is in decisions with its alternative and how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at G3 (art).)",
+        "looker-rules: not mine (Placed at G3: painting.)",
+        "looker-screen: not mine (It is the image tool's batches, at G1 and G3.)",
+        "fixer: not mine (G3's painting.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T4; its fork measures are the fixer's to run this round (LN27).)",
+        "looker-rules: taken (I checked the runner against item (1)'s measure words. That check found F1.)",
+        "looker-screen: not mine (It sets the forks for T4 and T5's closing seats. A looker settles no fork. The report reads forks.json's state for the gate.)",
+        "fixer: taken (fell-turn is measured as its measure is worded: the runner's (b) no longer counts a Lampstone beside the course. Every fork's arms were read again before and after; no pick flipped.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T4.)",
+        "looker-rules: not mine (Placed at T4: building on the contract.)",
+        "looker-screen: not mine (It is T4's contract build.)",
+        "fixer: not mine (T4's contract. The new pieces are module-side; the forecast member is an ask.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T7 (client reader hooks).)",
+        "looker-rules: not mine (Placed at T7: client hooks.)",
+        "looker-screen: not mine (It is the client's reader hooks, at T7. No client exists yet.)",
+        "fixer: not mine (T7's client hooks.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at T4.)",
+        "looker-rules: not mine (Placed at T4: X4b wiring.)",
+        "looker-screen: not mine (It is T4's X4b wiring.)",
+        "fixer: not mine (T4's X4b wiring.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: taken (This look covers the Fell's first minute as a first-timer sees it: first hands on 6 dev seeds (Wall and Lampstone in 6 of 6, no neighbour card in 11.9% by the deal, Rubble in 44%), the first fight won on turn 2 at 70/70 with turn 2 a budget turn, and why order cannot be seen (F1, F2). It also covers item (2), the lead's repeated title (F11, content/acts.ts:23). I did not run the fork runner; LN27 gives that to the fixer. Routed items are listed under left.)",
+        "looker-rules: taken ((1) I measured the baseline with the runner on 20 dev seeds under the lock and found the measure's defect F1. (2) I confirmed where the repeated lead text is (F7). (3) The routed items are in left, not open.)",
+        "looker-screen: taken (Item 2, a lead's text repeating its title, is confirmed still present as S13 for the fixer. Item 1, the first minute, is the fixer's; S3 (no forecast) and S12 (front unmarked) bear on it. Routed items are listed in left, not open.)",
+        "fixer: taken ((1) Starter: a Cairn and Drive Home for the two Braces. Wolves snap 6. The fork's runner, 20 dev seeds, worker lock: (a) 17.9% to 46.8%, (b) 22.9% to 3.4%, won 97.9% to 100%, health lost 15.7 to 8.2. (2) A lead's text names its foes. (3) Routed items are listed in left.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at A1 (run layer); listed under left.)",
+        "looker-rules: not mine (Placed at A1: the run layer.)",
+        "looker-screen: not mine (It is A1's run layer. The board's first-game words are listed in left.)",
+        "fixer: not mine (A1's run layer.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at A2.)",
+        "looker-rules: not mine (Placed at A2: the reference player and re-reading the forks.)",
+        "looker-screen: not mine (It is A2's reading of the reference player and the forks.)",
+        "fixer: not mine (A2's. The report gives A2 the fixed tree's fork numbers, and fell-light's direction failing in every arm.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-first-timer: not mine (Placed at A3. One data point for it, under left: as a first-timer I ended Act 1 at 70/70.)",
+        "looker-rules: not mine (Placed at A3: the pool's measures.)",
+        "looker-screen: not mine (It is A3's pool. S1 is new and belongs with its 'arrivals outgrow long fights' row if this round does not take S1.)",
+        "fixer: not mine (A3's pool. first-minute.soak.test.ts holds the lines A3 must keep.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "taken",
+      "by": [
+        "looker-first-timer: not mine (Placed at T7. The report's 'Surprises' section is written as its slice checklist, and F6 bears on its 'no first game's words'.)",
+        "looker-rules: not mine (Placed at T7. F4 tells it that ask T3-course-screen-r2 is stale, and F3 that no block-forecast source exists.)",
+        "looker-screen: taken (Read its first-timer checklist on the text screen. Width on the face, hit flags on intents, several cards in one Work and refusals that say why all hold (S15 has two exceptions). The first game's words do not hold: S4, S5, S14.)",
+        "fixer: not mine (T7's. The report and ask T5-course-screen-r3 name the slice's opening encounter and hand.)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "The Fell is easier for the reference player with the new starter: 8.2 health a fight against 15.7, 100% won, and some fights won on turn 1. Not re-sized here, since LN27 limits the change and O4 is A3's. With every Fell foe at 1.5x health and 1.3x hits the lines still hold (46.5%, 2.1%) at 20.9 health a fight.",
+      "worst": 4
+    },
+    {
+      "what": "Screen S1: a fight never ends once built things fill the course (the Salt, four spikes added). It is O1's family, arrivals outgrowing a long fight, by a new way in. For A3 with O1.",
+      "worst": 4
+    },
+    {
+      "what": "fell-light's direction holds in no arm on the fixed tree, before or after this change. Against a Brace in its slot the light costs 2.05 health before and 3.71 after. A2, LN29 (2).",
+      "worst": 3
+    },
+    {
+      "what": "The text game prints no forecast, and the Work's lines name no card or block (rules F3, first-timer F2, screen S3). The source exists in course/forecast.ts. Asks T5-course-screen-r3 and T5-forecast-member are open.",
+      "worst": 3
+    },
+    {
+      "what": "Block and Guard are two words for one number (first-timer F7, screen S5). Core Words has no entry for Block.",
+      "worst": 2
+    },
+    {
+      "what": "The first game's furniture is on delve's fight screen: Scene 'does nothing', Window, rule numbers, '[cannot play]' on every card, Exhausted (first-timer F6, screen S6, S10, S14). That chassis text is shared with the first game's pinned text.",
+      "worst": 2
+    },
+    {
+      "what": "Hard's Rubble is called Junk and not explained (first-timer F8). The pieces of the morning print as flag ids (screen S11).",
+      "worst": 2
+    },
+    {
+      "what": "A row that names a card not in the hand reads 'unknown command' (screen S15, its first half).",
+      "worst": 1
+    }
+  ],
+  "tests": [
+    "yard/games/delve/test/first-minute.test.ts: 'promise 25: hits M, and M more for each fire before it this Work...'",
+    "yard/games/delve/test/first-minute.test.ts: 'the same row in another order is worth less: Drive Home first hits once'",
+    "yard/games/delve/test/first-minute.test.ts: 'promise 24: each hit on a foe that snaps, while no wall stands, is answered at once...'",
+    "yard/games/delve/test/first-minute.test.ts: 'a foe the hit fells does not snap, nor one the hit's own card turns to stone, nor a foe with no snap'",
+    "yard/games/delve/test/first-minute.test.ts: 'on the pack's fight 1, the front wolf snaps at Wren through the engine's own hit...'",
+    "yard/games/delve/test/first-minute.test.ts: 'a Hone with a block after it is worth more than one on the last block; a Cairn more the more blocks lie to its right' (value.ts regression)",
+    "yard/games/delve/test/first-minute.test.ts: 'the starter holds a card that changes the cards to its right, a thing that stands, and a hit that reads what fired to its left'",
+    "yard/games/delve/test/first-minute.test.ts: 'Wolves at the Fold with the bare starter, 20 dev seeds, the reference player: order beats a random order in at least 44.8%... under 8.0%'",
+    "yard/games/delve/test/first-minute.test.ts: 'no lead's text is its title, and each names the foes of its fight' (LN27 (2))",
+    "yard/games/delve/test/first-minute.soak.test.ts: 'order beats a random order in at least 44.8% of the Fell's turns, and a budget turn could replace under 8.0%'",
+    "yard/games/delve/test/forks.test.ts: 'a flat wall and a thing beside the course are not counted as standing on the course; a standing wall is (T5 r2 looker-rules F1)'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S8: with rime on the face, no card in hand is listed as reaching it, and the line says why'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F5 (1): a drystone wall at no health is told as going to the discard pile, never as lying flat'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F5 (1): a spike that is a wall still lies flat and keeps its block'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F5 (3): the Fell's dark line says the hits from the dark pass Guard'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F5 (4): the noise's bill says an arrival shows its intent unless the place's dark hides it'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S12: the course's lines name the front foe and which foes are lit'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S12: the pack's wolves say they snap back while no wall stands'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S7: every note of the pack's own statuses opens with the status's name'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F4: a spike's words say a ring is noise the dark hears'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F9: rime says which blocks and for how long'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F3: before Work, the forecast names each block's fire and its tier, the same the Work then makes, and changes nothing'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S2: in the Noon Hall's glare with no light standing, the Incoming line prints no number'",
+    "yard/games/delve/test/probes-r2.test.ts: 'S15: two cards on one block read as a block taken, and a card laid left of the one before as out of order'",
+    "yard/games/delve/test/probes-r2.test.ts: 'F5 (2): on the pack's fight 1 with a wall built, the walls' share of a wolf's hit is told after Block, never before it'"
+  ],
+  "left": [
+    "The first-minute measures (a) and (b) with the fork runner on 20 dev seeds: the fixer's, per LN27; I ran no runner.",
+    "Acts 2 and 3: only Act 2's opening screen was read ([40]); the Salt and the Noon Hall were not played.",
+    "Routed by LN27: asks T4-won-fight, T4-mend-enemy, T4-tier-word (the '+' and '++' marks I saw at [14] and [37]) and T5-contract-members are X4c's; T5-client-forge is T7's; T5-wiki-hint is W1's.",
+    "Routed by LN27: O7 (no front page or manual; the text game shows no title, hook or villain at the run's start) is W1's; the run layer of the game's own (leads, days, 'Cold: vanishes', gold with no use) is A1's per LN28.",
+    "Routed by LN27: O4, that the Fell costs little, is A3's and A6's. Data point: a first-timer on Hard ended Act 1 at 70/70 (seed 1004203, [38]).",
+    "Routed by LN27: O6 (night things not marked) is A3's; the Pail still names 'night thing' with no mark on any foe ([17] reward).",
+    "Routed by LN27 (3), not this round's: asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members (harness unit X4c, branch yard-x4c)",
+    "Routed: T5-client-forge (T7); T5-wiki-hint (W1)",
+    "Routed: the forks' numbers on the fixed tree and spike-bill's run-in-order population (A2)",
+    "Routed: O1, O3, O4, O5, O6 (A3, A6); O2 (A2); O7 (W1); the game's own run layer (A1)",
+    "Not checked by me: the Salt's and the Noon Hall's rules in play, Hard, and whole runs",
+    "Not re-run by me: any fork but fell-turn (A2 owns the re-read)",
+    "Not done: the size grid look. No drawn delve screen exists until T7's client.",
+    "Routed, not this round's (LN27): asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members to X4c; T5-client-forge to T7; T5-wiki-hint to W1.",
+    "Routed (LN27, LN28): the board's first-game words, 'Leads', 'Cold: vanishes' and 'It never goes cold', and the run layer, go to A1.",
+    "Routed (LN27, LN30): O1 arrivals outgrow long fights, O3 the Hall's first turn, O4, O5 gold with no use, O6 night things not marked (S12 covers only the front and lit marks), to A3/A6. O2 (the reference player reaches no Act 3 in 33 runs here) to A2. O7 to W1.",
+    "Outside my lens, for whoever tunes offers: reward cards are bare in every act (upgradedOfferByAct [0,0,0]). Act 3 offers 'Sledge: Hit every foe 8' beside the deck's 'Sledge+: 26'.",
+    "Asks T4-won-fight, T4-mend-enemy, T4-tier-word and T5-contract-members: harness unit X4c. A card's tier on its face (screen S4, first-timer F10 and F12) waits on T4-tier-word.",
+    "T5-client-forge: T7. T5-wiki-hint: W1.",
+    "The forks' numbers on the fixed tree, and spike-bill's run-in-order population: A2.",
+    "O1, O3, O4, O5 and O6: A3 and A6. O2: A2. O7: W1. O8 (screen S9's 'the last of them are in'): not reopened.",
+    "The game's own run layer: A1.",
+    "Not committed: the integrator or the stage's end commits the lane."
+  ],
+  "claims": [
+    "Fork fell-turn's lines hold on the real module: (a) 46.76%, (b) 3.38% over 700 fights at 20 dev seeds (node games/delve/players/forks.ts --fork fell-turn --arm as-decided).",
+    "No closed fork's pick moved past the job's interval when every arm was re-read before and after."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "I put the round-1 O8 lines I saw again (Exhausted counting standing cards, 'The last of them are in' with a stir due, the noise's carry) into found as F6 and F12, not left.",
+      "alternative": "List them under left as round 1's open list, which LN27 says not to reopen.",
+      "evidence": "LN27 names an owner for O1 to O7 but none for O8. A first-timer meets these lines in the first fight.",
+      "overrule": "Move F6's Exhausted and 'last of them' items and F12's carry item to left, and the fixer skips them."
+    },
+    {
+      "kind": "scope",
+      "what": "I counted the first-hand odds from the deal rule (two built things first, then 4 of the 9 others) and six dealt seeds. I did not run the fork runner.",
+      "alternative": "Run players/forks.ts on 20 dev seeds under the worker lock for (a) and (b).",
+      "evidence": "LN27 gives the before-and-after measure to the fixer. A looker changes nothing, and a run before the fix would duplicate the fixer's own 'before' number.",
+      "overrule": "Have the fixer quote this report's 11.9% and 44% beside its runner's numbers, or ask a looker to run the runner."
+    },
+    {
+      "kind": "finding",
+      "what": "I filed the text game's missing row forecast and its card-less narration (F2) as a gameplay finding, though asks T3-course-screen and -r2 have the client draw a laid card's forecast and the dark's stamp.",
+      "alternative": "Leave it to the client (T7) as already asked.",
+      "evidence": "The T5 probes, the reference players and every first-timer seat play the text game, and promise 3's 'the forecast says so' is not visible there ([23]).",
+      "overrule": "Mark F2 as the client's, with no text-game change."
+    },
+    {
+      "kind": "reading of a measure",
+      "what": "I read fell-turn (b)'s 'nothing standing on the course' as leaving out a Lampstone that stands beside the course on the Fell. By that reading, (b) is 22.9%, not 17.5%.",
+      "alternative": "T4's reading, pinned in forks.test.ts:61: a thing beside the course counts as standing, so (b) is 17.5% and fight 1 reads 5.8%, under the 8% line.",
+      "evidence": "Promise 5 says the Lampstone 'stands beside the course'. The T3 sim counts only things in blocks (sim.ts 963 to 970). A beside Lampstone makes no block's position matter, and a budget turn means no position matters. Measured on 20 dev seeds: 9.7% of the Fell's turns stand only on a beside Lampstone.",
+      "overrule": "Keep courseFacts and forks.test.ts:61 as they are, and judge (b) as the runner counts it today (17.5%)."
+    },
+    {
+      "kind": "scope",
+      "what": "I took the text game (play:session) as 'the screen' at T5 and walked every state I could reach.",
+      "alternative": "Wait for T7's client, or build a throwaway shell page for delve to walk the size grid.",
+      "evidence": "game.json names no client, and node loops/facts.ts --game delve refuses with 'delve has no client ... the facts step needs one'. T5's players play the text game.",
+      "overrule": "Have a screen look rerun the size grid once T7 names a client in game.json."
+    },
+    {
+      "kind": "routing",
+      "what": "I filed S1, the fight with no end on a full course, as a finding for this round's fixer rather than listing it under the routed O1.",
+      "alternative": "List it in left with O1 for A3.",
+      "evidence": "LN27 says to list a routed item in left unless I found something new. O1 is arrivals outgrowing long fights. S1 is a full course with no legal play and no end: 2 of 4 seeds capped at 20,000 actions.",
+      "overrule": "Move S1 to A3's pool beside O1."
+    },
+    {
+      "kind": "routing",
+      "what": "I filed r1's O8 leftovers (S9 'last of them are in', and the 'Exhausted' and 'after Block' lines in S14 and S5) as findings.",
+      "alternative": "Leave them to later stages as O8.",
+      "evidence": "LN27 routes O1 and O3 to O7 but not O8, and the lines are still on screen at b53f57e11.",
+      "overrule": "Drop them from the fixer's list and leave them in O8."
+    },
+    {
+      "kind": "severity",
+      "what": "I raised S5 (Guard called Block) to worst 3.",
+      "alternative": "Worst 2, as a wording issue.",
+      "evidence": "research.md 'Belongs to one game' named this exact hazard and the word table meant to fix it. The narration's 'taken before Block' also states the wall-first order that the closed fork guard-first reversed.",
+      "overrule": "Lower it to 2 in the fixer's queue."
+    },
+    {
+      "kind": "design",
+      "what": "The starter puts a Cairn (stands; every card to its right gains a tier) and Drive Home (hit M, and M more for each fire before it this Work) where the two Braces were.",
+      "alternative": "Seven other drafts: a second wall (18.8%, 8.2%); Drive Home alone (34.3%, 24.0%); Long Haft (32.9%, 26.8%); Drive Home and a wall (34.1%, 11.4%); a Cairn alone (26.8%, 1.9%); a Cairn and Long Haft (44.9%, 4.4%); a Cairn and Drive Home for a Brace and a Pick (41.8%, 3.5%).",
+      "evidence": "Fork fell-turn's runner, 20 dev seeds, worker lock: 46.8% and 3.4%. It is the only draft that holds both lines, and it has the largest swing in what a turn does. Fight 1 on the bare starter reads 65.9% and 0.0%.",
+      "overrule": "Set STARTER in yard/games/delve/mechanics/course/kinds.ts."
+    },
+    {
+      "kind": "design",
+      "what": "The Fell's first foes ask for an order: a Starving Wolf struck by a card while no wall stands snaps back 6 at once, through Guard.",
+      "alternative": "Snap 0, 4 or 8, or a new front foe.",
+      "evidence": "With draft 7, fight 1 reads 50.8% and 11.3% with no snap, and 61.2% and 2.5% at 6. The whole Fell reads 45.0% and 4.8% with no snap, and 46.8% and 3.4% at 6. At 8 the gain is no more than 0.1 point.",
+      "overrule": "Change or remove snaps on the wolf in yard/games/delve/content/foes.ts."
+    },
+    {
+      "kind": "scope",
+      "what": "The Fell's later foes are not re-sized, though the new starter makes the Fell cheaper (8.2 health a fight against 15.7).",
+      "alternative": "Every Fell foe at 1.5x health and 1.3x hits. That holds the lines (46.5%, 2.1%) at 20.9 health a fight and 97.0% won.",
+      "evidence": "LN27 limits the change to the starter and the first foes, and O4 is A3's. A probe that is not shipped measured the re-size.",
+      "overrule": "Re-size the Fell's foes in content/foes.ts RESIZE.fell; first-minute.soak.test.ts holds the lines."
+    },
+    {
+      "kind": "design",
+      "what": "The leaf's worth of a standing thing reads where it stands: 'next' and 'to the right' count the blocks actually there.",
+      "alternative": "The average place, (len-1)/2, as before.",
+      "evidence": "It moved no number of the old starter's population. Without it the reference player does not build the Cairn, and the first-fight test fails.",
+      "overrule": "Revert opYield's reached() in yard/games/delve/mechanics/course/value.ts."
+    },
+    {
+      "kind": "plan",
+      "what": "The plan gains promises 24 (the snap) and 25 (Drive Home), so it holds what the module does. synthesis.md 16.2 carries both rows.",
+      "alternative": "Leave the plan at 23 and keep the rules only in the module.",
+      "evidence": "A1 writes rules.json from the rules; promises.test.ts holds that every promise has a test.",
+      "overrule": "Drop them from yard/games/delve/bible/plan.ts PROMISES and rename the two test titles."
+    },
+    {
+      "kind": "words",
+      "what": "The walls' share of a hit is told after Block through a new optional game word, Words.takenAfterBlock. delve says 'taken by your walls'.",
+      "alternative": "A field on the module's HitAnswer saying where its share falls.",
+      "evidence": "The word is one line, and the first game's text is unchanged. The narration had told guard-first as walls-first.",
+      "overrule": "Remove takenAfterBlock from delve's words in content/index.ts. The chassis wording returns."
+    },
+    {
+      "kind": "words",
+      "what": "A drystone wall at no health is a new event, 'broke'. 'flat' is kept for a spike that is a wall.",
+      "alternative": "Keep 'flat' for both and change its words.",
+      "evidence": "Under flat-wall-leaves the drystone wall leaves its block. 'A wall lies flat.' was false for it.",
+      "overrule": "Emit 'flat' again in strikeWalls in mechanics/course/index.ts."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

@@ -23,7 +23,7 @@ import { globRe, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -562,6 +562,32 @@ describe("stage end", () => {
     expect(again).toMatchObject({ state: "merged", pushed: true });
     expect(existsSync(marker)).toBe(true);
     expect(sha(s.remote, "main")).toBe(r.merged);
+  });
+
+  // The HD dry run (2026-12-09): lanes that named no `renew` never pushed once a picture was in the trunk, though the
+  // repository held its own helper. Absent from lanes.json, the renewal is the repository's helper for its remote.
+  it("renews with the repository's own helper when lanes.json names no renewal, and names how to set one when it has none", async () => {
+    const s = fresh();
+    const marker = join(s.root, "helper-ran");
+    write(s.repo, "infra/giftless/scripts/issue-token.sh", `#!/bin/sh\necho "$@" > ${JSON.stringify(marker)}\n`);
+    chmodSync(join(s.repo, "infra/giftless/scripts/issue-token.sh"), 0o755);
+    run(s.repo, ["add", "infra"]);
+    run(s.repo, ["commit", "-qm", "the repository's art store helper"]);
+    startStage(at(s, "G3"));
+    write(s.lanes["graphics"]!, "yard/games/demo/art/hero.png", "not really a picture");
+    unit(s, "G3", "hero", ["yard/games/demo/art"]);
+    const r = await end(s, "G3");
+    expect(r).toMatchObject({ state: "merged", pushed: true });
+    expect(readFileSync(marker, "utf8")).toMatch(/^--install \S+\/remote\n$/);
+    expect(laneLines(s.repo).at(-1)).toMatch(/^renew +\S+issue-token\.sh --install \S+ \(the repository's own helper\)$/);
+    // Said never: no push of pictures, and the fault says how to name one.
+    s.config({ renew: null });
+    startStage(at(s, "G3"));
+    write(s.lanes["graphics"]!, "yard/games/demo/art/villain.png", "not really a picture");
+    unit(s, "G3", "villain", ["yard/games/demo/art"]);
+    const r2 = await end(s, "G3");
+    expect(codes(r2.faults)).toEqual(["push.no-renew"]);
+    expect(r2.faults[0]!.message).toContain("pnpm yard stage lanes --renew");
   });
 
   it("undoes a merge of the trunk that conflicts, and leaves the lane as it was", async () => {

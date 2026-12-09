@@ -5,7 +5,9 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { call, claudeReader, codexReader, gate, parseAnswer, promptOf, retryAfter, schemaOf } from "../models.ts";
+import { CODEX_EFFORT, CODEX_PINNED, call, claudeReader, codexReader, gate, parseAnswer, promptOf, retryAfter, schemaOf } from "../models.ts";
+
+const CODEX_PINNED_MUTABLE = CODEX_PINNED as string[];
 import { FIRST_LOOK } from "../questions.ts";
 import type { Picture } from "../types.ts";
 import { BadAnswer, ToolFault } from "../types.ts";
@@ -122,6 +124,43 @@ describe("a claude reader", () => {
   });
 });
 
+// The HE check, 2026-12-09: a reader put the question it was built on, whatever it was handed, so the intro's
+// calibration asked the reference's intro the judged game's question. The careful readers answered "unclear", were
+// replaced, and the stage seated the readers that guessed.
+const OTHER = { id: "other", ask: "Another game's question.", fields: { who: { hero: "the hero", unclear: "the page does not say" } } };
+
+describe("a reader handed another question than its own", () => {
+  it("puts that question, and reads the answer by it (claude)", async () => {
+    const t = tool("claude", claudeSays(result({ who: "hero" })));
+    const r = claudeReader("c", "claude-test", "plain", FIRST_LOOK, { bin: t.bin });
+    const got = await r.read(OTHER, picture());
+    expect(got.answer).toEqual({ who: "hero" });
+    const [seen] = t.log();
+    expect(seen!.argv.at(-1)).toBe(JSON.stringify(schemaOf(OTHER)));
+    expect(seen!.stdin).toContain("Another game's question.");
+    expect(seen!.stdin).not.toContain(FIRST_LOOK.ask);
+    // Its version is still its own question's: the answers on file stay keyed as they were.
+    expect(r.version).toBe(claudeReader("c", "claude-test", "plain", FIRST_LOOK, { bin: t.bin }).version);
+  });
+
+  it("puts that question, and reads the answer by it (codex)", async () => {
+    const t = tool(
+      "codex",
+      `const o = process.argv[process.argv.indexOf("-o") + 1];
+const schema = fs.readFileSync(process.argv[process.argv.indexOf("--output-schema") + 1], "utf8");
+fs.appendFileSync(${JSON.stringify(join("<dir>", "codex.schema"))}.replace("<dir>", require("path").dirname(process.argv[1])), schema);
+fs.writeFileSync(o, JSON.stringify({ who: "hero" }));
+console.log(JSON.stringify({ type: "item.completed", item: { type: "agent_message", text: "{}" } }));
+console.log(JSON.stringify({ type: "turn.completed", usage: { input_tokens: 10, output_tokens: 2 } }));`,
+    );
+    const r = codexReader("x", "codex-test", "plain", FIRST_LOOK, { bin: t.bin });
+    const got = await r.read(OTHER, picture());
+    expect(got.answer).toEqual({ who: "hero" });
+    expect(t.log()[0]!.argv.at(-1)).toContain("Another game's question.");
+    expect(readFileSync(join(dir, "codex.schema"), "utf8")).toBe(JSON.stringify(schemaOf(OTHER)));
+  });
+});
+
 describe("a codex reader", () => {
 
 
@@ -147,7 +186,27 @@ describe("a codex reader", () => {
     const t = tool("codex", events(""));
     await codexReader("x", "m", "plain", FIRST_LOOK, { bin: t.bin }).read(FIRST_LOOK, picture());
     const a = t.log()[0]!.argv;
-    expect(a[a.indexOf("features.view_image=false") - 1]).toBe("-c");
+    expect(a[a.indexOf("view_image") - 1]).toBe("--disable");
+  });
+
+  // The HD check (2026-12-09): the codex reader took the operator's own configuration (its MCP servers, plugins, hooks
+  // and reasoning effort), and the effort was not in the reader's version.
+  it("pins by flags what the operator's configuration would set, and its version changes with them", async () => {
+    const t = tool("codex", events(""));
+    await codexReader("x", "m", "plain", FIRST_LOOK, { bin: t.bin }).read(FIRST_LOOK, picture());
+    const a = t.log()[0]!.argv;
+    expect(a).toContain("--ignore-user-config");
+    expect(a).toContain("--ignore-rules");
+    expect(a[a.indexOf(`model_reasoning_effort="${CODEX_EFFORT}"`) - 1]).toBe("-c");
+    for (const f of ["shell_tool", "plugins", "apps", "hooks", "multi_agent"]) expect(a[a.indexOf(f) - 1], f).toBe("--disable");
+    expect(a.filter((x) => x.startsWith("-c") || x === "--config").length).toBe(1);
+    const v = codexReader("x", "m", "plain", FIRST_LOOK).version;
+    CODEX_PINNED_MUTABLE.push("--disable", "web_search");
+    try {
+      expect(codexReader("x", "m", "plain", FIRST_LOOK).version).not.toBe(v);
+    } finally {
+      CODEX_PINNED_MUTABLE.splice(-2);
+    }
   });
 
   it("refuses an answer from a turn that did more than look at the picture", async () => {
