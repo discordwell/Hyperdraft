@@ -33,7 +33,7 @@ import type { Lane } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Reading, bench } from "./bench.ts";
-import { type Fault, declaredPaths, guard, matchesAny } from "./guard.ts";
+import { type Fault, declaredPaths, gameLanesIn, guard, matchesAny } from "./guard.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
@@ -304,7 +304,7 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   const paths = a.paths.map((p) => p.replace(/^\.\//, "").replace(/\/+$/, ""));
   if (paths.length === 0) faults.push({ code: "path.none", path: "", message: "a checkpoint names the unit's paths" });
   const base = mergeBase(a.repo, c.trunk, held.branch);
-  const declared = declaredPaths(a.repo, base, a.stage, a.game, lanes);
+  const declared = declaredPaths(a.repo, base, a.stage, a.game, lanes, gameLanesIn(wt, a.game));
   for (const p of paths) {
     if (p === "" || p.startsWith("/") || p.split("/").includes("..")) faults.push({ code: "path.bad", path: p, message: "is not a path from the repository root" });
     else if (!matchesAny(p, declared) && !matchesAny(`${p}/x`, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${a.stage}'s declared paths` });
@@ -945,7 +945,7 @@ export function stagePaths(a: StageArgs): readonly string[] {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   const base = mergeBase(a.repo, c.trunk, held.branch);
-  return declaredPaths(a.repo, base, a.stage, a.game, lanes)
+  return declaredPaths(a.repo, base, a.stage, a.game, lanes, gameLanesIn(c.worktrees[held.primary], a.game))
     .map((g) => g.replace(/\/\*\*$/, ""))
     .filter((p) => !/[*?]/.test(p));
 }

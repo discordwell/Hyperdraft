@@ -544,13 +544,14 @@ The trunk is `main`. There is no long-lived branch.
 | Lane | Paths |
 |---|---|
 | gameplay | `yard/packages/{core,mechanics,protocol,sim,discover,players,lint,lock}`, the game's `content`, `mechanics`, `examples`, `bible`, `players`, `variants` |
-| graphics | `yard/packages/client`, the game's `skin`, `art`, `style`, `audio`, `art-runs/yard-<id>/` |
+| graphics | `yard/packages/client`, the game's `client`, `skin`, `art`, `style`, `audio`, `art-runs/yard-<id>/` |
 | words | `yard/packages/wiki`, the game's `wiki` |
-| harness | `yard/harness/`, `yard/loops/`, `yard/package.json`, `yard/pnpm-lock.yaml`, and every file on the check-files list (3.7). Only a `harness:` stage may write here. |
+| harness | `yard/harness/`, `yard/loops/`, the shell (`yard/packages/shell/`, which draws every game), `yard/package.json`, `yard/pnpm-lock.yaml`, and every file on the check-files list (3.7). Only a `harness:` stage may write here: a game's stage that finds the shell short writes an ask to the harness that names the shell's file. |
 | a theme stage, T1 to T7 | Its lane's paths, and the game's documents, `docs/yard/<id>/` (8.2: the research, the story's drafts). The theme phase runs one stage at a time, so no two stages write there at once. |
 | F7 | The gameplay lane's paths, and the game's release pin (2.4). |
 
-A game's `game.json` may add paths to a lane. `yard/pnpm-workspace.yaml` and
+A game's `game.json` may add paths to a lane. They are read at the stage's base and, inside the game's own folder, where
+the stage ends, so a stage can end with a part it made and named. `yard/pnpm-workspace.yaml` and
 the root configs are in no lane: the scaffold sets a game's packages up once,
 in the session's own commit at T0, and a change to them changes every lane's
 build. A stage's agents start in the session's folder, the trunk's checkout,

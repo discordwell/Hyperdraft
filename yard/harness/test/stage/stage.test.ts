@@ -811,3 +811,61 @@ describe("the loop a stage's end runs is its own game's", () => {
     expect(loopFor({ cmd: ["sh", "-c", "true"], budget: 5, what: "a test's loop" }, "second", false)).toEqual({ cmd: ["sh", "-c", "true"] });
   });
 });
+
+// The referee of the stage texts (2026-12-08, asks 2 and 3): a game's client folder was in no lane, so the slice
+// stage's end would have refused the client it copied in; a game's lanes were read only at the stage's base, so a stage
+// could not end with a part it made and named; and the shell was in no lane, so a game's stage that found it short had
+// no lane to ask.
+describe("a game's client and the shell", () => {
+  it("a graphics stage ends with the client it made; the shell is the harness's", async () => {
+    const s = fresh();
+    startStage(at(s, "G2"));
+    const g = s.lanes["graphics"]!;
+    write(g, "yard/games/demo/client/index.tsx", "export default {};\n");
+    expect(stagePaths(at(s, "G2"))).toContain("yard/games/demo/client");
+    expect(unit(s, "G2", "client", stagePaths(at(s, "G2"))).files).toEqual(["yard/games/demo/client/index.tsx"]);
+    const r = await end(s, "G2");
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+
+    startStage(at(s, "G4"));
+    write(g, "yard/packages/shell/src/peek.ts", "export const peek = 1;\n");
+    run(g, ["add", "-A"]);
+    run(g, ["commit", "-qm", "a graphics stage that edits the shell"]);
+    const no = await end(s, "G4");
+    expect(no.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/shell/src/peek.ts"]]);
+
+    startStage(at(s, "harness:shell-peek"));
+    write(s.lanes["harness"]!, "yard/packages/shell/src/peek.ts", "export const peek = 1;\n");
+    expect(unit(s, "harness:shell-peek", "peek", ["yard/packages/shell/src/peek.ts"]).ok).toBe(true);
+    const h = await end(s, "harness:shell-peek");
+    expect(h.state, JSON.stringify(h.faults)).toBe("merged");
+  });
+
+  it("a game's lanes are read where the stage ends, inside its own folder only", async () => {
+    const s = fresh();
+    write(s.repo, "yard/games/demo/game.json", `${JSON.stringify({ id: "demo", lanes: { graphics: ["yard/games/demo/game.json"] } })}\n`);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo game's manifest"]);
+    run(s.repo, ["push", "-q", "origin", "main"]);
+    startStage(at(s, "T7"));
+    const g = s.lanes["graphics"]!;
+    // The stage names a folder of its game in the manifest, and one outside it, then writes both.
+    write(g, "yard/games/demo/game.json", `${JSON.stringify({ id: "demo", lanes: { graphics: ["yard/games/demo/game.json", "yard/games/demo/frames/**", "yard/packages/sim/**"] } })}\n`);
+    write(g, "yard/games/demo/frames/slice.json", "{}\n");
+    write(g, "yard/packages/sim/src/reach.ts", "export const reach = 1;\n");
+    const paths = stagePaths(at(s, "T7"));
+    expect(paths).toContain("yard/games/demo/frames");
+    expect(paths).not.toContain("yard/packages/sim");
+    expect(codes(unit(s, "T7", "reach", ["yard/packages/sim/src/reach.ts"]).faults)).toEqual(["path.outside"]);
+    expect(unit(s, "T7", "frames", ["yard/games/demo/game.json", "yard/games/demo/frames"]).ok).toBe(true);
+    run(g, ["add", "-A"]);
+    run(g, ["commit", "-qm", "a stage that widens its lane past its game"]);
+    const r = await end(s, "T7");
+    expect(r.faults.map((f) => [f.code, f.path])).toEqual([["path.outside", "yard/packages/sim/src/reach.ts"]]);
+    run(g, ["rm", "-q", "yard/packages/sim/src/reach.ts"]);
+    run(g, ["commit", "-qm", "the reach taken back"]);
+    const ok = await end(s, "T7");
+    expect(ok.state, JSON.stringify(ok.faults)).toBe("merged");
+    expect(run(s.repo, ["show", "main:yard/games/demo/frames/slice.json"])).toBe("{}\n");
+  });
+});

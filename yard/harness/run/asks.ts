@@ -21,6 +21,9 @@ export type Ask = {
   /** The lane addressed: gameplay, graphics, words or harness. */
   readonly to: string;
   readonly what: string;
+  /** The file the ask is about, from the repository's root, when one is known: the shell's file a game's stage found
+   * short, so the harness unit that takes the ask starts there. */
+  readonly path?: string;
   readonly status: AskStatus;
   /** The stage that must close it, once one is named; until then it blocks no gate. */
   readonly stage?: string;
@@ -44,7 +47,7 @@ export function parseAsk(line: string): Ask | null {
   // Anything but closed or declined is open, as the gate has always read it (a hand-written "answered" stays open).
   const status: AskStatus = o["status"] === "closed" || o["status"] === "declined" ? o["status"] : "open";
   const str = (k: string) => (typeof o[k] === "string" ? { [k]: o[k] as string } : {});
-  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("stage"), ...str("by"), ...str("how"), ...str("at") };
+  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("path"), ...str("stage"), ...str("by"), ...str("how"), ...str("at") };
 }
 
 /** Every ask of a run, in file order. */
@@ -69,7 +72,7 @@ export const harnessAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter
 export const unownedAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter((a) => isOpen(a) && a.to !== "harness" && a.stage === undefined);
 
 /** The line a gate, a brief or a page prints for an ask: its id, its lane, and its own words. */
-export const askLine = (a: Ask): string => `${a.id} (to ${a.to}${a.stage ? `, for ${a.stage}` : ""}): ${a.what}`;
+export const askLine = (a: Ask): string => `${a.id} (to ${a.to}${a.stage ? `, for ${a.stage}` : ""}${a.path ? `, about ${a.path}` : ""}): ${a.what}`;
 
 export class AskError extends Error {}
 
