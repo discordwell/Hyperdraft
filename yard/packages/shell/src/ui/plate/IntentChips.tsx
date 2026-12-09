@@ -29,7 +29,8 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip });
-  const said = `${title}${c.n === null ? "" : ` ${c.times > 1 ? `${c.times} times ` : ""}${c.n}`}. ${c.tip}`;
+  // Its number said once: a tip that already says it is the whole label (the HG cold read: "Hit 6. Swing: 6 damage.").
+  const said = c.n !== null && c.tip.includes(String(c.n)) ? c.tip : `${title}${c.n === null ? "" : ` ${c.times > 1 ? `${c.times} times ` : ""}${c.n}`}. ${c.tip}`;
   return (
     <ChipFace glyph={c.glyph} u={props.u} label={said} attrs={{ ...tip, "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times }}>
       {c.n !== null && (

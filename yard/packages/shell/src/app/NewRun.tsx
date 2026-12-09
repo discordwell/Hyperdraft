@@ -11,7 +11,7 @@ import type { Difficulty } from "../game.ts";
 import { useSnap, useStore } from "./context.tsx";
 
 const DIFFICULTIES: readonly { readonly v: Difficulty; readonly label: string; readonly line: string }[] = [
-  { v: "regular", label: "REGULAR", line: "The game as it is made." },
+  { v: "regular", label: "REGULAR", line: "Play at normal difficulty." },
   { v: "hard", label: "HARD", line: "Harder fights and less healing." },
 ];
 

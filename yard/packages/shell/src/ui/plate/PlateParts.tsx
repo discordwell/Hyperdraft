@@ -91,9 +91,11 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
 /** One status chip under its owner: its glyph and its count, its words a tooltip. */
 export function StatusChip(props: { readonly figure: FigureId; readonly chip: StatusChipModel; readonly u: number }) {
   const c = props.chip;
-  const tip = useTip({ title: useGlyphTitle(c.glyph), line: c.tip });
+  const title = useGlyphTitle(c.glyph);
+  const tip = useTip({ title, line: c.tip });
+  // By the status's name, not its id (the HG cold read: "2 grit. Adds to each hit it makes.").
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={`${c.n} ${c.glyph}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
+    <ChipFace glyph={c.glyph} u={props.u} label={`${title} ${c.n}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
       <span>{c.n}</span>
     </ChipFace>
   );

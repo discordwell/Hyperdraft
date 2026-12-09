@@ -81,7 +81,14 @@ describe("a plate", () => {
     const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, block: { word: "Guard", line: "Taken off a hit before your walls and health." } } } });
     const m = render(store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
     expect(tagsWith(m, { "data-tip": "Guard 4", "aria-label": "Guard 4" })).toHaveLength(1);
-    expect(m).not.toContain("Block 4");
+    // The shield says Guard; a status chip says its own glyph's title, which this fixture's table calls Block.
+    expect(tagsWith(m, { "data-tip": "Block 4" })).toHaveLength(0);
+  });
+
+  // The HG cold read on the stub, 2026-12-09: a status chip's words named its id, "2 grit. Adds to each hit it makes.".
+  it("words a status chip by its glyph's title, not its id", () => {
+    const m = render(testStore().store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(m, { "data-status": "guard", "aria-label": "Block 4. Block until your next turn." })).toHaveLength(1);
   });
 
   it("is a button carrying the key when it takes an action", () => {
@@ -93,6 +100,14 @@ describe("a plate", () => {
 });
 
 describe("an intent", () => {
+  // The HG cold read on the stub, 2026-12-09: "Hit 6. Swing: 6 damage." said the number twice.
+  it("says a chip's number once: a tip that holds it is the chip's whole label", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 6, times: 1, tip: "Swing: 6 damage." }, { glyph: "hit", n: 4, times: 2, tip: "It hits you." }], unread: false }, u: 1 }));
+    expect(tagsWith(m, { "data-chip-n": "6", "aria-label": "Swing: 6 damage." })).toHaveLength(1);
+    expect(tagsWith(m, { "data-chip-n": "4" })[0]).toMatch(/aria-label="[^"]* 2 times 4\. It hits you\."/);
+  });
+
   it("is glyph and number, times shown before it", () => {
     const { store } = testStore();
     const m = render(store, createElement(IntentRow, { figure: "foe", intent: { chips: [{ glyph: "hit", n: 4, times: 2, tip: "It hits you." }], unread: false }, u: 1 }));
