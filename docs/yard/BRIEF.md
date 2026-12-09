@@ -1328,6 +1328,45 @@ The maintainer's reading:
   a player runs are recorded. Things only he can do stay his: the site's name
   in DNS, spending money, deleting other projects' files.
 
+### 5.21 The owner on Her Mark's words, and the page before the game (2026-12-09)
+
+After opening the one-tuning build on the local play copy:
+
+> "read me this carbon. bring dot home" my guy these words are absolutely
+> insane and you added a whole bunch of claudeslop text as well. Excess
+> "unmeasured" a whole selection screen at the beginning (fine with multiple
+> games but I can't play block world yet)
+
+The maintainer's reading:
+
+- **The words fail, and the cause is how they were made.** The line he quotes
+  is Act 1's call, "Read me this carbon. Bring my Dot home." No person says
+  that. It was written to satisfy checks: a critic asked that the call name
+  the prop on every run, and every line was cut to a budget of about twelve
+  words. The whole story reads that way: clipped fragments, each ending on a
+  sting, in words a newcomer has not been taught ("carbon", "on account",
+  "the Hill"). Every string a player reads in Her Mark is rewritten to a
+  standard a reader can check without the documents: a person would say it
+  aloud in that moment, and someone who has seen nothing understands it.
+- **There is too much text.** The story's rebuild added panels, calls, case
+  cards and day passages. He reads by eye (5.4). The rewrite also cuts: a
+  line that the picture already says, or that exists for the story's plan and
+  not for the player, goes.
+- **This is a rule for every game and for the harness,** not a patch to one
+  line. The story stage's judges ranked hooks, rows and boldness and never
+  asked whether a person would say the words. The harness gets that check,
+  and the second game's words are held to it before its first build is shown.
+- **No page before the game when there is nothing to choose.** The local play
+  copy showed a page with one link marked "draft, not measured". Fixed the
+  same day (trunk 4b8f87e2): a game with one way to play opens straight into
+  it, and no link carries a mark. The hosted site's shelf follows the same
+  rule: with one game listed, the Roguelike door opens that game; the shelf
+  page returns when a second game can be played.
+- **What is kept unless he says otherwise:** the story's premise, title and
+  cast (5.14 to 5.17), the cutscenes at the seams between acts and the rule
+  that every optional step pays (5.14). The rewrite changes how they are
+  told, not what happens.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
