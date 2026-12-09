@@ -5,9 +5,9 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
 
 ## Progress
 
-- [ ] R3 with K3: Study and Rest in the office, every act
-- [ ] R8: a day's office passage
-- [ ] C11: Act 3's call on the window
+- [x] R3 with K3: Study and Rest in the office, every act (e6a4bde0; Rest's window, see the log)
+- [x] R8: a day's office passage (6fced3d6)
+- [x] C11: Act 3's call on the window (acd0d8dc)
 - [ ] Checks and the report
 
 ## Asks
@@ -30,6 +30,7 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
    (the per-act office and Fence targets are already in frames.ts and not yet in the README). The Act 2 and 3 office
    with the cot and the lamp is `screen:office act:2|3` (already a target), and the map with no day-off sign at the
    morgue, the library or the Athenaeum is the map `placeFrames` draws from each act's office.
+   **done b246d062** (seam: both targets and the README's covering set, word for word).
 
 ## Log
 
@@ -81,3 +82,20 @@ C11's story text. The split is `her-mark-4a.split.md`; my paths are its section 
   intro stay. The day passages are R8's above; Act 3's Rest and Study are R3's. Bible §12.3's Act 3 row.
 - **The built contradiction** (split ruling 10): the Ball's opening (`story/act3.ts:28`, C8's) still names "A Treasury
   man's subpoena for Mayor Hale", which the old call set up. Left for C8.
+- **C11 committed** acd0d8dc.
+- **The loops in a clean checkout.** The shared tree holds seam's and pays' unfinished edits, and its recorded frames
+  (`loops/frames.jsonl`, b1f83bd6) are older than the trunk's one tuning: the content at my head is 4212ffca (my units
+  move no content). So I made a clean detached checkout of acd0d8dc in my scratchpad (`office4a/clean`, art LFS not
+  smudged, the client's art from `B-frozen-story3` by `YARD_ART_OUT`, served on port 4893) and record its frames there
+  (`pnpm game:frames --workers 2`, under `her-mark-4a.frames.lock`), with seam's two asked targets added in that
+  checkout only, so Acts 2 and 3's Study and Rest are recorded for the eye. Nothing from it is committed.
+- **R3's spec passes there**, 3 of 3, and fails on the code before R3 (Acts 2 and 3: no cot to press), checked by
+  putting the base's `harrow.ts`, `types.ts`, `Rest.tsx`, `Study.tsx`, `places.ts` in the scratch checkout.
+- **A defect R3 spreads, fixed.** Seen by eye on the spec's shots: Rest's scene drew `office/base` alone, and the
+  painting's window glass is clear (the office draws the act's view behind it), so the pane over the cot was the page's
+  flat ink, in Act 1 already and now in every act. `Rest.tsx` now lays the office over the screen in its 16:10 box
+  (container units, no frame needed) with the act's `office/window.N` behind the glass at the layout's window box, as
+  `Office.tsx` does. The R3 spec checks the view is there and not a sliver.
+- **A slip of mine, mended.** While another part held the browser lock, my command's `mkdir` of the lock failed, and
+  the `rmdir` after it ran anyway and removed their lock. I made the lock again within seconds; it is theirs to remove.
+  Since then my browser runs wait in a loop for `mkdir` to succeed and remove only a lock they made.

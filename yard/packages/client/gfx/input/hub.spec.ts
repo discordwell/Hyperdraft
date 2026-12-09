@@ -187,6 +187,12 @@ for (const act of [1, 2, 3] as const) {
     await expect(rest).toBeVisible();
     await expect(rest.locator(`[data-region=rest-look] [data-asset="${noirCity.office.picture}"]`)).toHaveCount(1);
     await expect(rest.locator("[data-asset^='bust/']")).toHaveCount(0);
+    // The act's view through the window behind the cot, as the office shows it (regression: a blank pane).
+    const view = rest.locator(`[data-rest-window="${act}"] [data-asset="${noirCity.acts[act].office.window}"]`);
+    await expect(view).toHaveCount(1);
+    const pane = (await view.boundingBox())!;
+    expect(pane.width * pane.height, "the window's view is drawn, not a sliver").toBeGreaterThan(10_000);
+    await hooks(page, (y) => y.settled());
     await shot(page, `hub-rest-act${act}`);
     await rest.locator("[data-control=look-back]").click();
     await expect(rest).toHaveCount(0);
@@ -195,6 +201,7 @@ for (const act of [1, 2, 3] as const) {
     const study = page.locator("[data-region=dayoff-look][data-look=study]");
     await expect(study).toBeVisible();
     await expect(study.locator("[data-room='duty/study'] [data-asset='duty/study']")).toHaveCount(1);
+    await hooks(page, (y) => y.settled());
     await shot(page, `hub-study-act${act}`);
     await study.locator("[data-control=look-back]").click();
     await expect(study).toHaveCount(0);
@@ -204,6 +211,7 @@ for (const act of [1, 2, 3] as const) {
     await expect(page.locator(`[data-building="${noirCity.acts[act].fence}"] [data-dayoff=fence]`)).toHaveCount(1);
     for (const gone of ["morgue", "library", "athenaeum"]) await expect(page.locator(`[data-building="${gone}"]`), gone).toHaveCount(0);
     await expect(page.locator("[data-region=map] [data-dayoff=rest], [data-region=map] [data-dayoff=study]")).toHaveCount(0);
+    await hooks(page, (y) => y.settled());
     await shot(page, `hub-map-act${act}`);
     expect(errors).toEqual([]);
   });

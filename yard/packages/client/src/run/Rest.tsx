@@ -13,6 +13,10 @@ import { StoryLines } from "./hub/parts.tsx";
 import { Fact } from "./parts.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import { DayMark } from "./hub/dayoff.tsx";
+import { officeNow } from "./hub/city.ts";
+
+/** The office picture's width over its height (Office.tsx draws it in a 1440 by 900 box). */
+const OFFICE_ASPECT = 1440 / 900;
 
 export function Rest(props: { readonly heal?: number; readonly look?: boolean; readonly children?: ReactNode } = {}) {
   const snap = useSnap();
@@ -21,10 +25,21 @@ export function Rest(props: { readonly heal?: number; readonly look?: boolean; r
   const run = snap.obs?.run ?? null;
   const act = (run?.act ?? 1) as ActNo;
   const line = noirStory.daysOff.find((d) => d.act === act && d.kind === "rest")?.line ?? [];
+  const [wx, wy, ww, wh] = officeNow().window;
+  const share = (n: number): string => `${n * 100}%`;
   return (
     <div data-region={look ? "rest-look" : "rest"} className="rest-scene">
-      <div className="hub-pic" style={{ inset: 0, transform: "scale(2.2)", transformOrigin: "86% 74%", filter: "brightness(0.6)" }}>
-        <Art assetKey={noirCity.office.picture} act={act} fit="cover" />
+      <div className="hub-pic" style={{ inset: 0, transform: "scale(2.2)", transformOrigin: "86% 74%", filter: "brightness(0.6)", containerType: "size" }}>
+        {/* The office covering the screen, with the act's view behind its window's glass as the office shows it.
+            Regression (R3's look): the glass showed the page's ink, a blank pane over the cot in every act. */}
+        <div style={{ position: "absolute", left: "50%", top: "50%", width: `max(100cqw, ${OFFICE_ASPECT * 100}cqh)`, aspectRatio: String(OFFICE_ASPECT), transform: "translate(-50%, -50%)" }}>
+          <span className="hub-pic" data-rest-window={act} style={{ left: share(wx), top: share(wy), width: share(ww), height: share(wh) }}>
+            <Art assetKey={noirCity.acts[act].office.window} act={act} fit="cover" />
+          </span>
+          <span className="hub-pic" style={{ inset: 0 }}>
+            <Art assetKey={noirCity.office.picture} act={act} fit="fill" />
+          </span>
+        </div>
       </div>
       {look && run !== null && (
         // The look keeps the run's bar, and says what the rest would do to your HP, and that nothing is spent yet. Its
