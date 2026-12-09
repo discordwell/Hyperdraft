@@ -7,6 +7,9 @@ import { GRID_NAMES } from "../facts.ts";
 import textSize, { floorAt, smallest } from "../text-size.check.ts";
 import handVeiled, { veiled } from "../hand-veiled.check.ts";
 import textTiny from "../../../plants/screen/text-tiny.plant.ts";
+import textContrast, { faintest } from "../text-contrast.check.ts";
+import textFaint from "../../../plants/screen/text-faint.plant.ts";
+import { baseFrame } from "../../../plants/screen/base.ts";
 import cardsVeiled, { choiceWithCover, coverOfPage } from "../../../plants/screen/v2-cards-veiled.plant.ts";
 import playVeiled, { playWithCover } from "../../../plants/screen/hand-veiled-play.plant.ts";
 import { baseFrameV2 } from "../../../plants/screen/base.ts";
@@ -39,6 +42,30 @@ describe("screen.text-size", () => {
     const page = baseFrameV2("choice").pages["1440x900"]! as FrameFactsV2;
     const tiny = { ...page, text: [...page.text, { ...page.text[0]!, text: "·", font: 2 }] } as FrameFactsV2;
     expect(smallest(tiny)!.px).toBe(smallest(page)!.px);
+  });
+});
+
+// The HE builder's first intro panel (2026-12-09): dark words on a dark panel, and no check said so.
+describe("screen.text-contrast", () => {
+  it("passes the base pages of both walkers, the first game's and the shell's", async () => {
+    for (const frames of [[baseFrameV2("choice"), baseFrameV2("fight")], [baseFrame("exhaust"), baseFrame("turnStart"), baseFrame("wave")]]) {
+      const v = await onFrames(textContrast, t.ctx, frames);
+      expect(faultsOf(v)).toEqual([]);
+      expect(v.evidence).toMatch(/the faintest text [\d.]+:1 .* against a floor of [\d.]+:1; \d+ of \d+ runs not measured/);
+    }
+  });
+
+  it("fails dark words on a dark ground, at the size they were drawn", async () => {
+    const v = await onPlant(textContrast, textFaint, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(faultsOf(v)).toEqual([expect.stringMatching(/^screen\.text-faint .* @1440x900$/)]);
+    expect(v.faults![0]!.message).toMatch(/stand at 1\.2:1 against what is behind them, under the floor/);
+  });
+
+  it("reads only measured runs with a letter or a digit", () => {
+    const page = baseFrameV2("choice").pages["1440x900"]! as FrameFactsV2;
+    const with_ = { ...page, text: [...page.text, { ...page.text[0]!, text: "·", contrast: 1 }, { ...page.text[0]!, text: "unmeasured", contrast: null }] } as FrameFactsV2;
+    expect(faintest(with_)!.ratio).toBe(faintest(page)!.ratio);
   });
 });
 
