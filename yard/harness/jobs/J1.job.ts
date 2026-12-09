@@ -3,15 +3,16 @@
 // build to play, the whole game in a real browser, and each variant loaded and played (head.ts). The game's own data:
 // its manifest (whether it has a client) and its pack (its variants).
 //
-// Two parts of the row are refused by name, in the bill and the result, and left to the round's seats: the art top-up
-// (painting and accepting pictures is an art batch's work, under the slot file's image jobs) and the model pilot in the
-// browser (no model pilot drives a browser yet).
+// Both are steps now: the art top-up (`yard art-topup --paint`: it paints and measures; accepting a picture stays a
+// looker's) and the model pilot on the served build (`pnpm pilot`, a shell game's). A client with a build of its own
+// has no pilot: that part is refused by name, in the bill and the result, and left to the round's seats.
 //
 //   pnpm yard job J1 --game <id> --round <n> --out <file>
 
 import type { JobCtx, Lack } from "../cmd/job.ts";
+import { clientOf } from "../../packages/core/node/manifest.ts";
 import { type JobGame, jobGame } from "./common.ts";
-import { type Measured, buildStep, fullStep, headJob, loopSteps } from "./head.ts";
+import { type Measured, type Step, buildStep, fullStep, headJob, loopSteps } from "./head.ts";
 import { runsSummary } from "./ladder.ts";
 
 /**
@@ -19,9 +20,14 @@ import { runsSummary } from "./ladder.ts";
  * and does not fail. Any other refusal fails it.
  */
 export const JOIN_LACKS: readonly Lack[] = [
-  { part: "one art top-up: the content keys still without a picture, painted as one small batch and checked", tool: "a top-up command that paints only the keys without a final and publishes the accepted ones; the art tool batches a whole catalog, and accepting a picture is a looker's" },
-  { part: "one model pilot on the first twenty minutes in the browser", tool: "a model pilot that plays the served build in a browser; the model-player runner (`yard/packages/players`) plays the text game" },
+  { part: "one model pilot on the first twenty minutes in the browser", tool: "a model pilot for a client with a build of its own: `pnpm pilot` plays a shell game's build" },
 ];
+
+/** One model pilot on the served build for the row's twenty minutes (loops/pilot.ts), after the build. */
+export const pilotStep = (game: string): Step => ({ id: "pilot", what: "one model pilot on the first twenty minutes in the browser: the intro, the home, fights, a shop", cmd: ["pnpm", "pilot", "--game", game, "--minutes", "20"], seconds: 1200 });
+
+/** One art top-up (harness/cmd/art-topup.ts): the keys still without a picture, painted as one small batch and measured. */
+export const artTopupStep = (game: string): Step => ({ id: "art", what: "one art top-up: the content keys still without a picture, painted as one small batch, finals through the tool, and the art check", cmd: ["pnpm", "yard", "art-topup", "--game", game, "--paint"], seconds: 1800 });
 
 /** Whole runs a variant is played for, by random play: it loads, and its runs end. */
 export const VARIANT_RUNS = 20;
@@ -50,12 +56,13 @@ export const keepRuns = (_id: string, out: unknown): unknown => {
 
 export function joinJob(g: JobGame): Record<string, unknown> {
   const id = g.m.id;
+  const shell = clientOf(g.m)?.kind === "shell";
   return headJob({
     what: `the join of ${id} at one head`,
-    steps: [...loopSteps(id, g.client), ...(g.client ? [buildStep(id), fullStep(id, "J1")] : [])],
+    steps: [...loopSteps(id, g.client), artTopupStep(id), ...(g.client ? [buildStep(id), ...(shell ? [pilotStep(id)] : []), fullStep(id, "J1")] : [])],
     measured: variantRuns(g),
     keep: keepRuns,
-    lacks: JOIN_LACKS,
+    lacks: g.client && !shell ? JOIN_LACKS : [],
   });
 }
 

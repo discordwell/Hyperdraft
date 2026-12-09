@@ -189,18 +189,24 @@ describe("the ladder (A5, F2)", () => {
 });
 
 describe("the jobs at one head (J1, F4, F6)", () => {
-  const game = (client: boolean, variants: readonly string[] = []) => ({ m: { id: "toy", root: tmp } as unknown as Manifest, client, variants });
+  const game = (client: boolean | "app", variants: readonly string[] = []) => ({ m: { id: "toy", root: tmp, ...(client === true ? { client: "yard/games/toy/client/index.tsx" } : client === "app" ? { client: "yard/packages/toy-client" } : {}) } as unknown as Manifest, client: client !== false, variants });
   const ids = (sp: JobSpec) => sp.chunks.map((c) => c.id);
 
   it("runs each lane's loop, the build and the browser once at one head, and refuses the parts no tool makes", () => {
     const j1 = parseSpec(joinJob(game(true, ["base", "bold-1"])), "J1");
-    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "build", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
+    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "pilot", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
     // The join holds the whole game to the acts it holds built (graph.ts heldActs): pnpm full is told the stage.
     expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-6)).toEqual(["pnpm", "full", "--game", "toy", "--stage", "J1"]);
     expect(j1.chunks.find((c) => c.id === "runs-bold-1-random-regular")!.cmd!.join(" ")).toContain("--variant bold-1 --bot random");
-    expect(j1.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one art top-up/), expect.stringMatching(/^one model pilot/)]);
+    // The art top-up and the model pilot are steps now; a client with a build of its own has no pilot, refused by name.
+    expect(j1.chunks.find((c) => c.id === "art")!.cmd!.join(" ")).toContain("pnpm yard art-topup --game toy --paint");
+    expect(j1.chunks.find((c) => c.id === "pilot")!.cmd!.join(" ")).toContain("pnpm pilot --game toy --minutes 20");
+    expect(j1.lacks).toBeUndefined();
+    const app = parseSpec(joinJob(game("app")), "J1");
+    expect(ids(app)).toEqual(["head", "game", "gfx", "gfx-input", "art", "build", "full", "head-after"]);
+    expect(app.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one model pilot/)]);
     // A game with no client has no graphics loop to run.
-    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "head-after"]);
+    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "art", "head-after"]);
   });
 
   it("the integration runs every gating check into the run's own folder", () => {

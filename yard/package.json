@@ -16,6 +16,7 @@
     "gfx:resize": "node loops/resize.ts",
     "gfx:pictures": "node loops/picture-diff.ts",
     "full": "node loops/full.ts",
+    "pilot": "node loops/pilot.ts",
     "yard": "node harness/bin/yard.ts",
     "shelf:build": "node harness/bin/yard.ts shelf-build",
     "runlog:bundle": "node tools/play-server/bundle.ts",

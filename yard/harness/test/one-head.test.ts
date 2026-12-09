@@ -35,7 +35,7 @@ describe("jobs.one-head", () => {
 
   it("reads the job each stage defines for the game now", async () => {
     const j1 = await jobShape("J1", "stub", game);
-    expect("steps" in j1 && j1.steps).toEqual(["game", "gfx", "gfx-input", "build", "full"]);
+    expect("steps" in j1 && j1.steps).toEqual(["game", "gfx", "gfx-input", "art", "build", "pilot", "full"]);
     const f6 = await jobShape("F6", "stub", game);
     expect("steps" in f6 && f6.steps).toEqual(["game", "gfx", "gfx-input", "checks", "scorecard", "build", "full"]);
     const f4 = await jobShape("F4", "stub", withVariants(game));

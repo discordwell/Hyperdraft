@@ -32,7 +32,8 @@ async function pastPanels(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
-    await page.locator("[data-move-on]:not([disabled])").first().click();
+    // The panel is drawn after the page it stands over: its own control is the last that moves on.
+    await page.locator("[data-move-on]:not([disabled])").last().click();
     await still(page);
   }
 }
