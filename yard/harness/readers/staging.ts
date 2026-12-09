@@ -1,6 +1,8 @@
 // The staging question (L78, the owner 2026-12-04: "the characters will need to change their positions relative to
 // what they're doing ... it should still make sense"; advisory). Asked of a fight's page whose frame is tagged
-// `staging` (page.ts STAGING_TAG), at one size: who acts, on whom, and who stands by and is not in the fight? The right
+// `staging` (page.ts STAGING_TAG), at one size: who acts, on whom, and who stands by and is not in the fight? A staging
+// frame holds a step at its moment of action (page.ts MOMENT_TAG: the actor stepped in, the target taking the blow), at
+// each motion level: at rest nobody acts, and a reader that says so is right. The right
 // answers are the step's declared cast, as the game's facts give it (packages/shell/src/game.ts `Staging`, recorded
 // in the page's facts as `game.staging`). The options are the names of every cast the game declares on its staging
 // pages, so one question, and one calibration, serves all of them.
@@ -52,7 +54,12 @@ export function stagingQuestion(casts: readonly Cast[]): Question {
     },
     calibrate: {
       knownGood: [STAGING_SIZE],
-      plants: { "stage-dark": { name: "the fight's scene drawn over, its figures out of sight", field: "actor", value: "unclear" } },
+      plants: {
+        "stage-dark": { name: "the fight's scene drawn over, its figures out of sight", field: "actor", value: "unclear" },
+        // The HE report (2026-12-09): a plant that moves a figure. The same save, another legal step held at its moment
+        // of action, one whose blow another figure makes: a reader that answers the page's own cast did not look.
+        "other-acts": { name: "another step held at its moment of action, another figure striking", field: "actor", value: null },
+      },
       onReference: async (gameId, f) => {
         const c = declaredCast(f);
         if (c === null) throw new Error(`the reference ${gameId}'s staging page declares no cast`);

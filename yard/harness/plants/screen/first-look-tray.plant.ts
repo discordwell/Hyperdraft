@@ -7,6 +7,7 @@ import type { FrameFactsV1 as FrameFacts } from "../../checks/screen/facts.ts";
 import type { Plant } from "../../checks/types.ts";
 import { openCache } from "../../readers/cache.ts";
 import { frameKey } from "../../readers/frames.ts";
+import { lookIn } from "../../readers/look.ts";
 import { FIRST_LOOK } from "../../readers/questions.ts";
 import { FAULTY, HONEST } from "../../readers/scripted.ts";
 import { readerStage } from "../../readers/stage.ts";
@@ -27,7 +28,7 @@ const plant: Plant = {
     const planted = plantRoot(ctx, plant.id, [f]);
     await readerStage({ root: planted.root, gameId: planted.gameId, question: FIRST_LOOK, pool: [FAULTY.passesTray, ...HONEST] });
     const lenient = FAULTY.passesTray;
-    openCache(planted.root, planted.gameId).put({ key: frameKey(f.hash, SIZE, page), question: FIRST_LOOK.id, reader: lenient.id, version: lenient.version, answer: { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" }, at: new Date().toISOString() });
+    openCache(planted.root, planted.gameId).put({ key: frameKey(f.hash, SIZE, page), question: FIRST_LOOK.id, reader: lenient.id, version: lenient.version, answer: { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" }, at: new Date().toISOString(), look: lookIn(page) });
     return { game, ctx: planted };
   },
 };

@@ -72,6 +72,23 @@ describe("Rest and Study (rules 11, 110)", () => {
     expect(s.state.run.day).toBe(6);
     expect(Object.values(s.state.run.deck).every((c) => c.tier === 0)).toBe(true);
   });
+
+  // Regression (X4c; delve T4 r1's integrator): with studyUpgrades 0 the Study still opened, its first upgrade took
+  // `left` below 0, and the count never reached 0 again, so it raised card after card and the day did not end.
+  it("a Study of no upgrades raises nothing and ends the day as it opens", () => {
+    const base = world();
+    const game = { ...base, content: { ...base.content, economy: { ...base.content.economy, studyUpgrades: 0 } } };
+    const s = onBoard(sim(game, { deck: deck("jab", "duck", "c1") }));
+    boardAction(s, { t: "offDuty", what: "study" });
+    expect([s.state.screen.screen, s.state.run.day, s.state.run.offDutyLeft]).toEqual(["board", 6, 3]);
+    expect(Object.values(s.state.run.deck).every((c) => c.tier === 0)).toBe(true);
+  });
+
+  it("a Study lists no upgrade once its count is spent", () => {
+    const s = onBoard(sim(world(), { deck: deck("jab", "duck", "c1") }));
+    s.state.screen = { screen: "study", left: 0 };
+    expect(studyActions(s.game, s.state)).toEqual([{ t: "finishStudy" }]);
+  });
 });
 
 describe("the Fence (rules 126, 127, 135)", () => {

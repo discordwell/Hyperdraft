@@ -33,6 +33,9 @@ export const DUMMY = enemyId(id("dummy"));
 export const TOPPLER = enemyId(id("toppler"));
 export const LOBBER = enemyId(id("lobber"));
 export const CHILLER = enemyId(id("chiller"));
+export const TENDER = enemyId(id("tender"));
+/** What the Tender mends the dummy each turn (X4c: an enemy's `mend`). */
+export const TEND = 5;
 
 // ---------------------------------------------------------------------------
 // cairn
@@ -66,6 +69,9 @@ const cairnState = (s: Json): CairnState => s as unknown as CairnState;
 export const STONE_WORTH = 2 / 10;
 /** A dollar, in HP: the first game's leaf reads an optional step's gold so (sim eval.ts optionalGold). */
 export const GOLD_WORTH = 0.1;
+
+/** The cairn's words for a card's tier, 0 to the fixture's top tier, 2 (X4c). */
+export const TIER_WORDS = ["rough", "dressed", "carved"] as const;
 
 /** Stones the mason takes to raise one card a tier, between fights. */
 export const MASON = 6;
@@ -194,6 +200,8 @@ export const cairn: Mechanic = {
     },
     text: (ev, n) => (ev === "chill" ? `chills the cairn ${n}` : ev),
   },
+  // Its words for a card's tier (X4c): a stone is rough, dressed or carved; a card reads "Scaffold Strike (dressed)".
+  tierWord: (tier) => TIER_WORDS[Math.min(tier, TIER_WORDS.length - 1)]!,
   // Its words for its events in the narration (X4b).
   tell: (ev) => (ev.ev === "stacked" ? `The cairn rises ${ev.n}.` : ev.ev === "chilled" ? `The chill takes ${ev.n} off the cairn.` : null),
   // What the stones are worth past the leaf: those stacked this fight are carried out, and the height is paid in gold.
@@ -308,6 +316,8 @@ const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
 const FLAGS_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("flags")), name: "Fixture Flags", enemies: [{ enemy: TOPPLER, cast: null, ownStep: null }, { enemy: LOBBER, cast: null, ownStep: null }] });
 /** A foe whose one move speaks to the cairn with no hit (X4b: an enemy's `mech` operation). */
 const CHILL_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("chill")), name: "Fixture Chill", enemies: [{ enemy: CHILLER, cast: null, ownStep: null }] });
+/** The dummy and a Tender that mends it each turn (X4c: an enemy's `mend`). */
+const TEND_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("tend")), name: "Fixture Tend", enemies: [{ enemy: DUMMY, cast: null, ownStep: null }, { enemy: TENDER, cast: null, ownStep: null }] });
 
 /**
  * The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two
@@ -326,9 +336,10 @@ export const fixture: Game = {
         enemy(TOPPLER, "Toppler", 20, swing("Shove", 4, ["topple"])),
         enemy(LOBBER, "Lobber", 20, swing("Lob", 3, ["over"])),
         enemy(CHILLER, "Chiller", 20, { id: actionId("chill"), name: "Chill", effect: [{ op: "mech", id: "cairn", ev: "chill", n: 2 }], how: "fist" }),
+        enemy(TENDER, "Tender", 20, { id: actionId("tend"), name: "Tend", effect: [{ op: "mend", amount: TEND, target: { sel: "named", enemy: DUMMY } }], how: "fist" }),
       ]),
     },
-    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE, CHILL_CASE]) },
+    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE, CHILL_CASE, TEND_CASE]) },
   },
   rules: { ...scaffold.rules, mechanics: { defining: cairn, risk: echo } },
 };

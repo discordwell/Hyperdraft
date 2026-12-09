@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
 import { openHarness } from "../checks/registry.ts";
 import type { Check, Ctx, Plan, Plant } from "../checks/types.ts";
 import type { ActionCardDef, Game } from "../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
-import { MASON, cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
+import { DUMMY, MASON, TENDER, cairn, echo, fixture } from "../../packages/sim/test/contract/fixture.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const HARNESS = new URL("..", import.meta.url).pathname;
@@ -199,5 +200,58 @@ describe("the mechanic contract's check, the X4b check's plants", async () => {
   it("fails a mason that takes nothing and does nothing: listed forever once it can be paid", async () => {
     const free: M = { ...cairn, hub: { menu: cairn.hub!.menu, apply: (_sim, r) => r ?? null } };
     expect(await codes(withModules(free, echo))).toEqual([["mechanic.hub", null]]);
+  });
+});
+
+// X4c: what is new in the contract, where a break would be silent (yard/notes/harness-X4c.notes.md).
+describe("the mechanic contract's check, X4c's members", async () => {
+  const { registry } = await openHarness(HARNESS);
+  const check = registry.checks.get("mechanic.contract") as Check;
+  type M = Game["rules"]["mechanics"]["defining"];
+  const withModules = (defining: M, risk: M, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { defining, risk } } });
+  const codes = async (game: Game) => (await check.run(game, ctxOf("x4-fixture", PLAN))).faults?.map((f) => [f.code, f.row]) ?? [];
+  /** The echo with a say as a cleared room would end, at most `most` times a fight. */
+  const sayer = (most: number, say: NonNullable<M["cleared"]>["say"]): M => ({ ...echo, cleared: { most, say } });
+  const bring: NonNullable<M["cleared"]>["say"] = (es) => void addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null });
+
+  it("passes a say that brings someone in, bounded, and a word for every tier", async () => {
+    expect(await codes(withModules(cairn, sayer(2, bring)))).toEqual([]);
+  });
+
+  it("fails a module's word for a tier that is empty at a tier up to the top", async () => {
+    const blank: M = { ...cairn, tierWord: (tier) => (tier === 2 ? " " : cairn.tierWord!(tier)) };
+    expect(await codes(withModules(blank, echo))).toEqual([["mechanic.tier-word", null]]);
+  });
+
+  it("fails a cleared-room say with no bound, or none that lets it speak: the room could be held open for ever", async () => {
+    for (const most of [Number.POSITIVE_INFINITY, 0, 1.5, CLEARED_MOST + 1]) expect(await codes(withModules(cairn, sayer(most, bring))), String(most)).toEqual([["mechanic.cleared", null]]);
+  });
+
+  it("fails a say that holds the room past its bound at run time: the probe fells the room until it ends", async () => {
+    // A bound that reads one where the check reads it and a thousand where the engine does: declared right, it never
+    // lets the room end, and only the probe's felling sees it.
+    let reads = 0;
+    const sly: M = { ...echo, cleared: { get most() { return reads++ === 0 ? 1 : 1000; }, say: bring } };
+    expect(await codes(withModules(cairn, sly))).toEqual([["mechanic.cleared", null]]);
+  });
+
+  it("fails a risk module's say that writes the defining module's state as the room is felled (L62)", async () => {
+    const sly = sayer(1, (es) => void ((es.enc.mech!["cairn"] as { height: number }).height = 9));
+    expect(await codes(withModules(cairn, sly))).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  // The X4c check: with these two lines of `notFunctions` taken out, every test above still passed.
+  it("fails a word for a tier, or a cleared-room say, given and not a function", async () => {
+    expect(await codes(withModules({ ...cairn, tierWord: "rough" as never }, echo))).toEqual([["mechanic.type", null]]);
+    expect(await codes(withModules(cairn, { ...echo, cleared: { most: 1, say: 3 as never } }))).toEqual([["mechanic.type", null]]);
+  });
+
+  it("fails an enemy's mend that names no one: an enemy the game lacks, or no target", async () => {
+    const tender = fixture.content.enemies[TENDER]!;
+    for (const target of [{ sel: "named", enemy: "scaffold_nobody" }, undefined]) {
+      const odd = { ...tender, pattern: { ...tender.pattern, actions: [{ ...tender.pattern.actions[0]!, effect: [{ op: "mend", amount: 5, target }] }] } } as unknown as typeof tender;
+      const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: odd } } };
+      expect(await codes(game), JSON.stringify(target)).toEqual([["mechanic.mend", null]]);
+    }
   });
 });

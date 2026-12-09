@@ -6,7 +6,8 @@
 // page named in its note; nothing here holds a number of its own.
 //
 // What it reads: each text run with a letter or a digit in it that the walker found drawn. A tooltip counts only when
-// the frame shows it.
+// the frame shows it. Words drawn inside a canvas, a picture or an SVG's own drawing are not text runs: those stay with
+// the readers (`screen.first-look` asks whether a page reads at a glance).
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault } from "../types.ts";

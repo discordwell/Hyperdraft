@@ -18,7 +18,7 @@ import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, oreText, tell } from "./words.ts";
+import { cardText, courseLines, oreText, tell, tierName } from "./words.ts";
 import { faceOf, freeBlocks, lit, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -179,7 +179,8 @@ function example(es: EncSim, c: CourseState): string | null {
   const row = grown(v, one)[0] ?? one;
   const named = (uid: number) => {
     const inst = es.run.deck[uid as CardUid]!;
-    return cardOnScreen(es.game.content.cards[inst.card]?.name ?? inst.card, inst.tier, uid as CardUid);
+    // Core's card name as the action list says it, its tier by the game's word (X4c's signature: the game and the card).
+    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, inst.tier, uid as CardUid);
   };
   return rowName(row, named);
 }
@@ -350,6 +351,8 @@ export const course: Mechanic = {
   },
   value: (es, s) => courseValue(es, st(s)),
   cardText,
+  // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (slate)".
+  tierWord: tierName,
   hub: forge,
   enemyOp: {
     apply: (es, s, ev, n) => {

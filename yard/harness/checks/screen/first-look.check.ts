@@ -21,7 +21,7 @@ const check: Check = {
   level: "reader",
   cls: "gate",
   stages: ["G4", "J1", "F1", "F6"],
-  plants: ["screen.first-look-tray", "screen.first-look-unread", "screen.first-look-forged"],
+  plants: ["screen.first-look-tray", "screen.first-look-unread", "screen.first-look-forged", "screen.first-look-stale", "screen.first-look-copied"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

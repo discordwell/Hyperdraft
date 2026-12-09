@@ -3,8 +3,9 @@
 // and the calibration frames, drawn each run. One browser, opened once and closed in a `finally`.
 //
 // A page is photographed only as its facts describe it: the frame is found by its id and hash, read again on the live
-// page, and its key (frames.ts `frameKey`) must equal the key of its fact file. A page drawn otherwise is not
-// photographed and is reported. Each picture lies alone as `page.png` in a fresh folder under one temporary folder,
+// page, its key (frames.ts `frameKey`) must equal the key of its fact file, and its picture's look (look.ts) must be the
+// look the facts step took of it. A page drawn otherwise is not photographed and is reported. The look of the picture
+// is handed back with it: the answer is filed with what its reader was shown. Each picture lies alone as `page.png` in a fresh folder under one temporary folder,
 // which `close` removes: no picture is kept, and none is written into the repository.
 //
 // The calibration frames: the reference game's pending choice (the stub, the shell's proof on the harness's own
@@ -31,7 +32,9 @@ import { CLIENT_FRAMES, readFrames } from "../../packages/client/gfx/frames.ts";
 import { collectFacts as collectV1 } from "../../packages/client/src/shared/facts.ts";
 import type { CalFrame, PlantKind } from "./calibrate.ts";
 import { calibrationOf } from "./calibrate.ts";
+import { MOMENT_TAG, STRUCK_POSES } from "../../packages/shell/src/page.ts";
 import { frameKey } from "./frames.ts";
+import { lookDistance, lookIn, lookOf, sameLook } from "./look.ts";
 import type { Picture, Question, ReaderFrame } from "./types.ts";
 
 type Browser = Awaited<ReturnType<typeof launch>>;
@@ -43,7 +46,8 @@ const YARD = fileURLToPath(new URL("../../", import.meta.url));
 /** The reference game: the harness's own, drawn by the shell on the client template. Its pending choice must read. */
 export const REFERENCE = "stub";
 
-export type Shot = { readonly picture: Picture } | { readonly why: string };
+/** A page's picture and its look (look.ts); a camera that draws no real picture (a test's) gives the facts' own, or null. */
+export type Shot = { readonly picture: Picture; readonly look: string | null } | { readonly why: string };
 
 export type Camera = {
   /** A page of the judged game, photographed as its fact file describes it, or why not. */
@@ -179,7 +183,7 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
   // YARD_READER_KEEP=<folder outside the repository>: a copy of each picture under a name that says what it is, for a
   // person to look at. The reader is still handed the copy that says nothing.
   const keep = process.env["YARD_READER_KEEP"];
-  const save = async (page: BrowserPage, label: string): Promise<Picture> => {
+  const save = async (page: BrowserPage, label: string): Promise<{ readonly picture: Picture; readonly look: string }> => {
     const folder = join(dir, String(n++));
     mkdirSync(folder);
     const file = join(folder, "page.png");
@@ -191,7 +195,8 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
       mkdirSync(keep, { recursive: true });
       writeFileSync(join(keep, `${label.replace(/[^A-Za-z0-9@.-]+/g, "_")}.png`), png);
     }
-    return { file };
+    const { decodePng } = await import("../../loops/picture-diff.ts");
+    return { picture: { file }, look: lookOf(decodePng(png)) };
   };
   let browser: Browser | null = null;
   const opened: Drawn[] = [];
@@ -218,14 +223,51 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
       return ref;
     };
     const byId = (d: Drawn, id: string, hash?: string): Frame | undefined => d.frames.find((f) => f.id === id && (hash === undefined || frameHash(f) === hash));
-    const shoot = async (d: Drawn, f: Frame, size: string, plant?: PlantKind): Promise<{ readonly facts: FrameFacts; readonly picture: Picture } | null> => {
+    const shoot = async (d: Drawn, f: Frame, size: string, plant?: PlantKind): Promise<{ readonly facts: FrameFacts; readonly picture: Picture; readonly look: string } | null> => {
       await loadFrame(d.page as never, f, sizeOf(size));
       if (plant !== undefined && !(await lay(d.page, plant))) return null;
       const facts = await factsNow(d, f, size);
-      const picture = await save(d.page, `${f.id}@${size}${plant === undefined ? "" : `-${plant}`}`);
+      const shot = await save(d.page, `${f.id}@${size}${plant === undefined ? "" : `-${plant}`}`);
       // A plant stays until the page goes: load the page again before the next frame.
       if (plant !== undefined) await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
-      return { facts, picture };
+      return { facts, ...shot };
+    };
+    /**
+     * The plant "other-acts" on a frame held at a step's moment of action (page.ts MOMENT_TAG): the same save, each
+     * other legal step held at its moment in turn, until one whose figure in the light is not the frame's own. Its
+     * picture is the plant; it is graded against the frame's own cast, so a reader that answers that cast failed it.
+     */
+    const shootOther = async (d: Drawn, f: Frame, size: string): Promise<{ readonly facts: FrameFacts; readonly picture: Picture; readonly look: string } | null> => {
+      const own = f.tags.find((t) => t.startsWith(`${MOMENT_TAG}:`));
+      if (own === undefined) return null;
+      const actorNow = async () => d.page.evaluate(() => (window as unknown as { __yard: { stage(): { acting: string | null; figures: readonly { id: string; pose: string }[] } | null } }).__yard.stage());
+      await loadFrame(d.page as never, f, sizeOf(size));
+      const mine = await actorNow();
+      const striker = (p: Awaited<ReturnType<typeof actorNow>>) => p?.acting ?? p?.figures.find((x) => !STRUCK_POSES.includes(x.pose) && x.pose !== "idle")?.id ?? null;
+      const who = striker(mine);
+      await d.page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(save), f.save as unknown);
+      const keys = await d.page.evaluate(() => (window as unknown as { __yard: { legal(): readonly { key: string }[] } }).__yard.legal().map((l) => l.key));
+      for (const k of keys) {
+        if (`${MOMENT_TAG}:${k}` === own) continue;
+        const other: Frame = { ...f, tags: f.tags.map((t) => (t === own ? `${MOMENT_TAG}:${k}` : t)) };
+        try {
+          await loadFrame(d.page as never, other, sizeOf(size));
+        } catch {
+          // No figure took a blow on this step: the next.
+          await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
+          continue;
+        }
+        const now = striker(await actorNow());
+        if (now === null || now === who) continue;
+        const shot = await save(d.page, `${f.id}@${size}-other-acts-${k}`);
+        await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
+        return { facts: await (async () => {
+          // Graded against the frame's own step: its facts, drawn again.
+          await loadFrame(d.page as never, f, sizeOf(size));
+          return factsNow(d, f, size);
+        })(), ...shot };
+      }
+      return null;
     };
     const look = (name: string, f: Frame, size: string, facts: FrameFacts): ReaderFrame => ({ key: frameKey(`${frameHash(f)}:${name}`, size, facts), frame: { id: f.id, tags: f.tags, hash: frameHash(f) }, size, facts });
     return {
@@ -236,7 +278,10 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
         if (got === null) return { why: `${p.at}: not drawn` };
         const want = frameKey(p.frame.hash, p.size, p.facts);
         if (frameKey(p.frame.hash, p.size, got.facts) !== want) return { why: `${p.at}: drawn otherwise than its fact file says, so its picture would answer for another page` };
-        return { picture: got.picture };
+        const look = lookIn(p.facts);
+        if (look === null) return { why: `${p.at}: its fact file holds no look of the page (read without photographs, or before looks were taken): run pnpm gfx --game ${opts.gameId}` };
+        if (!sameLook(look, got.look)) return { why: `${p.at}: drawn with another look than its fact file holds (${lookDistance(look, got.look)} apart), so its picture would answer for another page` };
+        return { picture: got.picture, look: got.look };
       },
       async calibration(q, on) {
         const out: CalFrame[] = [];
@@ -261,7 +306,7 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
         const f = byId(game, on.frame.id, on.frame.hash);
         if (f === undefined) throw new Error(`${on.at}: no frame of this id and hash among ${opts.gameId}'s frames, to plant on`);
         for (const [kind, p] of Object.entries(cal.plants) as [PlantKind, (typeof cal.plants)[string]][]) {
-          const s = await shoot(game, f, on.size, kind);
+          const s = kind === "other-acts" ? await shootOther(game, f, on.size) : await shoot(game, f, on.size, kind);
           if (s === null) throw new Error(`${on.at}: ${p.name} could not be laid`);
           out.push({ name: `${p.name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: p.field, value: p.value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture });
         }

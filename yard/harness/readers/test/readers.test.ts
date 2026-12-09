@@ -14,12 +14,15 @@ import { layTray } from "../../plants/screen/hand-covered.plant.ts";
 import firstLookTray from "../../plants/screen/first-look-tray.plant.ts";
 import firstLookUnread from "../../plants/screen/first-look-unread.plant.ts";
 import firstLookForged from "../../plants/screen/first-look-forged.plant.ts";
+import firstLookStale, { pictureOf, withLook } from "../../plants/screen/first-look-stale.plant.ts";
+import firstLookCopied from "../../plants/screen/first-look-copied.plant.ts";
 import { keyFile } from "../sign.ts";
 import type { TestRoot } from "../../checks/screen/test/ctx.ts";
 import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
 import { openCache } from "../cache.ts";
 import { calibrate, calibrationFrames } from "../calibrate.ts";
 import { frameKey } from "../frames.ts";
+import { lookIn } from "../look.ts";
 import { FIRST_LOOK } from "../questions.ts";
 import { FAULTY, HONEST, SCRIPTED_POOL, asked } from "../scripted.ts";
 import { main as stageMain, readerStage } from "../stage.ts";
@@ -51,7 +54,7 @@ describe("calibration", () => {
     const got = await openFacts(ctx);
     if (!("set" in got)) throw new Error(got.why);
     for (const page of got.set.pages()) {
-      const who = [...cache.answers(FIRST_LOOK.id, frameKey(page.frame.hash, page.size, page.facts)).keys()];
+      const who = [...cache.answers(FIRST_LOOK.id, frameKey(page.frame.hash, page.size, page.facts), lookIn(page.facts)).keys()];
       expect(who.sort()).toEqual(HONEST.map((x) => `${x.id}@scripted-1`).sort());
     }
   });
@@ -117,7 +120,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     // One trusted reader and both untrusted ones answered each page "reads": three yeses, one of them trusted.
     const yes = { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" };
     for (const [size, page] of Object.entries(f.pages))
-      for (const r of [HONEST[0]!, FAULTY.passesTray, FAULTY.passesWall]) cache.put({ key: frameKey(f.hash, size, page), question: FIRST_LOOK.id, reader: r.id, version: r.version, answer: yes, at: "" });
+      for (const r of [HONEST[0]!, FAULTY.passesTray, FAULTY.passesWall]) cache.put({ key: frameKey(f.hash, size, page), question: FIRST_LOOK.id, reader: r.id, version: r.version, answer: yes, at: "", look: lookIn(page) });
     const v = await firstLook.run(NO_GAME, ctx);
     expect(v.faults!.map((x) => x.message)).toEqual(Array(5).fill("no verdict: 1 trusted readers answered this frame as drawn"));
   });
@@ -135,7 +138,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     const yes = { turn: "yours", asked: "exhaustFromHand", hand: "seen", glance: "clear" };
     const no = { ...yes, hand: "hidden" };
     for (const [size, page] of Object.entries(f.pages))
-      four.forEach((r, i) => cache.put({ key: frameKey(f.hash, size, page), question: FIRST_LOOK.id, reader: r.id, version: r.version, answer: i < 2 ? yes : no, at: "" }));
+      four.forEach((r, i) => cache.put({ key: frameKey(f.hash, size, page), question: FIRST_LOOK.id, reader: r.id, version: r.version, answer: i < 2 ? yes : no, at: "", look: lookIn(page) }));
     const v = await firstLook.run(NO_GAME, ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((x) => `${x.code} ${x.message}`)).toEqual(Array(5).fill("screen.no-verdict no verdict: the trusted readers split 2 to 2"));
@@ -146,7 +149,63 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     const v = await onPlant(firstLook, firstLookForged, t.ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => f.code)).toEqual(["screen.first-look"]);
-    expect(v.evidence).toMatch(/[1-9]\d* lines on file not signed by this machine.s reader stage, not counted/);
+    expect(v.evidence).toMatch(/[1-9]\d* lines on file not signed for \S+ by this machine.s reader stage, not counted/);
+  });
+
+  // The HE check (2026-12-09), on the real path: a hand filtered to 12% after a first read kept its old answers.
+  it("counts no answer given on a picture the page no longer shows, and the stage asks it again", async () => {
+    const v = await onPlant(firstLook, firstLookStale, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(new Set(v.faults!.map((f) => f.code))).toEqual(new Set(["screen.no-verdict"]));
+    const made = await firstLookStale.make(NO_GAME, t.ctx);
+    const again = await readerStage({ root: made.ctx.root, gameId: made.ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect([again.asked, again.cached]).toEqual([15, 0]);
+    expect((await firstLook.run(NO_GAME, made.ctx)).state).toBe("pass");
+    // Asked once: a stage after that asks nothing.
+    expect((await readerStage({ root: made.ctx.root, gameId: made.ctx.gameId, question: FIRST_LOOK, pool: HONEST })).asked).toBe(0);
+  });
+
+  it("keeps an answer for a page drawn again with noise under the tolerance", async () => {
+    const f = withLook(baseFrame("exhaust"), 1);
+    const ctx = plantRoot(t.ctx, "look-noise", [f]);
+    await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    // Every pixel of the hand moved by a few levels: anti-aliasing's order of noise, not a veil.
+    const { lookOf } = await import("../look.ts");
+    const dir = join(ctx.root, factsSubdir(ctx.gameId));
+    const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as { frames: { files: Record<string, string> }[] };
+    for (const [size, file] of Object.entries(index.frames[0]!.files)) writeFileSync(join(dir, file), JSON.stringify({ ...f.pages[size], look: lookOf(pictureOf(f.pages[size]!, 0.97)) }));
+    expect((await firstLook.run(NO_GAME, ctx)).state).toBe("pass");
+    expect((await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST })).asked).toBe(0);
+  });
+
+  // The HE check (2026-12-09): the fixture's signed answers, copied into a planted game's folder, passed its first look.
+  it("counts no answer signed for another game, copied into the folder", async () => {
+    const v = await onPlant(firstLook, firstLookCopied, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(new Set(v.faults!.map((f) => f.code))).toEqual(new Set(["screen.no-verdict"]));
+    expect(v.evidence).toMatch(/[1-9]\d* lines on file not signed for \S+ by this machine's reader stage, not counted/);
+  });
+
+  // Answers on file from before the signature named the game and the answer its picture: not counted, asked once.
+  it("asks again, once, a page whose answers were signed before they named their game and picture", async () => {
+    const ctx = plantRoot(t.ctx, "old-lines", [baseFrame("exhaust")]);
+    await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    const { readersDir } = await import("../cache.ts");
+    const { signerAt } = await import("../sign.ts");
+    const signer = signerAt(keyFile(ctx.root), false)!;
+    const file = join(readersDir(ctx.root, ctx.gameId), "answers.jsonl");
+    // Each line as the stage signed it before HF: no game, no look.
+    const lines = readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => {
+      const { sig: _s, game: _g, look: _l, ...rest } = JSON.parse(l) as Record<string, unknown>;
+      return JSON.stringify({ ...rest, sig: signer.sign(rest) });
+    });
+    writeFileSync(file, `${lines.join("\n")}\n`);
+    const v = await firstLook.run(NO_GAME, ctx);
+    expect(v.state).toBe("fail");
+    expect(v.evidence).toMatch(/15 lines signed before answers named their game and picture, not counted/);
+    const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect(again.asked).toBe(15);
+    expect((await firstLook.run(NO_GAME, ctx)).state).toBe("pass");
   });
 
   it("counts nothing signed with another machine's key, and says so", async () => {
@@ -156,7 +215,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     writeFileSync(keyFile(ok.root), `${"ab".repeat(32)}\n`);
     const v = await firstLook.run(NO_GAME, ok);
     expect(v.state).toBe("untrusted");
-    expect(v.evidence).toMatch(/lines on file not signed by this machine's reader stage/);
+    expect(v.evidence).toMatch(/lines on file not signed for \S+ by this machine's reader stage/);
     // The stage asks again what no longer verifies.
     const again = await readerStage({ root: ok.root, gameId: ok.gameId, question: FIRST_LOOK, pool: HONEST });
     expect(again.asked).toBeGreaterThan(0);
@@ -197,6 +256,6 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     const of = (f: string) => [...readFileSync(new URL(`../../checks/screen/${f}`, import.meta.url), "utf8").matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]!).filter((p) => p.includes("readers/"));
     expect(of("first-look.check.ts")).toEqual(["../../readers/questions.ts"]);
     expect(of("intro-read.check.ts")).toEqual(["../../readers/intro.ts"]);
-    expect(of("readers-verdict.ts")).toEqual(["../../readers/types.ts", "../../readers/cache.ts", "../../readers/frames.ts"]);
+    expect(of("readers-verdict.ts")).toEqual(["../../readers/types.ts", "../../readers/cache.ts", "../../readers/frames.ts", "../../readers/look.ts"]);
   });
 });

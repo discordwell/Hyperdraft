@@ -9,8 +9,8 @@
 // `playerEvents`, so the unseen pile is held in uid order and the true draw
 // order never reaches the client (SPEC §3.2 rule 5).
 
-import type { BlockKind, EnemyUid, EventBlock, GameEvent, LogEntry, View } from "@yard/core";
-import { foldEvents } from "@yard/core";
+import type { BlockKind, EnemyUid, EventBlock, GameEvent, LogEntry, StatusTable, View } from "@yard/core";
+import { CLASSIC_STATUSES, foldEvents } from "@yard/core";
 import { ActorCursor } from "./actor.ts";
 import type { Clock } from "./clock.ts";
 import type { Actor, BeatKind, Cue, Delivered, Mark, TimedCue } from "./cue.ts";
@@ -76,15 +76,17 @@ type LayoutState = {
   readonly dash: (uid: number) => number;
   /** The play under way: when its card left the hand, and how long after that its first blow may land (`Replay.dash`). */
   played: { from: number | null; need: number } | null;
+  /** The game's statuses (TimelineOptions.statuses). */
+  readonly statuses: StatusTable;
 };
 
 function enemyRow(v: View): EnemyUid[] {
   return v.encounter === null ? [] : v.encounter.enemies.map((e) => e.uid);
 }
 
-/** One event folded into a view, as the presented View takes it when the event's cue starts. */
-export function foldOne(view: View, e: GameEvent): View {
-  return foldEvents(view, [{ block: "play", label: "", children: [e] }]);
+/** One event folded into a view, as the presented View takes it when the event's cue starts; `statuses` is the game's. */
+export function foldOne(view: View, e: GameEvent, statuses: StatusTable = CLASSIC_STATUSES): View {
+  return foldEvents(view, [{ block: "play", label: "", children: [e] }], statuses);
 }
 
 function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
@@ -107,7 +109,7 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     s.t += tm.gap;
   }
   s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
-  s.view = foldOne(s.view, e);
+  s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor }, at, tm.dur);
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
   s.afterHit = e.e === "hit" || (attach && s.afterHit);
@@ -202,8 +204,8 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
@@ -221,11 +223,17 @@ export function layoutReplay(from: View, events: readonly EventBlock[], beats: r
 export type TimelineOptions = {
   /** Throw on a fold mismatch instead of snapping (development and tests; SPEC §3.2 rule 4). */
   readonly strict: boolean;
+  /**
+   * The game's statuses (core `statusTableOf(game)`): a fight's start and a foe coming in hold each of them at 0, as
+   * the engine gives them. The classic four when absent (X4c, ask T4-fold-client).
+   */
+  readonly statuses?: StatusTable;
 };
 
 export class Timeline {
   private readonly clock: Clock;
   private readonly strict: boolean;
+  private readonly statuses: StatusTable;
   private presented: View;
   private cues: readonly TimedCue[] = [];
   private next = 0;
@@ -248,6 +256,7 @@ export class Timeline {
     this.clock = clock;
     this.presented = view;
     this.strict = opts.strict;
+    this.statuses = opts.statuses ?? CLASSIC_STATUSES;
   }
 
   /** The presented View: what the screen shows now. */
@@ -304,7 +313,7 @@ export class Timeline {
     if (this.running) this.finish();
     this.id++;
     this.current = replay;
-    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash, replay.holds);
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? [], replay.weight, replay.step, replay.dash, replay.holds, this.statuses);
     this.cues = laid.cues;
     this.total = laid.total;
     this.next = 0;

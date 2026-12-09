@@ -7,6 +7,7 @@ import type { Ctx, Fault, Verdict } from "../types.ts";
 import type { Question } from "../../readers/types.ts";
 import { openCache } from "../../readers/cache.ts";
 import { frameKey } from "../../readers/frames.ts";
+import { lookIn } from "../../readers/look.ts";
 import type { FactsSet } from "./facts.ts";
 import { gateVerdict, pageFault } from "./facts.ts";
 
@@ -17,7 +18,10 @@ export function readerVerdict(check: string, q: Question, ctx: Ctx, set: FactsSe
   const cache = openCache(ctx.root, ctx.gameId);
   const run = set.index.build;
   // Only what the reader stage signed is counted (readers/sign.ts): a line typed into the folder is no answer.
-  const unsigned = cache.keyless !== null ? `; ${cache.keyless}` : cache.unsigned > 0 ? `; ${cache.unsigned} lines on file not signed by this machine's reader stage, not counted` : "";
+  const unsigned =
+    cache.keyless !== null
+      ? `; ${cache.keyless}`
+      : [cache.unsigned > 0 ? `; ${cache.unsigned} lines on file not signed for ${ctx.gameId} by this machine's reader stage, not counted` : "", cache.old > 0 ? `; ${cache.old} lines signed before answers named their game and picture, not counted: the reader stage asks those pages again` : ""].join("");
   const passed = cache.calibrations(q.id, run).filter((c) => c.trusted && c.version !== undefined);
   const trusted = passed.filter((c) => c.kind === "model" || ctx.plant !== null);
   const panel = new Set(trusted.map((c) => `${c.reader}@${c.version}`));
@@ -37,7 +41,8 @@ export function readerVerdict(check: string, q: Question, ctx: Ctx, set: FactsSe
     if (!q.applies(page.facts)) continue;
     asked++;
     const key = frameKey(page.frame.hash, page.size, page.facts);
-    const grades = [...cache.answers(q.id, key)].filter(([who]) => panel.has(who)).map(([who, a]) => ({ who, ...q.grade(a, page.facts) }));
+    // Only answers given on a picture of the page as it looks now (look.ts) count.
+    const grades = [...cache.answers(q.id, key, lookIn(page.facts))].filter(([who]) => panel.has(who)).map(([who, a]) => ({ who, ...q.grade(a, page.facts) }));
     const yes = grades.filter((g) => g.reads);
     const no = grades.filter((g) => !g.reads);
     // More than three trusted readers can stand on file for a build (a stage seats the next reader when one does

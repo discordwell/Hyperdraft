@@ -22,7 +22,8 @@ export type CalFrame = {
   readonly name: string;
   readonly expect: "reads" | "does not read";
   /** A plant: the field it breaks and the value a reader that sees it gives. Absent: a known-good frame, graded whole. */
-  readonly plant?: { readonly field: string; readonly value: string };
+  /** The field the plant breaks and the answer that catches it; `value` null: any answer the page's own question grades as not reading. */
+  readonly plant?: { readonly field: string; readonly value: string | null };
   readonly frame: ReaderFrame;
   /** The frame photographed, for a model reader; null in the scripted set. */
   readonly picture: Picture | null;
@@ -33,8 +34,8 @@ export type CalFrame = {
 const SIZE = "1440x900";
 
 /** The pictures' plants, laid by hand on a page (pictures.ts), and the one field of the answer each breaks. */
-export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny" | "no-who" | "stage-dark";
-export const PLANTS: Readonly<Record<Exclude<PlantKind, "no-who" | "stage-dark">, { readonly name: string; readonly field: string; readonly value: string }>> = {
+export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny" | "no-who" | "stage-dark" | "other-acts";
+export const PLANTS: Readonly<Record<Exclude<PlantKind, "no-who" | "stage-dark" | "other-acts">, { readonly name: string; readonly field: string; readonly value: string }>> = {
   tray: { name: "a tray over the cards in reach", field: "hand", value: "hidden" },
   panel: { name: "a panel over the cards in reach", field: "hand", value: "hidden" },
   wall: { name: "a wall of words over the fight", field: "glance", value: "crowded" },
@@ -74,7 +75,7 @@ export function calibrationFrames(q: Question): readonly CalFrame[] {
 export function gradeFrame(q: Question, c: CalFrame, a: Answer | { readonly none: string }): CalibrationFrame {
   if ("none" in a) return { name: c.name, expect: c.expect, got: "no answer", why: a.none };
   if (c.plant !== undefined) {
-    const caught = a[c.plant.field] === c.plant.value;
+    const caught = c.plant.value === null ? !(c.question ?? q).grade(a, c.frame.facts).reads : a[c.plant.field] === c.plant.value;
     return { name: c.name, expect: c.expect, got: caught ? "does not read" : "reads", why: `${c.plant.field} is ${a[c.plant.field] ?? "no answer"}` };
   }
   const g = (c.question ?? q).grade(a, c.frame.facts);

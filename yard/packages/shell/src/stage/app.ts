@@ -27,6 +27,8 @@ export type StageDeps = {
    * A frozen page: every idle at rest and every placement at its end, so a picture is the same whenever it is taken.
    */
   readonly frozen: boolean;
+  /** A step held at its moment of action: its placements play on the held clock instead of snapping (StageProps). */
+  readonly holding?: () => boolean;
   /** How much the stage moves, read every frame. */
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
@@ -159,8 +161,8 @@ export class StageApp {
     this.scene = scene;
     const level = this.deps.level();
     this.driver.place(scene, level === "off", this.deps.replay.progress() !== null);
-    // A frozen page shows every placement at its end.
-    if (this.deps.frozen) this.driver.director.snap();
+    // A frozen page shows every placement at its end, unless a step is held at its moment of action.
+    if (this.deps.frozen && !(this.deps.holding?.() ?? false)) this.driver.director.snap();
     this.fitBackdrop();
     this.fitShade();
     // A drawn backdrop is drawn again for a new size once the size holds; anything else is asked for now.

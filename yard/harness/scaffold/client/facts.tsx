@@ -8,7 +8,7 @@
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -149,10 +149,15 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   }
   push("ending", s);
   // Every encounter of the pack, by act: its first turn, entered from a new run, whether or not the fixed policy met it.
+  // Its staging (page.ts STAGING_TAG): the turn's first blow, held where it lands (MOMENT_TAG), at each motion level; a
+  // frame at rest shows nobody acting, so it is not asked who acts.
   const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const c of cases) {
     const at = atEncounter(variant, c);
-    if (at !== null) push(`encounter-${c.id}`, at, [STAGING_TAG]);
+    if (at === null) continue;
+    push(`encounter-${c.id}`, at);
+    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null);
+    if (blow !== undefined) for (const level of ["light", "off", "lively"]) push(`encounter-${c.id}-blow-${level}`, at, [STAGING_TAG, `${MOMENT_TAG}:${blow.key}`, `${MOTION_TAG}:${level}`]);
   }
   return out;
 }
