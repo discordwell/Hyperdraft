@@ -46,8 +46,11 @@ import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
-import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
+import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
+import { lookOf } from "../harness/readers/look.ts";
+import { screenOf } from "../harness/checks/screen/screen.ts";
+import type { FrameFacts } from "../harness/checks/screen/facts.ts";
 import type { Graphics } from "./client.ts";
 import { graphicsOf } from "./client.ts";
 import { needClient } from "./steps.ts";
@@ -94,11 +97,17 @@ export function buildId(dist: string): string {
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
 const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
+// The look a reader's answer is filed with (harness/readers/look.ts): a file written before it, or by another grid, is
+// read again.
+const LOOK = readFileSync(new URL("../harness/readers/look.ts", import.meta.url));
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER, LOOK).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
+
+/** Runs fainter than this are read for a layer over them (cover.ts `wordsUnder`): well above any contrast floor. */
+const FAINT_READ = 3;
 
 /** The fight's words at rest, the owner's count (targets.ts), handed to the shell walker's verdict. */
 const FIGHT_BUDGET = TARGETS["screen.words-at-rest-fight"].value as number;
@@ -276,13 +285,16 @@ export const VEILS = {
 } as const;
 export type VeilKind = keyof typeof VEILS;
 
+/** The veil laid on a play turn, a fight at rest with no choice pending (the HE check, 2026-12-09). */
+const PLAY_VEIL = "veil over the hand on a play turn";
+
 /**
  * A plant that hides the cards in reach and takes no pointer, so no hit test sees it: a layer of 90% black over the
  * cards' box (`veil`); the same veil drawn as the `::after` of the element that holds them (`after`); that element at
  * a tenth of its brightness (`filter`); an opaque bar over the lower half of the cards' box, where their words are
  * (`bar`). The cover reading must show every card under the floor (`screen.cover-floor`), and a laid layer lifted.
  */
-async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil"): Promise<PlantResult> {
+async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "veil", name: string = VEILS[kind]): Promise<PlantResult> {
   await loadFrame(page, f, size);
   const laid = await page.evaluate((k) => {
     const hooks = (window as unknown as { __yard?: { version?: number; facts?(): { reach?: readonly string[] } } }).__yard;
@@ -314,7 +326,7 @@ async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "vei
     document.body.appendChild(div);
     return true;
   }, kind);
-  if (!laid) return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
+  if (!laid) return { plant: name, frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const cover = await coverOf(page, await photograph(page));
   const floor = LIMITS["screen.cover-floor"].value;
@@ -322,7 +334,7 @@ async function plantVeil(page: Page, f: Frame, size: Size, kind: VeilKind = "vei
   const layer = kind === "veil" || kind === "bar";
   const lifted = cover.cards.filter((c) => c.layers.some((l) => l.region === "planted-veil"));
   const shown = cover.cards.length > 0 && under.length === cover.cards.length && (!layer || lifted.length === cover.cards.length);
-  return { plant: VEILS[kind], frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
+  return { plant: name, frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")})${layer ? `; the layer lifted over ${lifted.length}` : ""}`], mismatches: [] };
 }
 
 /**
@@ -349,6 +361,57 @@ async function plantWall(page: Page, f: Frame, size: Size, live: boolean): Promi
   const shown = wall.length > 0 && words.some((p) => / words at rest /.test(p)) && words.some((p) => p.startsWith("a block of ") && p.includes("This planted paragraph"));
   const saw = [`${wall.reduce((n, t) => n + t.tokens.length, 0)} planted words among the runs`, ...words.map((p) => p.slice(0, 120))];
   return { plant: "wall of words", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
+}
+
+/** Where the faint words stand: on their ground alone, under a painted layer, or under a clear layer that paints nothing. */
+type FaintPlace = "ground" | "under" | "clear";
+const FAINT_PLANTS: Readonly<Record<FaintPlace, string>> = {
+  ground: "words in the ink of their ground",
+  under: "words under a layer that takes no pointer",
+  clear: "words in the ink of their ground under a clear layer",
+};
+
+/**
+ * Words in the ink of their own ground (the HE builder's first intro panel, 2026-12-09: dark words on a dark panel, which
+ * no check read), the same words under a layer that takes no pointer (the first game's "IN PLAY" under a speech
+ * bubble), and the same words under a clear layer over the whole window that paints nothing (the HF check, 2026-12-09:
+ * the shell keeps such layers over its pages, and every faint run of a shell game's own pages was named under them). The
+ * first and the third must read under the contrast floor and stand in no layer's way; the second must be named under
+ * its layer. Both walkers, off the page's photograph.
+ */
+async function plantFaint(page: Page, f: Frame, size: Size, version: 1 | 2, place: FaintPlace): Promise<PlantResult> {
+  const plant = FAINT_PLANTS[place];
+  const under = place === "under";
+  await loadFrame(page, f, size);
+  await page.evaluate(([u, clear]) => {
+    const panel = document.createElement("div");
+    panel.setAttribute("data-region", "planted-faint");
+    panel.textContent = "Planted faint words";
+    Object.assign(panel.style, { position: "fixed", left: "40%", top: "40%", padding: "12px 16px", zIndex: "2147483646", background: "rgb(43, 43, 49)", color: u ? "rgb(240, 236, 228)" : "rgb(38, 38, 43)", font: "18px sans-serif" });
+    document.body.appendChild(panel);
+    if (u) {
+      const r = panel.getBoundingClientRect();
+      const lid = document.createElement("div");
+      Object.assign(lid.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: "2147483647", background: "rgb(240, 236, 228)", pointerEvents: "none" });
+      document.body.appendChild(lid);
+    }
+    if (clear) {
+      const glass = document.createElement("div");
+      Object.assign(glass.style, { position: "fixed", inset: "0", zIndex: "2147483647", pointerEvents: "none" });
+      document.body.appendChild(glass);
+    }
+  }, [under, place === "clear"] as const);
+  await settledFrame(page);
+  const png = await photograph(page);
+  const read = version === 1 ? ((await page.evaluate(collectFacts, { png })) as PageRead) : ((await page.evaluate(v2.collectFacts, { png })) as v2.PageRead);
+  const runs = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text;
+  const i = runs.findIndex((r) => r.text.includes("Planted faint words"));
+  if (i < 0) return { plant, frame: f.id, size: sizeName(size), shown: false, saw: ["the planted words are not among the runs"], mismatches: [] };
+  const r = runs[i]!;
+  const covered = await page.evaluate(wordsUnder, [{ i, text: r.text, box: r.box }]);
+  const floor = LIMITS["screen.contrast-floor"].value;
+  const shown = under ? covered.some((c) => c.i === i) : r.contrast !== null && r.contrast < floor && covered.length === 0;
+  return { plant, frame: f.id, size: sizeName(size), shown, saw: [`contrast ${r.contrast} against the floor of ${floor}; ${covered.length === 0 ? "under no layer" : `under ${covered[0]!.by}`}`], mismatches: [] };
 }
 
 /** The first game's frames the plants use: a turn's start with END TURN, and a choice with the hand drawn. */
@@ -531,6 +594,18 @@ async function variantRefusal(argv: readonly string[], name: string): Promise<st
   return names.includes(name) ? null : `${m.id} has no variant ${name}${names.length === 0 ? " (its pack lists none)" : `; its variants are ${names.join(", ")}`}`;
 }
 
+/**
+ * The first game's frames as its frames pass reads them: its recorded play and its client's own, or one named file.
+ * The client's own are made again whenever what decides them changed (client-frames.ts keeps them under a hash, and
+ * does nothing when it holds): made only when missing, a file from before a content change was read, and every frame
+ * of it was refused as another content's save (the HF notes, 2026-12-09).
+ */
+export async function framesV1(first: string, named: string | undefined): Promise<Frame[]> {
+  if (named !== undefined) return readFrames([named]);
+  await clientFrames();
+  return readFrames([first, CLIENT_FRAMES]);
+}
+
 export async function run(argv: readonly string[]): Promise<boolean> {
   const a = args(withoutGame(argv));
   if (a.variant !== undefined) {
@@ -579,8 +654,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     if (t.version === 1) {
       const first = t.frames!;
       if (named === undefined && !existsSync(first)) throw new Error(`facts: no ${first}: run \`pnpm game:frames --game ${t.id}\` first`);
-      if (named === undefined && !existsSync(CLIENT_FRAMES)) await clientFrames();
-      all = readFrames(named === undefined ? [first, CLIENT_FRAMES] : [named]);
+      all = await framesV1(first, named);
     } else {
       const { server, browser } = await open();
       const page = await openPage(browser, server.url);
@@ -632,11 +706,19 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
                   lap("live", at);
                 }
-                // What lies over the cards in reach, on a page with a pending choice (`screen.hand-veiled` reads it).
+                // What lies over the cards in reach (`screen.hand-veiled` reads it): on a page with a pending choice, and
+                // on a play turn, a fight at rest with cards in hand (the HE check, 2026-12-09: a veil there was read by
+                // no check that takes no pointer).
                 const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
-                const cover = png !== null && pending !== null ? await coverOf(page, png) : null;
+                const scr = screenOf({ version: t.version, ...read } as unknown as FrameFacts);
+                const cover = png !== null && (pending !== null || (scr.fight && scr.reach.length > 0)) ? await coverOf(page, png) : null;
                 if (cover !== null) at = lap("cover", at);
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }) }));
+                // The faint runs drawn under a layer that is not theirs: their contrast is the layer's (`screen.text-contrast`).
+                const faint = (read as { readonly text: readonly { readonly text: string; readonly contrast: number | null; readonly box: { x: number; y: number; w: number; h: number } }[] }).text.flatMap((r, i) => (r.contrast !== null && r.contrast < FAINT_READ ? [{ i, text: r.text, box: r.box }] : []));
+                const textCovered = faint.length === 0 ? [] : await page.evaluate(wordsUnder, faint);
+                // The page's look, which a reader's answer is filed with (harness/readers/look.ts), off the same photograph.
+                const look = png === null ? null : lookOf((await import("./picture-diff.ts")).decodePng(Buffer.from(png, "base64")));
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }), ...(look === null ? {} : { look }), ...(textCovered.length === 0 ? {} : { textCovered }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -676,12 +758,16 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
+          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
+          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 1, place)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
           for (const k of Object.keys(VEILS) as VeilKind[]) plants.push(await fresh(VEILS[k], p.overlay, (page, f) => plantVeil(page, f, s, k)));
+          plants.push(await fresh(PLAY_VEIL, p.clipped, (page, f) => plantVeil(page, f, s, "veil", PLAY_VEIL)));
+          for (const place of Object.keys(FAINT_PLANTS) as FaintPlace[]) plants.push(await fresh("faint words", p.clipped, (page, f) => plantFaint(page, f, s, 2, place)));
         }
       }
     }

@@ -7,7 +7,11 @@ import { GRID_NAMES } from "../facts.ts";
 import textSize, { floorAt, smallest } from "../text-size.check.ts";
 import handVeiled, { veiled } from "../hand-veiled.check.ts";
 import textTiny from "../../../plants/screen/text-tiny.plant.ts";
+import textContrast, { faintest } from "../text-contrast.check.ts";
+import textFaint from "../../../plants/screen/text-faint.plant.ts";
+import { baseFrame } from "../../../plants/screen/base.ts";
 import cardsVeiled, { choiceWithCover, coverOfPage } from "../../../plants/screen/v2-cards-veiled.plant.ts";
+import playVeiled, { playWithCover } from "../../../plants/screen/hand-veiled-play.plant.ts";
 import { baseFrameV2 } from "../../../plants/screen/base.ts";
 import { LIMITS } from "../../../targets.ts";
 import type { CoverFacts } from "../../../../packages/shell/gfx/cover.ts";
@@ -41,11 +45,58 @@ describe("screen.text-size", () => {
   });
 });
 
-describe("screen.hand-veiled", () => {
-  it("passes the base shell page's pending choice with its cards clear", async () => {
-    const v = await onFrames(handVeiled, t.ctx, [choiceWithCover()]);
+// The HE builder's first intro panel (2026-12-09): dark words on a dark panel, and no check said so.
+describe("screen.text-contrast", () => {
+  it("passes the base pages of both walkers, the first game's and the shell's", async () => {
+    for (const frames of [[baseFrameV2("choice"), baseFrameV2("fight")], [baseFrame("exhaust"), baseFrame("turnStart"), baseFrame("wave")]]) {
+      const v = await onFrames(textContrast, t.ctx, frames);
+      expect(faultsOf(v)).toEqual([]);
+      expect(v.evidence).toMatch(/the faintest text [\d.]+:1 .* against a floor of [\d.]+:1; \d+ of \d+ runs not measured/);
+    }
+  });
+
+  it("fails dark words on a dark ground, at the size they were drawn", async () => {
+    const v = await onPlant(textContrast, textFaint, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(faultsOf(v)).toEqual([expect.stringMatching(/^screen\.text-faint .* @1440x900$/)]);
+    expect(v.faults![0]!.message).toMatch(/stand at 1\.2:1 against what is behind them, under the floor/);
+  });
+
+  // The first game's "IN PLAY" under a speech bubble that takes no pointer (2026-12-09): its contrast read 1, the
+  // bubble's against itself. The facts step names such a run; the check holds it apart and says so.
+  it("holds apart a faint run the facts step found under a layer, and names it", async () => {
+    const f = baseFrameV2("choice");
+    const page = f.pages["1440x900"]! as FrameFactsV2 & { textCovered?: { i: number; by: string }[] };
+    const i = page.text.findIndex((t) => t.contrast !== null && /\p{L}/u.test(t.text));
+    (page as { text: FrameFactsV2["text"] }).text = page.text.map((t, k) => (k === i ? { ...t, contrast: 1 } : t));
+    expect(faintest(page)!.ratio).toBe(1);
+    page.textCovered = [{ i, by: "<div in bubble>" }];
+    expect(faintest(page)!.ratio).toBeGreaterThan(1);
+    const v = await onFrames(textContrast, t.ctx, [f]);
     expect(faultsOf(v)).toEqual([]);
-    expect(v.evidence).toMatch(/cards in reach read under a pending choice; the least shown 1/);
+    expect(v.evidence).toMatch(/1 faint runs drawn under a layer, not held to the floor: ".*" under <div in bubble>/);
+  });
+
+  it("reads only measured runs with a letter or a digit", () => {
+    const page = baseFrameV2("choice").pages["1440x900"]! as FrameFactsV2;
+    const with_ = { ...page, text: [...page.text, { ...page.text[0]!, text: "·", contrast: 1 }, { ...page.text[0]!, text: "unmeasured", contrast: null }] } as FrameFactsV2;
+    expect(faintest(with_)!.ratio).toBe(faintest(page)!.ratio);
+  });
+});
+
+describe("screen.hand-veiled", () => {
+  // The HE check, 2026-12-09: a veil over the hand on a play turn was read by no check that takes no pointer.
+  it("fails a dark veil over the hand on a play turn, on its plant", async () => {
+    const v = await onPlant(handVeiled, playVeiled, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(new Set(faultsOf(v).map((f) => f.split(" ")[0]))).toEqual(new Set(["screen.hand-veiled"]));
+    expect(v.faults![0]!.message).toMatch(/shows 10% of itself on a play turn, under the floor/);
+  });
+
+  it("passes the base shell page's pending choice with its cards clear", async () => {
+    const v = await onFrames(handVeiled, t.ctx, [choiceWithCover(), playWithCover()]);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/15 cards in reach read under a pending choice, the least shown 1; 15 cards in reach read on a play turn, the least shown 1/);
   });
 
   it("fails a dark veil no hit test sees, on its plant", async () => {
@@ -63,8 +114,9 @@ describe("screen.hand-veiled", () => {
     expect(veiled(faint)[0]!.message).toMatch(/its own opacity 0\.1/);
     const { cover: _none, ...unread } = page;
     expect(veiled(unread as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
-    // A page with no pending choice is not read at all.
-    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
+    // A play turn is read as a choice is: a page whose cover was never read fails; a page between fights is not read.
+    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
+    expect(veiled(baseFrameV2("between").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
     expect(coverOfPage(page, 0.5).cards.length).toBeGreaterThan(0);
   });
 });
