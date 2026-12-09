@@ -53,9 +53,17 @@ describe("players.ladder", () => {
     expect(ladderFaults(l, 40, "f").map((f) => f.code)).toContain("players.seeds");
   });
 
+  // The HD check (2026-12-09): a ladder with two rungs missing, or the reference alone, passed.
+  it("fails a ladder missing a rung of the whole ladder", () => {
+    const l = ladderOf(SOUND_RUNGS.filter(([id]) => id !== "greedy" && id !== "rollouts"));
+    expect(ladderFaults(l, l.rungs[0]!.runs, "f").map((f) => `${f.code} ${f.path}`)).toEqual(["players.rungs greedy", "players.rungs rollouts"]);
+    const alone = ladderOf([["reference", 40]]);
+    expect(ladderFaults(alone, alone.rungs[0]!.runs, "f").map((f) => f.code)).toEqual(["players.rungs", "players.rungs", "players.rungs", "players.rungs"]);
+  });
+
   for (const [p, want] of [
     [ladderInverted, ["players.below"]],
-    [ladderRefused, ["players.no-reference", "players.refused"]],
+    [ladderRefused, ["players.no-reference", "players.refused", "players.rungs"]],
   ] as const)
     it(`fails its plant ${p.id}`, async () => {
       const v = await onPlant(ladder, p);

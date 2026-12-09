@@ -19,7 +19,7 @@ import { joinJob } from "../jobs/J1.job.ts";
 import { variantsJob } from "../jobs/F4.job.ts";
 import { integrationJob } from "../jobs/F6.job.ts";
 import { foldHead } from "../jobs/head.ts";
-import { foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
+import { LADDER_RUNGS, foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
 import { LIMITS } from "../targets.ts";
 
 const TARGETS_SEEDS = LIMITS["seeds.confirm"].value;
@@ -154,6 +154,8 @@ describe("the ladder (A5, F2)", () => {
     writeFileSync(join(root, "yard/games/toy/players/run-policy.json"), "{}");
     const fitted = rungsOf(manifest(root));
     expect(fitted.rungs.map((r) => r.id)).toEqual(["random", "greedy", "search", "reference", "rollouts"]);
+    // The ladder's gate reads a ladder whole by this list.
+    expect(fitted.rungs.map((r) => r.id)).toEqual([...LADDER_RUNGS]);
     expect(fitted.rungs[3]!.flags).toEqual(["--bot", "t2", "--policy", "games/toy/players/run-policy.json"]);
     expect(fitted.lacks).toEqual([]);
     // The sim's own first game plays its default table.

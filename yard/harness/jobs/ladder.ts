@@ -12,6 +12,9 @@ import { fittedPolicy, jobWorkers, pairedDiff, seedBlocks, startBudget, wilson }
 /** One rung: what it is, its sim flags, and the thread-seconds a whole run of it is estimated at. */
 export type Rung = { readonly id: string; readonly what: string; readonly flags: readonly string[]; readonly runSeconds: number };
 
+/** Every rung of the whole ladder, lowest first, as `rungsOf` defines them for a game with its fitted run policy. */
+export const LADDER_RUNGS = ["random", "greedy", "search", "reference", "rollouts"] as const;
+
 /**
  * The rungs, lowest first: random, greedy, the one-turn search on the prior run policy, the search with the game's own
  * leaf and its fitted drafter (the reference), and that with rollouts. The top two need the game's fitted run policy;
