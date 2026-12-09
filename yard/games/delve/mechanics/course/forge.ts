@@ -1,6 +1,6 @@
 // Keld's forge (4.2; promise 23), the course's act between fights (the contract's `hub`). Ore keeps the metal of the
-// seam it came from, and the ore of one plain seam of a metal's place raises one card one tier, up to that metal's
-// tier. Roots-metal comes only from the Roots' seams, so the ladder's jump waits behind the Hall's dig. Owned by the T4
+// seam it came from, and the tuning's `forgeOre` of a metal (less than one plain seam of its place since T5 r1 closed fork
+// dig-price on forge-cheaper) raises one card one tier, up to that metal's tier. Roots-metal comes only from the Roots' seams, so the ladder's jump waits behind the Hall's dig. Owned by the T4
 // unit "course".
 
 import type { CardUid, Game, HubActs, HubOffer, Json, RunState, Sim } from "../../../../packages/core/src/index.ts";
@@ -10,7 +10,7 @@ import { cardData } from "./data.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { tierName } from "./words.ts";
+import { cardText, courseText, tierName } from "./words.ts";
 
 /** What the forge raises first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). */
 const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "chisel", "dazzle", "wall", "fold", "brace"];
@@ -22,7 +22,7 @@ export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.or
 /** The ore in the pack of every metal. */
 export const oreCount = (r: Json | null): number => Object.values(oreOf(r)).reduce((a, n) => a + n, 0);
 
-/** Ore for one tier paid in this metal: one plain seam of the first place whose metal reaches it (4.2's draft price). */
+/** Ore for one tier paid in this metal: the tuning's `forgeOre` of the first place whose metal reaches it. */
 export function forgePrice(t: CourseTuning, metal: number): number {
   const i = t.seamMetal.findIndex((m) => m >= metal);
   return t.forgeOre[i === -1 ? t.forgeOre.length - 1 : i]!;
@@ -39,10 +39,17 @@ function payWith(game: Game, ore: OreByMetal, tier: number): number | null {
   return metals[0] ?? null;
 }
 
-/** A card the forge can raise: one the course lays (never junk). */
+/**
+ * A card the forge can raise: one the course lays (never junk) whose words change a tier up, so the raise changes one of
+ * its numbers. Swing Through, Read the Grain, a Lampstone, a Pail and the spikes with no sized number read no tier: the
+ * forge offered them, and the ore bought nothing (T5 r1 finding F5).
+ */
 const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   const inst = run.deck[uid];
-  return inst !== undefined && cardData(game, inst.card) !== null;
+  const data = inst === undefined ? null : cardData(game, inst.card);
+  if (inst === undefined || data === null) return false;
+  const t = courseTuning(game);
+  return courseText(data, inst.tier + 1, t) !== courseText(data, inst.tier, t);
 };
 
 /** What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. */
@@ -57,9 +64,12 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     const sig = `${inst.card}:${inst.tier}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
-    const name = game.content.cards[inst.card]?.name ?? inst.card;
+    const def = game.content.cards[inst.card];
+    const name = def?.name ?? inst.card;
+    // "Forge", not "Raise": a card named Raise the Fold read "Raise Raise the Fold" (T5 r1 finding F5).
+    const gives = def === undefined ? null : cardText(game, def, inst.tier + 1);
     out.push({
-      offer: { payload: `raise:${inst.uid}`, name: `Raise ${name} #${inst.uid} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore` },
+      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} #${inst.uid} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore`, ...(gives === null ? {} : { gives }) },
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
       uid: inst.uid,
     });

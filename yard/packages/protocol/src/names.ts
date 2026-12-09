@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, LegalAction, Observation, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardUid, endTurnNames, observe } from "@yard/core";
+import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -23,7 +23,7 @@ type Lookup = {
 
 function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
-  for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`);
+  for (const c of obs.run.deck) cards.set(c.uid, `${cardLabel(c)} #${c.uid}`);
   const enemies = new Map<number, string>();
   if (obs.screen.view === "encounter") for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
   return {
@@ -67,7 +67,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return w.passDay;
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((o) => o.card === a.card) : undefined;
-      return `take ${offer === undefined ? a.card : `${offer.name}${offer.upgraded ? "+" : ""}`}`;
+      return `take ${offer === undefined ? a.card : cardLabel(offer)}`;
     }
     case "skipCard":
       return "skip the card";
@@ -77,7 +77,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     }
     case "buyCard": {
       const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
-      return item === undefined ? `buy ${a.card}` : `buy ${item.card.name}${item.card.upgraded ? "+" : ""} for ${item.price}`;
+      return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
     }
     case "buyRelic": {
       const item = screen.view === "fence" ? screen.relics.find((r) => r.relic === a.relic) : undefined;
@@ -94,11 +94,16 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "finishStudy":
       return w.finishUpgrades;
     case "mech": {
-      // A module's act between fights (X4b), by the name and price the board carries for it.
-      const offer = screen.view === "board" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
-      return offer === undefined ? legal.key : `${offer.name} (${offer.price})`;
+      // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
+      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      return offer === undefined ? legal.key : hubName(offer);
     }
   }
+}
+
+/** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
+export function hubName(h: Pick<HubView, "name" | "price">): string {
+  return `${h.name} (${h.price})`;
 }
 
 /** Names for the observation's legal actions, in their order. A name two actions share gets the action's key appended. */
@@ -135,7 +140,7 @@ function whyNot(s: string, obs: Observation): string | null {
   const v = obs.screen;
   if (v.view !== "encounter") return null;
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.toLowerCase();
-  const handName = (c: { name: string; upgraded: boolean; uid: number }) => `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`;
+  const handName = (c: Parameters<typeof cardLabel>[0] & { readonly uid: number }) => `${cardLabel(c)} #${c.uid}`;
   const inHand = (name: string) => v.hand.find((h) => same(name, handName(h)));
   const play = /^play (.+?)(?: -> (.+))?$/i.exec(t);
   if (play !== null) {
@@ -152,7 +157,7 @@ function whyNot(s: string, obs: Observation): string | null {
     const cards = spend[1]!.split(" + ");
     const missing = cards.find((c) => inHand(c) === undefined);
     if (missing !== undefined) return `${missing} is not a card in your hand`;
-    if (cards.length > v.spendLimit) return `your spend limit is ${v.spendLimit} this turn (rules 22, 23)`;
+    if (cards.length > v.spendLimit) return `your spend limit is ${v.spendLimit} this turn${ruleCited(vocabularyOf(obs).words, "rules 22, 23")}`;
     if (spend[2] !== undefined && v.optional === null) return "there is no optional step";
     return null;
   }
@@ -198,12 +203,66 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
 }
 
 /**
+ * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
+ * the screen shows, or null when the module does not read it. A card is named as the screen names it ("Mattock+ #3"),
+ * by its number ("#3") or by its name alone, the first copy not yet named.
+ */
+function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const read = game.rules.mechanics.defining.endTurn?.read;
+  const v = obs.screen;
+  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+  const used = new Set<number>();
+  const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
+  const card = (named: string): CardUid | null => {
+    const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
+    // As the hand and the action list name it (core `cardLabel`: "Drive Home (bluesilver)" where a module words tiers,
+    // X4c), with a "+" for being upgraded or a "+" a tier, or bare: after a forge the list's own name was refused (T5 r4
+    // looker-first-timer F1), and the merge with X4c's labels was again (the X4c check).
+    const is = (h: (typeof v.hand)[number], name: string) => same(name, cardLabel(h)) || same(name, `${h.name}${h.upgraded ? "+" : ""}`) || same(name, `${h.name}${"+".repeat(h.tier)}`) || same(name, h.name);
+    // A name with its number must be that card's name: "Pick #9" read Drystone Wall #9 (T5 r3, the fixer's forecast).
+    const hit =
+      number !== null
+        ? v.hand.find((h) => h.uid === Number(number[2]) && (number[1]!.trim() === "" || is(h, number[1]!)))
+        : v.hand.find((h) => !used.has(h.uid) && is(h, named));
+    if (hit === undefined) return null;
+    used.add(hit.uid);
+    return cardUid(hit.uid);
+  };
+  const payload = read(s, card);
+  if (payload === null || typeof payload !== "string") return payload;
+  const action: Action = { t: "endTurn", payload };
+  return { key: actionKey(action), action };
+}
+
+/**
+ * A module's act between fights typed short, as the start of its name with no "+" or number ("Forge Drive Home", "forge
+ * pick"): the one act it begins, or the first of several that differ only in which copy they name. A command that
+ * starts with a hub act's verb and begins none of them is answered with what is offered. Only a game with a hub (delve's
+ * forge) lists such acts, so the first game reads no command differently. T5 r4 looker-screen S34: a forge took only
+ * its full name or its number, and "Forge Cairn" read "unknown command".
+ */
+function hubShort(s: string, named: readonly NamedAction[]): ParseResult | null {
+  const acts = named.filter((n) => n.legal.action.t === "mech");
+  if (acts.length === 0) return null;
+  const plain = (x: string) => x.toLowerCase().replace(/\+/g, "").replace(/\s*#\d+/g, "").replace(/\s+/g, " ").trim();
+  const typed = plain(s);
+  const hits = acts.filter((n) => plain(n.name) === typed || plain(n.name).startsWith(`${typed} `));
+  const same = (n: NamedAction) => plain(n.name) === plain(hits[0]!.name);
+  if (hits.length > 0 && hits.every(same)) return { ok: true, legal: hits[0]!.legal };
+  if (hits.length > 1) return { ok: false, error: `"${s}" names more than one: ${hits.map((n) => n.name).join("; ")}` };
+  const verb = typed.split(" ")[0];
+  if (acts.some((n) => plain(n.name).split(" ")[0] === verb)) return { ok: false, error: `"${s}" is not offered now. Offered: ${acts.map((n) => n.name).join("; ")}` };
+  return null;
+}
+
+/**
  * Accepts the action's number in the list (from 1, as the screen shows it),
  * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
  * ..."). With the screen it was typed on, a play or spend that is not legal
- * says why.
+ * says why; with the game too, an end of the turn typed in its module's words
+ * though the list does not name it ("Work: Pick #1 on 1, Chisel #4 on 2").
  */
-export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation): ParseResult {
+export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation, game?: Game): ParseResult {
   const s = input.trim();
   if (s === "") return { ok: false, error: "empty command" };
   if (/^\d+$/.test(s)) {
@@ -234,6 +293,13 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const want = canon(s);
   const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  const hub = hubShort(s, named);
+  if (hub !== null) return hub;
+  // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
+  // says why in the module's words.
+  const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
+  if (typed !== null && "refused" in typed) return { ok: false, error: `"${s}" cannot be done now: ${typed.refused}` };
+  if (typed !== null) return { ok: true, legal: typed };
   const why = obs === undefined ? null : whyNot(s, obs);
   if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };

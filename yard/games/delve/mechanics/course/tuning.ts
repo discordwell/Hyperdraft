@@ -17,8 +17,11 @@ export const COURSE_TUNING: CourseTuning = {
   drawOver: 2,
   drawFixed: 5,
   firstHand: 2,
-  wallFlat: "keeps",
-  wallsFirst: true,
+  // T5 r1 closed fork fell-turn on its arm flat-wall-leaves (bible/forks.json; results/T5/r1/p1/triage.md): a drystone
+  // wall at no health goes to the discard pile; a spike that is a wall still keeps its block.
+  wallFlat: "leaves",
+  // T5 r1 closed fork walls on its arm guard-first: Guard takes a hit before the walls do.
+  wallsFirst: false,
   batter: 2,
   spikeWidth: 1,
   seamMetal: [2, 3, 4],
@@ -28,11 +31,14 @@ export const COURSE_TUNING: CourseTuning = {
   lodeHeard: true,
   fellDark: "strike",
   fellShy: true,
-  lampFree: false,
+  // T5 r1 closed fork fell-light on its arm lamp-free: on the Fell a Lampstone holds its block only for the Work it is
+  // laid, then stands beside the course and still lights.
+  lampFree: true,
   litTier: 0,
   // The simulation's Ravenous: each hit of an unlit night thing in the Salt deals 3 more (sim.ts `foesTurn`).
   ravenous: 3,
-  forgeOre: [4, 6, 8],
+  // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
+  forgeOre: [3, 4, 6],
   dead: [],
 };
 

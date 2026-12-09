@@ -2,7 +2,7 @@
 // the player's own account: won, lost or in progress, where the run stands,
 // and HP lost and turns taken in each encounter.
 
-import { observe } from "@yard/core";
+import { cardLabel, observe } from "@yard/core";
 import type { Game, GameEvent, LogEntry } from "@yard/core";
 import { replay } from "./session.ts";
 import type { LogLine, SessionMeta } from "./session.ts";
@@ -92,7 +92,7 @@ export function summarize(game: Game, meta: SessionMeta, lines: readonly LogLine
     hp: final.run.hp,
     maxHp: final.run.maxHp,
     gold: final.run.gold,
-    deck: obs.run.deck.map((c) => `${c.name}${c.upgraded ? "+" : ""}`),
+    deck: obs.run.deck.map(cardLabel),
     relics: obs.run.relics.map((r) => r.name),
     lines: lines.length,
     rejected,

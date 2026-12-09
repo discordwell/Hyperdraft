@@ -92,8 +92,9 @@ describe("promise 10: a won fight cancels what the noise had told; a written arr
     expect(enc(state).enemies.map((e) => e.enemy)).toEqual([foeId("eel")]);
   });
 
-  it("promise 10: a wolf the noise told never comes when fight 1's room is cleared first", () => {
-    const s = cloneState(fight(1, PICKS));
+  // Fight 2: fight 1 has a written wave since T5 r3, so clearing its first two wolves does not win it.
+  it("promise 10: a wolf the noise told never comes when fight 2's room is cleared first", () => {
+    const s = cloneState(fight(2, PICKS));
     const e = enc(s);
     for (const f of e.enemies) f.hp = 1;
     const noise = e.mech!["noise"] as unknown as NoiseState;
@@ -118,7 +119,8 @@ describe("the course says what happened, through the pack", () => {
     const pail = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("pail"))!.uid;
     const { state, events } = act(s, `endTurn:${pail}@0`);
     const before = enc(s).enemies.map((e) => e.hp);
-    expect(enc(state).enemies.map((e) => e.hp)).toEqual(before.map((hp) => hp - 10));
+    // The third wolf of fight 1's wave comes in at the end of the foes' turn (T5 r3), untouched.
+    expect(enc(state).enemies.slice(0, before.length).map((e) => e.hp)).toEqual(before.map((hp) => hp - 10));
     expect(courseEvents(events).filter((e) => e === "stoned")).toHaveLength(before.length);
     expect(flat(events).filter((e) => e.e === "hit" && e.target.unit === "player")).toEqual([]);
     expect(state.run.hp).toBe(s.run.hp);

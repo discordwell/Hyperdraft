@@ -8,8 +8,8 @@
 // In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `rime:N`;
 // types.ts `HitFlag`), Guard is `gainBlock`, Rise is the pack's `rise` status, a call is `summon`, and a foe that picks
 // at random has a `pick` pattern with the simulation's odds as whole weights. Each foe says on `mech.course` whether
-// it is a night thing (2.11). Stowe's moves read the kit (kit.ts). The simulation's `mends` (the tenders mending Stowe)
-// has no chassis operation and is left out: kit.ts says so, and the dew example waits on it.
+// it is a night thing (2.11). Stowe's moves read the kit (kit.ts). The simulation's `mends` (the tenders mending Stowe
+// at each of his moves, unresized, unless the kit holds dew) is the chassis's `mend` on himself (X4c).
 
 import type { ActNo, ActionDef, EnemyDef, EnemyId, Op, PickOption } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
@@ -27,8 +27,10 @@ type Part =
   | { readonly k: "rise"; readonly n: number }
   /** A foe it calls in (the simulation's `call`); a key of FOES below. */
   | { readonly k: "call"; readonly foe: Called }
+  /** HP it mends itself (the simulation's `mends`; not resized, as Guard is not). */
+  | { readonly k: "mend"; readonly n: number }
   /** A part the kit takes off: it happens unless the kit holds the piece. */
-  | { readonly k: "unless"; readonly piece: "song" | "warmth"; readonly parts: readonly Part[] };
+  | { readonly k: "unless"; readonly piece: "dew" | "song" | "warmth"; readonly parts: readonly Part[] };
 
 const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
 const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
@@ -49,24 +51,33 @@ type Foe = {
   readonly place: Place;
   readonly hp: number;
   readonly night: boolean;
+  /** It snaps back at Wren for this much at each hit a card lands on it while no wall stands (CourseFoeData `snaps`). */
+  readonly snaps?: number;
   readonly role: "regular" | "elite" | "boss";
   readonly moves: readonly Move[];
   /** Odds for a foe that picks at random, one a move (the simulation's weights, as whole numbers); absent: it cycles. */
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts (Stowe's first blow, which warmth takes off). */
   readonly opener?: Move;
+  /** What it mends itself at each move, unless the kit holds dew (the simulation's `mends`: Stowe's tenders). */
+  readonly mends?: number;
 };
 
 // ---- the seventeen -------------------------------------------------------------------------------------------------
 
 const FOES = {
   // The Fell
-  wolf: { name: "Starving Wolf", place: "fell", hp: 12, night: true, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Snap", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
+  // T5 r2 (LN27): the Fell's first foes ask for an order. A wolf struck in the open snaps back, so a wall laid to the
+  // left of the hits turns every snap; the measures are in the run's results/T5/r2/p0/fixer.md.
+  // Its double bite is "Tear", not "Snap": "snaps" is the course's word for the hit back (T5 r3 looker-screen S20).
+  wolf: { name: "Starving Wolf", place: "fell", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Tear", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
   stone: { name: "Risen Stone", place: "fell", hp: 28, night: true, role: "regular", moves: [move("Crush", "earth", hit(11)), move("Frost Grind", "earth", rimed(6, 1)), move("Settle", null, guard(8), rise(2))], weights: [9, 6, 5] },
   noonman: { name: "Noonman", place: "fell", hp: 18, night: false, role: "regular", moves: [move("Strike", "fist", hit(7)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6), rise(1))] },
   bear: { name: "Woken Bear", place: "fell", hp: 36, night: true, role: "regular", moves: [move("Maul", "bite", hit(12)), move("Swipe", "bite", hit(6, 2)), move("Roar", null, rise(3))] },
-  thaw: { name: "Ice-Cave Thing", place: "fell", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
-  tor: { name: "The Great Tor", place: "fell", hp: 100, night: true, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
+  // Its name read as a stand-in ("Ice-Cave Thing"; T5 r4 looker-first-timer); the story says only that it thaws.
+  thaw: { name: "The Thaw", place: "fell", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
+  // T5 r3 (LN32 (1)): the Fell's boss snaps too, so it asks for the first fight's order again and a careless row loses it.
+  tor: { name: "The Great Tor", place: "fell", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
   // The Salt
   eel: { name: "Salt-Eel", place: "salt", hp: 40, night: true, role: "regular", moves: [move("Bite", "bite", hit(10)), move("Coil", null, guard(10), rise(2)), move("Lash", "water", hit(5, 2))], weights: [2, 1, 1] },
   shell: { name: "Coiled Shell-Beast", place: "salt", hp: 80, night: true, role: "regular", moves: [move("Close Up", null, guard(16)), move("Snap", "bite", hit(17)), move("Spines", "bite", hit(6, 3))] },
@@ -81,7 +92,7 @@ const FOES = {
   hungry: { name: "Heat-Hungry", place: "hall", hp: 110, night: false, role: "regular", moves: [move("Reach", "reach", reach(17)), move("Grasp", "reach", reach(8, 2)), move("Feed", null, rise(4))], weights: [5, 3, 2] },
   // Stowe: his cycle starts on his double blow (the simulation's), so the first is an opener that warmth takes off.
   stowe: {
-    name: "Aldous Stowe", place: "hall", hp: 600, night: false, role: "boss",
+    name: "Aldous Stowe", place: "hall", hp: 600, night: false, role: "boss", mends: 12,
     opener: move("Blow", "fist", { k: "unless", piece: "warmth", parts: [hit(16, 2)] }),
     moves: [move("Call the Household", null, { k: "unless", piece: "song", parts: [call("household")] }), move("Stand in the Glare", null, guard(35), rise(4)), move("The Great Blow", "reach", reach(40)), move("Blow", "fist", hit(16, 2))],
   },
@@ -111,6 +122,21 @@ const DRAFT_ONE: Scale = { hp: 1, hit: 1 };
 /** The blocks draft-1 sized each place's foes for: on a longer course sim.ts `foeScale` resizes them. */
 const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, hall: 5 };
 
+/**
+ * T5 r3 (LN32 (1): the Fell was a walkover, every fight won at 8.2 health): the Fell's foes sized on the real module, on
+ * top of the place's resize. Each has 1.3 of its health but the boss; each strikes 1.2 as hard but the wolves, whose
+ * bite stays the first fight's; the Great Tor strikes 1.5 as hard and snaps. The drafts and their measures are in the
+ * run's results/T5/r3/p0/fixer.md.
+ */
+export const FELL_SIZE: Readonly<Partial<Record<FoeKey, Scale>>> = {
+  wolf: { hp: 1.3, hit: 1 },
+  stone: { hp: 1.3, hit: 1.2 },
+  noonman: { hp: 1.3, hit: 1.2 },
+  bear: { hp: 1.3, hit: 1.2 },
+  thaw: { hp: 1.3, hit: 1.2 },
+  tor: { hp: 1, hit: 1.5 },
+};
+
 function ops(parts: readonly Part[], scale: Scale): Op[] {
   return parts.flatMap((p): Op[] => {
     switch (p.k) {
@@ -124,6 +150,8 @@ function ops(parts: readonly Part[], scale: Scale): Op[] {
         return [{ op: "applyStatus", status: RISE, stacks: p.n, target: { sel: "self" } }];
       case "call":
         return [{ op: "summon", enemy: foeId(p.foe), count: 1, upTo: null }];
+      case "mend":
+        return [{ op: "mend", amount: p.n, target: { sel: "self" } }];
       case "unless":
         return [...unless(p.piece, ops(p.parts, scale))];
     }
@@ -131,12 +159,18 @@ function ops(parts: readonly Part[], scale: Scale): Op[] {
 }
 
 function actionOf(key: FoeKey, m: Move, i: number, scale: Scale): ActionDef {
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, scale) };
+  // The simulation mends a foe with `mends` as each of its moves is made, unless the kit holds dew. Written after the
+  // move's own parts, which read nothing of its health, so a content path into them (a fork's arm) stays where it was.
+  const mends: Foe["mends"] = (FOES[key] as Foe).mends;
+  const parts: readonly Part[] = mends === undefined ? m.parts : [...m.parts, { k: "unless", piece: "dew", parts: [{ k: "mend", n: mends }] }];
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(parts, scale) };
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 
-function defOf(key: FoeKey, scale: Scale): EnemyDef {
+function defOf(key: FoeKey, place: Scale): EnemyDef {
   const f: Foe = FOES[key];
+  const own = FELL_SIZE[key];
+  const scale: Scale = own === undefined ? place : { hp: place.hp * own.hp, hit: place.hit * own.hit };
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, scale));
   const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, scale)];
   const order = actions.map((a) => a.id) as [ActionDef["id"], ...ActionDef["id"][]];
@@ -144,7 +178,7 @@ function defOf(key: FoeKey, scale: Scale): EnemyDef {
     f.weights === undefined
       ? { kind: "cycle" as const, order }
       : { kind: "pick" as const, options: actions.map((a, i): PickOption => ({ action: a.id, weight: f.weights![i]!, notTwice: false })) as [PickOption, ...PickOption[]] };
-  const course: CourseFoeData = { night: f.night };
+  const course: CourseFoeData = f.snaps === undefined ? { night: f.night } : { night: f.night, snaps: f.snaps };
   return {
     id: foeId(key),
     name: f.name,

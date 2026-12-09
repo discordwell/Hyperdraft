@@ -18,6 +18,7 @@ import { NOISE_TUNING, noiseTuning } from "./tuning.ts";
 export const RISE = "rise";
 
 const st = (s: Json): NoiseState => s as unknown as NoiseState;
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const levelOf = (n: NoiseState): number => n.level0 + n.marks;
 const markUnits = (t: NoiseTuning): number => t.mark * t.unit;
 
@@ -111,8 +112,11 @@ export type NoiseView = {
   readonly rings: number;
   readonly of: number;
   readonly level: number;
+  /** The level the fight opened at from the act's count: the noise of the act's earlier fights, carried in. */
+  readonly carried: number;
   readonly owed: ArrivalView | null;
-  readonly told: readonly ArrivalView[];
+  /** Each arrival told, with the fewest and the most turns from now it may come in (the roll is never shown). */
+  readonly told: readonly (ArrivalView & { readonly soonest: number; readonly latest: number })[];
   readonly next: ArrivalView;
 };
 
@@ -121,7 +125,17 @@ function arrivalView(game: Game, run: RunState, kind: string, level: number): Ar
   return { kind, name: enemyDef(game.content, enemyId(kind)).name, level, hp: w.hp, rise: w.rise };
 }
 
-const weightText = (a: ArrivalView): string => `${a.name} at noise level ${a.level} (${a.hp} health${a.rise > 0 ? `, ${a.rise} more a hit` : ""})`;
+/**
+ * An arrival as a person says it: "a Starving Wolf (26 health, each hit 2 harder)". No "noise level", "mark" or "tell":
+ * the screen never shows what they are (T5 r4 looker-rules R7, looker-screen S29, looker-first-timer F3).
+ */
+const weightText = (a: ArrivalView): string => `${/^[aeiou]/i.test(a.name) ? "an" : "a"} ${a.name} (${a.hp} health${a.rise > 0 ? `, each hit ${a.rise} harder` : ""})`;
+
+/** When a told arrival comes in, from the fewest and the most turns from now. */
+function whenText(soonest: number, latest: number): string {
+  const turn = (n: number) => (n <= 1 ? "next turn" : `in ${n} turns`);
+  return soonest >= latest ? `It gets here ${turn(latest)}.` : soonest <= 1 && latest === 2 ? "It gets here next turn or the one after." : `It gets here in ${soonest} to ${latest} turns.`;
+}
 
 // ---- its worth at the search's leaf, and its words ---------------------------------------------------------------------
 
@@ -143,10 +157,10 @@ export function arrivalCost(game: Game, run: RunState, kind: string, level: numb
 }
 
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
-  marked: (n) => `The dark has heard: noise level ${n}.`,
-  told: () => "Something stirs past the light.",
-  arrived: (n) => (n > 1 ? `Something comes in out of the dark, heavier for the noise (level ${n}).` : "Something comes in out of the dark."),
-  neverCame: (n) => (n === 1 ? "What stirred past the light never came." : `${n} things that stirred past the light never came.`),
+  marked: () => "The dark heard you.",
+  told: () => "Something stirs out in the dark, and it is coming.",
+  arrived: (n) => (n > 1 ? "Something comes in out of the dark, heavier for all the noise." : "Something comes in out of the dark."),
+  neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
 };
 
 // ---- the module ------------------------------------------------------------------------------------------------------
@@ -158,7 +172,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
-    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs past the light.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once and first acts in the foes' turn after the turn it came in.",
+    text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs past the light.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the Fell it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
   },
   { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
@@ -272,21 +286,28 @@ export const noise: Mechanic = {
     const n = st(s);
     const t = noiseTuning(es.game);
     const level = levelOf(n);
+    const spread = t.delay[1]! - t.delay[0]!;
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       of: t.mark,
       level,
+      carried: n.level0,
       owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
-      told: n.told.map((x) => arrivalView(es.game, es.run, x.kind, x.level)),
+      told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), soonest: Math.max(1, x.due - es.enc.turn), latest: Math.max(1, x.due + spread - es.enc.turn) })),
       next: arrivalView(es.game, es.run, n.sends, level + 1),
     };
     return view;
   },
   narrate: (view) => {
     const v = view as unknown as NoiseView;
-    const lines = [`Noise: ${"o".repeat(v.rings)}${".".repeat(Math.max(0, v.of - v.rings))} on the face; the next mark wakes ${weightText(v.next)}.`];
-    if (v.owed !== null) lines.push(`The dark has heard: a tell shows as the next turn starts, ${weightText(v.owed)}.`);
-    for (const a of v.told) lines.push(`Something stirs past the light: ${weightText(a)}, in a turn or two after its tell.`);
+    // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
+    // "mark" and "noise level" were never explained). After a mark the count starts again.
+    const lines = [`Noise: ${v.rings} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
+    // boss fight's first turn before any dig, and no line said why).
+    if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");
+    if (v.owed !== null) lines.push(`Next turn ${weightText(v.owed)} starts toward you.`);
+    for (const a of v.told) lines.push(`${cap(weightText(a))} is coming. ${whenText(a.soonest, a.latest)}`);
     return lines;
   },
   // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10).

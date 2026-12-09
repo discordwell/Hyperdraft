@@ -50,9 +50,12 @@ export type GoalView =
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[] }
+  /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
+  /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
+  | { readonly part: "mend"; readonly amount: number; readonly who: "self" | EnemyId; readonly name: string }
   /** A status and its stacks (rule 78), on you, on the actor itself, or on enemies. */
   | { readonly part: "status"; readonly status: StatusId; readonly stacks: number; readonly on: "you" | "self" | "enemies" }
   /** Rules 54 and 55: who arrives and how many, after "up to N". */
@@ -111,6 +114,7 @@ export function zeroed(parts: readonly PartView[]): PartView[] {
       case "hit":
         return { ...p, hits: 0, perHit: 0, byThen: [] };
       case "block":
+      case "mend":
         return { ...p, amount: 0 };
       case "status":
         return { ...p, stacks: 0 };
@@ -151,10 +155,22 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack) };
+      const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
+      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
     }
     case "gainBlock":
       return { part: "block", amount: selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount), to: op.target.sel === "self" ? "self" : "left" };
+    case "mend": {
+      // What lands at the state its actor comes to act in: each named enemy's mend, short of its max HP.
+      const n = Math.max(0, evalAmount(es, op.amount, ctx));
+      const amount = selectEnemies(es, op.target, ctx).reduce((sum, uid) => {
+        const e = enemyByUid(es, uid);
+        return sum + (e == null ? 0 : Math.min(n, Math.max(0, e.maxHp - e.hp)));
+      }, 0);
+      const self = ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy) ?? undefined) : undefined;
+      const named = op.target.sel === "named" ? op.target.enemy : self?.enemy;
+      return { part: "mend", amount, who: op.target.sel === "self" ? "self" : op.target.enemy, name: named === undefined ? "" : enemyDef(es.game.content, named).name };
+    }
     case "applyStatus": {
       const on = op.target.sel === "player" ? "you" : op.target.sel === "self" ? "self" : "enemies";
       const stacks = selectUnits(es, op.target, ctx).length === 0 ? 0 : Math.max(0, evalAmount(es, op.stacks, ctx));

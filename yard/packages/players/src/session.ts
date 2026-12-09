@@ -130,10 +130,11 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
     const before = observe(game, current);
     const named = actionNames(before);
-    const parsed = parseCommand(command, named, before);
+    const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
-    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason}`);
+    // The module's words for a row it refuses, where it gives them (T5 r1 finding F6: "illegal" alone).
+    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
     const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? parsed.legal.key;
     lines.push({
       line: nextLine + lines.length,

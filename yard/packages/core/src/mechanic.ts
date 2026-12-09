@@ -51,6 +51,15 @@ export type EndTurnPayloads = {
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
+   * The payload a typed name names, or null when the text is not in `name`'s words: the text game takes a turn typed as
+   * its action list words one ("Work: Pick #1 on 1, Chisel #4 on 2"), though `menu` lists only some (T5 r1 finding F6).
+   * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
+   * checks the payload with `problem`. Text in `name`'s words that names what the module refuses before any payload
+   * exists (a card not in the hand, a block off the course) is answered `{ refused }` in the module's words: it read
+   * "unknown command" (T5 r3, LN32 (3)).
+   */
+  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
+  /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end.
    */
@@ -60,8 +69,11 @@ export type EndTurnPayloads = {
   };
 };
 
-/** One thing a module offers between fights (X4b): its payload, and its name and price as the board says them. */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string };
+/**
+ * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
+ * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
+ */
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string };
 
 /**
  * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
@@ -75,6 +87,20 @@ export type HubActs<R extends Json = Json> = {
   readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
 };
+
+/**
+ * A module's say as a cleared room would end (X4c; ask T4-won-fight): `say` may bring in what the module told (core
+ * `addEnemy`, as at a turn's start); while anyone it brought stands, the room is not cleared and the fight goes on.
+ * `heard` is what the risk module would hear of the turn end that cleared the room, as far as it went (the defining
+ * module's public events of it, `TurnEnd.heard`), empty when no turn end cleared it: so a risk module can bill the
+ * winning Work's own noise, which its `turnEnd` hears only after (and must not bill twice). It holds a room open at most
+ * `most` times in one fight, a whole number from 1 to CLEARED_MOST (`mechanic.contract` holds it), so a room cannot be
+ * held open for ever.
+ */
+export type ClearedSay<S extends Json = Json> = { readonly most: number; readonly say: (es: EncSim, s: S, heard: readonly MechEvent[]) => void };
+
+/** The most times one module may hold a cleared room open in a fight (X4c): a room held longer is a fight that does not end. */
+export const CLEARED_MOST = 3;
 
 /** One rule a module states, with its text (A.3). */
 export type MechRule = { readonly id: string; readonly text: string };
@@ -94,8 +120,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly check: (game: Game) => readonly MechFault[];
   /** Its state in a fight, from its state in the run (null when it keeps none). Absent: no fight state. */
   readonly init?: (es: EncSim, run: R | null) => S;
-  /** Its state in the run (ask 4): made as the run starts, and changed as each fight closes, before the case's rewards. */
-  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R };
+  /**
+   * Its state in the run (ask 4): made as the run starts, and changed as each fight closes, before the case's rewards.
+   * `carried`: what the player carries of it, in a few words beside the run's gold on every screen ("ore: 5
+   * bluesilver"), or null for nothing (T5 r1 finding F9: the pack's ore was on no screen).
+   */
+  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R) => string | null };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
   readonly hooks: {
@@ -109,12 +139,23 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
    */
   readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  /**
+   * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
+   * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
+   * hit's name and number, and a reach, a batter and rime were never seen until they landed (T5 r1 finding F1).
+   */
+  readonly hitWords?: (game: Game, flag: string) => string | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
+  /**
+   * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
+   * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
+   */
+  readonly cleared?: ClearedSay<S>;
   /** Ask 6: whether this enemy's intent is hidden now. */
   readonly intentHidden?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
   /**
@@ -136,6 +177,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
    */
   readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
+  /**
+   * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
+   * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
+   * screen, the text game and the wiki). Absent: a card is marked "+" for each tier above the game's starting tier. It
+   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it).
+   */
+  readonly tierWord?: (tier: number) => string;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -265,13 +313,15 @@ export function runTurnEnd(es: EncSim, payload: string): void {
 
 /**
  * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
- * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only.
+ * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only. `say`, when
+ * given, is the module's words for this one event, naming what `tell` cannot see (the card and the block: delve's Work,
+ * T5 r3 looker-screen S17); it is called only while the log is on.
  */
-export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number): void {
+export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number, say?: () => string | null): void {
   const event: MechEvent = { by, ev, n };
   if (es.log.enabled) {
     const tell = modulesOf(es.game).find((m) => m.id === by)?.tell;
-    const told = tell === undefined ? null : tell(event, wordsOf(es.game));
+    const told = say?.() ?? (tell === undefined ? null : tell(event, wordsOf(es.game)));
     es.log.emit(told === null ? { e: "mech", ...event } : { e: "mech", ...event, told });
   }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
@@ -299,6 +349,24 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     block &&= a.block;
   }
   return { pass, block };
+}
+
+/**
+ * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
+ * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
+ * room is not cleared. A say that brings no one is not counted.
+ */
+export function runCleared(es: EncSim): boolean {
+  const heard = hearing === null ? [] : [...hearing.heard];
+  for (const m of modulesOf(es.game)) {
+    const c = m.cleared;
+    if (c === undefined || es.enc.outcome !== null || es.enc.enemies.length > 0) continue;
+    const held = es.enc.held?.[m.id] ?? 0;
+    if (held >= c.most) continue;
+    guarded(es, m, "cleared", () => c.say(es, mechState(es, m), heard));
+    if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
+  }
+  return es.enc.enemies.length > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
@@ -338,10 +406,31 @@ export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; reado
   return enemyOpOf(game, op.id).op.text(op.ev, op.n);
 }
 
+/** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
+export function mechHitWords(game: Game, flags: readonly string[] | undefined): string[] {
+  if (flags === undefined || flags.length === 0) return [];
+  const out: string[] = [];
+  for (const f of flags) {
+    for (const m of modulesOf(game)) {
+      const w = m.hitWords?.(game, f) ?? null;
+      if (w === null) continue;
+      out.push(w);
+      break;
+    }
+  }
+  return out;
+}
+
 /** A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face. */
 export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
   const { defining, risk } = game.rules.mechanics;
   return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+}
+
+/** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */
+export function mechTierWord(game: Game, tier: number): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return (defining.tierWord ?? risk?.tierWord)?.(tier) ?? null;
 }
 
 /** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */
@@ -362,6 +451,18 @@ export function runFightClose(es: EncSim): void {
     const next = guarded(es, m, "run.close", () => close(es, es.enc.mech?.[m.id] ?? null, before));
     es.run.mech = { ...(es.run.mech ?? {}), [m.id]: next };
   }
+}
+
+/** What the player carries of each module's run state, as the run line says it (`run.carried`), defining first; empty when nothing. */
+export function carriedOf(game: Game, run: RunState): string[] {
+  const out: string[] = [];
+  for (const m of modulesOf(game)) {
+    const carried = m.run?.carried;
+    if (carried === undefined) continue;
+    const text = carried(game, mechRunState(run, m));
+    if (text !== null && text !== "") out.push(text);
+  }
+  return out;
 }
 
 /** The defining module's payload rules. Throws for a game whose defining module has none: it could never end a turn. */

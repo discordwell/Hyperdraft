@@ -3,6 +3,7 @@
 // stage and the table, so a plate always stands under its figure.
 
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 
@@ -151,6 +152,8 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
     case "heal":
       return { glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
+    case "mend":
+      return { glyph: "health", n: p.amount, times: 1, tip: said(p.who === "self" ? `mends ${p.amount}` : `mends ${p.name} ${p.amount}`) };
     case "junk":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "card":
@@ -184,17 +187,22 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): 
   return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
 }
 
-/** A card's face as the shell's frame draws it; an offered card (no uid) takes the one given. */
+/**
+ * A card's face as the shell's frame draws it; an offered card (no uid) takes the one given. Its tier reads as core's
+ * `tierMark` says (X4c): by the game's word in the title ("Pick (bluesilver)"), or by its "+" marks, the last of them
+ * the frame's own mark, which stays outside the part of the title that shrinks.
+ */
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
+  const { word, plus } = c.tierMark;
   return {
     uid,
-    title: c.name,
+    title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
     kind: c.type,
     rarity: c.rarity,
     art: null,
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
     cost: c.cost,
-    upgraded: c.upgraded,
+    upgraded: plus > 0,
   };
 }

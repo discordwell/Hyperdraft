@@ -17,16 +17,18 @@ const items = behaviourItems();
 const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "greedy" && (it.kind === "run" || it.seed % 2 === 1)) || (it.kind === "encounter" && it.skill === "expert" && it.seed <= 7_300_002) ? [i] : []));
 
 // The share's 16 items, each played three ways, take about 50 s: they are a sweep, `pnpm game:soak`'s. `pnpm game` holds
-// the same tests on its sample of the share, about 11 s: the first item of each kind and the first three greedy
+// the same tests on its sample of the share: the first item of each kind and the first three greedy
 // encounters (L2, 2026-12-08). behaviour-digest.soak.test.ts holds the move over every item of the trace gate. The lines
-// are played in the first test that reads them, since a tag cannot skip a describe body.
+// are played in the first test that reads them, since a tag cannot skip a describe body. That test carries the whole
+// sample's play: 28 s at load 16 and 126 s at load 56 (delve T5's stage end, 2026-12-09), so the sample has its own
+// timeout and not the game project's 60 s.
 const kindOf = (i: number): string => traceLabel(items[i]!).replace(/ \d+$/, "");
 const greedyFights = share.filter((i) => kindOf(i) === "encounter greedy");
 const sample = share.filter((i, k) => (kindOf(i) === "encounter greedy" ? greedyFights.indexOf(i) < 3 : share.findIndex((j) => kindOf(j) === kindOf(i)) === k));
 const SWEEP = { tags: ["sweep"], timeout: 600_000 };
 const SHARES = [
   { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, movesOver: 1000, also: SWEEP },
-  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 300, also: {} },
+  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 300, also: { timeout: 300_000 } },
 ];
 
 for (const { name, share, counts, movesOver, also } of SHARES) describe(name, also, () => {

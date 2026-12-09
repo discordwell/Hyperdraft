@@ -12,7 +12,7 @@
 //     chosen row's value (the mean over the orders is an order taken at random);
 //   - the blocks bind (every free block filled, cards left) or the hand runs short (a free block empty, no card left).
 
-import type { CardId, CaseId, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, Difficulty, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import {
   SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, step,
 } from "../../../packages/core/src/index.ts";
@@ -156,6 +156,11 @@ export type FightSetup = {
   readonly mech: RunState["mech"] | null;
   /** The run seed: the fight's shuffles and rolls are keyed by it. */
   readonly seed: number;
+  /**
+   * The run's difficulty, Regular when absent. Hard adds its junk to the deck (rule 135) and sizes elites and bosses up:
+   * the owner plays the Fell on Hard first, and the first minute was measured on Regular alone (T5 r3 looker-rules R3).
+   */
+  readonly difficulty?: Difficulty;
 };
 
 const hashes = new WeakMap<Game["content"], string>();
@@ -168,11 +173,14 @@ const hashOf = (game: Game): string => {
 /**
  * A fight's first state, as the sim's `encounterState` makes it, with the deck at its own tiers (no core verb makes a
  * card at a tier: `createCard` does, as `initialRun` calls it), the run's act set to the case's, and the modules' run
- * state carried in. Regular difficulty: the forks read the mechanic, not a difficulty.
+ * state carried in. Regular difficulty unless the setup names Hard; on Hard the deck takes Hard's junk after its cards,
+ * as a new run's does.
  */
 export function fightStart(game: Game, f: FightSetup): GameState {
-  const run = initialRun(game, { seed: seed(f.seed), difficulty: "regular", forced: {}, deck: [], hp: f.hp, gold: 0, relics: [], flags: [] });
+  const difficulty = f.difficulty ?? "regular";
+  const run = initialRun(game, { seed: seed(f.seed), difficulty, forced: {}, deck: [], hp: f.hp, gold: 0, relics: [], flags: [] });
   for (const c of f.deck) createCard(run, c.card, c.tier, "run", "start");
+  if (difficulty === "hard") createCard(run, game.content.hardJunk, 0, "run", "start");
   const def = caseDef(game.content, f.caseId);
   run.act = def.act;
   run.maxHp = f.maxHp;
@@ -285,14 +293,16 @@ const courseOf = (es: EncSim): CourseState => {
 };
 
 /**
- * What stands on the course at a turn's start: something stands (a flat wall does not: it lies in its block, LN23
- * (1)'s stricter count); a wall stands; blocks are under rime this turn (the rightmost `rime.n` free blocks, through
- * turn `rime.until`).
+ * What stands on the course at a turn's start: something stands in a block (a flat wall does not: it lies in its
+ * block, LN23 (1)'s stricter count; nor does a Lampstone beside the course, which holds no block: the measure reads
+ * "nothing standing on the course", T5 r2 looker-rules F1); a wall stands; blocks are under rime this turn (the
+ * rightmost `rime.n` free blocks, through turn `rime.until`).
  */
 export function courseFacts(c: CourseState, turn: number, data: (card: string) => CourseCardData | undefined): { readonly standing: boolean; readonly wallStands: boolean; readonly rime: boolean } {
+  const onCourse = c.built.filter((b) => b.at >= 0 && !b.flat);
   return {
-    standing: c.built.some((b) => !b.flat),
-    wallStands: c.built.some((b) => !b.flat && isWall(data(b.card))),
+    standing: onCourse.length > 0,
+    wallStands: onCourse.some((b) => isWall(data(b.card))),
     rime: c.rime.n > 0 && turn <= c.rime.until,
   };
 }

@@ -16,7 +16,8 @@ const unstated: Game = (({ words: _w, statuses: _s, ...rest }) => rest)(noir);
 describe("the observation carries the game's words", () => {
   it("observe gives the first game's words and statuses, and a hand-built observation reads the chassis's", () => {
     const obs = observe(noir, newRun(noir, { seed: seed(1), difficulty: "regular" }));
-    expect(obs.words).toEqual(noirWords);
+    // The words it leaves unstated are the chassis's (core words.ts `eliteLead`, its red pencil).
+    expect(obs.words).toEqual({ ...CHASSIS_WORDS, ...noirWords });
     expect(obs.statuses).toBe(noirStatuses);
     const { words: _w, statuses: _s, ...rest } = obs;
     const bare: Observation = rest;

@@ -7,7 +7,8 @@
 // A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
 // (`beats: []`) and the room's clearing passes it at every tier (rule 181). Its fight shows no track.
 //
-// Fight 8 carries a written wave, a third eel that the cleared room brings in (rule 180): promise 10's other half. The
+// Fight 8 carries a written wave, a third eel that the cleared room brings in (rule 180): promise 10's other half; fight
+// 1 a third wolf, on turn 2 or when the room is cleared (T5 r3). The
 // last fight lights every foe while the kit holds colour (`litWhen`), and four of the Hall's fights give a piece of the
 // kit as they close, the run layer's stand-in (kit.ts).
 
@@ -28,13 +29,17 @@ export type Fight = {
   readonly foes: readonly FoeKey[];
   /** Foes the cleared room brings in, once (a written wave, rule 180). */
   readonly wave?: readonly FoeKey[];
+  /** The turn the wave comes in on if the room is not cleared first (rule 177); absent: only the cleared room brings it. */
+  readonly waveTurn?: number;
   /** The piece of the kit the fight gives as it closes. */
   readonly gives?: Piece;
 };
 
 export const FIGHTS: readonly Fight[] = [
   // The Fell
-  { n: 1, place: "fell", kind: "normal", name: "Wolves at the Fold", foes: ["wolf", "wolf"] },
+  // T5 r3 (LN32 (1)): a third wolf comes in on turn 2, or at once when the first two fall, so the first fight is never
+  // won on turn 1 and its row is laid again with what stands. Its measures are in the run's results/T5/r3/p0/fixer.md.
+  { n: 1, place: "fell", kind: "normal", name: "Wolves at the Fold", foes: ["wolf", "wolf"], wave: ["wolf"], waveTurn: 2 },
   { n: 2, place: "fell", kind: "normal", name: "The Stones Get Up", foes: ["stone"] },
   { n: 3, place: "fell", kind: "normal", name: "The Bread Store", foes: ["noonman", "noonman"] },
   { n: 4, place: "fell", kind: "normal", name: "The Woken Bear", foes: ["bear"] },
@@ -75,7 +80,7 @@ function caseOf(f: Fight): CaseDef {
   const id = fightId(f.n);
   const course: CourseCaseData = f.n === 20 ? { place: f.place, litWhen: KIT.colour } : { place: f.place };
   const noise: NoiseCaseData = { sends: foeId(SENDS[f.place]) };
-  const waves: WaveDef[] = f.wave === undefined ? [] : [{ enemies: f.wave.map(slot) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.wave === undefined ? [] : [{ enemies: f.wave.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.waveTurn ?? null }];
   return {
     id, name: f.name, act: ACT[f.place], tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },

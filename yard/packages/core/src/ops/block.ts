@@ -6,6 +6,7 @@ import type { OpModule } from "../rules.ts";
 import { addBlock } from "../engine/damage.ts";
 import { evalAmount } from "../engine/interpreter.ts";
 import { quantity, words } from "../text/grammar.ts";
+import { blockWord, wordsOf } from "../text/words.ts";
 
 export const block: OpModule<"block"> = {
   execute(op, ctx, es) {
@@ -13,6 +14,6 @@ export const block: OpModule<"block"> = {
     if (n > 0) addBlock(es, { unit: "player" }, n);
   },
   text(op, tc) {
-    return words("gain", quantity(tc, op.amount, () => "Block"));
+    return words("gain", quantity(tc, op.amount, () => blockWord(wordsOf(tc.game))));
   },
 };

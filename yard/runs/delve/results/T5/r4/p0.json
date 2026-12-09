@@ -1,0 +1,1625 @@
+{
+  "shape": "look-fix",
+  "game": "delve",
+  "stage": "T5",
+  "round": 4,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r4/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0: the run's three-act shape and harness route; my lens is the screen."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3: the turn's design. I looked at what the screen shows of it."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3: a mechanic rule, not a screen."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1: the theme."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0: the first game's animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2: names checked against the one-game list."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6: colour and art."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3: the mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2: the story."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2: the story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6: style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3. My stage ran through the harness's own tools (session driver, sim, worker lock)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8: stops and go."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3: art painting."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4: the forks. I checked that all nine forks keep measure and direction (gate)."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7: the client's reader hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Routed items (T4-tier-word, T5-client-forge, T5-forecast-member, A1 run layer, A2, A3) are listed in the report's Left and in left, not reopened."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "The board's words, gold with no use and the forge lost at the act seam (S22) are listed as A1's in Left; not in open."
+        },
+        {
+          "id": "LN29",
+          "status": "taken",
+          "how": "The reference player's Act 1 losses on Hard (7 of 12 walks) are noted as A2's, not opened."
+        },
+        {
+          "id": "LN30",
+          "status": "taken",
+          "how": "The Temper deck dying to its own noise is noted as A3's (O1); only the missing screen line is filed (S27)."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T7. I read its checklist on the text screen: width on face and hit flags hold; a refused row does not always say why (S24, S25)."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Read round 3's fixes again at this head: full course, Guard, Rubble named, pieces of the morning, forecast, Work lines name card and block. All hold; S24 to S27 are what is left."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed at T7: the intro and the two new page checks need a client; delve has none (facts.ts: no client)."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every Act 1 line form read against docs/yard/harness/WORDS.md; findings S26, S29, S30, S31, S32, S33 give the words a person would use."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "(1) every first-act string (foes, cards, leads, forecast, reward and forge) read against WORDS.md with replacement words; (2) the three chassis items and two more of their family listed in left for the harness ask; (3) open holds only this lane's defects."
+        }
+      ],
+      "found": [
+        {
+          "what": "S24: the forecast drops the reason for every row the course refuses ('No forecast: ... cannot be done now.'), while act gives one. Cause: course/forecast.ts:45 returns null on rowProblem; players/src/forecast.ts:25. Round 3's test types block 0 only, so it never reaches the module path. Again: h1 turn 2, forecast 'Work: Drive Home #8 on 2'.",
+          "worst": 3
+        },
+        {
+          "what": "S25: Rubble's refusal is false: act 'Work: Rubble #11 on 3' answers 'card #11 is not in your hand' while Rubble #11 is in the hand. Cause: course/row.ts:42 reads a hand view that leaves out dead cards; Words.junkRefused unused there.",
+          "worst": 3
+        },
+        {
+          "what": "S26: course refusals speak in ids and do not name what is in the way ('card #8 is 1 wide: block 2 is not free' when the Cairn holds it; 'block 3 is taken by card #8'; 'card #8 is laid twice'). course/row.ts:42-51.",
+          "worst": 2
+        },
+        {
+          "what": "S27: a to-the-right card (Read the Grain, Cairn, Temper) with nothing to its right does nothing and neither the Work nor the forecast says so; next-block cards do. Temper on block 4 rang 12 Works unexplained (fight-1-starter+temper-1000948, Hard, run lost).",
+          "worst": 2
+        },
+        {
+          "what": "S28 (round 3 F11, still): a battered wall 'takes 24' beside 'you take 19: 0 into Guard, 12 taken by your walls, 7 off your HP'. The course reports the walls' share before Batter doubles it. Again: run-hard-1000773 line 1584.",
+          "worst": 2
+        },
+        {
+          "what": "S29 (round 3 F11, still): noise lines use words never shown: meter '...'/'o..' with no legend, 'mark', 'noise level', 'tell'; 'in a turn or two after its tell'; meter reads '...' right after 'noise level 1'. noise/index.ts:146-148, 288-290.",
+          "worst": 2
+        },
+        {
+          "what": "S30: card words nobody would say (course/words.ts courseText): 'dig 2 in place of the rest', the wall's rule sentence on every wall, Drive Home's 'things that stand and second fires included', Lampstone's 'On the Fell' twice (also shown in Salt and Hall), Rubble's 'Hard puts it in your deck' plus a bracket repeating it, spikes' 'with no top' and 'Rings: ... which the dark hears', Struck Lode's 'into the pack' and 'heard as ore is', 'Used up.' Replacement words in the report.",
+          "worst": 2
+        },
+        {
+          "what": "S31 (round 3 F11, still): Temper's 'every edge to the right' names a kind no screen shows (edge = Pick, Mattock, Sledge, Chisel, Drive Home). course/words.ts:56.",
+          "worst": 2
+        },
+        {
+          "what": "S32: fight-screen lines: seam '#3, #1, #2 reach it' (ids, grammar); foe line repeats the snap clause per foe and drops the numbers the Enemies list shows; Fell dark line says 'unread' beside 'intent hidden'; Rise and Ravenous notes 'a stack' phrasing (content/statuses.ts:21-22); rime intent says 'free blocks' when none is free and narration says 'freeze'.",
+          "worst": 2
+        },
+        {
+          "what": "S33: workshop-sounding lines only delve shows: 'Between fights (the choice stays open)' and '(does not end the day)' (protocol/src/text.ts:349, 368); forecast header 'Nothing is changed; the foes' turn is not in it.' (players/src/forecast.ts:30).",
+          "worst": 1
+        },
+        {
+          "what": "S34: forge controls are stricter than Work's: 'Forge Drive Home' and 'forge pick' are unknown commands; a card the forge never offers (Cairn, Read the Grain, Swing Through, Lampstone) typed as an offer reads 'unknown command' with no reason.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "S24 forecast drops module refusal reasons (this lane; for this round's fixer)",
+          "worst": 3
+        },
+        {
+          "what": "S25 Rubble refusal says it is not in the hand (this lane)",
+          "worst": 3
+        },
+        {
+          "what": "S26, S27, S28, S29, S30, S31, S32: refusal ids, silent to-the-right cards, batter numbers, noise words, card words, Temper's edge, fight-screen lines (this lane)",
+          "worst": 2
+        },
+        {
+          "what": "S33, S34: hub and forecast header words, forge command parsing (this lane)",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Size grid not walked: delve has no client (facts.ts: 'delve has no client'); T7 builds it (LN31, LN33 page checks).",
+        "LN35 (2) harness ask (chassis text shared with the first game's pinned record): 'The last of them are in' beside a told arrival; 'Starving Wolf: Starving Wolf 2 has 2 Rise.'; first game's furniture (Scene does nothing, Window: empty, Exhausted counting standing things, rule numbers 54/120/132/179/180/181, boss numbers, one-line end screens, turns record B0 E0/0 D0 and 'nothing placed', show --all 'Flags set', story 'No story yet'). Two lines of the same narrate family to add to that ask: a foe's hit names its kind without its number, and 'you take 4: ... 0 off your HP'.",
+        "T4-tier-word (X4c): hand 'Drive Home+ #8: Hit 8' vs action 'Drive Home++ #8' after the forge; 'Drive Home+ is upgraded.'; tier names slate/bluesilver/salt-iron/roots-metal in Work lines never introduced.",
+        "A1 (LN28): days, 'Cold: vanishes', 'must be followed (rule 120)', a forced day with one choice (WORDS rule 8), gold with no use, the forge lost at the act seam with ore unspent (S22).",
+        "A2 (LN29): the reference player lost 7 of 12 Hard walks in Act 1 and all 12 Regular walks in Act 2.",
+        "A3 (O1): a Temper deck dies to its own noise in the first fight on Hard (seed 1000948, fights 1 and 3).",
+        "T5-forecast-member (harness): the client's forecast."
+      ],
+      "decisions": [
+        {
+          "kind": "routing",
+          "what": "Put two narration lines not named in LN35 (2) (a foe's hit without its number; 'you take 4 ... 0 off your HP') with LN35 (2)'s harness ask in left, not in found.",
+          "alternative": "File them as found for this lane's fixer, since packages/protocol is a gameplay-lane path.",
+          "evidence": "Both come from protocol narrate.ts's hit line, the same chassis text LN35 (2) routes for the status line, and the first game's pinned record reads it.",
+          "overrule": "Move them into found; the fix is in packages/protocol/src/narrate.ts with the first game's pinned text re-pinned."
+        },
+        {
+          "kind": "routing",
+          "what": "Filed the hub lines ('the choice stays open', 'does not end the day') and the forecast header as this lane's (S33), not as chassis text for the ask.",
+          "alternative": "Route them with the LN35 (2) harness ask.",
+          "evidence": "Only delve has a hub and a forecastWork, so no text of the first game's pinned record changes; both paths (protocol/src/text.ts, players/src/forecast.ts) are the gameplay lane's.",
+          "overrule": "Move S33 to left and into the harness ask."
+        },
+        {
+          "kind": "scope",
+          "what": "Took the text game as the screen and left the size grid unwalked.",
+          "alternative": "Hold the stage for a client.",
+          "evidence": "game.json names no client and no lane holds one; facts.ts refuses delve.",
+          "overrule": "T7's client stage looks at the grid."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r4/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played only through the harness's session driver (pnpm play:session) and its forecast verb."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3. My play showed a row that fires in order, not a spent pool, so nothing is reopened."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. I met no rule that fills a typed list in play."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Theme row, placed at T1."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations, placed at T0."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Research, placed at T1."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Naming check, placed at T2. A looker names nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Story, placed at T2."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Art, placed at T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Mechanic drafts, placed at T3."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Research round 2, placed at T1."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Story, placed at T2."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Story drafts, placed at T2."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Story round 2, placed at T2."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Style drafts, placed at T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Style rulings, placed at T6."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Worked only through harness tools. The chassis's text is named for the harness ask and is not worked around."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Style, placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3. The section 8 archetypes it fixed are what R1 shows a run cannot build."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Stops, placed at T8."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Painting, placed at G3."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Fork measures, placed at T4. The gate section reads the forks' measures and directions."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Contract, placed at T4."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Client hooks, placed at T7."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "X4b wiring, placed at T4."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Routed items are in left, not open. The report names T4-tier-word, A2's forks and A3's O-items as left."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer. The board's words are listed in left as A1's, and nothing is reopened."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. The closed forks whose direction is unmet (fell-light, draw, course-length) are listed in left as A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's pool. Arrivals and the first minute's lines are listed in left."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's graphics and slice work."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Re-read round 3's work in play: the sized Fell on Hard, the forecast before each row, Guard, Rubble and the Work's lines naming card and block. Its words are in R3 to R8."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro and screen checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every first-act string I saw was held to docs/yard/harness/WORDS.md (findings R3 to R9, and the harness-ask list)."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "(1) Read every first-act string on Hard against WORDS.md: foe and card words, leads, forecast, reward and forge lines, each with what a person would say. (2) Listed the chassis's text for the fixer's one harness ask, with two new items: 'Exhausted' counts standing things, and 'is upgraded'. (3) Open holds only this lane's paths; other lanes' items are in left."
+        }
+      ],
+      "found": [
+        {
+          "what": "R1: The reward pool (core rewardCards) never offers the ten starter-rarity kinds: Pick, Mattock, Chisel, Drive Home, Brace, Swing Through, Read the Grain, Drystone Wall, Lampstone and Cairn. A run can never take a second wall, so the mason plan cannot be built. Edge can take no Swing Through or Read the Grain, and Brace is in no run. Every Fell deck that the forks measure (players/decks.ts ADDS) holds 1 to 3 of these cards, so each fork's population is a deck no player can build. Where: mechanics/course/kinds.ts rarity; core run/rewards.ts rewardCards. See it with scratch bin/pool.ts, and in the six card offers of seed 1000411.",
+          "worst": 3
+        },
+        {
+          "what": "R2: A taken card comes bare (content/index.ts upgradedOfferByAct [0,0,0]), one tier below the slate starter. No rule says so, and the forks' decks hold taken cards at slate to bluesilver. Sledge is offered at 'Hit every foe 8', not 12. Dazzle is 4, not 6, and Raise the Fold's wall has 6 health, not 10. See log line 3 of seed 1000411 Hard, and line 4: 'Forge Sledge #12 to slate'.",
+          "worst": 2
+        },
+        {
+          "what": "R3: With Rubble #11 in the hand, a row naming Rubble is refused as 'card #11 is not in your hand', which is false: junk is left out of the view's hand. Every rowProblem refusal names cards by number only ('card #3 is 2 wide...', 'block 1 is taken by card #1'). Where: mechanics/course/row.ts rowProblem lines 42 to 51.",
+          "worst": 2
+        },
+        {
+          "what": "R4: The forecast says only 'cannot be done now.' for a row that rowProblem refuses, so it gives no reason, though its doc comment says refused rows say why. The probes-r3 test 'a row the course refuses is not forecast, and says why' checks only a parse refusal (block 0). Where: packages/players/src/forecast.ts line 25; games/delve/test/probes-r3.test.ts line 179.",
+          "worst": 2
+        },
+        {
+          "what": "R5: The seam line '#2, #1 reach it (block 4, the face)' names cards only by number, and a 2-wide Mattock reaches the face from block 3, not 4. The Work line's fixed example 'Work: Pick #1 on 1, Chisel #4 on 2' is refused on turns when Pick #1 is not in the hand. Where: mechanics/course/words.ts faceLine (271) and courseLines (313).",
+          "worst": 2
+        },
+        {
+          "what": "R6: The forecast and the seam use tier names (bare, slate, bluesilver, salt-iron, roots-metal) that nothing on screen orders or explains, while the hand shows only '+'. An example is 'Block 1: Hone fires at bare.' Where: words.ts fireText (211) and the seam line (308). A card's own face is T4-tier-word's.",
+          "worst": 2
+        },
+        {
+          "what": "R7: The noise lines 'Noise: ...', 'o..', 'the next mark wakes ... at noise level 1' and 'in a turn or two after its tell' use terms that are never shown, and the tell line refers to itself. Where: mechanics/noise/index.ts narrate (288 to 290) and TELLS.",
+          "worst": 2
+        },
+        {
+          "what": "R8: Card, status and screen words no one would say. Examples: 'dig 2 in place of the rest', 'At no health', Drive Home's 'things that stand and second fires included', Rubble saying 'never laid' twice, 'with no top', Struck Lode's 'heard as ore is', and the Rise note's 'a stack', shown only after Howl's 'gains 2 Rise'. The dark line says intents are 'unread' while the foe list says 'intent hidden'. The snap clause is repeated for each wolf, Temper's 'edge' is never defined, and the forecast header and the hub lines '(the choice stays open)' and '(does not end the day)' read badly. Where: words.ts, content/statuses.ts, players/src/forecast.ts, protocol text.ts hubLines.",
+          "worst": 1
+        },
+        {
+          "what": "R9: The session's first line shows a workshop path: '(No story between cases: yard/games/delve/game.json names none.)'. Where: packages/players/bin/session.ts line 189.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "R1: The reward pool never offers the archetypes' core cards, and the forks' decks are unreachable in play. This is in this lane's paths (kinds.ts rarity). If the pool is ruled A3's, the fixer says so.",
+          "worst": 3
+        },
+        {
+          "what": "R2: A taken card is bare, under the slate starter, and the forks' decks assume slate or above.",
+          "worst": 2
+        },
+        {
+          "what": "R3 and R4: Rubble's row gets a false refusal, refusals name numbers only, and the forecast's refusals give no reason (with a test that does not cover the case).",
+          "worst": 2
+        },
+        {
+          "what": "R5, R6 and R7: The course's and the noise's screen words: numbers in place of names, a fixed example, tier names, and noise terms.",
+          "worst": 2
+        },
+        {
+          "what": "R8 and R9: Smaller card, status, forecast, hub and session words.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The harness ask for the chassis's text (LN35 (2)), for the fixer to file: the stage line ('The last of them are in' while an arrival is told; 'the fight is passed (rule 181)' though delve's Words.fightPassed is 'Fight won'), the status line naming a foe twice, and the furniture ('Scene: ... does nothing', 'Window: empty', rule numbers 54, 179, 180 and 181, 'The Great Tor 1', 'gains 10 Guard (10)', 'and what the hidden intents bring' for a foe that does not act). Two items are new this round: 'Exhausted: N' counts built things standing on the course, and 'Drive Home+ is upgraded.' after the forge.",
+        "The board's words and one-choice screens, A1's (LN28, LN34): days, leads, 'follow', 'Cold: vanishes', 'open until day 5' for a lead that day 5's forced fight shuts out, 'must be followed (rule 120/132)', 'Today you can only follow ...', gold with no use, no forge between acts, and no scene at the act seam.",
+        "A card's tier on its face, and 'Drive Home+' in the hand against 'Drive Home++' in the actions: ask T4-tier-word (harness X4c).",
+        "Closed forks whose direction is unmet on the current tree (fell-light in no arm; draw at 44% and 36% for five and six blocks; course-length's beam share falling), and spike-bill's run in order: A2's (LN29).",
+        "O1 and O3 to O6, including arrivals that outgrow long fights: A3's. The first minute's lines must hold under A3 (LN30).",
+        "Not checked by me: the Salt's and the Hall's strings, Regular, a batter on a wall, spikes in play, and a full course in play."
+      ],
+      "decisions": [
+        {
+          "kind": "severity",
+          "what": "Ranked the reward pool's gap (R1) at 3 and put it in open as this lane's, not in left as A3's pool work.",
+          "alternative": "Route it to A3 as pool design, by LN27 to LN31.",
+          "evidence": "kinds.ts (rarity) is a gameplay-lane path. All forks' populations hold cards that core rewardCards never offers (scratch bin/pool.ts). LN35 (3) keeps a defect in this lane's own paths in open.",
+          "overrule": "Move R1 to left with 'A3 writes the pool' in the fixer's or session's result."
+        },
+        {
+          "kind": "scope",
+          "what": "Listed 'Exhausted' and 'is upgraded' with the chassis's text for the one harness ask, not as lane findings.",
+          "alternative": "Fix them in this lane through new core Words keys, as round 3 did for Guard.",
+          "evidence": "protocol text.ts 269 and narrate.ts 506 are shared with the first game's pinned text, and LN35 (2) routes that furniture to one ask.",
+          "overrule": "The fixer adds Words keys for them in this lane and leaves them out of the ask."
+        }
+      ],
+      "tests": [
+        "Ran delve's fast tests at e79ffa93f under 2 worker-lock slots (vitest --project game --tags-filter '!sweep' games/delve/test): 18 files, 314 passed, 1 todo.",
+        "No regression test was written: the looker changes no code. Each finding names how to see it again for the fixer's test. R4 names the existing test that passes without covering the case: probes-r3.test.ts line 179."
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r4/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "I played through the harness's own session driver (pnpm play:session) and did no stage work by hand."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "why": "",
+          "how": "Placed at T3. My play shows a turn unlike an energy turn: no energy, and the row's order changed each turn's result."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3. No rule I met completes a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1 (the theme)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2's naming check against the 'Belongs to one game' list. I read names only for WORDS.md."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story frame."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's colour rule."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2's instruction."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story decision."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story draft contents."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2's rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's style rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "I worked only through the harness's tools. Every gap I found is written as a finding or a routed ask, and I worked round none of them."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's paths."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3 round 2's list. My play bears on (4), the dig's payoff: the dig cost nothing in every Fell fight. It is reported under the gate and in Left."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "No stop waited on the owner. I asked nothing and made my calls, which are written in decisions."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's painting."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's forks. I read the forks' state for the gate only."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract build."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Routed items (T4-won-fight, T4-tier-word, T5-forecast-member, A1, A2, A3, T7) are in Left, and the new numbers are given there."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's run layer. The leads board's words are listed for A1 in the report's words table and in Left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's. Left notes that the reference player's numbers were read without the forge."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's. Left gives a first-timer's Act 1 on Hard with the forge: 66 health lost over six fights, the boss falling on turn 2."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's. The report's Surprises list is written for its checklist."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "I read round 3's results on the fixed tree: the forecast, the Work lines that name cards and blocks, Guard, Rubble, and the answers to a missing card. I found one regression of its strict-name fix (F1)."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's intro."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "I read every Act 1 string I met against WORDS.md. Each failing line is in the findings or the words table, with what a person would say."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "(1) I read the strings and played Wolves at the Fold through the Great Tor on Hard using the forecast, and gave the verdict. (2) The chassis lines are listed in Left for the fixer's one harness ask. (3) Open holds only this lane's defects; the other lanes' items are in Left."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: After a forge, a row typed as the screen says ('as the actions name one') is refused. The actions list 'Drive Home++ #8', and a row naming it is answered 'Drive Home++ #8 is not a card in your hand'. This is a regression of round 3's strict numbered-name fix. Cause: packages/protocol/src/names.ts:218, where `is` matches only name or name+, against core observe's cardOnScreen(name, tier). To see it: run-1005323 at line 7, forecast \"Work: Swing Through+ #5 on 2, Drive Home++ #8 on 3\".",
+          "worst": 3
+        },
+        {
+          "what": "F2: The Work's lines name metals ('fires at bluesilver', 'fires at bare', 'fires at roots-metal') that no fight screen explains as tiers. They read as targets, and they also appear for cards whose tier changes nothing. Cause: games/delve/mechanics/course/words.ts:210 fireText.",
+          "worst": 2
+        },
+        {
+          "what": "F3: The noise lines use the designers' words. The meter 'o..' is unexplained, and so are 'mark', 'after its tell' and '2 more a hit'. A dig says 'heard' twice. Noise carried from the act's earlier fights brings 'Something stirs past the light' at a fight's turn 1 with no reason given (the Great Tor). Cause: mechanics/noise/index.ts:288, 290, 124, 146; course words.ts:183.",
+          "worst": 2
+        },
+        {
+          "what": "F4: Frost has three words: the intent says 'rimes', the Work says 'A block of the course freezes.' and names no block, and the course line says 'rime'. Cause: mechanics/course/index.ts:98 rimeText; words.ts:145 and blockLine.",
+          "worst": 2
+        },
+        {
+          "what": "F5: A refused forecast drops its reason. 'Set a Prop on 1, Chisel on 5' gets only 'cannot be done now.', while act gives the reason. Cause: packages/players/src/forecast.ts:25.",
+          "worst": 2
+        },
+        {
+          "what": "F6: Card text a person would not say. Lampstone: 'keeps its block only for the Work it is laid, then stands beside the course'. Pick and Mattock: 'dig N in place of the rest', silent about hitting once the seam is dug out. The rares: 'its number grows by 1, with no top', 'Rings: one noise at every Work, which the dark hears'; Struck Lode: 'shaken loose into the pack', 'Its ring is that ore falling...'. Temper's 'edge' is never defined. Rubble says 'is never laid' twice. The Rise note says 'a stack'. Drystone Wall's 'mends' has no cap. Cause: course words.ts courseText, junkText, opText; content/statuses.ts:20.",
+          "worst": 2
+        },
+        {
+          "what": "F7: Row refusals and the seam line say ids, not card names ('card #4 is 1 wide...', '#3, #1, #2 reach it'). Cause: mechanics/course/row.ts:42-51; words.ts:271 faceLine.",
+          "worst": 1
+        },
+        {
+          "what": "F8: The course's screen lines. The Dark line says 'intents are unread' and '...when a light you set down first falls on it'. The foes line repeats the snap clause for each foe and leaves out the exception for a foe felled or turned to stone (the Pail's 10 drew no snap, the Chisel's 12 did). The Work line's example names cards that may not be in the hand. Cause: words.ts:295, 280, 313.",
+          "worst": 1
+        },
+        {
+          "what": "F9: Hidden rules. The draw is blocks + 2, so Set a Prop also adds a card each turn, and no screen says so. The prop's block arrives after its own Work. Cards right of the killing blow never fire, and neither the forecast nor the Work says so (a Pick on the face lost the last ore).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1: a forged card's action-list name is refused in a typed row (protocol names.ts:218). This is a regression from T5 r3.",
+          "worst": 3
+        },
+        {
+          "what": "F2: the metal names in the Work lines are unexplained (course words.ts fireText).",
+          "worst": 2
+        },
+        {
+          "what": "F3: the noise lines' words, and the carry from earlier fights left unstated (noise index.ts).",
+          "worst": 2
+        },
+        {
+          "what": "F4: three words for frost, and a frost line with no block (course index.ts:98, words.ts:145).",
+          "worst": 2
+        },
+        {
+          "what": "F5: a refused forecast gives no reason (players forecast.ts:25).",
+          "worst": 2
+        },
+        {
+          "what": "F6: card text that breaks WORDS.md (course words.ts courseText, statuses.ts Rise note).",
+          "worst": 2
+        },
+        {
+          "what": "F7: ids in row refusals and on the seam line (row.ts, faceLine).",
+          "worst": 1
+        },
+        {
+          "what": "F8: the Dark line, the foes line and the Work example line (words.ts).",
+          "worst": 1
+        },
+        {
+          "what": "F9: hidden rules: the draw size, when the prop's block arrives, and a row cut short by a win.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "For the fixer's one harness ask (LN35 (2)), these chassis lines join round 3's stage line, status line and furniture: 'Exhausted' listing standing things; 'you take 8: ... 0 off your HP'; two Noonmen shown without numbers; 'intends Hesitate' against 'loses its next move'; 'The Great Tor 1'; '(rule 54)', '(rule 179)', '(rule 180)', '(rule 181)'; 'Between fights (the choice stays open)'; 'Risen Stone 1 gains 8 Guard (8)'. I wrote no ask: this brief limits my writes to the report and the notes.",
+        "A3 (LN30): on Hard with the forge, a first-timer lost 66 health over Act 1's six fights (0, 0, 22, 38, 0, 6) and ended at 64/70. The Great Tor fell on turn 2 to one row (96 + 120 on 121 health) without landing a hit. Round 3 sized the Fell with no forge and no rewards, and one raise of Drive Home after fight 1 carried the act.",
+        "A2 (LN29): the reference player's Fell numbers leave out the forge, so they do not predict a forging player.",
+        "Ask T4-won-fight (X4c): the win cancelled 5 of the 6 arrivals the noise told over two runs, and the one that came cost nothing. The dig was free in every Fell fight.",
+        "Ask T4-tier-word (X4c): a card's tier on its face; 'Drive Home+' in the hand and 'Drive Home++' in the actions; 'Pick+ #1: Hit 8' beside 'Pick+ #2: Hit 5'; 'Drive Home+ is upgraded.'",
+        "A1 (LN28): the leads board's words (days, 'Cold: vanishes', must-follow days with rule numbers, two screens with one choice); The Stones Get Up lost to the day-5 must-follow; no forge after the boss (S22).",
+        "T7: the forecast on the client (ask T5-forecast-member) and LN33's intro.",
+        "Not read: Acts 2 and 3 past the Salt's first screen, and screen S1 (the Salt with four spikes)."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I wrote no line to run/asks.jsonl for the chassis findings. I listed them in Left for the fixer's one harness ask that LN35 (2) names.",
+          "alternative": "File my own ask to the harness for the new chassis lines.",
+          "evidence": "The brief's Paths rule limits my writes to the report and the notes under run/, and LN35 (2) gives the harness ask to the fixer.",
+          "overrule": "File the ask with pnpm yard ask from the Left list."
+        },
+        {
+          "kind": "lane",
+          "what": "I counted F1 (the forged card's name refused in a row) as this lane's defect and put it in open, worst 3.",
+          "alternative": "Treat it as chassis text and send it to the harness.",
+          "evidence": "yard/harness/run/lanes.ts gives yard/packages/protocol/** to the gameplay lane, and names.ts is not on harness/check-files.txt. The fault is in round 3's own fix, not in pinned first-game text.",
+          "overrule": "Move F1 to the harness ask."
+        },
+        {
+          "kind": "verdict",
+          "what": "I judged the sized Fell worth playing turn by turn but not a test on Hard for a player who forges, and routed the sizing to A3 and A2 rather than leaving it open in T5.",
+          "alternative": "Leave the Fell's sizing open as a T5 defect in content/foes.ts.",
+          "evidence": "One Hard run: 66 health over six fights, the boss dead on turn 2 without a hit. The worst of 11 first hands cost 8 health. LN30 already routes 'the Fell costs a strong player nothing' to A3, and LN35 (3) keeps open for defects this round can fix.",
+          "overrule": "Reopen the Fell's sizing in this round with the forge and rewards in the measure."
+        },
+        {
+          "kind": "method",
+          "what": "I used the forecast before every row, as the screen offers a first-timer, and played no run without it.",
+          "alternative": "Play one run without the forecast to see the cost of reading the rows from the words alone.",
+          "evidence": "LN35 (1) asks for Act 1 played on Hard 'using the forecast'.",
+          "overrule": "Ask for a no-forecast first-timer run in a later look."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r4/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed T0: the run's three-act shape and its stages. Nothing this round changes it."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed T3: the turn's design. This round changed words, refusals and the reward pool, not the turn."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed T3. No change here adds a typed list that cards fill."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed T1: the theme."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed T0: the first game's animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed T1: research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The elite's stand-in name 'Ice-Cave Thing' became 'The Thaw', checked against research.md's 'Belongs to one game' list."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed T2: the story."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed T6: the colour and the art."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed T3: the mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed T1, round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed T2. No identifier added here carries the title or the hook."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed T2: the story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed T2: the story's round-2 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed T6: the style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed T6: the style's rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Each gap in the harness's paths went to the harness as an ask: T5-chassis-text and T5-found-tier. None was worked round by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed T3: the five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed T3. Its first-minute lines are unchanged: fell-turn re-run reads 50.18%/2.16% (Regular) and 47.95%/2.73% (Hard)."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed T8. This stage asked the owner nothing, and each decision is in the report with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed G3: art."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed T4: the forks and their measures, which this round kept unchanged."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed T4: the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed T7: the client's reader hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed T4: X4b's stand-ins."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "Routed items stay routed and are listed in left (X4c asks, T5-client-forge, T5-wiki-hint, A2, A3, W1, A1). No closed fork was reopened, and fell-turn's numbers did not move."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed A1. What A1 keeps from T5 (the forge after every fight won, the ore on the run line, a card's width in its words, a hit's flags) is unchanged. The board's words are in left."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed A2. spike-bill stays open as ring-and-a-half; the closed forks' re-read is in left."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed A3. The first minute's lines hold unchanged. The first-timer's numbers, and the power the slate offers add to a run, are in left for A3."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed T7. The first-timer's surprises are fixed here at their causes (refusals, forge name, unfired cards, width on the face)."
+        },
+        {
+          "id": "LN32",
+          "status": "taken",
+          "how": "Round 3's fixes hold. Its tests pass with their words updated, and the sized Fell's lines read unchanged on the fork's runner, 20 dev seeds, under the worker lock."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed T7: the intro and the screen checks."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "Every string the first act shows from this lane is held to WORDS.md: card, course, noise, forecast, refusal, hub and status words. The chassis's shared text went to ask T5-chassis-text."
+        },
+        {
+          "id": "LN35",
+          "status": "taken",
+          "how": "(1) Every looker finding in this lane's paths is fixed, with 17 regression tests. (2) Ask T5-chassis-text is filed to harness for round 3's three chassis items and the lookers' new chassis lines, and listed in left. (3) Open is empty."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "Harness, ask T5-chassis-text: the chassis's text, shared with the first game's pinned record. It holds round 3's three items (the 'last of them are in' stage line while an arrival is told, the status line that names a foe twice, the first game's furniture on the text screen) and the lookers' new chassis lines.",
+        "Harness, ask T5-found-tier: the X4 contract's starterTier line should say that a found card starts at that tier.",
+        "X4c, ask T4-tier-word: a card's tier on its face, and '+' in the hand against '++' in the actions.",
+        "X4c, ask T4-won-fight: a won fight still cancels what the noise told, so the dig cost nothing in the first-timer's run (5 of 6 arrivals cancelled).",
+        "A1 (LN28, LN34): the board's days, leads, going cold and must-follow days with rule numbers; a screen with one choice; gold with no use; the forge after the boss (S22).",
+        "A2 (LN29): the closed forks the lookers read as missing their directions (fell-light, draw, course-length); spike-bill's run in order; the reference player's weak Act 1 on Hard.",
+        "A3 (LN30): on Hard, with the forge, the Fell is easy for a first-timer (left Act 1 at 64 of 70, and the Tor fell on turn 2). The slate offers and the wider pool add power to a run. Also O1 and O3 to O6.",
+        "T7: the client's forecast (ask T5-forecast-member), the course screen (T5-course-screen-r3, T5-client-forge, T3-course-screen, T3-course-screen-r2), LN33's intro, the size grid.",
+        "W1: T5-wiki-hint and O7."
+      ],
+      "tests": [
+        "yard/games/delve/test/probes-r4.test.ts: a row naming a forged card as the actions name it (Drive Home++ #N) is read as that card",
+        "yard/games/delve/test/probes-r4.test.ts: each refusal names the card and what is in its way, and the forecast gives the same reason as act",
+        "yard/games/delve/test/probes-r4.test.ts: S25: a row that lays Rubble by its number is refused as never laid, not as missing from the hand",
+        "yard/games/delve/test/probes-r4.test.ts: R1: every card of every archetype's deck, at every place, is one a reward can offer",
+        "yard/games/delve/test/probes-r4.test.ts: R2: a card offered after a fight comes at the starter's tier",
+        "yard/games/delve/test/probes-r4.test.ts: S27: a Read the Grain with nothing to its right, and a Temper with no edge to its right, say so",
+        "yard/games/delve/test/probes-r4.test.ts: F9 (c): when the last foe falls mid-Work, the Work says the cards to its right do not fire",
+        "yard/games/delve/test/probes-r4.test.ts: a wall a battering hit strikes says the hit's share and that it struck twice as hard",
+        "yard/games/delve/test/probes-r4.test.ts: R5: the screen's example row is this hand's, and it is taken; the seam line names its diggers and their blocks",
+        "yard/games/delve/test/probes-r4.test.ts: R6: the screen names the ladder; a fire names a tier only where the card's numbers have one, and how many it gained",
+        "yard/games/delve/test/probes-r4.test.ts: S29: the noise lines give a count and what reaching it does, with no mark, level or tell",
+        "yard/games/delve/test/probes-r4.test.ts: F3: a fight that opens with noise carried from the act says why something stirs",
+        "yard/games/delve/test/probes-r4.test.ts: F4: frost has one word: the intent and the course line say freeze, never rime",
+        "yard/games/delve/test/probes-r4.test.ts: S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises",
+        "yard/games/delve/test/probes-r4.test.ts: S32: the foes line numbers foes that share a name and says the snap once",
+        "yard/games/delve/test/probes-r4.test.ts: S34: a forge typed by its card's name takes that offer; a card not offered is answered with what is",
+        "yard/games/delve/test/probes-r4.test.ts: S33: the forecast's header says it changes nothing and leaves out the foes' turn, in plain words"
+      ],
+      "decisions": [
+        {
+          "kind": "content",
+          "what": "The starter's ten kinds get a reward rarity. Pick, Mattock, Chisel, Brace, Drystone Wall and Lampstone are common; Drive Home, Swing Through, Read the Grain and Cairn are uncommon. A card is still marked as a starter card by being in STARTER.",
+          "alternative": "Leave the pool to A3, or have core offer 'starter' cards for every game.",
+          "evidence": "looker-rules R1: no run could take a second wall, a Swing Through, a Read the Grain or any Brace, though the forks' populations hold them. A core rule would change the first game's offers.",
+          "overrule": "rarity in yard/games/delve/mechanics/course/kinds.ts"
+        },
+        {
+          "kind": "rules",
+          "what": "A found card (reward or fence) comes at the game's starterTier, plus one when the act's chance upgrades it (core foundTier). delve's offers are now slate, not bare. The first game states no starterTier, so it is unchanged.",
+          "alternative": "Keep offers bare and say so on the offer; or set upgradedOfferByAct to always upgrade, which leaves rares bare.",
+          "evidence": "looker-rules R2. Once R1 offers the starter's kinds, a found Drystone Wall would be weaker than the starter's own. The forks' decks hold found cards at slate. Where arms are flat, the owner's rule takes the larger swing.",
+          "overrule": "foundTier in yard/packages/core/src/run/rewards.ts (ask T5-found-tier covers the contract's line)"
+        },
+        {
+          "kind": "naming",
+          "what": "The Fell's elite 'Ice-Cave Thing' is renamed 'The Thaw', after the story's 'something in it is thawing'.",
+          "alternative": "Keep 'Ice-Cave Thing'.",
+          "evidence": "looker-first-timer read the old name as a stand-in. 'The Thaw' was checked against research's 'Belongs to one game' list (LN7).",
+          "overrule": "thaw.name in yard/games/delve/content/foes.ts"
+        },
+        {
+          "kind": "words",
+          "what": "A battered wall's own line explains why it took more than the hit line's share for the walls ('takes 16: a battering hit of 8 strikes a wall twice as hard'). The chassis's hit line is left as it is.",
+          "alternative": "Change the chassis's 'taken by your walls' count.",
+          "evidence": "looker-screen S28. The hit line is chassis text shared with the first game's pinned record.",
+          "overrule": "strikeWalls in yard/games/delve/mechanics/course/index.ts"
+        },
+        {
+          "kind": "rules",
+          "what": "A stone that a later hit strikes still snaps. The rules are unchanged; the foes line now says which hits draw no snap.",
+          "alternative": "Make a stoned foe never snap.",
+          "evidence": "looker-rules counts it as a surprise the rules allow: rule 2.8 spares only the hit that turns the foe to stone.",
+          "overrule": "strike in yard/games/delve/mechanics/course/work.ts"
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T0: the run's three-act shape and harness route; my lens is the screen.)",
+        "looker-rules: taken (Played only through the harness's session driver (pnpm play:session) and its forecast verb.)",
+        "looker-first-timer: taken (I played through the harness's own session driver (pnpm play:session) and did no stage work by hand.)",
+        "fixer: not mine (Placed T0: the run's three-act shape and its stages. Nothing this round changes it.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T3: the turn's design. I looked at what the screen shows of it.)",
+        "looker-rules: not mine (Placed at T3. My play showed a row that fires in order, not a spent pool, so nothing is reopened.)",
+        "looker-first-timer: not mine (Placed at T3. My play shows a turn unlike an energy turn: no energy, and the row's order changed each turn's result.)",
+        "fixer: not mine (Placed T3: the turn's design. This round changed words, refusals and the reward pool, not the turn.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T3: a mechanic rule, not a screen.)",
+        "looker-rules: not mine (Placed at T3. I met no rule that fills a typed list in play.)",
+        "looker-first-timer: not mine (Placed at T3. No rule I met completes a typed list.)",
+        "fixer: not mine (Placed T3. No change here adds a typed list that cards fill.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T1: the theme.)",
+        "looker-rules: not mine (Theme row, placed at T1.)",
+        "looker-first-timer: not mine (Placed at T1 (the theme).)",
+        "fixer: not mine (Placed T1: the theme.)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T0: the first game's animations.)",
+        "looker-rules: not mine (Four Dollars' animations, placed at T0.)",
+        "looker-first-timer: not mine (About Four Dollars' animations.)",
+        "fixer: not mine (Placed T0: the first game's animations.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T1: research.)",
+        "looker-rules: not mine (Research, placed at T1.)",
+        "looker-first-timer: not mine (T1's research adoption.)",
+        "fixer: not mine (Placed T1: research.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T2: names checked against the one-game list.)",
+        "looker-rules: not mine (Naming check, placed at T2. A looker names nothing.)",
+        "looker-first-timer: not mine (T2's naming check against the 'Belongs to one game' list. I read names only for WORDS.md.)",
+        "fixer: taken (The elite's stand-in name 'Ice-Cave Thing' became 'The Thaw', checked against research.md's 'Belongs to one game' list.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T2: the story.)",
+        "looker-rules: not mine (Story, placed at T2.)",
+        "looker-first-timer: not mine (T2's story frame.)",
+        "fixer: not mine (Placed T2: the story.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T6: colour and art.)",
+        "looker-rules: not mine (Art, placed at T6.)",
+        "looker-first-timer: not mine (T6's colour rule.)",
+        "fixer: not mine (Placed T6: the colour and the art.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T3: the mechanic drafts.)",
+        "looker-rules: not mine (Mechanic drafts, placed at T3.)",
+        "looker-first-timer: not mine (T3's mechanic drafts.)",
+        "fixer: not mine (Placed T3: the mechanic drafts.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T1.)",
+        "looker-rules: not mine (Research round 2, placed at T1.)",
+        "looker-first-timer: not mine (T1 round 2's instruction.)",
+        "fixer: not mine (Placed T1, round 2.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T2: the story.)",
+        "looker-rules: not mine (Story, placed at T2.)",
+        "looker-first-timer: not mine (T2's story decision.)",
+        "fixer: not mine (Placed T2. No identifier added here carries the title or the hook.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T2: the story drafts.)",
+        "looker-rules: not mine (Story drafts, placed at T2.)",
+        "looker-first-timer: not mine (T2's story draft contents.)",
+        "fixer: not mine (Placed T2: the story drafts.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T2.)",
+        "looker-rules: not mine (Story round 2, placed at T2.)",
+        "looker-first-timer: not mine (T2 round 2's rulings.)",
+        "fixer: not mine (Placed T2: the story's round-2 rulings.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T6: style drafts.)",
+        "looker-rules: not mine (Style drafts, placed at T6.)",
+        "looker-first-timer: not mine (T6's style drafts.)",
+        "fixer: not mine (Placed T6: the style drafts.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T6.)",
+        "looker-rules: not mine (Style rulings, placed at T6.)",
+        "looker-first-timer: not mine (T6's style rulings.)",
+        "fixer: not mine (Placed T6: the style's rulings.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T3. My stage ran through the harness's own tools (session driver, sim, worker lock).)",
+        "looker-rules: taken (Worked only through harness tools. The chassis's text is named for the harness ask and is not worked around.)",
+        "looker-first-timer: taken (I worked only through the harness's tools. Every gap I found is written as a finding or a routed ask, and I worked round none of them.)",
+        "fixer: taken (Each gap in the harness's paths went to the harness as an ask: T5-chassis-text and T5-found-tier. None was worked round by hand.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T6.)",
+        "looker-rules: not mine (Style, placed at T6.)",
+        "looker-first-timer: not mine (T6's paths.)",
+        "fixer: not mine (Placed T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T3.)",
+        "looker-rules: not mine (T3 drafts.)",
+        "looker-first-timer: not mine (T3's five drafts.)",
+        "fixer: not mine (Placed T3: the five drafts.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T3.)",
+        "looker-rules: not mine (Placed at T3. The section 8 archetypes it fixed are what R1 shows a run cannot build.)",
+        "looker-first-timer: not mine (T3 round 2's list. My play bears on (4), the dig's payoff: the dig cost nothing in every Fell fight. It is reported under the gate and in Left.)",
+        "fixer: not mine (Placed T3. Its first-minute lines are unchanged: fell-turn re-run reads 50.18%/2.16% (Regular) and 47.95%/2.73% (Hard).)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed at T8: stops and go.)",
+        "looker-rules: not mine (Stops, placed at T8.)",
+        "looker-first-timer: taken (No stop waited on the owner. I asked nothing and made my calls, which are written in decisions.)",
+        "fixer: not mine (Placed T8. This stage asked the owner nothing, and each decision is in the report with how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at G3: art painting.)",
+        "looker-rules: not mine (Painting, placed at G3.)",
+        "looker-first-timer: not mine (G3's painting.)",
+        "fixer: not mine (Placed G3: art.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T4: the forks. I checked that all nine forks keep measure and direction (gate).)",
+        "looker-rules: not mine (Fork measures, placed at T4. The gate section reads the forks' measures and directions.)",
+        "looker-first-timer: not mine (T4's forks. I read the forks' state for the gate only.)",
+        "fixer: not mine (Placed T4: the forks and their measures, which this round kept unchanged.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T4.)",
+        "looker-rules: not mine (Contract, placed at T4.)",
+        "looker-first-timer: not mine (T4's contract build.)",
+        "fixer: not mine (Placed T4: the contract.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T7: the client's reader hooks.)",
+        "looker-rules: not mine (Client hooks, placed at T7.)",
+        "looker-first-timer: not mine (T7's client hooks.)",
+        "fixer: not mine (Placed T7: the client's reader hooks.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T4.)",
+        "looker-rules: not mine (X4b wiring, placed at T4.)",
+        "looker-first-timer: not mine (T4's X4b wiring.)",
+        "fixer: not mine (Placed T4: X4b's stand-ins.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Routed items (T4-tier-word, T5-client-forge, T5-forecast-member, A1 run layer, A2, A3) are listed in the report's Left and in left, not reopened.)",
+        "looker-rules: taken (Routed items are in left, not open. The report names T4-tier-word, A2's forks and A3's O-items as left.)",
+        "looker-first-timer: taken (Routed items (T4-won-fight, T4-tier-word, T5-forecast-member, A1, A2, A3, T7) are in Left, and the new numbers are given there.)",
+        "fixer: taken (Routed items stay routed and are listed in left (X4c asks, T5-client-forge, T5-wiki-hint, A2, A3, W1, A1). No closed fork was reopened, and fell-turn's numbers did not move.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The board's words, gold with no use and the forge lost at the act seam (S22) are listed as A1's in Left; not in open.)",
+        "looker-rules: not mine (A1's run layer. The board's words are listed in left as A1's, and nothing is reopened.)",
+        "looker-first-timer: not mine (A1's run layer. The leads board's words are listed for A1 in the report's words table and in Left.)",
+        "fixer: not mine (Placed A1. What A1 keeps from T5 (the forge after every fight won, the ore on the run line, a card's width in its words, a hit's flags) is unchanged. The board's words are in left.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The reference player's Act 1 losses on Hard (7 of 12 walks) are noted as A2's, not opened.)",
+        "looker-rules: not mine (A2's. The closed forks whose direction is unmet (fell-light, draw, course-length) are listed in left as A2's.)",
+        "looker-first-timer: not mine (A2's. Left notes that the reference player's numbers were read without the forge.)",
+        "fixer: not mine (Placed A2. spike-bill stays open as ring-and-a-half; the closed forks' re-read is in left.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The Temper deck dying to its own noise is noted as A3's (O1); only the missing screen line is filed (S27).)",
+        "looker-rules: not mine (A3's pool. Arrivals and the first minute's lines are listed in left.)",
+        "looker-first-timer: not mine (A3's. Left gives a first-timer's Act 1 on Hard with the forge: 66 health lost over six fights, the boss falling on turn 2.)",
+        "fixer: not mine (Placed A3. The first minute's lines hold unchanged. The first-timer's numbers, and the power the slate offers add to a run, are in left for A3.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T7. I read its checklist on the text screen: width on face and hit flags hold; a refused row does not always say why (S24, S25).)",
+        "looker-rules: not mine (T7's graphics and slice work.)",
+        "looker-first-timer: not mine (T7's. The report's Surprises list is written for its checklist.)",
+        "fixer: not mine (Placed T7. The first-timer's surprises are fixed here at their causes (refusals, forge name, unfired cards, width on the face).)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read round 3's fixes again at this head: full course, Guard, Rubble named, pieces of the morning, forecast, Work lines name card and block. All hold; S24 to S27 are what is left.)",
+        "looker-rules: taken (Re-read round 3's work in play: the sized Fell on Hard, the forecast before each row, Guard, Rubble and the Work's lines naming card and block. Its words are in R3 to R8.)",
+        "looker-first-timer: taken (I read round 3's results on the fixed tree: the forecast, the Work lines that name cards and blocks, Guard, Rubble, and the answers to a missing card. I found one regression of its strict-name fix (F1).)",
+        "fixer: taken (Round 3's fixes hold. Its tests pass with their words updated, and the sized Fell's lines read unchanged on the fork's runner, 20 dev seeds, under the worker lock.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed at T7: the intro and the two new page checks need a client; delve has none (facts.ts: no client).)",
+        "looker-rules: not mine (T7's intro and screen checks.)",
+        "looker-first-timer: not mine (T7's intro.)",
+        "fixer: not mine (Placed T7: the intro and the screen checks.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Every Act 1 line form read against docs/yard/harness/WORDS.md; findings S26, S29, S30, S31, S32, S33 give the words a person would use.)",
+        "looker-rules: taken (Every first-act string I saw was held to docs/yard/harness/WORDS.md (findings R3 to R9, and the harness-ask list).)",
+        "looker-first-timer: taken (I read every Act 1 string I met against WORDS.md. Each failing line is in the findings or the words table, with what a person would say.)",
+        "fixer: taken (Every string the first act shows from this lane is held to WORDS.md: card, course, noise, forecast, refusal, hub and status words. The chassis's shared text went to ask T5-chassis-text.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken ((1) every first-act string (foes, cards, leads, forecast, reward and forge) read against WORDS.md with replacement words; (2) the three chassis items and two more of their family listed in left for the harness ask; (3) open holds only this lane's defects.)",
+        "looker-rules: taken ((1) Read every first-act string on Hard against WORDS.md: foe and card words, leads, forecast, reward and forge lines, each with what a person would say. (2) Listed the chassis's text for the fixer's one harness ask, with two new items: 'Exhausted' counts standing things, and 'is upgraded'. (3) Open holds only this lane's paths; other lanes' items are in left.)",
+        "looker-first-timer: taken ((1) I read the strings and played Wolves at the Fold through the Great Tor on Hard using the forecast, and gave the verdict. (2) The chassis lines are listed in Left for the fixer's one harness ask. (3) Open holds only this lane's defects; the other lanes' items are in Left.)",
+        "fixer: taken ((1) Every looker finding in this lane's paths is fixed, with 17 regression tests. (2) Ask T5-chassis-text is filed to harness for round 3's three chassis items and the lookers' new chassis lines, and listed in left. (3) Open is empty.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "Ran delve's fast tests at e79ffa93f under 2 worker-lock slots (vitest --project game --tags-filter '!sweep' games/delve/test): 18 files, 314 passed, 1 todo.",
+    "No regression test was written: the looker changes no code. Each finding names how to see it again for the fixer's test. R4 names the existing test that passes without covering the case: probes-r3.test.ts line 179.",
+    "yard/games/delve/test/probes-r4.test.ts: a row naming a forged card as the actions name it (Drive Home++ #N) is read as that card",
+    "yard/games/delve/test/probes-r4.test.ts: each refusal names the card and what is in its way, and the forecast gives the same reason as act",
+    "yard/games/delve/test/probes-r4.test.ts: S25: a row that lays Rubble by its number is refused as never laid, not as missing from the hand",
+    "yard/games/delve/test/probes-r4.test.ts: R1: every card of every archetype's deck, at every place, is one a reward can offer",
+    "yard/games/delve/test/probes-r4.test.ts: R2: a card offered after a fight comes at the starter's tier",
+    "yard/games/delve/test/probes-r4.test.ts: S27: a Read the Grain with nothing to its right, and a Temper with no edge to its right, say so",
+    "yard/games/delve/test/probes-r4.test.ts: F9 (c): when the last foe falls mid-Work, the Work says the cards to its right do not fire",
+    "yard/games/delve/test/probes-r4.test.ts: a wall a battering hit strikes says the hit's share and that it struck twice as hard",
+    "yard/games/delve/test/probes-r4.test.ts: R5: the screen's example row is this hand's, and it is taken; the seam line names its diggers and their blocks",
+    "yard/games/delve/test/probes-r4.test.ts: R6: the screen names the ladder; a fire names a tier only where the card's numbers have one, and how many it gained",
+    "yard/games/delve/test/probes-r4.test.ts: S29: the noise lines give a count and what reaching it does, with no mark, level or tell",
+    "yard/games/delve/test/probes-r4.test.ts: F3: a fight that opens with noise carried from the act says why something stirs",
+    "yard/games/delve/test/probes-r4.test.ts: F4: frost has one word: the intent and the course line say freeze, never rime",
+    "yard/games/delve/test/probes-r4.test.ts: S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises",
+    "yard/games/delve/test/probes-r4.test.ts: S32: the foes line numbers foes that share a name and says the snap once",
+    "yard/games/delve/test/probes-r4.test.ts: S34: a forge typed by its card's name takes that offer; a card not offered is answered with what is",
+    "yard/games/delve/test/probes-r4.test.ts: S33: the forecast's header says it changes nothing and leaves out the foes' turn, in plain words"
+  ],
+  "left": [
+    "Size grid not walked: delve has no client (facts.ts: 'delve has no client'); T7 builds it (LN31, LN33 page checks).",
+    "LN35 (2) harness ask (chassis text shared with the first game's pinned record): 'The last of them are in' beside a told arrival; 'Starving Wolf: Starving Wolf 2 has 2 Rise.'; first game's furniture (Scene does nothing, Window: empty, Exhausted counting standing things, rule numbers 54/120/132/179/180/181, boss numbers, one-line end screens, turns record B0 E0/0 D0 and 'nothing placed', show --all 'Flags set', story 'No story yet'). Two lines of the same narrate family to add to that ask: a foe's hit names its kind without its number, and 'you take 4: ... 0 off your HP'.",
+    "T4-tier-word (X4c): hand 'Drive Home+ #8: Hit 8' vs action 'Drive Home++ #8' after the forge; 'Drive Home+ is upgraded.'; tier names slate/bluesilver/salt-iron/roots-metal in Work lines never introduced.",
+    "A1 (LN28): days, 'Cold: vanishes', 'must be followed (rule 120)', a forced day with one choice (WORDS rule 8), gold with no use, the forge lost at the act seam with ore unspent (S22).",
+    "A2 (LN29): the reference player lost 7 of 12 Hard walks in Act 1 and all 12 Regular walks in Act 2.",
+    "A3 (O1): a Temper deck dies to its own noise in the first fight on Hard (seed 1000948, fights 1 and 3).",
+    "T5-forecast-member (harness): the client's forecast.",
+    "The harness ask for the chassis's text (LN35 (2)), for the fixer to file: the stage line ('The last of them are in' while an arrival is told; 'the fight is passed (rule 181)' though delve's Words.fightPassed is 'Fight won'), the status line naming a foe twice, and the furniture ('Scene: ... does nothing', 'Window: empty', rule numbers 54, 179, 180 and 181, 'The Great Tor 1', 'gains 10 Guard (10)', 'and what the hidden intents bring' for a foe that does not act). Two items are new this round: 'Exhausted: N' counts built things standing on the course, and 'Drive Home+ is upgraded.' after the forge.",
+    "The board's words and one-choice screens, A1's (LN28, LN34): days, leads, 'follow', 'Cold: vanishes', 'open until day 5' for a lead that day 5's forced fight shuts out, 'must be followed (rule 120/132)', 'Today you can only follow ...', gold with no use, no forge between acts, and no scene at the act seam.",
+    "A card's tier on its face, and 'Drive Home+' in the hand against 'Drive Home++' in the actions: ask T4-tier-word (harness X4c).",
+    "Closed forks whose direction is unmet on the current tree (fell-light in no arm; draw at 44% and 36% for five and six blocks; course-length's beam share falling), and spike-bill's run in order: A2's (LN29).",
+    "O1 and O3 to O6, including arrivals that outgrow long fights: A3's. The first minute's lines must hold under A3 (LN30).",
+    "Not checked by me: the Salt's and the Hall's strings, Regular, a batter on a wall, spikes in play, and a full course in play.",
+    "For the fixer's one harness ask (LN35 (2)), these chassis lines join round 3's stage line, status line and furniture: 'Exhausted' listing standing things; 'you take 8: ... 0 off your HP'; two Noonmen shown without numbers; 'intends Hesitate' against 'loses its next move'; 'The Great Tor 1'; '(rule 54)', '(rule 179)', '(rule 180)', '(rule 181)'; 'Between fights (the choice stays open)'; 'Risen Stone 1 gains 8 Guard (8)'. I wrote no ask: this brief limits my writes to the report and the notes.",
+    "A3 (LN30): on Hard with the forge, a first-timer lost 66 health over Act 1's six fights (0, 0, 22, 38, 0, 6) and ended at 64/70. The Great Tor fell on turn 2 to one row (96 + 120 on 121 health) without landing a hit. Round 3 sized the Fell with no forge and no rewards, and one raise of Drive Home after fight 1 carried the act.",
+    "A2 (LN29): the reference player's Fell numbers leave out the forge, so they do not predict a forging player.",
+    "Ask T4-won-fight (X4c): the win cancelled 5 of the 6 arrivals the noise told over two runs, and the one that came cost nothing. The dig was free in every Fell fight.",
+    "Ask T4-tier-word (X4c): a card's tier on its face; 'Drive Home+' in the hand and 'Drive Home++' in the actions; 'Pick+ #1: Hit 8' beside 'Pick+ #2: Hit 5'; 'Drive Home+ is upgraded.'",
+    "A1 (LN28): the leads board's words (days, 'Cold: vanishes', must-follow days with rule numbers, two screens with one choice); The Stones Get Up lost to the day-5 must-follow; no forge after the boss (S22).",
+    "T7: the forecast on the client (ask T5-forecast-member) and LN33's intro.",
+    "Not read: Acts 2 and 3 past the Salt's first screen, and screen S1 (the Salt with four spikes).",
+    "Harness, ask T5-chassis-text: the chassis's text, shared with the first game's pinned record. It holds round 3's three items (the 'last of them are in' stage line while an arrival is told, the status line that names a foe twice, the first game's furniture on the text screen) and the lookers' new chassis lines.",
+    "Harness, ask T5-found-tier: the X4 contract's starterTier line should say that a found card starts at that tier.",
+    "X4c, ask T4-tier-word: a card's tier on its face, and '+' in the hand against '++' in the actions.",
+    "X4c, ask T4-won-fight: a won fight still cancels what the noise told, so the dig cost nothing in the first-timer's run (5 of 6 arrivals cancelled).",
+    "A1 (LN28, LN34): the board's days, leads, going cold and must-follow days with rule numbers; a screen with one choice; gold with no use; the forge after the boss (S22).",
+    "A2 (LN29): the closed forks the lookers read as missing their directions (fell-light, draw, course-length); spike-bill's run in order; the reference player's weak Act 1 on Hard.",
+    "A3 (LN30): on Hard, with the forge, the Fell is easy for a first-timer (left Act 1 at 64 of 70, and the Tor fell on turn 2). The slate offers and the wider pool add power to a run. Also O1 and O3 to O6.",
+    "T7: the client's forecast (ask T5-forecast-member), the course screen (T5-course-screen-r3, T5-client-forge, T3-course-screen, T3-course-screen-r2), LN33's intro, the size grid.",
+    "W1: T5-wiki-hint and O7."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "routing",
+      "what": "Put two narration lines not named in LN35 (2) (a foe's hit without its number; 'you take 4 ... 0 off your HP') with LN35 (2)'s harness ask in left, not in found.",
+      "alternative": "File them as found for this lane's fixer, since packages/protocol is a gameplay-lane path.",
+      "evidence": "Both come from protocol narrate.ts's hit line, the same chassis text LN35 (2) routes for the status line, and the first game's pinned record reads it.",
+      "overrule": "Move them into found; the fix is in packages/protocol/src/narrate.ts with the first game's pinned text re-pinned."
+    },
+    {
+      "kind": "routing",
+      "what": "Filed the hub lines ('the choice stays open', 'does not end the day') and the forecast header as this lane's (S33), not as chassis text for the ask.",
+      "alternative": "Route them with the LN35 (2) harness ask.",
+      "evidence": "Only delve has a hub and a forecastWork, so no text of the first game's pinned record changes; both paths (protocol/src/text.ts, players/src/forecast.ts) are the gameplay lane's.",
+      "overrule": "Move S33 to left and into the harness ask."
+    },
+    {
+      "kind": "scope",
+      "what": "Took the text game as the screen and left the size grid unwalked.",
+      "alternative": "Hold the stage for a client.",
+      "evidence": "game.json names no client and no lane holds one; facts.ts refuses delve.",
+      "overrule": "T7's client stage looks at the grid."
+    },
+    {
+      "kind": "severity",
+      "what": "Ranked the reward pool's gap (R1) at 3 and put it in open as this lane's, not in left as A3's pool work.",
+      "alternative": "Route it to A3 as pool design, by LN27 to LN31.",
+      "evidence": "kinds.ts (rarity) is a gameplay-lane path. All forks' populations hold cards that core rewardCards never offers (scratch bin/pool.ts). LN35 (3) keeps a defect in this lane's own paths in open.",
+      "overrule": "Move R1 to left with 'A3 writes the pool' in the fixer's or session's result."
+    },
+    {
+      "kind": "scope",
+      "what": "Listed 'Exhausted' and 'is upgraded' with the chassis's text for the one harness ask, not as lane findings.",
+      "alternative": "Fix them in this lane through new core Words keys, as round 3 did for Guard.",
+      "evidence": "protocol text.ts 269 and narrate.ts 506 are shared with the first game's pinned text, and LN35 (2) routes that furniture to one ask.",
+      "overrule": "The fixer adds Words keys for them in this lane and leaves them out of the ask."
+    },
+    {
+      "kind": "scope",
+      "what": "I wrote no line to run/asks.jsonl for the chassis findings. I listed them in Left for the fixer's one harness ask that LN35 (2) names.",
+      "alternative": "File my own ask to the harness for the new chassis lines.",
+      "evidence": "The brief's Paths rule limits my writes to the report and the notes under run/, and LN35 (2) gives the harness ask to the fixer.",
+      "overrule": "File the ask with pnpm yard ask from the Left list."
+    },
+    {
+      "kind": "lane",
+      "what": "I counted F1 (the forged card's name refused in a row) as this lane's defect and put it in open, worst 3.",
+      "alternative": "Treat it as chassis text and send it to the harness.",
+      "evidence": "yard/harness/run/lanes.ts gives yard/packages/protocol/** to the gameplay lane, and names.ts is not on harness/check-files.txt. The fault is in round 3's own fix, not in pinned first-game text.",
+      "overrule": "Move F1 to the harness ask."
+    },
+    {
+      "kind": "verdict",
+      "what": "I judged the sized Fell worth playing turn by turn but not a test on Hard for a player who forges, and routed the sizing to A3 and A2 rather than leaving it open in T5.",
+      "alternative": "Leave the Fell's sizing open as a T5 defect in content/foes.ts.",
+      "evidence": "One Hard run: 66 health over six fights, the boss dead on turn 2 without a hit. The worst of 11 first hands cost 8 health. LN30 already routes 'the Fell costs a strong player nothing' to A3, and LN35 (3) keeps open for defects this round can fix.",
+      "overrule": "Reopen the Fell's sizing in this round with the forge and rewards in the measure."
+    },
+    {
+      "kind": "method",
+      "what": "I used the forecast before every row, as the screen offers a first-timer, and played no run without it.",
+      "alternative": "Play one run without the forecast to see the cost of reading the rows from the words alone.",
+      "evidence": "LN35 (1) asks for Act 1 played on Hard 'using the forecast'.",
+      "overrule": "Ask for a no-forecast first-timer run in a later look."
+    },
+    {
+      "kind": "content",
+      "what": "The starter's ten kinds get a reward rarity. Pick, Mattock, Chisel, Brace, Drystone Wall and Lampstone are common; Drive Home, Swing Through, Read the Grain and Cairn are uncommon. A card is still marked as a starter card by being in STARTER.",
+      "alternative": "Leave the pool to A3, or have core offer 'starter' cards for every game.",
+      "evidence": "looker-rules R1: no run could take a second wall, a Swing Through, a Read the Grain or any Brace, though the forks' populations hold them. A core rule would change the first game's offers.",
+      "overrule": "rarity in yard/games/delve/mechanics/course/kinds.ts"
+    },
+    {
+      "kind": "rules",
+      "what": "A found card (reward or fence) comes at the game's starterTier, plus one when the act's chance upgrades it (core foundTier). delve's offers are now slate, not bare. The first game states no starterTier, so it is unchanged.",
+      "alternative": "Keep offers bare and say so on the offer; or set upgradedOfferByAct to always upgrade, which leaves rares bare.",
+      "evidence": "looker-rules R2. Once R1 offers the starter's kinds, a found Drystone Wall would be weaker than the starter's own. The forks' decks hold found cards at slate. Where arms are flat, the owner's rule takes the larger swing.",
+      "overrule": "foundTier in yard/packages/core/src/run/rewards.ts (ask T5-found-tier covers the contract's line)"
+    },
+    {
+      "kind": "naming",
+      "what": "The Fell's elite 'Ice-Cave Thing' is renamed 'The Thaw', after the story's 'something in it is thawing'.",
+      "alternative": "Keep 'Ice-Cave Thing'.",
+      "evidence": "looker-first-timer read the old name as a stand-in. 'The Thaw' was checked against research's 'Belongs to one game' list (LN7).",
+      "overrule": "thaw.name in yard/games/delve/content/foes.ts"
+    },
+    {
+      "kind": "words",
+      "what": "A battered wall's own line explains why it took more than the hit line's share for the walls ('takes 16: a battering hit of 8 strikes a wall twice as hard'). The chassis's hit line is left as it is.",
+      "alternative": "Change the chassis's 'taken by your walls' count.",
+      "evidence": "looker-screen S28. The hit line is chassis text shared with the first game's pinned record.",
+      "overrule": "strikeWalls in yard/games/delve/mechanics/course/index.ts"
+    },
+    {
+      "kind": "rules",
+      "what": "A stone that a later hit strikes still snaps. The rules are unchanged; the foes line now says which hits draw no snap.",
+      "alternative": "Make a stoned foe never snap.",
+      "evidence": "looker-rules counts it as a surprise the rules allow: rule 2.8 spares only the hit that turns the foe to stone.",
+      "overrule": "strike in yard/games/delve/mechanics/course/work.ts"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

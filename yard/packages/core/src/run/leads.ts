@@ -23,11 +23,21 @@ const SOURED_DAYS = 2;
 /** Rule 121: 2 elite leads an act on Regular (Hard's 3 is economy.hard.elites). */
 const REGULAR_ELITES = 2;
 /** Rule 121: the first elite arrives by day 5 (day 4's lead is the midpoint). */
-const FIRST_ELITE_DAYS = [2, 3, 5] as const;
+const FIRST_ELITE_BY = 5;
 /** Rule 121: the second on days 6 to 9. */
-const SECOND_ELITE_DAYS = [6, 7, 8, 9] as const;
-/** Days with a new lead after the opening board (rule 114). */
-const ARRIVAL_DAYS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
+const SECOND_ELITE_DAYS = { from: 6, to: 9 } as const;
+
+/**
+ * Rule 114: the days a lead joins the board, from the game's calendar: day 2's opening leads, then one new lead on each of
+ * days 3 to the act's last day but two (days 3 to 10 of a twelve-day act). Rule 121's elite days are drawn from these
+ * alone: a window of fixed days rolled day 5 in a six-day act, where no lead arrives on day 5, and a third of Hard's acts
+ * lost their elite (T5 r1 finding F3).
+ */
+function joinDays(game: Game): number[] {
+  const out = [2];
+  for (let d = 3; d <= game.content.economy.daysPerAct - 2; d++) out.push(d);
+  return out;
+}
 
 // ---------------------------------------------------------------------------
 // Hints (rules 113, 147)
@@ -36,9 +46,17 @@ const ARRIVAL_DAYS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
  * the optional step as nothing); ties go to the symbol named earliest along
  * the case, then rule 1's order. A step counts a symbol once, even when its
- * Defeat way and its symbol way both name boot.
+ * Defeat way and its symbol way both name boot. Boot for a case that names none (`caseHint` says so).
  */
 export function hintSymbol(def: CaseDef): Sym {
+  return caseHint(def) ?? SYMBOLS[0];
+}
+
+/**
+ * Rule 113's hint, or null for a case whose steps name no symbol (a game with no steps): such a lead shows no hint. It
+ * read "boot" on every lead of a game whose cases have no steps (T5 r1 finding F8).
+ */
+export function caseHint(def: CaseDef): Sym | null {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
   caseSteps(def).forEach((step, i) => {
@@ -58,12 +76,17 @@ export function hintSymbol(def: CaseDef): Sym {
     const better = count[best] === 0 || count[s] > count[best] || (count[s] === count[best] && first[s] < first[best]);
     if (better) best = s;
   }
-  return best;
+  return count[best] === 0 ? null : best;
 }
 
-/** One hint symbol per route (rule 147). */
+/** One hint symbol per route (rule 147); none when a route's case names no symbol. */
 export function leadHints(game: Game, lead: LeadDef): Sym[] {
-  return routeCases(lead).map((c) => hintSymbol(caseDef(game.content, c)));
+  return hintsOf(routeCases(lead).map((c) => caseDef(game.content, c)));
+}
+
+function hintsOf(cases: readonly CaseDef[]): Sym[] {
+  const hints = cases.map(caseHint);
+  return hints.every((h): h is Sym => h !== null) ? hints : [];
 }
 
 // ---------------------------------------------------------------------------
@@ -89,12 +112,26 @@ export function actElites(game: Game, run: RunState): readonly LeadId[] {
 export function eliteDays(game: Game, run: RunState): number[] {
   const key = rngKeys.eliteDays(run.act);
   const days: number[] = [];
+  // Every day a lead joins but the midpoint's; a twelve-day act's windows are the rule's own ([2, 3, 5] and [6, 9]).
+  const free = joinDays(game).filter((d) => d !== MIDPOINT_DAY);
   actElites(game, run).forEach((_, i) => {
-    const window: readonly number[] =
-      i === 0 ? FIRST_ELITE_DAYS : i === 1 ? SECOND_ELITE_DAYS : ARRIVAL_DAYS.filter((d) => d !== MIDPOINT_DAY && !days.includes(d));
-    days.push(window[rollBelow(run.seed, key, i, window.length)]!);
+    const open = free.filter((d) => !days.includes(d));
+    const want = i === 0 ? open.filter((d) => d <= FIRST_ELITE_BY) : i === 1 ? open.filter((d) => d >= SECOND_ELITE_DAYS.from && d <= SECOND_ELITE_DAYS.to) : open.filter((d) => d !== 2);
+    // A short act may hold no day of the rule's window: the elite then takes any free day that is left, or none.
+    const window = want.length > 0 ? want : open;
+    days.push(window.length === 0 ? 0 : window[rollBelow(run.seed, key, i, window.length)]!);
   });
   return days;
+}
+
+/**
+ * Rule 132: the day by which Hard's first elite must be followed: `hard.firstEliteBy`, and never later than the day
+ * before the midpoint must be (rule 120), since a day takes one lead. With both due on one day the elite was forced and
+ * the midpoint dropped unfought (T5 r1, ask T5-must-follow).
+ */
+export function firstEliteBy(game: Game): number {
+  const eco = game.content.economy;
+  return Math.min(eco.hard.firstEliteBy, eco.daysPerAct - 2);
 }
 
 export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
@@ -190,7 +227,7 @@ function consequenceCold(game: Game, run: RunState, cold: Extract<ColdOutcome, {
 /** The last day a lead arriving on `day` is open: its lifespan (rule 131), or the day it must be followed by (rules 120, 132). */
 function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): number {
   if (isMidpoint(game, run, lead.id)) return game.content.economy.daysPerAct - 1;
-  if (isForcedElite(game, run, lead.id)) return game.content.economy.hard.firstEliteBy;
+  if (isForcedElite(game, run, lead.id)) return firstEliteBy(game);
   return day + leadLifespan(game, run, lead) - 1;
 }
 
@@ -337,7 +374,8 @@ function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(
  */
 function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
   const tomorrow = run.day + 1;
-  if (!(ARRIVAL_DAYS as readonly number[]).includes(tomorrow)) return null;
+  // Rule 114: a new lead comes on days 3 to the act's last day but two, by the game's calendar.
+  if (tomorrow < 3 || !joinDays(game).includes(tomorrow)) return null;
   const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
   return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
@@ -500,6 +538,17 @@ export type LeadCold =
   | { readonly cold: "consequence"; readonly says: string; readonly cases: readonly string[] };
 
 /**
+ * Rules 100, 101: whether a case of this tier pays a relic in this pack: an elite's choice when the pack offers one and
+ * has relics to offer, a boss's from its boss relics. A pack with none promised "a relic" on every elite, and none came
+ * (T5 r1, ask T5-board-words).
+ */
+function paysRelic(game: Game, tier: CaseTier): boolean {
+  const has = (rarities: readonly string[]) => Object.values(game.content.relics).some((r) => rarities.includes(r.rarity));
+  if (tier === "elite") return game.content.economy.eliteRelicOffer > 0 && has(["common", "uncommon", "rare"]);
+  return tier === "boss" && has(["boss"]);
+}
+
+/**
  * Rule 100: whether an elite's own card reward joins its take as one choice (the one tuning, 2026-12-08), as closeCase
  * pays it: an elite case's, not soured (a soured lead pays no card of its own), to its first take.
  */
@@ -517,7 +566,7 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { gold: game.content.economy.gold[kase.tier], relic: kase.tier !== "normal", card: !soured && !joined, takes };
+  return { gold: game.content.economy.gold[kase.tier], relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -552,7 +601,7 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
         : { cold: "vanishes" };
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {
-    hints: cases.map(hintSymbol),
+    hints: hintsOf(cases),
     lastDay: open.lastDay,
     reward: rewards.join(" or "),
     pays,

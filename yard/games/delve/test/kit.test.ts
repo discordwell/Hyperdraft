@@ -1,9 +1,6 @@
 // Promise 17 (docs/yard/delve/mechanic/synthesis.md 16.2): each piece of the morning takes one thing off Stowe's side,
 // four examples on the last fight (section 12; story 7.4). Each is played through the engine on the pack's own fight 20
 // with the starter at slate, once with the piece in the kit and once without, the same seed both times.
-//
-// Dew waits: no chassis operation mends an enemy (core's `heal` heals the player), so the pack's Stowe holds no mend for
-// dew to take off. Core is not changed for it here (T4 unit pack).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -46,7 +43,15 @@ function picksLaid(s: GameState): string {
 }
 
 describe("promise 17: each piece of the morning takes one thing off Stowe's side", () => {
-  it.todo("promise 17: dew, Stowe's tenders stop mending him (waits: no chassis operation mends an enemy, core's heal heals the player only; ask T4-mend-enemy)");
+  it("promise 17: dew, Stowe's tenders stop mending him", () => {
+    // Stowe 50 below his health: his tenders mend him the simulation's 12 at his first blow, and nothing with dew.
+    const mended = (pieces: readonly Piece[]) => {
+      const s = fight(20, pieces);
+      enc(s).enemies[0]!.hp -= 50;
+      return enc(pass(s)).enemies[0]!.hp - enc(s).enemies[0]!.hp;
+    };
+    expect([mended(["warmth"]), mended(["warmth", "dew"])]).toEqual([12, 0]);
+  });
 
   it("promise 17: song, Stowe's call brings no one", () => {
     const households = (pieces: readonly Piece[]) => enc(pass(pass(fight(20, pieces)))).enemies.filter((e) => e.enemy === foeId("household")).length;
