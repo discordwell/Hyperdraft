@@ -197,3 +197,50 @@ Part: seam (R1, K1, K2, C11's content). Worktree `yard-story`. Split: `her-mark-
 
 ### Checks, as the documents word them
 
+| Check | Result |
+|---|---|
+| R1 `core/test/run/seam.test.ts` (The Float's V32 regression against the heal between acts; panels by a fixture's flag; 100% Regular, 90% Hard; the order; Act 3's boss wins with no seam) | passed, 7 of 7 |
+| R1 `content-noir/test/seams.test.ts` (closings and openings; each line 12 or fewer; 45, 39 with 4, 33, 43 with 5) | passed, 7 of 7 |
+| R1 the trace moves only on runs that held The Float at an Act 1 or 2 boss; explain any other | 10 moved: 4 by The Float, 6 by the rare chosen at the fight's HP before the heal (above); each explained |
+| R1 `pnpm game` green | failed on one test of mine: the anchor's "the-boss" (guarded, Ask 4); the other two failing steps are R7's plant and this worktree's LFS pointers |
+| C11 `pnpm yard check --check story.seams --game four-dollars` | fail (advisory), 8: the guarded reader sees no closing, no opening and no office at either seam (harness stage), and Last Call and the Ball (C3, C8) |
+| K1 `cutscene.spec.ts` (every line at 1024 in two rows or fewer, contrast, a press, Esc, the notebook's replay) | passed, 2 of 2 |
+| K1 `set-words.spec.ts` on `panel.a1.pages` and `panel.a3.carbon` at 1024 and 1440 | passed after the column's hand went 30 to 28; "A. Sloane" read by eye |
+| K1 the catalog holds every content panel (`client/test/run/seam.test.ts`) | passed |
+| K2 `run-screens.spec.ts`: no encounter before the pin; the shut places carry their reason | passed |
+| K2 the e2e specs that cross an act | not passed: `act1.spec.ts` "a won run" fails on its first fight's check ("remaining": 2 against null), before any seam; the trunk's, not this wave's files. drive.ts and the spec follow the seam |
+| `pnpm game:frames --workers 2` before gfx | recorded at the wave's content: 324 frames (25 the seams'), Drunk 10 made a where-play-shows-it item |
+| `pnpm gfx` (steps run one by one: 2 workers, one browser, port 4871, finals from B-frozen-story3) | tsc ok; client unit tests 86 files, 625 passed; frames pass 362 frames, 761 pictures, 50 failing, every one a fight screen in the trunk's known classes at the record's new frame ids or a skin-A shot of this worktree's LFS-pointer stand-ins, none on a seam's or a between-cases frame; facts 362 frames, 1810 pages, 0 mismatches, 14 of 14 plants (after the walker fix); drawn 16 passed, 4 failed (rarity.spec, a strict locator meeting two marks; no file this wave touched draws the sheet) |
+| `pnpm gfx:input` (same) | resize: 13 of 14 screens, scry's jump (the trunk's class); input 222 passed, 3 skipped, 4 failed on frames the new record did not keep; 3 fixed in the specs (passed on rerun), hub.spec's is office's (Ask 5) |
+
+### Frames looked at by eye
+
+The 14 cutscene pictures at 1024, the pages with A. Sloane on every row, the carbon's band, the Ledger with MAYOR LOST IN
+MINE FLOOD · GORSKI ELECTED and no fold, the clerk's panel with both speakers, the heal (the bar filling), the act card
+with no line, the Act 2 day-1 office with Rosa's call and the shut places, its case file with the one card, the case card
+after the pin with no call, the notebook's Scenes (two seen), the Act 3 day-1 office frame.
+
+### For the art run
+
+- `bust.clerk`: the clerk has no portrait (the panel shows his hand). No stand-in is drawn: a bust row would crash the
+  art tables, which describe every bust; he needs a row there with the painting.
+- No seam picture is a stand-in: all 14 are in `final/B` and `B-frozen-story3`. `panel.a3.carbon`'s blank holds the band.
+- This worktree's `final/B` holds 11 Git LFS pointers (`panel.ledger`, `ball`, `ending`, `room9`, `intro.city`,
+  `intro.dot`, `last_image`, `last_image_alone`, `doorstep_shut`, `intro.four_dollars`, `intro.stairs`), and
+  `style/A/locked` 11 of 12; a build from `final/B` draws them blank. Builds here used `B-frozen-story3`.
+
+### For the maintainer
+
+1. `content-anchor/test/anchor.test.ts` NO_LONGER_APPLY needs "the-boss" (Ask 4; guarded). `pnpm game` is not green
+   until it lands.
+2. `packages/lint/src/story/content.ts:174-184` (guarded) reads no `ActDef.closing`/`opening` and no office before day 1.
+3. `pnpm yard check` writes into `yard/runs/<game>/verdicts/`, a hands-off path for a builder.
+4. The e2e whole run fails at its first fight ("remaining"), and the drawn rarity sheet's locator meets two marks.
+
+### For the tuning wave
+
+No number moved. One question: the boss relic and rare are now chosen before the heal, at the fight's HP, and the bots'
+card pick reads HP (six trace runs picked another rare). If the owner wants the choice made at full HP, that is the
+order the documents gave, not a number. The client timings set here are presentation, not tuning: a cutscene picture
+3 s or 250 ms a word, the heal beat 1.8 s (the bar fills in 1.2 s), the act card 3.2 s (as built).
+
