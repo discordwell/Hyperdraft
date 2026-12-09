@@ -3,7 +3,7 @@
 // shuffle and random pick stated.
 
 import type { RunExample } from "@yard/core";
-import { actionId, flagId } from "@yard/core";
+import { actionId, flagId, relicId } from "@yard/core";
 import { act, after, card, endTurn, endTurnOptionalFirst, expect, inCase, play } from "./dsl.ts";
 
 const punch = actionId("punch");
@@ -215,9 +215,9 @@ export const partsInOrder: RunExample = {
   }),
   script: [
     play("SuckerPunch", "Pickpocket"),
-    expect({ check: "status", unit: "Pickpocket", status: "exposed", is: 1 }, { check: "enemyHp", enemy: "Pickpocket", is: 10 }),
+    expect({ check: "status", unit: "Pickpocket", status: "exposed", is: 1 }, { check: "enemyHp", enemy: "Pickpocket", is: 6 }),
     play("BarBrawl"),
-    expect({ check: "enemies", are: ["Mugger"] }, { check: "enemyHp", enemy: "Mugger", is: 24 }),
+    expect({ check: "enemies", are: ["Mugger"] }, { check: "enemyHp", enemy: "Mugger", is: 20 }),
   ],
 };
 
@@ -260,8 +260,9 @@ export const hardCase: RunExample = {
     expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
     // Two keys fill Talk terms, and Big Sal stands from behind his desk (rule 176).
     endTurn("Duck", "Gumshoe"),
-    // 50 HP and Hard's 10% more (rule 137): 55 (50 since tune-cards, 2026-12-06).
-    expect({ check: "enemyHp", enemy: "Sal", is: 55 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
+    // 72 HP and Hard's 10% more (rule 137), rounded up: 80 (50 since tune-cards, 2026-12-06; 72 on extra loose, the one
+    // tuning since 2026-12-08).
+    expect({ check: "enemyHp", enemy: "Sal", is: 80 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
   ],
 };
 
@@ -295,8 +296,8 @@ export const passedByFighting: RunExample = {
 
 /**
  * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
- * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 9 and 9 more each.
- * Since tune-fights (2026-12-06) one boy keeps Sal's door.
+ * so Big Sal's ledger still has to be read. Upgraded Double Crosses side by side are all Paired: 11 and 11 more each,
+ * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
@@ -304,6 +305,7 @@ export const eliteWaveAgain: RunExample = {
   title: "An elite's last wave comes back",
   teaches: [176, 180, 182],
   setup: inCase("big_sals_back_office", {
+    relics: [relicId("brass_knuckles")],
     deck: [card("Bourbon", "bourbon"), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("DC3", "double_cross", true), card("DC4", "double_cross", true)],
     shuffles: [
       ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
@@ -318,7 +320,7 @@ export const eliteWaveAgain: RunExample = {
     expect({ check: "enemies", are: ["Sal"] }),
     play("DC2", "Sal"),
     play("DC3", "Sal"),
-    // Sal down (50 HP, three Paired hits of 18): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    // Sal down (72 HP, three Paired Double Crosses of 13 and 13): "Talk terms, or put Sal down" fills as he falls, and its call brings the
     // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
     // (rule 35).
     play("DC4", "Sal"),

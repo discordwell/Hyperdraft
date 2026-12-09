@@ -8,7 +8,10 @@ import { observe } from "@yard/core";
 import type { Where } from "../src/index.ts";
 import { everyFrames, frameTags, framesOf, scanRuns, seedsOf } from "../src/index.ts";
 
-const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 30)[0]!, difficulty: "regular", at: 0 };
+// The one tuning (2026-12-08): the 30th dev seed's greedy run now reaches Act 3 and stalls in Ashworth's Mirrors to the
+// builder's fight cap, so it ends with no won or lost screen; the 31st's ends (lost in Act 1; probe-frames.ts in
+// notes/one-tuning-lab lists seeds 30 to 35).
+const greedy: Where = { kind: "run", skill: "greedy", seed: seedsOf("dev", 1, 31)[0]!, difficulty: "regular", at: 0 };
 /** Tags a state's own observation gives, without those only the step into it shows. */
 const still = (s: GameState) => frameTags(noir, observe(noir, s), { turnStart: false, waveIn: false, rested: false, actCard: null });
 const without = (tags: readonly string[]) => tags.filter((t) => t !== "turn-start" && t !== "wave-in" && !t.startsWith("act-card:")).map((t) => (t === "screen:rest" ? "screen:office" : t));

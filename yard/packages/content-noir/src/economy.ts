@@ -31,8 +31,8 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
-  // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: on extra loose the
-  // elite's take always offers one of them first; variants/extra-loose.ts sets the takes' tier to "power").
+  // The decks' powers, each deck's Demon Form (the maintainer's ruling, 2026-12-07, teeth-check: the elite's take always
+  // offers one of them first; act1/cases.ts eliteTake's tier is "power").
   powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case")],
   // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
   eliteRelicOffer: 2,

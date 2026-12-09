@@ -144,7 +144,9 @@ describe("the stage", () => {
       const key = n++ % 3 === 2 && plays.length > 0 ? plays[0]!.key : ends.length > 0 ? ends[ends.length - 1]!.key : obs.legal[0]!.key;
       expect(m.store.press(key)).toBeNull();
       m.settle();
-      m.run(1200);
+      // 1600, not 1200 (the one tuning's frames, 2026-12-08): from run/careless/hard/1056080/94 a figure's slide to its
+      // slot ends between 1200 and 1600 ms after the replay (1.44 px short at 1200, at rest by 1600).
+      m.run(1600);
       const d = m.driver();
       if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
       const t = m.now();

@@ -217,35 +217,36 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
     expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 1 Pickpocket");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
-    expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 1 Grit");
+    expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 2 Grit");
     expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 2 Debtors");
-    expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
+    expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 2 Grit");
   });
 });
 
 describe("Act 1 elites (story section 10)", () => {
   // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP", then resized to the expert's elite
-  // (tune-fights, 2026-12-06): 48 HP, Two Swings 5 twice, Laugh It Off 1 Grit.
-  it("The Peacoat: 48 HP; Two Swings (5 twice), then Laugh It Off (12 Block, 1 Grit), repeating", () => {
+  // (tune-fights, 2026-12-06): 48 HP, Two Swings 5 twice, Laugh It Off 1 Grit; extra loose (2026-12-06, BRIEF 5.11, the
+  // one tuning since 2026-12-08): 70 HP and 3 Grit a laugh.
+  it("The Peacoat: 70 HP; Two Swings (5 twice), then Laugh It Off (12 Block, 3 Grit), repeating", () => {
     const { log, s } = watch(begin("t_peacoat"), 5);
-    expect(first(log)).toEqual(["Two Swings 5x2", "Laugh It Off: gains 12 Block and 1 Grit", "Two Swings 6x2", "Laugh It Off: gains 12 Block and 1 Grit", "Two Swings 7x2"]);
-    expect(col(log, "hp")).toEqual([70, 60, 60, 48, 48]);
+    expect(first(log)).toEqual(["Two Swings 5x2", "Laugh It Off: gains 12 Block and 3 Grit", "Two Swings 8x2", "Laugh It Off: gains 12 Block and 3 Grit", "Two Swings 11x2"]);
+    expect(col(log, "hp")).toEqual([70, 60, 60, 44, 44]);
     expect(enc(watch(begin("t_peacoat"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
-    expect(enc(s).enemies[0]!.maxHp).toBe(48);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(6);
+    expect(enc(s).enemies[0]!.maxHp).toBe(70);
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 62 HP (tune-cards, 2026-12-06: the elites x1.4); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 2 Grit since tune-cards, 2026-12-06), Class Is in Session (a Pickpocket, up to 1)", () => {
+  it("The Professor: 90 HP (tune-cards, 2026-12-06: the elites x1.4, and extra loose again); Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 4 Grit on extra loose, the one tuning), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
-    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 10 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit"]);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 4 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 12 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 4 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
-    // Turn 4: Rap 10 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
-    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 47]);
+    // Turn 4: Rap 12 with his Grit, and the new Pickpocket's Jostle 5 (tune-attrition, 2026-12-05).
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 45]);
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
-    expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
-    expect(enc(s).enemies[0]!.maxHp).toBe(62);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(8);
+    expect(enc(s).enemies[0]!.maxHp).toBe(90);
   });
 
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.
@@ -262,7 +263,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // brings a Debtor only while fewer than 3 stand (2 since tune-summons, 2026-12-06, the owner's BRIEF 5.13).
   // teeth (2026-12-06, BRIEF 5.10: the danger a player could decline by leaving the debts unread): one round behind his
   // Debtors, then he fights whatever the player does, and the loft charges interest after a five-turn countdown.
-  it("the Ragman: 180 HP; one round behind his Debtors (Open the Ledger, Hooked Pole 10, Foreclose 4 for each Debtor, Call in a Debt), then Hooked Pole, Hooked Pole, Count It Twice, repeating; the loft counts down 5 turns, then he gains 1 Grit every turn", () => {
+  it("the Ragman: 220 HP; one round behind his Debtors (Open the Ledger, Hooked Pole 10, Foreclose 4 for each Debtor, Call in a Debt), then Hooked Pole, Hooked Pole, Count It Twice, repeating; the loft counts down 5 turns, then he gains 2 Grit every turn", () => {
     const { log } = watch(begin(THE_LEDGER_CAGE, { hp: 200 }), 7);
     // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow; the
     // debts are never read here, and from his fifth action he fights all the same.
@@ -270,19 +271,19 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
       ["Shove 3", "Open the Ledger: 1 Debtor arrives"],
       ["Shove 3", "Hooked Pole 10", "Shove 3"],
       ["Shove 3", "Foreclose 4x2", "Shove 3"],
-      ["Shove 3", "Call in a Debt: no Debtors arrive and gains 1 Grit", "Shove 3"],
-      ["Shove 3", "Hooked Pole 11", "Shove 3"],
-      ["Shove 3", "Hooked Pole 11", "Shove 3"],
-      ["Shove 3", "Count It Twice: 9 damage twice and gains 1 Grit", "Shove 3"],
+      ["Shove 3", "Call in a Debt: no Debtors arrive and gains 2 Grit", "Shove 3"],
+      ["Shove 3", "Hooked Pole 12", "Shove 3"],
+      ["Shove 3", "Hooked Pole 12", "Shove 3"],
+      ["Shove 3", "Count It Twice: 11 damage twice and gains 2 Grit", "Shove 3"],
     ]);
     // Rule 49: the room's countdown shows by name, then the interest lands on him every enemy turn.
-    expect(col(log, "scene")).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1", "Interest: the Ragman gains 1 Grit", "Interest: the Ragman gains 1 Grit"]);
-    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 17, 17, 24]);
-    // A player who does nothing from 70 HP falls on the enemy turn 6 (70 HP against 73).
+    expect(col(log, "scene")).toEqual(["Interest due in 5", "Interest due in 4", "Interest due in 3", "Interest due in 2", "Interest due in 1", "Interest: the Ragman gains 2 Grit", "Interest: the Ragman gains 2 Grit"]);
+    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 18, 18, 28]);
+    // A player who does nothing from 70 HP falls on the enemy turn 6 (70 HP against 75).
     const idle = watch(begin(THE_LEDGER_CAGE), 6);
     expect([idle.log.length, idle.s.screen.screen]).toEqual([6, "over"]);
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
-    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 180], [DEBTOR, 8]]);
+    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 220], [DEBTOR, 8]]);
   });
 
   // tune-fights (2026-12-06), the maintainer's ruling 29: warned, he does not hide behind his Debtors.
@@ -292,7 +293,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
       ["Shove 3", "Shove 3", "Hooked Pole 10"],
       ["Shove 3", "Shove 3", "Hooked Pole 10"],
       ["Shove 3", "Shove 3", "Hooked Pole 10"],
-      ["Shove 3", "Shove 3", "Count It Twice: 7 damage twice and gains 1 Grit"],
+      ["Shove 3", "Shove 3", "Count It Twice: 7 damage twice and gains 2 Grit"],
     ]);
     const both = watch(begin(THE_ROOFS, { flags: [RAGMAN_WARNED, CUFFLINK] }), 2).log;
     expect(both.map((l) => l.intents[2])).toEqual(["Hesitate", "Hooked Pole 10"]);
@@ -305,7 +306,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     s = edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => e.uid !== enemyUid(1)); });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Call in a Debt: 1 Debtor arrives and gains 1 Grit", "Shove 3"]);
+    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Call in a Debt: 1 Debtor arrives and gains 2 Grit", "Shove 3"]);
     s = endTurn(s);
     expect(enc(s).enemies.filter((e) => e.enemy === DEBTOR)).toHaveLength(2);
   });
@@ -317,25 +318,26 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   });
 
   // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding.
-  it("on fill of Read the debts every Debtor walks out, Call in a Debt becomes Count It Twice (7 twice, 1 Grit) and Foreclose a second Hooked Pole", () => {
+  it("on fill of Read the debts every Debtor walks out, Call in a Debt becomes Count It Twice (7 twice, 2 Grit) and Foreclose a second Hooked Pole", () => {
     // Deck order: turn 4 draws cards 16 to 20, the lips card first.
     const deck = [...Array<string>(15).fill("duck"), "t_lips", ...Array<string>(4).fill("duck")];
-    let s = start(g, { case: "t_debts", deck });
+    // From 200 HP, so his three swings after the read are all seen (his Grit is 2 a gain on the one tuning).
+    let s = start(g, { case: "t_debts", deck, hp: 200 });
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     let o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    // A Call in a Debt that brings no one still gains him 1 Grit, so it is not an action that does nothing (rule 155).
-    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 3", null], ["Call in a Debt: no Debtors arrive and gains 1 Grit", null], ["Shove 3", null]]);
+    // A Call in a Debt that brings no one still gains him 2 Grit, so it is not an action that does nothing (rule 155).
+    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 3", null], ["Call in a Debt: no Debtors arrive and gains 2 Grit", null], ["Shove 3", null]]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
-    // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 1 Grit.
+    // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 2 Grit.
     expect(ragman.map((e) => e.enemy)).toEqual([RAGMAN]);
     expect(ragman[0]!.block).toBe(0);
-    expect(ragman[0]!.statuses.grit).toBe(1);
+    expect(ragman[0]!.statuses.grit).toBe(2);
     // He calls no more and Foreclose has no Debtor to count, so it is a second Hooked Pole; each hit carries his Grit.
     const { log } = watch(s, 3);
-    expect(first(log)).toEqual(["Hooked Pole 11", "Hooked Pole 11", "Count It Twice: 8 damage twice and gains 1 Grit"]);
-    expect(col(log, "incoming")).toEqual([11, 11, 16]);
+    expect(first(log)).toEqual(["Hooked Pole 12", "Hooked Pole 12", "Count It Twice: 9 damage twice and gains 2 Grit"]);
+    expect(col(log, "incoming")).toEqual([12, 12, 18]);
   });
 
   // teeth (2026-12-07): text is the mechanic. Once his first round is over, Call in a Debt and Foreclose never come again,

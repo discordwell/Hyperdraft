@@ -169,11 +169,11 @@ export const watchersAfter: RunExample = {
   script: [
     play("MeanDrunk"),
     play("NeedleBeer", "Mugger"),
-    // Needle Beer's two hits of 3 (sober: twice, plus once a Drunk) land before Mean Drunk's Grit, which comes once its
+    // Needle Beer's two hits of 4 (sober: twice, plus once a Drunk) land before Mean Drunk's Grit, which comes once its
     // text has finished.
-    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }, { check: "status", unit: "player", status: "grit", is: 1 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 24 }, { check: "status", unit: "player", status: "grit", is: 2 }),
     play("Jab", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 19 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 16 }),
   ],
 };
 

@@ -133,12 +133,15 @@ describe("every stage with a job has its job file", () => {
     const withJob = STAGES.filter((g) => g.work.includes("job")).map((g) => g.id);
     expect(withJob).toEqual(["T6", "T5", "A2", "A5", "J1", "F2", "F4", "F6"]);
     for (const id of withJob) expect(existsSync(join(YARD, "harness", "jobs", `${id}.job.ts`)), id).toBe(true);
-    // The first game has every part (a client, variants, the sim's own run policy): each job's bill prints.
-    for (const id of ["A2", "A5", "J1", "F2", "F4", "F6"]) {
+    // The first game has a client and the sim's own run policy: each job's bill prints. It has one tuning since the
+    // owner's ruling (2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"), so F4, the stage that writes a game's
+    // variants, refuses it by name (its bill on a game with variants is held below, in the jobs at one head).
+    for (const id of ["A2", "A5", "J1", "F2", "F6"]) {
       const sp = await loadSpec({ game: "four-dollars", stage: id, round: 1, yard: YARD }, null);
       expect(sp, id).not.toBeNull();
       expect(billLines(id, 1, sp!, [])[0], id).toMatch(new RegExp(`^job ${id}, round 1: `));
     }
+    await expect(loadSpec({ game: "four-dollars", stage: "F4", round: 1, yard: YARD }, null)).rejects.toThrow(/four-dollars's pack lists no variant in its `tunings`/);
   });
 });
 

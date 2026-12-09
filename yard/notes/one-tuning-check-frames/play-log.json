@@ -1,0 +1,548 @@
+[
+ {
+  "shot": "title"
+ },
+ {
+  "title": "Her Mark · c4c579eb-dirty"
+ },
+ {
+  "newRun": {
+   "radios": 0,
+   "variants": 0,
+   "buttons": [
+    "REGULAR",
+    "HARD",
+    "BACK"
+   ],
+   "secondTuning": null
+  }
+ },
+ {
+  "shot": "new-run"
+ },
+ {
+  "shot": "new-run-hard-tip"
+ },
+ {
+  "hardTip": "Harder cases and fewer chances. The wiki's difficulty page has its rules."
+ },
+ {
+  "startedFromHard": "hard"
+ },
+ {
+  "shot": "0000-encounter-normal"
+ },
+ {
+  "shot": "0002-scry-arranged"
+ },
+ {
+  "shot": "0011-reward"
+ },
+ {
+  "n": 11,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Clear Your Head (uncommon)",
+    "Loose Thread (uncommon)",
+    "Make the Connection (common)"
+   ]
+  },
+  "gold": 114
+ },
+ {
+  "shot": "0012-board"
+ },
+ {
+  "n": 24,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Paper Trail (uncommon)",
+    "Shoe Leather (common)",
+    "Dead to Rights (uncommon)"
+   ]
+  },
+  "gold": 129
+ },
+ {
+  "n": 25,
+  "studyThen": "upgrade:9",
+  "studyCard": "case_file"
+ },
+ {
+  "shot": "0025-study-look"
+ },
+ {
+  "shot": "0025-study-hover"
+ },
+ {
+  "n": 29,
+  "upgradedStarter": "jab",
+  "target": 1,
+  "enemiesBefore": [
+   [
+    1,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    2,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    3,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 5,
+  "grit": 0,
+  "enemiesAfter": [
+   [
+    2,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    3,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 5,
+  "playerStatusesAfter": "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 3
+ },
+ {
+  "shot": "0029-upgraded-jab"
+ },
+ {
+  "n": 31,
+  "upgradedStarter": "case_file",
+  "target": null,
+  "enemiesBefore": [
+   [
+    2,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    3,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    4,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    5,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 0,
+  "grit": 0,
+  "enemiesAfter": [
+   [
+    2,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    3,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    4,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    5,
+    "sewer_rat",
+    5,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 0,
+  "playerStatusesAfter": "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 7
+ },
+ {
+  "shot": "0031-upgraded-case_file"
+ },
+ {
+  "n": 33,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Eyes Open (uncommon)",
+    "Pick the Lock (common)",
+    "Stack the Deck (uncommon)"
+   ]
+  },
+  "gold": 144
+ },
+ {
+  "shot": "0037-encounter-elite"
+ },
+ {
+  "n": 61,
+  "upgradedStarter": "duck",
+  "target": null,
+  "enemiesBefore": [
+   [
+    2,
+    "big_sal",
+    69,
+    10,
+    "{\"grit\":4,\"exposed\":0,\"shaken\":1,\"bleeding\":0}"
+   ],
+   [
+    5,
+    "mugger",
+    32,
+    0,
+    "{\"grit\":2,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 4,
+  "grit": 2,
+  "enemiesAfter": [
+   [
+    2,
+    "big_sal",
+    69,
+    10,
+    "{\"grit\":4,\"exposed\":0,\"shaken\":1,\"bleeding\":0}"
+   ],
+   [
+    5,
+    "mugger",
+    32,
+    0,
+    "{\"grit\":2,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 13,
+  "playerStatusesAfter": "{\"grit\":2,\"exposed\":2,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 2
+ },
+ {
+  "shot": "0061-upgraded-duck"
+ },
+ {
+  "n": 95,
+  "reward": {
+   "choice": "eliteRelic",
+   "options": [
+    "Fountain Pen",
+    "Lead Pipe"
+   ]
+  },
+  "gold": 174
+ },
+ {
+  "shot": "0095-elite-relic"
+ },
+ {
+  "n": 96,
+  "reward": {
+   "choice": "card",
+   "take": "Big Sal's take",
+   "options": [
+    "Airtight Case (uncommon)",
+    "Eureka (rare)",
+    "Mind Palace (rare)",
+    "Night Owl (uncommon)",
+    "Sucker Punch (common)"
+   ]
+  },
+  "gold": 174
+ },
+ {
+  "shot": "0096-elite-reward-five"
+ },
+ {
+  "n": 136,
+  "reward": {
+   "choice": "eliteRelic",
+   "options": [
+    "Dime Novel",
+    "Press Card"
+   ]
+  },
+  "gold": 204
+ },
+ {
+  "n": 137,
+  "reward": {
+   "choice": "card",
+   "take": "The Peacoat's take",
+   "options": [
+    "Bad Temper (uncommon)",
+    "Back Alley Rules (rare)",
+    "Stakeout (common)",
+    "Inside Man (common)",
+    "Telegraphed (uncommon)"
+   ]
+  },
+  "gold": 204
+ },
+ {
+  "n": 142,
+  "upgradedStarter": "gumshoe",
+  "target": 3,
+  "enemiesBefore": [
+   [
+    1,
+    "yard_bull",
+    24,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    2,
+    "ragpicker",
+    18,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    3,
+    "pickpocket",
+    7,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 0,
+  "grit": 0,
+  "enemiesAfter": [
+   [
+    1,
+    "yard_bull",
+    24,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    2,
+    "ragpicker",
+    18,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 7,
+  "playerStatusesAfter": "{\"grit\":2,\"exposed\":0,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 3
+ },
+ {
+  "shot": "0142-upgraded-gumshoe"
+ },
+ {
+  "n": 151,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Applejack (common)",
+    "Tip-Off (uncommon)",
+    "Canvass (common)"
+   ]
+  },
+  "gold": 219
+ },
+ {
+  "n": 164,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Walk It Off (common)",
+    "Inside Man (common)",
+    "Closing In (uncommon)"
+   ]
+  },
+  "gold": 234
+ },
+ {
+  "shot": "0165-encounter-boss"
+ },
+ {
+  "n": 170,
+  "upgradedStarter": "snoop",
+  "target": null,
+  "enemiesBefore": [
+   [
+    1,
+    "debtor",
+    8,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    2,
+    "ragman",
+    242,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 9,
+  "grit": 0,
+  "enemiesAfter": [
+   [
+    1,
+    "debtor",
+    8,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ],
+   [
+    2,
+    "ragman",
+    242,
+    0,
+    "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 9,
+  "playerStatusesAfter": "{\"grit\":0,\"exposed\":0,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 3
+ },
+ {
+  "shot": "0170-upgraded-snoop"
+ },
+ {
+  "n": 193,
+  "upgradedStarter": "rough_up",
+  "target": 2,
+  "enemiesBefore": [
+   [
+    2,
+    "ragman",
+    157,
+    0,
+    "{\"grit\":2,\"exposed\":0,\"shaken\":1,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockBefore": 7,
+  "grit": 10,
+  "enemiesAfter": [
+   [
+    2,
+    "ragman",
+    133,
+    0,
+    "{\"grit\":2,\"exposed\":2,\"shaken\":1,\"bleeding\":0}"
+   ]
+  ],
+  "playerBlockAfter": 7,
+  "playerStatusesAfter": "{\"grit\":10,\"exposed\":0,\"shaken\":0,\"bleeding\":0}",
+  "handAfter": 5
+ },
+ {
+  "shot": "0193-upgraded-rough_up"
+ },
+ {
+  "n": 209,
+  "reward": {
+   "choice": "bossRelic",
+   "options": [
+    "Desk Sergeant's Ledger",
+    "The Float",
+    "Smoked Glasses"
+   ]
+  },
+  "gold": 334
+ },
+ {
+  "n": 210,
+  "reward": {
+   "choice": "card",
+   "take": null,
+   "options": [
+    "Dutch Courage (rare)",
+    "The Fix Is In (rare)",
+    "Old Partner (rare)"
+   ]
+  },
+  "gold": 334
+ },
+ {
+  "end": {
+   "view": "encounter",
+   "act": 2,
+   "day": 1,
+   "hp": 66
+  }
+ },
+ {
+  "shot": "0211-end"
+ },
+ {
+  "secondTuningFound": [],
+  "consoleErrors": [],
+  "deck": [
+   "jab+",
+   "jab+",
+   "duck+",
+   "duck+",
+   "rough_up+",
+   "snoop+",
+   "sweet_talk",
+   "shot_of_rye",
+   "case_file+",
+   "gumshoe+",
+   "hangover",
+   "loose_thread",
+   "dead_to_rights",
+   "pick_the_lock",
+   "airtight_case",
+   "bad_temper",
+   "tip_off",
+   "inside_man",
+   "dutch_courage"
+  ],
+  "relics": [
+   "lead_pipe",
+   "press_card",
+   "float"
+  ]
+ }
+]

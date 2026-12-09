@@ -8,11 +8,12 @@
 // A save names its variant (BUILD.md V1; the named tunings of BRIEF 5.11) and
 // its content hash is that variant's, so it loads under no other: a page that
 // names a variant (`?variant=`) refuses a save of another one with a sentence
-// the title shows, never a crash.
+// the title shows, never a crash. A save of a variant the game has retired
+// (Game.retired) continues on the game as it is.
 
 import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
-import { SCHEMA, contentHash, gameForRun, migrateSave, tuningOf } from "@yard/core";
+import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
@@ -135,6 +136,15 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
     state = migrateSave(env.state);
   } catch {
     return { kind: "stale", profile };
+  }
+  // A save of a tuning the game no longer has continues on the game as it is (core continueRetired; the first game's
+  // loose and extra loose, folded into one tuning, 2026-12-08, BRIEF 5.19), after its schema is read as this build's.
+  // Its record was kept on the old content and could not replay on this one, so it is not carried on: the session
+  // records from here only what it can replay.
+  const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
+  if (moved !== null) {
+    const now = tuningOf(game);
+    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }) } };
   }
   const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);

@@ -99,7 +99,11 @@ function incoming(c: CaseId, runSeed: number, n = 3): number[] {
 function oneSymbolRun(c: CaseId, symbol: Sym, runSeed: number, guardAt = 5): GameState {
   const deck = [...Array<string>(5).fill(hit(symbol)), ...Array<string>(5).fill(guard(symbol))];
   const named = new Set(caseSteps(caseDef(content, c)).flatMap((st) => st.goals.flatMap((g) => (g.goal === "defeat" && typeof g.enemy === "string" ? [g.enemy as string] : []))));
-  let s = begin(c, runSeed, deck);
+  // An elite is played from 999 HP, as a boss is (act1-enemies-spine.test.ts): the one tuning's elites (extra loose's,
+  // 2026-12-06, BRIEF 5.11; the owner kept them, 2026-12-08, BRIEF 5.19: "enemies stay as they are") are grown to beat a
+  // deck that never built, with Grit only a long fight brings, which a one-symbol deck of 6s and 5s is. This lint asks
+  // whether the symbols can close the case; how much an elite costs is the fights' question.
+  let s = begin(c, runSeed, deck, caseDef(content, c).tier === "elite" ? { hp: 999 } : {});
   for (let i = 0; i < 400 && s.screen.screen === "encounter"; i++) {
     const v = view(s);
     const legal = legalActions(game, s).map((l) => l.action);

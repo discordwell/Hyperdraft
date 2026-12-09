@@ -5,12 +5,13 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Game, NamedTuning } from "../../../packages/core/src/index.ts";
 import { legalActions, newRun, seed, step, variantsOf, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { DRAFT, gameOfDir, playGameOf, playPage, startPlayServer } from "../serve.ts";
+import { gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -53,17 +54,34 @@ describe("the play server", () => {
   });
 
   // BUILD.md V1 (the owner, 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the play
-  // page lists every variant of the game, loose first, each a link to the game under it, marked as not measured yet.
-  it("lists every variant of the game on its page, each marked draft, not measured", async () => {
+  // page lists every variant of the game, the default first, each a link to the game under it. The first game has one
+  // tuning since 2026-12-08 (BRIEF 5.19), and the variants are held on a test game: noir's content with a test tuning
+  // beside it.
+  const STEP: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
+  const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, STEP] } };
+  const links = (page: string) => [...page.matchAll(/<a class="v" href="([^"]+)"(?: data-variant="([^"]*)")?>/g)].map((m) => [m[1], m[2] === undefined || m[2] === "" ? null : m[2]]);
+
+  // The owner, 2026-12-09 (BRIEF 5.21), on a first page that held one link marked "draft, not measured": "Excess
+  // \"unmeasured\" a whole selection screen at the beginning (fine with multiple games ...)". A game with one way to
+  // play opens straight into itself, and no page says "measured".
+  it("opens a game with nothing to choose straight into the game: no page of one link before it", async () => {
     const r = await fetch(server.url);
     expect(r.status).toBe(200);
     const page = await r.text();
-    expect(page).toContain("Her Mark");
-    const links = [...page.matchAll(/<a class="v" href="([^"]+)" data-variant="([^"]+)">/g)].map((m) => [m[1], m[2]]);
-    expect(links).toEqual(variantsOf(noir).map((v) => [`index.html?variant=${v.name}`, v.name]));
-    expect(links.map((l) => l[1])).toEqual(["loose", "extra-loose"]);
-    expect(page.split(DRAFT).length - 1).toBe(links.length);
-    for (const v of variantsOf(noir)) expect(page).toContain(v.title);
+    expect(page).toBe(readFileSync(join(site, "index.html"), "utf8"));
+    expect(page).not.toContain('class="v"');
+    expect(page).not.toMatch(/measured/i);
+    expect(straightIn({ name: "One", variants: [] })).toBe("index.html");
+    expect(straightIn({ name: "One", variants: [{ name: "only one", title: "Only", about: null }] })).toBe("index.html?variant=only%20one");
+    expect(straightIn({ name: "Two", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] })).toBeNull();
+  });
+
+  it("lists every variant of a game that has two or more, the default first, and marks none", () => {
+    const page = playPage({ name: "Four Dollars", variants: variantsOf(tuned).map((v) => ({ name: v.name, title: v.title, about: v.about })) });
+    expect(links(page)).toEqual(variantsOf(tuned).map((v) => [`index.html?variant=${v.name}`, v.name]));
+    expect(links(page).map((l) => l[1])).toEqual(["base", "step"]);
+    expect(page).not.toMatch(/measured|draft/i);
+    for (const v of variantsOf(tuned)) expect(page).toContain(v.title);
   });
 
   // Regression (the X5 check, 2026-12-08): the page listed the first game's variants for any build it served.
@@ -78,11 +96,18 @@ describe("the play server", () => {
     expect(stub.name).toBe("Stub");
     const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
     try {
-      const page = await (await fetch(s.url)).text();
-      expect(page).toContain("<title>Stub: play</title>");
+      const r = await fetch(s.url);
+      const page = await r.text();
       expect(page).not.toContain("Four Dollars");
-      const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
-      expect(links).toEqual(stub.variants.length === 0 ? ["index.html"] : stub.variants.map((v) => `index.html?variant=${v.name}`));
+      if (stub.variants.length < 2) {
+        // Nothing to choose: the game's own page, at `/` or at its one variant's address.
+        expect(page).toContain("<title>Stub</title>");
+        expect(new URL(r.url).search).toBe(stub.variants.length === 1 ? `?variant=${stub.variants[0]!.name}` : "");
+      } else {
+        expect(page).toContain("<title>Stub: play</title>");
+        const links = [...page.matchAll(/<a class="v" href="([^"]+)"/g)].map((m) => m[1]);
+        expect(links).toEqual(stub.variants.map((v) => `index.html?variant=${v.name}`));
+      }
     } finally {
       await s.close();
     }
@@ -91,10 +116,10 @@ describe("the play server", () => {
   }, 60_000);
 
   it("records a run with its variant, and the log replays under it", async () => {
-    const xl = withNamedTuning(noir, "extra-loose");
-    let state = newRun(noir, { seed: seed(4), difficulty: "hard", tuning: "extra-loose" });
+    const xl = withNamedTuning(tuned, "step");
+    let state = newRun(tuned, { seed: seed(4), difficulty: "hard", tuning: "step" });
     const runId = "r-server-variant-0001";
-    const rec = RunRecorder.start(xl, { runId, playerId: "p-test-0001", who: { kind: "human" }, commit: null, startedAt: null, setup: { seed: 4, difficulty: "hard", coldOpen: state.run.coldOpen, tuning: "extra-loose" } }, state);
+    const rec = RunRecorder.start(xl, { runId, playerId: "p-test-0001", who: { kind: "human" }, commit: null, startedAt: null, setup: { seed: 4, difficulty: "hard", coldOpen: state.run.coldOpen, tuning: "step" } }, state);
     for (let i = 0; i < 6; i++) {
       const l = legalActions(xl, state)[0]!;
       const s = step(xl, state, l.action);
@@ -105,8 +130,8 @@ describe("the play server", () => {
     rec.finish(state, null);
     expect((await post("runlog", JSON.stringify(rec.takeChunk()))).status).toBe(200);
     const log = parseRunLog(readFileSync(join(logs, `${runId}.jsonl`), "utf8"));
-    expect(log.header.setup.tuning).toBe("extra-loose");
-    const r = replayRunLog(noir, log);
+    expect(log.header.setup.tuning).toBe("step");
+    const r = replayRunLog(tuned, log);
     expect(r.ok).toBe(true);
   });
 
