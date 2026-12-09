@@ -8,7 +8,7 @@ Section: act2. Revising the four files under sections/ (act2.words.json, .read.m
 - [x] act2.read.md (38 exact replacements, each asserted once), act2.pictures.md, act2.facts.md revised.
 - [x] Every string in read.md is a `new` of the json and every `new` is in it (script); `rewrite-section.ts render` finds every act2 row.
 - [x] Counts: per row 1455 -> 1396; each string once 1296 -> 1242 (553 sentences, 561 labels, 128 painted; tally.ts agrees); Part 1 662 -> 641, sentences 315 -> 291. Rows: 153 kept, 113 changed, 127 cut; 27 new strings stand, 1 cut.
-- [ ] Commit and push (only my paths).
+- [x] Committed and pushed: 2a78e2bf1 on yard-words.
 
 ## The cold read, answered
 
