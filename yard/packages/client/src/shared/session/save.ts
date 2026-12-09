@@ -35,8 +35,12 @@ export type Envelope = {
   readonly journal: readonly JournalEntry[];
   readonly profile: ClientProfile;
   readonly receipt: CaseReceipt | null;
-  /** The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder), absent in a save from before it. */
-  readonly rec?: RecorderState;
+  /**
+   * The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder); "off" for a run that is not recorded (started
+   * while RECORD RUNS was off, or switched off since: session.ts `stopRecording`), so a reload never rebuilds its
+   * record from the journal; absent in a save from before the record.
+   */
+  readonly rec?: RecorderState | "off";
   /** The variant the run plays (core variant.ts; its state's `run.tuning`, spelled out); absent in a save from before it: the default. */
   readonly variant?: TuningName;
 };
@@ -72,7 +76,7 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | null = null): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null): Envelope {
   const variant = tuningOf(game);
   return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }) };
 }

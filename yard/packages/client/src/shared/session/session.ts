@@ -81,8 +81,8 @@ export type SessionInit = {
   readonly guide?: Guide;
   /** Where a run's record goes (runlog.ts); a run with none is not recorded. Only "run" sessions record. */
   readonly runlog?: RunLogBox | null;
-  /** The recorder saved with the run. */
-  readonly rec?: RecorderState | null;
+  /** The recorder saved with the run; "off": the run is not recorded (save.ts Envelope.rec). */
+  readonly rec?: RecorderState | "off" | null;
   /** The client the run is played on, named in a new run's record (format.ts ClientInfo). */
   readonly client?: ClientInfo;
 };
@@ -121,6 +121,11 @@ export class Session {
   /** The run's record (BRIEF 5.13) and where it goes; null when this session records nothing. */
   private readonly box: RunLogBox | null;
   private recorder: RunRecorder | null = null;
+  /**
+   * The run is not recorded, and never will be: it started while RECORD RUNS was off, or it was switched off since
+   * (`stopRecording`). Saved as `rec: "off"`, so no reload rebuilds its record from the journal.
+   */
+  private unrecorded = false;
 
   constructor(game: Game, state: GameState, init: SessionInit) {
     // The retune's ask (gameplay-client-asks.md, named tunings): every step, observe and legal action of a run is on
@@ -136,7 +141,10 @@ export class Session {
     this.observation = observe(this.game, state);
     this.toldNow = this.toldOfJournal();
     this.box = init.mode === "run" ? (init.runlog ?? null) : null;
-    if (this.box !== null && init.rec != null) this.recorder = RunRecorder.resume(this.game, init.rec, this.box.now);
+    // A saved record goes on only while recording is on: one switched off since (on another page) stops here.
+    const rec = init.rec ?? null;
+    if (this.box !== null && (rec === "off" || !this.box.enabled)) this.unrecorded = true;
+    else if (this.box !== null && rec !== null && rec !== "off") this.recorder = RunRecorder.resume(this.game, rec, this.box.now);
   }
 
   /** The journal's last telling, or for a save with none (a frame) the day rebuilt from the state. */
@@ -193,9 +201,10 @@ export class Session {
     // Rule 150: a cold open counts as seen once started, so abandoning the run for a new one does not deal it again.
     const seen = init.profile.coldOpensSeen;
     const profile = init.mode !== "run" || seen.includes(state.run.coldOpen) ? init.profile : { ...init.profile, coldOpensSeen: [...seen, state.run.coldOpen] };
-    const s = new Session(game, state, { ...init, profile });
+    // A run started while RECORD RUNS is off is never recorded, though it be switched on later.
+    const s = new Session(game, state, { ...init, profile, rec: null });
     const box = s.box;
-    if (box !== null)
+    if (box !== null && !s.unrecorded)
       s.recorder = RunRecorder.start(
         s.game,
         {
@@ -216,7 +225,7 @@ export class Session {
 
   static resume(game: Game, env: Envelope, store: KeyValueStore | null, runlog: RunLogBox | null = null): Session {
     const s = new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt, runlog, rec: env.rec ?? null });
-    if (s.box !== null && s.recorder === null) s.recorder = recorderFromJournal(game, env, s.box);
+    if (s.box !== null && s.recorder === null && !s.unrecorded) s.recorder = recorderFromJournal(game, env, s.box);
     return s;
   }
 
@@ -374,6 +383,10 @@ export class Session {
     const rec = this.recorder;
     const box = this.box;
     if (rec === null || box === null) return;
+    if (!box.enabled) {
+      this.stopRecording();
+      return;
+    }
     rec.commit(key, action, events, after, undoable);
     if (ended) {
       rec.finish(after, box.iso());
@@ -399,6 +412,23 @@ export class Session {
     this.recorder?.look(what);
   }
 
+  /**
+   * RECORD RUNS was switched off (the store, as Settings changes): this run's record stops where it stands and goes from
+   * the save, so nothing more of the run is recorded, kept or sent, though recording be switched on again or the page
+   * reloaded. What it handed out before waits in the outbox (runlog.ts), recorded while recording was on.
+   */
+  stopRecording(): void {
+    if (this.box === null || this.unrecorded) return;
+    this.recorder = null;
+    this.unrecorded = true;
+    this.save();
+  }
+
+  /** Whether this run is being recorded. */
+  get recording(): boolean {
+    return this.recorder !== null;
+  }
+
   /** A new run is about to take this one's place: the record ends as abandoned, is kept, and goes. */
   abandon(): void {
     const rec = this.recorder;
@@ -412,9 +442,11 @@ export class Session {
 
   /** The page is being hidden: what is settled goes now, by beacon. */
   pageHidden(): void {
-    if (this.recorder === null || this.box === null) return;
-    this.sendChunk();
-    this.save();
+    if (this.box === null) return;
+    if (this.recorder !== null) {
+      this.sendChunk();
+      this.save();
+    }
     this.box.beacon();
   }
 
@@ -498,7 +530,7 @@ export class Session {
 
   private save(): void {
     if (this.mode !== "run" || this.store === null) return;
-    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? null));
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt, this.recorder?.snapshot() ?? (this.unrecorded ? "off" : null)));
   }
 }
 

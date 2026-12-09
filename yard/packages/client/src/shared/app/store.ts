@@ -1154,7 +1154,11 @@ export class Store {
 
   setSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
-    if (patch.record !== undefined) this.deps.runlog?.setEnabled(patch.record);
+    if (patch.record !== undefined) {
+      this.deps.runlog?.setEnabled(patch.record);
+      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
+      if (!patch.record) this.session?.stopRecording();
+    }
     this.timeline.speed = this.settings.speed;
     writeSettings(this.deps.storage, this.settings);
     this.emit();
