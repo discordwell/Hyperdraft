@@ -283,7 +283,16 @@ describe("the mechanic contract's check, HG's holds", async () => {
 
   it("fails a run line that is no words, or that changes the run it reads", async () => {
     expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: () => 5 as never } }, echo))).toEqual([["mechanic.carried", null]]);
-    const writes: M = { ...cairn, run: { ...cairn.run!, carried: (_g, r) => void ((r as { stones: number }).stones += 1) ?? null } };
+    const writes: M = {
+      ...cairn,
+      run: {
+        ...cairn.run!,
+        carried: (_g, r) => {
+          (r as { stones: number }).stones += 1;
+          return null;
+        },
+      },
+    };
     expect(await codes(withModules(writes, echo))).toEqual([["mechanic.carried", null]]);
   });
 
