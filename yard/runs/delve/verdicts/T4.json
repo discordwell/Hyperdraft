@@ -1,0 +1,97 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "T4"
+  },
+  "at": "2026-12-09T07:45:15.648Z",
+  "machine": {
+    "mechanicsHash": "d7a89f9851092da2",
+    "contentHash": "b215579ab4b36864",
+    "commit": "5c222a1c5d25",
+    "load": 15.79
+  },
+  "plan": {
+    "source": "yard/games/delve/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "places": 3,
+      "people": 10,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 23
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work.",
+      "Hits on Wren strike walls first, the nearest the foes first, then Guard; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A wall at no health lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge the ore of one plain seam raises one card one tier, up to the place's metal."
+    ]
+  },
+  "classes": {
+    "mechanic.contract": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "mechanic.contract",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "d7a89f9851092da2",
+        "contentHash": "b215579ab4b36864",
+        "commit": "5c222a1c5d25",
+        "load": 15.79
+      },
+      "state": "pass",
+      "examined": 7,
+      "evidence": "plan yard/games/delve/bible/plan.ts: defining course, risk noise, growth the course's length: four, five, six blocks by place, and props in a fight, the ladder: a card's tier, raised at the forge, the last step a jump, the row: next and to the right, fire twice and gain a tier, what stands: walls, hones and spikes firing at every Work, keepsakes and the house; both fit the contract and the probe ran clean"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

@@ -1,0 +1,8 @@
+{"afterLine":19,"command":"5","reason":"no action 5: choose 1 to 1","at":{"act":1,"day":5,"hp":68,"screen":"board","turn":null,"case":null}}
+{"afterLine":27,"command":"endTurn:5@0,1@4","reason":"rejected by the game: illegal","at":{"act":1,"day":6,"hp":70,"screen":"encounter","turn":4,"case":"delve_fight_7"}}
+{"afterLine":37,"command":"5","reason":"\"5\" is a number, and a number names a line of the screen you last saw; command 1 changed that screen. Use the action's name in a batch.","at":{"act":2,"day":2,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":37,"command":"Raise Pick #2 to bluesilver (4 bluesilver ore)","reason":"unknown command \"Raise Pick #2 to bluesilver (4 bluesilver ore)\": type an action's number, its name, or its key","at":{"act":2,"day":2,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":60,"command":"Raise Pick #1 to salt-iron (6 salt-iron ore)","reason":"unknown command \"Raise Pick #1 to salt-iron (6 salt-iron ore)\": type an action's number, its name, or its key","at":{"act":2,"day":5,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":60,"command":"mech:course:raise:1","reason":"unknown command \"mech:course:raise:1\": type an action's number, its name, or its key","at":{"act":2,"day":5,"hp":70,"screen":"board","turn":null,"case":null}}
+{"afterLine":62,"command":"endTurn:5@0,1@4","reason":"rejected by the game: illegal","at":{"act":2,"day":5,"hp":70,"screen":"encounter","turn":2,"case":"delve_fight_11"}}
+{"afterLine":76,"command":"endTurn:5@0,16@1,19@2,14@3,7@4","reason":"rejected by the game: illegal","at":{"act":3,"day":1,"hp":65,"screen":"encounter","turn":1,"case":"delve_fight_15"}}

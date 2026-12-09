@@ -1,0 +1,38 @@
+# T5 r1 p1 player-model-a: notes
+
+- Started 2026-12-09. Late notes read: LN1-LN26. Lane: yard-trunk-lanes/gameplay.
+- Job p0 done: 26 arms in runs/delve/jobs/T5/r1/p0/.
+- Job read (all 26 arms). Fell-turn: no arm holds (a)>=44.8% & (b)<8% (as-decided a 13.6%, b 38.0%). Fell-light as-decided: light costs +4.2 hp vs dead.
+- Run 1 seed 1000003 hard, folder run-1000003 next to report. L1-2 Wolves at Fold won T2 (Mattock tiered kill; Pick dig 3). Took Raise the Fold.
+- L4-6 Stones Get Up won T2: layout Chisel@0 Fold@1 Wall@2 Pick@3; T2 Swing@0 -> Fold fires twice 11+15+17=43. Free dig (arrival never came). Took Pail.
+- L8 forge: raised Wall to bluesilver (ore count not shown anywhere: missing info; forge offers raising Swing/RtG/Lamp which have no number).
+- Late notes re-read at this append: LN1-LN26, no new rows.
+- L9-12 Three Wolves won T3. L11 SURPRISE: Lamp laid at block 0 on T2; W3 was behind the front (dark) at lay time but did not shy: shy is judged after the Work (index.ts turnEnd), when W3 had become the front.
+- L14-18 Bread Store won T4 (fight opened at act level 1 with a tell). Took 14 dmg from hidden Noonman hits passing guard after wall went flat.
+- L19 day 5: forge offers listed under "Between fights" but NOT in Actions on the forced midpoint day; rule-120 line says "day 11" while the lead says day 5.
+- L20-23 Bear won T3. L24-29 Great Tor won T5, 70/70 HP, no forge visit between bear and boss, and none between acts (boss reward -> Act 2 fight 8 at once). 18 bluesilver ore carried unspent into Act 2. Ice Cave elite never offered in Act 1.
+- L30 took 2nd Fold. L30-34 Salt-Eels won T4. L35-39 forge (first since day 3): Folds->slate, Picks->bluesilver.
+- L40-43 Road-Crawlers won T3: Lamp in the Salt cut T1 incoming 61 -> 40 (Ravenous off 3 crawlers before they acted). Took 2nd Pail.
+- Late notes re-read: 26 rows, none new.
+- L45-51 Shell-Beast won T6 (shell + 4 eel arrivals L1,L2,L4,L5; 0 HP lost). L55-59 Shell and Eel won T4 (opened at act level 3).
+- L60 forced midpoint day again: forge shown but rejected by name and by key (core run/days.ts boardActions returns before hubOffers on a forced day). Elite never arrived in act 1/2: eliteDays rolls day 5 for seed 1000003 in all 3 acts, leads arrive only days 3..daysPerAct-2=4 (core days.ts:58). Checked with a scratch script.
+- L61-65 Watch on the Shelf won T4; took 16 from reach Thrust (passes walls). HP 54->66.
+- L66-75 Maren won T9 (Maren dead T5 with 1 pt margin; then T6-T9 an arrival treadmill: eels at L10-L13, 185-230 HP; noise level 17). HP 44 low (Spear reach 28 T1).
+- Late notes re-read: 26 rows.
+- L76 Act 3 starts at once after Maren (no forge between acts again; ~30 salt-iron ore unspent until L88).
+- L77-86 Household won T10: 7 arrivals 94->404 HP, noise level 16. Arrival-gap win (delay roll 1-2 turns).
+- L88-93 forge: Wall->roots, F12->salt-iron, F16->salt-iron, both Braces->bluesilver.
+- L94-107 Kept Rooms won T13 (!): T1 no walls in first hand + glare hid intents: took 38 (HP 64->26). Then treadmill: 11 arrivals up to 602 HP, noise level 23; front scrap eats the first Fold strike every turn; room never shrank below ~1100 until arrival gaps.
+- L108 took 2nd Light the Room. L109-110 Folds -> roots-metal. Day 3 board: only Heat-Hungry followable ("The Household" listed but closed).
+- Late notes: 26 rows.
+- Run 1 LOST at L113: Heat-Hungry T2 (Act 3 fight 17): first hand 2 Lights + Lode, no Brace beyond one; reach 2x20 passes walls; HP 38 -> 11 -> 0. Fight opened at act level 8 with a 291-HP household told.
+- Run 2 seed 1000010 (elite days 3,2,5): L1-3 Wolves T3; L5-11 Three Wolves T6 with Lamp laid T1 while front lived -> W2,W3 shied (0 dmg T1); arrival W4 shied coming in to the standing light (L9-10). Starter with Lamp+Wall standing = 2 free blocks: 6 turns for 3 wolves.
+- L14-21 Ice Cave (elite, arrived day 3 as rolled) T7: Breath of Rime froze my 2 free blocks 3 turns running (L17-L20): only Lode+Wall fired. "(red pencil)" wording on the elite lead.
+- L25-27 Bear on day 4 -> day 5 free with forge (following the midpoint early avoids the forced-day forge loss).
+- L30-33 Bread Store T3: Wall on the last block covered the seam (dig refused for a wall).
+- L34-42 Tor T8 (Lode deck): L38 Lamp laid with Tor front -> both wolves shied; HP 70 -> 45 in the fight.
+- Run 2 L43-L89: Salt with Light+Lode+Muffle; Muffle quiets Lode's ring (L65 "taken quietly"); Serpent T9; LOST at Maren L89 (Spear 17x2 reach at HP 28, no Brace).
+- Order probe (scratch orders.ts, core.step on my own rows vs ordersOf): Fell run1 order>=5 31.6% budget 10.5%; run2 6.9%/6.9%; Salt/Hall 0 budget.
+- Asks filed: T5-elite-day, T5-row-reason (others already filed T5-hub-days, T5-must-follow, T5-board-words).
+- Report written: run/results/T5/r1/p1/player-model-a.md. Both runs replay clean.
+- Late notes re-read before finishing: LN1-LN26, no new rows.

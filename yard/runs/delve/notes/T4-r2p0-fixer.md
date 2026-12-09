@@ -1,0 +1,26 @@
+# T4 r2 p0 fixer: notes
+
+- Read worker.md, the brief, late-notes (LN1-LN26), fix.md, verifier.md.
+- Lane: yard-trunk-lanes/gameplay at dc99cb5f9, the fix's 30 files uncommitted on top.
+- Plan: fix the verifier's findings 1-10 at their cause, each with a test that fails without it.
+- Baseline in the lane: delve fast tests 13 files, 229 pass, 1 todo.
+- Decided: finding 6 is fixed in code, not in 4.2: ore keeps its metal (`run.mech.course.ore` by metal tier), a tier is paid in the lowest metal that reaches it, at one plain seam of that metal's place. 4.2 says roots-metal comes only from the Roots' seams and the jump waits behind the Hall's dig.
+- Decided: findings 7 and 8 are asks to the harness (LN23 (4)); finding 9 is reworded (ore-none is "ore priced at nothing").
+- Plan for findings 1 and 4: each fight of an act records the deck's tiers and the pack's ore at its start, the ore after its close, and the tiers forged and ore spent after it; digPrice reports tiers forged; playUnits takes the player (greedy in tests).
+- Late notes re-read: LN1..LN26, no new rows.
+- Done: ore keeps its metal (types.ts OreByMetal; index.ts run.close pays the seam's metal; forge.ts prices a tier by the metal paid, the lowest metal past the card's tier; the act no longer caps). Tests moved to { ore: { 2: n } }.
+- Done: course.test examples: finding 6 (metal kept, Fell ore never past bluesilver), Salt/Hall prices and cheapest metal (H1/H1b), top tier and refused payloads, S6 (Pail + Lampstone: no shied), V6/V7/V8/V9, words of all 20 kinds at slate (W1-W6, W11), words at the game's tuning (W15). pack.test: Rubble never offered (H6).
+- Done: record.ts FightRecord deckTiers, oreStart, oreEnd, forge {tiers, ore}|null; forks.ts forged() returns the forge record, playUnit records it after each fight won, playUnits/seatsFor take the player (greedy in tests); measures.ts digPrice reports tiersForgedMean, baseline renamed `none`/clearedLessNone; forks.json and synthesis 16.4 reworded (ore-none prices ore at nothing).
+- Done: forks.test examples: F1 (ore-none digs less than ore-twice, greedy, 3 Fell acts), F2/F3/F4 (forge after each fight won; next fight's deck tiers and ore follow; ore = tiers x price), F5 (pair key), F6 (first offer: the Mattock).
+- Fast tests: 13 files, 244 pass, 1 todo. tsc clean.
+- Next: synthesis words for the metal, asks (findings 7, 8), plants in a clone, gate, soak, report.
+- Late notes re-read: LN1..LN26, no new rows.
+- Done: synthesis 4.2 (ore keeps its metal), 6.1 run and hub rows, 16.2 row 23, 16.3 six new breaks, 16.4 dig-price wording, 19 item 1 names the asks. forks.json dig-price measure reworded; won-fight waits names its ask. kit.test todo names T4-mend-enemy. pack.test: LN3, no case has a step.
+- Asks filed to harness: T4-tier-word, T4-mend-enemy, T4-won-fight.
+- Plants: scratch t4r2f/lane (cp -c clone of the lane's yard/ and docs/yard), 27 breaks (verifier's W1-W6, W11, W15, V6-V9, S6, and F1-F6, H1, H1b, H6, M1-M4 on the new code), run under 2 lock slots.
+- Late notes re-read: LN1..LN26, no new rows.
+- Plants: 27 of 27 caught (results in scratch t4r2f/results.jsonl); the clone's delve matched the lane's after the run.
+- Gate in the clone: mechanic.contract pass, examined 7. Soak under one lock slot: 4 of 4. tsc clean. Fast tests 13 files, 245 pass, 1 todo.
+- Text game on an Act 3 board with { 2: 4, 4: 8 }: "Raise Mattock #3 to bluesilver (4 bluesilver ore)".
+- Late notes re-read: LN1..LN26, no new rows. Next: report.
+- Report written: run/results/T4/r2/p0/fixer.md. Late notes at last read: LN1..LN26.

@@ -5,8 +5,8 @@
 // folds `playerEvents` into it. Unit: protocol (U7).
 
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
-import type { Statuses } from "./statuses.ts";
-import { noStatuses } from "./statuses.ts";
+import type { StatusTable, Statuses } from "./statuses.ts";
+import { CLASSIC_STATUSES, noStatuses } from "./statuses.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { Sym } from "./symbols.ts";
@@ -187,7 +187,7 @@ function unitStatuses(v: MView, unit: { readonly unit: "player" } | { readonly u
   return enc.enemies.find((e) => e.uid === unit.uid)?.statuses ?? null;
 }
 
-function apply(v: MView, ev: GameEvent): void {
+function apply(v: MView, ev: GameEvent, table: StatusTable): void {
   const enc = v.encounter;
   switch (ev.e) {
     case "cardMoved":
@@ -249,7 +249,7 @@ function apply(v: MView, ev: GameEvent): void {
       return;
     case "arrived":
       // Rule 54: the right end of the row.
-      if (enc !== null) enc.enemies.push({ uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses() });
+      if (enc !== null) enc.enemies.push({ uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       return;
     case "defeated":
       if (enc !== null) enc.enemies = enc.enemies.filter((e) => e.uid !== ev.enemy);
@@ -284,7 +284,7 @@ function apply(v: MView, ev: GameEvent): void {
         energy: 0,
         block: 0,
         drunk: 0,
-        statuses: noStatuses(),
+        statuses: noStatuses(table),
         hand: [],
         window: [],
         unseen: [],
@@ -349,12 +349,15 @@ function flatten(entries: readonly LogEntry[], out: (GameEvent | EventBlock)[]):
   }
 }
 
-/** Applies every event, depth first, to a copy of the view. */
-export function foldEvents(view: View, events: readonly EventBlock[]): View {
+/**
+ * Applies every event, depth first, to a copy of the view. `table` is the game's statuses (`statusTableOf(game)`): a
+ * fight's start and a foe coming in hold every status of it at 0, as the engine gives them.
+ */
+export function foldEvents(view: View, events: readonly EventBlock[], table: StatusTable = CLASSIC_STATUSES): View {
   const v = thaw(view);
   const flat: (GameEvent | EventBlock)[] = [];
   flatten(events, flat);
-  for (const entry of flat) if (!("block" in entry)) apply(v, entry);
+  for (const entry of flat) if (!("block" in entry)) apply(v, entry, table);
   return v;
 }
 
@@ -363,7 +366,7 @@ export function foldEvents(view: View, events: readonly EventBlock[]): View {
  * first; with no such block, folds them all. The example runner reads the
  * moment after an enemy turn this way (examples/types.ts `afterEnemyTurn`).
  */
-export function foldEventsUntilLast(view: View, events: readonly EventBlock[], stop: EventBlock["block"]): View {
+export function foldEventsUntilLast(view: View, events: readonly EventBlock[], stop: EventBlock["block"], table: StatusTable = CLASSIC_STATUSES): View {
   const flat: (GameEvent | EventBlock)[] = [];
   flatten(events, flat);
   let end = flat.length;
@@ -377,7 +380,7 @@ export function foldEventsUntilLast(view: View, events: readonly EventBlock[], s
   const v = thaw(view);
   for (let i = 0; i < end; i++) {
     const entry = flat[i]!;
-    if (!("block" in entry)) apply(v, entry);
+    if (!("block" in entry)) apply(v, entry, table);
   }
   return v;
 }

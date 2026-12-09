@@ -1,0 +1,130 @@
+[
+ {
+  "key": "char/mugger/recover",
+  "file": "art-runs/yard-noir/raw/B/char.mugger.recover.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second painting. a1 came back at rest (head 0.76 and upper body 0.88 of the way from hit to idle, catalog/B/topup5tools/halfway.py): the cut from the hit painting stayed 72 of 86 px. a2: still leaning back toward screen-right, half as far as the hit, the pipe still up, the other arm coming down; head 0.59, upper body 0.61 of the way; the cuts 53 and 38 px at game size where hit to idle is 86. The same man (yellow knit cap, red jacket, grey trousers); drawn scale 0.91. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/goon/recover",
+  "file": "art-runs/yard-noir/raw/B/char.goon.recover.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second painting. a1 came back at rest (head 1.15 of the way from hit to idle): the cut from the hit painting grew to 146 px. a2: still leaning back, catching himself on his back foot, one arm out for balance, the other hand at his jaw; head 0.64, upper body 0.62 of the way; the cuts 81 and 46 px where hit to idle is 127. The same man (flat cap, white shirt, red braces); drawn scale 1.01. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/pickpocket/recover",
+  "file": "art-runs/yard-noir/raw/B/char.pickpocket.recover.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: weight coming back over his feet, the watch swinging low on its chain, a hand at his coat; head 0.59 of the way from hit to idle; the cuts 31 and 24 px where hit to idle is 48. The same young man (jade coat, yellow scarf, flat cap); drawn scale 0.96. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/augie/recover",
+  "file": "art-runs/yard-noir/rejected/B/char.augie.recover.a3.png",
+  "verdict": "reject",
+  "faults": [
+   "not halfway between hurt and rest on the canvas (three tries)"
+  ],
+  "why": "Not shipped after three tries. a1 (\"halfway back to standing ready\"): nearly at rest, head 0.81 of the way from hurt to idle. a2 (\"half doubled over\"): the hurt pose again, head -0.36. a3 (\"thirty degrees from upright\"): more upright by eye, the hand off the knee, but on his canvas the head and upper body sit where the hurt pose's do (head 0.03, upper body 0.01); the cut to rest stays 39 of 40 px. None halves the cut, so none is in final/B. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/chorister/contact",
+  "file": "art-runs/yard-noir/raw/B/char.chorister.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. Its attack painting holds the hymnal overhead; here it is brought down level in both hands at shoulder height, its edge at the other man's head; the leading end at 0.687 of the idle's height (topup4tools/reach.py; gate 0.55); against the detective's hurt pose it lands at his chest. Same choir singer (white surplice, green cassock); drawn scale 0.92. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/bookkeeper/contact",
+  "file": "art-runs/yard-noir/raw/B/char.bookkeeper.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. His attack painting holds the ledger drawn back by his head; here it is out flat in both hands at shoulder height, its face at the other man's face; the leading end at 0.744 of the idle's height. Same clerk (green eyeshade, spectacles, teal waistcoat, red ledger); drawn scale 0.98. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/professor/contact",
+  "file": "art-runs/yard-noir/raw/B/char.professor.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting. His attack painting holds the pointer up; here it is level, his arm out at shoulder height, the tip at the other man's chest; the leading end at 0.608 of the idle's height. Same old man (mortarboard, plum gown); drawn scale 0.86 (under the 15% that takes an entry; heads agree by eye at canvas scale). Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/penhallow/contact",
+  "file": "art-runs/yard-noir/raw/B/char.penhallow.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second painting. His attack painting holds the quill at his face. a1 thrust it at his own shoulder, 0.476 of the idle's height (the other man's waist; bent double, his shoulder is low) and drawn 0.83 of the idle's scale. a2: his fist higher than his head, the point at the other man's face; 0.647 of the idle's height; drawn scale 0.91. Same old clerk under the desk. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/dunne/contact",
+  "file": "art-runs/yard-noir/raw/B/char.dunne.contact.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its second painting. His attack1 cocks the valve key over his shoulder; his attack2 turns a valve at the floor, not a blow landing. a1 held the bar at his belt, 0.508 of the idle's height. a2: the bar level at his shoulders, the T-handle end foremost at the other man's jaw; 0.622; drawn scale 1.01. Same man (bottle-green suit, red tie, hip waders). Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/bouncer/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.bouncer.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: sunk to both knees, the hands on the floor, his bald head bowed, the bow tie crooked. Drawn larger than his idle (fit 1.150 on 22 matches; head 145 px wide against 118 at canvas scale): DRAWN_SCALE entry 1.15 (finals.ts), so his canvas stays 624 wide. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/picket_captain/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.picket_captain.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: down on one knee, one hand on the floor, his head hanging, the sign flat on the floor with its blank board face down (two pieces: the sign lies apart from him, as other falls throw things). Drawn scale 1.07 (6 matches; heads agree by eye). Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/gus/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.gus.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: sunk down with a forearm across his knee and his head hanging, the hod slid off on its side behind him with bricks spilled, the trowel by his boot. Canvas 731 to 859 wide for the bricks; anchor and baseline unchanged. Drawn scale 1.05. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/penhallow/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.penhallow.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: fallen onto his knees and hands, the desk tipped forward over his bowed head, ledgers and blank papers spilled (three pieces: papers apart from him), the quill dropped. Drawn scale by eye (a thin fit, 5 matches, 0.86): the head at canvas scale as his idle's. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ },
+ {
+  "key": "char/sandhog/defeat",
+  "file": "art-runs/yard-noir/raw/B/char.sandhog.defeat.png",
+  "verdict": "pass",
+  "faults": [],
+  "why": "Passed on its first painting: down on one knee, a hand on the raised knee, his head bowed, the helmet's lamp out, the pick on the floor beside him (two pieces). The same mud pattern and red flannel; drawn scale 0.97. Looked at alone, laid over the idle on the manifest canvas (feet on the baseline, anchors shared) and in place at game size (art-runs/yard-noir/looks/topup5).",
+  "amend": "",
+  "judged_by": "top-up 5"
+ }
+]

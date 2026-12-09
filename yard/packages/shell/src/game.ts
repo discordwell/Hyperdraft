@@ -17,7 +17,7 @@ import { isBlock } from "./engine.ts";
 
 // ---------------------------------------------------------------------------
 // Storage. localStorage belongs to the site's origin, and every game of the site shares it, so every key a game's page
-// stores is `yard.<ns>.<name>`, and a save names the game that wrote it.
+// stores is `yard.<ns>.<name>`, the player id's too, and a save names the game that wrote it.
 
 /** A game's storage namespace: lower-case letters, digits and dashes, starting with a letter. */
 export type Namespace = string & { readonly __namespace: true };
@@ -39,13 +39,17 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
   return null;
 }
 
-/** The names a page stores under its namespace. `run.` is a prefix: one key a kept run. */
-export const KEY = { save: "save", settings: "settings", runs: "runs", run: "run.", outbox: "outbox" } as const;
+/**
+ * The names a page stores under its namespace: every key it keeps, the anonymous player id's included, so two games
+ * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
+ * a kept run.
+ */
+export const KEY = { save: "save", settings: "settings", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
-/** The anonymous player id: one key for the whole site, so one browser's runs can be told apart from another's across games. */
-export const PLAYER_KEY = "yard.player";
+/** What every key a game's page keeps starts with: the site's build compares these between games (shelf:build's entry). */
+export const storagePrefix = (ns: Namespace): string => storageKey(ns, "");
 
 export const ENVELOPE_VERSION = 2;
 
@@ -133,7 +137,7 @@ export type Settings = {
   readonly motion: MotionSetting;
   /** Label mode: each glyph's name printed under it, for a player who wants words. */
   readonly labels: boolean;
-  /** Runs are recorded and sent (BRIEF 5.13); off, nothing is sent. */
+  /** Runs are recorded and sent (BRIEF 5.13); off, nothing of a run is recorded or sent (session/session.ts `stopRecording`). */
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
@@ -642,6 +646,12 @@ export type SkinSet = {
 /** Glyphs by name: an SVG body drawn in a 24-unit box in the current colour, and its name for a tooltip and label mode. */
 export type GlyphSet = Readonly<Record<string, { readonly svg: string; readonly title: string }>>;
 
+/**
+ * A game's pictures. A final of the art run is drawn by the call its name gives (art/names.ts `callOf`): `figure("hero",
+ * pose)` or `figure("enemy/<id>", pose)` for `char.<id>.<pose>`, `picture` of the name with each dot a slash for the
+ * rest. The wiring check (`screen.wired`) asks the table for every final of the acts built, and fails one it draws a
+ * stand-in or another picture for.
+ */
 export type ArtTable = {
   /** A picture's URL by key (a card's, a backdrop's), or null when the game has none yet. */
   picture(key: string): string | null;
@@ -649,6 +659,8 @@ export type ArtTable = {
   figure(art: string, pose: string): string | null;
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
+  /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */
+  readonly hero?: string;
 };
 
 // ---------------------------------------------------------------------------

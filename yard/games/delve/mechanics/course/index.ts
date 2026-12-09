@@ -1,0 +1,290 @@
+// `course`, delve's defining module (docs/yard/delve/mechanic/synthesis.md 6.1), behind the mechanic contract
+// (packages/core/src/mechanic.ts; docs/yard/harness/X4-contract.md). A row of blocks; a card's width is its only cost;
+// one Work fires the row left to right (work.ts); built things keep their block; walls take the foes' hits first; the
+// last block is the seam's face; each place's dark does one thing and a light answers it. Beside its fight it gives the
+// contract's X4b members: its worth at the search's leaf (value.ts), the forge between fights (forge.ts), its cards'
+// words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
+// document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
+
+import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import { changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
+import { COURSE, placeIndex } from "../types.ts";
+import { RAVENOUS, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, workRules } from "./data.ts";
+import { forge, oreOf } from "./forge.ts";
+import { coursePort } from "./port.ts";
+import { grown, payloadOf, rowName, rowOf, rowProblem } from "./row.ts";
+import { reachesSeam } from "./tiers.ts";
+import { COURSE_TUNING, courseTuning } from "./tuning.ts";
+import { courseValue } from "./value.ts";
+import type { BlockView, CourseView } from "./words.ts";
+import { cardText, courseLines, tell } from "./words.ts";
+import { faceOf, freeBlocks, lit, work } from "./work.ts";
+
+const st = (s: Json): CourseState => s as unknown as CourseState;
+
+/** A light set down on the course stands (a Lampstone, Light the Room): not the splinter's own light, nor the kit's colour. */
+function lightStands(es: EncSim, c: CourseState): boolean {
+  return c.built.some((b) => cardData(es.game, b.card)?.ops.some((o) => o.op === "light") === true);
+}
+
+/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the Fell the front foe stands in the splinter's light. */
+function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
+  return lit(c, dataFn(es.game)) || (c.place === "fell" && foe === frontOf(es));
+}
+
+/**
+ * The Fell's light (2.11, sim.ts `shy`): a set-down light falls on each foe once. A night thing behind the front then
+ * shies and loses its next move; the front foe and Stowe's people do not, and none shies again. So a second light shies
+ * nothing, and a foe that comes in to a standing light shies as it comes. `shied` holds every foe the light has fallen
+ * on.
+ */
+function shy(es: EncSim, c: CourseState, t: CourseTuning): void {
+  if (c.place !== "fell" || !t.fellShy || !lightStands(es, c)) return;
+  const front = frontOf(es);
+  for (const e of es.enc.enemies) {
+    if (c.shied.includes(e.uid)) continue;
+    c.shied.push(e.uid);
+    if (e.uid !== front && isNight(es.game, e.enemy) && hesitate(es, e.uid)) emitMech(es, COURSE, "shied", 1);
+  }
+}
+
+/** The Salt's dark (2.11): each unlit night thing is Ravenous with the tuning's stacks; a lit one is not. */
+function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
+  if (c.place !== "salt" || !statusTableOf(es.game).some((d) => d.id === RAVENOUS)) return;
+  const all = lit(c, dataFn(es.game));
+  for (const e of es.enc.enemies) {
+    const want = !all && isNight(es.game, e.enemy) ? t.ravenous : 0;
+    const have = (e.statuses as Readonly<Record<string, number>>)[RAVENOUS] ?? 0;
+    if (want !== have) changeStacks(es, { unit: "enemy", uid: e.uid }, RAVENOUS, want - have);
+  }
+}
+
+/** Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts `nextFrozen`). */
+function rime(es: EncSim, c: CourseState, n: number): void {
+  if (n <= 0) return;
+  const until = es.enc.turn + 1;
+  c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
+  emitMech(es, COURSE, "rimed", n);
+}
+
+/**
+ * A hit strikes the walls (2.5, 2.8): the standing wall nearest the foes first; a battering hit strikes them `times` as
+ * hard. A wall at no health lies flat and keeps its block, or under `wallFlat` "leaves" goes to the discard pile (a
+ * spike that is a wall always keeps its block). Returns what passes them.
+ */
+function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, t: CourseTuning): number {
+  let pass = amount;
+  const walls = c.built.filter((b) => b.at >= 0 && !b.flat && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
+  for (const w of walls) {
+    if (pass <= 0) break;
+    const took = Math.min(w.health, pass * times);
+    w.health -= took;
+    pass -= Math.ceil(took / times);
+    emitMech(es, COURSE, "walled", took);
+    if (w.health > 0) continue;
+    w.flat = true;
+    emitMech(es, COURSE, "flat", 1);
+    if (t.wallFlat === "leaves" && cardData(es.game, w.card)?.kind !== "spike") {
+      c.built = c.built.filter((b) => b !== w);
+      toDiscard(es, w.uid as CardUid);
+    }
+  }
+  return Math.max(0, pass);
+}
+
+/** Ask 1 (2.8, 2.11): rime is left; walls take the hit before Guard, unless `wallsFirst` is off; out of the Fell's dark it passes Guard. */
+function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
+  const c = st(s);
+  const t = courseTuning(es.game);
+  for (const f of hit.flags) {
+    const n = rimeOf(f);
+    if (n !== null) rime(es, c, n);
+  }
+  const by = hit.source.src === "enemy" ? hit.source.enemy : null;
+  const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by);
+  if (by === null || hit.flags.includes("reach")) return { pass: hit.amount, block: !unseen };
+  // Guard first (F2's other way): it takes its share before the walls see the rest.
+  const guarded = t.wallsFirst || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
+  const past = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t);
+  return { pass: guarded + past, block: !unseen };
+}
+
+/** The course as a fight opens (6.1's `init`, after the first shuffle). */
+function init(es: EncSim): Json {
+  const t = courseTuning(es.game);
+  const place: Place = placeOf(es.game, es.enc.caseId, es.run.act);
+  const pi = placeIndex(place);
+  const data = caseData(es.game, es.enc.caseId);
+  const ore = data?.seam?.ore ?? t.seamOre[pi]!;
+  // The first hand (2.12): up to `firstHand` of the cards that stand go to the top of the pile, in the shuffle's order.
+  // The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps its order.
+  const pile = es.enc.piles.unseen;
+  const first = pile.filter((u) => {
+    const k = cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
+    return k === "stands" || k === "spike";
+  }).slice(0, Math.max(0, t.firstHand));
+  es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
+  const c: CourseState = {
+    place,
+    len: Math.min(t.cap, t.lengths[pi]!),
+    built: [],
+    rime: { n: 0, until: 0 },
+    seam: { metal: data?.seam?.metal ?? t.seamMetal[pi]!, ore, start: ore },
+    dug: 0,
+    loose: 0,
+    litAlways: data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never),
+    shied: [],
+  };
+  return c as unknown as Json;
+}
+
+/** The ore the pack is paid as a fight is won (2.9, F4): every ore, or under "whole" the seam's only when dug out; loose ore always. */
+function paid(c: CourseState, t: CourseTuning): number {
+  const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
+  return seam + c.loose;
+}
+
+/** What the module shows of its state (6.1's `observe`): never a foe's intent, which the chassis shows or hides. */
+function observe(es: EncSim, s: Json): Json {
+  const c = st(s);
+  const r = workRules(es.game, c.place);
+  const free = freeBlocks(c, es.enc.turn, r);
+  const face = faceOf(c);
+  const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
+  for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
+  const name = (card: string) => es.game.content.cards[card as never]?.name ?? card;
+  const blocks: BlockView[] = at.map((b, i) => ({
+    at: i,
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike" },
+    free: free[i] ?? false,
+    rime: b === null && free[i] !== true,
+    face: face === i,
+  }));
+  const view: CourseView = {
+    place: c.place,
+    len: c.len,
+    blocks,
+    beside: c.built.filter((b) => b.at < 0).map((b) => ({ uid: b.uid, name: name(b.card) })),
+    seam: { ...c.seam },
+    dug: c.dug,
+    loose: c.loose,
+    reach: c.seam.ore === 0 ? [] : handOf(es, r.t).filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal)).map((h) => h.uid),
+    lit: lit(c, r.data),
+    foes: es.enc.enemies.map((e) => ({ uid: e.uid, lit: foeLit(es, c, e.uid), night: isNight(es.game, e.enemy) })),
+  };
+  return view as unknown as Json;
+}
+
+/** 6.1's rules, one entry each, with its text. */
+const RULES: readonly MechRule[] = [
+  { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
+  { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
+  { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left." },
+  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
+  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work." },
+  { id: "course.wall-flat", text: "A wall at no health lies flat: it takes no hit and keeps its block, and stands again when it next fires. Only Topple takes a wall off the course." },
+  { id: "course.spike", text: "A spike stands, fires at every Work with no further act, adds to its own number with no top, and rings." },
+  { id: "course.walls-first", text: "A hit on Wren strikes her walls first, the standing wall nearest the foes first, then her Guard, then her. Batter strikes walls twice as hard; reach passes them." },
+  { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
+  { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
+  { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, in the shuffle's order." },
+  { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
+  { id: "light.fell", text: "On the Fell the front foe stands in the splinter's light. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
+  { id: "light.fell-shy", text: "On the Fell a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
+  { id: "light.salt", text: "In the Salt every unlit night thing is Ravenous: each of its hits deals more. A light puts it back to sleep." },
+  { id: "light.hall", text: "In the Noon Hall the glare hides every foe's intent until a light stands." },
+];
+
+export const course: Mechanic = {
+  id: COURSE,
+  role: "defining",
+  secondWay: false,
+  writes: [COURSE, "hand", "piles", "block", "enemies", "statuses", "intents"],
+  tuning: COURSE_TUNING,
+  rules: RULES,
+  check: (game) => courseFaults(game),
+  init: (es) => init(es),
+  run: {
+    init: () => ({ ore: {} }) satisfies CourseRun,
+    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
+    close: (es, s, r): CourseRun => {
+      const ore = oreOf(r);
+      if (s === null) return { ore };
+      const c = st(s);
+      const n = paid(c, courseTuning(es.game));
+      return n === 0 ? { ore } : { ore: { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n } };
+    },
+  },
+  hooks: {
+    turnStart: (es, s) => {
+      const c = st(s);
+      const t = courseTuning(es.game);
+      if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
+      shy(es, c, t);
+      ravenous(es, c, t);
+    },
+    turnEnd: (es, s, end) => {
+      const c = st(s);
+      const row = rowOf(end.payload);
+      if (row === null) throw new Error(`course: "${end.payload}" is not a row`);
+      const r = workRules(es.game, c.place);
+      work(c, laidCards(es, row, r.t), coursePort(es), r);
+      if (es.enc.outcome !== null) return;
+      // A light set down this Work falls on the foes before they act.
+      shy(es, c, r.t);
+      ravenous(es, c, r.t);
+    },
+  },
+  canPlay: () => "a card is laid on the course and fires when you Work (rule course.width)",
+  endTurn: {
+    none: () => "",
+    menu: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
+    problem: (es, payload) => {
+      const row = rowOf(payload);
+      if (row === null) return `"${payload}" is not a row: card@block pairs, left to right, blocks from 0 (for example 12@0,15@1)`;
+      return rowProblem(rowView(es, courseOf(es)), row);
+    },
+    name: (payload, card) => rowName(rowOf(payload) ?? [], (uid) => card(uid as CardUid)),
+    cards: (payload) => (rowOf(payload) ?? []).map((l) => l.uid as CardUid),
+    search: {
+      seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
+      grow: (es, payload) => {
+        const row = rowOf(payload);
+        return row === null || row.length === 0 ? [] : grown(rowView(es, courseOf(es)), row).map(payloadOf);
+      },
+    },
+  },
+  beforeBlock,
+  draw: (es, s, chassis) => {
+    const c = st(s);
+    const t = courseTuning(es.game);
+    return (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw);
+  },
+  intentHidden: (es, s, enemy) => {
+    const c = st(s);
+    if (lit(c, dataFn(es.game))) return false;
+    if (c.place === "hall") return true;
+    return c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es);
+  },
+  progress: (_es, s) => {
+    const c = st(s);
+    return c.seam.start === 0 ? 0 : Math.min(1, c.dug / c.seam.start);
+  },
+  value: (es, s) => courseValue(es, st(s)),
+  cardText,
+  hub: forge,
+  enemyOp: {
+    apply: (es, s, ev, n) => {
+      if (ev === "rime") rime(es, st(s), n);
+    },
+    text: (ev, n) => (ev === "rime" ? `rimes ${n === 1 ? "a block" : `${n} blocks`} of the course` : ev),
+  },
+  observe,
+  narrate: (view) => courseLines(view),
+  tell,
+};
+
+/** The course's state and run state as the module reads them (plain JSON in the save). */
+export type { CourseRun, CourseState };

@@ -29,6 +29,7 @@ import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAm
 import type { StatusKey } from "../statuses.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
+import { mechCardText } from "../mechanic.ts";
 import { wordsOf } from "./words.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
@@ -63,6 +64,14 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
     case "never":
       return "Can never be removed.";
   }
+}
+
+/**
+ * A card's text at a tier: the words of the module that fires it (mechanic.ts Mechanic.cardText, X4b), or else the
+ * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
+ */
+export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
+  return mechCardText(tc.game, def, tier) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**

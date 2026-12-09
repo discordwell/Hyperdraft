@@ -25,6 +25,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isGameId, parseManifest } from "../../packages/core/src/manifest.ts";
+import { heldFiles, namesIn, namesOf } from "../../packages/shell/node/game-names.ts";
 import { openHarness } from "../checks/registry.ts";
 import { PLAYER_CHECKS } from "../graph.ts";
 import { applyIntake, inboxOf, readIntakeLog, record } from "../intake/apply.ts";
@@ -122,6 +123,14 @@ export async function newGame(o: NewOptions): Promise<number> {
   } else if (existsSync(join(repo, gameFolder(id), "game.json"))) {
     say(`yard new: a game '${id}' exists (${gameFolder(id)}/game.json) and has no run; choose another id`);
     return 2;
+  } else {
+    // The shell's lint names no game: a name the shell or the client template already says would fail every game's
+    // graphics loop, and no game's lane can mend the shell (packages/shell/node/game-names.ts).
+    const said = heldFiles(yard).flatMap((f) => namesIn(relative(yard, f), readFileSync(f, "utf8"), namesOf({ id, title: o.title })));
+    if (said.length > 0) {
+      say(`yard new: the shell already says ${[...new Set(said.map((x) => x.split(": ").slice(1).join(": ")))].join(" and ")} (${said.slice(0, 3).join("; ")}${said.length > 3 ? `; ${said.length - 3} more` : ""}). The shell's lint (packages/shell/test/no-game.test.ts) names no game, so this would fail every game's graphics loop. Choose another id or --title.`);
+      return 2;
+    }
   }
   const head = gitTry(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"]).out.trim();
   if (head !== o.trunk) {

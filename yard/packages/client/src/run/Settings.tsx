@@ -3,6 +3,7 @@
 // the way back to the title sit here too, so both are reachable mid-run.
 
 import type { ReactNode } from "react";
+import { RECORD_NOTE } from "@yard/protocol";
 import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { SkinId } from "../shared/theme/skin.ts";
@@ -44,9 +45,6 @@ function switchSkin(save: () => void): void {
   url.searchParams.delete("skin");
   globalThis.location.replace(url.toString());
 }
-
-/** What a run's record holds and does not, in the words the wiki uses too (packages/wiki, "Recording"). */
-export const RECORD_NOTE = "Each run's play is recorded to improve the game: the cards, the choices, the times. An anonymous id, no personal data. Off: nothing is sent.";
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 

@@ -35,6 +35,13 @@ export type Manifest = {
    * page shows the hook, the title and the villain first"). Prose: no key anywhere carries its words.
    */
   readonly hook?: string;
+  /**
+   * Ids the game was served under before (the site's shelf answers each with a redirect to this id, its subpath kept:
+   * docs/yard/site/DESIGN.md 3.5). Empty when it never moved.
+   */
+  readonly formerly?: readonly string[];
+  /** A picture of the game for the site's shelf, 16:10, a path from the repository's root; absent: its title on a plain plate. */
+  readonly cover?: string;
   /** The content: the module that exports the game, and the name of the export that holds its `Game`. */
   readonly pack: { readonly module: string; readonly export: string };
   /** The export of the pack's module that holds the story between cases, which the module's `toldOf` tells. */
@@ -47,12 +54,19 @@ export type Manifest = {
    * `.ts` or `.tsx` module is the game's client, drawn by the shell (docs/yard/harness/X5-shell.md).
    */
   readonly client?: string;
-  /** The module the wiki reads the game's wiki data from. */
+  /** The module that exports the game's wiki as the wiki's builder takes it: `wikiGame` (packages/wiki/src/build.ts WikiGame). */
   readonly wiki?: string;
   /** The trace gate's recorded lines (packages/sim/src/trace.ts). */
   readonly trace?: string;
   /** Paths the game adds to each lane (DESIGN 2.3), as globs; `stage end` reads them at the base (harness/run/guard.ts). */
   readonly lanes?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The game is still in tuning, so its new-run page may offer its named tunings. Absent (false): it shows one tuning,
+   * with Regular and Hard the only choice (the maintainer's ruling for every game, 2026-12-08, from the owner's "we
+   * shouldn't have two selectors", BRIEF 5.19); its variants stay for the harness's own tests, by a blind name or the
+   * page's `?variant=` (the check `screen.one-tuning`).
+   */
+  readonly inTuning?: boolean;
   /** The repository's root, absolute. Not in the file: every path above is relative to it. */
   readonly root: string;
 };
@@ -61,7 +75,7 @@ export type Manifest = {
 export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
-const KEYS = ["id", "title", "hook", "pack", ...PARTS, "lanes"];
+const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", ...PARTS, "lanes", "inTuning"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -99,6 +113,15 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   if (!exists(module)) bad(`its pack module ${module} does not exist`);
   const out: { -readonly [K in keyof Manifest]: Manifest[K] } = { id, title, pack: { module, export: text(p["export"], "pack.export") }, root };
   if (m["hook"] !== undefined) out.hook = text(m["hook"], "hook");
+  if (m["formerly"] !== undefined) {
+    const f = m["formerly"];
+    if (!Array.isArray(f) || !f.every((x) => typeof x === "string" && isGameId(x) && x !== id)) bad("formerly must be a list of other game ids");
+    out.formerly = f as string[];
+  }
+  if (m["cover"] !== undefined) {
+    out.cover = path(m["cover"], "cover");
+    if (!exists(out.cover)) bad(`its cover ${out.cover} does not exist`);
+  }
   for (const k of ["story", "docs", "client", "wiki", "trace"] as const) {
     if (m[k] !== undefined) out[k] = k === "story" ? text(m[k], k) : path(m[k], k);
   }
@@ -123,6 +146,10 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
       lanes[lane] = (globs as unknown[]).map((g, i) => path(g, `lanes.${lane}[${i}]`));
     }
     out.lanes = lanes;
+  }
+  if (m["inTuning"] !== undefined) {
+    if (typeof m["inTuning"] !== "boolean") bad("inTuning must be true or false");
+    out.inTuning = m["inTuning"] as boolean;
   }
   return out;
 }

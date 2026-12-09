@@ -193,25 +193,25 @@
       }
     },
     "T4": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: mechanic.contract (fail: Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText))",
       "work": [
         "build"
       ],
-      "run": "wf_7587f059-f56",
-      "started": "2026-12-09T02:52:37.148Z",
-      "progress": "2026-12-09T02:52:37.148Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_058bc657-32e",
+      "started": "2026-12-09T06:53:05.559Z",
+      "progress": "2026-12-09T07:45:13.591Z",
+      "merged": "5af2e8b98be88b3da41ad672dfb97cba8f4d3a57",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -220,7 +220,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-09T02:52:37.148Z",
         "cost": null
       },
       "listed": {
@@ -231,35 +231,34 @@
       }
     },
     "T5": {
-      "status": "pending",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "look-fix",
+      "why": "6 defects still open: The triage's open items are not this fixer's: spike-bill stays open as the variant ring-and-a-half; the broken promises LN20 (1) and LN23 (1) (the Fell's first minute); O1 to O9.; The forks' job numbers come from before these fixes. F4 makes a light shy a foe more often, which favours lamp-free further. F5 stops no-op raises, so ore is worth more under forge-cheaper. Both changes favour the arms the triage picked. The job was not re-run; A2 or the next fork job reads them on this tree.; The won-fight fork's waiting arm still needs ask T4-won-fight. T4-mend-enemy and T4-tier-word are open too. All three name gameplay paths but were not this stage's findings.; The client and the wiki do not draw the new observation fields yet: the reward-screen forge, RunView.carried, noDaysOff, the hit part's flags, and caseHint and eliteLead (asks T5-client-forge, T5-wiki-hint).; docs/yard/harness/X4-contract.md does not name the new contract members (ask T5-contract-members).; Each delve lead's text repeats its title on the board ('The Woken Bear: The Woken Bear'). This is content for A1 or W1.",
       "work": [
-        "job",
-        "play"
+        "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_70915891-58a",
+      "started": "2026-12-09T09:35:10.572Z",
+      "progress": "2026-12-09T09:35:10.572Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-09T07:47:17.827Z",
         "cost": null
       },
       "listed": {
@@ -737,6 +736,7 @@
       "role": "first",
       "why": "its first round",
       "work": [
+        "solo",
         "look-fix"
       ],
       "run": null,
@@ -931,6 +931,7 @@
       "work": [
         "author",
         "art-batch",
+        "solo",
         "look-fix"
       ],
       "run": null,

@@ -2,14 +2,14 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { loadSource } from "../src/game.ts";
+import { loadSource, wikiGame } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
 import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import { loadRules } from "../src/rules.ts";
 import { slugOf } from "../src/glossary.ts";
 
-const result = buildWiki();
+const result = buildWiki(wikiGame);
 
 describe("wiki build", () => {
 

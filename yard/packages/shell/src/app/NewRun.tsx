@@ -1,8 +1,12 @@
-// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard, and for a game with
-// named tunings (BRIEF 5.11) which one, preselected from the page's address, the saved run's, or the game's default
-// (ShellState.variant). START begins the run; BACK returns to the title.
+// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard. A game shows one
+// tuning (the maintainer's ruling for every game, 2026-12-08, from the owner's "we shouldn't have two selectors", BRIEF
+// 5.19): only a game whose manifest says it is still in tuning (`inTuning`) offers its named tunings here, preselected
+// from the page's address, the saved run's, or the game's default (ShellState.variant). Otherwise a variant is played by
+// the page's address (`?variant=`) alone, for the harness's own tests. START begins the run; BACK returns to the title.
+// A browser that never started a recorded run of the game is told, once, that runs are recorded.
 
 import { useState } from "react";
+import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { useSnap, useStore } from "./context.tsx";
 
@@ -27,7 +31,7 @@ export function NewRun() {
           </button>
         ))}
       </div>
-      {variants.length > 1 && (
+      {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
             <button key={v.name} type="button" role="radio" aria-checked={variant === v.name} data-selected={variant === v.name ? "true" : undefined} data-setting={`variant-${v.name}`} onClick={() => setVariant(v.name)}>
@@ -35,6 +39,12 @@ export function NewRun() {
             </button>
           ))}
         </div>
+      )}
+      {/* Once, before this browser's first recorded run of the game, where the page records (docs/yard/site/DESIGN.md 4.4). */}
+      {store.recordNotice && (
+        <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
+          {RECORD_NOTICE}
+        </p>
       )}
       <div className="row" style={{ gap: 10 }}>
         <button type="button" data-control="back" onClick={() => store.send({ kind: "title" })}>

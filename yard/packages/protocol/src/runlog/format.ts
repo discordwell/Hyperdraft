@@ -260,7 +260,8 @@ export function assembleLines(lines: readonly RunLogLine[]): ReadLog {
   const actions = gap < 0 ? sorted : sorted.slice(0, gap);
   if (gap >= 0) problems.push(`action ${gap + 1} is missing (the next held is ${sorted[gap]!.n}): a chunk was lost, so the run is read to action ${gap}`);
   if (footer !== null && footer.n !== actions.length) {
-    if (gap < 0) problems.push(`the footer counts ${footer.n} actions and the log holds ${actions.length}: a chunk was lost`);
+    // Fewer than the footer counts: a chunk never arrived. More: lines were written after the run's end.
+    if (gap < 0) problems.push(`the footer counts ${footer.n} actions and the log holds ${actions.length}: ${actions.length < footer.n ? "a chunk was lost" : "it holds actions past its end"}`);
     problems.push(`its footer (${footer.summary.result}) is not read`);
     footer = null;
   }

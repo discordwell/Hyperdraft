@@ -249,5 +249,7 @@ function keyText(a: Action): string {
     case "removeCard":
     case "upgrade":
       return `${a.t}:${a.card}`;
+    case "mech":
+      return `mech:${a.id}:${a.payload}`;
   }
 }

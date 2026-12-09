@@ -1,0 +1,340 @@
+{
+ "runs": 1,
+ "byWho": {
+  "human": {
+   "runs": 1,
+   "won": 0,
+   "lost": 0,
+   "abandoned": 1,
+   "unfinished": 0
+  }
+ },
+ "ends": [
+  {
+   "act": 1,
+   "where": "Twelve Dollars and a Watch",
+   "lost": 0,
+   "abandoned": 1
+  }
+ ],
+ "picks": [
+  {
+   "card": "train_of_thought",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "coffee_royale",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "bluff",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "spit_on_your_hands",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "theory",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "paper_trail",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "the_fix_is_in",
+   "offered": 1,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "con_artist",
+   "offered": 2,
+   "taken": 1,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "applejack",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "index_cards",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "shoe_leather",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "burned_bridges",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "canvass",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "rainy_day_fund",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "old_partner",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "eureka",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "talk_him_down",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "fire_escape",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "beat_him_to_it",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "bourbon",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "stack_the_deck",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "cheap_shot",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  },
+  {
+   "card": "crime_scene",
+   "offered": 1,
+   "taken": 0,
+   "wonTaken": 0,
+   "runsTaken": 0,
+   "wonNot": 0,
+   "runsNot": 0
+  }
+ ],
+ "relics": [
+  {
+   "relic": "switchblade",
+   "offered": 1,
+   "taken": 1
+  },
+  {
+   "relic": "dime_novel",
+   "offered": 1,
+   "taken": 1
+  },
+  {
+   "relic": "hair_of_the_dog",
+   "offered": 1,
+   "taken": 0
+  },
+  {
+   "relic": "reading_glasses",
+   "offered": 1,
+   "taken": 0
+  }
+ ],
+ "builds": [
+  {
+   "build": "grifter",
+   "runs": 1,
+   "ended": 0,
+   "won": 0
+  }
+ ],
+ "time": [
+  {
+   "kind": "play",
+   "who": "human",
+   "n": 80,
+   "medianMs": 2092
+  },
+  {
+   "kind": "spend",
+   "who": "human",
+   "n": 22,
+   "medianMs": 3392.5
+  },
+  {
+   "kind": "scry",
+   "who": "human",
+   "n": 12,
+   "medianMs": 7094
+  },
+  {
+   "kind": "pick",
+   "who": "human",
+   "n": 8,
+   "medianMs": 25227
+  },
+  {
+   "kind": "relic",
+   "who": "human",
+   "n": 2,
+   "medianMs": 13814
+  },
+  {
+   "kind": "day",
+   "who": "human",
+   "n": 8,
+   "medianMs": 15746.5
+  },
+  {
+   "kind": "study",
+   "who": "human",
+   "n": 6,
+   "medianMs": 470
+  }
+ ],
+ "agreement": [
+  {
+   "kind": "play",
+   "n": 80,
+   "agree": 31
+  },
+  {
+   "kind": "spend",
+   "n": 22,
+   "agree": 10
+  },
+  {
+   "kind": "scry",
+   "n": 12,
+   "agree": 0
+  },
+  {
+   "kind": "pick",
+   "n": 8,
+   "agree": 3
+  },
+  {
+   "kind": "relic",
+   "n": 2,
+   "agree": 1
+  },
+  {
+   "kind": "day",
+   "n": 8,
+   "agree": 0
+  },
+  {
+   "kind": "study",
+   "n": 6,
+   "agree": 0
+  }
+ ]
+}

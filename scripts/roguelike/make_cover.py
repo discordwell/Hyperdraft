@@ -1,14 +1,17 @@
-"""Cut Four Dollars' shelf cover from its own art.
+"""Cut the first YARD game's shelf cover from its own art.
 
 The cover is the game's title picture: the Flats district plate with Augie
-standing on it, as the title screen draws them (the manifest's height and
-baseline), cropped to 16:10 and written as WebP into the frontend's public
-folder, where the front door and the shelf load it.
+standing on it, as the title screen draws them (the finals' manifest's
+height and baseline), cropped to 16:10 and written as WebP to the path the
+game's manifest names as its `cover` (yard/games/<id>/game.json). The site's
+build copies it beside the game's page, where the shelf and the front door
+load it.
 
-    python3 scripts/roguelike/make_cover.py <finals folder>
+    python3 scripts/roguelike/make_cover.py <game id> <finals folder>
 
-The finals folder is the frozen art the site serves, for example
-art-runs/yard-noir/final/B-frozen-acts with its LFS files pulled.
+The finals folder is the frozen art the game's release pin names, with its
+LFS files pulled, for example art-runs/yard-noir/final/B-frozen-story3. The
+game is named by its id, so renaming the game changes nothing here.
 """
 
 from __future__ import annotations
@@ -19,14 +22,23 @@ from pathlib import Path
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / "frontend/public/covers/four-dollars.webp"
+ROOT = Path(__file__).resolve().parents[2]
 SIZE = (1200, 750)  # 16:10
 FEET = 0.86  # Augie's feet, as a share of the plate's height
 AUGIE_X = 0.52  # his anchor, as a share of the plate's width
 CROP = (0.10, 0.16, 0.74)  # the crop's left and top edges and its width, as shares of the plate
 
 
-def main(finals: Path) -> None:
+def cover_path(game_id: str) -> Path:
+    """Where the game's manifest keeps its cover."""
+    manifest = json.loads((ROOT / "yard" / "games" / game_id / "game.json").read_text())
+    if "cover" not in manifest:
+        sys.exit(f"yard/games/{game_id}/game.json names no cover")
+    return ROOT / manifest["cover"]
+
+
+def main(game_id: str, finals: Path) -> None:
+    out = cover_path(game_id)
     plate = Image.open(finals / "bg.district.flats.webp").convert("RGB")
     augie = Image.open(finals / "char.augie.idle.webp").convert("RGBA")
     entry = json.loads((finals / "manifest.json").read_text())["characters"]["augie"]
@@ -42,12 +54,12 @@ def main(finals: Path) -> None:
     left, top, width = round(CROP[0] * pw), round(CROP[1] * ph), round(CROP[2] * pw)
     canvas = plate.crop((left, top, left + width, top + round(width * SIZE[1] / SIZE[0])))
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    canvas.resize(SIZE, Image.LANCZOS).save(OUT, "WEBP", quality=80, method=6)
-    print(f"{OUT} {OUT.stat().st_size // 1024} KB")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.resize(SIZE, Image.LANCZOS).save(out, "WEBP", quality=80, method=6)
+    print(f"{out.relative_to(ROOT)} {out.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    main(Path(sys.argv[1]))
+    main(sys.argv[1], Path(sys.argv[2]))

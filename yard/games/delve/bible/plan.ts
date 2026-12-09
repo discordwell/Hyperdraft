@@ -1,0 +1,66 @@
+// Delve's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 17 of
+// `docs/yard/delve/mechanic/synthesis.md` and its promises in 16.2. It is the one place the checks read the game's plan
+// (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules.
+//
+// No identifier here carries the title or the hook (LN12): the modules are `course` and `noise`.
+//
+// Counts are what the plan itself promises. The pool's, the relics' and the encounters' sizes are A3's to write here
+// when it writes the pool; the harness's content plan is the target `content.counts` in `yard/harness/targets.ts`,
+// and no number of a target is copied here.
+
+import type { Plan } from "../../../harness/checks/types.ts";
+import { story } from "./story.ts";
+
+/** Section 16.2's promises, in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7"). */
+export const PROMISES = [
+  "The course fires from left to right, laid cards and built things alike.",
+  "A card's width is its only cost; there is no energy.",
+  "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so.",
+  "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+  "A built thing keeps its block for the fight and fires at every Work.",
+  "Hits on Wren strike walls first, the nearest the foes first, then Guard; batter doubles on walls; reach passes them.",
+  "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+  "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+  "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+  "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+  "`noise` writes none of `course`'s state, and charges once.",
+  "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+  "The draw is two more than the course's blocks.",
+  "Each place's dark does one thing, and a lampstone lights every foe.",
+  "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+  "`progress` never falls.",
+  "Each piece of the morning takes one thing off Stowe's side.",
+  "A wall at no health lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+  "A thing built on the last block covers the face.",
+  "A fight's first hand holds up to two built things, in the shuffle's order.",
+  "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+  "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+  "At the forge the ore of one plain seam raises one card one tier, up to the place's metal.",
+] as const;
+
+export const plan: Plan = {
+  source: "yard/games/delve/bible/plan.ts",
+  counts: {
+    acts: 3,
+    places: 3,
+    // The recurring cast and the three bosses, as the story (bible/story.ts) names them.
+    people: story.cast.length,
+    bosses: story.cast.filter((p) => p.role === "boss").length + story.cast.filter((p) => p.role === "villain").length,
+    archetypes: 4,
+    spikes: 4,
+    seamsPerFight: 1,
+    promises: PROMISES.length,
+  },
+  mechanics: { defining: "course", risk: "noise" },
+  // Section 7: five systems; the first four multiply inside one Work.
+  growth: [
+    "the course's length: four, five, six blocks by place, and props in a fight",
+    "the ladder: a card's tier, raised at the forge, the last step a jump",
+    "the row: next and to the right, fire twice and gain a tier",
+    "what stands: walls, hones and spikes firing at every Work",
+    "keepsakes and the house",
+  ],
+  archetypes: ["edge", "mason", "lamplight", "lode"],
+  hub: ["the bunk", "the forge", "the counter", "the thing raised on the house"],
+  promises: [...PROMISES],
+};

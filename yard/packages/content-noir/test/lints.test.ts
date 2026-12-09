@@ -117,7 +117,7 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
  */
 function waveAlone(c: CaseDef, i: number): CaseDef {
   const w = c.waves[i]!;
-  const first = c.beats[0].steps[0];
+  const first = c.beats[0]!.steps[0];
   return { ...c, enemies: w.enemies, waves: [], scene: { name: c.scene.name, pattern: null }, optional: null, rival: null, beats: [{ steps: [{ ...first, goals: [symbols(99, "boot")], onFill: [] }] }] };
 }
 
@@ -420,7 +420,7 @@ describe("encounter v2's lints catch what they are for", () => {
     const onlyDefeat: CaseDef = { ...anchor, id: caseId("t_only_defeat"), beats: [anchor.beats[0], together(step("defeat_haller", "Defeat Haller", [defeat(haller)])), ...anchor.beats.slice(1)] as unknown as CaseDef["beats"] };
     const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
     const first: CaseDef = { ...sal, id: caseId("t_first"), beats: [together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]), step("read", "Read", [symbols(2, "book")]))] };
-    const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0], together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
+    const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0]!, together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
     expect([anchor, onlyDefeat, twice, first, alone].flatMap(stepShapeFaults)).toEqual([
       "t_only_defeat defeat_haller: an ordinary step with no symbol way",
       "t_twice pick: its Defeat way names an enemy that comes 2 times in its case",

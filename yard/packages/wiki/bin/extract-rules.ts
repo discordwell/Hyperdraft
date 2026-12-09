@@ -1,19 +1,22 @@
-// Writes data/rules.json from bible part 1 section 2. Run after the bible's
-// rules change: `pnpm --filter @yard/wiki rules`. The wiki's checks fail while
-// the JSON and the bible disagree. `--game ID` names the game (default four-dollars); the bible read is its wiki's,
-// so one with no wiki is refused (which-game.ts).
+// Writes a game's rules data from its bible's part 1 section 2 (the first game's: data/rules.json from
+// docs/yard/noir/bible/01-mechanics.md). Run after the bible's rules change: `pnpm --filter @yard/wiki rules`. The
+// wiki's checks fail while the data and the bible disagree. `--game ID` names the game (default four-dollars); the
+// bible and the data are its wiki's (which-game.ts), and a game whose rules data is its own source has no bible to read.
 
 import { writeFileSync } from "node:fs";
-import { RULES_JSON_PATH, extractFromBible, numberingProblems } from "../src/rules.ts";
-import { wikiGame } from "./which-game.ts";
+import { extractFromBible, numberingProblems } from "../src/rules.ts";
+import { wikiOf } from "./which-game.ts";
 
-wikiGame(process.argv.slice(2), "the wiki's rules extraction");
-
-const book = extractFromBible();
+const { manifest, game } = await wikiOf(process.argv.slice(2), "the wiki's rules extraction");
+if (game.bible === null) {
+  console.error(`${manifest.id}'s rules data (${game.rules}) is its own source: there is no bible to extract it from`);
+  process.exit(1);
+}
+const book = extractFromBible(game.bible);
 const problems = numberingProblems(book);
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-writeFileSync(RULES_JSON_PATH, `${JSON.stringify(book, null, 2)}\n`);
-console.log(`${book.rules.length} rules in ${book.sections.length} sections -> ${RULES_JSON_PATH}`);
+writeFileSync(game.rules, `${JSON.stringify(book, null, 2)}\n`);
+console.log(`${book.rules.length} rules in ${book.sections.length} sections -> ${game.rules}`);

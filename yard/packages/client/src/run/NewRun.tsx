@@ -15,6 +15,7 @@
 
 import type { TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
+import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { slotEnvelope } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin.ts";
@@ -106,6 +107,12 @@ export function NewRun() {
             ? ↗
           </a>
         </div>
+        {/* Once, before this browser's first run, where the page records (docs/yard/site/DESIGN.md 4.4). */}
+        {store.recordNotice && (
+          <p className="serif" data-region="record-notice" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>
+            {RECORD_NOTICE}
+          </p>
+        )}
         <button type="button" data-control="back" onClick={() => store.toTitle()} style={{ alignSelf: "flex-start" }}>
           BACK
         </button>

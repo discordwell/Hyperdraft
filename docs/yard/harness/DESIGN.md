@@ -449,7 +449,15 @@ bill (3.6), runs under a wall budget, writes seeds in chunks with one result
 file a chunk, and continues from what is there when started again. A stage's
 job is `harness/jobs/<stage>.job.ts`, which reads what it measures from the
 game's manifest. A job that measures a fixed set (T6: the kept style's
-pictures) says so and claims no seeds and no interval.
+pictures) says so and claims no seeds and no interval. Every stage whose work
+holds a job has its file: T5 the forks, T6 the style, A2 the pilot as it stands,
+A5 and F2 the ladder on confirm seeds on the hard setting, J1, F4 and F6 their
+steps at one head (each lane's loop, the checks, the build, the browser run,
+each variant), every step run once and recorded, never judged. A part of a
+stage's measurement that no tool makes yet is refused by name, in the bill and
+the result, and the rest runs: the run is not held for a tool nobody built.
+One start of a job runs at most `job.start-hours`†, then stops and continues
+when started again.
 
 ### 2.2 The stage graph
 
@@ -493,18 +501,18 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4 | `look-fix` |
 | A1 rules and engine | `rules.json`, the engine change if any, examples | `build` | The engine and text groups (6.4) | T3, once |
 | A2 the pilot learns it | For each mechanic action a behaviour test; the pilot's weights for this game | A job and `solo`, 6 to 10 hours | The pilot uses each mechanic action when it is plainly right. The "used the wrong way" list is empty. | A1 |
-| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. | Critics and a revision, twice |
+| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
 | A4 the acts, rough | Act 1 staged in full. Every enemy and encounter of all three acts at draft numbers. Story joins. | A designer an act ‖, `author` | The encounter and story checks (6.2, 6.5). Whole runs complete for random and greedy on both difficulties. | A3, once |
 | A5 get good | `strategy.json`, the certificate, the ladder, the card table | Section 4 | The certificate (4.4). The mechanic ablation: the reference plays with the mechanic switched off. If its results do not change, one step back to T3. Where the mechanic declares that it alone can finish an encounter (6.1), the reference also plays with fighting unable to finish, and a run that can then never end is a fault. | 2.7 |
 | A6 tune Act 1 on Hard | Content changes, `changes.tsv` | `tune-round` (5.4) | The Act 1 bands of 5.2 | Open bands listed. Final sizes wait for F3. |
 | A7 players at the game | Reports, fixes | `play`, text game, Hard: challengers, breakers, first-timers who read only the front page | Every defect has a test. The blind paired test (5.6). The challenger (4.5). | "Solved" or "nothing goes off" sends one round to A3 |
-| G1 to G5, W1 | The cast and a pilot of 30; screens on fixtures; the batch; screens on content; audio; the wiki and manual | `art-batch`, `build`, `look-fix`, `solo` | Sections 7.3, 7.4, 7.6 and 6.7. G3 starts only after A4 has staged who stands where. | `look-fix`, or amend the packet |
+| G1 to G5, W1 | The cast and a pilot of 30; screens on fixtures; the batch; screens on content; audio; the wiki and manual | `art-batch`, `build`, `look-fix`, `solo`. G4's first round: a wiring seat (`solo`) names the finals, adds the frames and records them, then `look-fix`, so the first look is of the wired screens and a gate passed in that round has been looked at. | Sections 7.3, 7.4, 7.6 and 6.7. G3 starts only after A4 has staged who stands where. | `look-fix`, or amend the packet |
 | J1 join | One art top-up, `pnpm full` once, one model pilot on the first 20 minutes in the browser, the variants built | Jobs, `look-fix` | Every loop green at one trunk head; `pnpm full`; the intro's first-look read; no process left | Fix |
-| F1 Acts 2 and 3 to full | Staged encounters, bosses, cutscenes, new people; batch 2; screens | A designer an act, `author`, `art-batch`, `look-fix` | A4's and G3's gates over all three acts; the story checks of 6.2 | A3, once |
+| F1 Acts 2 and 3 to full | Staged encounters, bosses, cutscenes, new people; batch 2; screens | A designer an act, `author`, `art-batch`, a wiring seat as G4's, `look-fix` | A4's and G3's gates over all three acts; the story checks of 6.2 | A3, once |
 | F2 get good again | The strategy file for the whole run | As A5, with the gauntlet taken from every boss and from where the reference dies | The certificate on the whole run | 2.7 |
 | F3 tune the run on Hard | Final numbers, the Regular table generated | `tune-round` | The bands of 5.2. Stable: one full pass with an empty change list on confirm seeds, then one read on the frozen seeds. | Open bands listed |
 | F4 variants | `bold-1`, and the asked step and one beyond | `solo`, a job | Every loop green on each variant; 5.6 | The variant is dropped and listed |
-| F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7 | `look-fix` |
+| F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. | `look-fix` |
 | F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head | Fix |
 | F7 shelf | The shelf entry, the hosted build proven in a local container | `solo` | The container serves each variant and loads a save. Prepared at any grade. The release pin (2.4) moves only after the owner's yes, and the deploy waits for a yes in every mode (L98). | Fix |
 | F8 page | `stops/3/`, `retro.md`, ledger updates | The session | `ledger check`; the grade | n/a |
@@ -544,13 +552,14 @@ The trunk is `main`. There is no long-lived branch.
 | Lane | Paths |
 |---|---|
 | gameplay | `yard/packages/{core,mechanics,protocol,sim,discover,players,lint,lock}`, the game's `content`, `mechanics`, `examples`, `bible`, `players`, `variants` |
-| graphics | `yard/packages/client`, the game's `skin`, `art`, `style`, `audio`, `art-runs/yard-<id>/` |
+| graphics | `yard/packages/client`, the game's `client`, `skin`, `art`, `style`, `audio`, `art-runs/yard-<id>/` |
 | words | `yard/packages/wiki`, the game's `wiki` |
-| harness | `yard/harness/`, `yard/loops/`, `yard/package.json`, `yard/pnpm-lock.yaml`, and every file on the check-files list (3.7). Only a `harness:` stage may write here. |
+| harness | `yard/harness/`, `yard/loops/`, the shell (`yard/packages/shell/`, which draws every game), `yard/package.json`, `yard/pnpm-lock.yaml`, and every file on the check-files list (3.7). Only a `harness:` stage may write here: a game's stage that finds the shell short writes an ask to the harness that names the shell's file. |
 | a theme stage, T1 to T7 | Its lane's paths, and the game's documents, `docs/yard/<id>/` (8.2: the research, the story's drafts). The theme phase runs one stage at a time, so no two stages write there at once. |
 | F7 | The gameplay lane's paths, and the game's release pin (2.4). |
 
-A game's `game.json` may add paths to a lane. `yard/pnpm-workspace.yaml` and
+A game's `game.json` may add paths to a lane. They are read at the stage's base and, inside the game's own folder, where
+the stage ends, so a stage can end with a part it made and named. `yard/pnpm-workspace.yaml` and
 the root configs are in no lane: the scaffold sets a game's packages up once,
 in the session's own commit at T0, and a change to them changes every lane's
 build. A stage's agents start in the session's folder, the trunk's checkout,
@@ -621,7 +630,7 @@ No stage has a token budget (L3).
 | Codex runs | A count beside the image count, set from the plan's measured cost | The player runner. |
 | Sim workers | 8 for the machine, held by one lock module that the sim's pool, the lab's pool and the loops all import | Every job waits for it, whoever started it. |
 | Browsers, image jobs, fetching agents | 1, 3, about 8 | The slot file. |
-| Disk | A disk plan at T0: the pictures (each is held twice, in the tree and in the store), the kept builds, four worktrees' modules, sim output. The run does not start under the plan plus a floor of 5 GiB†. The floor is checked again before every batch and every sim job. | `yard new` refuses. A job refuses to start. |
+| Disk | A disk plan at T0: the pictures (each is held twice, in the tree and in the store), the kept builds, four worktrees' modules, sim output. The run does not start under the plan plus a floor of 5 GiB†. The floor is checked again before every batch and every sim job, and before an art batch launches the plan is read again at the art plan's own count of pictures against the free disk then. | `yard new` refuses. A job refuses to start. `advance` halts before an art batch's launch line, with the figure. |
 | Agent-hours and model runs | The plan in `run.json`. The plan is measured: the acceptance run and the rehearsal write it. Until then it is 250† agent-hours a game. | At twice a stage's plan: a premise attack. At twice the game's plan: one message to the owner, with the bill and what is still moving. Cost alone never ends a run. |
 
 | Loop | With a stop waiting | With no stops | At the end |
@@ -726,7 +735,13 @@ floor; more than 20%† of image requests failing in a batch (art pauses, and
 the game goes on with drawn stand-ins for cards and relics only); the
 harness's own process tree holding the machine above its slots for 20
 minutes†; an API that does not come back after the prefix's probes; a deploy
-or other confirmed action. Twice the game's plan in agent-hours sends a
+or other confirmed action; a stage's end refused by the machine alone (a loop
+past its budget while the bench reads the machine as loaded from outside at
+its cap, or past the wait for the worker lock a budget forgives; a lane whose
+packages do not install). That last opens no fix round, since the work was not
+at fault: the stage waits at its gate, and the halt names the one command that
+reads the gate again once the machine is free, `pnpm yard advance --game <id>
+--regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
 message and does not halt (2.5).
 
 **The restart job.** Only a session can launch a workflow, and a wake-up set
@@ -1341,7 +1356,16 @@ same thing under an older name.
 - **The blind paired test** calibrates the breakers. Each plays two builds
   with no labels: the base, and one planted variant (flattened, with scaling
   removed; or inflated, with one card that wins alone). It must say which went
-  off and where. A breaker that cannot tell is replaced.
+  off and where. A breaker that cannot tell is replaced. No seat of the stage
+  can plant a build blind, so `advance` plants them when it launches a round
+  with breakers (`harness/run/blind.ts`): both builds made from the game's own
+  content by core's shape alone (every scaling amount of the cards and relics
+  set to none; one starter card that deals damage made to outlast every
+  enemy's health, for nothing), kept outside the repository under blind names
+  that the session driver plays (`--build`), the key sealed by its hash in the
+  run folder. The triage unblinds them after the players (`yard blind
+  unblind`). A mechanic module's own growth is code, and the flattened build
+  does not reach it.
 - **Did it get better.** Once a phase the build before tuning and the build
   after are played blind by the breakers. What they say is reported. It does
   not move the grade: a preference is taste, and fun is on the "not measured"

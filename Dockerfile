@@ -65,11 +65,11 @@ COPY . .
 # Replace any host-built frontend/dist with the stage-1 fresh build.
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
-# The roguelikes, one folder per game (src/server/roguelike.py serves each
-# at /roguelike/<folder>/), came in with `COPY . .` above: deploy.sh builds them
-# into the context first. Each game's art/B/ is where the host's frozen finals
-# folder is bind-mounted.
-RUN test -f roguelike/four-dollars/index.html
+# The roguelike shelf came in with `COPY . .` above: deploy.sh builds it into
+# the context first (scripts/roguelike/build-yard.sh): roguelike/games.json,
+# one folder per game (src/server/roguelike.py serves each at /roguelike/<id>/),
+# and roguelike/_runlog/server.mjs, the run log service compose's `runlog` runs.
+RUN test -f roguelike/games.json && test -f roguelike/_runlog/server.mjs
 
 # Storage subdirs used by the in-container claude features (Phase 2-4).
 RUN mkdir -p storage/ultra-agent storage/repair storage/training storage/logs

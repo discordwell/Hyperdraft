@@ -96,6 +96,13 @@ export type Gesture =
 export type FrameRecord = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
 
 /**
+ * The tag a frame of an encounter carries: `case:<id>`, the encounter's id in the game's content (the first game's frame
+ * vocabulary, kept). Every encounter of the acts a stage holds built has at least one frame so tagged; the wiring check
+ * (`screen.wired`) reads the tags the facts recorded, on the build the frames were drawn on.
+ */
+export const encounterTag = (id: string): string => `case:${id}`;
+
+/**
  * What the page's game says about the page drawn now that the DOM does not: the words-at-rest budget for its kind (null
  * for a fight: the owner's, from the targets), the card zones a pending choice must leave drawn and uncovered, and every
  * number the screen may show, by field, as the engine says it.
@@ -163,6 +170,13 @@ export type ShellHooks = {
   ahead(): readonly { readonly key: string; readonly page: PageKind; readonly state: string; readonly commits: boolean; readonly options: number }[];
   /** The fingerprint of what the player sees now (as `ahead`'s `state`), or null with no run. */
   here(): string | null;
+  /**
+   * What the player may see now, the engine's observation as the page holds it, or null with no run: the whole-game
+   * test (loops/whole.ts) holds it equal to a headless copy's after every action.
+   */
+  observation(): unknown;
+  /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
+  revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */

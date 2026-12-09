@@ -60,6 +60,12 @@ harness/run/bench.ts
 harness/run/disk.ts
 harness/run/reap.ts
 
+# The disk read again before an art batch launches, and its halt (HC).
+harness/run/art-disk.ts
+
+# The blind paired test's plants (DESIGN 5.6, HC): what the flattened and the inflated builds change, and the sealed key.
+harness/run/blind.ts
+
 # Human runs (Q5): what reopens discovery, what is a claim, the held-out size; C0's rule that no flag moves under
 # cert.c0-runs.
 harness/cmd/owner-runs.ts

@@ -1,0 +1,2937 @@
+{
+  "shape": "play",
+  "game": "delve",
+  "stage": "T5",
+  "round": 1,
+  "part": 1,
+  "role": "first",
+  "agents": [
+    {
+      "role": "player",
+      "name": "player-first-timer-b",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-first-timer-b.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played the three-act run through the harness's own session driver; the run reached Act 2's boss."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Played the course turn (cards laid on blocks, one Work); the report notes which Fell turns played like a budget turn (7 of 23)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked in play: no rule completes a typed list by matching cards; nothing to report against it."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Played the dig, forge, wall and noise verbs and reported each one's use."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars animation; a graphics-lane matter, not this text-game probe."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research adoption; read only."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept every name in the report original; reported the other game's run-layer words ('case', 'red pencil', 'Hints: boot') seen on screen."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Reported that the run layer between fights is still the first game's lead board in its words ([4], [16], [41])."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Style and colour rules for T6; this seat plays the text game."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3 drafting instructions; read for context only."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round-2 instruction."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2 story decision; I read the title and hook as a first-timer would see them."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2 story-draft contents."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round-2 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6 style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Played only through the harness's session driver; no stage work done by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6 art manifest work."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Reported the first minute (the Fell's turn 1 shows the row: wall plus a Chisel tier at [1]), the spike's bill in play, the dig's payoff and light on the Fell, each against my turns."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Stop handling belongs to the maintainer."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Image-tool schedule; no pictures in this seat."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Gave my play's favoured arm, with turns, for fell-turn, fell-light, spike-bill and the other forks in forks.json."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 contract build instruction."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7 client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 X4b wiring."
+        }
+      ],
+      "found": [
+        {
+          "what": "A card's width, its only cost, is never shown: not in the hand, the rewards or the deck list. Width is learned only from which blocks the Actions list allows (run1 [1], [4], [5]).",
+          "worst": 4
+        },
+        {
+          "what": "The Actions list offers only one card per Work. Laying several cards needs the key 'endTurn:<card>@<block>,...' with blocks counted from 0, while the course and the actions count from 1. My guess in the screen's own words was rejected (run1 [0]).",
+          "worst": 4
+        },
+        {
+          "what": "The forge's raises are listed under 'Between fights (does not end the day)' on a day with a lead that must be followed, but no raise action is legal: 'Raise Sledge #12 to slate (4 bluesilver ore)' was rejected (run1 [23]). Neither act boss nor the next act's start offers the forge, so ore sat unspent from Act 1 day 4 to Act 2 day 2.",
+          "worst": 3
+        },
+        {
+          "what": "The Sea Serpent's lead promised 'Reward: 30 gold, a relic and a card'. It paid gold and a card. Relics stayed none (run1 [66]).",
+          "worst": 3
+        },
+        {
+          "what": "The Lampstone's text ('Stands. Every foe is lit.') leaves out its main effect: 'A night thing shies from the light and loses its next move.' (run2 [1], [6]). Which foes are night things is never shown (Noonmen are not: run2 [11]).",
+          "worst": 3
+        },
+        {
+          "what": "'Incoming ... after Block' counts a wall's coming mend in some turns ([2]: '10, 0 after Block' at Block 0) and not in others ([64]: '19, 19 after Block' with a wall at 8 that mends 8). Some hits strike walls for double without saying so ([33] 'A wall took 16 ... you take 13: 8 taken before Block'; [71] wall took 10 for 5).",
+          "worst": 3
+        },
+        {
+          "what": "The ore held is shown nowhere: not on the board, the fight screen or the summary. The forge lines simply appear or vanish.",
+          "worst": 3
+        },
+        {
+          "what": "Tier sizes are invisible and uneven. Pick+ went 5, 8, 12, 24, 34, 54, 74 (at +0 to +8); Dazzle at +1 stayed 4; Sledge at +8 hit 130. Temper's 'edge' (a hit card, which Brace is not) and 'Rings' are undefined ([33], [45], [51], [71]).",
+          "worst": 3
+        },
+        {
+          "what": "The rule text's day disagrees with the lead's day: 'must be followed on day 11 (rule 120)' and 'by day 10 (rule 132)' are shown beside 'on day 5 it must be followed' ([23], [60]).",
+          "worst": 2
+        },
+        {
+          "what": "A closed fight was offered as 'New lead: Wolves at the Fold' and could not be followed. A day later: 'its case is already closed' ([10], [16]).",
+          "worst": 2
+        },
+        {
+          "what": "A raise can change no visible text: after [42], 'Temper+ #16' reads word for word like 'Temper #17'. Either the raise is dead or what it does is hidden.",
+          "worst": 2
+        },
+        {
+          "what": "Noise carries into the next fight after [22] and [47] ('What stirred past the light never came', then it arrives next fight) but not after [40]. 'The last of them are in' is shown while an arrival is told ([8], [33]).",
+          "worst": 2
+        },
+        {
+          "what": "Set a Prop on block 2 resolved after the cards to its right (the log at [21]), against left-to-right firing.",
+          "worst": 2
+        },
+        {
+          "what": "The run layer shows the first game's words: 'Hints: boot', 'Cold: vanishes', '(red pencil)', 'its case is already closed', '0 days off left' (LN8).",
+          "worst": 2
+        },
+        {
+          "what": "Every hand card prints '[cannot play: a card is laid on the course and fires when you Work (rule course.width)]', which reads as an error. Hand and action names disagree: 'Mattock+ #3' against 'Mattock++ #3' ([12] onward). 'Exhausted: 1' lists a wall standing on the course ([1]).",
+          "worst": 1
+        },
+        {
+          "what": "Gold builds up (364) with nothing to spend it on. The win heal (up to 12) and the hand size (course length plus 2) are never stated.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "11 surprises for a first-timer against the front-page surprise advisory. Most come from text the screen does not show; no front page exists yet.",
+          "worst": 3
+        },
+        {
+          "what": "The defects in found have no regression tests: this seat changes no code, so the triage and the fixer own them (P7).",
+          "worst": 2
+        },
+        {
+          "what": "Act 3 (the Noon Hall) was not reached, so its course length and dig went unplayed.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Act 3 not played: run 1 was lost at Act 2's boss.",
+        "Run 2 stopped by choice at line 11, after the light probe.",
+        "No asks filed: the findings go to the triage, and owning them needs code reading this seat does not do.",
+        "Fork closing (at most two open) is left to the referee and the closer."
+      ],
+      "claims": [
+        "measured: run 1 on seed 1003524, Hard, lost on turn 4 of Act 2's boss, line 71; 48 Works, 139 cards laid, 8 digs for 21 ore, 40 spike rings (counted from log.jsonl).",
+        "measured: a lit night thing 'loses its next move' on the light's first Work; this is not on the Lampstone's card (run2 [1], [6]).",
+        "measured: light against wall over the first two wolf fights on the same seed: 26 health lost against 25.",
+        "measured: the Pick+ tier ladder was 5/8/12/24/34/54/74 at +0/+1/+2/+3/+4/+6/+8; Sledge at +8 hit 130; Dazzle at +1 hit 4.",
+        "measured: the elite's promised relic was not paid (relics: none after [66]).",
+        "measured: forge raises were listed but refused on the must-follow day ([23]).",
+        "inferred: fell-turn: my play weakly favours flat-wall-leaves; 7 of 23 Fell Works were budget turns.",
+        "inferred: fell-light favours lamp-free; the block cost is why the light was never laid in run 1.",
+        "inferred: spike-bill favours ring-and-a-half; the bill was real and the upside dwarfed it.",
+        "inferred: walls favours guard-first ([25]: Brace's Block went unused behind the wall).",
+        "inferred: seam-pay, course-length and draw favour as-decided; dig-price favours forge-cheaper.",
+        "guess: some intents (Batter, Break) strike walls for double; only the log numbers suggest it."
+      ],
+      "model_runs": 0,
+      "decisions": [
+        {
+          "kind": "order",
+          "what": "Played first and read forks.json and the job's results after play.",
+          "alternative": "Read the job before play, as the stage text says.",
+          "evidence": "The seat's lens is a first-timer who reads only what a new player is shown; the forks file describes hidden rules.",
+          "overrule": "Have a later seat read the job first; this seat's surprise list would then be weaker evidence."
+        },
+        {
+          "kind": "paths",
+          "what": "Kept the session folders (run1, run2) under run/notes/T5-r1p1-player-first-timer-b/, beside my notes file.",
+          "alternative": "Use the scratchpad, which would lose the replayable logs.",
+          "evidence": "The brief lets me write only my report and notes under run/; the session log is my play log.",
+          "overrule": "Move or delete that folder; the turn log is also in the notes file."
+        },
+        {
+          "kind": "scope",
+          "what": "Ran a second, partial run on the same seed to probe the light (stopped at line 11).",
+          "alternative": "One run only.",
+          "evidence": "fell-light is a fork, and run 1 never laid the light; same-seed play gives a matched comparison.",
+          "overrule": "Ignore run 2; the report marks every run-2 line."
+        },
+        {
+          "kind": "seed",
+          "what": "Dev seed 1003524 (dev pool index 503), Hard.",
+          "alternative": "Another dev seed.",
+          "evidence": "The brief requires dev seeds for work; Hard is the owner's tuning setting.",
+          "overrule": "Replay any seed with play:session new --seed N --hard --game delve."
+        }
+      ]
+    },
+    {
+      "role": "player",
+      "name": "player-model-c",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-c.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played the three-act run through the harness's session driver (pnpm play:session), nothing by hand."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Report says how the course's turn plays (one arrangement worked at once, the Fold engine, empty Works) as evidence for the not-a-clone row."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "why": "Mechanic choice belongs to T3; nothing in my play completes a typed list.",
+          "how": "No rule in play completes a typed list."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Theme is T1/T2's; I played the block-world pack as built."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars animation direction; graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Naming against the 'Belongs to one game' list is T2's; I named nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Story shape is T2's."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Art colour rules are T6's."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Draft requirements for T3; I report on the course as built."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2 confirmation unit."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Story decided at T2."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Story draft contents for T2."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2 rulings; I noted only that the forge (Keld) is skipped before bosses, which touches story 4.2 but is reported as a finding."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Style drafts, T6."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Style round 2 rulings, T6."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Played only through the harness's driver; the stage gap (no seat tool beyond the driver) was not worked round."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6 manifest and style files."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 draft starting points."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Reported the first minute (every Fell fight opened on a build, 0 of 26 Fell turns with nothing standing), the row growing (props to 8), the spike's bill (Fold's bill never landed), the dig's payoff (ore shares by act, Muffle erasing the price) and light on the Fell (laid once, shied nothing)."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Stop handling is the maintainer's."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Image tool schedule, G1/G3."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Read each fork's measure and direction from forks.json and the job's numbers, then gave per fork the arm my play favours with turns: fell-turn, fell-light, spike-bill, walls, won-fight, seam-pay, course-length, draw, dig-price."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 build instructions; I played the module as built."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Client reader hooks, T7."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 X4b wiring; I played the trunk lane as it stands."
+        }
+      ],
+      "found": [
+        {
+          "what": "Runaway engine: Raise the Fold + a forged Drystone Wall behind a Hone. The wall's mend has no top and hits for what it mends (16 at [42], 40 at [54], 64 at [84]; wall health 348). Three fights were won by 'Work an empty course' ([54],[67],[73]) and Maren died to the engine with no card ([81]). From the Salt on, cards barely matter.",
+          "worst": 4
+        },
+        {
+          "what": "Forge skipped before every boss and across the act seam: the boss fight starts straight after the card pick, and Act N+1's first fight starts straight after the boss's card ([29],[39],[74]). Ore from the midpoint and the boss cannot be spent until day 2 of the next act; story 4.2 has Keld forging between fights.",
+          "worst": 3
+        },
+        {
+          "what": "Muffle erases the dig's price: a Muffle left of a digger on the face takes the whole seam with no noise (7 quiet digs; seams dug whole in 11 of 15 fights). seam-pay's and dig-price's direction (a dig that is sometimes right) cannot hold while Muffle is free.",
+          "worst": 3
+        },
+        {
+          "what": "No elite lead in Act 1 or Act 2 on Hard (Ice Cave and Sea Serpent never offered on days 2-5; [10],[16],[23],[46],[55],[61],[68]); Act 3's elite appeared on day 2 ([91]). Cause not traced.",
+          "worst": 3
+        },
+        {
+          "what": "The midpoint lead's day disagrees: 'the act's midpoint lead must be followed on day 11' beside 'on day 5 it must be followed' ([23],[68]).",
+          "worst": 2
+        },
+        {
+          "what": "The screen says cards reach the seam while a built thing covers the face: 'Seam: 2 ore ... #2, #3 reach it' with a Lampstone on the last block ([22],[78]); observe's reach list ignores faceOf (mechanics/course/index.ts). 'Noise: ... on the face' also shows with no face.",
+          "worst": 2
+        },
+        {
+          "what": "A multi-card Work is not in the Actions list: the list shows one-card rows with blocks from 1; a real turn must be typed endTurn:<uid>@<block> with blocks from 0, and '<card>' means the # number.",
+          "worst": 2
+        },
+        {
+          "what": "First game's words on delve's screens: 'Hints: boot.' on every lead and 'Two Cage-Tenders (red pencil)' ([98]).",
+          "worst": 1
+        },
+        {
+          "what": "A built thing on the course is counted as 'Exhausted' in the pile line ([2]).",
+          "worst": 1
+        },
+        {
+          "what": "Reward cards arrive at bare, a tier below the slate starter ([4]: 'Raise Hone #12 to slate'); with the open ask T4-tier-word every starter card reads '+'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The run is unfinished at Act 3 day 3 (31 health, 8 roots-metal ore unspent): Stowe, the elite (Two Cage-Tenders), the Cage-Tender midpoint and The Heat-Hungry are unplayed, so nothing here speaks to Act 3's boss or to reach-heavy fights at depth.",
+          "worst": 3
+        },
+        {
+          "what": "spike-bill cannot close on its direction: Fold's bill is at or below zero in my play and in every arm of the job.",
+          "worst": 3
+        },
+        {
+          "what": "The job's Salt dig-price row clears 0.2125 of acts with end health 4.7125 under every policy and arm, which suggests a fight that ends every Salt act regardless of the dig; not traced.",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "Act 3 days 3 to 6 of run 1002103 (Heat-Hungry, Cage-Tender, Two Cage-Tenders, Aldous Stowe) were not played.",
+        "No second run or second seed was played, so no reading spans two draws of the same act.",
+        "No regression tests: this seat changes no code; each defect above is for the fixer.",
+        "The elite-lead absence and the Salt dig-price flat row were seen, not traced to a cause."
+      ],
+      "claims": [
+        "measured: Acts 1 and 2 cleared on Hard at dev seed 1002103; Great Tor won T9 at 8 health, Maren won T10 with lowest health 19.",
+        "measured: 66 Works (3 empty); Swing Through 32, Mattock 30, Pick 22, Brace 18, Set a Prop 17, Chisel 16, Read the Grain 13, Drystone Wall 12, Hone 11, Raise the Fold 8, Muffle 6, Lampstone 3, Sledge 2, Light the Room 2.",
+        "measured: 36 builds, 21 flat walls stood again, 47 spike rings, 8 loud and 7 quiet digs, 9 arrivals came in and 10 told arrivals never came.",
+        "measured: every one of my 26 Fell turns had a built thing standing or built that turn.",
+        "measured: ore taken by act: the Fell 22 of 24, the Salt 18 of 36, the Hall 16 of 16 (two fights).",
+        "measured: the only digs on a winning turn (3) were twice-fired diggers on the face, since the Work stops at the kill.",
+        "measured: the forge was not offered between the midpoint and the boss or across the act seam ([29],[39],[74]).",
+        "measured: no elite lead was offered in Acts 1 and 2; Act 3's appeared on day 2.",
+        "measured (job): no fell-turn arm reaches 44.8% order-beats-random or under 8% budget turns; lamp-free is the only fell-light arm where the light lowers health lost.",
+        "inferred: the covered-face reach line comes from observe's reach filter in mechanics/course/index.ts, which checks tier only.",
+        "inferred: the elite absence is a defect rather than an intended Hard rule.",
+        "guess: this deck could not survive Stowe's reach 48 without more guard."
+      ],
+      "model_runs": 1,
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Stopped the run at Act 3 day 3 instead of playing to Stowe.",
+          "alternative": "Play the remaining four fights and the boss.",
+          "evidence": "Seat budget; Acts 1-2 and two Act 3 fights already cover every fork's place; the run folder can be continued with `pnpm play:session act --dir run/notes/T5-r1p1-player-model-c/run-1002103`.",
+          "overrule": "Continue the same run folder from its log; the driver resumes it."
+        },
+        {
+          "kind": "play",
+          "what": "Kept the session's run folder under run/notes/T5-r1p1-player-model-c/ (the notes path the brief gives).",
+          "alternative": "A scratch folder outside the run.",
+          "evidence": "The brief allows writing only the report and notes under run/; another seat's notes folder (first-timer-b) does the same.",
+          "overrule": "Move the folder; the log replays from any path."
+        },
+        {
+          "kind": "play",
+          "what": "Played Hard at a dev seed far from index 0 (index 300).",
+          "alternative": "Regular, or dev seed index 0 like other seats may use.",
+          "evidence": "The owner tunes on Hard; a distinct seed keeps four model seats from playing the same draws.",
+          "overrule": "Play another seed with the same driver."
+        }
+      ]
+    },
+    {
+      "role": "player",
+      "name": "player-model-d",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-d.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "T0's row: the game is a three-act roguelike built through the harness; nothing for a T5 player to change"
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Observed in play and reported: the turn is a row of blocks fired left to right, with no energy, where order and neighbours decide the result. It is not a reference-game turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Observed: no rule completes a typed list by matching cards; the seam is dug by ore count"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1 theme row"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars animation direction, graphics lane"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research adoption"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2 naming check"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2 story"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6 colour and art"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2 story decision"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2 story draft shape"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2 rulings"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6 style drafts"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 rulings"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Played only through the harness's session driver. Harness gaps met in play went to the harness as asks T5-hub-days, T5-must-follow and T5-board-words, and were not worked round."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6 files"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 drafts"
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Reported fell-turn against its lines (budget turns under 8%, order). My play had 4 of 38 budget-shaped Fell turns. The job's arms meet neither line."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "stop handling by the maintainer"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "art paint-ahead"
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Each of the nine forks is answered in the report against the measure and direction written in forks.json, which LN23 shaped, with log lines"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 build on the contract"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7 client hooks"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 wiring of X4b"
+        }
+      ],
+      "found": [
+        {
+          "what": "Noise has no cap at a boss. With two or three ringing spikes, every Work wakes an arrival, each one level heavier (run 2 Maren: 80, 95, 110, 125, 140 hp, +4 to +12 a hit). Boss fights past turn 5 cannot be won; this ended run 2 from 70/70 (games/delve/mechanics/noise, tuning).",
+          "worst": 4
+        },
+        {
+          "what": "fell-turn: no arm meets LN20's or LN23's lines (job: order beats random 13.4-16.3% against at least 44.8%; budget turns 24.6-41.5% against under 8%). This is a promise of the plan broken in measurement.",
+          "worst": 3
+        },
+        {
+          "what": "The forge (hub) is unreachable at three points. On a forced day, core run/days.ts boardActions returns before hubOffers, yet the text still prints the offers. No board day sits before a day-6 boss or before an act's cold open. The printed offer name is refused as a command (ask T5-hub-days).",
+          "worst": 3
+        },
+        {
+          "what": "Hard's first elite is missing in some acts (run 2 Act 1, run 1 Act 2), because the street lead for the closed cold open filled day 3. When the midpoint and the elite are both due on day 5, the midpoint is dropped unfought (run 2 line 60; ask T5-must-follow).",
+          "worst": 3
+        },
+        {
+          "what": "The Hall's first several-foe turn can be unanswerable: 47 hidden damage on turn 1 (Hammer 19 with batter, two Strikes of 14) against at most 27 wall health; 12 healed a fight, no rest, no shop. Run 1 died at line 71 (tuning).",
+          "worst": 3
+        },
+        {
+          "what": "The seam's reach line prints '#3, #2 reach it' while the face is covered by a flat wall, Lamp or Light the Room. course/index.ts observe never checks faceOf (the screen after run 1 line 1; run 1 line 25; run 2 line 29).",
+          "worst": 2
+        },
+        {
+          "what": "The forge offers raises that change no number (Swing, Grain, Lamp, Topple, Prop, Pail, Muffle, Light the Room, Lode, Temper): 5 of 10 offers at run 1 line 9, 9 of 14 at run 2 line 41. No offer shows the numbers before and after (course/forge.ts raisable).",
+          "worst": 2
+        },
+        {
+          "what": "Gold has no use in delve: offDutyPerAct 0 means no Fence, rest or shop; 479 and 364 gold went unspent (content/index.ts economy).",
+          "worst": 2
+        },
+        {
+          "what": "The board prints the first game's words: 'Hints: boot.', '(red pencil)', and an elite reward promising 'a relic' the pack cannot give. The forced-lead lines say day 10 and day 11 on delve's day 5 (asks T5-board-words, T5-must-follow).",
+          "worst": 2
+        },
+        {
+          "what": "won-fight's measure (digs on the winning turn, 9.2%) undercounts free digs. Rule noise.won also frees digs one or two turns before a win: 5 of my 8 digs were free that way, against 1 on the winning turn.",
+          "worst": 2
+        },
+        {
+          "what": "'Incoming: 8, 3 after Block' at Block 0: the 5 is a flat wall's coming mend, labelled Block (the screen after run 1 line 1).",
+          "worst": 1
+        },
+        {
+          "what": "The Fell costs a strong player nothing on Hard: both runs ended Act 1 at 70/70 (tuning, draft numbers).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Noise uncapped at bosses: arrivals outgrow spike damage past turn 5",
+          "worst": 4
+        },
+        {
+          "what": "fell-turn: no arm meets the order and budget lines; for the referee to keep open or record as a broken promise",
+          "worst": 3
+        },
+        {
+          "what": "Forge unreachable on forced days, before bosses and between acts (ask T5-hub-days)",
+          "worst": 3
+        },
+        {
+          "what": "Elite missing in some acts on Hard; midpoint dropped when both are due on day 5 (ask T5-must-follow)",
+          "worst": 3
+        },
+        {
+          "what": "Hall turn 1 too heavy for a hand without Guard",
+          "worst": 3
+        },
+        {
+          "what": "won-fight: the preferred arm (a cleared room brings in what was told) has no build (ask T4-won-fight)",
+          "worst": 2
+        },
+        {
+          "what": "Seam reach line ignores a covered face; forge no-op offers; gold with no sink; board leftovers (ask T5-board-words)",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "Act 3's boss (Stowe) and the kit were never reached in either run",
+        "No fork arm was played in the session: delve has no named tunings and no blind builds were planted, so arm evidence comes from as-decided play plus the job's numbers",
+        "No regression tests: this seat changes no code; every defect is a finding for a fixer",
+        "The raw session folders were in the scratchpad; the compact turn logs are kept in the notes file, section 4"
+      ],
+      "claims": [
+        "measured: both runs on Hard ended Act 1 at 70/70",
+        "measured: run 1 lost in Act 3 fight 2 (Kept Rooms, turn 1, 29 HP against 47 hidden incoming); run 2 lost at Maren turn 9 after entering at 70/70",
+        "measured: 4 of 38 Fell turns had the budget shape (nothing standing, nothing built, no rime, no dig), and order decided the result on all four",
+        "measured: I built something on turn 1 in 11 of 12 Fell fights",
+        "measured: in 55-62% of rows per act, a modifier (Grain, Swing, Chisel, Temper) sat left of another card or a Topple was laid",
+        "measured: 29 told arrivals never came over both runs; 20 came, 14 of them in run 2; in run 2's Maren fight an arrival came every turn from turn 3, at levels 3 to 7",
+        "measured: every one of my 8 digs emptied the seam in one fire; 'part' never happened",
+        "measured: 5 of my 8 digs fell one or two turns before a win and their told arrivals never came; 1 was on the winning turn",
+        "measured: the act's count opened 9 of my 12 Salt fights with a tell on turn 1",
+        "measured: a Swing Through before a spike makes it fire twice and grow by 2 in one Work (run 1 line 67; run 2 lines 24, 53, 62)",
+        "measured: the forge's printed offer name is refused, and on a forced day every offer is refused (run 2 line 22); source read in core run/days.ts boardActions",
+        "inferred: the job's order-beats-random (13.6%) is low against my play because the reference player builds less and seldom places modifiers left of payoffs",
+        "inferred: Light the Room's bill is negative on the Fell because its own light makes arrivals shy as they come in",
+        "inferred: the reference player's ore-none in the Salt comes from not timing digs for noise.won's free dig",
+        "guess: guard-first would grow Topple's payoff, because Guard would take hits ahead of the wall"
+      ],
+      "model_runs": 2,
+      "tests": [],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Played as decided only, two whole runs on Hard (seeds 4401, 4402)",
+          "alternative": "Play each fork's arms through blind builds (--build) planted by the harness",
+          "evidence": "delve has no named tunings; no blind builds of delve were planted on this machine; the job already measured every arm",
+          "overrule": "Plant one blind build per arm and rerun player seats on those builds"
+        },
+        {
+          "kind": "asks",
+          "what": "Filed three asks to harness (T5-hub-days, T5-must-follow, T5-board-words) for chassis-side defects met in play",
+          "alternative": "Leave them as findings in the report only",
+          "evidence": "The causes sit in packages/core/src/run/days.ts and packages/protocol/src/text.ts, which are the harness's paths",
+          "overrule": "Mark the asks declined in runs/delve/asks.jsonl"
+        },
+        {
+          "kind": "method",
+          "what": "Treated reading the course and noise modules' source as part of 'the engine's tools', to learn exact numbers",
+          "alternative": "Play from the screen and the rules text alone",
+          "evidence": "The seat's lens names the engine's tools; a first-timer seat covers screen-only play",
+          "overrule": "Rerun this seat with the newcomer brief's no-source rule"
+        }
+      ]
+    },
+    {
+      "role": "player",
+      "name": "player-first-timer-a",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-first-timer-a.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played only through the harness's own session driver (pnpm play:session), no stage work by hand."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "The report describes how a turn plays (lay cards on the course, one Work fires the row left to right, no energy). It flags where the turn collapses: a full course leaves only 'Work an empty course' (7 of run 1's 51 turns)."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Reported that the lead board still prints the first game's symbol word 'Hints: boot.' on every lead (F10; ask T5-board-words covers it)."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "The theme row belongs to T1. In play, dig, forge and build were all present."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars' animations, not delve's probes."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1 research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Naming and the 'Belongs to one game' check belong to T2; this seat names nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Reported that the run layer between fights is still the first game's lead board (leads, days off, red pencil, cold), F10."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Art colour treatment (T6)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic drafts."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Story decision (T2)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Story draft contents (T2)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Story round 2 rulings (T2)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Style drafts (T6)."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Style rulings (T6)."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every gap met in play is reported as a finding or left to existing asks; nothing was worked around by hand."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Style references and poses (T6)."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3 draft seeds."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "The report gives play evidence on each item: the first minute (the first hand deals both built things), course growth (props, 5-8 blocks), the spike's bill (paid in Acts 2-3, never on the Fell), the dig's payoff (taken and refused), light on the Fell (wolves shy), and the ladder's jump (wall 10/16/24/48)."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Stop handling belongs to the maintainer. This seat asked nothing and made no choice that waits on the owner."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The image-tool plan (G1/G3)."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "For each fork LN23 set (fell-turn, fell-light, spike-bill and the rest), the report gives the arm play favours, with log lines, beside the job's numbers."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 module build on the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Client reader hooks (T7)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: hit words are hidden on intents. Reach hits (Lunge, Thrust, Reach, Grasp) pass every wall, batter hits (Thrash, Break) take wall health at double, and rime hits freeze blocks; the intent shows only name and number, against the wall's 'Hits on you strike walls first'. Run 1 died to it (R1[76]); run 2 lost 31 HP in one turn (R2[113]). Code: games/delve/mechanics/course/index.ts beforeBlock.",
+          "worst": 5
+        },
+        {
+          "what": "F2: the forge cannot be reached when it matters. On a forced day the raises are listed but refused; no board day comes after the midpoint, after the boss, or between acts, so late ore waits a whole act (R1[28], R1[34], R1[41], R2[30], R2[35], R2[42], R2[94]). Ask T5-hub-days.",
+          "worst": 4
+        },
+        {
+          "what": "F3: a Work turn cannot be played from the actions list. The list offers one card per Work; several cards need the key form with 0-based blocks and '#' numbers, while the screen numbers blocks from 1 (games/delve/mechanics/course/words.ts). A refused key says only 'rejected by the game: illegal'.",
+          "worst": 4
+        },
+        {
+          "what": "F4: a raise on Light the Room, Struck Lode, Raise the Fold's spike part or Pail of Daylight changes no number, and the raised Light hit 5 like the plain one (R1[47]-R1[48], R1[53], R2[48]-R2[49]).",
+          "worst": 4
+        },
+        {
+          "what": "F5: no card shows its width, at the reward or in hand (Sledge taken and never laid, R1[6]-R1[13]).",
+          "worst": 3
+        },
+        {
+          "what": "F6: the seam's material gate is unexplained. '#N reach it' is a tier check (tiers.ts reachesSeam); a slate Pick on the Salt's face hits instead of digging, and nothing says why (R2[46], R2[70]).",
+          "worst": 3
+        },
+        {
+          "what": "F7: elite leads promise 'a relic' and none ever comes; the pack has no relics (R1[27], R2[24]). Ask T5-board-words.",
+          "worst": 3
+        },
+        {
+          "what": "F8: no front page or manual exists, so a first-timer has nothing to read before the first screen.",
+          "worst": 3
+        },
+        {
+          "what": "F9: night things are not marked; Pail of Daylight and the Lampstone's shying do nothing, silently, on other foes (R2[18], R2[103]).",
+          "worst": 2
+        },
+        {
+          "what": "F10: the first game's lead-board words show ('Hints: boot.', '(red pencil)', 'Cold: vanishes', days off), and day 5 is called day 10 or day 11 (R1[28], R1[71]). Asks T5-board-words, T5-must-follow.",
+          "worst": 2
+        },
+        {
+          "what": "F11: 'The last of them are in' is printed while a foe stirs and later arrives; the noise's carry between fights is never stated (R1[27]-R1[30]).",
+          "worst": 2
+        },
+        {
+          "what": "F12: leads for closed cases are listed as new and cannot be followed (R2[56], R2[65], R2[111]).",
+          "worst": 2
+        },
+        {
+          "what": "F13: gold has no use (349 and 494 unspent).",
+          "worst": 2
+        },
+        {
+          "what": "F14: marks disagree ('Drystone Wall++' and 'Mattock+++' in the actions list against '+' in hand); two notes with the same words for Rise and Ravenous; 'Raise Raise the Fold #14'.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "F1 hidden hit words (reach/batter/rime) on intents: a first-timer dies to wall-passing hits with no warning",
+          "worst": 5
+        },
+        {
+          "what": "F2/F3/F4: forge unreachable late in an act; Work turn not playable from the actions list; raises on spikes and Pails buy nothing visible",
+          "worst": 4
+        },
+        {
+          "what": "F5-F8: no card width shown, unexplained seam tier gate, promised relic never given, no front page",
+          "worst": 3
+        },
+        {
+          "what": "F9-F14: unmarked night things, first-game board words, 'last of them are in' wording, unfollowable leads, unused gold, mark mismatches",
+          "worst": 2
+        },
+        {
+          "what": "won-fight and spike-bill left open on play evidence: won-fight's second arm waits on ask T4-won-fight; spike-bill has no arm that holds for all four spikes on the Fell, and the bill bites only in Acts 2-3",
+          "worst": 3
+        }
+      ],
+      "left": [
+        "No regression test for any of F1-F14: this seat changes no code; the fixer owes each one (P7).",
+        "No run was won, so the Act 3 boss (Stowe) and the ending were not seen.",
+        "The first-timer lens was read against screens only, because no wiki or manual exists for delve yet.",
+        "No model-player runner was used; both runs were played by this seat."
+      ],
+      "claims": [
+        "measured: run 1 (seed 1003503, Hard) lost at Act 2 day 5 to the forced elite after 76 lines; run 2 (seed 1003510) lost at Act 3 day 3 after 115 lines; both logs replay clean.",
+        "measured: run 2 lost 12 HP in all of Act 1 with the wall line (Drystone Wall, Raise the Fold, Pails).",
+        "measured: run 1 had 7 of 51 turns where 'Work an empty course' was the only action.",
+        "measured: a raised Light the Room hit 5 at number 1, the same as a plain one (R1[53]); raised Struck Lode, Pail and the Fold's spike part show unchanged text.",
+        "measured: Lampstone made hidden wolves lose their first move in all four several-foe Fell fights where it was laid on turn 1.",
+        "measured: reach hits passed standing walls (R1[76], R2[68], R2[113], R2[114]); verified in course/index.ts beforeBlock.",
+        "measured: the wall ladder is 10/5, 16/8, 24/12, 48/24 (slate to roots-metal).",
+        "measured: an 8-ore dig moved noise from level 2 to level 6 (R2[98]).",
+        "inferred: the spike's bill is paid in Acts 2-3 through the act's carried noise, not on the Fell, so the fork's Fell-only population underprices it.",
+        "inferred: a dig on the winning turn is near impossible because the face fires last; the free dig is the turn before the win.",
+        "guess: fell-five-blocks would give the Fell's turns more real order choices, as Set a Prop's fifth block did in run 2."
+      ],
+      "model_runs": 0,
+      "decisions": [
+        {
+          "kind": "lens",
+          "what": "With no wiki or manual for delve, treated the text game's screens as the only thing a new player is shown, and played from them alone",
+          "alternative": "Read a design document (docs/yard/delve/mechanic) as a stand-in front page",
+          "evidence": "game.json names no wiki; wiki:manual refuses a game with none; A7.md: 'the wiki's front page, or the manual's first page while there is no wiki'",
+          "overrule": "Name a stand-in front page and rerun the seat against it"
+        },
+        {
+          "kind": "scope",
+          "what": "Played a second whole run after the first was lost, carrying run 1's lessons",
+          "alternative": "Stop after one run",
+          "evidence": "The brief asks for whole runs where the pack has them; run 1 ended in Act 2 and showed nothing of Act 3 or the wall line",
+          "overrule": "Count only run 1 as the first-timer reading"
+        },
+        {
+          "kind": "verification",
+          "what": "After play, read the course module to confirm three hidden rules (reach and batter in beforeBlock, the seam tier gate in reachesSeam), labelled as verification, not play",
+          "alternative": "Report the surprises unverified",
+          "evidence": "Each matched what play showed; it corrected my run 2 [46] reading (the face mark was right; the cause was the tier gate)",
+          "overrule": "Drop the code references from F1 and F6"
+        },
+        {
+          "kind": "asks",
+          "what": "Filed no new asks",
+          "alternative": "File asks for hub days, board words and relic",
+          "evidence": "T5-hub-days, T5-must-follow and T5-board-words (other seats, this round) already cover the harness-side items; the rest (Work line, widths, hit words, raises) sit in the gameplay lane's own paths",
+          "overrule": "Add an ask per finding if the fixer wants them routed separately"
+        },
+        {
+          "kind": "paths",
+          "what": "Kept the session run folders and the turn-by-turn log under run/notes/T5-r1p1-player-first-timer-a/",
+          "alternative": "A scratch folder outside the run",
+          "evidence": "The brief limits writes to my report and notes under run/; the log is part of my notes and must be readable by the referee",
+          "overrule": "Move the folders; the logs replay from any path"
+        }
+      ]
+    },
+    {
+      "role": "player",
+      "name": "player-model-a",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-a.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played two whole runs of the three-act game through the harness's session driver (pnpm play:session), on the hard setting."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Reported how the turn plays against a budget turn: my rows replayed on the engine show 0 to 10.5% budget turns by place and order mattering in 7 to 40% of turns."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3; no rule in play completes a typed list, and my seat changes no rules."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "T1's theme row; this seat names and draws nothing."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Four Dollars' animations, the graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T2's naming row; this seat names nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's story row."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T6's colour measures."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T3's mechanic judgment; the course it chose is what I played."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T2's story-first row."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2's story draft contents."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6's style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's style rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Every run went through the harness's session driver; the harness gaps met in play were filed as asks (T5-elite-day, T5-row-reason) and not worked round."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6's references and poses."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "T3's revise round; its spike, dig and light questions reach T5 through LN23's forks, which I took."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "No question asked; every choice made and listed in decisions with how to overrule."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's image-tool schedule."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Each fork read against its named measure and direction with the job's 26 arms and my own play; per-fork arm and turns in the report."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's contract row."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring; I used its forge and tells in play."
+        }
+      ],
+      "found": [
+        {
+          "what": "Hall arrival treadmill: above noise level ~10 an arrival a Work (28 health a level, ~1.7 levels a Work) outgrows the spikes' growth; fights ran 10 and 13 turns and cleared only when the arrival roll skipped a turn (run-1000003 L77-L86, L94-L107). The sim's TURN_CAP 30 would call such fights lost. Design limit for A3/tuning and a blind spot of the spike-bill measure.",
+          "worst": 4
+        },
+        {
+          "what": "Shy judged after the Work (games/delve/mechanics/course/index.ts turnEnd -> shy): a night thing in the dark when the light is set down does not shy if the row kills the front first, and is marked shied for good (run-1000003 L11). Words (synthesis 2.11, rule light.fell-shy) and code disagree.",
+          "worst": 3
+        },
+        {
+          "what": "First hand's two built things may hold no wall: Lampstone+Lode (run-1000003 L94-L95, 38 health lost on turn 1) or two Light the Rooms (L111-L113, death to reach). The first-hand rule counts lights as built things.",
+          "worst": 3
+        },
+        {
+          "what": "Hard's first elite never arrives when rolled on day 5: core FIRST_ELITE_DAYS [2,3,5] against days.ts new leads only on days 3..daysPerAct-2 (4 for delve). Seed 1000003 rolls day 5 in all three acts. Ask T5-elite-day.",
+          "worst": 3
+        },
+        {
+          "what": "Forge unusable on forced days and absent across midpoint-to-boss and act seams: 18 bluesilver ore crossed into Act 2 and ~30 salt-iron into Act 3 unspent (run-1000003 L19, L24, L30, L60, L76). Already asked as T5-hub-days by another seat; confirmed here.",
+          "worst": 3
+        },
+        {
+          "what": "spike-bill measure reads health lost to arrivals over the Fell act only; in play the Fold's bill was 0 health on the Fell and in the Salt but landed as fight length and higher openings in later acts (act noise level 8 at L111).",
+          "worst": 3
+        },
+        {
+          "what": "Seam line lists cards that 'reach it' while a built thing covers the face, and says 'no card in hand reaches it' when a tier from a card to the left would let a Pick dig (games/delve/mechanics/course/index.ts line 172; words.ts line 171; run-1000003 L26, L31-L32).",
+          "worst": 2
+        },
+        {
+          "what": "Forge offers raises that change nothing (Swing Through, Read the Grain, Lampstone, Pail of Daylight, Set a Prop, Struck Lode, Light the Room, Muffle, Burst the Vein) and never shows the card's next face (course/forge.ts forgeMenu).",
+          "worst": 2
+        },
+        {
+          "what": "Muffle left of Struck Lode silences its ring, so a common card cancels the spike's bill (run-1000010 L65, L72, L75, L82).",
+          "worst": 2
+        },
+        {
+          "what": "won-fight measure undercounts the free dig: the face is the last block and the Work stops at the kill, so the free dig is the one the turn before the win (29 told arrivals cancelled in run 1, 10 in run 2); a dig on the winning turn happens only when Struck Lode's ore hits are the kill (run-1000010 L59, L72).",
+          "worst": 2
+        },
+        {
+          "what": "A refused row prints 'rejected by the game: illegal' with no reason (run-1000003 rejects after L27, L62, L76). Ask T5-row-reason.",
+          "worst": 1
+        },
+        {
+          "what": "The forge lists one offer per card and tier, so Pick #2 cannot be raised while Pick #1 shares its tier (run-1000003 rejects after L37).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Fork spike-bill: no arm meets its direction (Fold and Light the Room bill below zero in every arm) and the measure misses where the bill lands; I would keep it open.",
+          "worst": 3
+        },
+        {
+          "what": "Fork won-fight: its second arm waits on ask T4-won-fight; only as-decided can be read.",
+          "worst": 2
+        },
+        {
+          "what": "Fork fell-turn: no arm meets both lines in the job; my play favours fell-five-blocks with the flat wall kept, a player's reading for the referee.",
+          "worst": 2
+        },
+        {
+          "what": "The twelve findings above have no regression tests (this seat changes no code).",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "No regression tests written: the brief bars this seat from changing code; each finding names its file for a fixer.",
+        "Run 2's Act 3 and the Noon Hall's last fights (Two Cage-Tenders, Aldous Stowe) were not reached by this seat.",
+        "Asks T5-elite-day and T5-row-reason are open with the harness.",
+        "Fork closures are the referee's; the report gives one player's reading per fork."
+      ],
+      "claims": [
+        "measured: run-1000003 lost in Act 3 fight 17 turn 2 after 14 fights won; run-1000010 lost at Maren turn 5 after 11 fights won (session summary; both logs replay clean).",
+        "measured: on the Fell my rows beat the mean of every other order of the same cards by 5 or more in 31.6% (run 1) and 6.9% (run 2) of turns, with a one-turn value (Wren's health less standing foes' health and Block) on core.step, not the reference player's leaf.",
+        "measured: budget turns by forks.json's count were 10.5% and 6.9% of my Fell turns, 0 in the Salt and the Hall.",
+        "measured: the job's fell-light lamp-free arm is the only one where the light lowers health lost against both controls (-1.19, -0.92) and is laid in 64.7% of fights.",
+        "measured: no fell-turn arm meets (a) >= 44.8% and (b) < 8% in the job; no spike-bill arm makes Fold's and Light the Room's bills positive.",
+        "measured: seed 1000003's first-elite day is 5 in all three acts (core eliteDays on its run state) and leads arrive only on days 3 and 4 in a 6-day act.",
+        "measured: the shy is evaluated after the Work in course/index.ts turnEnd; at run-1000003 L11 the wolf behind the front at lay time did not shy.",
+        "measured: a Muffle left of Struck Lode made its ore quiet (run-1000010 L65 '1 ore taken quietly').",
+        "measured: Hall arrivals rose to 602 health (run-1000003 L105) and the Household and Kept Rooms fights ran 10 and 13 turns.",
+        "inferred: under walls-first a Brace is dead whenever a wall stands, so guard-first gives Brace a job beside walls.",
+        "inferred: a fifth block on the Fell lets one row build, hit and dig; four blocks with two things standing leave two free blocks.",
+        "inferred: the spike-bill measure cannot see a bill paid in fight length or in later acts' opening noise level.",
+        "guess: the Hall treadmill would make some fights exceed the sim's 30-turn cap at higher act noise levels."
+      ],
+      "model_runs": 2,
+      "decisions": [
+        {
+          "kind": "path",
+          "what": "Kept both session folders (log, rejects, runlog) under run/results/T5/r1/p1/player-model-a/ beside the report.",
+          "alternative": "Play in the scratchpad and keep only the report.",
+          "evidence": "The brief asks for a log a reader can follow; the folders replay with pnpm play:session replay.",
+          "overrule": "Delete run/results/T5/r1/p1/player-model-a/; the report keeps every line number."
+        },
+        {
+          "kind": "play",
+          "what": "Run 2 passed Raise the Fold (L22) to play a Struck Lode, Light the Room and Muffle line.",
+          "alternative": "Take the Fold again, the stronger line in Acts 1 and 2.",
+          "evidence": "Run 1 already measured the mason line; the forks' spike-bill, fell-light and dig questions needed another spike and the Lampstone laid with the front alive.",
+          "overrule": "Replay seed 1000010 taking the Fold at L22."
+        },
+        {
+          "kind": "tooling",
+          "what": "Sent the Hall treadmill's forced turns (run 1 L100-L107) with a helper script that lays Swing Through first and a hitter last.",
+          "alternative": "Decide each by hand.",
+          "evidence": "Each was the only sensible row (listed under turns with one choice).",
+          "overrule": "Replay to L99 and play them by hand."
+        },
+        {
+          "kind": "independence",
+          "what": "Did not read other players' T5 reports; read only their asks to avoid duplicates.",
+          "alternative": "Read and cross-check their reports.",
+          "evidence": "The seats are parallel and independent readings serve the referee.",
+          "overrule": "The referee compares the reports."
+        },
+        {
+          "kind": "ask",
+          "what": "Filed T5-elite-day and T5-row-reason to the harness; did not add to T5-hub-days, T5-must-follow, T5-board-words, which other seats filed.",
+          "alternative": "Edit those rows.",
+          "evidence": "Another seat's row is not mine to change; T5-elite-day adds the root cause to T5-must-follow.",
+          "overrule": "Merge the asks at the harness."
+        },
+        {
+          "kind": "fork-reading",
+          "what": "Read fell-turn toward fell-five-blocks from play though no arm meets the job's two lines.",
+          "alternative": "Leave fell-turn open as a third fork.",
+          "evidence": "Four blocks with two built things left two free blocks (run 2 L6-L11, L18-L20); Prop fights played whole rows (run 1 L17, L22, L28).",
+          "overrule": "The referee closes on the measure or keeps it open in place of another."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "player",
+      "name": "player-model-b",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-b.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Played the three-act run built through the harness's stages, through pnpm play:session only."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Reported how a turn plays: one row laid and worked at once, no energy. 62-93% of rows by act held a position card or a dig, and the Fell's budget turns were 4 of 23 and 0 of 25."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "A rule for the mechanic stage (no symbol mechanic). Nothing in play touched it."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "A theme row for T1. Play used the dig, the built things and the forge, and nothing asked for a change."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "About Four Dollars' animations. The text game has none."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Research adoption for T1."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "A naming check for stages that name or draw things. I named nothing."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story stage's row (T2)."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Art and colour for T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic drafts (T3). I played the course they decided."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2 confirmation."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "The story-first rule for T2. I wrote no identifier."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "What a story draft holds (T2)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "What a style draft holds (T6)."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Went only through the harness's session driver. Each harness gap is filed as an ask or found, never worked round: T5-if-text added; T5-hub-days, T5-elite-day, T5-must-follow and T5-board-words referenced with my lines."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Style files for T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Read its lines (first minute, row growth, spike bill, dig payoff, light on the Fell) against my play in the fork section: built on turn 1 in 12 of 12 Fell fights, lamp tested in b2, and the spike bill seen in both runs."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Stops and the maintainer's go. Nothing waits on the owner from this seat."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "The image tool and painting (G1/G3)."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Each of its measures was read as forks.json writes it. For fell-turn, fell-light, spike-bill and the rest, the report gives the job's numbers, my play's turns and the arm my play favours. It also notes where the measure misreads play: a flat wall that stands again, and a mason's bill paid in Works."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's build on the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The client's reader hooks (T7)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's X4b wiring. I played the wired module (the forge, the leaf, the tells) as it stands."
+        }
+      ],
+      "found": [
+        {
+          "what": "The forge (hub) cannot be used on a forced day. Its raises are printed under 'Between fights', but core/src/run/days.ts boardActions returns before it adds hubOffers, and the raise's key is refused. In b2 L24, 4 ore was stranded, then 8 ore before the Tor; in b1 L24-29, 4 ore before the Tor. Also there is no board day before a boss or between acts. Already asked as T5-hub-days.",
+          "worst": 5
+        },
+        {
+          "what": "Act 3's elite (Two Cage-Tenders, the kit's dew) never arrived in b2 (L100-107; day 5 shows 'Leads: none' and 'let the day pass'). FIRST_ELITE_DAYS [2,3,5] is set against new leads only on days 3..daysPerAct-2 (3 and 4 in delve), and day 4 is the midpoint. Already asked as T5-elite-day.",
+          "worst": 5
+        },
+        {
+          "what": "'let the day pass' starts a fight. In b2 L109, taking it gave 'A fight begins: The Household.' (rule 111 replays the cold open). delve's words in games/delve/content/index.ts can set passDay to name what it does. Gameplay lane.",
+          "worst": 4
+        },
+        {
+          "what": "The forge offers tier raises that change nothing. 12 of the 20 kinds have no number that reads the tier: Swing Through, Read the Grain, Lampstone, Hone, Topple, Pail, Muffle, Burst the Vein, Temper, Light the Room, Struck Lode and Set a Prop. games/delve/mechanics/course/forge.ts forgeMenu offers each for a seam of ore (b1 L4, L10, L16; b2 L5, L43, L57). It also prints 'Raise Raise the Fold #12' (b2 L13). Gameplay lane.",
+          "worst": 3
+        },
+        {
+          "what": "The fell-turn measure counts a flat wall that stands again in the same Work as 'nothing standing'. All 4 of my Fell budget turns were these (b1 L2, L20, L21, L31); the other 44 Fell turns across both runs had something standing. For the referee and players/measures.ts.",
+          "worst": 3
+        },
+        {
+          "what": "The spike-bill measure (health lost to arrivals) cannot see the Fold's bill. In b2 one Fold rang 111 times and brought 26 arrivals, but cost about 0 health: the walls took their hits. The cost showed in fight length instead (Stowe ran 12 Works with 5 arrivals). In b1 two spikes (Light the Room and Temper) brought eels at 50/65/80 in the Serpent fight and killed the run at Maren (L56-72). For the referee.",
+          "worst": 3
+        },
+        {
+          "what": "The noise has no top in the last fight. After Stowe fell (b2 L124) the fight ran 5 more Works: households came in at levels 6 and 7 (235 and 263 health), and two more were told at 8 and 9. For a mason this was grinding with no risk. A design finding for the acts stage.",
+          "worst": 3
+        },
+        {
+          "what": "Stowe's intents read 'if the kit holds warmth: Stowe's first blow does nothing, ; otherwise, 19 damage twice' (b2 L117-124). core/src/ops/if.ts prints ', ;' when the then-branch is empty. Asked as T5-if-text.",
+          "worst": 2
+        },
+        {
+          "what": "Duplicates, with my lines: 'must be followed on day 11' shown on day 5 (b1 L24, b2 L24; T5-must-follow). 'a relic' is promised but never given (b1 L23, L61; T5-board-words). '#N reach it' is shown under a covered face (b1 L19-23, b2 L61-64, L67-70). 'Mattock+' in hand beside 'Mattock++' in the actions (T4-tier-word). A row is refused with no reason (b1 after L12 and L19; T5-row-reason).",
+          "worst": 2
+        }
+      ],
+      "open": [
+        {
+          "what": "Forge locked on forced days and before bosses (T5-hub-days), for the harness",
+          "worst": 5
+        },
+        {
+          "what": "Elite never arrives in a six-day act when rolled for day 5 (T5-elite-day), for the harness",
+          "worst": 5
+        },
+        {
+          "what": "passDay wording in delve's words, for the gameplay fixer",
+          "worst": 4
+        },
+        {
+          "what": "forgeMenu offers no-op raises, for the gameplay fixer",
+          "worst": 3
+        },
+        {
+          "what": "fell-turn and spike-bill measures misread play (a flat wall that stands again; a mason's bill paid in Works), for the referee",
+          "worst": 3
+        },
+        {
+          "what": "Noise arrivals after the final boss falls, for the acts stage",
+          "worst": 3
+        },
+        {
+          "what": "Empty then-branch if text (T5-if-text), for the harness",
+          "worst": 2
+        }
+      ],
+      "left": [
+        "No fork arm was played in the text game: delve has no variants yet, so arms are judged from the job and my as-decided play.",
+        "No regression tests were written: this seat changes no code, so each defect's test is the fixer's.",
+        "The forks are not closed here: that is the referee's job."
+      ],
+      "claims": [
+        "measured: b1 (dev seed 1000017, hard) was lost at Act 2's boss, turn 4; b2 (1000038, hard) won the run at 36/70. Both replay with every hash checked.",
+        "measured: b1 had 49 Works, 123 cards laid, 6 dig turns (3 on the winning turn), 16 ore, 45 rings, 10 arrivals and 12 told arrivals cancelled. b2 had 92 Works, 289 cards laid, 11 dig turns (1 on the winning turn), 41 ore, 111 rings, 26 arrivals, 22 cancelled and 7 empty Works.",
+        "measured: Fell budget turns, counting a flat wall as nothing standing, were b1 4/23 and b2 0/25. All four in b1 began with a flat wall that stood again in that Work.",
+        "measured: rows holding a position card or a dig were b1 70%/62% and b2 72%/93%/87% by act.",
+        "measured: every hp lost in b2 came from reach hits; the walls took every other hit of the run.",
+        "measured: Topple threw walls for 48, 76, 80, 92, 96 and 136 in b2.",
+        "measured: Swing Through before a built spike made it fire, grow and ring twice (b2 L56).",
+        "measured: in b2 Act 3 the elite never arrived and day 5 offered only 'let the day pass', which started a fight.",
+        "inferred: the fell-turn measure's flat-wall rule, not the rules, makes my budget turns, so the measure overcounts budget turns for a player who builds.",
+        "inferred: the spike-bill measure is blind to the Fold's bill, which is paid in Works.",
+        "inferred: guard-first gives the larger swing where the walls fork's measure is flat.",
+        "inferred: lamp-free removes the lamp's only price in my play (its block).",
+        "guess: the reference player's 13-16% 'order beats random' on the Fell reflects how often it lays position cards, not how much order matters to a player who does."
+      ],
+      "model_runs": 2,
+      "decisions": [
+        {
+          "kind": "seeds",
+          "what": "Played dev seeds 1000017 and 1000038 (dev indices 2 and 5), away from the siblings' seeds.",
+          "alternative": "Use dev seed 0 like the job.",
+          "evidence": "Four model seats share one brief. Different seeds give the triage more runs to compare.",
+          "overrule": "Replay any seed with pnpm play:session new --seed N --hard --game delve."
+        },
+        {
+          "kind": "files",
+          "what": "Copied both session folders into run/notes/T5-r1p1-player-model-b/ so the triage can replay them after the scratchpad is cleared.",
+          "alternative": "Leave them only in the session scratchpad.",
+          "evidence": "A sibling (player-model-c) keeps its run folder in its notes folder too. Replay from the copy was checked.",
+          "overrule": "Delete the notes subfolder. The report and notes file stand without it."
+        },
+        {
+          "kind": "ask",
+          "what": "Added ask T5-if-text to harness for core/src/ops/if.ts printing ', ;' with an empty then-branch.",
+          "alternative": "Leave it only as a finding.",
+          "evidence": "Stowe's intents at b2 L117-124. It is the harness's path.",
+          "overrule": "Mark the ask declined in run/asks.jsonl."
+        },
+        {
+          "kind": "play",
+          "what": "In b2 I held one spike all run and skipped Fold #2, Temper and Light the Room at the boss rewards.",
+          "alternative": "Take a second spike as in b1.",
+          "evidence": "b1 died with two spikes to the ring treadmill in the Salt (L56-72). b2 won with one.",
+          "overrule": "A further seat can play a two-Fold run to test the other line."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "triage",
+      "name": "triage",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/triage.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Worked through the harness's stage, its job results and lane; nothing done by hand around a stage."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Forks closed toward the arms that raise the order share and lower the budget-turn share (fell-turn on flat-wall-leaves), so the turn stays the course's, not a spend-and-end turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "Checked: no closed arm or variant completes a typed list by matching cards."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed T1; this stage names no thing of the world."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "The first game's animations, graphics lane."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's research adoption."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The only names this stage adds are the variants 'As decided' and 'Ring and a half', plain words that take nothing from the 'Belongs to one game' list."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Finding F8 (failing test) holds the board to the game's own words: no 'Hints: boot', 'red pencil', a relic the pack cannot give, or the first game's day numbers."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Colour and art, placed T6."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed T3 (the drafts); this stage only closes T3's forks on their measures."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T1 round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No identifier written here carries the title or the hook: variants and tests are named by fork and finding."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T2 story drafts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T2 round 2 rulings."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T6 style drafts."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6 style rulings."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The six asks players sent to harness name files in packages/core and packages/protocol, which lanes.ts gives to gameplay; they became findings F2, F3, F6, F8 with failing tests for the gameplay fixer, not work-arounds."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T6 style references."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T3's five drafts."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Its lines were held against the job: (1) the Fell's 8% and 44.8% unmet in every arm, recorded as a broken promise; (3) the spike's bill kept open; (4) the dig's share by act recorded, the Hall's 4-5% named; (5) the light on the Fell closed on lamp-free (laid 64.7%, beats both controls)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Every pick is in decisions with how to overrule it; nothing waits on the owner."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Image tool and G3 painting."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "Each fork settled on its named measure and direction on the real module; the measures were not changed; results written in forks.json `settled`."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4 building on the contract."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7 client hooks."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4 wiring X4b; read again: won-fight's waits line still stands (ask T4-won-fight), recorded in its settled field."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1: a foe's intent shows only a name and a number; reach (passes walls), batter (double on walls) and rime (freezes blocks) are never shown (packages/core/src/ops/attack.ts text drops op.flags). Test: probes-findings.test.ts 'F1: ...'.",
+          "worst": 5
+        },
+        {
+          "what": "F2: the forge's raises are refused on a forced day (packages/core/src/run/days.ts boardActions returns the forced follow first); no board between the day-5 fight and the boss or between acts; the printed offer name is refused (ask T5-hub-days, gameplay lane's file). Test 'F2: ...'.",
+          "worst": 4
+        },
+        {
+          "what": "F3: Hard's first elite rolled on day 5 never arrives in a 6-day act (core run/leads.ts FIRST_ELITE_DAYS vs days.ts arrival days), and the midpoint is dropped when both are due on day 5 (asks T5-elite-day, T5-must-follow). Test 'F3: ...'.",
+          "worst": 4
+        },
+        {
+          "what": "F6: a turn of several cards cannot be typed in the action list's words ('Work: A on 1, B on 2' refused; only the 0-based key form works); a refused row says only 'illegal' (ask T5-row-reason; protocol names.ts, players session.ts). Tests 'F6: ...' (two).",
+          "worst": 4
+        },
+        {
+          "what": "F4: promise 21's shy is judged after the Work (course/index.ts turnEnd calls shy after work): a night thing in the dark when the Lampstone is set down does not shy if the front foe dies later that Work, and is marked never to shy. Test 'F4: a Lampstone laid, then a Mattock...' (its twin guards the other order).",
+          "worst": 3
+        },
+        {
+          "what": "F5: the forge offers raises that change no number on twelve kinds (Swing Through, Read the Grain, Lampstone, Pail, Temper, Struck Lode...), names 'Raise Raise the Fold', one offer per card and tier, no next face shown (course/forge.ts raisable, forgeMenu). Test 'F5: ...'.",
+          "worst": 3
+        },
+        {
+          "what": "F7: the seam line lists '#N reach it' while a built thing covers the face (course/index.ts observe builds reach without faceOf); the noise line says 'on the face' with no face. Test 'F7: ...'.",
+          "worst": 2
+        },
+        {
+          "what": "F8: the board uses the first game's words: forced lead names day 11/10 in a 6-day act, 'Hints: boot.', '(red pencil)', 'a relic' with no relics; an `if` with an empty then prints ', ;' (protocol text.ts MUST_FOLLOW and board, core leads.ts hintSymbol, core ops/if.ts; asks T5-must-follow, T5-board-words, T5-if-text). Tests 'F8: ...' (two).",
+          "worst": 2
+        },
+        {
+          "what": "F9: a card's width (its only cost) and the pack's ore are never shown in the text game (protocol text.ts). Tests 'F9: ...' (two).",
+          "worst": 2
+        }
+      ],
+      "open": [
+        {
+          "what": "Fork spike-bill stays open as variant ring-and-a-half: no arm bills all four spikes on the Fell (Fold -2.85, Light the Room -3.25 as decided); settles on a run-in-order population over three acts (health and Works added by arrivals per spike vs a Pick, acts cleared), written in forks.json settled.settles.",
+          "worst": 4
+        },
+        {
+          "what": "Broken plan promise LN20 (1)/LN23 (1): the Fell's turn misses both lines in every arm ((a) 13.4-16.3% vs >=44.8%, (b) 24.6-41.5% vs <8%; 17.9%/17.5% with the closed picks).",
+          "worst": 4
+        },
+        {
+          "what": "O1: arrivals outgrow long fights (an arrival every Work at high noise; Hall fights of 10-13 turns; boss fights run on after the boss falls) for A3/A6.",
+          "worst": 4
+        },
+        {
+          "what": "O2: the reference player reads far weaker than model players (0 of 20 Fell acts with starter+Pick; beam-within 63.5% in the Hall; blocks bind 37.5% at six blocks) - A2 should check it before tuning gates lean on it.",
+          "worst": 3
+        },
+        {
+          "what": "O3: the Hall's first turn can be unanswerable (glare hides intents; 47 hidden damage on turn 1).",
+          "worst": 3
+        },
+        {
+          "what": "Broken plan promise LN20 (4) in the Hall: the dig's best policy takes 4-5% of the Hall's ore in every arm, so the roots-metal jump rarely lands in a run.",
+          "worst": 2
+        },
+        {
+          "what": "O4: the Fell costs a strong player little (model-d ended Act 1 at 70/70 twice; the closed picks win 97.9% of Fell fights for the reference player).",
+          "worst": 2
+        },
+        {
+          "what": "O5: gold has no use (offDutyPerAct 0, no shop; 350-550 unspent).",
+          "worst": 2
+        },
+        {
+          "what": "O6: night things are not marked on screen, so Pail and the shy silently do nothing to other foes.",
+          "worst": 2
+        },
+        {
+          "what": "O7: no front page or manual for a first-timer (W1's).",
+          "worst": 2
+        },
+        {
+          "what": "O8: smaller lines reported, not verified or tested: 'The last of them are in' while a told arrival is due; 'Exhausted: 1' for a standing wall; the Incoming line counting walls as Block; a played case listed as a new lead; Muffle removing Struck Lode's bill.",
+          "worst": 1
+        },
+        {
+          "what": "O9: the forks' measures' blind spots for the record: fell-turn's flat-wall count, won-fight's same-turn-only free dig, spike-bill's Fell-only population, lit-takes-a-tier built as a front-foe buff (the Fell's front is always lit).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "F1 to F9 are not fixed: they are the fixer's, each with its failing test in yard/games/delve/test/probes-findings.test.ts (12 tests fail by design at this head).",
+        "No run-in-order population for spike-bill was built or run; its settling measure is written in forks.json settled.settles and the variant file.",
+        "The smaller lines in O8 were not verified in code or given tests.",
+        "The whole-game loop (pnpm game --game delve) was not run: it is the integrator's; the delve test folder and tsc -p games/delve were run.",
+        "Nothing is committed: the lane's changes are left for the integrator or the stage's end."
+      ],
+      "tests": [
+        "yard/games/delve/test/probes-findings.test.ts > F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F2: on a day a lead must be followed, the forge's raises are still offered (none of them ends the day) (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F3: every day the act's elites are rolled for is a day a lead arrives, and not the midpoint's (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F4: a Lampstone laid, then a Mattock that kills the front wolf: the wolf behind, in the dark when the light fell, shies (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F4's twin, which holds now and must hold after: the front wolf killed first, then the light: the wolf now in front does not shy (guard, passes now)",
+        "yard/games/delve/test/probes-findings.test.ts > F5: every card the forge offers to raise reads differently a tier up, and no offer names its card twice (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F6: two one-card Works from the list, joined as one row, are one legal Work (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F6: a row the game refuses says why, in the module's words (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F7: with a wall built on the last block, no card in hand reaches the face (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F8: a forced lead names this act's day, and no lead shows the first game's hints, red pencil or a relic the pack cannot give (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F8: an `if` with nothing in its then-branch reads with no stray comma and semicolon (the kit's pieces on Stowe) (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F9: the hand shows a card's width, its only cost (fails now)",
+        "yard/games/delve/test/probes-findings.test.ts > F9: the board shows the ore the pack holds (fails now)",
+        "yard/games/delve/test/variants.test.ts > every fork is settled, and at most two stay open, each with what would settle it",
+        "yard/games/delve/test/variants.test.ts > each open fork is a variant whose sets are its arm's, and every other variant is an open fork's",
+        "yard/games/delve/test/course.test.ts > promise 18: a spike that is a wall lies flat and keeps its block"
+      ],
+      "decisions": [
+        {
+          "kind": "fork",
+          "what": "Closed fell-turn on flat-wall-leaves: a drystone wall at no health goes to the discard pile (tuning wallFlat 'leaves'; promise 18 and rule course.wall-flat rewritten; a spike that is a wall still keeps its block).",
+          "alternative": "Keep the flat wall on its block (round 2, favoured by 4 of 6 players for the stand-again swing), five blocks on the Fell, or keep the fork open.",
+          "evidence": "No arm meets either line; leaves is best on both: (a) 16.3% vs 13.6%, (b) 24.6% vs 38.0% (13.4 points, past the job's 7-point interval), free blocks 3.44 vs 2.54, 700 fights an arm at 20 dev seeds. With the other closed picks: (a) 17.9% vs 11.3%, (b) 17.5% vs 28.2%, Fell fights won 97.9% vs 91.0%, Salt/Hall unchanged (triage probe, 20 dev seeds). Round 2's reason for keeping the wall (12% in the sim) reverses on the real module (38%).",
+          "overrule": "Set tuning.mech.course.wallFlat back to \"keeps\" in games/delve/mechanics/course/tuning.ts (forks.json arm flat-wall-keeps does exactly this), restore promise 18's round 2 wording in bible/plan.ts, and swap the course.test.ts promise 18 tests back."
+        },
+        {
+          "kind": "fork",
+          "what": "Closed fell-light on lamp-free: on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights (tuning lampFree true; promise 5, rule course.stands and the Lampstone's text say so).",
+          "alternative": "As decided (the light holds its block for the fight) or lit-takes-a-tier.",
+          "evidence": "Only arm meeting the direction: health lost 11.86 vs 13.05 never laid and 12.78 with a Brace (-1.19, -0.92), light laid in 64.7% of fights, 600 fights a control at 40 dev seeds; as decided cost 4.19/4.46; lit-takes-a-tier +0.39/+0.69. 6 of 6 players favour it.",
+          "overrule": "Set tuning.mech.course.lampFree to false (forks.json arm lamp-keeps-its-block) and restore promise 5's wording."
+        },
+        {
+          "kind": "fork",
+          "what": "Closed walls on guard-first: a hit meets Guard first, then walls (tuning wallsFirst false; promise 6, rule renamed course.guard-first, the wall's card text).",
+          "alternative": "Walls first (round 2).",
+          "evidence": "The direction is flat: walls built in 89.5/100/91.25/99.25% of each deck's fights in both arms, mason fights 7.66 vs 7.61 turns; taken for the larger swing (the owner's rule): Brace and wall both count, a wall stands in 47.0% of turns vs 37.0%, taller for Topple and the Fold. 4 of 6 players favour it.",
+          "overrule": "Set tuning.mech.course.wallsFirst to true (forks.json arm walls-first) and restore promise 6 and the rule text."
+        },
+        {
+          "kind": "fork",
+          "what": "Closed dig-price on forge-cheaper: a tier costs 3 bluesilver, 4 salt-iron or 6 roots-metal ore (tuning forgeOre [3,4,6]; promise 23 reworded).",
+          "alternative": "The price as decided (4,6,8), forge-dearer, or act-step-sixteen (also meets the direction).",
+          "evidence": "Four arms keep the best policy's share strictly between none and all; only forge-cheaper makes the Salt's dig sometimes right (best policy takes 44.4% vs about 6% in every other arm), Fell best 48.3% with +0.29 acts over ore-none, most tiers forged (3.3 an act on the Fell as priced).",
+          "overrule": "Set tuning.mech.course.forgeOre back to [4, 6, 8] (forks.json arm forge-at-a-seam) and restore the forge tests' prices."
+        },
+        {
+          "kind": "fork",
+          "what": "Kept spike-bill open as the variant ring-and-a-half (games/delve/variants/, wired as game.tunings), with what would settle it in forks.json settled.settles.",
+          "alternative": "Close it on ring-and-a-half (largest bill where one exists, upside untouched) or on as decided.",
+          "evidence": "No arm holds for all four spikes: Fold and Light the Room bills below zero in every arm because their walls and light answer their own arrivals on the Fell, and the Pick's deck clears 0 of 20 Fell acts; players found the bill in Acts 2-3 and in Works (model-b, model-d, first-timer-a runs died to it).",
+          "overrule": "Pick an arm in forks.json spike-bill settled, set tuning.mech.noise.ring in games/delve/mechanics/noise/tuning.ts if it is ring-and-a-half, and drop the variant from variants/index.ts."
+        },
+        {
+          "kind": "fork",
+          "what": "Closed won-fight as decided (a won fight cancels what the noise told).",
+          "alternative": "Keep it open as the second open fork until ask T4-won-fight lands.",
+          "evidence": "Its other arm has no switch, so it cannot be a named variant; its one arm: 9.2% of 1,019 dig turns on the winning turn. Players showed the measure misses the turn-before-the-win free dig (39 and 29 told arrivals cancelled); if the core path lands it reopens with that count as its measure.",
+          "overrule": "Set forks.json won-fight settled.state to open once T4-won-fight gives a switch, and add its arm and variant."
+        },
+        {
+          "kind": "fork",
+          "what": "Closed seam-pay, course-length and draw as decided.",
+          "alternative": "pays-whole; four-four-five; fixed-five.",
+          "evidence": "seam-pay nearer the middle on every share (28.0/25.75/46.25 vs 21.6/26.5/51.9); course-length wins budget (1.7/2.35 vs 2.0/3.2) and order (14.6/29.2 vs 9.7/24.1) though the beam share falls (86.7/63.5 vs 95.1/77.4); draw binds more at every length (73.1/49.8/37.5 vs 65.7/34.3/18.4). Players 4/6, 6/6 and 6/6 agree.",
+          "overrule": "Apply the other arm's sets from forks.json to games/delve/mechanics/course/tuning.ts and its tests."
+        },
+        {
+          "kind": "process",
+          "what": "Treated the six T5 asks to harness (hub-days, must-follow, board-words, elite-day, row-reason, if-text) as gameplay findings with failing tests, since their files are in packages/core and packages/protocol, which harness/run/lanes.ts gives to the gameplay lane.",
+          "alternative": "Leave them as open asks to the harness.",
+          "evidence": "lanePaths('gameplay') lists yard/packages/{core,protocol,players}/**, and harness/check-files.txt names none of those files.",
+          "overrule": "Remove the F2, F3, F6 and F8 tests from probes-findings.test.ts and leave the asks to a harness stage."
+        },
+        {
+          "kind": "process",
+          "what": "In forks.json, a closed fork's picked arm became as-decided, and the arm restoring round 2's value took its place (flat-wall-keeps, lamp-keeps-its-block, walls-first, forge-at-a-seam), with the job's chunks renamed; measures and directions unchanged.",
+          "alternative": "Leave the arms as they were (the job and forks.test.ts would refuse an arm that sets what the pack already holds), or drop closed forks from the job.",
+          "evidence": "players/forks.ts applySets refuses a path that already holds its value; one dev seed of each renamed arm ran through the runner.",
+          "overrule": "Edit forks.json arms and chunks back; forks.test.ts checks they agree."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0 (the run's shape). This stage's work stayed in the gameplay lane, through the harness's own tools."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3 (the turn's design). No fix changed the turn."
+        },
+        {
+          "id": "LN3",
+          "status": "taken",
+          "how": "F8: delve's leads no longer show the first game's symbol hint ('Hints: boot.'). A case that names no symbol has no hint (core leads.ts caseHint)."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1 (the theme)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0. It is about Four Dollars' animations."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1 (research)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Delve's board no longer says the first game's 'red pencil' (Words.eliteLead is 'elite'). The new player-facing words (Forge, Width, ore, reaches past your walls, batters, rimes) are checked against research.md's 'Belongs to one game' list: none is on it. The list owns the anvil, not the forge."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 (the run layer's design). Under F8 this stage removed only the first game's words from delve's board. The board's layout is the run layer's and stays."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6 (colour and art)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3 (the drafts)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1, round 2."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2 (the story)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2 (the story drafts)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2 (story round 2)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6 (the style drafts)."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6 (the style round)."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The gaps players hit in core, protocol and players were fixed there, because those are the gameplay lane's paths. Nothing was worked round by hand. The contract's new members went to the harness as ask T5-contract-members."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3 (the five drafts)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3. The triage settled the forks that came from it, and the fixer changed none."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "No stop waited on the owner. Each choice is reversible and listed in decisions with how to overrule it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3 (painting)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4. The triage closed its forks on the real module, and the fixer changed none."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4. The contract members added here follow its rule: the module's side to the contract's shape, never a way round."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7 (the client's reader hooks)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4 (X4b wiring)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The forks' job numbers come from before these fixes. F4 makes a light shy a foe more often, which favours lamp-free further. F5 stops no-op raises, so ore is worth more under forge-cheaper. Both changes favour the arms the triage picked. The job was not re-run; A2 or the next fork job reads them on this tree.",
+          "worst": 3
+        },
+        {
+          "what": "The triage's open items are not this fixer's: spike-bill stays open as the variant ring-and-a-half; the broken promises LN20 (1) and LN23 (1) (the Fell's first minute); O1 to O9.",
+          "worst": 4
+        },
+        {
+          "what": "The won-fight fork's waiting arm still needs ask T4-won-fight. T4-mend-enemy and T4-tier-word are open too. All three name gameplay paths but were not this stage's findings.",
+          "worst": 2
+        },
+        {
+          "what": "The client and the wiki do not draw the new observation fields yet: the reward-screen forge, RunView.carried, noDaysOff, the hit part's flags, and caseHint and eliteLead (asks T5-client-forge, T5-wiki-hint).",
+          "worst": 2
+        },
+        {
+          "what": "docs/yard/harness/X4-contract.md does not name the new contract members (ask T5-contract-members).",
+          "worst": 1
+        },
+        {
+          "what": "Each delve lead's text repeats its title on the board ('The Woken Bear: The Woken Bear'). This is content for A1 or W1.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Not committed: the integrator or the stage's end commits the lane, on 5af2e8b98 beside the triage's work.",
+        "The fork job was not re-run on the fixed module.",
+        "The client suite fails 8 tests in this lane before they run, because yard/loops/frames.jsonl (a generated file) is missing. My changes did not cause it.",
+        "The whole-game loop (pnpm game --game delve) was not run: only an integrator runs it."
+      ],
+      "tests": [
+        "yard/games/delve/test/probes-findings.test.ts: F2: the reward screen after a fight offers the forge, and a raise there leaves the card choice open",
+        "yard/games/delve/test/probes-findings.test.ts: F2: the board lists each forge offer by the name its action is typed by, and the next face it makes",
+        "yard/games/delve/test/probes-findings.test.ts: F3: Hard's elite must be followed the day before the midpoint must be, whatever the economy's firstEliteBy says",
+        "yard/games/delve/test/probes-findings.test.ts: F3: no lead is said to be pushed off by tomorrow's new lead on a day before which none arrives",
+        "yard/games/delve/test/probes-findings.test.ts: F8: a game that gives no days off names none on the board",
+        "yard/games/delve/test/probes-findings.test.ts: F1: the screen's hit part carries the attack's hit words, for a screen to mark",
+        "yard/games/delve/test/probes-findings.test.ts: F6: a turn typed with its cards out of block order is the same Work, and a typed card not in hand is no command",
+        "yard/games/delve/test/course.test.ts: promise 21: a Lampstone and then a Pail in one Work: the wolf behind shies as the light falls, and the Pail turns the front wolf to stone",
+        "yard/games/delve/test/course.test.ts: a card's words open with its width, and a spike's follow the tuning's spikeWidth",
+        "yard/games/delve/test/probes-findings.test.ts: the triage's twelve F1 to F9 tests, now passing"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The forge (a module's hub) is also offered on the reward screen after every fight won, and the card choice stays open. This closes the gaps before the boss and between acts.",
+          "alternative": "A new board screen or action before the boss day and before each act's cold open.",
+          "evidence": "In a 6-day act no board comes between the day-5 fight and the boss, or between the boss and the next act's first fight. The reward screen follows every fight won and needs no new screen (T5-hub-days; players a, b, c, d).",
+          "overrule": "Remove the hubOffers loop from packages/core/src/run/rewards.ts rewardActions."
+        },
+        {
+          "kind": "wording",
+          "what": "The board's elite tag is a game word, Words.eliteLead: the chassis keeps 'red pencil' and delve says 'elite'.",
+          "alternative": "Plain 'elite' for every game.",
+          "evidence": "Plain 'elite' changed the first game's text digest (packages/sim/test/text-digest.test.ts failed: about 40 lines a run). With the game word the digest is unchanged.",
+          "overrule": "Set eliteLead in CHASSIS_WORDS (packages/core/src/text/words.ts) to 'elite' and record the text digest again."
+        },
+        {
+          "kind": "rule",
+          "what": "Rule 132's day for Hard's elite is capped in core at the day before the midpoint's (firstEliteBy = min(hard.firstEliteBy, daysPerAct - 2)). Delve's economy also says 4.",
+          "alternative": "A content check that refuses an economy where both leads fall due on one day.",
+          "evidence": "With delve's firstEliteBy 5 = daysPerAct - 1, both leads were forced on day 5 and the midpoint was dropped unfought (ask T5-must-follow). For a 12-day act the cap is 10, the same as before.",
+          "overrule": "Return eco.hard.firstEliteBy in packages/core/src/run/leads.ts firstEliteBy."
+        },
+        {
+          "kind": "wording",
+          "what": "Every course card's words open with 'Width N.', width 1 included.",
+          "alternative": "Show width only on wider cards, or carry it as the face's cost.",
+          "evidence": "First-timers a and b never saw a card's only cost (F9). Every face (hand, deck, reward, wiki, client) reads the card's words, so one change reaches every screen.",
+          "overrule": "Change cardText in yard/games/delve/mechanics/course/words.ts."
+        },
+        {
+          "kind": "design",
+          "what": "The forge keeps one offer per card and tier and does not list every copy.",
+          "alternative": "List every copy, so the player picks which uid is raised.",
+          "evidence": "Copies of one card at one tier are identical between fights. promise 23's test holds one offer per card and tier. The typed-name refusal is fixed by printing each offer's own name.",
+          "overrule": "Drop the `seen` dedup in yard/games/delve/mechanics/course/forge.ts forgeMenu and update course.test.ts promise 23."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Played the three-act run through the harness's own session driver; the run reached Act 2's boss.)",
+        "player-model-c: taken (Played the three-act run through the harness's session driver (pnpm play:session), nothing by hand.)",
+        "player-model-d: not mine (T0's row: the game is a three-act roguelike built through the harness; nothing for a T5 player to change)",
+        "player-first-timer-a: taken (Played only through the harness's own session driver (pnpm play:session), no stage work by hand.)",
+        "player-model-a: taken (Played two whole runs of the three-act game through the harness's session driver (pnpm play:session), on the hard setting.)",
+        "player-model-b: taken (Played the three-act run built through the harness's stages, through pnpm play:session only.)",
+        "triage: taken (Worked through the harness's stage, its job results and lane; nothing done by hand around a stage.)",
+        "fixer: not mine (Placed at T0 (the run's shape). This stage's work stayed in the gameplay lane, through the harness's own tools.)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Played the course turn (cards laid on blocks, one Work); the report notes which Fell turns played like a budget turn (7 of 23).)",
+        "player-model-c: taken (Report says how the course's turn plays (one arrangement worked at once, the Fold engine, empty Works) as evidence for the not-a-clone row.)",
+        "player-model-d: taken (Observed in play and reported: the turn is a row of blocks fired left to right, with no energy, where order and neighbours decide the result. It is not a reference-game turn.)",
+        "player-first-timer-a: taken (The report describes how a turn plays (lay cards on the course, one Work fires the row left to right, no energy). It flags where the turn collapses: a full course leaves only 'Work an empty course' (7 of run 1's 51 turns).)",
+        "player-model-a: taken (Reported how the turn plays against a budget turn: my rows replayed on the engine show 0 to 10.5% budget turns by place and order mattering in 7 to 40% of turns.)",
+        "player-model-b: taken (Reported how a turn plays: one row laid and worked at once, no energy. 62-93% of rows by act held a position card or a dig, and the Fell's budget turns were 4 of 23 and 0 of 25.)",
+        "triage: taken (Forks closed toward the arms that raise the order share and lower the budget-turn share (fell-turn on flat-wall-leaves), so the turn stays the course's, not a spend-and-end turn.)",
+        "fixer: not mine (Placed at T3 (the turn's design). No fix changed the turn.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Checked in play: no rule completes a typed list by matching cards; nothing to report against it.)",
+        "player-model-c: not mine (No rule in play completes a typed list.)",
+        "player-model-d: taken (Observed: no rule completes a typed list by matching cards; the seam is dug by ore count)",
+        "player-first-timer-a: taken (Reported that the lead board still prints the first game's symbol word 'Hints: boot.' on every lead (F10; ask T5-board-words covers it).)",
+        "player-model-a: not mine (Placed at T3; no rule in play completes a typed list, and my seat changes no rules.)",
+        "player-model-b: not mine (A rule for the mechanic stage (no symbol mechanic). Nothing in play touched it.)",
+        "triage: taken (Checked: no closed arm or variant completes a typed list by matching cards.)",
+        "fixer: taken (F8: delve's leads no longer show the first game's symbol hint ('Hints: boot.'). A case that names no symbol has no hint (core leads.ts caseHint).)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Played the dig, forge, wall and noise verbs and reported each one's use.)",
+        "player-model-c: not mine (Theme is T1/T2's; I played the block-world pack as built.)",
+        "player-model-d: not mine (T1 theme row)",
+        "player-first-timer-a: not mine (The theme row belongs to T1. In play, dig, forge and build were all present.)",
+        "player-model-a: not mine (T1's theme row; this seat names and draws nothing.)",
+        "player-model-b: not mine (A theme row for T1. Play used the dig, the built things and the forge, and nothing asked for a change.)",
+        "triage: not mine (Placed T1; this stage names no thing of the world.)",
+        "fixer: not mine (Placed at T1 (the theme).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (Four Dollars animation; a graphics-lane matter, not this text-game probe.)",
+        "player-model-c: not mine (Four Dollars animation direction; graphics lane.)",
+        "player-model-d: not mine (Four Dollars animation direction, graphics lane)",
+        "player-first-timer-a: not mine (About Four Dollars' animations, not delve's probes.)",
+        "player-model-a: not mine (Four Dollars' animations, the graphics lane.)",
+        "player-model-b: not mine (About Four Dollars' animations. The text game has none.)",
+        "triage: not mine (The first game's animations, graphics lane.)",
+        "fixer: not mine (Placed at T0. It is about Four Dollars' animations.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T1 research adoption; read only.)",
+        "player-model-c: not mine (T1 research adoption.)",
+        "player-model-d: not mine (T1 research adoption)",
+        "player-first-timer-a: not mine (T1 research adoption.)",
+        "player-model-a: not mine (T1's research adoption.)",
+        "player-model-b: not mine (Research adoption for T1.)",
+        "triage: not mine (T1's research adoption.)",
+        "fixer: not mine (Placed at T1 (research).)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Kept every name in the report original; reported the other game's run-layer words ('case', 'red pencil', 'Hints: boot') seen on screen.)",
+        "player-model-c: not mine (Naming against the 'Belongs to one game' list is T2's; I named nothing.)",
+        "player-model-d: not mine (T2 naming check)",
+        "player-first-timer-a: not mine (Naming and the 'Belongs to one game' check belong to T2; this seat names nothing.)",
+        "player-model-a: not mine (T2's naming row; this seat names nothing.)",
+        "player-model-b: not mine (A naming check for stages that name or draw things. I named nothing.)",
+        "triage: taken (The only names this stage adds are the variants 'As decided' and 'Ring and a half', plain words that take nothing from the 'Belongs to one game' list.)",
+        "fixer: taken (Delve's board no longer says the first game's 'red pencil' (Words.eliteLead is 'elite'). The new player-facing words (Forge, Width, ore, reaches past your walls, batters, rimes) are checked against research.md's 'Belongs to one game' list: none is on it. The list owns the anvil, not the forge.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Reported that the run layer between fights is still the first game's lead board in its words ([4], [16], [41]).)",
+        "player-model-c: not mine (Story shape is T2's.)",
+        "player-model-d: not mine (T2 story)",
+        "player-first-timer-a: taken (Reported that the run layer between fights is still the first game's lead board (leads, days off, red pencil, cold), F10.)",
+        "player-model-a: not mine (T2's story row.)",
+        "player-model-b: not mine (The story stage's row (T2).)",
+        "triage: taken (Finding F8 (failing test) holds the board to the game's own words: no 'Hints: boot', 'red pencil', a relic the pack cannot give, or the first game's day numbers.)",
+        "fixer: not mine (Placed at T2 (the run layer's design). Under F8 this stage removed only the first game's words from delve's board. The board's layout is the run layer's and stays.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (Style and colour rules for T6; this seat plays the text game.)",
+        "player-model-c: not mine (Art colour rules are T6's.)",
+        "player-model-d: not mine (T6 colour and art)",
+        "player-first-timer-a: not mine (Art colour treatment (T6).)",
+        "player-model-a: not mine (T6's colour measures.)",
+        "player-model-b: not mine (Art and colour for T6.)",
+        "triage: not mine (Colour and art, placed T6.)",
+        "fixer: not mine (Placed at T6 (colour and art).)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T3 drafting instructions; read for context only.)",
+        "player-model-c: not mine (Draft requirements for T3; I report on the course as built.)",
+        "player-model-d: not mine (T3 drafts)",
+        "player-first-timer-a: not mine (T3's mechanic drafts.)",
+        "player-model-a: not mine (T3's mechanic judgment; the course it chose is what I played.)",
+        "player-model-b: not mine (The mechanic drafts (T3). I played the course they decided.)",
+        "triage: not mine (Placed T3 (the drafts); this stage only closes T3's forks on their measures.)",
+        "fixer: not mine (Placed at T3 (the drafts).)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T1 round-2 instruction.)",
+        "player-model-c: not mine (T1 round 2 confirmation unit.)",
+        "player-model-d: not mine (T1 round 2)",
+        "player-first-timer-a: not mine (T1 round 2.)",
+        "player-model-a: not mine (T1 round 2.)",
+        "player-model-b: not mine (T1 round 2 confirmation.)",
+        "triage: not mine (T1 round 2.)",
+        "fixer: not mine (Placed at T1, round 2.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: not mine (T2 story decision; I read the title and hook as a first-timer would see them.)",
+        "player-model-c: not mine (Story decided at T2.)",
+        "player-model-d: not mine (T2 story decision)",
+        "player-first-timer-a: not mine (Story decision (T2).)",
+        "player-model-a: not mine (T2's story-first row.)",
+        "player-model-b: not mine (The story-first rule for T2. I wrote no identifier.)",
+        "triage: taken (No identifier written here carries the title or the hook: variants and tests are named by fork and finding.)",
+        "fixer: not mine (Placed at T2 (the story).)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T2 story-draft contents.)",
+        "player-model-c: not mine (Story draft contents for T2.)",
+        "player-model-d: not mine (T2 story draft shape)",
+        "player-first-timer-a: not mine (Story draft contents (T2).)",
+        "player-model-a: not mine (T2's story draft contents.)",
+        "player-model-b: not mine (What a story draft holds (T2).)",
+        "triage: not mine (T2 story drafts.)",
+        "fixer: not mine (Placed at T2 (the story drafts).)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T2 round-2 rulings.)",
+        "player-model-c: not mine (T2 round 2 rulings; I noted only that the forge (Keld) is skipped before bosses, which touches story 4.2 but is reported as a finding.)",
+        "player-model-d: not mine (T2 round 2 rulings)",
+        "player-first-timer-a: not mine (Story round 2 rulings (T2).)",
+        "player-model-a: not mine (T2 round 2 rulings.)",
+        "player-model-b: not mine (T2 round 2 rulings.)",
+        "triage: not mine (T2 round 2 rulings.)",
+        "fixer: not mine (Placed at T2 (story round 2).)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T6 style drafts.)",
+        "player-model-c: not mine (Style drafts, T6.)",
+        "player-model-d: not mine (T6 style drafts)",
+        "player-first-timer-a: not mine (Style drafts (T6).)",
+        "player-model-a: not mine (T6's style drafts.)",
+        "player-model-b: not mine (What a style draft holds (T6).)",
+        "triage: not mine (T6 style drafts.)",
+        "fixer: not mine (Placed at T6 (the style drafts).)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T6 rulings.)",
+        "player-model-c: not mine (Style round 2 rulings, T6.)",
+        "player-model-d: not mine (T6 rulings)",
+        "player-first-timer-a: not mine (Style rulings (T6).)",
+        "player-model-a: not mine (T6's style rulings.)",
+        "player-model-b: not mine (T6 rulings.)",
+        "triage: not mine (T6 style rulings.)",
+        "fixer: not mine (Placed at T6 (the style round).)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Played only through the harness's session driver; no stage work done by hand.)",
+        "player-model-c: taken (Played only through the harness's driver; the stage gap (no seat tool beyond the driver) was not worked round.)",
+        "player-model-d: taken (Played only through the harness's session driver. Harness gaps met in play went to the harness as asks T5-hub-days, T5-must-follow and T5-board-words, and were not worked round.)",
+        "player-first-timer-a: taken (Every gap met in play is reported as a finding or left to existing asks; nothing was worked around by hand.)",
+        "player-model-a: taken (Every run went through the harness's session driver; the harness gaps met in play were filed as asks (T5-elite-day, T5-row-reason) and not worked round.)",
+        "player-model-b: taken (Went only through the harness's session driver. Each harness gap is filed as an ask or found, never worked round: T5-if-text added; T5-hub-days, T5-elite-day, T5-must-follow and T5-board-words referenced with my lines.)",
+        "triage: taken (The six asks players sent to harness name files in packages/core and packages/protocol, which lanes.ts gives to gameplay; they became findings F2, F3, F6, F8 with failing tests for the gameplay fixer, not work-arounds.)",
+        "fixer: taken (The gaps players hit in core, protocol and players were fixed there, because those are the gameplay lane's paths. Nothing was worked round by hand. The contract's new members went to the harness as ask T5-contract-members.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T6 art manifest work.)",
+        "player-model-c: not mine (T6 manifest and style files.)",
+        "player-model-d: not mine (T6 files)",
+        "player-first-timer-a: not mine (Style references and poses (T6).)",
+        "player-model-a: not mine (T6's references and poses.)",
+        "player-model-b: not mine (Style files for T6.)",
+        "triage: not mine (T6 style references.)",
+        "fixer: not mine (Placed at T6.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T3 drafts.)",
+        "player-model-c: not mine (T3 draft starting points.)",
+        "player-model-d: not mine (T3 drafts)",
+        "player-first-timer-a: not mine (T3 draft seeds.)",
+        "player-model-a: not mine (T3's five drafts.)",
+        "player-model-b: not mine (T3's five drafts.)",
+        "triage: not mine (T3's five drafts.)",
+        "fixer: not mine (Placed at T3 (the five drafts).)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Reported the first minute (the Fell's turn 1 shows the row: wall plus a Chisel tier at [1]), the spike's bill in play, the dig's payoff and light on the Fell, each against my turns.)",
+        "player-model-c: taken (Reported the first minute (every Fell fight opened on a build, 0 of 26 Fell turns with nothing standing), the row growing (props to 8), the spike's bill (Fold's bill never landed), the dig's payoff (ore shares by act, Muffle erasing the price) and light on the Fell (laid once, shied nothing).)",
+        "player-model-d: taken (Reported fell-turn against its lines (budget turns under 8%, order). My play had 4 of 38 budget-shaped Fell turns. The job's arms meet neither line.)",
+        "player-first-timer-a: taken (The report gives play evidence on each item: the first minute (the first hand deals both built things), course growth (props, 5-8 blocks), the spike's bill (paid in Acts 2-3, never on the Fell), the dig's payoff (taken and refused), light on the Fell (wolves shy), and the ladder's jump (wall 10/16/24/48).)",
+        "player-model-a: not mine (T3's revise round; its spike, dig and light questions reach T5 through LN23's forks, which I took.)",
+        "player-model-b: taken (Read its lines (first minute, row growth, spike bill, dig payoff, light on the Fell) against my play in the fork section: built on turn 1 in 12 of 12 Fell fights, lamp tested in b2, and the spike bill seen in both runs.)",
+        "triage: taken (Its lines were held against the job: (1) the Fell's 8% and 44.8% unmet in every arm, recorded as a broken promise; (3) the spike's bill kept open; (4) the dig's share by act recorded, the Hall's 4-5% named; (5) the light on the Fell closed on lamp-free (laid 64.7%, beats both controls).)",
+        "fixer: not mine (Placed at T3. The triage settled the forks that came from it, and the fixer changed none.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: not mine (Stop handling belongs to the maintainer.)",
+        "player-model-c: not mine (Stop handling is the maintainer's.)",
+        "player-model-d: not mine (stop handling by the maintainer)",
+        "player-first-timer-a: not mine (Stop handling belongs to the maintainer. This seat asked nothing and made no choice that waits on the owner.)",
+        "player-model-a: taken (No question asked; every choice made and listed in decisions with how to overrule.)",
+        "player-model-b: not mine (Stops and the maintainer's go. Nothing waits on the owner from this seat.)",
+        "triage: taken (Every pick is in decisions with how to overrule it; nothing waits on the owner.)",
+        "fixer: taken (No stop waited on the owner. Each choice is reversible and listed in decisions with how to overrule it.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (Image-tool schedule; no pictures in this seat.)",
+        "player-model-c: not mine (Image tool schedule, G1/G3.)",
+        "player-model-d: not mine (art paint-ahead)",
+        "player-first-timer-a: not mine (The image-tool plan (G1/G3).)",
+        "player-model-a: not mine (G3's image-tool schedule.)",
+        "player-model-b: not mine (The image tool and painting (G1/G3).)",
+        "triage: not mine (Image tool and G3 painting.)",
+        "fixer: not mine (Placed at G3 (painting).)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "player-first-timer-b: taken (Gave my play's favoured arm, with turns, for fell-turn, fell-light, spike-bill and the other forks in forks.json.)",
+        "player-model-c: taken (Read each fork's measure and direction from forks.json and the job's numbers, then gave per fork the arm my play favours with turns: fell-turn, fell-light, spike-bill, walls, won-fight, seam-pay, course-length, draw, dig-price.)",
+        "player-model-d: taken (Each of the nine forks is answered in the report against the measure and direction written in forks.json, which LN23 shaped, with log lines)",
+        "player-first-timer-a: taken (For each fork LN23 set (fell-turn, fell-light, spike-bill and the rest), the report gives the arm play favours, with log lines, beside the job's numbers.)",
+        "player-model-a: taken (Each fork read against its named measure and direction with the job's 26 arms and my own play; per-fork arm and turns in the report.)",
+        "player-model-b: taken (Each of its measures was read as forks.json writes it. For fell-turn, fell-light, spike-bill and the rest, the report gives the job's numbers, my play's turns and the arm my play favours. It also notes where the measure misreads play: a flat wall that stands again, and a mason's bill paid in Works.)",
+        "triage: taken (Each fork settled on its named measure and direction on the real module; the measures were not changed; results written in forks.json `settled`.)",
+        "fixer: not mine (Placed at T4. The triage closed its forks on the real module, and the fixer changed none.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T4 contract build instruction.)",
+        "player-model-c: not mine (T4 build instructions; I played the module as built.)",
+        "player-model-d: not mine (T4 build on the contract)",
+        "player-first-timer-a: not mine (T4 module build on the contract.)",
+        "player-model-a: not mine (T4's contract row.)",
+        "player-model-b: not mine (T4's build on the contract.)",
+        "triage: not mine (T4 building on the contract.)",
+        "fixer: not mine (Placed at T4. The contract members added here follow its rule: the module's side to the contract's shape, never a way round.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T7 client hooks.)",
+        "player-model-c: not mine (Client reader hooks, T7.)",
+        "player-model-d: not mine (T7 client hooks)",
+        "player-first-timer-a: not mine (Client reader hooks (T7).)",
+        "player-model-a: not mine (T7's client hooks.)",
+        "player-model-b: not mine (The client's reader hooks (T7).)",
+        "triage: not mine (T7 client hooks.)",
+        "fixer: not mine (Placed at T7 (the client's reader hooks).)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "player-first-timer-b: not mine (T4 X4b wiring.)",
+        "player-model-c: not mine (T4 X4b wiring; I played the trunk lane as it stands.)",
+        "player-model-d: not mine (T4 wiring of X4b)",
+        "player-first-timer-a: not mine (T4's X4b wiring.)",
+        "player-model-a: not mine (T4's X4b wiring; I used its forge and tells in play.)",
+        "player-model-b: not mine (T4's X4b wiring. I played the wired module (the forge, the leaf, the tells) as it stands.)",
+        "triage: not mine (T4 wiring X4b; read again: won-fight's waits line still stands (ask T4-won-fight), recorded in its settled field.)",
+        "fixer: not mine (Placed at T4 (X4b wiring).)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "The triage's open items are not this fixer's: spike-bill stays open as the variant ring-and-a-half; the broken promises LN20 (1) and LN23 (1) (the Fell's first minute); O1 to O9.",
+      "worst": 4
+    },
+    {
+      "what": "The forks' job numbers come from before these fixes. F4 makes a light shy a foe more often, which favours lamp-free further. F5 stops no-op raises, so ore is worth more under forge-cheaper. Both changes favour the arms the triage picked. The job was not re-run; A2 or the next fork job reads them on this tree.",
+      "worst": 3
+    },
+    {
+      "what": "The won-fight fork's waiting arm still needs ask T4-won-fight. T4-mend-enemy and T4-tier-word are open too. All three name gameplay paths but were not this stage's findings.",
+      "worst": 2
+    },
+    {
+      "what": "The client and the wiki do not draw the new observation fields yet: the reward-screen forge, RunView.carried, noDaysOff, the hit part's flags, and caseHint and eliteLead (asks T5-client-forge, T5-wiki-hint).",
+      "worst": 2
+    },
+    {
+      "what": "docs/yard/harness/X4-contract.md does not name the new contract members (ask T5-contract-members).",
+      "worst": 1
+    },
+    {
+      "what": "Each delve lead's text repeats its title on the board ('The Woken Bear: The Woken Bear'). This is content for A1 or W1.",
+      "worst": 1
+    }
+  ],
+  "tests": [
+    "yard/games/delve/test/probes-findings.test.ts > F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F2: on a day a lead must be followed, the forge's raises are still offered (none of them ends the day) (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F3: every day the act's elites are rolled for is a day a lead arrives, and not the midpoint's (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F4: a Lampstone laid, then a Mattock that kills the front wolf: the wolf behind, in the dark when the light fell, shies (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F4's twin, which holds now and must hold after: the front wolf killed first, then the light: the wolf now in front does not shy (guard, passes now)",
+    "yard/games/delve/test/probes-findings.test.ts > F5: every card the forge offers to raise reads differently a tier up, and no offer names its card twice (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F6: two one-card Works from the list, joined as one row, are one legal Work (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F6: a row the game refuses says why, in the module's words (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F7: with a wall built on the last block, no card in hand reaches the face (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F8: a forced lead names this act's day, and no lead shows the first game's hints, red pencil or a relic the pack cannot give (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F8: an `if` with nothing in its then-branch reads with no stray comma and semicolon (the kit's pieces on Stowe) (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F9: the hand shows a card's width, its only cost (fails now)",
+    "yard/games/delve/test/probes-findings.test.ts > F9: the board shows the ore the pack holds (fails now)",
+    "yard/games/delve/test/variants.test.ts > every fork is settled, and at most two stay open, each with what would settle it",
+    "yard/games/delve/test/variants.test.ts > each open fork is a variant whose sets are its arm's, and every other variant is an open fork's",
+    "yard/games/delve/test/course.test.ts > promise 18: a spike that is a wall lies flat and keeps its block",
+    "yard/games/delve/test/probes-findings.test.ts: F2: the reward screen after a fight offers the forge, and a raise there leaves the card choice open",
+    "yard/games/delve/test/probes-findings.test.ts: F2: the board lists each forge offer by the name its action is typed by, and the next face it makes",
+    "yard/games/delve/test/probes-findings.test.ts: F3: Hard's elite must be followed the day before the midpoint must be, whatever the economy's firstEliteBy says",
+    "yard/games/delve/test/probes-findings.test.ts: F3: no lead is said to be pushed off by tomorrow's new lead on a day before which none arrives",
+    "yard/games/delve/test/probes-findings.test.ts: F8: a game that gives no days off names none on the board",
+    "yard/games/delve/test/probes-findings.test.ts: F1: the screen's hit part carries the attack's hit words, for a screen to mark",
+    "yard/games/delve/test/probes-findings.test.ts: F6: a turn typed with its cards out of block order is the same Work, and a typed card not in hand is no command",
+    "yard/games/delve/test/course.test.ts: promise 21: a Lampstone and then a Pail in one Work: the wolf behind shies as the light falls, and the Pail turns the front wolf to stone",
+    "yard/games/delve/test/course.test.ts: a card's words open with its width, and a spike's follow the tuning's spikeWidth",
+    "yard/games/delve/test/probes-findings.test.ts: the triage's twelve F1 to F9 tests, now passing"
+  ],
+  "left": [
+    "Act 3 not played: run 1 was lost at Act 2's boss.",
+    "Run 2 stopped by choice at line 11, after the light probe.",
+    "No asks filed: the findings go to the triage, and owning them needs code reading this seat does not do.",
+    "Fork closing (at most two open) is left to the referee and the closer.",
+    "Act 3 days 3 to 6 of run 1002103 (Heat-Hungry, Cage-Tender, Two Cage-Tenders, Aldous Stowe) were not played.",
+    "No second run or second seed was played, so no reading spans two draws of the same act.",
+    "No regression tests: this seat changes no code; each defect above is for the fixer.",
+    "The elite-lead absence and the Salt dig-price flat row were seen, not traced to a cause.",
+    "Act 3's boss (Stowe) and the kit were never reached in either run",
+    "No fork arm was played in the session: delve has no named tunings and no blind builds were planted, so arm evidence comes from as-decided play plus the job's numbers",
+    "No regression tests: this seat changes no code; every defect is a finding for a fixer",
+    "The raw session folders were in the scratchpad; the compact turn logs are kept in the notes file, section 4",
+    "No regression test for any of F1-F14: this seat changes no code; the fixer owes each one (P7).",
+    "No run was won, so the Act 3 boss (Stowe) and the ending were not seen.",
+    "The first-timer lens was read against screens only, because no wiki or manual exists for delve yet.",
+    "No model-player runner was used; both runs were played by this seat.",
+    "No regression tests written: the brief bars this seat from changing code; each finding names its file for a fixer.",
+    "Run 2's Act 3 and the Noon Hall's last fights (Two Cage-Tenders, Aldous Stowe) were not reached by this seat.",
+    "Asks T5-elite-day and T5-row-reason are open with the harness.",
+    "Fork closures are the referee's; the report gives one player's reading per fork.",
+    "No fork arm was played in the text game: delve has no variants yet, so arms are judged from the job and my as-decided play.",
+    "No regression tests were written: this seat changes no code, so each defect's test is the fixer's.",
+    "The forks are not closed here: that is the referee's job.",
+    "F1 to F9 are not fixed: they are the fixer's, each with its failing test in yard/games/delve/test/probes-findings.test.ts (12 tests fail by design at this head).",
+    "No run-in-order population for spike-bill was built or run; its settling measure is written in forks.json settled.settles and the variant file.",
+    "The smaller lines in O8 were not verified in code or given tests.",
+    "The whole-game loop (pnpm game --game delve) was not run: it is the integrator's; the delve test folder and tsc -p games/delve were run.",
+    "Nothing is committed: the lane's changes are left for the integrator or the stage's end.",
+    "Not committed: the integrator or the stage's end commits the lane, on 5af2e8b98 beside the triage's work.",
+    "The fork job was not re-run on the fixed module.",
+    "The client suite fails 8 tests in this lane before they run, because yard/loops/frames.jsonl (a generated file) is missing. My changes did not cause it.",
+    "The whole-game loop (pnpm game --game delve) was not run: only an integrator runs it."
+  ],
+  "claims": [
+    "measured: run 1 on seed 1003524, Hard, lost on turn 4 of Act 2's boss, line 71; 48 Works, 139 cards laid, 8 digs for 21 ore, 40 spike rings (counted from log.jsonl).",
+    "measured: a lit night thing 'loses its next move' on the light's first Work; this is not on the Lampstone's card (run2 [1], [6]).",
+    "measured: light against wall over the first two wolf fights on the same seed: 26 health lost against 25.",
+    "measured: the Pick+ tier ladder was 5/8/12/24/34/54/74 at +0/+1/+2/+3/+4/+6/+8; Sledge at +8 hit 130; Dazzle at +1 hit 4.",
+    "measured: the elite's promised relic was not paid (relics: none after [66]).",
+    "measured: forge raises were listed but refused on the must-follow day ([23]).",
+    "inferred: fell-turn: my play weakly favours flat-wall-leaves; 7 of 23 Fell Works were budget turns.",
+    "inferred: fell-light favours lamp-free; the block cost is why the light was never laid in run 1.",
+    "inferred: spike-bill favours ring-and-a-half; the bill was real and the upside dwarfed it.",
+    "inferred: walls favours guard-first ([25]: Brace's Block went unused behind the wall).",
+    "inferred: seam-pay, course-length and draw favour as-decided; dig-price favours forge-cheaper.",
+    "guess: some intents (Batter, Break) strike walls for double; only the log numbers suggest it.",
+    "measured: Acts 1 and 2 cleared on Hard at dev seed 1002103; Great Tor won T9 at 8 health, Maren won T10 with lowest health 19.",
+    "measured: 66 Works (3 empty); Swing Through 32, Mattock 30, Pick 22, Brace 18, Set a Prop 17, Chisel 16, Read the Grain 13, Drystone Wall 12, Hone 11, Raise the Fold 8, Muffle 6, Lampstone 3, Sledge 2, Light the Room 2.",
+    "measured: 36 builds, 21 flat walls stood again, 47 spike rings, 8 loud and 7 quiet digs, 9 arrivals came in and 10 told arrivals never came.",
+    "measured: every one of my 26 Fell turns had a built thing standing or built that turn.",
+    "measured: ore taken by act: the Fell 22 of 24, the Salt 18 of 36, the Hall 16 of 16 (two fights).",
+    "measured: the only digs on a winning turn (3) were twice-fired diggers on the face, since the Work stops at the kill.",
+    "measured: the forge was not offered between the midpoint and the boss or across the act seam ([29],[39],[74]).",
+    "measured: no elite lead was offered in Acts 1 and 2; Act 3's appeared on day 2.",
+    "measured (job): no fell-turn arm reaches 44.8% order-beats-random or under 8% budget turns; lamp-free is the only fell-light arm where the light lowers health lost.",
+    "inferred: the covered-face reach line comes from observe's reach filter in mechanics/course/index.ts, which checks tier only.",
+    "inferred: the elite absence is a defect rather than an intended Hard rule.",
+    "guess: this deck could not survive Stowe's reach 48 without more guard.",
+    "measured: both runs on Hard ended Act 1 at 70/70",
+    "measured: run 1 lost in Act 3 fight 2 (Kept Rooms, turn 1, 29 HP against 47 hidden incoming); run 2 lost at Maren turn 9 after entering at 70/70",
+    "measured: 4 of 38 Fell turns had the budget shape (nothing standing, nothing built, no rime, no dig), and order decided the result on all four",
+    "measured: I built something on turn 1 in 11 of 12 Fell fights",
+    "measured: in 55-62% of rows per act, a modifier (Grain, Swing, Chisel, Temper) sat left of another card or a Topple was laid",
+    "measured: 29 told arrivals never came over both runs; 20 came, 14 of them in run 2; in run 2's Maren fight an arrival came every turn from turn 3, at levels 3 to 7",
+    "measured: every one of my 8 digs emptied the seam in one fire; 'part' never happened",
+    "measured: 5 of my 8 digs fell one or two turns before a win and their told arrivals never came; 1 was on the winning turn",
+    "measured: the act's count opened 9 of my 12 Salt fights with a tell on turn 1",
+    "measured: a Swing Through before a spike makes it fire twice and grow by 2 in one Work (run 1 line 67; run 2 lines 24, 53, 62)",
+    "measured: the forge's printed offer name is refused, and on a forced day every offer is refused (run 2 line 22); source read in core run/days.ts boardActions",
+    "inferred: the job's order-beats-random (13.6%) is low against my play because the reference player builds less and seldom places modifiers left of payoffs",
+    "inferred: Light the Room's bill is negative on the Fell because its own light makes arrivals shy as they come in",
+    "inferred: the reference player's ore-none in the Salt comes from not timing digs for noise.won's free dig",
+    "guess: guard-first would grow Topple's payoff, because Guard would take hits ahead of the wall",
+    "measured: run 1 (seed 1003503, Hard) lost at Act 2 day 5 to the forced elite after 76 lines; run 2 (seed 1003510) lost at Act 3 day 3 after 115 lines; both logs replay clean.",
+    "measured: run 2 lost 12 HP in all of Act 1 with the wall line (Drystone Wall, Raise the Fold, Pails).",
+    "measured: run 1 had 7 of 51 turns where 'Work an empty course' was the only action.",
+    "measured: a raised Light the Room hit 5 at number 1, the same as a plain one (R1[53]); raised Struck Lode, Pail and the Fold's spike part show unchanged text.",
+    "measured: Lampstone made hidden wolves lose their first move in all four several-foe Fell fights where it was laid on turn 1.",
+    "measured: reach hits passed standing walls (R1[76], R2[68], R2[113], R2[114]); verified in course/index.ts beforeBlock.",
+    "measured: the wall ladder is 10/5, 16/8, 24/12, 48/24 (slate to roots-metal).",
+    "measured: an 8-ore dig moved noise from level 2 to level 6 (R2[98]).",
+    "inferred: the spike's bill is paid in Acts 2-3 through the act's carried noise, not on the Fell, so the fork's Fell-only population underprices it.",
+    "inferred: a dig on the winning turn is near impossible because the face fires last; the free dig is the turn before the win.",
+    "guess: fell-five-blocks would give the Fell's turns more real order choices, as Set a Prop's fifth block did in run 2.",
+    "measured: run-1000003 lost in Act 3 fight 17 turn 2 after 14 fights won; run-1000010 lost at Maren turn 5 after 11 fights won (session summary; both logs replay clean).",
+    "measured: on the Fell my rows beat the mean of every other order of the same cards by 5 or more in 31.6% (run 1) and 6.9% (run 2) of turns, with a one-turn value (Wren's health less standing foes' health and Block) on core.step, not the reference player's leaf.",
+    "measured: budget turns by forks.json's count were 10.5% and 6.9% of my Fell turns, 0 in the Salt and the Hall.",
+    "measured: the job's fell-light lamp-free arm is the only one where the light lowers health lost against both controls (-1.19, -0.92) and is laid in 64.7% of fights.",
+    "measured: no fell-turn arm meets (a) >= 44.8% and (b) < 8% in the job; no spike-bill arm makes Fold's and Light the Room's bills positive.",
+    "measured: seed 1000003's first-elite day is 5 in all three acts (core eliteDays on its run state) and leads arrive only on days 3 and 4 in a 6-day act.",
+    "measured: the shy is evaluated after the Work in course/index.ts turnEnd; at run-1000003 L11 the wolf behind the front at lay time did not shy.",
+    "measured: a Muffle left of Struck Lode made its ore quiet (run-1000010 L65 '1 ore taken quietly').",
+    "measured: Hall arrivals rose to 602 health (run-1000003 L105) and the Household and Kept Rooms fights ran 10 and 13 turns.",
+    "inferred: under walls-first a Brace is dead whenever a wall stands, so guard-first gives Brace a job beside walls.",
+    "inferred: a fifth block on the Fell lets one row build, hit and dig; four blocks with two things standing leave two free blocks.",
+    "inferred: the spike-bill measure cannot see a bill paid in fight length or in later acts' opening noise level.",
+    "guess: the Hall treadmill would make some fights exceed the sim's 30-turn cap at higher act noise levels.",
+    "measured: b1 (dev seed 1000017, hard) was lost at Act 2's boss, turn 4; b2 (1000038, hard) won the run at 36/70. Both replay with every hash checked.",
+    "measured: b1 had 49 Works, 123 cards laid, 6 dig turns (3 on the winning turn), 16 ore, 45 rings, 10 arrivals and 12 told arrivals cancelled. b2 had 92 Works, 289 cards laid, 11 dig turns (1 on the winning turn), 41 ore, 111 rings, 26 arrivals, 22 cancelled and 7 empty Works.",
+    "measured: Fell budget turns, counting a flat wall as nothing standing, were b1 4/23 and b2 0/25. All four in b1 began with a flat wall that stood again in that Work.",
+    "measured: rows holding a position card or a dig were b1 70%/62% and b2 72%/93%/87% by act.",
+    "measured: every hp lost in b2 came from reach hits; the walls took every other hit of the run.",
+    "measured: Topple threw walls for 48, 76, 80, 92, 96 and 136 in b2.",
+    "measured: Swing Through before a built spike made it fire, grow and ring twice (b2 L56).",
+    "measured: in b2 Act 3 the elite never arrived and day 5 offered only 'let the day pass', which started a fight.",
+    "inferred: the fell-turn measure's flat-wall rule, not the rules, makes my budget turns, so the measure overcounts budget turns for a player who builds.",
+    "inferred: the spike-bill measure is blind to the Fold's bill, which is paid in Works.",
+    "inferred: guard-first gives the larger swing where the walls fork's measure is flat.",
+    "inferred: lamp-free removes the lamp's only price in my play (its block).",
+    "guess: the reference player's 13-16% 'order beats random' on the Fell reflects how often it lays position cards, not how much order matters to a player who does."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "order",
+      "what": "Played first and read forks.json and the job's results after play.",
+      "alternative": "Read the job before play, as the stage text says.",
+      "evidence": "The seat's lens is a first-timer who reads only what a new player is shown; the forks file describes hidden rules.",
+      "overrule": "Have a later seat read the job first; this seat's surprise list would then be weaker evidence."
+    },
+    {
+      "kind": "paths",
+      "what": "Kept the session folders (run1, run2) under run/notes/T5-r1p1-player-first-timer-b/, beside my notes file.",
+      "alternative": "Use the scratchpad, which would lose the replayable logs.",
+      "evidence": "The brief lets me write only my report and notes under run/; the session log is my play log.",
+      "overrule": "Move or delete that folder; the turn log is also in the notes file."
+    },
+    {
+      "kind": "scope",
+      "what": "Ran a second, partial run on the same seed to probe the light (stopped at line 11).",
+      "alternative": "One run only.",
+      "evidence": "fell-light is a fork, and run 1 never laid the light; same-seed play gives a matched comparison.",
+      "overrule": "Ignore run 2; the report marks every run-2 line."
+    },
+    {
+      "kind": "seed",
+      "what": "Dev seed 1003524 (dev pool index 503), Hard.",
+      "alternative": "Another dev seed.",
+      "evidence": "The brief requires dev seeds for work; Hard is the owner's tuning setting.",
+      "overrule": "Replay any seed with play:session new --seed N --hard --game delve."
+    },
+    {
+      "kind": "scope",
+      "what": "Stopped the run at Act 3 day 3 instead of playing to Stowe.",
+      "alternative": "Play the remaining four fights and the boss.",
+      "evidence": "Seat budget; Acts 1-2 and two Act 3 fights already cover every fork's place; the run folder can be continued with `pnpm play:session act --dir run/notes/T5-r1p1-player-model-c/run-1002103`.",
+      "overrule": "Continue the same run folder from its log; the driver resumes it."
+    },
+    {
+      "kind": "play",
+      "what": "Kept the session's run folder under run/notes/T5-r1p1-player-model-c/ (the notes path the brief gives).",
+      "alternative": "A scratch folder outside the run.",
+      "evidence": "The brief allows writing only the report and notes under run/; another seat's notes folder (first-timer-b) does the same.",
+      "overrule": "Move the folder; the log replays from any path."
+    },
+    {
+      "kind": "play",
+      "what": "Played Hard at a dev seed far from index 0 (index 300).",
+      "alternative": "Regular, or dev seed index 0 like other seats may use.",
+      "evidence": "The owner tunes on Hard; a distinct seed keeps four model seats from playing the same draws.",
+      "overrule": "Play another seed with the same driver."
+    },
+    {
+      "kind": "scope",
+      "what": "Played as decided only, two whole runs on Hard (seeds 4401, 4402)",
+      "alternative": "Play each fork's arms through blind builds (--build) planted by the harness",
+      "evidence": "delve has no named tunings; no blind builds of delve were planted on this machine; the job already measured every arm",
+      "overrule": "Plant one blind build per arm and rerun player seats on those builds"
+    },
+    {
+      "kind": "asks",
+      "what": "Filed three asks to harness (T5-hub-days, T5-must-follow, T5-board-words) for chassis-side defects met in play",
+      "alternative": "Leave them as findings in the report only",
+      "evidence": "The causes sit in packages/core/src/run/days.ts and packages/protocol/src/text.ts, which are the harness's paths",
+      "overrule": "Mark the asks declined in runs/delve/asks.jsonl"
+    },
+    {
+      "kind": "method",
+      "what": "Treated reading the course and noise modules' source as part of 'the engine's tools', to learn exact numbers",
+      "alternative": "Play from the screen and the rules text alone",
+      "evidence": "The seat's lens names the engine's tools; a first-timer seat covers screen-only play",
+      "overrule": "Rerun this seat with the newcomer brief's no-source rule"
+    },
+    {
+      "kind": "lens",
+      "what": "With no wiki or manual for delve, treated the text game's screens as the only thing a new player is shown, and played from them alone",
+      "alternative": "Read a design document (docs/yard/delve/mechanic) as a stand-in front page",
+      "evidence": "game.json names no wiki; wiki:manual refuses a game with none; A7.md: 'the wiki's front page, or the manual's first page while there is no wiki'",
+      "overrule": "Name a stand-in front page and rerun the seat against it"
+    },
+    {
+      "kind": "scope",
+      "what": "Played a second whole run after the first was lost, carrying run 1's lessons",
+      "alternative": "Stop after one run",
+      "evidence": "The brief asks for whole runs where the pack has them; run 1 ended in Act 2 and showed nothing of Act 3 or the wall line",
+      "overrule": "Count only run 1 as the first-timer reading"
+    },
+    {
+      "kind": "verification",
+      "what": "After play, read the course module to confirm three hidden rules (reach and batter in beforeBlock, the seam tier gate in reachesSeam), labelled as verification, not play",
+      "alternative": "Report the surprises unverified",
+      "evidence": "Each matched what play showed; it corrected my run 2 [46] reading (the face mark was right; the cause was the tier gate)",
+      "overrule": "Drop the code references from F1 and F6"
+    },
+    {
+      "kind": "asks",
+      "what": "Filed no new asks",
+      "alternative": "File asks for hub days, board words and relic",
+      "evidence": "T5-hub-days, T5-must-follow and T5-board-words (other seats, this round) already cover the harness-side items; the rest (Work line, widths, hit words, raises) sit in the gameplay lane's own paths",
+      "overrule": "Add an ask per finding if the fixer wants them routed separately"
+    },
+    {
+      "kind": "paths",
+      "what": "Kept the session run folders and the turn-by-turn log under run/notes/T5-r1p1-player-first-timer-a/",
+      "alternative": "A scratch folder outside the run",
+      "evidence": "The brief limits writes to my report and notes under run/; the log is part of my notes and must be readable by the referee",
+      "overrule": "Move the folders; the logs replay from any path"
+    },
+    {
+      "kind": "path",
+      "what": "Kept both session folders (log, rejects, runlog) under run/results/T5/r1/p1/player-model-a/ beside the report.",
+      "alternative": "Play in the scratchpad and keep only the report.",
+      "evidence": "The brief asks for a log a reader can follow; the folders replay with pnpm play:session replay.",
+      "overrule": "Delete run/results/T5/r1/p1/player-model-a/; the report keeps every line number."
+    },
+    {
+      "kind": "play",
+      "what": "Run 2 passed Raise the Fold (L22) to play a Struck Lode, Light the Room and Muffle line.",
+      "alternative": "Take the Fold again, the stronger line in Acts 1 and 2.",
+      "evidence": "Run 1 already measured the mason line; the forks' spike-bill, fell-light and dig questions needed another spike and the Lampstone laid with the front alive.",
+      "overrule": "Replay seed 1000010 taking the Fold at L22."
+    },
+    {
+      "kind": "tooling",
+      "what": "Sent the Hall treadmill's forced turns (run 1 L100-L107) with a helper script that lays Swing Through first and a hitter last.",
+      "alternative": "Decide each by hand.",
+      "evidence": "Each was the only sensible row (listed under turns with one choice).",
+      "overrule": "Replay to L99 and play them by hand."
+    },
+    {
+      "kind": "independence",
+      "what": "Did not read other players' T5 reports; read only their asks to avoid duplicates.",
+      "alternative": "Read and cross-check their reports.",
+      "evidence": "The seats are parallel and independent readings serve the referee.",
+      "overrule": "The referee compares the reports."
+    },
+    {
+      "kind": "ask",
+      "what": "Filed T5-elite-day and T5-row-reason to the harness; did not add to T5-hub-days, T5-must-follow, T5-board-words, which other seats filed.",
+      "alternative": "Edit those rows.",
+      "evidence": "Another seat's row is not mine to change; T5-elite-day adds the root cause to T5-must-follow.",
+      "overrule": "Merge the asks at the harness."
+    },
+    {
+      "kind": "fork-reading",
+      "what": "Read fell-turn toward fell-five-blocks from play though no arm meets the job's two lines.",
+      "alternative": "Leave fell-turn open as a third fork.",
+      "evidence": "Four blocks with two built things left two free blocks (run 2 L6-L11, L18-L20); Prop fights played whole rows (run 1 L17, L22, L28).",
+      "overrule": "The referee closes on the measure or keeps it open in place of another."
+    },
+    {
+      "kind": "seeds",
+      "what": "Played dev seeds 1000017 and 1000038 (dev indices 2 and 5), away from the siblings' seeds.",
+      "alternative": "Use dev seed 0 like the job.",
+      "evidence": "Four model seats share one brief. Different seeds give the triage more runs to compare.",
+      "overrule": "Replay any seed with pnpm play:session new --seed N --hard --game delve."
+    },
+    {
+      "kind": "files",
+      "what": "Copied both session folders into run/notes/T5-r1p1-player-model-b/ so the triage can replay them after the scratchpad is cleared.",
+      "alternative": "Leave them only in the session scratchpad.",
+      "evidence": "A sibling (player-model-c) keeps its run folder in its notes folder too. Replay from the copy was checked.",
+      "overrule": "Delete the notes subfolder. The report and notes file stand without it."
+    },
+    {
+      "kind": "ask",
+      "what": "Added ask T5-if-text to harness for core/src/ops/if.ts printing ', ;' with an empty then-branch.",
+      "alternative": "Leave it only as a finding.",
+      "evidence": "Stowe's intents at b2 L117-124. It is the harness's path.",
+      "overrule": "Mark the ask declined in run/asks.jsonl."
+    },
+    {
+      "kind": "play",
+      "what": "In b2 I held one spike all run and skipped Fold #2, Temper and Light the Room at the boss rewards.",
+      "alternative": "Take a second spike as in b1.",
+      "evidence": "b1 died with two spikes to the ring treadmill in the Salt (L56-72). b2 won with one.",
+      "overrule": "A further seat can play a two-Fold run to test the other line."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed fell-turn on flat-wall-leaves: a drystone wall at no health goes to the discard pile (tuning wallFlat 'leaves'; promise 18 and rule course.wall-flat rewritten; a spike that is a wall still keeps its block).",
+      "alternative": "Keep the flat wall on its block (round 2, favoured by 4 of 6 players for the stand-again swing), five blocks on the Fell, or keep the fork open.",
+      "evidence": "No arm meets either line; leaves is best on both: (a) 16.3% vs 13.6%, (b) 24.6% vs 38.0% (13.4 points, past the job's 7-point interval), free blocks 3.44 vs 2.54, 700 fights an arm at 20 dev seeds. With the other closed picks: (a) 17.9% vs 11.3%, (b) 17.5% vs 28.2%, Fell fights won 97.9% vs 91.0%, Salt/Hall unchanged (triage probe, 20 dev seeds). Round 2's reason for keeping the wall (12% in the sim) reverses on the real module (38%).",
+      "overrule": "Set tuning.mech.course.wallFlat back to \"keeps\" in games/delve/mechanics/course/tuning.ts (forks.json arm flat-wall-keeps does exactly this), restore promise 18's round 2 wording in bible/plan.ts, and swap the course.test.ts promise 18 tests back."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed fell-light on lamp-free: on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights (tuning lampFree true; promise 5, rule course.stands and the Lampstone's text say so).",
+      "alternative": "As decided (the light holds its block for the fight) or lit-takes-a-tier.",
+      "evidence": "Only arm meeting the direction: health lost 11.86 vs 13.05 never laid and 12.78 with a Brace (-1.19, -0.92), light laid in 64.7% of fights, 600 fights a control at 40 dev seeds; as decided cost 4.19/4.46; lit-takes-a-tier +0.39/+0.69. 6 of 6 players favour it.",
+      "overrule": "Set tuning.mech.course.lampFree to false (forks.json arm lamp-keeps-its-block) and restore promise 5's wording."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed walls on guard-first: a hit meets Guard first, then walls (tuning wallsFirst false; promise 6, rule renamed course.guard-first, the wall's card text).",
+      "alternative": "Walls first (round 2).",
+      "evidence": "The direction is flat: walls built in 89.5/100/91.25/99.25% of each deck's fights in both arms, mason fights 7.66 vs 7.61 turns; taken for the larger swing (the owner's rule): Brace and wall both count, a wall stands in 47.0% of turns vs 37.0%, taller for Topple and the Fold. 4 of 6 players favour it.",
+      "overrule": "Set tuning.mech.course.wallsFirst to true (forks.json arm walls-first) and restore promise 6 and the rule text."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed dig-price on forge-cheaper: a tier costs 3 bluesilver, 4 salt-iron or 6 roots-metal ore (tuning forgeOre [3,4,6]; promise 23 reworded).",
+      "alternative": "The price as decided (4,6,8), forge-dearer, or act-step-sixteen (also meets the direction).",
+      "evidence": "Four arms keep the best policy's share strictly between none and all; only forge-cheaper makes the Salt's dig sometimes right (best policy takes 44.4% vs about 6% in every other arm), Fell best 48.3% with +0.29 acts over ore-none, most tiers forged (3.3 an act on the Fell as priced).",
+      "overrule": "Set tuning.mech.course.forgeOre back to [4, 6, 8] (forks.json arm forge-at-a-seam) and restore the forge tests' prices."
+    },
+    {
+      "kind": "fork",
+      "what": "Kept spike-bill open as the variant ring-and-a-half (games/delve/variants/, wired as game.tunings), with what would settle it in forks.json settled.settles.",
+      "alternative": "Close it on ring-and-a-half (largest bill where one exists, upside untouched) or on as decided.",
+      "evidence": "No arm holds for all four spikes: Fold and Light the Room bills below zero in every arm because their walls and light answer their own arrivals on the Fell, and the Pick's deck clears 0 of 20 Fell acts; players found the bill in Acts 2-3 and in Works (model-b, model-d, first-timer-a runs died to it).",
+      "overrule": "Pick an arm in forks.json spike-bill settled, set tuning.mech.noise.ring in games/delve/mechanics/noise/tuning.ts if it is ring-and-a-half, and drop the variant from variants/index.ts."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed won-fight as decided (a won fight cancels what the noise told).",
+      "alternative": "Keep it open as the second open fork until ask T4-won-fight lands.",
+      "evidence": "Its other arm has no switch, so it cannot be a named variant; its one arm: 9.2% of 1,019 dig turns on the winning turn. Players showed the measure misses the turn-before-the-win free dig (39 and 29 told arrivals cancelled); if the core path lands it reopens with that count as its measure.",
+      "overrule": "Set forks.json won-fight settled.state to open once T4-won-fight gives a switch, and add its arm and variant."
+    },
+    {
+      "kind": "fork",
+      "what": "Closed seam-pay, course-length and draw as decided.",
+      "alternative": "pays-whole; four-four-five; fixed-five.",
+      "evidence": "seam-pay nearer the middle on every share (28.0/25.75/46.25 vs 21.6/26.5/51.9); course-length wins budget (1.7/2.35 vs 2.0/3.2) and order (14.6/29.2 vs 9.7/24.1) though the beam share falls (86.7/63.5 vs 95.1/77.4); draw binds more at every length (73.1/49.8/37.5 vs 65.7/34.3/18.4). Players 4/6, 6/6 and 6/6 agree.",
+      "overrule": "Apply the other arm's sets from forks.json to games/delve/mechanics/course/tuning.ts and its tests."
+    },
+    {
+      "kind": "process",
+      "what": "Treated the six T5 asks to harness (hub-days, must-follow, board-words, elite-day, row-reason, if-text) as gameplay findings with failing tests, since their files are in packages/core and packages/protocol, which harness/run/lanes.ts gives to the gameplay lane.",
+      "alternative": "Leave them as open asks to the harness.",
+      "evidence": "lanePaths('gameplay') lists yard/packages/{core,protocol,players}/**, and harness/check-files.txt names none of those files.",
+      "overrule": "Remove the F2, F3, F6 and F8 tests from probes-findings.test.ts and leave the asks to a harness stage."
+    },
+    {
+      "kind": "process",
+      "what": "In forks.json, a closed fork's picked arm became as-decided, and the arm restoring round 2's value took its place (flat-wall-keeps, lamp-keeps-its-block, walls-first, forge-at-a-seam), with the job's chunks renamed; measures and directions unchanged.",
+      "alternative": "Leave the arms as they were (the job and forks.test.ts would refuse an arm that sets what the pack already holds), or drop closed forks from the job.",
+      "evidence": "players/forks.ts applySets refuses a path that already holds its value; one dev seed of each renamed arm ran through the runner.",
+      "overrule": "Edit forks.json arms and chunks back; forks.test.ts checks they agree."
+    },
+    {
+      "kind": "design",
+      "what": "The forge (a module's hub) is also offered on the reward screen after every fight won, and the card choice stays open. This closes the gaps before the boss and between acts.",
+      "alternative": "A new board screen or action before the boss day and before each act's cold open.",
+      "evidence": "In a 6-day act no board comes between the day-5 fight and the boss, or between the boss and the next act's first fight. The reward screen follows every fight won and needs no new screen (T5-hub-days; players a, b, c, d).",
+      "overrule": "Remove the hubOffers loop from packages/core/src/run/rewards.ts rewardActions."
+    },
+    {
+      "kind": "wording",
+      "what": "The board's elite tag is a game word, Words.eliteLead: the chassis keeps 'red pencil' and delve says 'elite'.",
+      "alternative": "Plain 'elite' for every game.",
+      "evidence": "Plain 'elite' changed the first game's text digest (packages/sim/test/text-digest.test.ts failed: about 40 lines a run). With the game word the digest is unchanged.",
+      "overrule": "Set eliteLead in CHASSIS_WORDS (packages/core/src/text/words.ts) to 'elite' and record the text digest again."
+    },
+    {
+      "kind": "rule",
+      "what": "Rule 132's day for Hard's elite is capped in core at the day before the midpoint's (firstEliteBy = min(hard.firstEliteBy, daysPerAct - 2)). Delve's economy also says 4.",
+      "alternative": "A content check that refuses an economy where both leads fall due on one day.",
+      "evidence": "With delve's firstEliteBy 5 = daysPerAct - 1, both leads were forced on day 5 and the midpoint was dropped unfought (ask T5-must-follow). For a 12-day act the cap is 10, the same as before.",
+      "overrule": "Return eco.hard.firstEliteBy in packages/core/src/run/leads.ts firstEliteBy."
+    },
+    {
+      "kind": "wording",
+      "what": "Every course card's words open with 'Width N.', width 1 included.",
+      "alternative": "Show width only on wider cards, or carry it as the face's cost.",
+      "evidence": "First-timers a and b never saw a card's only cost (F9). Every face (hand, deck, reward, wiki, client) reads the card's words, so one change reaches every screen.",
+      "overrule": "Change cardText in yard/games/delve/mechanics/course/words.ts."
+    },
+    {
+      "kind": "design",
+      "what": "The forge keeps one offer per card and tier and does not list every copy.",
+      "alternative": "List every copy, so the player picks which uid is raised.",
+      "evidence": "Copies of one card at one tier are identical between fights. promise 23's test holds one offer per card and tier. The typed-name refusal is fixed by printing each offer's own name.",
+      "overrule": "Drop the `seen` dedup in yard/games/delve/mechanics/course/forge.ts forgeMenu and update course.test.ts promise 23."
+    }
+  ],
+  "modelRuns": 7,
+  "stopped": []
+}

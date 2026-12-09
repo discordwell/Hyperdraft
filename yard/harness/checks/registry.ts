@@ -2,12 +2,13 @@
 // `plants/<group>/<name>.plant.ts` under a harness folder by name, imports each, and registers it or refuses it.
 //
 // Refused: a check with no plant; a gate bound to a loose row; a gate or band whose target is `ledger†`, `invented`,
-// inferred, or a reference figure read on another population; a band with no target; a record that does not fit
-// its type. A refused check never runs, and `yard check` and `yard ledger check` both fail while one is refused.
+// inferred, or a reference figure read on another population; a band with no target; a screen check registered for a
+// stage that holds no graphics lane (it reads frames only that lane records); a record that does not fit its type. A refused check never runs, and `yard check` and `yard ledger check` both fail while one is refused.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { STAGES } from "../graph.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import { parseRows } from "../ledger/schema.ts";
 import type { Limit, On, Target } from "../targets.ts";
@@ -167,6 +168,13 @@ export async function loadRegistry(input: RegistryInput): Promise<Registry> {
       if (row === undefined) reasons.push(`names row ${id}, which is not in rows.json`);
       else if (check.cls === "gate" && row.binding === "loose") reasons.push(`is a gate on loose row ${id}; a loose row never gets a gate (DESIGN 1.5)`);
     }
+    // The referee of the stage texts (ask 5, 2026-12-08): the words-complete stage held a screen check, so its text had
+    // the words lane run the graphics loop, against "a stage may call only its own lane's loop".
+    if (check.id.startsWith("screen."))
+      for (const id of check.stages) {
+        const g = STAGES.find((x) => x.id === id);
+        if (g !== undefined && !g.lanes.includes("graphics")) reasons.push(`is a screen check registered for ${id}, which holds no graphics lane: it reads frames only that lane records (the join and the integration read the screens at one head)`);
+      }
     if (check.target === undefined) {
       if (check.cls === "band") reasons.push("is a band with no target; a band reads its line in targets.ts (DESIGN 3.4)");
     } else {

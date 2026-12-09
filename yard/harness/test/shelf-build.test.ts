@@ -1,0 +1,64 @@
+// One game's build for the site's shelf (harness/cmd/shelf-build.ts; docs/yard/site/DESIGN.md 3.3): the entry reads
+// the manifest and the build, and a game with no client is refused before anything is built. Two games the shell draws
+// build side by side into one site folder, each keeping every key under its own id.
+
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { readManifest } from "../../packages/core/node/manifest.ts";
+import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
+import { shelfBuild, shelfEntry } from "../cmd/shelf-build.ts";
+
+describe("shelf-build", () => {
+  it("writes the shelf's entry from the manifest and the build: title, hook, cover, save key, content, format", () => {
+    const m = readManifest("four-dollars");
+    const e = shelfEntry(m, { game: "noir", format: { key: "yard.noir.save", storage: "yard.noir.", contentHash: "abc" }, screen: { width: 615, height: 461 }, cover: "cover.webp" });
+    expect(e).toEqual({
+      id: "four-dollars",
+      game: "noir",
+      title: m.title,
+      hook: m.hook,
+      formerly: [],
+      cover: "cover.webp",
+      difficulties: ["regular", "hard"],
+      artStyle: "B",
+      screen: { width: 615, height: 461 },
+      contentHash: "abc",
+      saveKey: "yard.noir.save",
+      storage: "yard.noir.",
+      runlogFormat: RUNLOG_FORMAT,
+    });
+  });
+
+  // The site check, 2026-12-08: a second game's storage keys beyond the save key were not checked, and every shell
+  // game kept its player id under one key for the whole site. Each game's entry now names the prefix of every key it
+  // keeps, the player id's too, and the site's build compares them.
+  it("builds the stub and the bench side by side into one site folder, each keeping every key under its own id", { timeout: 300_000 }, async () => {
+    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    try {
+      const entries = [await shelfBuild("stub", join(out, "stub")), await shelfBuild("bench", join(out, "bench"))];
+      for (const e of entries) {
+        expect(existsSync(join(out, e.id, "index.html"))).toBe(true);
+        expect(e.game).toBe(e.id);
+        expect(e.storage).toBe(`yard.${e.id}.`);
+        expect(e.saveKey).toBe(`yard.${e.id}.save`);
+        expect(JSON.parse(readFileSync(join(out, e.id, "entry.json"), "utf8"))).toEqual(e);
+        const format = JSON.parse(readFileSync(join(out, e.id, "save-format.json"), "utf8")) as Record<string, unknown>;
+        expect(format).toMatchObject({ key: e.saveKey, storage: e.storage, v: 2, game: e.id, contentHash: e.contentHash });
+      }
+      expect(new Set(entries.map((e) => e.storage)).size).toBe(2);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a game with no client before it builds anything", async () => {
+    const out = mkdtempSync(join(tmpdir(), "yard-shelf-"));
+    try {
+      await expect(shelfBuild("probe", join(out, "probe"))).rejects.toThrow("probe has no client");
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+});

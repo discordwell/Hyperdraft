@@ -3,11 +3,11 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 11.4 of 250 agent-hours planned; 96 model runs (not planned); most: T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
+Bill: 17.9 of 250 agent-hours planned; 103 model runs (not planned); most: T4 4.9 of 8.9, T3 4.7 of 8.9, T6 2.8 of 8.9, T1 2.5 of 8.9, T5 1.6 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 24 rows; 21 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness free.
+Late notes: 30 rows; 24 taken, 6 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | T2 | done, passed | 2 | revise |  |  | - Report written: results/T2/r2/p0/revise.md. Final late-notes read: LN1..LN14. Finishing. |
 | T6 | done, passed | 3 | band |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
 | T3 | done, passed | 2 | revise |  |  | - DONE. |
-| T4 | running | 1 | first |  |  |  |
-| T5 | pending | 1 | first |  | needs T4 |  |
+| T4 | done, passed | 2 | fix |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
+| T5 | running | 2 | look-fix |  |  | - Report written: results/T5/r1/p1/triage.md. Final: delve suite 12 failed (the finding tests, by de |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,8 +44,20 @@ Lanes: gameplay held by T4, graphics free, words free, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 0 to the harness, 2 a stage must close, 0 with no stage named
+## Open asks: 5 to the harness, 2 a stage must close, 3 with no stage named
+
+To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
+- T4-fold-scaffold (to harness): core's foldEvents now takes the game's status table as a third argument (yard/packages/core/src/view.ts; the classic four when none is given). harness/scaffold/client/en
+- T4-tier-word (to harness, about yard/packages/protocol/src/names.ts): The text game marks a card "+" whenever core's observation says `upgraded`, and core sets `upgraded` for any tier above 0 (package
+- T4-mend-enemy (to harness, about yard/packages/core/src/ops.ts): Promise 17's dew (docs/yard/delve/mechanic/synthesis.md 12 and 16.2 row 17: Stowe's tenders stop mending him) waits on an operation tha
+- T4-won-fight (to harness, about yard/packages/core/src/engine/waves.ts): Fork `won-fight`'s second arm (games/delve/bible/forks.json `won-fight`, its `waits`; synthesis 16.4, F3): a cleared room bring
+- T5-contract-members (to harness, about docs/yard/harness/X4-contract.md): T5 r1's fixer added to core's contract (packages/core/src/mechanic.ts), in the gameplay lane: HubOffer.gives; Mechanic.run.car
 
 A stage must close (each blocks that stage's end):
 - T3-course-screen (to graphics, for T7): The fight's turn is decided (docs/yard/delve/mechanic/synthesis.md, sections 2 and 5). The row the style left free (packet section 7) becomes the course: three 
 - T3-course-screen-r2 (to graphics, for T7): Round 2 changes what T3-course-screen must draw (docs/yard/delve/mechanic/synthesis.md 2.1, 2.5, 2.11, 2.12, 8.1): the course is four blocks on the Fell, fiv
+
+To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
+- T4-fold-client (to graphics): core's foldEvents now takes the game's status table as a third argument (yard/packages/core/src/view.ts; the classic four when none is given). packages/client/src/shared/
+- T5-client-forge (to graphics, about yard/packages/client): T5 r1's fixer added to the observation (packages/core/src/observe.ts), for the client to draw: RewardView.hub (the forge's offers now sit on 
+- T5-wiki-hint (to words, about yard/packages/wiki/src/cases.ts): The wiki's case facts read core's hintSymbol (packages/wiki/src/cases.ts line 289), which falls back to boot for a case whose steps name

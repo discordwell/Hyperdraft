@@ -1,0 +1,39 @@
+// F4's measuring job (DESIGN 2.2's F4 row: "`solo`, a job"; gate "every loop green on each variant; 5.6";
+// harness/stages/F4.md "Then the job"): each variant the pack lists, through the gameplay loop's slow tier under its
+// name, whole runs by random and greedy play on both difficulties, and the shell's save rule (a save names its variant
+// and loads under it alone) at one head (head.ts). The variants are the game's own: its pack's `tunings`. They are the
+// harness's tests, loaded by name (the sim's `--variant`, the page's `?variant=`, a blind name): the game shows one
+// tuning, Regular and Hard the only choice (the maintainer's ruling, 2026-12-08; the check `screen.one-tuning`).
+//
+// Refused by name, in the bill and the result: the graphics loops under a variant (`pnpm gfx` loads no variant), and
+// the breakers' blind reading of each step (model players: the stage's seat sizes a step with them).
+//
+//   pnpm yard job F4 --game <id> --round <n> --out <file>
+
+import type { JobCtx } from "../cmd/job.ts";
+import { clientOf } from "../../packages/core/node/manifest.ts";
+import { type JobGame, jobGame } from "./common.ts";
+import { type Step, headJob } from "./head.ts";
+import { keepRuns, variantRuns } from "./J1.job.ts";
+
+export function variantsJob(g: JobGame): Record<string, unknown> {
+  const id = g.m.id;
+  if (g.variants.length === 0) throw new Error(`${id}'s pack lists no variant in its \`tunings\`: this stage writes them (yard/games/${id}/variants/<name>.ts, the base first) before its job runs`);
+  const soak: Step[] = g.variants.map((v) => ({ id: `soak-${v}`, what: `the gameplay loop's slow tier under the variant ${v}`, cmd: ["pnpm", "game:soak", "--game", id, "--tuning", v, "--workers", "{workers}"], seconds: 360 * 4 }));
+  const saves: Step[] =
+    clientOf(g.m)?.kind === "shell" ? [{ id: "saves", what: "the shell's save rule: a save names its variant and loads under it alone", cmd: ["pnpm", "shell:test", "test/game.test.ts", "test/save.test.ts"], seconds: 60 }] : [];
+  return headJob({
+    what: `the variants of ${id}, ${g.variants.join(", ")}, each loaded by name for the harness's own tests (the game shows one tuning), at one head`,
+    steps: [{ id: "game", what: "the gameplay loop", cmd: ["pnpm", "game", "--game", id, "--workers", "{workers}"], seconds: 90 * 4 }, ...soak, ...saves],
+    measured: variantRuns(g, ["random", "greedy"], ["regular", "hard"]),
+    keep: keepRuns,
+    lacks: [
+      { part: "the graphics loops on each variant", tool: "a variant flag on `pnpm gfx` and `pnpm gfx:input`: a shell game's frames are states its client scripts from the base pack (`FrameSource.scripted`, which takes no variant), so a page opened under `?variant=` still draws the base" },
+      { part: "the breakers' blind reading of each step", tool: "model players, which a job does not start: the stage's seat sizes each step with them" },
+    ],
+  });
+}
+
+export async function job(ctx: JobCtx): Promise<Record<string, unknown>> {
+  return variantsJob(await jobGame(ctx.game));
+}

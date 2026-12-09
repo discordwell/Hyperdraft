@@ -16,10 +16,12 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { LAB_ENGINES } from '../components/lab/engineMeta';
-import { SHELF } from '../roguelike/shelf';
+import { useShelf, type Roguelike } from '../roguelike/games';
 import { lastDoor, rememberDoor, useRunsInProgress, type Door } from '../roguelike/visit';
 import { DRAFT, ROGUELIKE } from '../routes';
 import './door.css';
+
+const NO_GAMES: readonly Roguelike[] = [];
 
 /** The fan's five cards: the rack's five most finished games, the lead one in the middle. */
 const FAN_ANGLES = [-22, -11, 0, 11, 22];
@@ -105,11 +107,13 @@ function DoorPlate({
 export function FrontDoor() {
   // Read once per visit: the marks describe how the visitor arrived.
   const last = useMemo(() => lastDoor(), []);
-  const runs = useRunsInProgress(SHELF);
-  const inProgress = SHELF.find((g) => runs.has(g.id)) ?? null;
-  const newest = SHELF[0];
+  const shelf = useShelf();
+  const games = shelf.state === 'ready' ? shelf.games : NO_GAMES;
+  const runs = useRunsInProgress(games);
+  const inProgress = games.find((g) => runs.has(g.id)) ?? null;
+  // The list runs from the first released to the newest.
+  const newest = games.length > 0 ? games[games.length - 1] : undefined;
   const gamesOnRack = LAB_ENGINES.length;
-  const gamesOnShelf = SHELF.length;
 
   return (
     <div className="door-page">
@@ -143,8 +147,8 @@ export function FrontDoor() {
             num="02"
             title="Roguelike"
             line="Deckbuilders you play alone. Start with a few cards, take better ones as you go, and when the run ends, start again knowing more."
-            meta={`${gamesOnShelf} ${gamesOnShelf === 1 ? 'game' : 'games'} on the shelf · ${newest.title}`}
-            picture={<img src={newest.cover} alt={`${newest.title}: cover`} />}
+            meta={newest === undefined ? 'The roguelike shelf' : `${games.length} ${games.length === 1 ? 'game' : 'games'} on the shelf · ${newest.title}`}
+            picture={newest?.cover ? <img src={newest.cover} alt={`${newest.title}: cover`} /> : <span className="shelf-plate">{newest?.title ?? 'Roguelike'}</span>}
             last={last === 'roguelike'}
             note={inProgress ? `${inProgress.title}: run in progress` : undefined}
           />

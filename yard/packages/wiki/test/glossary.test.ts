@@ -8,7 +8,7 @@ import { CANONICAL, drunkChances } from "@yard/core";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { compileTerms, familiarLine, findTerms } from "../src/glossary.ts";
-import { loadSource } from "../src/game.ts";
+import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
 import { checkTermsLinked, unlinkedTerms } from "../src/player.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
@@ -114,7 +114,7 @@ describe("How it differs", () => {
 });
 
 describe("the linked-term check", () => {
-  const result = buildWiki({ seeds: 20 });
+  const result = buildWiki(wikiGame, { seeds: 20 });
   const model = buildModel(source, book, [], loadNoExample());
 
   it("holds on the built wiki", () => {

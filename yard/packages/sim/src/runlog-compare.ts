@@ -266,7 +266,7 @@ export type LabReading = {
 export type LabUse = "play" | "spent text" | "marks";
 
 /**
- * What `games/<id>/strategy.json` holds (DESIGN 4.3) that a person's run is read against: the uses of cards it values
+ * What `games/<id>/players/strategy.json` holds (DESIGN 4.3) that a person's run is read against: the uses of cards it values
  * and the upgrades it values. Any other field of the file is not read here. A file with no `uses` holds no use.
  */
 export type StrategyHeld = { readonly uses: readonly { readonly card: string; readonly use: LabUse }[]; readonly upgrades: readonly string[] };

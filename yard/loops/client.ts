@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { factsSubdir, gameCache } from "../harness/checks/screen/facts.ts";
 import { recordSubpath } from "../harness/checks/screen/sweep.ts";
 import type { ClientPart, Manifest } from "../packages/core/node/manifest.ts";
+import { noteWait } from "../packages/lock/src/waits.ts";
 import { needClient } from "./steps.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
@@ -60,8 +61,20 @@ export function graphicsFor(argv: readonly string[], what: string, read: (argv: 
 // ---------------------------------------------------------------------------
 // The steps a graphics loop runs.
 
-/** One command, run from yard/. `gate`: when it fails, the steps after it in its lane do not run. */
-export type LoopStep = { readonly label: string; readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>>; readonly quiet?: boolean; readonly gate?: boolean };
+/**
+ * One command, run from yard/. `gate`: when it fails, the steps after it in its lane do not run. `own`: a step whose time
+ * is not the loop's, held to a budget of its own (the frames record); `needsFrames`: a step that reads what it records.
+ */
+export type LoopStep = {
+  readonly label: string;
+  readonly cmd: string;
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly quiet?: boolean;
+  readonly gate?: boolean;
+  readonly own?: { readonly budgetMs: number };
+  readonly needsFrames?: boolean;
+};
 
 /**
  * What a graphics loop runs: `first`, one after another; then each lane side by side, its steps one after another.
@@ -75,8 +88,11 @@ export type LoopPlan = { readonly first: readonly LoopStep[]; readonly lanes: re
  * --ensure`) rebuilds each music bed missing from `public/audio/` (git ignores the beds, so a fresh worktree, such as a
  * stage's lane, has none) and then writes the credits and the generated manifest again, a bed fetched afresh with the
  * day's date as the day its licence was read. Found at the second game's style stage's end, 2026-12-08. The cause is in
- * the client's audio tool (`--ensure` rewrites both whenever it rebuilds a bed), which the graphics lane owns; the loop
- * puts the two files back.
+ * the client's audio tool, inside the frozen client folder: `--ensure` writes both whenever it rebuilt a bed, and a lane's
+ * downloads cache (`node_modules/.cache/yard-audio`) starts empty, so it fetches the bed afresh and dates it today. The
+ * one-line fix there (harness HC, 2026-12-08, not made: the folder is frozen) is in `tools/audio/music.ts` `main`,
+ * `if (changed) {` made `if (changed && !ensure) {`: a build then restores only the beds git ignores, and only
+ * `pnpm client:music` writes the two tracked files. Until then the loop puts them back.
  */
 function buildRewrites(dir: string): string[] {
   return [join(YARD, dir, "public/audio/CREDITS.md"), join(YARD, dir, "src/audio/manifest.gen.ts")];
@@ -86,12 +102,23 @@ const node = (label: string, script: string, args: readonly string[], more: Part
 const bin = (name: string): string => `${YARD}node_modules/.bin/${name}`;
 
 /**
+ * The frames record's own budget. Its time is not the loop's: a stage's end runs the loop under the loop's budget, and
+ * forgives what the loop notes as waiting (packages/lock/src/waits.ts, at most an hour), so the record is noted as
+ * waiting and held to this instead. The first game's record waits on the machine's worker lock and plays for minutes on
+ * a loaded machine (HB's check, 2026-12-08: 6 minutes waiting, 7 recording, unfinished), more than a loop's budget. Past
+ * it the record stops with its rounds kept (loops/frames.ts), the next loop resumes it, and this loop runs everything
+ * that does not read the frames and fails for nothing it could not have had. `YARD_FRAMES_BUDGET_S` moves it.
+ */
+export const FRAMES_BUDGET_MS = Number(process.env["YARD_FRAMES_BUDGET_S"] ?? 2400) * 1000;
+
+/**
  * The frames a loop draws, recorded first when the record is not there (git ignores it, so a fresh worktree, such as a
- * stage's lane, never has it): the first game's `pnpm game:frames`. A shell game's frames come from its page.
+ * stage's lane, never has it): the first game's `pnpm game:frames`, under its own budget. A shell game's frames come
+ * from its page.
  */
 function recordFirst(g: Graphics, exists: (path: string) => boolean): LoopStep[] {
   if (g.client.kind !== "app" || exists(g.frames)) return [];
-  return [node(`record the frames (no ${g.frames.slice(YARD.length)}: pnpm game:frames --game ${g.id})`, "loops/frames.ts", ["--game", g.id], { gate: true })];
+  return [node(`record the frames (no ${g.frames.slice(YARD.length)}: pnpm game:frames --game ${g.id})`, "loops/frames.ts", ["--game", g.id], { gate: true, own: { budgetMs: FRAMES_BUDGET_MS } })];
 }
 
 /** The arguments of a frames pass the facts step takes too: which frames, from which file, on how many pages. */
@@ -113,13 +140,14 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
       keeps: buildRewrites(dir),
       first: [...recordFirst(g, exists), ...(only ? [] : [{ label: "client typecheck", cmd: bin("tsc"), args: ["-p", dir] }])],
       lanes: [
-        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], quiet: true }]]),
+        // The client's unit tests read the recorded frames (its test/shared/frames.ts).
+        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], quiet: true, needsFrames: true }]]),
         [
           { label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true },
-          node("frames", `${dir}/gfx/run.ts`, argv),
+          node("frames", `${dir}/gfx/run.ts`, argv, { needsFrames: true }),
           // Frame facts: one JSON file a frame at each size of the grid, held to the live checks. After the frames pass,
           // not beside it: both serve on YARD_GFX_PORT, and the frames pass refreshes the client frames facts reads.
-          facts,
+          { ...facts, needsFrames: true },
           // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the screens.
           ...(only ? [] : [{ label: "drawn", cmd: "pnpm", args: ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"] }]),
         ],
@@ -153,8 +181,8 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
         { label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true },
         // The frames the tests open (gfx/input/frames.ts): the gameplay loop's file and the client's own.
         node("client frames", `${g.client.dir.replace(/^yard\//, "")}/gfx/client-frames.ts`, [], { quiet: true, gate: true }),
-        { ...sweep, gate: true },
-        { label: "input", cmd: "pnpm", args: ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], gate: true },
+        { ...sweep, gate: true, needsFrames: true },
+        { label: "input", cmd: "pnpm", args: ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], gate: true, needsFrames: true },
       ],
       lanes: [],
     };
@@ -177,33 +205,69 @@ export function planLines(p: LoopPlan): string[] {
 // ---------------------------------------------------------------------------
 // Running a plan.
 
-/** Runs a step to its end from yard/; a quiet one prints its output only when it fails. Whether it passed. */
-export function runLoopStep(loop: string, s: LoopStep): Promise<boolean> {
+/** How a step ended: it passed, it failed, or it ran past its own budget and was stopped. */
+export type StepEnd = "passed" | "failed" | "stopped";
+
+/**
+ * Runs a step to its end from yard/; a quiet one prints its output only when it fails. A step with a budget of its own
+ * is noted as the loop's waiting while it runs (a stage's end does not count it), and is stopped past its budget.
+ */
+export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
   const t0 = performance.now();
   return new Promise((resolve) => {
     const child = spawn(s.cmd, s.args, { cwd: YARD, stdio: s.quiet === true ? "pipe" : "inherit", env: { ...process.env, ...s.env } });
     let out = "";
+    let over = false;
+    if (s.own !== undefined) noteWait("+");
+    const timer =
+      s.own === undefined
+        ? null
+        : setTimeout(() => {
+            over = true;
+            child.kill("SIGTERM");
+            setTimeout(() => child.kill("SIGKILL"), 5000).unref();
+          }, s.own.budgetMs);
     child.stdout?.on("data", (d: Buffer) => void (out += d.toString()));
     child.stderr?.on("data", (d: Buffer) => void (out += d.toString()));
     child.on("close", (code) => {
-      if (code !== 0 && s.quiet === true) process.stderr.write(out);
-      console.log(`${loop}: ${s.label} ${code === 0 ? "" : "FAILED "}${((performance.now() - t0) / 1000).toFixed(1)} s`);
-      resolve(code === 0);
+      if (timer !== null) clearTimeout(timer);
+      if (s.own !== undefined) noteWait("-");
+      const end: StepEnd = over ? "stopped" : code === 0 ? "passed" : "failed";
+      if (end === "failed" && s.quiet === true) process.stderr.write(out);
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      console.log(`${loop}: ${s.label} ${end === "passed" ? "" : end === "failed" ? "FAILED " : `stopped at its own budget of ${Math.round(s.own!.budgetMs / 1000)} s after `}${secs} s`);
+      resolve(end);
     });
     child.on("error", (e) => {
+      if (timer !== null) clearTimeout(timer);
+      if (s.own !== undefined) noteWait("-");
       console.log(`${loop}: ${s.label} FAILED: ${e.message}`);
-      resolve(false);
+      resolve("failed");
     });
   });
 }
 
-/** Runs a lane's steps one after another; a gate that fails stops the lane. Whether every step it ran passed, and whether it stopped. */
-async function runLane(loop: string, steps: readonly LoopStep[]): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
+/** What a plan's run shares across its lanes: whether the frames are short (their record was stopped). */
+type Run = { short: boolean };
+
+/**
+ * Runs a lane's steps one after another; a gate that fails stops the lane. A step that reads the frames is not run once
+ * their record was stopped at its own budget. Whether every step it ran passed, and whether it stopped.
+ */
+async function runLane(loop: string, steps: readonly LoopStep[], run: Run): Promise<{ readonly ok: boolean; readonly stopped: boolean }> {
   let ok = true;
   for (const s of steps) {
-    const passed = await runLoopStep(loop, s);
-    ok &&= passed;
-    if (!passed && s.gate === true) return { ok: false, stopped: true };
+    if (s.needsFrames === true && run.short) {
+      console.log(`${loop}: not run ${s.label}: the frames record did not finish within its own budget (its rounds are kept, and the next loop resumes it)`);
+      continue;
+    }
+    const end = await runLoopStep(loop, s);
+    if (end === "stopped") {
+      run.short = true;
+      continue;
+    }
+    ok &&= end === "passed";
+    if (end === "failed" && s.gate === true) return { ok: false, stopped: true };
   }
   return { ok, stopped: false };
 }
@@ -215,9 +279,11 @@ async function runLane(loop: string, steps: readonly LoopStep[]): Promise<{ read
 export async function runPlan(loop: string, p: LoopPlan): Promise<boolean> {
   const kept = (p.keeps ?? []).flatMap((f) => (existsSync(f) ? [[f, readFileSync(f)] as const] : []));
   try {
-    const first = await runLane(loop, p.first);
+    const run: Run = { short: false };
+    const first = await runLane(loop, p.first, run);
     if (first.stopped) return false;
-    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l)));
+    const lanes = await Promise.all(p.lanes.map((l) => runLane(loop, l, run)));
+    if (run.short) console.log(`${loop}: what reads the recorded frames was not run: the record resumes on the next loop`);
     return first.ok && lanes.every((l) => l.ok);
   } finally {
     for (const [f, bytes] of kept)
