@@ -20,7 +20,8 @@ const ROWS: readonly { readonly rarity: string; readonly cards: readonly (string
   { rarity: "starter", cards: ["jab", "duck", null] },
   { rarity: "common", cards: ["cheap_shot", "canvass", null] },
   { rarity: "uncommon", cards: ["combination", "beat_him_to_it", "train_of_thought"] },
-  { rarity: "rare", cards: ["smoking_gun", "dutch_courage", "bad_temper"] },
+  // Back Alley Rules for Bad Temper, uncommon since the one tuning (2026-12-08): a rare Habit still on the sheet.
+  { rarity: "rare", cards: ["smoking_gun", "dutch_courage", "back_alley_rules"] },
   { rarity: "special", cards: ["bruise", "sneaky_pete", "chalked_palm"] },
 ];
 const STATES = ["plain", "dimmed", "upgraded"] as const;
