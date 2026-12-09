@@ -23,10 +23,10 @@ see a module's state, so it never digs.
 
 I fixed twelve things in the contract, the gate's check, the tests and the recipe, each with a test that fails
 without its fix (listed under "Defects fixed"). The first: `pnpm game` was red at the builder's head (99 run-level
-tests threw), which the builder's record does not say. Two were L62 holes: a risk module could write the defining module's state from its
-`init` or its `observe`, and neither the engine nor the gate saw it. And the gate's probe ended every turn on the
-empty payload, so the document's own first deliberate break ("`noise` freezes a block when it bills") passed the
-gate on the delve cut; it fails now.
+tests threw), which the builder's record does not say. Two were L62 holes: a risk module could write the defining
+module's state from its `init` or its `observe`, and neither the engine nor the gate saw it. And the gate's probe
+ended every turn on the empty payload, so the document's own first deliberate break ("`noise` freezes a block when it
+bills") passed the gate on the delve cut; it fails now.
 
 The first game is unchanged: its full text digest (with every item's behaviour line) is the same as at the base, its
 trace gate's 101 items replayed in the old shapes equal the record before and after merging the trunk, the old wiring
@@ -53,14 +53,15 @@ Each is a place the cut had to reach around the contract, or a thing the documen
 None needed a change to the engine to get the cut playing.
 
 1. **The searching player cannot see a module's state, so it never digs.** In 20 fights by `t2` and `greedy` on the
-   cut: 0 digs, 0 tells, 0 arrivals, and the two players made the same rows. The leaf (`sim/src/eval.ts` `evaluate`)
-   scores HP, enemies, the case's steps, Drunk and the hand; ore dug and a told arrival are module state it never
-   reads, and a won fight's leaf returns before anything else. Walls and the lamp were built (11 times) only for what
-   they stop in the same enemy turn. The dig is the theme's first verb; T5's forks F4 and F10 measure the reference
-   player's dig share; section 11 of the mechanic document says the leaf needs a price for a standing thing. Smallest
-   change: `Mechanic.value?: (es, s) => number`, the module's state in the leaf's units (the course's ore dug and its
-   standing things; the noise's told arrivals, negative), added by `evaluate` beside `drunkCost`, the won leaf
-   included. It belongs with the players' unit, which owns the leaf and is landing on the trunk; I did not build it.
+   cut: 0 digs, 0 tells, 0 arrivals, and the two players played every fight to the same end in the same turns. The
+   leaf (`sim/src/eval.ts` `evaluate`) scores HP, enemies, the case's steps, Drunk and the hand; ore dug and a told
+   arrival are module state it never reads, and a won fight's leaf returns before anything else. Walls and the lamp
+   were built (11 times) only for what they stop in the same enemy turn. The dig is the theme's first verb; T5's
+   forks F4 and F10 measure the reference player's dig share; section 11 of the mechanic document says the leaf needs
+   a price for a standing thing. Smallest change: `Mechanic.value?: (es, s) => number`, the module's state in the
+   leaf's units (the course's ore dug and its standing things; the noise's told arrivals, negative), added by
+   `evaluate` beside `drunkCost`, the won leaf included. It belongs with the players' unit, which owns the leaf and
+   is landing on the trunk; I did not build it.
 2. **No module action between fights: the forge cannot be written.** Round 2's ask (4) and promise 23 ("at the forge
    the ore of one plain seam raises one card one tier") need a hub act that spends `run.mech.course.ore` and raises a
    card. The contract has no action off the fight screen. Smallest change: A.2's `{ t: "mech", id, payload }` on the
@@ -122,7 +123,8 @@ The document's eight, against what was built:
 
 ## Defects fixed
 
-Each has a regression test that fails without its fix (`notes/x4-check-tools/revert.py` undid each fix in turn and ran the tests).
+Each has a regression test that fails without its fix (`notes/x4-check-tools/revert.py` undid each fix in turn and
+ran the tests).
 
 | # | Defect | Fix | Test |
 |---|---|---|---|
@@ -142,7 +144,8 @@ Each has a regression test that fails without its fix (`notes/x4-check-tools/rev
 ## Plants
 
 Engine plants, one at a time, against the builder's tests (`packages/sim/test/contract/contract.test.ts`,
-`packages/sim/test/save-migrate.test.ts`) and the cut's: every one was caught by at least one of the builder's tests.
+`packages/sim/test/save-migrate.test.ts`) and the cut's: every one but the last migration plant (which hangs, item
+13) failed at least one of the builder's tests.
 
 | Extension point | Plant | Caught by (builder's) |
 |---|---|---|
@@ -196,12 +199,33 @@ records a thrown check as failed.
   only where the first game creates cards (`RunSetup.deck`, `addCard`, the examples' deck), as tier 0 or 1.
 - **A save made before X4 loads and plays on.** Real schema-12 saves made by the base build (a card reward, the Fence,
   a board after Study, a fight on turn 2 with an upgraded card) load through `migrateSave` and play on 55 to 71 greedy
-  steps exactly as the base build plays them (`notes/x4-check-tools/saves.ts`). The builder's own test writes this build's states
-  back in the old shape; these are the old build's.
+  steps exactly as the base build plays them (`notes/x4-check-tools/saves.ts`). The builder's own test writes this
+  build's states back in the old shape; these are the old build's.
 
 ## Loops
 
-RESULT-LOOPS
+- **`pnpm game` was red at X4's head.** At 4 workers (bench 1.31) the fast tests failed: 99 tests of
+  `packages/core/test/run` threw (defect 0 above). The same tests fail at the builder's head `d686497a`, checked in a
+  scratch worktree. Fixed in `f07ad941`; the next run was green (fast tests 113.5 s, harness tests 80.6 s; 1411 s in
+  all, most of it the fast tests waiting for the machine's worker lock, held by four other runs' sims).
+- **Merged the trunk twice.** First `b1301c7d` (the story rewrite, which recorded both trace files again): the trace
+  records conflicted and were proved and recorded again on the merged head (above); a new client test read an end
+  turn's `spend` and now reads it through `parseSpendPayload`, the same mechanical edit the builder made in the client.
+  Then `66d98eb3` (HB, X5b, the art tools): HB's `planPath` (its answer to T3-plan-path) replaces X4's `planFile`, and
+  `mechanic.contract` reads it; HB's lint against tests that name a live game failed the gate's tests, which read
+  delve's pack, so they read the scaffold's pack under another id; T4's text had two paragraphs on the plan, now one.
+  The packages the players' unit owns (`packages/sim`'s leaf, run policy and turn search; `packages/discover`) had not
+  moved on the trunk; nothing of theirs was touched.
+- **At the final head** (`bd9f7c09` and the report's commits): `pnpm game` at 4 workers is green (bench 1.27, all of the busy cores from outside the harness): 37
+  steps, the fast tests 3587 passed in 138.4 s (the text sample of `packages/sim/test/text-digest.test.ts`, which the
+  trunk recorded after the story rewrite, among them), the harness tests 126 in 62.1 s; 1222.6 s in all, most of it
+  waiting for the worker lock. The delve cut, copied onto it,
+  passes its 15 tests and `pnpm yard check --stage T4 --game delve`.
+- **The soak's harness steps, run directly** (before the second merge, which brought only harness, shell and art
+  changes that `pnpm game`'s harness tests cover): the dry run 28 tests, lanes-run 8, machine 39, all green; the
+  stage tests' 28 passed but the file reported an error while `pnpm game` ran beside it, and run again alone it is
+  green.
+- **`pnpm yard ledger check`**: ok, with L18 and L62 no longer pending.
 
 ## For the maintainer
 
@@ -236,4 +260,6 @@ pending on X4, are held now (`adbd325f`): L18 by the case module's `secondWay`, 
 - Items 5 to 9: small, each with its smallest change above; T4 can work around each as the cut did.
 - The builder's open items stand: the browser draws no module's view, payload or per-enemy hidden intent (T7); A.2's
   `won`, `features`, `frameTags` and the hooks `cardPlayed`, `cardDrawn`, `enemyDefeated` are not built.
-- RESULT-LEFT
+- Not done here: the full text digest after the merges (the trunk's story rewrite changed the words, so it would need
+  a new base at the trunk); `pnpm game`'s own text sample (`packages/sim/test/text/digest.txt`, recorded by the trunk)
+  holds the merged head, and the trace proof holds its play. The client's tests were not run (the graphics loop's).
