@@ -5,7 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { ActNo, GameState, Observation } from "@yard/core";
-import { contentHash } from "@yard/core";
+import { contentHash, migrateSave } from "@yard/core";
 import { noir, noirCity } from "@yard/content-noir";
 import { frameObs, loadFrame } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -160,10 +160,11 @@ test("by touch the office marks every control at rest, and the cot asks before i
 /**
  * An act's office with a day off open: the act's first office frame, on a day no lead must be followed (day 10 at the
  * latest; Act 3's only office frame is day 11, the midpoint's), a lead followed and a day off left. A state made for
- * the test, so it carries this build's content hash: the client's office is what it checks, not the frame's play.
+ * the test, read as this build's save (an older schema migrated) and carrying this build's content hash: the client's
+ * office is what it checks, not the frame's play.
  */
 function officeWithDaysOff(act: ActNo): GameState {
-  const s = frameObs(["screen:office", `act:${act}`], () => true).save;
+  const s = migrateSave(frameObs(["screen:office", `act:${act}`], () => true).save);
   const run = { ...s.run, day: Math.min(s.run.day, 10), offDutyLeft: Math.max(1, s.run.offDutyLeft), actLog: { followed: Math.max(1, s.run.actLog.followed), lastOffDuty: 0 } };
   return { ...s, contentHash: contentHash(noir.content), run };
 }
@@ -201,6 +202,7 @@ for (const act of [1, 2, 3] as const) {
     const study = page.locator("[data-region=dayoff-look][data-look=study]");
     await expect(study).toBeVisible();
     await expect(study.locator("[data-room='duty/study'] [data-asset='duty/study']")).toHaveCount(1);
+    await expect(study.locator("[data-card-uid]").first()).toBeVisible();
     await hooks(page, (y) => y.settled());
     await shot(page, `hub-study-act${act}`);
     await study.locator("[data-control=look-back]").click();
