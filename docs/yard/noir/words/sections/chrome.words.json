@@ -7266,13 +7266,13 @@
   "why": "the padlock's reason under the pointer after a day off (first-run.new.md 43); the code holds it as core/src/observe.ts:1052 \"No day off two days running\", which the census does not list"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:98",
+  "key": "yard/packages/client/src/run/set-words.ts:99",
   "old": "ONE GIRL, ON ACCOUNT",
   "new": "ONE GIRL, ON ACCOUNT",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"
  },
  {
-  "key": "yard/packages/client/src/run/set-words.ts:99",
+  "key": "yard/packages/client/src/run/set-words.ts:100",
   "old": "PAY TO THE ASHWORTH TRUST",
   "new": "PAY TO THE ASHWORTH TRUST",
   "why": "Words build (2026-12-09), a string stage 4a added: Act 3's opening panel 2, Ida's paper unfolded at last, its foot in the same hand as intro panel 4; it holds what new:act3-open-panel-2:band decided («Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.»), set by 4a as nine strings (K10). The X between «her» and «mark» stays: it is her mark itself, as on panel 4 (set-words.ts:79), not a word Its printed words stay in the form's capitals (HER, MARK, WITNESS, FOURTH PCT.) and the two hands write theirs (Ida Pruitt, A. Sloane), as a filled form reads; the census reads no one-word lowercase label, so «her» and «mark» could not stand alone"

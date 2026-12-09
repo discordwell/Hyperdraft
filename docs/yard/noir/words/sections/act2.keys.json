@@ -2,11 +2,11 @@
  "about": "Section act2 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act2",
  "brief": "Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its people, the water, its boss.",
- "rows": 359,
- "words": 3029,
+ "rows": 358,
+ "words": 3027,
  "built": {
-  "rows": 325,
-  "words": 2634
+  "rows": 324,
+  "words": 2632
  },
  "planned": {
   "rows": 34,
@@ -107,7 +107,7 @@
   {"key":"content.cases[sluice_gate_nine].rival.name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, day 12","met":210,"firstRunNew":null,"text":"The water rises"},
   {"key":"content.cases[sluice_gate_nine].beats[1].steps[close_it].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, day 12","met":211,"firstRunNew":null,"text":"Close the gate"},
   {"key":"content.cases[sluice_gate_nine].beats[2].steps[who_paid].name","kind":"step name","act":2,"status":"built","words":4,"stretch":"Act 2, day 12","met":211,"firstRunNew":null,"text":"Get the men out"},
-  {"key":"content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, day 12","met":211,"firstRunNew":null,"text":"Defeat Mayor Hale"},
+  {"key":"content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, day 12","met":211,"firstRunNew":null,"text":"Defeat Harlan Dunne"},
   {"key":"content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name","kind":"enemy name","act":2,"status":"built","words":2,"stretch":"Act 2, day 12","met":211,"firstRunNew":null,"text":"Coyle's gun"},
   {"key":"yard/packages/client/src/encounter/LineBubble.tsx:212","kind":"case line","act":2,"status":"built","words":8,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"This is company business, Mr. Sloane. Go home."},
   {"key":"yard/packages/client/src/encounter/LineBubble.tsx:212:2","kind":"case line","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"This is company business, Mr. Sloane. Go home, and stay out of Number Nine."},
@@ -150,7 +150,7 @@
   {"key":"content.cases[glass_plates].scene.name","kind":"room name","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The Darkroom"},
   {"key":"content.cases[glass_plates].waves[1].enemies[0].cast.name","kind":"enemy name","act":2,"status":"built","words":5,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"the man with the kerosene"},
   {"key":"content.cases[glass_plates].beats[0].steps[develop_the_plate].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Develop the pictures"},
-  {"key":"content.cases[glass_plates].beats[0].steps[keep_them_off_the_line].name","kind":"step name","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Keep them off Ostrow"},
+  {"key":"content.cases[glass_plates].beats[0].steps[keep_them_off_the_line].name","kind":"step name","act":2,"status":"built","words":5,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Keep them off the plates"},
   {"key":"content.cases[glass_plates].beats[1].steps[read_the_bearings].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The old plate"},
   {"key":"content.cases[glass_plates].beats[1].line.says","kind":"case line","act":2,"status":"built","words":13,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"That's the mayor's grandfather, at the flood in 1889. Spitting image, isn't he?"},
   {"key":"noirStory.cases[glass_plates].cracked[0]","kind":"case close","act":2,"status":"built","words":11,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"You keep the plates. Those men will be back for them."},
@@ -364,7 +364,6 @@
   {"key":"content.people[chairman].name","kind":"person name","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Matt Gorski"},
   {"key":"content.people[inspector].name","kind":"person name","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Emil Ostrow"},
   {"key":"content.people[men_in_the_forms].name","kind":"person name","act":2,"status":"built","words":5,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The men in the forms"},
-  {"key":"content.people[shift_boss].name","kind":"person name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The shift boss"},
   {"key":"content.flags[coyle_asking].meaning","kind":"tooltip","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The company has hired gunmen as special police. One of them joins every case."},
   {"key":"content.flags[dunne_paying].meaning","kind":"tooltip","act":2,"status":"built","words":6,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"One more man joins every case."},
   {"key":"content.flags[survey_read].meaning","kind":"tooltip","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Walt Pacek's reports"},

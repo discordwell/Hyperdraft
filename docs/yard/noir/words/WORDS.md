@@ -32,10 +32,10 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 19 | 95 | 8 | 1636 | 226 |
 | act1 | 221 | 137 | 158 | 9 | 4996 | 2263 |
-| act2 | 150 | 116 | 93 | 27 | 3029 | 1397 |
+| act2 | 150 | 116 | 93 | 27 | 3030 | 1397 |
 | act3 | 123 | 116 | 133 | 20 | 3190 | 1350 |
-| chrome | 869 | 279 | 90 | 2 | 5725 | 5358 |
-| **All** | **1376** | **667** | **569** | **66** | **18576** | **10594** |
+| chrome | 869 | 279 | 90 | 2 | 5726 | 5358 |
+| **All** | **1376** | **667** | **569** | **66** | **18578** | **10594** |
 
 ## The story, in play order
 
@@ -2025,7 +2025,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | person name | The chairman | Matt Gorski |
 | person name | Emil Ostrow | *kept* |
 | person name | The men in the forms | *kept* |
-| person name | The shift boss | *kept* |
 
 ### once the flag is set, or on a lead that reads it
 

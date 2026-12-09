@@ -13,11 +13,11 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
 | [act1](act1.keys.json) | 503 / 4789 | 12 / 205 | 515 / 4994 | 114 | 114 |
-| [act2](act2.keys.json) | 325 / 2634 | 34 / 395 | 359 / 3029 | 95 | 0 |
+| [act2](act2.keys.json) | 324 / 2632 | 34 / 395 | 358 / 3027 | 95 | 0 |
 | [act3](act3.keys.json) | 329 / 2742 | 44 / 450 | 373 / 3192 | 97 | 0 |
 | [seams](seams.keys.json) | 118 / 1517 | 7 / 115 | 125 / 1632 | 56 | 14 |
-| [chrome](chrome.keys.json) | 1240 / 5729 | 0 / 0 | 1240 / 5729 | 157 | 108 |
-| **All five** | **2515 / 17411** | **97 / 1165** | **2612 / 18576** | **519** | **236** |
+| [chrome](chrome.keys.json) | 1241 / 5733 | 0 / 0 | 1241 / 5733 | 157 | 108 |
+| **All five** | **2515 / 17413** | **97 / 1165** | **2612 / 18578** | **519** | **236** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -179,9 +179,9 @@ Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 2, day 10 | 189–199 | a passage; Coyle's Furnace | 11 | 0 | 63 |
 | Act 2, day 11 | 200–208 | Down Number Nine | 10 | 0 | 87 |
 | Act 2, day 12 | 209–214 | Sluice Gate Nine | 11 | 0 | 49 |
-| Act 2, not on the walk |  | not on the walk | 0 | 263 | 2380 |
+| Act 2, not on the walk |  | not on the walk | 0 | 262 | 2378 |
 
-Not met on the walk, by what each row is part of (264 rows):
+Not met on the walk, by what each row is part of (263 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -194,7 +194,7 @@ Not met on the walk, by what each row is part of (264 rows):
 | Lead: The Steward's Report | Act 2, not on the walk | 3 | 79 |
 | Case: The Steward's Report | Act 2, not on the walk | 9 | 39 |
 | Lead: Glass Plates | Act 2, not on the walk | 2 | 55 |
-| Case: Glass Plates | Act 2, not on the walk | 12 | 90 |
+| Case: Glass Plates | Act 2, not on the walk | 12 | 91 |
 | Lead: Rosa Hears Things | Act 2, not on the walk | 3 | 58 |
 | Case: Rosa Hears Things | Act 2, not on the walk | 6 | 44 |
 | Lead: The Sergeant's Game | Act 2, not on the walk | 1 | 53 |
@@ -231,7 +231,7 @@ Not met on the walk, by what each row is part of (264 rows):
 | STORY.md §6.2, planned | Act 2, not on the walk | 2 | 21 |
 | STORY.md §9, planned | Act 2, not on the walk | 8 | 16 |
 | Enemy kinds and their intents | Act 2, not on the walk | 31 | 66 |
-| People's names | Act 2, not on the walk | 6 | 17 |
+| People's names | Act 2, not on the walk | 5 | 14 |
 | Flags, as the Casebook says them | Act 2, not on the walk | 7 | 42 |
 
 ### act3
@@ -416,9 +416,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 311–314 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
 | After the run | 319 | the summary of a won run | 3 | 11 | 41 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 1014 | 5049 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 1015 | 5053 |
 
-Not met on the walk, by what each row is part of (1083 rows):
+Not met on the walk, by what each row is part of (1084 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -438,7 +438,7 @@ Not met on the walk, by what each row is part of (1083 rows):
 | Case: The Numbers Man | Act 2, not on the walk | 1 | 4 |
 | Case: The Raid Wagon | Act 2, not on the walk | 1 | 4 |
 | Case: Rye on the Trolley | Act 2, not on the walk | 1 | 3 |
-| People's names | Act 2, not on the walk; Anywhere, not on the walk | 12 | 26 |
+| People's names | Act 2, not on the walk; Anywhere, not on the walk | 13 | 29 |
 | Case: Under Crown Hill | Act 3, not on the walk | 1 | 5 |
 | client/src/run/Over.tsx | After the run | 10 | 35 |
 | client/src/run/Room9.tsx | After the run | 1 | 2 |
@@ -509,4 +509,4 @@ Not met on the walk, by what each row is part of (1083 rows):
 | Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 10 |
 | The log's words | Anywhere, not on the walk | 24 | 43 |
 | The map's names and tags | Anywhere, not on the walk | 9 | 38 |
-| The wiki | Anywhere, not on the walk | 38 | 820 |
+| The wiki | Anywhere, not on the walk | 38 | 821 |

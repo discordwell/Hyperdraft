@@ -626,7 +626,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:79",
+   "key": "yard/packages/client/src/run/set-words.ts:80",
    "text": "X",
    "words": 1,
    "kind": "intro panel",
@@ -638,7 +638,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:79:2",
+   "key": "yard/packages/client/src/run/set-words.ts:80:2",
    "text": "Witness: A. Sloane, Fourth Pct.",
    "words": 5,
    "kind": "intro panel",
@@ -650,7 +650,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:97:2",
+   "key": "yard/packages/client/src/run/set-words.ts:98:2",
    "text": "HER",
    "words": 1,
    "kind": "intro panel",
@@ -662,7 +662,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:97:3",
+   "key": "yard/packages/client/src/run/set-words.ts:98:3",
    "text": "X",
    "words": 1,
    "kind": "intro panel",
@@ -674,7 +674,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:97:4",
+   "key": "yard/packages/client/src/run/set-words.ts:98:4",
    "text": "MARK",
    "words": 1,
    "kind": "intro panel",
@@ -686,7 +686,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:100",
+   "key": "yard/packages/client/src/run/set-words.ts:101",
    "text": "WITNESS",
    "words": 1,
    "kind": "intro panel",
@@ -698,7 +698,7 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:100:3",
+   "key": "yard/packages/client/src/run/set-words.ts:101:3",
    "text": "FOURTH PCT.",
    "words": 2,
    "kind": "intro panel",
@@ -6710,7 +6710,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:97",
+   "key": "yard/packages/client/src/run/set-words.ts:98",
    "text": "Ida Pruitt,",
    "words": 2,
    "kind": "label",
@@ -6722,7 +6722,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:98",
+   "key": "yard/packages/client/src/run/set-words.ts:99",
    "text": "ONE GIRL, ON ACCOUNT",
    "words": 4,
    "kind": "label",
@@ -6734,7 +6734,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:99",
+   "key": "yard/packages/client/src/run/set-words.ts:100",
    "text": "PAY TO THE ASHWORTH TRUST",
    "words": 5,
    "kind": "label",
@@ -6746,7 +6746,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:100:2",
+   "key": "yard/packages/client/src/run/set-words.ts:101:2",
    "text": "A. Sloane,",
    "words": 2,
    "kind": "label",
@@ -8295,7 +8295,7 @@
   },
   {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:407",
-   "text": "In your Casebook: {meaning}",
+   "text": "In the casebook: {meaning}",
    "words": 4,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
@@ -10039,7 +10039,7 @@
    "words": 9,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
-   "who": "Augie",
+   "who": "Pickpocket",
    "when": "Fulton Street at Dawn: day 1 of a later run (each cold open in turn, unseen first)",
    "picture": "Fulton Street in the Flats at dawn, the shop shutters still down",
    "status": "built",
@@ -10101,7 +10101,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Fulton Street at Dawn: closed by its steps",
-   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with no portrait",
+   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with Fulton Street's kid's portrait",
    "status": "built",
    "act": 1
   },
@@ -10113,7 +10113,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Fulton Street at Dawn: closed by fighting everyone",
-   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with no portrait",
+   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with Fulton Street's kid's portrait",
    "status": "built",
    "act": 1
   },
@@ -10125,7 +10125,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Fulton Street at Dawn: closed, when its speaker hands on a drawn lead",
-   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with no portrait",
+   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down, dimmed, with Fulton Street's kid's portrait",
    "status": "built",
    "act": 1
   },
@@ -10653,7 +10653,7 @@
    "screen": "the close scene, added to the close",
    "who": "Augie (narration)",
    "when": "The Ashworth Study: closed, with cufflink",
-   "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night, dimmed, with The housekeeper's portrait",
+   "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night, dimmed, with Bridget's portrait",
    "status": "built",
    "act": 1
   },
@@ -10665,7 +10665,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The Ashworth Study: closed, when its speaker hands on a drawn lead",
-   "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night, dimmed, with The housekeeper's portrait",
+   "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night, dimmed, with Bridget's portrait",
    "status": "built",
    "act": 1
   },
@@ -11049,7 +11049,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Packard on Pier Nine: closed by its steps",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with no portrait",
+   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with The harbor policeman's portrait",
    "status": "built",
    "act": 1
   },
@@ -11061,7 +11061,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Packard on Pier Nine: closed by fighting everyone",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with no portrait",
+   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with The harbor policeman's portrait",
    "status": "built",
    "act": 1
   },
@@ -12345,7 +12345,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Big Sal's Back Office: closed by its steps or by fighting",
-   "picture": "a loan shark's back office on Tar Street in the Flats at night, dimmed, with no portrait",
+   "picture": "a loan shark's back office on Tar Street in the Flats at night, dimmed, with Big Sal's portrait",
    "status": "built",
    "act": 1
   },
@@ -12357,7 +12357,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Big Sal's Back Office: closed, when its speaker hands on a drawn lead",
-   "picture": "a loan shark's back office on Tar Street in the Flats at night, dimmed, with no portrait",
+   "picture": "a loan shark's back office on Tar Street in the Flats at night, dimmed, with Big Sal's portrait",
    "status": "built",
    "act": 1
   },
@@ -12525,7 +12525,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Twelve Dollars and a Watch: closed by its steps or by fighting",
-   "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed, with no portrait",
+   "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed, with The Peacoat's portrait",
    "status": "built",
    "act": 1
   },
@@ -12537,7 +12537,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Twelve Dollars and a Watch: closed, when its speaker hands on a drawn lead",
-   "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed, with no portrait",
+   "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed, with The Peacoat's portrait",
    "status": "built",
    "act": 1
   },
@@ -12631,7 +12631,7 @@
    "words": 5,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
-   "who": "Augie",
+   "who": "Stanley Kowalczyk",
    "when": "The School on Cable Street: when The School on Cable Street (elite) is followed",
    "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
    "status": "built",
@@ -12717,7 +12717,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The School on Cable Street: closed by its steps or by fighting",
-   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed, with stanley's portrait",
+   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed, with no portrait",
    "status": "built",
    "act": 1
   },
@@ -12729,7 +12729,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The School on Cable Street: closed, when its speaker hands on a drawn lead",
-   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed, with stanley's portrait",
+   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed, with no portrait",
    "status": "built",
    "act": 1
   },
@@ -14541,7 +14541,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Roofs: closed by its steps or by fighting",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts, dimmed, with no portrait",
+   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts, dimmed, with The Ragman's portrait",
    "status": "built",
    "act": 1
   },
@@ -14913,7 +14913,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Ragman's Vault: closed by its steps or by fighting",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed, with no portrait",
+   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed, with The Ragman's portrait",
    "status": "built",
    "act": 1
   },
@@ -15153,7 +15153,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Ragman's Loft: closed by its steps or by fighting",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept, dimmed, with no portrait",
+   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept, dimmed, with The Ragman's portrait",
    "status": "built",
    "act": 1
   },
@@ -15343,7 +15343,7 @@
    "words": 11,
    "kind": "seam panel",
    "screen": "a cutscene between acts, a painted panel with its line",
-   "who": "Augie",
+   "who": "Ida Pruitt",
    "when": "every run that reaches Act 2",
    "picture": "morning on Ida's stoop",
    "status": "built",
@@ -15451,7 +15451,7 @@
    "words": 4,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
-   "who": "Lt. Abel Strand",
+   "who": "Bouncer",
    "when": "Last Call at the Gilded Bell: day 1 of every run that reaches Act 2",
    "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
    "status": "built",
@@ -15741,7 +15741,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Crates Off the Molly B.: closed by its steps",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with no portrait",
+   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with The stevedore's portrait",
    "status": "built",
    "act": 2
   },
@@ -15753,7 +15753,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Crates Off the Molly B.: closed by fighting everyone",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with no portrait",
+   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with The stevedore's portrait",
    "status": "built",
    "act": 2
   },
@@ -15765,7 +15765,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Crates Off the Molly B.: closed, when its speaker hands on a drawn lead",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with no portrait",
+   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night, dimmed, with The stevedore's portrait",
    "status": "built",
    "act": 2
   },
@@ -16071,8 +16071,8 @@
   },
   {
    "key": "content.cases[glass_plates].beats[0].steps[keep_them_off_the_line].name",
-   "text": "Keep them off Ostrow",
-   "words": 4,
+   "text": "Keep them off the plates",
+   "words": 5,
    "kind": "step name",
    "screen": "the fight, the case band",
    "who": null,
@@ -16581,7 +16581,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Hill Account: closed by its steps",
-   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with no portrait",
+   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with The night man's portrait",
    "status": "built",
    "act": 2
   },
@@ -16593,7 +16593,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Hill Account: closed by fighting everyone",
-   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with no portrait",
+   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with The night man's portrait",
    "status": "built",
    "act": 2
   },
@@ -16605,7 +16605,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The Hill Account: closed, when its speaker hands on a drawn lead",
-   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with no portrait",
+   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night, dimmed, with The night man's portrait",
    "status": "built",
    "act": 2
   },
@@ -16687,7 +16687,7 @@
    "words": 8,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
-   "who": "The shift boss",
+   "who": "Lt. Abel Strand",
    "when": "Section Four: when Section Four (pool) is followed",
    "picture": "the heading of a subway tunnel under a city in 1931, after a cave-in",
    "status": "built",
@@ -17373,7 +17373,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Pour Night: closed by its steps or by fighting",
-   "picture": "a subway dig at night in 1931, where concrete is poured into a footing, dimmed, with no portrait",
+   "picture": "a subway dig at night in 1931, where concrete is poured into a footing, dimmed, with The man in the forms's portrait",
    "status": "built",
    "act": 2
   },
@@ -17385,7 +17385,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Pour Night: closed, when its speaker hands on a drawn lead",
-   "picture": "a subway dig at night in 1931, where concrete is poured into a footing, dimmed, with no portrait",
+   "picture": "a subway dig at night in 1931, where concrete is poured into a footing, dimmed, with The man in the forms's portrait",
    "status": "built",
    "act": 2
   },
@@ -17769,7 +17769,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Numbers Man: closed by its steps or by fighting",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night, dimmed, with no portrait",
+   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night, dimmed, with Big Sal's portrait",
    "status": "built",
    "act": 2
   },
@@ -17781,7 +17781,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The Numbers Man: closed, when its speaker hands on a drawn lead",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night, dimmed, with no portrait",
+   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night, dimmed, with Big Sal's portrait",
    "status": "built",
    "act": 2
   },
@@ -17961,7 +17961,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Pit Mouth: closed by its steps or by fighting",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night, dimmed, with no portrait",
+   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night, dimmed, with The miner off the night shift's portrait",
    "status": "built",
    "act": 2
   },
@@ -17973,7 +17973,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The Pit Mouth: closed, when its speaker hands on a drawn lead",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night, dimmed, with no portrait",
+   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night, dimmed, with The miner off the night shift's portrait",
    "status": "built",
    "act": 2
   },
@@ -19131,7 +19131,7 @@
   },
   {
    "key": "content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name",
-   "text": "Defeat Mayor Hale",
+   "text": "Defeat Harlan Dunne",
    "words": 3,
    "kind": "step name",
    "screen": "the fight, the case band",
@@ -19699,7 +19699,7 @@
    "words": 9,
    "kind": "case line",
    "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
-   "who": "Augie",
+   "who": "Alderman Ashworth",
    "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
    "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
    "status": "built",
@@ -19783,7 +19783,7 @@
    "words": 8,
    "kind": "case line",
    "screen": "the fight, a speech bubble as the beat opens",
-   "who": "Mayor Hale",
+   "who": "Alderman Ashworth",
    "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
    "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
    "status": "built",
@@ -20253,7 +20253,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The New Lamp: closed by its steps",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower, dimmed, with no portrait",
+   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower, dimmed, with The yard man's portrait",
    "status": "built",
    "act": 3
   },
@@ -20265,7 +20265,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The New Lamp: closed, when its speaker hands on a drawn lead",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower, dimmed, with no portrait",
+   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower, dimmed, with The yard man's portrait",
    "status": "built",
    "act": 3
   },
@@ -20481,7 +20481,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Stop the Presses: closed by its steps",
-   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with no portrait",
+   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with The night foreman's portrait",
    "status": "built",
    "act": 3
   },
@@ -20493,7 +20493,7 @@
    "screen": "the close scene, added to the close",
    "who": "Augie (narration)",
    "when": "Stop the Presses: closed, with fire_unanswered",
-   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with no portrait",
+   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with The night foreman's portrait",
    "status": "built",
    "act": 3
   },
@@ -20505,7 +20505,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Stop the Presses: closed, when its speaker hands on a drawn lead",
-   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with no portrait",
+   "picture": "the composing room of a city newspaper in 1931, at midnight, dimmed, with The night foreman's portrait",
    "status": "built",
    "act": 3
   },
@@ -20913,7 +20913,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "Ashworth's Mirrors: closed by its steps or by fighting",
-   "picture": "bg/case/ashworths_gate, dimmed, with no portrait",
+   "picture": "bg/case/ashworths_gate, dimmed, with Graves's portrait",
    "status": "built",
    "act": 3
   },
@@ -20925,7 +20925,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "Ashworth's Mirrors: closed, when its speaker hands on a drawn lead",
-   "picture": "bg/case/ashworths_gate, dimmed, with no portrait",
+   "picture": "bg/case/ashworths_gate, dimmed, with Graves's portrait",
    "status": "built",
    "act": 3
   },
@@ -21105,7 +21105,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "The Athenaeum Choir: closed by its steps or by fighting",
-   "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night, dimmed, with no portrait",
+   "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night, dimmed, with Honoria Vail's portrait",
    "status": "built",
    "act": 3
   },
@@ -21117,7 +21117,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "The Athenaeum Choir: closed, when its speaker hands on a drawn lead",
-   "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night, dimmed, with no portrait",
+   "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night, dimmed, with Honoria Vail's portrait",
    "status": "built",
    "act": 3
   },
@@ -21271,7 +21271,7 @@
    "words": 11,
    "kind": "case line",
    "screen": "the fight, a speech bubble as the beat opens",
-   "who": "Augie",
+   "who": "The County Recorder",
    "when": "Every Death in Harrow: when Every Death in Harrow (elite) is followed",
    "picture": "the office of the city's recorder of deaths in City Hall, 1931, after hours at night",
    "status": "built",
@@ -21777,7 +21777,7 @@
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
    "when": "A Truck Off Pier Nine: closed by its steps or by fighting",
-   "picture": "the far end of Pier Nine at night, over cold lake water, dimmed, with no portrait",
+   "picture": "the far end of Pier Nine at night, over cold lake water, dimmed, with The laundry truck's driver's portrait",
    "status": "built",
    "act": 3
   },
@@ -21789,7 +21789,7 @@
    "screen": "the close scene, under a thin rule before a handed-on lead",
    "who": "Augie (narration)",
    "when": "A Truck Off Pier Nine: closed, when its speaker hands on a drawn lead",
-   "picture": "the far end of Pier Nine at night, over cold lake water, dimmed, with no portrait",
+   "picture": "the far end of Pier Nine at night, over cold lake water, dimmed, with The laundry truck's driver's portrait",
    "status": "built",
    "act": 3
   },
@@ -34667,7 +34667,7 @@
    "when": "in the cases they stand in",
    "picture": "The shift boss's portrait",
    "status": "built",
-   "act": 2
+   "act": null
   },
   {
    "key": "content.people[old_sandhog].name",
@@ -40023,8 +40023,8 @@
   },
   {
    "key": "wiki.differ.different[8].text",
-   "text": "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile goes in under it.",
-   "words": 89,
+   "text": "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile is shuffled in under it.",
+   "words": 90,
    "kind": "wiki",
    "screen": "the wiki",
    "who": null,

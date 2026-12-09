@@ -896,7 +896,7 @@
 
 ## 61. The close
 
-*a loan shark's back office on Tar Street in the Flats at night, dimmed; a card of typed words over it, and under a thin rule a second paragraph with a pin beside it.*
+*a loan shark's back office on Tar Street in the Flats at night, dimmed; Big Sal's portrait beside a card of typed words, and under a thin rule a second paragraph with a pin beside it.*
 
 > There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 >
@@ -1202,7 +1202,7 @@
 
 ## 81. The close
 
-*the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; a card of typed words over it.*
+*the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; the Peacoat's portrait beside a card of typed words.*
 
 > All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
@@ -1352,7 +1352,7 @@
 
 > CASE CLOSED
 >
-> The School on Cable Street: the take
+> Stanley Kowalczyk's take
 >
 > Dead to Rights · HABIT
 >
@@ -1376,7 +1376,7 @@
 
 ## 93. The close
 
-*the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; stanley's portrait beside a card of typed words.*
+*the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, dimmed; a card of typed words over it.*
 
 > He didn't say a word until his mother's stop.
 
@@ -1680,7 +1680,7 @@
 
 ## 114. The close
 
-*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; a card of typed words over it.*
+*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; the Ragman's portrait beside a card of typed words.*
 
 > You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 

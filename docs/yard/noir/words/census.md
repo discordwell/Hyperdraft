@@ -27,7 +27,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | case line | 51 / 462 | 17 / 173 |  |
 | room name | 65 / 157 |  |  |
 | enemy name | 165 / 398 |  |  |
-| step name | 204 / 675 | 15 / 51 |  |
+| step name | 204 / 676 | 15 / 51 |  |
 | case close | 121 / 1467 | 18 / 432 |  |
 | label | 160 / 319 | 8 / 37 |  |
 | office caption | 5 / 53 | 1 / 10 |  |
@@ -48,9 +48,9 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | relic name | 56 / 108 |  |  |
 | person name | 28 / 64 |  |  |
 | map | 16 / 53 |  |  |
-| wiki | 38 / 820 |  |  |
+| wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2515 / 17411** | **99 / 1172** | **730 / 10661** |
+| **All** | **2515 / 17413** | **99 / 1172** | **730 / 10661** |
 
 The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **406 strings, 5502 words.** Planned and not built: **99 strings, 1172 words.**
 
@@ -65,13 +65,13 @@ How the words are counted: every string shown at rest on each screen the route p
 | | First ten minutes | Act 1 | A whole won run |
 |---|---:|---:|---:|
 | story (narration and speech) | 447 | 1067 | 2751 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 155 | 273 |
-| names (cases, leads, steps, enemies, cards, places) | 117 | 346 | 851 |
+| the screen's own words (buttons, headings, labels, notices) | 91 | 151 | 269 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 346 | 854 |
 | card and relic text | 113 | 436 | 852 |
 | pencil notes (once a profile) | 81 | 104 | 104 |
-| **Words, each string once** | **849** | **2108** | **4831** |
-| Distinct strings | 136 | 304 | 647 |
-| Words as shown, repeats included | 991 | 2707 | 6854 |
+| **Words, each string once** | **849** | **2104** | **4830** |
+| Distinct strings | 136 | 304 | 648 |
+| Words as shown, repeats included | 991 | 2703 | 6850 |
 | Screens | 39 | 115 | 319 |
 
 The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
@@ -847,7 +847,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 **92. The reward** (Act 1, day 9)
 
 - `label · 2` CASE CLOSED
-- `heading · 7` The School on Cable Street: the take
+- `heading · 3` Stanley Kowalczyk's take
 - `card name · 4` Dead to Rights · HABIT
 - `rules · 6` Whenever you scry, gain 2 Grit.
 - `card name · 2` Eureka · HABIT
