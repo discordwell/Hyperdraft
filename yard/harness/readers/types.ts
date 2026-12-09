@@ -39,6 +39,8 @@ export type Question = Words & {
   applies(f: FrameFacts): boolean;
   /** The answer held to what the engine knows of the frame: whether the screen read. */
   grade(a: Answer, f: FrameFacts): Grade;
+  /** Why a frame it applies to cannot be asked (its options lack the right answer), or null. */
+  unaskable?(f: FrameFacts): string | null;
 };
 
 /** What one model call cost. */

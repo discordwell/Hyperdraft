@@ -55,7 +55,8 @@ export type StageResult = {
   /** Answers asked for now, and answers already on file. */
   readonly asked: number;
   readonly cached: number;
-  /** Pages not photographed, and calls that gave no answer. */
+  /** Pages the question cannot be asked of, pages not photographed, and calls that gave no answer. */
+  readonly unaskable: readonly string[];
   readonly notDrawn: readonly string[];
   readonly failed: readonly string[];
   /** 0, 1 or 3: see the head of this file. */
@@ -103,11 +104,18 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
   const run = set.index.build;
   const cache = openCache(opts.root, opts.gameId);
   const q = opts.question;
-  const { all, asked: pages } = pagesOf(set, q, opts.sample);
+  const picked = pagesOf(set, q, opts.sample);
+  const all = picked.all;
+  const unaskable = picked.asked.flatMap((p) => {
+    const why = q.unaskable?.(p.facts) ?? null;
+    return why === null ? [] : [`${p.at}: ${why}`];
+  });
+  const pages = picked.asked.filter((p) => (q.unaskable?.(p.facts) ?? null) === null);
+  for (const u of unaskable.slice(0, 5)) log(`  not asked ${u}`);
   const keyOf = (p: Page): string => frameKey(p.frame.hash, p.size, p.facts);
   const kinds = new Set(opts.pool.map((r) => r.kind));
   if (kinds.size > 1) throw new Error("reader stage: a pool is all model readers or all scripted ones");
-  if (opts.pool.every((r) => r.kind === "scripted")) return scriptedStage(opts, set, run, panel, all.length, pages);
+  if (opts.pool.every((r) => r.kind === "scripted")) return scriptedStage(opts, set, run, panel, all.length, picked.asked);
   const pool = opts.pool as readonly ModelReader[];
   if (opts.camera === undefined) throw new Error("reader stage: a model reader needs the camera");
 
@@ -263,14 +271,14 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
       ),
     ]);
     if (silent > 0) log(`FAIL: ${[...new Set(todo.map((t) => t.r.tool))].join(" or ")} did not answer ${silent} calls`);
-    const code: 0 | 1 | 3 = silent > 0 ? 3 : notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
+    const code: 0 | 1 | 3 = silent > 0 ? 3 : unaskable.length > 0 || notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
     return { ...result(code), asked, cached: pages.length * seated.length - todo.length };
   } finally {
     if (camera !== null) await (await (camera as Promise<Camera>)).close();
   }
 
   function result(code: 0 | 1 | 3): StageResult {
-    return { question: q.id, run, trusted, replaced, unreachable, frames: all.length, pages: pages.length, asked: 0, cached: 0, notDrawn, failed, code };
+    return { question: q.id, run, trusted, replaced, unreachable, frames: all.length, pages: pages.length, asked: 0, cached: 0, unaskable, notDrawn, failed, code };
   }
 }
 
@@ -307,7 +315,7 @@ async function scriptedStage(opts: StageOpts, set: FactsSet, run: string, panel:
     }
   }
   const code = trusted.length >= Math.min(panel, DECIDE) ? 0 : 1;
-  return { question: q.id, run, trusted, replaced, unreachable: [], frames, pages: pages.length, asked, cached, notDrawn: [], failed: [], code };
+  return { question: q.id, run, trusted, replaced, unreachable: [], frames, pages: pages.length, asked, cached, unaskable: [], notDrawn: [], failed: [], code };
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
@@ -356,6 +364,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   for (const c of r.trusted) console.log(`  trusted ${c.reader}@${c.version}${c.spend === undefined ? "" : `: ${c.spend.calls} calls, ${secs(c.spend.ms)} and ${Math.round(c.spend.input)} tokens in a call`}`);
   for (const x of r.replaced) console.log(`  replaced ${x.reader}: ${x.why}`);
   for (const x of r.unreachable) console.log(`  not answered ${x.reader}: ${x.why}`);
+  for (const x of r.unaskable.slice(0, 10)) console.log(`  not asked ${x}`);
   for (const x of r.notDrawn.slice(0, 10)) console.log(`  not drawn ${x}`);
   for (const x of r.failed.slice(0, 10)) console.log(`  no answer ${x}`);
   console.log(`  ${r.frames} pages the question applies to${r.pages < r.frames ? `, ${r.pages} sampled (the check fails the rest: no verdict)` : ""}; ${r.asked} answers asked for, ${r.cached} on file`);

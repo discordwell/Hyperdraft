@@ -30,6 +30,11 @@ export const FIRST_LOOK: Question = {
     glance: { clear: "it reads at a glance", crowded: "too many words to take in at a glance" },
   },
   applies: pendingInFight,
+  // A game whose choice is not among these has no right answer to pick: the stage says so and asks no reader.
+  unaskable(f: FrameFacts): string | null {
+    const pending = screenOf(f).pending;
+    return pending === null || Object.hasOwn(CHOICES, pending) ? null : `the question has no words for the pending choice ${pending}: add them to CHOICES in harness/readers/questions.ts`;
+  },
   grade(a: Answer, f: FrameFacts): Grade {
     const wrong: string[] = [];
     const pending = screenOf(f).pending;

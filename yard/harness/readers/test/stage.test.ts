@@ -48,21 +48,21 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
     events.push("camera opened");
     await new Promise((r) => setTimeout(r, 5));
     return {
-    async page(p) {
-      events.push(`photo ${p.at}`);
-      return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
-    },
-    async calibration(q) {
-      events.push("photo calibration");
-      return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value }) }));
-    },
-    async closeBrowser() {
-      events.push("browser closed");
-    },
-    async close() {
-      events.push("pictures removed");
-      rmSync(pics, { recursive: true, force: true });
-    },
+      async page(p) {
+        events.push(`photo ${p.at}`);
+        return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
+      },
+      async calibration(q) {
+        events.push("photo calibration");
+        return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value }) }));
+      },
+      async closeBrowser() {
+        events.push("browser closed");
+      },
+      async close() {
+        events.push("pictures removed");
+        rmSync(pics, { recursive: true, force: true });
+      },
     };
   };
 }
@@ -183,6 +183,18 @@ describe("the reader stage with model readers", () => {
     expect(r.asked).toBe(12);
     const v = await firstLook.run(NO_GAME, { ...ctx, plant: null });
     expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual(["screen.no-verdict run/newcomer/regular/1056129/477 @1440x900"]);
+  });
+
+  it("asks no reader of a page whose pending choice the question has no words for, and says where to add them", async () => {
+    const f = baseFrame("scry");
+    for (const page of Object.values(f.pages)) (page as { engine: { pending: string | null } }).engine.pending = "discardOne";
+    const ctx = plantRoot(t.ctx, "unaskable", [baseFrame("exhaust"), f]);
+    const events: string[] = [];
+    const pool = ["a", "b", "c"].map((id) => model(id, events));
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events) });
+    expect([r.code, r.pages, r.asked]).toEqual([1, 5, 15]);
+    expect(r.unaskable[0]).toBe("run/greedy/regular/1057018/268 @1024x768: the question has no words for the pending choice discardOne: add them to CHOICES in harness/readers/questions.ts");
+    expect(events.some((e) => e.includes("1057018"))).toBe(false);
   });
 
   it("asks a sample of the pages when told, picked by a hash of each page's name", async () => {
