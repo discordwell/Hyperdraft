@@ -101,19 +101,45 @@ export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 
 const FIGHT_BUDGET = TARGETS["screen.words-at-rest-fight"].value as number;
 
 type Cdp = Awaited<ReturnType<ReturnType<Page["context"]>["newCDPSession"]>>;
-const sessions = new WeakMap<Page, Cdp>();
+const sessions = new WeakMap<Page, { readonly cdp: Cdp; size: string }>();
 
 /**
  * The page's photograph as base64 PNG, through the DevTools protocol with its fast PNG setting: the same pixels as
  * `page.screenshot()` at a quarter of the time (32 ms against 102 at 1024 by 768, 69 against 299 at 2560 by 1440).
+ *
+ * The protocol session is this function's own, and Chromium keeps a window size set by `setViewportSize` on
+ * Playwright's session alone: after a resize this session photographed the window as the browser sizes it, 87 px of
+ * the new headless window's frame short, with the page laid out at that height (the HD readers' notes, 2026-12-08:
+ * 1024x681 for 1024x768; the HE check, 2026-12-09: the right size with a clip, and the page drawn for the shorter
+ * window). So the page's size is set on this session too before each photograph at a new size; then every pixel
+ * equals `page.screenshot()`'s at every size of the grid. The facts step holds it to that on each size (`run`).
  */
 export async function photograph(page: Page): Promise<string> {
-  let cdp = sessions.get(page);
-  if (cdp === undefined) {
-    cdp = await page.context().newCDPSession(page);
-    sessions.set(page, cdp);
+  let s = sessions.get(page);
+  if (s === undefined) {
+    s = { cdp: await page.context().newCDPSession(page), size: "" };
+    sessions.set(page, s);
   }
-  return (await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+  const vp = page.viewportSize();
+  const size = vp === null ? "" : `${vp.width}x${vp.height}`;
+  if (vp !== null && size !== s.size) {
+    await s.cdp.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: false });
+    s.size = size;
+  }
+  return (await s.cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true })).data;
+}
+
+/**
+ * Why the fast photograph is not the page as Playwright photographs it, or null: compared pixel for pixel, the first
+ * time a page is photographed at each size of a pass. The contrast of every text run is read off the fast one.
+ */
+export async function photographDiffers(page: Page, png: string): Promise<string | null> {
+  const { decodePng, diffPictures } = await import("./picture-diff.ts");
+  const fast = decodePng(Buffer.from(png, "base64"));
+  const slow = decodePng(await page.screenshot());
+  if (fast.width !== slow.width || fast.height !== slow.height) return `the fast photograph is ${fast.width}x${fast.height}, the page ${slow.width}x${slow.height}`;
+  const d = diffPictures(fast, slow);
+  return d.same ? null : `the fast photograph differs from the page${"pixels" in d ? ` in ${d.pixels} pixels` : `: ${d.size}`}`;
 }
 
 /** The page's facts as drawn now. With `photo`, the page is photographed first and each text run's contrast read off it. */
@@ -472,6 +498,8 @@ export async function run(argv: readonly string[]): Promise<boolean> {
       const { server, browser } = await open();
       const pages = await Promise.all(Array.from({ length: Math.min(a.workers, todo.length) }, () => openPage(browser, server.url)));
       let next = 0;
+      // The sizes at which a fast photograph was held to Playwright's (photographDiffers), once each a pass.
+      const held = new Set<string>();
       await Promise.all(
         pages.map(async (page) => {
           for (let j = next++; j < todo.length; j = next++) {
@@ -485,6 +513,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                 at = lap("load", at);
                 const png = a.photo ? await photograph(page) : null;
                 at = lap("photo", at);
+                if (png !== null && !held.has(sizeName(s))) {
+                  held.add(sizeName(s));
+                  const why = await photographDiffers(page, png);
+                  if (why !== null) failed.push(`${job.f.id} @${sizeName(s)}: ${why}, so the contrast read off it is another page's`);
+                  at = lap("photo-check", at);
+                }
                 const read: PageRead | v2.PageRead = t.version === 1 ? await page.evaluate(collectFacts, { png }) : await page.evaluate(v2.collectFacts, { png });
                 at = lap("read", at);
                 if (live) {
