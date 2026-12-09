@@ -54,3 +54,23 @@ Independent check of harness unit HD (readers + the HC-check list). Progress app
   Fixed daa34ef7 with a test (fails before: "expected pass to be fail").
 - Fixed e822c9fa: codex reader runs with -c features.view_image=false (test on the args; live call answers as before,
   19.6k in). The stage's FAIL line named both tools when one failed: now the failed calls' tools.
+- Cost, the claude CLI's own figure (list price; the accounts are subscriptions): a fresh 1440x900 picture, opus
+  $0.028-0.030 (2.6k image tokens written to cache, 340-450 out), sonnet $0.012-0.015; the same picture again
+  (cached) opus $0.0045, sonnet $0.0025. codex prints no price: 18.6-19.6k tokens in a call.
+
+## 3. Plants for the new checks (unit level, scratch test zz-hdcheck.test.ts in the lane)
+- wired: a near-miss tag, a place final unnamed, an idle drawn from the hurt file, a capitalised final: all fail.
+  Act-2 encounter unframed: G4 and J1 pass, F1 fails, G4 with plan built act1:2 fails, no stage fails. Right.
+  **An encounter whose only tagged frame is a page that is not a fight: passed.** Fixed c83a48c1 (a frame counts
+  only if its own facts draw a fight), test through the real facts path, fails before.
+  A one-part final name ("logo") is skipped by design (callOf null).
+- recording-replays: F6 loss in act 3 fails; F6 on a J1 record fails (held); J1 no bound + death in act 2 fails;
+  no ending in act 1 fails; J1 with plan built 2 on a record held 1 fails; J1 all died in act 2 passes (designed);
+  "won" in act 2 of 3 at F6 fails. All as wanted.
+- ladder: top rung inverted fails; a gradual fall (40 to 22 over five rungs) fails at every step (300 pairs); F2
+  refusal fails; A5 folder holding F2's job fails. A ladder with rungs missing, or the reference alone, passes:
+  the real job always defines five rungs or refuses two by name, so no real result has that shape. Noted.
+- pilot: **a refusal of another part passed (every refusal listed).** Fixed eb017e72: a gate names the parts it lists;
+  the A2 job exports its one (CHOICE_LOG_LACK). A card drawn 99 times in 100 runs and never played passes (designed
+  threshold: once a run).
+- one-tuning on v1 facts: blind (designed).
