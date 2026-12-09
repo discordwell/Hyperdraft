@@ -74,7 +74,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
-  const hp = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
+  const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -366,7 +366,11 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): 
 }
 
 /** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null };
+/**
+ * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ */
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment

@@ -5,13 +5,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnPlan, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
+import { addEnemy, arrivalOrigin, caseId, cloneState, coreOps, createLog, encSim, endTurnPlan, hesitate, legalAction, legalActions, mechValue, newRun, observe, runTurnStart, seed, startEncounter, startPlayerTurn, step, unusedParts } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, runLogFromActions } from "@yard/protocol";
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { DUMMY, ECHO_STEP, LOBBER, MASON, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -652,5 +652,75 @@ describe("X4b 4: a fight screen free of another game's parts", () => {
     expect(s0.screen.screen).toBe("encounter");
     const won = act(edit(s0, (es) => void (es.enc.enemies[0]!.hp = 1)), `endTurn:${hand(s0).find((u) => cardOf(s0, u) === STRIKE)!}`);
     expect(flat(won.events).find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory", way: "passed" });
+  });
+});
+
+// X4b (findings 5 to 9): the small ones, each a place delve's first cut reached around the contract.
+describe("X4b 5: the small ones", () => {
+  it("an enemy's move speaks to a module with no hit: the Chiller's chill takes the cairn down, its intent and the text game say it, the module words it", () => {
+    const s0 = edit(fight("chill"), (es) => void (stateOf<CairnState>(es, cairn).height = 5));
+    const v = observe(fixture, s0);
+    if (v.screen.view !== "encounter") throw new Error("not a fight");
+    expect(v.screen.enemies[0]!.intent!.parts).toEqual([{ part: "mech", by: "cairn", ev: "chill", n: 2, text: "chills the cairn 2" }]);
+    expect(renderObservation(v)).toContain("chills the cairn 2");
+    const { state, events } = act(s0, "endTurn:");
+    expect(stateOf<CairnState>(read(state), cairn).height).toBe(3);
+    expect(state.run.hp).toBe(s0.run.hp);
+    expect(narrate(events, v, observe(fixture, state))).toContain("The chill takes 2 off the cairn.");
+  });
+
+  it("the chassis's verbs a module calls: an enemy made to hesitate, and an arrival of a weight", () => {
+    const es = read(cloneState(fight("first")));
+    const uid = es.enc.enemies[0]!.uid;
+    expect([hesitate(es, uid), es.enc.enemies[0]!.intent!.hesitate, hesitate(es, uid)]).toEqual([true, true, false]);
+    const heavy = addEnemy(es, DUMMY, { origin: arrivalOrigin(es, DUMMY), cast: null, ownStep: null, from: null, hp: 45 });
+    expect(es.enc.enemies.find((e) => e.uid === heavy)).toMatchObject({ hp: 45, maxHp: 45 });
+  });
+
+  it("module data on content: a card's heft, a case's echo step and an enemy's nature, each read by its module and held by its check", () => {
+    const { content } = fixture;
+    const guard = content.cards[GUARD as never]!;
+    const withData = (heft: number): Game => ({
+      ...fixture,
+      content: {
+        ...content,
+        cards: { ...content.cards, [GUARD as never]: { ...guard, mech: { cairn: { heft } } } },
+        cases: { ...content.cases, [CASE("first")]: { ...content.cases[CASE("first")]!, mech: { echo: { step: 2 } } } },
+        enemies: { ...content.enemies, [TOPPLER]: { ...content.enemies[TOPPLER]!, mech: { cairn: { climbs: true } } } },
+      },
+    });
+    const game = withData(2);
+    expect(cairn.check(game)).toEqual([]);
+    expect(cairn.check(withData(0)).map((f) => f.code)).toEqual(["cairn.heft"]);
+    const s0 = fight("first", undefined, 7, game);
+    const g = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    // A heft of 2 stacks 2 at the bottom; the case's echo step of 2 tells at once.
+    const { state, events } = act(s0, `endTurn:${g}`, game);
+    expect(mechEvents(events).slice(0, 2)).toEqual(["cairn.stacked", "echo.told"]);
+    expect(stateOf<CairnState>(read(state, game), cairn).stacked).toBe(2);
+    // The Toppler climbs: its shove passes over a cairn 6 tall.
+    const flags = edit(fight("flags", undefined, 7, game), (es) => void (stateOf<CairnState>(es, cairn).height = 6));
+    expect(flat(act(flags, "endTurn:", game).events).filter((e) => e.e === "hit" && e.target.unit === "player").map((e) => (e as { taken?: number }).taken)).toEqual([undefined, undefined]);
+  });
+
+  it("a starting tier: a run's deck, an encounter's deck, the starter deck and an added card each take one", () => {
+    const run = newRun(fixture, { seed: seed(3), difficulty: "regular", deck: [{ card: STRIKE as never, upgraded: false, tier: 2 }] });
+    expect(Object.values(run.run.deck).map((c) => c.tier)).toEqual([2]);
+    const enc = encounterState(fixture, { caseId: CASE("first"), difficulty: "regular", soured: false, deck: [{ card: GUARD as never, upgraded: false, tier: 2 }], relics: [], flags: [], hp: 60 }, 7);
+    expect(Object.values(enc.run.deck).map((c) => c.tier)).toEqual([2]);
+    const slate: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 1 } } };
+    expect(new Set(Object.values(newRun(slate, { seed: seed(3), difficulty: "regular" }).run.deck).map((c) => c.tier))).toEqual(new Set([1]));
+    const es = read(cloneState(fight("first")));
+    coreOps.addCard.execute({ op: "addCard", card: STRIKE as never, upgraded: false, temporary: true, tier: 2 }, { source: { src: "relic", relic: "x" as never }, target: null, subject: null, paired: false }, es);
+    expect(Object.values(es.run.deck).at(-1)!.tier).toBe(2);
+  });
+
+  it("a module words its own events in the narration; one it does not word reads plainly", () => {
+    const s0 = fight("first");
+    const g = hand(s0).find((u) => cardOf(s0, u) === GUARD)!;
+    const { state, events } = act(s0, `endTurn:${g}`);
+    const told = narrate(events, observe(fixture, s0), observe(fixture, state));
+    expect(told).toContain("The cairn rises 1.");
+    expect(told.some((l) => /^Cairn: stands( \d+)?\.$/.test(l))).toBe(true);
   });
 });

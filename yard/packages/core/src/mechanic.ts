@@ -13,6 +13,7 @@ import type { CardUid, EnemyUid } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
+import { wordsOf } from "./text/words.ts";
 
 /** Plain data: what survives JSON.stringify and JSON.parse unchanged. */
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -103,6 +104,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   };
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
+  /**
+   * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
+   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   */
+  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -134,6 +140,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
   readonly narrate?: (view: Json, words: Words) => readonly string[];
+  /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
+  readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };
 
 /** A game's modules: one defining, at most one risk. */
@@ -243,10 +251,17 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   if (risk !== undefined && hook !== undefined) guarded(es, risk, "turnEnd", () => hook(es, mechState(es, risk), { payload, heard }));
 }
 
-/** A module's public event: logged, and heard by the risk module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only. */
-export function emitMech(es: { readonly log: EventLog }, by: MechanicId, ev: string, n: number): void {
+/**
+ * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
+ * module when the defining module emits it in a turn end. Between fights (a hub act) it is logged only.
+ */
+export function emitMech(es: { readonly game: Game; readonly log: EventLog }, by: MechanicId, ev: string, n: number): void {
   const event: MechEvent = { by, ev, n };
-  es.log.emit({ e: "mech", ...event });
+  if (es.log.enabled) {
+    const tell = modulesOf(es.game).find((m) => m.id === by)?.tell;
+    const told = tell === undefined ? null : tell(event, wordsOf(es.game));
+    es.log.emit(told === null ? { e: "mech", ...event } : { e: "mech", ...event, told });
+  }
   if (hearing !== null && hearing.by === by) hearing.heard.push(event);
 }
 
@@ -291,6 +306,24 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
     if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
   }
   return false;
+}
+
+/** The module an enemy's `mech` operation names, with its `enemyOp`; throws for one the game lacks (the content check refuses it first). */
+function enemyOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly op: NonNullable<Mechanic["enemyOp"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.enemyOp === undefined) throw new Error(`no module ${id} takes an enemy's operation`);
+  return { m, op: m.enemyOp };
+}
+
+/** An enemy's `mech` operation, done by the module it names (X4b); a risk module's under the L62 comparison. */
+export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }, by: EnemyUid | null): void {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, op.n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause. */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: number }): string {
+  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
 }
 
 /** A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face. */

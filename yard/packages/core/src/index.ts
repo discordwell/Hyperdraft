@@ -47,6 +47,7 @@ export * from "./engine/public-sample.ts";
 export * from "./engine/staging.ts";
 
 export { coreOps } from "./ops/index.ts";
+export { hesitate } from "./ops/changeIntent.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
 export * from "./text/words.ts";

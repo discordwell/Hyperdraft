@@ -178,6 +178,11 @@ export type GiveBothOp = { readonly op: "giveBoth" };
 export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount; readonly flags?: readonly string[] };
 export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf"> };
 /**
+ * An enemy's word to a game's module (X4b; mechanic.ts Mechanic.enemyOp): `ev` and `n` are the module's, which does
+ * them and words them ("rimes 1 block"). The engine names none. A move need not hit to reach a module.
+ */
+export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: string; readonly n: number };
+/**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
  * as Leon Hatch, the Ragman's Debtors wearing faces the run met).
@@ -197,7 +202,8 @@ export type AddDrunkOp = { readonly op: "addDrunk"; readonly n: number };
 /** V36 (2026-12-04, Hair of the Dog): the leftmost card in your hand with dead symbols gets them back (rule 168). */
 export type RestoreSymbolsOp = { readonly op: "restoreSymbols" };
 /** Rule 144: to the hand, or the discard pile if the hand is full. */
-export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonly upgraded: boolean; readonly temporary: boolean };
+/** `tier` (X4b), where given, is the card's tier in place of `upgraded`'s 0 or 1. */
+export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonly upgraded: boolean; readonly temporary: boolean; readonly tier?: number };
 
 /** Case and run operations (section 8, 4 ops). */
 export type SetFlagOp = { readonly op: "setFlag"; readonly flag: FlagId };
@@ -235,6 +241,7 @@ export type Op =
   | GiveBothOp
   | AttackOp
   | GainBlockOp
+  | MechOp
   | SummonOp
   | FleeOp
   | AddJunkOp
@@ -280,7 +287,7 @@ export const OPS_ALLOWED_IN = {
   ],
   passive: PASSIVE,
   spent: PASSIVE,
-  intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "if"],
+  intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

@@ -2,6 +2,7 @@
 // (content-noir) builds one `Content` value; the engine never mutates it and
 // state refers to it by id. Rule numbers are bible part 1.
 
+import type { Json } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
@@ -32,12 +33,19 @@ export type CardFace = {
 /** A Habit also has what it does while in play (rule 5). */
 export type HabitFace = CardFace & { readonly passives: Passives };
 
+/**
+ * A module's data on a content definition (X4b), by module id: delve's card kind, a case's seam, an enemy's nature.
+ * Plain JSON the module reads and its `check` holds; the engine reads none of it.
+ */
+export type MechData = Readonly<Record<string, Json>>;
+
 type CardCommon = {
   readonly id: CardId;
   readonly name: string;
   readonly rarity: Rarity;
   readonly archetype: Archetype;
   readonly symbols: Symbols;
+  readonly mech?: MechData;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -141,6 +149,7 @@ export type EnemyDef = {
   readonly pattern: PatternDef;
   /** Rule 140 reactions ("when any step fills"). */
   readonly triggers: readonly Trigger[];
+  readonly mech?: MechData;
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -394,6 +403,7 @@ export type WaveDef = {
 export type CaseDef = {
   readonly id: CaseId;
   readonly name: string;
+  readonly mech?: MechData;
   readonly act: ActNo;
   /** Rule 100 sets the gold and relic from the tier; rule 123 the card odds. */
   readonly tier: CaseTier;
@@ -604,6 +614,8 @@ export type Tuning = {
    * own screen.
    */
   readonly topTier?: number;
+  /** The tier the starter deck's cards start at (X4b; delve's slate, a tier above a bare found card). Absent: 0. */
+  readonly starterTier?: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**

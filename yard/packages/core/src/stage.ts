@@ -3,6 +3,7 @@
 // screen draws it. The owner, 2026-12-04: "the characters will need to change
 // their positions relative to what they're doing." Unit: protocol (U7).
 
+import { markAt } from "./math.ts";
 import type { CaseDef, CaseStepDef, Line, Mark, Person, Place } from "./content.ts";
 import type { EnemyId, StepKey } from "./ids.ts";
 import { caseSteps } from "./query.ts";
@@ -44,7 +45,7 @@ export function stepStaging(def: CaseDef, key: StepKey): Pick<CaseStepDef, "at" 
 export const NO_STEP = "" as StepKey;
 
 /** Where the hero stands in a case with no step: left of the middle, as a fight's first step stands, in the fight's pose. */
-const NO_STEP_SPOT: Pick<CaseStepDef, "at" | "pose" | "faces"> = { at: 0.2, pose: "boot", faces: "right" };
+const NO_STEP_SPOT: Pick<CaseStepDef, "at" | "pose" | "faces"> = { at: markAt(2000), pose: "boot", faces: "right" };
 
 /** Where Augie stands as a beat opens: at its first step (encounter v2 2.6). */
 export function beatStart(def: CaseDef, beat: number): StepKey {
