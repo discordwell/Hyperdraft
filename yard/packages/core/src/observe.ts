@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { hubOffers, mechCardText, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechRefusal, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -48,6 +48,7 @@ import type { EndingPanel } from "./events.ts";
 import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
 import { hasEnergyPool, unusedParts } from "./chassis.ts";
+import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -470,6 +471,8 @@ export type BoardView = {
   readonly restHeals: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
+  /** The game gives no days off (an act's allowance is 0, rule 109): the board names none. Absent when it gives some. */
+  readonly noDaysOff?: true;
   /**
    * The modules' acts between fights (mechanic.ts HubActs, X4b; delve's forge), each by its action's key with the
    * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
@@ -477,11 +480,17 @@ export type BoardView = {
   readonly hub?: readonly HubView[];
 };
 
-/** One act a module offers between fights, as the board shows it. */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
 
 export type RewardView = {
   readonly view: "reward";
+  /**
+   * The modules' acts between fights, offered here too (T5 r1 finding F2): the reward screen follows every fight won, so
+   * what a fight paid can be spent before the next one, the boss and the next act's first fight included. None ends the
+   * choice. Absent for a game whose modules offer none.
+   */
+  readonly hub?: readonly HubView[];
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
@@ -524,6 +533,10 @@ export type RunView = {
   readonly flags: readonly FlagId[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
   readonly flagMeanings: Readonly<Record<string, string>>;
+  /** The names a game gives its flags for the player (FlagDef.name), by id; absent when it names none. */
+  readonly flagNames?: Readonly<Record<string, string>>;
+  /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
+  readonly carried?: readonly string[];
 };
 
 export type Observation = {
@@ -1074,10 +1087,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "encounter":
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
-      const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price }));
       return {
         view: "board",
-        ...(hub.length === 0 ? {} : { hub }),
+        ...hubView(game, run),
+        ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
@@ -1112,9 +1125,9 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       if (choice === undefined || choice.choice === "card") {
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
-        return { view: "reward", choice: { choice: "card", options, take } };
+        return { view: "reward", choice: { choice: "card", options, take }, ...hubView(game, run) };
       }
-      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
+      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
     }
     case "fence":
       return {
@@ -1162,6 +1175,14 @@ export function observe(game: Game, state: GameState): Observation {
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
       flags: [...run.flags],
       flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
+      ...((): { readonly flagNames?: Readonly<Record<string, string>> } => {
+        const named = Object.values(game.content.flags).flatMap((f) => (f.name === undefined ? [] : [[f.id, f.name] as const]));
+        return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
+      })(),
+      ...((): { readonly carried?: readonly string[] } => {
+        const carried = carriedOf(game, run);
+        return carried.length === 0 ? {} : { carried };
+      })(),
     },
     screen: screenView(game, state, legal, wilds),
     legal,
@@ -1177,6 +1198,12 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
   if (mech === undefined) return {};
   const lines = modulesOf(es.game).flatMap((m) => (m.narrate === undefined || mech[m.id] === undefined ? [] : m.narrate(mech[m.id]!, wordsOf(es.game))));
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
+}
+
+/** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
+function hubView(game: Game, run: RunState): { readonly hub?: readonly HubView[] } {
+  const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+  return hub.length === 0 ? {} : { hub };
 }
 
 /** The chassis's parts the game does not use, as a field to spread: none for a game that uses every one. */

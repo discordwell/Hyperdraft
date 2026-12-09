@@ -13,6 +13,7 @@ import { statusesOf } from "../engine/statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 import { actorOf, evalAmount, pushInOrder, selectEnemies } from "../engine/interpreter.ts";
 import { hitsPhrase, quantity, words } from "../text/grammar.ts";
+import { mechHitWords } from "../mechanic.ts";
 
 export const attack: OpModule<"attack"> = {
   execute(op, ctx, es) {
@@ -29,9 +30,15 @@ export const attack: OpModule<"attack"> = {
   },
   text(op, tc) {
     const hits = hitsPhrase(tc, op.times);
-    return words(quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) }), hits);
+    return `${words(quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) }), hits)}${hitWordsText(tc, op)}`;
   },
 };
+
+/** The hit's words from the game's modules, in brackets after its number: " (reaches past your walls)"; "" with none (T5 r1 finding F1). */
+export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string[] }): string {
+  const said = mechHitWords(tc.game, op.flags);
+  return said.length === 0 ? "" : ` (${said.join("; ")})`;
+}
 
 /** Rule 47: the hit as it would land now on the player, before Block; the printed number outside combat. */
 export function shownAttack(tc: TextCtx, amount: number): number {

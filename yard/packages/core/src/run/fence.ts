@@ -9,7 +9,7 @@ import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { spendOffDuty } from "./off-duty.ts";
-import { gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { foundTier, gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -45,7 +45,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     const ofRarity = left.filter((c) => c.rarity === rarity);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
-    cards.push({ offer: { card: card.id, tier: 0 }, price: eco.cardPrice[card.rarity], sold: false });
+    cards.push({ offer: { card: card.id, tier: foundTier(game) }, price: eco.cardPrice[card.rarity], sold: false });
   }
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {

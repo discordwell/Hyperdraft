@@ -50,7 +50,8 @@ export type GoalView =
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[] }
+  /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
@@ -154,7 +155,8 @@ function partOf(at: PartsAt, op: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const attack = isAttack(ctx.source, op.op);
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, es.enc.player.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack) };
+      const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
+      return { part: "hit", how: at.how, hits, perHit: hits === 0 ? 0 : perHit, byThen: hits === 0 ? [] : byThen(at, actor, attack), ...flags };
     }
     case "gainBlock":
       return { part: "block", amount: selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount), to: op.target.sel === "self" ? "self" : "left" };

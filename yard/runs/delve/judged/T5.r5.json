@@ -1,0 +1,6 @@
+{
+  "stage": "T5",
+  "verdict": "pass",
+  "why": "Round 5 changed only tests (the type error in probes-r4.test.ts fixed; the behaviour digest's sample given its own timeout): tsc for games/delve is clean in the lane; forks unchanged from round 4 (nine with measure and direction, one open).",
+  "at": "2026-12-09T13:28:11.658Z"
+}

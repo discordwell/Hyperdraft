@@ -45,7 +45,38 @@ export type Words = {
   /** A card that stays in play once played, one and several. */
   readonly power: string;
   readonly powers: string;
+  /**
+   * How the board tags a lead to an elite, in brackets after its title: the first game's red pencil ring, the chassis's
+   * word so that game's text is unchanged; delve says "elite" (T5 r1, ask T5-board-words). Optional, so a game that
+   * states every other word need not state it.
+   */
+  readonly eliteLead?: string;
+  /**
+   * A defining module's share of a hit when it comes after Block, as the narration names it ("taken by your walls"): the
+   * hit then reads "N into Block, M <this>". Absent: the module's share comes before Block, "M taken before Block, N into
+   * Block" (ask T3-contract 1). delve's walls meet a hit after Guard (fork walls, T5 r1), and the fixed words put them
+   * first (T5 r2 looker-rules F5).
+   */
+  readonly takenAfterBlock?: string;
+  /**
+   * The player's Block as the screens name it (rule 72): absent, "Block", the first game's word; delve says "Guard", as
+   * its cards do (T5 r3, LN32 (3): "Block" and "Guard" were two words for one number on one screen).
+   */
+  readonly block?: string;
+  /**
+   * What Incoming's second number is after ("Incoming: 12, 4 after Block"): absent, "after Block". A game whose module
+   * takes a share of a hit before HP names that too: delve's walls (T5 r3 looker-screen S5).
+   */
+  readonly incomingAfter?: string;
+  /**
+   * Why a junk card in hand is not played, as its hand line says (rule 9): absent, "Junk cannot be played (rule 9)", the
+   * first game's words; delve names its Rubble and what it does (T5 r3, LN32 (3)).
+   */
+  readonly junkRefused?: string;
 };
+
+/** The player's Block by the game's word for it. */
+export const blockWord = (w: Words): string => w.block ?? "Block";
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
 export type DayOff = "rest" | "study" | "fence";
@@ -71,6 +102,7 @@ export const CHASSIS_WORDS: Words = {
   passDay: "let the day pass",
   power: "Power",
   powers: "Powers",
+  eliteLead: "red pencil",
 };
 
 const resolved = new WeakMap<Partial<Words>, Words>();

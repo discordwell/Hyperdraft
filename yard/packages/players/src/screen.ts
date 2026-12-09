@@ -16,15 +16,15 @@ export function encounterId(state: GameState): string | null {
   return s.screen === "encounter" ? `${state.run.act}/${state.run.day}/${s.enc.key}` : null;
 }
 
-/** The screen after log line `line`, and the shown texts updated with what it printed. */
-export function sessionScreen(game: Game, state: GameState, line: number, brief: boolean, shown: Shown): { readonly text: string; readonly shown: Shown } {
+/** The screen after log line `line`, and the shown texts updated with what it printed; `hint`, a last line the driver adds. */
+export function sessionScreen(game: Game, state: GameState, line: number, brief: boolean, shown: Shown, hint?: string): { readonly text: string; readonly shown: Shown } {
   const obs = observe(game, state);
   const id = encounterId(state);
   const before = shown.encounter === id ? shown.texts : [];
   const known = brief && id !== null ? new Set(before) : undefined;
   const body = renderObservation(obs, { compactSpends: true, ...(known === undefined ? {} : { known }) });
   const texts = [...new Set([...before, ...shownCardTexts(obs)])];
-  return { text: `== Screen after log line ${line} ==\n${body}`, shown: { encounter: id, texts: id === null ? [] : texts } };
+  return { text: `== Screen after log line ${line} ==\n${body}${hint === undefined ? "" : `\n${hint}`}`, shown: { encounter: id, texts: id === null ? [] : texts } };
 }
 
 const cardLine = (c: CardView) => `  ${cardLabel(c)} #${c.uid}${c.cost === null ? "" : ` (${c.cost})`}${c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`}: ${c.text}`;
@@ -35,7 +35,7 @@ export function extras(game: Game, state: GameState): string {
   const lines = ["Relics:"];
   if (obs.run.relics.length === 0) lines.push("  none");
   for (const r of obs.run.relics) lines.push(`  ${r.name}: ${r.text}`);
-  lines.push(obs.run.flags.length === 0 ? "Flags set: none" : "Flags set:", ...obs.run.flags.map((f) => `  *${f}*: ${obs.run.flagMeanings[f] ?? ""}`.trimEnd()));
+  lines.push(obs.run.flags.length === 0 ? "Flags set: none" : "Flags set:", ...obs.run.flags.map((f) => `  ${obs.run.flagNames?.[f] ?? `*${f}*`}: ${obs.run.flagMeanings[f] ?? ""}`.trimEnd()));
   lines.push(`Deck (${obs.run.deck.length}):`, ...obs.run.deck.map(cardLine));
   if (obs.screen.view === "encounter") {
     const s = obs.screen;

@@ -9,12 +9,15 @@ import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
+// The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
+export { forecastWork } from "../mechanics/course/forecast.ts";
 import { KINDS, STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
+import { delveTunings } from "../variants/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
@@ -65,7 +68,9 @@ const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 0,
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 5, largestStepExtra: 0, waveEarlier: 0 },
+  // Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts firstEliteBy): on day 5 both were
+  // due, and the midpoint was dropped unfought (T5 r1).
+  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
@@ -107,7 +112,16 @@ const content: Content = {
 };
 
 /** The chassis's sentences in delve's words: every fight is won by clearing the room, so "fighting through" says nothing. */
-const words: Partial<Words> = { hero: "Wren", fightPassed: "Fight won" };
+// A hit meets Guard first, then the walls (fork walls, T5 r1): the walls' share is told after Guard. Guard is the one
+// word for Block on every screen of this game (T5 r3, LN32 (3)), and Incoming's second number is what passes both.
+const words: Partial<Words> = {
+  hero: "Wren", fightPassed: "Fight won", eliteLead: "elite", takenAfterBlock: "taken by your walls",
+  block: "Guard", incomingAfter: "after your Guard and walls",
+  junkRefused: "Rubble is never laid",
+};
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, and delve's two modules. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, statuses: STATUSES, words };
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
+ * and its variants (variants/: as decided, and each fork T5 kept open).
+ */
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: delveTunings(content), statuses: STATUSES, words };
