@@ -148,6 +148,22 @@ export function writeVerdictFile(runs: string, file: VerdictFile): string {
   return path;
 }
 
+/**
+ * Each advisory check's list as a stage's last `yard check` wrote it (`<run>/verdicts/<stage>.json`), by check: its
+ * entries' paths. A stop shows the lines themselves, not only their count (the cold read's list at the slice, BRIEF
+ * 5.21). Empty where the stage wrote no such file, or the file does not parse.
+ */
+export function advisoryListsOf(runDir: string, stage: string): ReadonlyMap<CheckId, readonly string[]> {
+  const file = join(runDir, "verdicts", verdictFileName({ stage }));
+  if (!existsSync(file)) return new Map();
+  try {
+    const v = JSON.parse(readFileSync(file, "utf8")) as VerdictFile;
+    return new Map(v.verdicts.filter((x) => v.classes[x.check] === "advisory" && (x.entries?.length ?? 0) > 0).map((x) => [x.check, x.entries!.map((e) => e.path)]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** Every verdict file of a game, oldest first. A file that does not parse is skipped and named. */
 export function readVerdictFiles(runs: string, game: string): { readonly files: readonly VerdictFile[]; readonly unreadable: readonly string[] } {
   const dir = verdictDir(runs, game);

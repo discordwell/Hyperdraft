@@ -237,6 +237,13 @@ function onePage(d: StopData): string {
   return section("one-page", "On one page", "missing" in p ? missingP(p.missing) : `${markdown(p.lines)}<p class="muted">From <code>${esc(p.from)}</code>.</p>`);
 }
 
+/** The advisory lists the stages hold open, each line as its check wrote it; drawn only when a stage holds one. */
+function listed(d: StopData): string {
+  if (d.listed.length === 0) return "";
+  const one = (x: StopData["listed"][number]) => `<details><summary>${esc(x.stage)}: <code>${esc(x.check)}</code>, ${x.lines.length} ${x.lines.length === 1 ? "line" : "lines"}</summary>${list(x.lines.map(esc), "")}</details>`;
+  return section("listed", "Listed, blocking nothing", `<p class="muted">Each line as its check wrote it. They block nothing; the stage that holds them works from them.</p>${d.listed.map(one).join("")}`);
+}
+
 function screens(d: StopData): string {
   const sc = d.story.screens;
   if (sc === null) return "";
@@ -266,6 +273,7 @@ export function renderStopPage(d: StopData): string {
     changes(d),
     readAs(d),
     decided(d),
+    listed(d),
     look(d),
     section("not-measured", "Not measured", list(d.notMeasured.map(esc), "")),
     questions(d),

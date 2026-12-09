@@ -31,7 +31,7 @@ import { type LedgerRow, parseRows } from "../ledger/schema.ts";
 import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
-import { readVerdictFiles } from "../run/verdict.ts";
+import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
 import type { Target } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
@@ -74,6 +74,8 @@ export type StopData = {
   readonly easing: { readonly eases: number; readonly hardens: number; readonly total: number };
   readonly readAs: readonly ReadAs[];
   readonly decided: readonly Decision[];
+  /** The advisory lists the stages hold open, each line as its check wrote it (the cold read's list among them). */
+  readonly listed: readonly { readonly stage: string; readonly check: string; readonly lines: readonly string[] }[];
   readonly daggers: readonly Dagger[];
   readonly look: readonly Picture[];
   readonly notMeasured: readonly string[];
@@ -425,6 +427,12 @@ export async function readStop(i: StopInput): Promise<StopData> {
     easing,
     readAs,
     decided,
+    listed: STAGES.flatMap((g) => {
+      const held = s.stages[g.id]!.listed.advisories.map((a) => a.split(" ")[0]!);
+      if (held.length === 0) return [];
+      const lists = advisoryListsOf(i.dir, g.id);
+      return held.flatMap((check) => ((lists.get(check)?.length ?? 0) > 0 ? [{ stage: g.id, check, lines: lists.get(check)! }] : []));
+    }),
     daggers: daggersOf(targets, registry, values),
     look: lookOf(i.dir, n, budget - story.used, unread),
     notMeasured,
