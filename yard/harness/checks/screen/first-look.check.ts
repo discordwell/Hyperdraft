@@ -3,9 +3,10 @@
 // the screen reads at a glance. Asked of every frame with a pending choice, at every size.
 //
 // No reader is called here (no model call sits inside a loop's budget). The reader stage (harness/readers/stage.ts)
-// calibrates the readers and writes their answers keyed by the frame's hash; this check reads that cache. It is
-// `untrusted` until two readers passed this run's calibration, fails a frame with no verdict, and fails a frame that
-// two trusted readers say does not read. A reader that was not trusted is not counted, whatever it answered.
+// photographs the pages, calibrates the readers and writes their answers keyed by the frame's hash; this check reads
+// that cache. It is `untrusted` until two model readers passed this run's calibration, fails a frame with no verdict,
+// and fails a frame that two trusted readers say does not read. A reader that was not trusted is not counted, whatever
+// it answered. A scripted reader judges no game: its calibration counts only on a plant, where it proves this check.
 
 import type { Check, Fault } from "../types.ts";
 import { openCache } from "../../readers/cache.ts";
@@ -31,7 +32,8 @@ const check: Check = {
     const q = FIRST_LOOK;
     const cache = openCache(ctx.root, ctx.gameId);
     const run = set.index.build;
-    const trusted = cache.calibrations(q.id, run).filter((c) => c.trusted);
+    const passed = cache.calibrations(q.id, run).filter((c) => c.trusted);
+    const trusted = passed.filter((c) => c.kind === "model" || ctx.plant !== null);
     const panel = new Set(trusted.map((c) => `${c.reader}@${c.version}`));
     if (trusted.length < DECIDE)
       return {
@@ -39,7 +41,7 @@ const check: Check = {
         state: "untrusted",
         examined: 0,
         stamp: ctx.stamp,
-        evidence: `${trusted.length} readers passed calibration for client build ${run}; ${DECIDE} must decide. Run the reader stage (node harness/readers/stage.ts).`,
+        evidence: `${trusted.length} model readers passed calibration for client build ${run}${passed.length > trusted.length ? ` (and ${passed.length - trusted.length} scripted, which judge no game)` : ""}; ${DECIDE} must decide. Run the reader stage (node harness/readers/stage.ts --game ${ctx.gameId}).`,
       };
     const faults: Fault[] = [];
     let asked = 0;

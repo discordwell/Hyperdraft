@@ -127,7 +127,8 @@ export type GameLanes = Partial<Record<Lane, readonly string[]>>;
  * The harness lane also holds every file on the check-files list (3.7): only a `harness:` stage writes those.
  * A game's `players/` and `variants/` (8.1) are the gameplay lane's: A2 writes the pilot's weights, F4 the variants.
  * A game's `client/` is the graphics lane's: the slice stage copies the client template there, and the screens
- * stages draw the game through it. The shell (`yard/packages/shell`) draws every game, so it is the harness's: a game's
+ * stages draw the game through it. So is its `readers/`, the reader stage's answers (harness/readers/cache.ts): a
+ * screens stage runs the reader stage in the graphics lane, and its gate reads the answers there. The shell (`yard/packages/shell`) draws every game, so it is the harness's: a game's
  * stage that finds it short writes an ask to the harness naming the shell's file.
  */
 export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, checkFiles: readonly string[] = []): readonly string[] {
@@ -137,7 +138,7 @@ export function lanePaths(lane: Lane, game: string, extra: GameLanes = {}, check
       ...["core", "mechanics", "protocol", "sim", "discover", "players", "lint", "lock"].map((p) => `yard/packages/${p}/**`),
       ...["content", "mechanics", "examples", "bible", "players", "variants"].map((p) => `${g}/${p}/**`),
     ],
-    graphics: ["yard/packages/client/**", ...["client", "skin", "art", "style", "audio"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
+    graphics: ["yard/packages/client/**", ...["client", "skin", "art", "style", "audio", "readers"].map((p) => `${g}/${p}/**`), `art-runs/yard-${game}/**`],
     words: ["yard/packages/wiki/**", `${g}/wiki/**`],
     // The loops, the workspace's script lines and its lock: every lane runs them, so only a harness: stage changes
     // them. The workspace's member list and the root configs stay outside every lane: a game's packages are set up
@@ -177,7 +178,7 @@ export function lanesOf(stage: string): readonly Lane[] {
  * while a stage's checkpoints and end take every path it may write, the art run's among them. Any other stage works in
  * its first lane.
  */
-export const primaryOf = (lanes: readonly Lane[]): Lane => (lanes.includes("graphics") ? "graphics" : lanes[0]!);
+export const primaryOf = (lanes: readonly Lane[]): Lane => lanes[0]!; // PLANT: HC's fix undone
 
 /** The stage's branch. It lives from `stage start` to `stage end`. */
 export const branchOf = (game: string, stage: string): string => `yard/${game}/${stage.replace(":", "-")}`;

@@ -90,7 +90,7 @@ describe("screen.first-look reads the cache and calls no reader", () => {
     const before = asked.count;
     const v = await firstLook.run(NO_GAME, ctx);
     expect(v.state).toBe("untrusted");
-    expect(v.evidence).toMatch(/0 readers passed calibration .* 2 must decide/);
+    expect(v.evidence).toMatch(/0 model readers passed calibration .* 2 must decide/);
     expect(asked.count).toBe(before);
   });
 
@@ -131,12 +131,23 @@ describe("screen.first-look reads the cache and calls no reader", () => {
 
   // Regression (wave 2a integration): the check's own evidence says to run the reader stage, and the stage wrote the
   // scripted readers' answers into this tree's runs/, after which screen.first-look trusted them as a panel.
-  it("the reader stage writes no scripted answer into this tree's runs folder", async () => {
+  it("the reader stage writes no scripted answer into this tree's games", async () => {
     const tree = fileURLToPath(new URL("../../../", import.meta.url));
-    const readers = join(tree, "runs", "four-dollars", "readers");
+    const readers = join(tree, "games", "four-dollars", "readers");
     const before = existsSync(readers);
-    expect(await stageMain(["--root", tree])).toBe(2);
+    expect(await stageMain(["--root", tree, "--scripted"])).toBe(2);
     expect(existsSync(readers)).toBe(before);
+  });
+
+  // HD (2026-12-08): the scripted readers pass calibration by design. On the game itself (no plant) the check counts
+  // only model readers, so a scripted panel written anywhere leaves it untrusted.
+  it("is untrusted on the game itself when only scripted readers passed calibration", async () => {
+    const planted = plantRoot(t.ctx, "scripted-only", [baseFrame("exhaust"), baseFrame("scry")]);
+    await readerStage({ root: planted.root, gameId: planted.gameId, question: FIRST_LOOK, pool: HONEST });
+    expect((await firstLook.run(NO_GAME, planted)).state).toBe("pass");
+    const v = await firstLook.run(NO_GAME, { ...planted, plant: null });
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/^0 model readers passed calibration .* \(and 3 scripted, which judge no game\)/);
   });
 
   it("imports no reader: only the cache, the frame hash and the question", () => {

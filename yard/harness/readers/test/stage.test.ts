@@ -1,0 +1,187 @@
+// The reader stage with model readers (HD, 2026-12-08), on a camera that draws nothing: each "picture" is a file that
+// holds what the page shows, and each stand-in model reader answers from it as a model with a given blind spot would.
+// The stage's own parts are what is proved: the bill before the first call, the seats and their replacement, calls
+// at most four at once, a tool that does not answer, the cache, and the check reading what the stage wrote.
+
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import firstLook from "../../checks/screen/first-look.check.ts";
+import type { FactsSet, Page } from "../../checks/screen/facts.ts";
+import { screenOf } from "../../checks/screen/screen.ts";
+import type { TestRoot } from "../../checks/screen/test/ctx.ts";
+import { NO_GAME, testRoot } from "../../checks/screen/test/ctx.ts";
+import { baseFrame, plantRoot } from "../../plants/screen/base.ts";
+import { readersDir } from "../cache.ts";
+import type { CalFrame } from "../calibrate.ts";
+import { calibrationFrames } from "../calibrate.ts";
+import type { Camera } from "../pictures.ts";
+import { FIRST_LOOK } from "../questions.ts";
+import { readerStage } from "../stage.ts";
+import type { Answer, ModelReader, Picture } from "../types.ts";
+import { ToolFault } from "../types.ts";
+
+let t: TestRoot;
+let pics: string;
+beforeEach(() => {
+  t = testRoot();
+  pics = mkdtempSync(join(tmpdir(), "yard-readers-pics-"));
+});
+afterEach(() => {
+  t.remove();
+  rmSync(pics, { recursive: true, force: true });
+});
+
+/** What a page shows, written as its "picture". */
+const truth = (a: Answer): Picture => {
+  const folder = mkdtempSync(join(pics, "p-"));
+  writeFileSync(join(folder, "page.png"), JSON.stringify(a));
+  return { file: join(folder, "page.png") };
+};
+
+const reads = (p: Page | CalFrame["frame"]): Answer => ({ turn: "yours", asked: screenOf(p.facts).pending ?? "play", hand: "seen", glance: "clear" });
+
+/** A camera that draws nothing: each picture holds what its page shows. `otherwise` names pages it cannot draw. */
+function camera(events: string[], otherwise: readonly string[] = []): (set: FactsSet) => Promise<Camera> {
+  return async () => ({
+    async page(p) {
+      events.push(`photo ${p.at}`);
+      return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
+    },
+    async calibration(q) {
+      events.push("photo calibration");
+      return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value }) }));
+    },
+    async closeBrowser() {
+      events.push("browser closed");
+    },
+    async close() {
+      events.push("pictures removed");
+      rmSync(pics, { recursive: true, force: true });
+    },
+  });
+}
+
+/** A stand-in model reader: reads the picture's file, with a blind spot. */
+function model(id: string, events: string[], blind: (a: Answer) => Answer = (a) => a, opts: { tool?: string; down?: boolean; delay?: number; live?: { now: number; most: number } } = {}): ModelReader {
+  return {
+    kind: "model",
+    id,
+    version: `v-${id}`,
+    tool: opts.tool ?? "the claude CLI",
+    model: id,
+    async read(_q, picture) {
+      events.push(`call ${id}`);
+      if (opts.live !== undefined) opts.live.most = Math.max(opts.live.most, ++opts.live.now);
+      await new Promise((r) => setTimeout(r, opts.delay ?? 0));
+      if (opts.live !== undefined) opts.live.now--;
+      if (opts.down === true) throw new ToolFault(opts.tool ?? "the claude CLI", "exited 1: unable to connect");
+      return { answer: blind(JSON.parse(readFileSync(picture.file, "utf8")) as Answer), spend: { ms: 1000, input: 3000, output: 200 } };
+    },
+  };
+}
+
+const sees = (a: Answer): Answer => a;
+const neverCovered = (a: Answer): Answer => ({ ...a, hand: "seen" });
+
+describe("the reader stage with model readers", () => {
+  it("prints the bill before the first call, replaces a reader that passes a plant, and writes what the check reads", async () => {
+    const ctx = plantRoot(t.ctx, "stage", [baseFrame("exhaust"), baseFrame("scry")]);
+    const events: string[] = [];
+    const pool = [model("blind", events, neverCovered), model("a", events, sees), model("b", events, sees, { tool: "the codex CLI" }), model("c", events, sees)];
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events), log: (l) => events.push(`log ${l}`) });
+    expect(r.code).toBe(0);
+    expect(r.trusted.map((c) => c.reader)).toEqual(["a", "b", "c"]);
+    expect(r.replaced).toEqual([{ reader: "blind@v-blind", why: 'passed the plant "the tray over the hand (an exhaust choice)"' }]);
+    expect([r.frames, r.asked, r.cached]).toEqual([10, 30, 0]);
+    // The bill, then calibration, then the pages photographed, the browser closed, the pages asked, the pictures removed.
+    const first = events.findIndex((e) => e.startsWith("call "));
+    expect(events.slice(0, 3).every((e) => e.startsWith("log bill: ") || e.startsWith("log   "))).toBe(true);
+    expect(events[0]).toMatch(/^log bill: first-look on four-dollars, build .*: 10 pages asked of 10 .*; 4 readers in the pool \(blind, a, b, c\), a panel of 3$/);
+    expect(events.indexOf("photo calibration")).toBeLessThan(first);
+    expect(events.at(-1)).toBe("pictures removed");
+    expect(events.indexOf("browser closed")).toBeLessThan(events.lastIndexOf("call a"));
+    expect(existsSync(pics)).toBe(false);
+    // The check counts model readers on the game itself.
+    const v = await firstLook.run(NO_GAME, { ...ctx, plant: null });
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/10 pages with a pending choice; 10 read by 2 or more of 3 trusted readers \(a@v-a, b@v-b, c@v-c\)/);
+  });
+
+  it("asks nothing again on the same build: the calibration and the answers are on file", async () => {
+    const ctx = plantRoot(t.ctx, "again", [baseFrame("exhaust")]);
+    const events: string[] = [];
+    const pool = () => [model("a", events), model("b", events), model("c", events)];
+    await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: pool(), camera: camera(events) });
+    events.length = 0;
+    const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool: pool(), camera: camera(events), log: (l) => events.push(`log ${l}`) });
+    expect([again.code, again.asked, again.cached]).toEqual([0, 0, 15]);
+    expect(events.filter((e) => !e.startsWith("log "))).toEqual([]);
+    expect(events.some((e) => /a call, at the last calibrations: 1\.0 s, 3000 tokens in and 200 out/.test(e))).toBe(true);
+  });
+
+  it("runs at most four calls at once", async () => {
+    const ctx = plantRoot(t.ctx, "at-once", [baseFrame("exhaust"), baseFrame("scry")]);
+    const events: string[] = [];
+    const live = { now: 0, most: 0 };
+    const pool = ["a", "b", "c"].map((id) => model(id, events, sees, { delay: 3, live }));
+    await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events) });
+    expect(live.most).toBe(4);
+  });
+
+  it("seats the next reader when the other family's tool does not answer, and says so", async () => {
+    const ctx = plantRoot(t.ctx, "codex-down", [baseFrame("exhaust")]);
+    const events: string[] = [];
+    const lines: string[] = [];
+    const pool = [model("a", events), model("x", events, sees, { tool: "the codex CLI", down: true }), model("b", events), model("c", events)];
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events), log: (l) => lines.push(l) });
+    expect(r.code).toBe(0);
+    expect(r.trusted.map((c) => c.reader)).toEqual(["a", "b", "c"]);
+    expect(r.unreachable).toEqual([{ reader: "x@v-x", tool: "the codex CLI", why: "the codex CLI: exited 1: unable to connect" }]);
+    expect(lines).toContain("  the codex CLI did not answer for x: the codex CLI: exited 1: unable to connect; the next reader takes its seat");
+    expect(lines).toContain("  seated: a (a), b (b), c (c); no seat of another model family");
+  });
+
+  it("names the tool that did not answer, exits 3 and writes nothing", async () => {
+    const ctx = plantRoot(t.ctx, "down", [baseFrame("exhaust")]);
+    const events: string[] = [];
+    const lines: string[] = [];
+    const pool = ["a", "b", "c", "d"].map((id) => model(id, events, sees, { down: true }));
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events), log: (l) => lines.push(l) });
+    expect(r.code).toBe(3);
+    expect(lines.at(-1)).toMatch(/^FAIL: the claude CLI did not answer \(a@v-a: .*\); 0 readers seated, 2 must decide\. Nothing written\.$/);
+    expect(existsSync(readersDir(ctx.root, ctx.gameId))).toBe(false);
+    expect((await firstLook.run(NO_GAME, { ...ctx, plant: null })).state).toBe("untrusted");
+  });
+
+  it("fails a page it cannot draw as its facts say, and asks no reader of it", async () => {
+    const ctx = plantRoot(t.ctx, "otherwise", [baseFrame("exhaust")]);
+    const events: string[] = [];
+    const pool = ["a", "b", "c"].map((id) => model(id, events));
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events, ["run/newcomer/regular/1056129/477 @1440x900"]) });
+    expect(r.code).toBe(1);
+    expect(r.notDrawn).toEqual(["run/newcomer/regular/1056129/477 @1440x900: drawn otherwise"]);
+    expect(r.asked).toBe(12);
+    const v = await firstLook.run(NO_GAME, { ...ctx, plant: null });
+    expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual(["screen.no-verdict run/newcomer/regular/1056129/477 @1440x900"]);
+  });
+
+  it("asks a sample of the pages when told, picked by a hash of each page's name", async () => {
+    const ctx = plantRoot(t.ctx, "sample", [baseFrame("exhaust"), baseFrame("scry")]);
+    const events: string[] = [];
+    const pool = ["a", "b", "c"].map((id) => model(id, events));
+    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events), sample: 4 });
+    expect([r.frames, r.pages, r.asked]).toEqual([10, 4, 12]);
+    const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera([]), sample: 4 });
+    expect(again.asked).toBe(0);
+  });
+});
+
+describe("the cache's place", () => {
+  it("is the game's own folder, which the graphics lane holds", async () => {
+    const { lanePaths } = await import("../../run/lanes.ts");
+    expect(readersDir("/y", "g")).toBe("/y/games/g/readers");
+    expect(lanePaths("graphics", "g")).toContain("yard/games/g/readers/**");
+  });
+});
