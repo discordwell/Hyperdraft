@@ -20,9 +20,15 @@ export type SaveFormat = {
   readonly contentHash: string;
   /** Each variant's content hash by name (BUILD.md V1): a save carries the hash of the variant it plays. */
   readonly variants: Readonly<Record<string, string>>;
+  /**
+   * The content hash of each tuning the game has retired (Game.retired). A save carrying one continues on the game as
+   * it is (save.ts readSave), so the site may say Continue for it; the title still refuses one that holds a card or
+   * relic the content no longer has.
+   */
+  readonly retired: readonly string[];
 };
 
 export function saveFormat(game: Game): SaveFormat {
   const variants = Object.fromEntries(variantsOf(game).map((v) => [v.name, hashOf(withNamedTuning(game, v.name))]));
-  return { key: SAVE_KEY, storage: STORAGE_PREFIX, v: 1, schema: SCHEMA, contentHash: hashOf(game), variants };
+  return { key: SAVE_KEY, storage: STORAGE_PREFIX, v: 1, schema: SCHEMA, contentHash: hashOf(game), variants, retired: (game.retired ?? []).map((r) => r.contentHash) };
 }
