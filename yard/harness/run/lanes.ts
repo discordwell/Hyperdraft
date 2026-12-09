@@ -178,7 +178,7 @@ export function lanesOf(stage: string): readonly Lane[] {
  * while a stage's checkpoints and end take every path it may write, the art run's among them. Any other stage works in
  * its first lane.
  */
-export const primaryOf = (lanes: readonly Lane[]): Lane => lanes[0]!; // PLANT: HC's fix undone
+export const primaryOf = (lanes: readonly Lane[]): Lane => (lanes.includes("graphics") ? "graphics" : lanes[0]!);
 
 /** The stage's branch. It lives from `stage start` to `stage end`. */
 export const branchOf = (game: string, stage: string): string => `yard/${game}/${stage.replace(":", "-")}`;
