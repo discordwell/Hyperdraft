@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a3.clerk.png",
+ "prompt": "The reference images show the people in this picture: the first shows the man whose taped hand this is, as a model sheet. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the barred window of a county clerk's counter in 1931, seen so close from the public side that only hands and forearms are in the picture, with no heads, faces or bodies. On the worn marble counter a small knotted white handkerchief lies open, and in it four worn, creased dollar bills, their printing soft and unreadable; a man's big hand with taped knuckles pushes it under the brass bars, and a young woman's small hand rests on the marble beside it; the handkerchief and the bills are the focal point. Behind the bars a clerk's hand, a black sleeve garter on his arm, reaches for it. The one light is low at the left, a pale cold light on the bills and the brass. The ground is the clerk's office wall, a strong pallid lilac; the brass bars are a sickly chartreuse in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b960ab57a6840e15a5f20e71b8d56f1ce99ff4c4b93c2f9ce49eeac48323aaff",
+ "generation_id": "e35d1564-d4b5-4aa8-a0f9-0c9c5f5fc68e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-25-53-01a25341-d8a0-7aa0-ad91-8e8b273f4b5d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25341-d8a0-7aa0-ad91-8e8b273f4b5d/exec-0e708e1d-da2f-4372-b054-d179b7ec6cc4.png",
+ "wall_seconds": 43.2,
+ "tool_seconds": 23.1
+}

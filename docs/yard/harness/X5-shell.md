@@ -79,8 +79,9 @@ did not start skips instead.
   read again against the state, as the first game's session does.
 - **Storage.** Every key is `yard.<ns>.<name>`. The save envelope is version 2 and names its game; a save of another
   game, schema or content is stale and keeps its profile (`openEnvelope`). Settings are per game. The anonymous player
-  id is one key for the site, `yard.player`, so stat capture can tell one browser's runs across shell games; the
-  first game keeps its own until it is ported.
+  id is the game's too, `yard.<ns>.player` (site2, 2026-12-08: it was one key for the site, `yard.player`, which every
+  shell game shared). A build publishes `storage`, the prefix of every key it keeps, in its `save-format.json`, and the
+  site's build refuses two games with one prefix.
 - **Frames come from the page.** The frames runner asks the page for the game's scripted frames
   (`__yard.frames()`), so no game module runs in Node. A frame with a null save is the title as the page opens.
   Recorded frames wait for a player of the game (X4's `frameTags`).
@@ -90,7 +91,10 @@ did not start skips instead.
 - **The run's record is the shell's** (X5b, 2026-12-08). The engine is deterministic, so the shell records any game's
   run as @yard/protocol's run log, format 1: a header naming the game by its manifest id with the setup and the profile
   `newRun` read, then each action's key with its time, undos and looks, in chunks of lines no undo can take back.
-  `pnpm sim:runlog` and `pnpm yard owner-runs` replay a shell game's run through its engine (`packages/shell/node`).
+  `pnpm sim:runlog` and `pnpm yard owner-runs` replay a shell game's run through its engine (`packages/shell/node`),
+  and so does `pnpm yard runs`, which tables each fight from the engine's optional `marks` (@yard/protocol `RunMark`:
+  a fight begun, a card played, a fight ended; site2, 2026-12-08) and, for the fight a run begins in, which no step
+  opens, from its optional `opening`. RECORD RUNS off ends a run's record where it stands.
 - **The stage tells the page who stands in its place** (X5b, `StageProps.onPresent`): a figure's plate, intent and
   statuses wait for it, so nothing pops in at a fight's start, where each fighter walks in. The backdrop is drawn in the
   page from the first frame, and at motion off every figure too.

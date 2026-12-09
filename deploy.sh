@@ -54,7 +54,7 @@ ensure_ssh
 
 # --- Step 1: pre-deploy gate — refuse mid-game wipes ---
 #
-# session_manager.sessions is in-memory; ``docker compose up -d --build``
+# session_manager.sessions is in-memory; step 5's ``docker compose up``
 # replaces the container and wipes every running match. Query the existing
 # server for live Ultra matches; abort unless --force is passed.
 echo ">> [1/6] Pre-deploy gate (checking for in-flight ultra matches)..."
@@ -153,40 +153,56 @@ rsync -az --delete \
 #
 # The container's bind mounts will fail to find files if these directories
 # don't exist on the host. ``make seed-art`` is the one-time hydration step;
-# we just warn here rather than refuse, so the operator can deploy code-only
-# changes even if art is mid-sync.
+# for card and SCP art we just warn here rather than refuse, so the operator
+# can deploy code-only changes even if art is mid-sync. A roguelike's pinned
+# art folder is refused while it is not whole (below).
 echo ">> [4/6] Verifying art hydration..."
-# Four Dollars' art (docker-compose.prod.yml's default HYPERDRAFT_YARD_ART_PATH)
-# is made here as the deploy user if missing, so Docker never creates the
+# art-runs is made here as the deploy user if missing, so Docker never creates the
 # mount point as root and `make seed-yard-art` can still write into it.
-YARD_ART_DIR="${REMOTE_DIR}/art-runs/yard-noir/final/B-frozen-story3"
 ART_STATUS="$("${SSH[@]}" "$SSH_HOST" "
-  mkdir -p ${YARD_ART_DIR}
+  mkdir -p ${REMOTE_DIR}/art-runs
   card_art_count=\$(find ${REMOTE_DIR}/assets/card_art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
   scp_art_count=\$(find ${REMOTE_DIR}/frontend/public/scp-art -type f -name '*.png' 2>/dev/null | head -10 | wc -l || echo 0)
-  yard_art_count=\$(find ${YARD_ART_DIR} -type f -name '*.webp' 2>/dev/null | head -10 | wc -l || echo 0)
-  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count} yard_art=\${yard_art_count}\"
+  echo \"card_art=\${card_art_count} scp_art=\${scp_art_count}\"
 ")"
-echo "  ${ART_STATUS}"
+echo "${ART_STATUS}" | sed 's/^/  /'
 if printf '%s' "$ART_STATUS" | grep -q 'card_art=0\|scp_art=0'; then
   echo "  WARN: art directory empty or missing. Run 'make seed-art' to hydrate."
 fi
-if printf '%s' "$ART_STATUS" | grep -q 'yard_art=0'; then
-  echo "  WARN: Four Dollars' art is missing; the game draws every picture in code until 'make seed-yard-art'."
+# The roguelikes' art: compose mounts the host's art-runs read-only, and the
+# server serves each game the finals folder its release pin names
+# (scripts/roguelike/pinned-art.sh, the list `make seed-yard-art` seeds). Each
+# such folder must be whole on the host before the new site starts, or its
+# game would draw every picture in code (tests/test_pinned_art.py checks the
+# folder holds what the pinned build ships). Nothing has been replaced yet, so
+# stopping here leaves the old site up. YARD_ART=optional deploys anyway.
+YARD_ART_REF="${DEPLOY_REF:-HEAD}"
+YARD_ART_WANT=""
+for d in $(cd "${SCRIPT_DIR}" && scripts/roguelike/pinned-art.sh "${YARD_ART_REF}"); do
+  YARD_ART_WANT="${YARD_ART_WANT} ${d} $(git -C "${SCRIPT_DIR}" ls-tree -r --name-only "${YARD_ART_REF}" -- "${d}" | wc -l | tr -d ' ')"
+done
+YARD_ART_OK=1
+"${SSH[@]}" "$SSH_HOST" "sh -s -- ${REMOTE_DIR} ${YARD_ART_WANT}" < "${SCRIPT_DIR}/scripts/roguelike/check-art.sh" | sed 's/^/  /' || YARD_ART_OK=0
+if [ "${YARD_ART_OK}" != "1" ]; then
+  if [ "${YARD_ART:-required}" = "optional" ]; then
+    echo "  WARN: a roguelike's art is not whole on ${SSH_HOST} (above); YARD_ART=optional, so its game draws those pictures in code until 'make seed-yard-art'."
+  else
+    echo "ERROR: a roguelike's art is not whole on ${SSH_HOST} (above). Run 'make seed-yard-art YARD_ART_REF=${YARD_ART_REF}' and deploy again."
+    echo "       Nothing was restarted: the old site is still up."
+    exit 1
+  fi
 fi
 
 # --- Step 5: migrate off systemd (one-shot, idempotent), then docker compose ---
 echo ">> [5/6] Migrating off systemd (no-op if already migrated)..."
 "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && bash scripts/deploy/migrate_off_systemd.sh"
 
-echo ">> Building and (re)starting docker compose..."
-# --pull is omitted to keep base layer cached between deploys; rebuild from scratch with
-# DOCKER_BUILD_FRESH=1 if a new base image is desired.
-BUILD_FLAGS=""
-if [ "${DOCKER_BUILD_FRESH:-0}" = "1" ]; then
-  BUILD_FLAGS="--pull"
-fi
-"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft up -d --build ${BUILD_FLAGS}"
+echo ">> Building, then (re)starting docker compose..."
+# scripts/deploy/compose-up.sh (rsync'd above): `compose build`, then `compose up -d --no-build`, each under a time
+# limit (COMPOSE_BUILD_TIMEOUT, default 1800 s; COMPOSE_UP_TIMEOUT, default 300 s). Whatever stops it, its last lines
+# say whether the old site is still up, a new one runs, or none does; scripts/roguelike/local-site.sh runs the same
+# script here. --pull is omitted to keep the base layer cached between deploys; DOCKER_BUILD_FRESH=1 adds it.
+"${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && DOCKER_BUILD_FRESH=${DOCKER_BUILD_FRESH:-0} COMPOSE_BUILD_TIMEOUT=${COMPOSE_BUILD_TIMEOUT:-1800} COMPOSE_UP_TIMEOUT=${COMPOSE_UP_TIMEOUT:-300} bash scripts/deploy/compose-up.sh -f docker-compose.prod.yml -p hyperdraft"
 
 # --- Step 6: Caddy reload + health check ---
 echo ">> [6/6] Updating Caddy site and reloading..."
@@ -203,52 +219,27 @@ if [ "$STATUS" != "200" ]; then
   exit 1
 fi
 
-# --- The roguelike shelf: every game it lists is served whole ---
+# --- The roguelike shelf: every game it lists is served whole, and runs are recorded ---
 #
 # /api/health says nothing about the games under /roguelike/<id>/: a build
 # missing from the image falls through to the SPA (a blank page), and the
 # music and art can be missing while the page loads. The games are the ones
-# the shelf links to (frontend/src/roguelike/shelf.ts). A game that is not
-# served fails the deploy; missing music or art is reported.
+# the server lists at /roguelike/games.json (written by build-yard.sh from the
+# release pins). scripts/roguelike/check-shelf.py runs in the container: each
+# game served whole, a malformed run log chunk refused (400), and a check
+# run's chunk stored and read back from the runlog service's volume; its file
+# is deleted after. A game that is not served, or a run log route that does not
+# record, fails the deploy; missing music or art is reported.
 echo ">> Checking the roguelike shelf..."
-ROGUELIKES="$(grep -o "href: '/roguelike/[^']*/'" "${SYNC_SRC}frontend/src/roguelike/shelf.ts" | sed "s|href: '/roguelike/||; s|/'||")"
 SHELF_OK=1
-for game in ${ROGUELIKES}; do
-  REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 - '${game}'" <<'PY'
-import json, re, sys, urllib.request
-game = sys.argv[1]
-base = f"http://127.0.0.1:8030/roguelike/{game}/"
-def get(path):
-    with urllib.request.urlopen(base + path, timeout=10) as r:
-        return r.read()
-try:
-    page = get("").decode()
-    scripts = re.findall(r'src="\./(assets/[^"]+\.js)"', page)
-    if not scripts:
-        print(f"FAIL {game}: /roguelike/{game}/ is not the game's page (the build is missing from the image?)")
-        sys.exit()
-    for s in scripts:
-        get(s)
-    json.loads(get("save-format.json"))
-    beds = json.loads(get("audio/index.json")).get("beds", {})
-except Exception as e:
-    print(f"FAIL {game}: {e}")
-    sys.exit()
-try:
-    # Four Dollars draws in style B; a game in another style has no status here.
-    art = json.loads(get("art/B/status.json")).get("real", {})
-except Exception:
-    art = None
-print(f"OK {game}: page and scripts served; {len(beds)} music beds; {'no style-B' if art is None else len(art)} pictures")
-if art == {}:
-    print(f"WARN {game}: no art mounted, every picture is drawn in code until 'make seed-yard-art'")
-PY
-)" || REPORT="FAIL ${game}: the check could not run in the container"
-  printf '%s\n' "${REPORT}" | sed 's/^/  /'
-  case $'\n'"${REPORT}" in *$'\n'FAIL*) SHELF_OK=0 ;; esac
-done
-if [ "${SHELF_OK}" != "1" ]; then
-  echo "ERROR: the API is up but a roguelike on the shelf is not served (above)."
+REPORT="$("${SSH[@]}" "$SSH_HOST" "docker exec -i hyperdraft-hyperdraft-1 python3 -" < "${SCRIPT_DIR}/scripts/roguelike/check-shelf.py")" || SHELF_OK=0
+printf '%s\n' "${REPORT}" | grep -v '^CHECK-RUN ' | sed 's/^/  /'
+CHECK_RUN="$(printf '%s\n' "${REPORT}" | sed -n 's/^CHECK-RUN \(r-deploy-check-[0-9]*\)$/\1/p')"
+if [ -n "${CHECK_RUN}" ]; then
+  "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft exec -T runlog rm -f /app/runs/runlogs/${CHECK_RUN}.jsonl" || echo "  WARN: the check run ${CHECK_RUN} could not be deleted from the run store"
+fi
+if [ "${SHELF_OK}" != "1" ] || [ -z "${REPORT}" ]; then
+  echo "ERROR: the API is up but the roguelike shelf is not served whole, or its runs are not recorded (above)."
   exit 1
 fi
 

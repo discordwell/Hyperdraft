@@ -1,0 +1,13 @@
+
+> yard@ client:test <worktrees>/big-fluffy-claude-going-64a80661/yard
+> vitest run packages/client
+
+
+ RUN  v5.1.2 <worktrees>/big-fluffy-claude-going-64a80661/yard
+
+
+ Test Files  56 passed (56)
+      Tests  284 passed (284)
+   Start at  21:42:52
+   Duration  11.97s (tests 56%, import 34%, transform 10%)
+

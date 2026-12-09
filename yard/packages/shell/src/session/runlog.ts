@@ -1,23 +1,26 @@
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to
 // see what players do? Because that would be good to do."). The session records the run (record.ts, which writes
 // @yard/protocol's run log lines for any game); this box is the browser's side of it:
-//   - a random anonymous player id, kept in the browser (never a name), one for the whole site (`yard.player`), so one
-//     browser's runs can be told apart from another's across games;
+//   - a random anonymous player id, kept in the browser (never a name), one a game (`yard.<ns>.player`): no key a game
+//     keeps is shared with another game on the site;
 //   - the history of finished and abandoned runs, each run's whole log under its own key (one save slot is overwritten
 //     by the next run, so a finished run would otherwise be lost when a new one starts);
 //   - the outbox: chunks of settled lines, queued in the browser and sent in order to the build's run log address
 //     (`VITE_YARD_RUNLOG`, default `runlog` beside the page), each kept until the server answers, so a player who is
 //     offline loses nothing and notices nothing; a hidden page beacons what is queued, and a resend changes nothing on
 //     the server (it appends each line it does not hold);
-//   - the switch: Settings' RECORD RUNS; off, nothing is sent: what is queued waits, and the session takes no more
-//     lines out of its record, so when it is on again the run goes on from the last line sent, its start included.
-//     (ux look, 2026-12-06, defect 1: off dropped the queue and the lines taken meanwhile, so a run switched off and
-//     on reached the server without its start, and the reader could not read it.)
-// Every key but the player id is the game's: `yard.<ns>.runs`, `yard.<ns>.run.<runId>`, `yard.<ns>.outbox`.
+//   - the switch: Settings' RECORD RUNS. Off, nothing of a run is recorded or sent: a run started while it is off is
+//     never recorded, and switching it off mid-run ends that run's record where it stands (session.ts
+//     `stopRecording`), so switching it on again records nothing of that run: the next run is recorded from its start.
+//     A run is recorded whole from its start or not past the moment it was switched off, never with a hole. What was
+//     queued before it was switched off (recorded while it was on) waits, and goes when it is on again.
+//     (ux look, 2026-12-06, defect 1: off dropped the queue, so a run switched off and on reached the server without
+//     its start. site check, 2026-12-08: off kept recording in the browser, and on again sent the part played off.)
+// Every key is the game's: `yard.<ns>.player`, `yard.<ns>.runs`, `yard.<ns>.run.<runId>`, `yard.<ns>.outbox`.
 
 import type { Namespace } from "../game.ts";
 import type { RecordChunk, RecordLine } from "./record.ts";
-import { KEY, PLAYER_KEY, storageKey } from "../game.ts";
+import { KEY, storageKey } from "../game.ts";
 import type { KeyValueStore } from "./save.ts";
 
 /**
@@ -90,7 +93,7 @@ export class RunLogBox {
   private readonly url: string | null;
   private readonly transport: Transport | null;
   private readonly randomId: () => string;
-  private readonly keys: { readonly runs: string; readonly run: string; readonly outbox: string };
+  private readonly keys: { readonly player: string; readonly runs: string; readonly run: string; readonly outbox: string };
   private on: boolean;
   /** The queue when the store is blocked. */
   private memory: RecordChunk[] = [];
@@ -107,38 +110,52 @@ export class RunLogBox {
     this.now = init.now;
     this.randomId = init.randomId;
     this.on = init.enabled;
-    this.keys = { runs: storageKey(init.ns, KEY.runs), run: storageKey(init.ns, KEY.run), outbox: storageKey(init.ns, KEY.outbox) };
+    this.keys = { player: storageKey(init.ns, KEY.player), runs: storageKey(init.ns, KEY.runs), run: storageKey(init.ns, KEY.run), outbox: storageKey(init.ns, KEY.outbox) };
   }
 
-  /** Settings' RECORD RUNS. Off sends nothing and keeps what is queued; on sends it. */
+  /**
+   * Settings' RECORD RUNS. Off sends nothing and keeps what is queued (the session stops its run's record: Store
+   * `setSettings`); on sends what is queued.
+   */
   setEnabled(on: boolean): void {
     this.on = on;
     if (on) void this.flush();
   }
 
+  /** Whether runs are recorded: a run is recorded only from a start made while this holds, and only while it holds. */
   get enabled(): boolean {
     return this.on;
   }
 
-  /** The browser's anonymous player id, made on first use; one for the whole site. */
+  /** The browser's anonymous player id for this game, made on first use (a recorded run's start). */
   playerId(): string {
     if (this.player !== null) return this.player;
     let id: string | null = null;
     try {
-      id = this.storage?.getItem(PLAYER_KEY) ?? null;
+      id = this.storage?.getItem(this.keys.player) ?? null;
     } catch {
       id = null;
     }
     if (id === null) {
       id = `p-${this.randomId()}`;
       try {
-        this.storage?.setItem(PLAYER_KEY, id);
+        this.storage?.setItem(this.keys.player, id);
       } catch {
         // A blocked store: a new id each page.
       }
     }
     this.player = id;
     return id;
+  }
+
+  /** Whether this browser ever started a recorded run of this game: its player id is made then. */
+  get started(): boolean {
+    if (this.player !== null) return true;
+    try {
+      return this.storage?.getItem(this.keys.player) != null;
+    } catch {
+      return false;
+    }
   }
 
   newRunId(): string {

@@ -38,14 +38,29 @@ export function copyBytes(repo: string, commit: string): number {
 /** One run as the build that wrote it read it, from that build's record. */
 export type ReadThere = { readonly run: string; readonly file: string; readonly result: string | null; readonly act: number | null; readonly day: number | null };
 
-export type OnBuild = {
+/** What a build read, by the reader it was asked to run. */
+export type OnBuildOf<T extends { readonly file: string }> = {
   readonly commit: string;
-  /** Read on the commit's build: its own reader's record, run by run. */
-  readonly read: readonly ReadThere[];
+  /** Read on the commit's build: its own reader's record, run by run (each `file` as `shown` gives it). */
+  readonly read: readonly T[];
   /** The files it was given that it did not read, each with why. */
   readonly refused: readonly { readonly file: string; readonly reason: string }[];
   /** That build's report, as its reader printed it. */
   readonly text: string;
+};
+
+export type OnBuild = OnBuildOf<ReadThere>;
+
+/**
+ * A reader a build runs on the runs it is given: a `yard` command of that build. `needs` is the file a build must hold
+ * to have it; `args` its arguments, given the folder of runs and the folder it writes to; `collect` what it read, from
+ * what it wrote, each item naming the file it came from.
+ */
+export type BuildReader<T extends { readonly file: string }> = {
+  readonly needs: string;
+  readonly name: string;
+  readonly args: (given: string, out: string) => readonly string[];
+  readonly collect: (out: string) => readonly T[];
 };
 
 export type OnBuildOptions = {
@@ -67,7 +82,21 @@ export type OnBuildOptions = {
   readonly timeoutMs?: number;
 };
 
-const refuseAll = (o: OnBuildOptions, reason: string, text = ""): OnBuild => ({ commit: o.commit, read: [], refused: o.files.map((f) => ({ file: o.shown(f), reason })), text });
+const refuseAll = <T extends { readonly file: string }>(o: OnBuildOptions, reason: string, text = ""): OnBuildOf<T> => ({ commit: o.commit, read: [], refused: o.files.map((f) => ({ file: o.shown(f), reason })), text });
+
+/** `yard owner-runs` as a build's reader (the people's runs, one by one, with the players and no lab). */
+export function ownerRunsReader(o: Pick<OnBuildOptions, "gameId" | "players" | "workers">): BuildReader<ReadThere> {
+  return {
+    needs: "harness/cmd/owner-runs.ts",
+    name: "the run reader (harness/cmd/owner-runs.ts)",
+    args: (given, out) => ["owner-runs", "--game", o.gameId, "--from", given, "--players", o.players.join(","), "--lab", "none", "--workers", String(o.workers), "--runs", out],
+    collect: (out) => {
+      const recordFile = join(out, o.gameId, "players", "owner-runs.json");
+      const rec = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, "utf8")) as { runs?: { run: string; file: string; result?: string; act?: number; day?: number }[] }) : { runs: [] };
+      return (rec.runs ?? []).map((x) => ({ run: x.run, file: x.file, result: x.result ?? null, act: x.act ?? null, day: x.day ?? null }));
+    },
+  };
+}
 
 /**
  * Each package of the copy gets its own `node_modules`: a workspace package (`@yard/x`) links to the copy's own, so
@@ -110,8 +139,13 @@ function runFor(cmd: string, args: readonly string[], cwd: string, env: NodeJS.P
   });
 }
 
-/** Reads `files` on `commit`'s build in a scratch copy of it, which is removed after, whatever happens. */
-export async function readOnBuild(o: OnBuildOptions): Promise<OnBuild> {
+/** Reads `files` on `commit`'s build with `yard owner-runs` (ownerRunsReader). */
+export function readOnBuild(o: OnBuildOptions): Promise<OnBuild> {
+  return runOnBuild(o, ownerRunsReader(o));
+}
+
+/** Runs `reader` on `files` on `commit`'s build in a scratch copy of it, which is removed after, whatever happens. */
+export async function runOnBuild<T extends { readonly file: string }>(o: OnBuildOptions, reader: BuildReader<T>): Promise<OnBuildOf<T>> {
   if (gitTry(o.repo, ["cat-file", "-e", `${o.commit}^{commit}`]).code !== 0) return refuseAll(o, `its build's commit ${o.commit} cannot be found in this repository`);
   const bytes = copyBytes(o.repo, o.commit);
   const base = o.scratch ?? tmpdir();
@@ -129,7 +163,7 @@ export async function readOnBuild(o: OnBuildOptions): Promise<OnBuild> {
     rmSync(tar, { force: true });
     if (x.status !== 0) return refuseAll(o, `the copy of ${o.commit} could not be unpacked: ${(x.stderr ?? "").trim().split("\n").pop()}`);
     const copy = join(root, "yard");
-    if (!existsSync(join(copy, "harness", "cmd", "owner-runs.ts"))) return refuseAll(o, `its build, ${o.commit}, is older than the run reader (harness/cmd/owner-runs.ts), so nothing there can read it`);
+    if (!existsSync(join(copy, reader.needs))) return refuseAll(o, `its build, ${o.commit}, is older than ${reader.name}, so nothing there can read it`);
     linkModules(copy, o.yard);
     const given = join(root, "runs-given");
     mkdirSync(given);
@@ -141,15 +175,24 @@ export async function readOnBuild(o: OnBuildOptions): Promise<OnBuild> {
     const out = join(root, "record");
     const env = { ...process.env };
     delete env["YARD_HUMAN_RUNS"];
-    const r = await runFor(process.execPath, ["harness/bin/yard.ts", "owner-runs", "--game", o.gameId, "--from", given, "--players", o.players.join(","), "--lab", "none", "--workers", String(o.workers), "--runs", out], copy, env, o.timeoutMs ?? 30 * 60_000);
+    const r = await runFor(process.execPath, ["harness/bin/yard.ts", ...reader.args(given, out)], copy, env, o.timeoutMs ?? 30 * 60_000);
     // Paths in that build's report are its scratch copy's: each run is shown as the file it came from.
     const text = [...named].reduce((t, [b, f]) => t.split(relative(copy, join(given, b))).join(o.shown(f)).split(join(given, b)).join(o.shown(f)), `${r.out}${r.err}`).split(root).join(`<build ${o.commit}>`).trim();
     if (r.hung || r.code !== 0) return refuseAll(o, `its build, ${o.commit}, could not read it (${r.hung ? "its reader ran past its time" : `its reader exited ${r.code}`}): ${text.split("\n").slice(-2).join(" ")}`, text);
-    const recordFile = join(out, o.gameId, "players", "owner-runs.json");
-    const rec = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, "utf8")) as { runs?: { run: string; file: string; result?: string; act?: number; day?: number }[] }) : { runs: [] };
-    const read: ReadThere[] = (rec.runs ?? []).map((x) => ({ run: x.run, file: o.shown(named.get(basename(x.file)) ?? x.file), result: x.result ?? null, act: x.act ?? null, day: x.day ?? null }));
+    const read: T[] = reader.collect(out).map((x) => ({ ...x, file: o.shown(named.get(basename(x.file)) ?? x.file) }));
     const readFiles = new Set(read.map((x) => x.file));
-    const refused = o.files.filter((f) => !readFiles.has(o.shown(f))).map((f) => ({ file: o.shown(f), reason: `its build, ${o.commit}, refused it too (its report says why)` }));
+    // That build's report names each run it refused, by its file's name, with why in brackets ("r-x.jsonl (why); ..."):
+    // the why is carried, so the reader's list says it.
+    const why = (f: string): string | null => {
+      const at = text.indexOf(`${basename(f)} (`);
+      if (at < 0) return null;
+      const rest = text.slice(at + basename(f).length + 2);
+      const end = rest.search(/\)(; |\n|$)/);
+      return (end < 0 ? rest : rest.slice(0, end)).trim() || null;
+    };
+    const refused = o.files
+      .filter((f) => !readFiles.has(o.shown(f)))
+      .map((f) => ({ file: o.shown(f), reason: `its build, ${o.commit}, refused it too${why(f) === null ? ", and its report does not say why" : `: ${why(f)}`}` }));
     return { commit: o.commit, read, refused, text };
   } finally {
     rmSync(root, { recursive: true, force: true });

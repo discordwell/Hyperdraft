@@ -2,12 +2,12 @@
 // recorded action by action through the game's recorder, undos and look-ups included; it goes out in chunks where the
 // game says one closes, at the run's end and on a hidden page, queued while offline (and the game plays the same); a
 // reload carries on the record; a new run over a saved one abandons and keeps it; the browser keeps finished and
-// abandoned runs under the game's namespace and one anonymous player id for the site; Settings' switch stops it; a
-// fixture records nothing.
+// abandoned runs and the anonymous player id under the game's namespace; Settings' switch off stops the record itself,
+// so nothing of a run played while off is recorded or sent; a fixture records nothing.
 
 import { describe, expect, it } from "vitest";
 import type { RecordChunk, RecordLine } from "../src/session/record.ts";
-import { PLAYER_KEY, storageKey } from "../src/game.ts";
+import { KEY, storageKey } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 import { memoryStore, readSlot } from "../src/session/save.ts";
 import type { Transport } from "../src/session/runlog.ts";
@@ -90,15 +90,17 @@ describe("a run played on the shell is recorded", () => {
     expect(store.getItem(storageKey(tiny.ns, "runs"))).not.toBeNull();
   });
 
-  it("names one anonymous player for the whole site, and keeps every other key under the game's namespace", async () => {
+  it("names one anonymous player for the game, and keeps every key under the game's namespace, the player id's too", async () => {
     const store = memoryStore();
     const n = net();
     n.online = false;
     const s = start(store, box(store, n));
-    play(s, 4, 30);
+    play(s, 4, 400);
+    start(store, box(store, n), 9);
     const head = s.recordLines()![0]!;
-    expect(head.t === "head" && head.playerId).toBe(store.getItem(PLAYER_KEY));
-    expect([...store.data.keys()].filter((k) => k !== PLAYER_KEY).every((k) => k.startsWith("yard.tiny."))).toBe(true);
+    expect(head.t === "head" && head.playerId).toBe(store.getItem(storageKey(tiny.ns, KEY.player)));
+    expect(store.data.size).toBeGreaterThan(4);
+    expect([...store.data.keys()].filter((k) => !k.startsWith("yard.tiny."))).toEqual([]);
   });
 
   it("a reload carries on the same record, and a new run over a saved one abandons it and keeps it", async () => {
@@ -156,34 +158,114 @@ describe("a run played on the shell is recorded", () => {
     expect(n.beacons).toEqual([]);
   });
 
-  // Regression (ux look, 2026-12-06, defect 1): off dropped the queue and the lines taken while off, so a run switched
-  // off and on again reached the server without its start, and the reader skipped it.
-  it("switched off and on again mid-run, the run still reaches the server whole, from its start", async () => {
+  // Regression (site check, 2026-12-08, "Open"): off kept recording the run in the browser, and switched on again it
+  // sent the part played while off. Off now records nothing; a run is recorded whole from its start, or not past the
+  // moment it was switched off, so no run reaches the server with a hole or without its start (ux look, 2026-12-06,
+  // defect 1).
+  it("a run started with the switch off is never recorded: switched on mid-run, nothing of it is kept or sent", async () => {
     const store = memoryStore();
     const n = net();
     const b = box(store, n, false);
     const s = start(store, b);
     play(s, 4, 8);
-    s.pageHidden();
-    await b.flush();
-    expect(n.posted).toEqual([]);
+    expect(s.recordLines()).toBeNull();
     b.setEnabled(true);
     play(s, 4, 400);
+    s.pageHidden();
     await b.flush();
-    expect(lines(n.posted)).toEqual(s.recordLines());
+    expect(s.obs().page).toBe("over");
+    expect(s.recordLines()).toBeNull();
+    expect(n.posted).toEqual([]);
+    expect(n.beacons).toEqual([]);
+    expect(b.history()).toEqual([]);
+    expect(store.getItem(storageKey(tiny.ns, KEY.player))).toBeNull();
+    // The next run, started while on, is recorded whole from its start.
+    const next = start(store, b, 9);
+    play(next, 9, 400);
+    await b.flush();
+    expect(lines(n.posted)).toEqual(next.recordLines());
+    expect(lines(n.posted)[0]?.t).toBe("head");
   });
 
-  it("the switch off sends nothing; the history is still kept in the browser", async () => {
+  it("switched off mid-run, the record stops where it stands: on again, or after a reload, nothing played since is sent", async () => {
     const store = memoryStore();
     const n = net();
-    const b = box(store, n, false);
+    const b = box(store, n);
     const s = start(store, b);
-    play(s, 4, 400);
+    const r = rand(77);
+    while (n.posted.length === 0 && s.legal().length > 0) s.act(choose("greedy", s.legal(), r));
+    await b.flush();
+    const before = lines(n.posted);
+    expect(before[0]?.t).toBe("head");
+    b.setEnabled(false);
+    s.stopRecording();
+    expect(s.recording).toBe(false);
+    const saved = readSlot<TinyShape>(store, expectOf(tiny));
+    expect(saved.kind === "ok" && saved.envelope.rec).toBeNull();
+    play(s, 4, 6);
+    b.setEnabled(true);
+    play(s, 4, 6);
+    const o = readSlot<TinyShape>(store, expectOf(tiny));
+    if (o.kind !== "ok") throw new Error(o.kind);
+    const back = Session.resume(tiny, o.envelope, { store, runlog: b });
+    expect(back.recordLines()).toBeNull();
+    play(back, 4, 400);
+    back.pageHidden();
+    start(store, b, 9);
+    await b.flush();
+    const run = before[0]!.t === "head" ? before[0]!.runId : "";
+    const ofRun = n.posted.filter((c) => c.runId === run);
+    expect(lines(ofRun)).toEqual(before);
+    expect(acts(before).map((a) => a.n)).toEqual(acts(before).map((_, i) => i + 1));
+    expect(b.history().filter((h) => h.runId === run)).toEqual([]);
+  });
+
+  it("the switch off records and sends nothing; what was queued while it was on waits, and goes when it is on again", async () => {
+    const store = memoryStore();
+    const n = net();
+    n.online = false;
+    const b = box(store, n);
+    const first = start(store, b);
+    play(first, 4, 400);
+    await b.flush();
+    const queued = b.queued();
+    expect(queued.length).toBeGreaterThan(0);
+    n.online = true;
+    b.setEnabled(false);
+    const s = start(store, b, 9);
+    play(s, 9, 400);
     await b.flush();
     s.pageHidden();
     expect(n.posted).toEqual([]);
     expect(n.beacons).toEqual([]);
     expect(b.history()).toHaveLength(1);
+    expect(b.queued()).toEqual(queued);
+    b.setEnabled(true);
+    await b.flush();
+    expect(n.posted).toEqual(queued);
+  });
+
+  it("the store stops the run's record as Settings switches RECORD RUNS off, and the new-run page tells a new browser once", () => {
+    const store = memoryStore();
+    const n = net();
+    n.online = false;
+    const b = box(store, n);
+    const { store: page } = testStore({ storage: store, runlog: b });
+    expect(page.recordNotice).toBe(true);
+    page.newRun("regular", { seed: 4 });
+    expect(page.recordNotice).toBe(false);
+    expect(page.currentSession()!.recording).toBe(true);
+    page.setSettings({ record: false });
+    expect(page.currentSession()!.recording).toBe(false);
+    page.newRun("regular", { seed: 5 });
+    expect(page.currentSession()!.recording).toBe(false);
+    page.setSettings({ record: true });
+    expect(page.currentSession()!.recording).toBe(false);
+    // A browser that never started a recorded run is not told while the switch is off.
+    const quiet = memoryStore();
+    const off = testStore({ storage: quiet, runlog: box(quiet, net()) }).store;
+    off.setSettings({ record: false });
+    expect(off.recordNotice).toBe(false);
   });
 
   it("the store records look-ups (a drawer, a tooltip by one name whatever its numbers) and the replay's wait", () => {

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Block, Cue, GameEvent, GameShape } from "../src/game.ts";
-import { ENVELOPE_VERSION, PLAYER_KEY, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey } from "../src/game.ts";
+import { ENVELOPE_VERSION, KEY, clientRefusal, cuesOf, isBlock, namespaceOf, openEnvelope, storageKey, storagePrefix } from "../src/game.ts";
 import { ATTR, attrIs, isPageKind, sel } from "../src/page.ts";
 
 const ns = namespaceOf("toy");
@@ -12,10 +12,12 @@ const expect_ = { game: ns, schema: 3, contentHash: (v: string | null) => (v ===
 const save = (over: Record<string, unknown> = {}) => JSON.stringify({ v: ENVELOPE_VERSION, game: "toy", schema: 3, contentHash: "h-default", variant: null, state: { hp: 9 }, profile: { runs: 2 }, kept: null, rec: null, ...over });
 
 describe("storage keys", () => {
-  it("put every key of a game under its namespace, and the player's id under one key for the site", () => {
+  it("put every key of a game under its namespace, the player's id included", () => {
     expect(storageKey(ns, "save")).toBe("yard.toy.save");
     expect(storageKey(namespaceOf("the-2nd"), "run.abc")).toBe("yard.the-2nd.run.abc");
-    expect(PLAYER_KEY).toBe("yard.player");
+    expect(storageKey(ns, KEY.player)).toBe("yard.toy.player");
+    expect(Object.values(KEY).every((k) => storageKey(ns, k).startsWith(storagePrefix(ns)))).toBe(true);
+    expect(storagePrefix(ns)).toBe("yard.toy.");
   });
 
   it("refuse a namespace that could reach into another's keys", () => {
