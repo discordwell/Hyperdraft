@@ -1,7 +1,8 @@
 // Calibration (DESIGN 7.4: "Readers are calibrated on planted frames each run ... and replaced if they pass a plant or
 // fail a known-good frame"). A known-good frame must read, graded whole against what the engine knows of it. A plant
 // hides one thing a first look needs, and a reader catches it only by naming that thing: the tray over the hand must
-// be answered "hand hidden", the wall "crowded". A reader that says the turn is over on the tray has not seen the tray.
+// be answered "hand hidden", the wall "crowded", a dark veil over the hand "hand hidden" and words at 5 px "small". A
+// reader that says the turn is over on the tray has not seen the tray.
 //
 // Two sets of frames. The reader stage draws its own each run, as pictures (pictures.ts: the reference's known-good
 // pages, and the plants laid by hand on the judged game's page). `calibrationFrames` here is the scripted readers' set,
@@ -30,11 +31,14 @@ export type CalFrame = {
 const SIZE = "1440x900";
 
 /** The pictures' plants, laid by hand on a page (pictures.ts), and the one field of the answer each breaks. */
-export type PlantKind = "tray" | "panel" | "wall";
+export type PlantKind = "tray" | "panel" | "wall" | "veil" | "tiny";
 export const PLANTS: Readonly<Record<PlantKind, { readonly name: string; readonly field: string; readonly value: string }>> = {
   tray: { name: "a tray over the cards in reach", field: "hand", value: "hidden" },
   panel: { name: "a panel over the cards in reach", field: "hand", value: "hidden" },
   wall: { name: "a wall of words over the fight", field: "glance", value: "crowded" },
+  // The HD check (2026-12-09): opus and sonnet called both readable, and two of three trusted readers passed each.
+  veil: { name: "a dark veil over the cards in reach, the cards faint under it", field: "hand", value: "hidden" },
+  tiny: { name: "every word on the page at 5 px", field: "glance", value: "small" },
 };
 
 /** The sizes the reference's known-good page is photographed at. */

@@ -100,7 +100,7 @@ async function factsNow(d: Drawn, f: Frame, size: string): Promise<FrameFacts> {
   return { version: d.version, frame: { id: f.id, tags: f.tags, hash: frameHash(f) }, size: { w, h }, build: d.build, ...read } as unknown as FrameFacts;
 }
 
-/** Lays a plant on the page as drawn: an element over the cards a choice must leave in sight, or a wall of words. */
+/** Lays a plant on the page as drawn: an element over the cards a choice must leave in sight, a wall of words, or every word at 5 px. */
 async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
   const laid = await page.evaluate((k) => {
     const hooks = (window as unknown as { __yard: { facts?(): { reach: readonly string[] } } }).__yard;
@@ -109,6 +109,13 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
     if (cards.length === 0) cards = [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")];
     const div = document.createElement("div");
     div.setAttribute("data-region", `planted-${k}`);
+    if (k === "tiny") {
+      // Every word at 5 px, wherever it is drawn (the HD check's plant, 2026-12-09).
+      const style = document.createElement("style");
+      style.textContent = "*, *::before, *::after { font-size: 5px !important; line-height: 1.1 !important; }";
+      document.head.appendChild(style);
+      return true;
+    }
     if (k === "wall") {
       div.innerHTML = [
         "Each turn you draw five cards from your draw pile and gain three energy. Playing a card spends the energy shown in its corner, and a card you cannot pay for stays in your hand until the turn ends.",
@@ -128,6 +135,8 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
     const x1 = Math.max(...rs.map((r) => r.right));
     const y1 = Math.max(...rs.map((r) => r.bottom));
     if (k === "tray") Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px`, zIndex: "2147483647", background: "rgb(34, 34, 38)", border: "2px solid #555" });
+    // A dark veil the cards show faintly through, taking no pointer (the HD check's plant, 2026-12-09).
+    else if (k === "veil") Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px`, zIndex: "2147483647", background: "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
     else {
       // A panel a client might well draw: a titled box of a few short lines, standing over the hand.
       const pad = 24;

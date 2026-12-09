@@ -1,0 +1,72 @@
+// The two facts checks the HD check asked for (2026-12-09: every word at 5 px, and a dark veil over the hand that takes
+// no pointer, passed every screen check and the trusted model readers): `screen.text-size` and `screen.hand-veiled`.
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { FrameFactsV2 } from "../facts.ts";
+import { GRID_NAMES } from "../facts.ts";
+import textSize, { floorAt, smallest } from "../text-size.check.ts";
+import handVeiled, { veiled } from "../hand-veiled.check.ts";
+import textTiny from "../../../plants/screen/text-tiny.plant.ts";
+import cardsVeiled, { choiceWithCover, coverOfPage } from "../../../plants/screen/v2-cards-veiled.plant.ts";
+import { baseFrameV2 } from "../../../plants/screen/base.ts";
+import { LIMITS } from "../../../targets.ts";
+import type { CoverFacts } from "../../../../packages/shell/gfx/cover.ts";
+import type { TestRoot } from "./ctx.ts";
+import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
+
+let t: TestRoot;
+beforeEach(() => void (t = testRoot("stub")));
+afterEach(() => t.remove());
+
+describe("screen.text-size", () => {
+  it("holds a floor for every size of the grid, measured, and passes the base shell page at each", async () => {
+    expect(LIMITS["screen.text-floor"].value.length).toBe(GRID_NAMES.length);
+    for (const n of GRID_NAMES) expect(floorAt(n)).toBeGreaterThan(5);
+    const v = await onFrames(textSize, t.ctx, [baseFrameV2("choice"), baseFrameV2("fight")]);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/the smallest text by size: 1024x768 [\d.]+ px \(floor/);
+  });
+
+  it("fails every word at 5 px, at the size it was drawn", async () => {
+    const v = await onPlant(textSize, textTiny, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(faultsOf(v)).toEqual([expect.stringMatching(/^screen\.text-small .* @1024x768$/)]);
+    expect(v.faults![0]!.message).toMatch(/the smallest words drawn are 5 px .* under the floor of [\d.]+ px at 1024x768/);
+  });
+
+  it("reads only drawn words with a letter or a digit", () => {
+    const page = baseFrameV2("choice").pages["1440x900"]! as FrameFactsV2;
+    const tiny = { ...page, text: [...page.text, { ...page.text[0]!, text: "·", font: 2 }] } as FrameFactsV2;
+    expect(smallest(tiny)!.px).toBe(smallest(page)!.px);
+  });
+});
+
+describe("screen.hand-veiled", () => {
+  it("passes the base shell page's pending choice with its cards clear", async () => {
+    const v = await onFrames(handVeiled, t.ctx, [choiceWithCover()]);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/cards in reach read under a pending choice; the least shown 1/);
+  });
+
+  it("fails a dark veil no hit test sees, on its plant", async () => {
+    const v = await onPlant(handVeiled, cardsVeiled, t.ctx);
+    expect(v.state).toBe("fail");
+    const codes = new Set(faultsOf(v).map((f) => f.split(" ")[0]));
+    expect([...codes]).toEqual(["screen.hand-veiled"]);
+    expect(v.faults![0]!.message).toMatch(/shows 10% of itself during the \w+ choice, under the floor .* \(under <div in planted-veil>\)/);
+  });
+
+  it("fails a card drawn faint by its own opacity, and a page whose cover was never read", () => {
+    const page = choiceWithCover().pages["1440x900"]! as FrameFactsV2 & { cover: CoverFacts };
+    const faint = { ...page, cover: { cards: page.cover.cards.map((c, i) => (i === 0 ? { ...c, alpha: 0.1 } : c)) } };
+    expect(veiled(faint).map((x) => x.code)).toEqual(["screen.hand-veiled"]);
+    expect(veiled(faint)[0]!.message).toMatch(/its own opacity 0\.1/);
+    const { cover: _none, ...unread } = page;
+    expect(veiled(unread as FrameFactsV2).map((x) => x.code)).toEqual(["screen.cover-unread"]);
+    // A page with no pending choice is not read at all.
+    expect(veiled(baseFrameV2("fight").pages["1440x900"]! as FrameFactsV2)).toEqual([]);
+    expect(coverOfPage(page, 0.5).cards.length).toBeGreaterThan(0);
+  });
+});
+
+void NO_GAME;

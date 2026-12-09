@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SIZE_GRID, TARGETS } from "../harness/targets.ts";
+import { LIMITS, SIZE_GRID, TARGETS } from "../harness/targets.ts";
 import { FROZEN_PAGE, launch } from "../packages/client/gfx/browser.ts";
 import { clientFrames } from "../packages/client/gfx/client-frames.ts";
 import { CLIENT_FRAMES, hasTags, readFrames } from "../packages/client/gfx/frames.ts";
@@ -45,6 +45,8 @@ import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
+import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
+import { liftOver, putBack, shownOf } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import type { Graphics } from "./client.ts";
 import { graphicsOf } from "./client.ts";
@@ -91,8 +93,9 @@ export function buildId(dist: string): string {
  * not hold) must read every frame again. Keyed on the walker alone, a verdict planted off by one word passed cached.
  * Version 1 is the first game's client's walker, version 2 the shell's.
  */
-export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url))).slice(0, 12);
-export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url))).slice(0, 12);
+const COVER = readFileSync(new URL("../packages/shell/gfx/cover.ts", import.meta.url));
+export const WALKER = sha(String(FACTS_VERSION), readFileSync(new URL("../packages/client/src/shared/facts.ts", import.meta.url)), COVER).slice(0, 12);
+export const WALKER_V2 = sha(String(v2.FACTS_VERSION), readFileSync(new URL("../packages/shell/gfx/facts.ts", import.meta.url)), COVER).slice(0, 12);
 
 /** The walker of a facts version, as an index names it. */
 export const walkerOf = (version: number): string => (version === 2 ? WALKER_V2 : WALKER);
@@ -140,6 +143,23 @@ export async function photographDiffers(page: Page, png: string): Promise<string
   if (fast.width !== slow.width || fast.height !== slow.height) return `the fast photograph is ${fast.width}x${fast.height}, the page ${slow.width}x${slow.height}`;
   const d = diffPictures(fast, slow);
   return d.same ? null : `the fast photograph differs from the page${"pixels" in d ? ` in ${d.pixels} pixels` : `: ${d.size}`}`;
+}
+
+/**
+ * What lies over the cards in reach on a page drawn now, photographed as `png` (packages/shell/gfx/cover.ts): the
+ * layers over each card lifted, the page photographed again, and put back. Read for a page with a pending choice.
+ */
+export async function coverOf(page: Page, png: string): Promise<CoverFacts> {
+  const lifted = await page.evaluate(liftOver);
+  if (lifted.length === 0) return { cards: [] };
+  let bare: string;
+  try {
+    bare = await photograph(page);
+  } finally {
+    await page.evaluate(putBack);
+  }
+  const { decodePng } = await import("./picture-diff.ts");
+  return { cards: shownOf(decodePng(Buffer.from(png, "base64")), decodePng(Buffer.from(bare, "base64")), lifted) };
 }
 
 /** The page's facts as drawn now. With `photo`, the page is photographed first and each text run's contrast read off it. */
@@ -240,6 +260,37 @@ async function plantOverlay(page: Page, f: Frame, size: Size, live: boolean): Pr
   ];
   const shown = facts.hand.length > 0 && planted.length === facts.hand.length && overlay !== undefined;
   return { plant: "overlay over the hand", frame: f.id, size: sizeName(size), shown, saw, mismatches: live ? mismatches(f.id, sizeName(size), facts, await liveReport(page)) : [] };
+}
+
+/**
+ * A dark veil over the cards in reach that takes no pointer (the HD check, 2026-12-09: laid over the hand, it passed
+ * every check and two of three model readers): a layer of 90% black over the cards' box, `pointer-events: none`. The
+ * cover reading must show each card under the floor (`screen.cover-floor`), and no hit test may see it.
+ */
+async function plantVeil(page: Page, f: Frame, size: Size): Promise<PlantResult> {
+  await loadFrame(page, f, size);
+  const laid = await page.evaluate(() => {
+    const hooks = (window as unknown as { __yard?: { version?: number; facts?(): { reach?: readonly string[] } } }).__yard;
+    const reach = hooks?.version === 2 ? (hooks.facts?.().reach ?? []) : null;
+    const els = reach === null ? [...document.querySelectorAll<HTMLElement>("[data-hand-uid]")] : [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].filter((el) => reach.includes(el.getAttribute("data-card-zone") ?? "") && el.closest("[data-drag-ghost]") === null);
+    const cards = els.map((el) => el.getBoundingClientRect());
+    if (cards.length === 0) return false;
+    const x0 = Math.min(...cards.map((r) => r.left));
+    const y0 = Math.min(...cards.map((r) => r.top));
+    const div = document.createElement("div");
+    div.setAttribute("data-region", "planted-veil");
+    Object.assign(div.style, { position: "fixed", left: `${x0}px`, top: `${y0}px`, width: `${Math.max(...cards.map((r) => r.right)) - x0}px`, height: `${Math.max(...cards.map((r) => r.bottom)) - y0}px`, zIndex: "2147483647", background: "rgba(0, 0, 0, 0.9)", pointerEvents: "none" });
+    document.body.appendChild(div);
+    return true;
+  });
+  if (!laid) return { plant: "veil over the cards in reach", frame: f.id, size: sizeName(size), shown: false, saw: ["no card in reach to veil"], mismatches: [] };
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const cover = await coverOf(page, await photograph(page));
+  const floor = LIMITS["screen.cover-floor"].value;
+  const under = cover.cards.filter((c) => c.shown !== null && c.alpha * c.shown < floor);
+  const lifted = cover.cards.filter((c) => c.layers.some((l) => l.region === "planted-veil"));
+  const shown = cover.cards.length > 0 && under.length === cover.cards.length && lifted.length === cover.cards.length;
+  return { plant: "veil over the cards in reach", frame: f.id, size: sizeName(size), shown, saw: [`${under.length} of ${cover.cards.length} cards in reach show under the floor of ${floor} (${cover.cards.map((c) => c.shown).join(", ")}); the veil lifted over ${lifted.length}`], mismatches: [] };
 }
 
 /**
@@ -526,7 +577,11 @@ export async function run(argv: readonly string[]): Promise<boolean> {
                   compared[sizeName(s)] = (compared[sizeName(s)] ?? 0) + 1;
                   lap("live", at);
                 }
-                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read }));
+                // What lies over the cards in reach, on a page with a pending choice (`screen.hand-veiled` reads it).
+                const pending = t.version === 1 ? (read as PageRead).engine.pending : (read as v2.PageRead).page.pending;
+                const cover = png !== null && pending !== null ? await coverOf(page, png) : null;
+                if (cover !== null) at = lap("cover", at);
+                writeFileSync(file, JSON.stringify({ version: t.version === 1 ? FACTS_VERSION : v2.FACTS_VERSION, frame: { id: job.f.id, tags: job.f.tags, hash: job.hash }, size: { w: s.width, h: s.height }, build, ...read, ...(cover === null ? {} : { cover }) }));
                 written++;
               } catch (e) {
                 failed.push(`${job.f.id} @${sizeName(s)}: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
@@ -565,11 +620,13 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClipped(page, f, s, live)));
           plants.push(await fresh("overlay over the hand", p.overlay, (page, f) => plantOverlay(page, f, s, live)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWall(page, f, s, live)));
+          plants.push(await fresh("veil over the cards in reach", p.overlay, (page, f) => plantVeil(page, f, s)));
         } else {
           plants.push(await fresh("clipped control", p.clipped, (page, f) => plantClippedV2(page, f, s)));
           plants.push(await fresh("overlay over the cards in reach", p.overlay, (page, f) => plantOverlayV2(page, f, s)));
           plants.push(await fresh("wall of words", p.clipped, (page, f) => plantWallV2(page, f, s)));
           plants.push(await fresh("label cut", p.clipped, (page, f) => plantLabelCutV2(page, f, s)));
+          plants.push(await fresh("veil over the cards in reach", p.overlay, (page, f) => plantVeil(page, f, s)));
         }
       }
     }
