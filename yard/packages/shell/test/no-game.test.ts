@@ -9,10 +9,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { type Name, heldFiles, namesIn, namesOf } from "../node/game-names.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const SHELL = join(YARD, "packages/shell");
-const TEMPLATE = join(YARD, "harness/scaffold/client");
 const SELF = import.meta.filename;
 const SKIP = new Set(["node_modules", "dist", "out", "test-results", "playwright-report", ".runlog"]);
 
@@ -51,29 +51,13 @@ export function badImport(file: string, spec: string): string | null {
   return BANNED_PATHS.some((re) => re.test(to)) ? `imports ${to}` : null;
 }
 
-type Name = { readonly what: string; readonly re: RegExp };
-
-const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** Every game's id (quoted, or as its folder), its title, and the first game's own words; never the stub's. */
 function gameNames(): Name[] {
   const games = readdirSync(join(YARD, "games")).filter((g) => g !== "stub" && g !== "bench" && existsSync(join(YARD, "games", g, "game.json")));
-  const out: Name[] = games.flatMap((g) => {
-    const m = JSON.parse(readFileSync(join(YARD, "games", g, "game.json"), "utf8")) as { readonly id: string; readonly title: string };
-    return [
-      { what: `the id ${m.id}`, re: new RegExp(`["']${esc(m.id)}["']|games/${esc(m.id)}\\b`) },
-      // As words: a title inside another word is not the title ("Her Mark" in "other mark").
-      { what: `the title ${m.title}`, re: new RegExp(`\\b${esc(m.title)}\\b`, "i") },
-    ];
-  });
+  const out: Name[] = games.flatMap((g) => namesOf(JSON.parse(readFileSync(join(YARD, "games", g, "game.json"), "utf8")) as { readonly id: string; readonly title: string }));
   // The first game's storage namespace, its hero and its city, which its manifest does not spell.
   for (const w of ["noir", "augie", "harrow"]) out.push({ what: `the first game's word ${w}`, re: new RegExp(`\\b${w}\\b`, "i") });
   return out;
-}
-
-/** Each name a text holds, as `file:line: what`. */
-export function namesIn(file: string, text: string, names: readonly Name[]): string[] {
-  return text.split("\n").flatMap((line, i) => names.filter((n) => n.re.test(line)).map((n) => `${file}:${i + 1}: ${n.what}`));
 }
 
 describe("the shell names no game", () => {
@@ -91,8 +75,7 @@ describe("the shell names no game", () => {
   });
 
   it("names no game in the shell or the client template", () => {
-    const inTests = (f: string) => relative(SHELL, f).split("/").includes("test");
-    const bad = [...files(SHELL).filter((f) => !inTests(f)), ...files(TEMPLATE)].flatMap((f) => namesIn(relative(YARD, f), readFileSync(f, "utf8"), names));
+    const bad = heldFiles(YARD).flatMap((f) => namesIn(relative(YARD, f), readFileSync(f, "utf8"), names));
     expect(bad).toEqual([]);
   });
 
