@@ -294,7 +294,7 @@ limit, its motion, undo and a save continued).
   and so reaches the last act. It is told the page's state through a headless copy of the game's engine, loaded in Node
   from the game's own client module, which takes every action the page takes and is held equal to it: it reads the
   pack's state inside the copy by its observation and a public model, as the sim's players do, so it knows no more than
-  the page shows (`packages/shell/node/player.ts`). An engine whose keys are not its pack's names how to make a turn of
+  the page shows (`loops/player.ts`). An engine whose keys are not its pack's names how to make a turn of
   the pack's actions (`Engine.pack`, `packages/shell/src/engine.ts` `PackBridge`; the bench's places each card the pack
   plays and fires).
 - **What it plays.** Each difficulty at 1440x900 and at 1024x768, from the title (NEW RUN, the difficulty, START) to an

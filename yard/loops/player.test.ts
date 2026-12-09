@@ -1,17 +1,18 @@
-// The whole-game test's player (node/player.ts): the sim's expert plays a shell game's engine through its pack. On the
+// The whole-game test's player (loops/player.ts): the sim's expert plays a shell game's engine through its pack. On the
 // client template's engine, whose keys are the pack's, and on the bench's, whose fight is its own (place, lift, FIRE)
 // and which names its bridge, it plays a run to its end in the last act with every key the engine offers. An engine
 // whose keys are not its pack's and that names no bridge is refused by name, never played with keys it does not take.
 
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Game } from "../../core/src/index.ts";
-import { makeBot, parseFlags } from "../../sim/src/index.ts";
-import type { ActionKey, Engine, GameShape } from "../src/engine.ts";
-import { enginePlayer, playOut } from "../node/player.ts";
+import type { Game } from "../packages/core/src/index.ts";
+import type { ActionKey, Engine, GameShape } from "../packages/shell/src/engine.ts";
+import { makeBot, parseFlags } from "../packages/sim/src/index.ts";
+import { enginePlayer, playOut } from "./player.ts";
 
-const YARD = join(import.meta.dirname, "../../..");
-// Loaded by paths the shell's own TypeScript project does not follow (template.test.ts says why).
+const YARD = join(import.meta.dirname, "..");
+// Loaded by paths the loops' TypeScript project does not follow: a client's engine is typed against the shell's game.ts,
+// which reads React's types (packages/shell/test/template.test.ts loads the template the same way).
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ join(YARD, path))) as T;
 const pack = (await load<{ readonly game: Game }>("harness/scaffold/content/index.ts")).game;
 const template = (await load<{ readonly engine: Engine<GameShape> }>("harness/scaffold/client/engine.tsx")).engine;

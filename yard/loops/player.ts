@@ -1,5 +1,5 @@
 // A player of the sim at a shell game's engine: what chooses the actions of the whole-game test (`pnpm full`,
-// loops/whole.ts). The sim's players play a game's pack (its rules on the chassis); a game's client engine may keep
+// loops/whole.ts). The harness's, not the shell's: the shell imports no engine's rules and no player (its no-game test). The sim's players play a game's pack (its rules on the chassis); a game's client engine may keep
 // state and keys of its own (engine.ts `PackBridge`). So the player reads the pack's state inside the engine's, is asked
 // for the pack's actions there (one between fights or in a choice, a fight's turn up to its end), and the bridge gives
 // the engine's keys that make them. An engine with no bridge is the pack's own: its state is the pack's, and the player's
@@ -10,11 +10,11 @@
 // observation and a public model that draws every hidden part again from what is public (packages/sim model.ts), so it
 // knows no more than the page shows. Pure and in Node: no DOM.
 
-import type { Game, GameState } from "../../core/src/index.ts";
-import { gameForRun, legalAction, observe, step } from "../../core/src/index.ts";
-import type { Bot } from "../../sim/src/index.ts";
-import { publicModel } from "../../sim/src/index.ts";
-import type { ActionKey, Engine, GameShape, StateOf } from "../src/engine.ts";
+import type { Game, GameState } from "../packages/core/src/index.ts";
+import { gameForRun, legalAction, observe, step } from "../packages/core/src/index.ts";
+import type { ActionKey, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
+import type { Bot } from "../packages/sim/src/index.ts";
+import { publicModel } from "../packages/sim/src/index.ts";
 
 /** What chooses the next keys of a run on a shell game's engine. */
 export type EnginePlayer<G extends GameShape> = {

@@ -107,3 +107,5 @@ Appended as I go. Continue from here if this file exists.
 - The one-line fix, not made (the folder is frozen): music.ts line 465 in `main`, `  if (changed) {` becomes
   `  if (changed && !ensure) {`. A build then restores only the beds git ignores; only `pnpm client:music` writes the two
   tracked files. Written at the loop's put-back (`buildRewrites` in loops/client.ts), which stays until then.
+- Moved the player to `loops/player.ts` (and its test to `loops/player.test.ts`, in `pnpm game`'s fast tests): the
+  shell's no-game test refuses a shell file that imports core's rules or the sim, rightly.

@@ -8,7 +8,7 @@
 // search with the fitted run policy: `--skill expert`), which plays to win and so reaches the last act. It is told the
 // page's state through a headless copy of the game's engine, loaded in Node from the game's own client module, which
 // takes every action the page takes: the player reads the pack's state inside the copy as the sim's players read a
-// state, by its observation and a public model (packages/shell/node/player.ts), and an engine whose keys are not the
+// state, by its observation and a public model (loops/player.ts), and an engine whose keys are not the
 // pack's makes the player's turn by its bridge (engine.ts `PackBridge`). The seed of each difficulty is the first whose
 // run, played by the copy alone, reaches the last act and ends, a won run first.
 //
@@ -44,14 +44,14 @@ import { collectFacts } from "../packages/shell/gfx/facts.ts";
 import type { PageRead } from "../packages/shell/gfx/facts.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
-import type { EnginePlayer } from "../packages/shell/node/player.ts";
-import { enginePlayer, playOut } from "../packages/shell/node/player.ts";
 import { replayShellRun } from "../packages/shell/node/replay.ts";
 import type { ShellHooks } from "../packages/shell/src/page.ts";
 import type { ActionKey, Difficulty, Engine, GameShape, StateOf } from "../packages/shell/src/engine.ts";
 import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { buildId } from "./facts.ts";
+import type { EnginePlayer } from "./player.ts";
+import { enginePlayer, playOut } from "./player.ts";
 import { loopGame, needClient } from "./steps.ts";
 
 type Win = { __yard: ShellHooks };
