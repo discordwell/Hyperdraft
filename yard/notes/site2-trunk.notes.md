@@ -56,3 +56,10 @@
 - Pictures: base dist (client src at 7c4601dd) and head dist built with VITE_YARD_COMMIT=picture into scratchpad
   pics/; the base carries "Off: nothing is sent.", the head "Off: nothing is recorded or sent.". One-browser script
   pics/onebrowser.ts (the take of picture-diff runs two browsers at once): A base, B head, C base again (unsteady).
+- Pictures, the first game (scratchpad pics/, one browser at a time, software render, base = client src at 7c4601dd,
+  head = HEAD, both VITE_YARD_COMMIT=picture): the client's 38 scripted frozen-page frames: 38 judged, 0 unsteady, 0
+  differ. The drawn screens (title, NEW RUN, NEW RUN extra loose, Settings, credits; skins B and A; 1440x900 and
+  1024x768): 20 shots, 0 unsteady, 4 differ, exactly the Settings drawer in each skin and size: the RECORD RUNS note
+  (now four lines at 1440: "...Off: nothing is recorded or sent.") and the LOOK and ELSEWHERE groups below it, one
+  line lower. No frozen-page frame opens Settings; the one-time notice never shows under ?hooks (the page records
+  nothing there). game:frames' frames (loops/frames.jsonl) still being recorded for the full frame set.
