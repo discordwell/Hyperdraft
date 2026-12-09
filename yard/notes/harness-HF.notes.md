@@ -70,3 +70,9 @@ as refused for a client with its own build; the text floor's margin on a fresh b
   harness/jobs/common.ts changed and not committed, `jobs.stale` naming that file; committed, the same. A fresh sound
   result: edited after signing (a red step made green), `jobs.unsigned` "does not verify"; its signature removed,
   `jobs.unsigned` "not signed"; round 1's sound result copied in as round 2's, `players.other-result`.
+- The trunk moved (228 files: delve's records, the words standard, the first game's one tuning with its client and
+  content). Merged at `3ce4841f`, one file both touched (jobs.test.ts), merged clean; pushed. At the merged head:
+  `pnpm typecheck` clean, screen and readers 140, briefs 68, `yard ledger check` ok.
+- The first game at the merged head: its content changed (one tuning), so yard-story's recorded frames are another
+  content's (`the save is from other content`), and the client's own frames file was stale too (the facts step makes
+  it only when missing). Recording the frames afresh in the lane (`pnpm game:frames --workers 2`).

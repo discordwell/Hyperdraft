@@ -540,6 +540,18 @@ async function variantRefusal(argv: readonly string[], name: string): Promise<st
   return names.includes(name) ? null : `${m.id} has no variant ${name}${names.length === 0 ? " (its pack lists none)" : `; its variants are ${names.join(", ")}`}`;
 }
 
+/**
+ * The first game's frames as its frames pass reads them: its recorded play and its client's own, or one named file.
+ * The client's own are made again whenever what decides them changed (client-frames.ts keeps them under a hash, and
+ * does nothing when it holds): made only when missing, a file from before a content change was read, and every frame
+ * of it was refused as another content's save (the HF notes, 2026-12-09).
+ */
+export async function framesV1(first: string, named: string | undefined): Promise<Frame[]> {
+  if (named !== undefined) return readFrames([named]);
+  await clientFrames();
+  return readFrames([first, CLIENT_FRAMES]);
+}
+
 export async function run(argv: readonly string[]): Promise<boolean> {
   const a = args(withoutGame(argv));
   if (a.variant !== undefined) {
@@ -588,8 +600,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     if (t.version === 1) {
       const first = t.frames!;
       if (named === undefined && !existsSync(first)) throw new Error(`facts: no ${first}: run \`pnpm game:frames --game ${t.id}\` first`);
-      if (named === undefined && !existsSync(CLIENT_FRAMES)) await clientFrames();
-      all = readFrames(named === undefined ? [first, CLIENT_FRAMES] : [named]);
+      all = await framesV1(first, named);
     } else {
       const { server, browser } = await open();
       const page = await openPage(browser, server.url);
