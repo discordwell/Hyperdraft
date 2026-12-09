@@ -123,6 +123,12 @@ export const cairn: Mechanic = {
     },
   },
   canPlay: () => "a card is stacked on the cairn as the turn ends, not played",
+  // The cairn fires every card that is not Junk, so it words them (X4b): a face's own operations are not what it does here.
+  cardText: (game, card, tier) => {
+    if (card.type === "junk") return null;
+    const per = 1 + tier;
+    return card.type === "attack" ? `Stacked, it strikes the front enemy for ${3 * per} times its place.` : `Stacked, it raises the cairn ${per} times its place.`;
+  },
   endTurn: {
     none: () => "",
     // It lists the empty stack and each one-stone stack; any stack `problem` passes is taken (ask T3-contract 2).

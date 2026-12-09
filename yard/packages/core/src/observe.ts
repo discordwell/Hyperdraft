@@ -22,7 +22,7 @@ import { cannotPlay, settle } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { hubOffers, mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { hubOffers, mechCardText, mechRefusal, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -37,7 +37,7 @@ import { openBeatIndex, opsIn } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap, spendLimit } from "./engine/turn.ts";
-import { cardText, clauses, relicText } from "./text/render.ts";
+import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
@@ -45,7 +45,7 @@ import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
 import type { EndingPanel } from "./events.ts";
-import { restHealOf } from "./run/off-duty.ts";
+import { restHealOf, topTier } from "./run/off-duty.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -569,10 +569,22 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
   return u;
 }
 
-function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardText(tc, def, tier > 0)): CardFaceView {
+function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
-  const upgrade = upgraded || def.type === "junk" ? null : upgradeOf(tc.game, def);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, tier, text, upgrade };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(def, upgraded), symbols, upgraded, tier, text, upgrade: upgradePeek(tc.game, def, tier) };
+}
+
+/**
+ * What raising the card a tier changes, as printed: the chassis's base to upgraded face; for a card a module words
+ * (X4b), its words at this tier and the next, up to the game's top tier.
+ */
+function upgradePeek(game: Game, def: CardDef, tier: number): CardFaceView["upgrade"] {
+  if (def.type === "junk") return null;
+  const words = mechCardText(game, def, tier);
+  if (words === null) return tier > 0 ? null : upgradeOf(game, def);
+  if (tier >= topTier(game)) return null;
+  const cost = faceCost(def, tier > 0);
+  return { from: { cost, text: words }, to: { cost: faceCost(def, true), text: mechCardText(game, def, tier + 1) ?? words } };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
@@ -609,7 +621,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardText(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier > 0));
+  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
   const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.tier, symbols, text(es)) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck

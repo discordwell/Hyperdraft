@@ -581,3 +581,43 @@ describe("X4b 2: a module's act between fights", () => {
     expect(() => step(game, s, { t: "mech", id: "echo", payload: "x" })).toThrow(/^L62: the risk module echo wrote the defining module cairn's state in hub.apply/);
   });
 });
+
+// X4b (finding 3): a card the module fires has no operations of its own to read its text from; the module words it,
+// once, and every screen reads those words.
+describe("X4b 3: the words of a card a module fires", () => {
+  const words = (card: string, tier: number) => cairn.cardText!(fixture, fixture.content.cards[card as never]!, tier)!;
+
+  it("the hand, in the observation and the text game, reads the cairn's words, and its peek the next tier's", () => {
+    const s0 = fight("first");
+    const v = observe(fixture, s0).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    const strike = v.hand.find((h) => h.card === STRIKE)!;
+    expect(strike.text).toBe(words(STRIKE, 0));
+    expect(strike.upgrade).toEqual({ from: { cost: strike.cost, text: words(STRIKE, 0) }, to: { cost: expect.any(Number), text: words(STRIKE, 1) } });
+    expect(renderObservation(observe(fixture, s0))).toContain(words(GUARD, 0));
+  });
+
+  it("the deck, a reward's offer and Study read it at the card's tier", () => {
+    const run = newRun(fixture, { seed: seed(5), difficulty: "regular" });
+    const uid = Object.values(run.run.deck).find((c) => c.card === STRIKE)!.uid;
+    const study: GameState = { ...run, screen: { screen: "study", left: 1 } };
+    const obs = observe(fixture, study);
+    expect(obs.run.deck.find((c) => c.uid === uid)!.text).toBe(words(STRIKE, 0));
+    if (obs.screen.view !== "study") throw new Error("not Study");
+    expect(obs.screen.upgrades.find((c) => c.uid === uid)!.text).toBe(words(STRIKE, 1));
+    const reward: GameState = { ...run, screen: { screen: "reward", queue: [{ choice: "card", options: [{ card: GUARD as never, tier: 2 }] }], later: [], followUps: [], bossClosed: false } };
+    const offered = observe(fixture, reward).screen;
+    if (offered.view !== "reward" || offered.choice.choice !== "card") throw new Error("not a card reward");
+    expect(offered.choice.options[0]!.text).toBe(words(GUARD, 2));
+    // At the top tier there is no next tier to peek at.
+    expect(offered.choice.options[0]!.upgrade).toBeNull();
+  });
+
+  it("a card the module leaves to the chassis reads its face, as the first game's every card does", () => {
+    const { cardText: _, ...plain } = cairn;
+    const game: Game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: plain, risk: echo } } };
+    const v = observe(game, fight("first", undefined, 7, game)).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.hand.find((h) => h.card === STRIKE)!.text).toBe("Deal 6 damage.");
+  });
+});

@@ -8,7 +8,7 @@
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
 import type { Action } from "./actions.ts";
-import type { CardFace } from "./content.ts";
+import type { CardDef, CardFace } from "./content.ts";
 import type { CardUid, EnemyUid } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, RunState } from "./state.ts";
@@ -124,6 +124,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * `mechanic.contract`'s probe fails one that changes the state it reads.
    */
   readonly value?: (es: EncSim, s: S) => number;
+  /**
+   * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
+   * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
+   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
+   */
+  readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -285,6 +291,12 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
     if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
   }
   return false;
+}
+
+/** A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face. */
+export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
+  const { defining, risk } = game.rules.mechanics;
+  return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
 }
 
 /** The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one. */
