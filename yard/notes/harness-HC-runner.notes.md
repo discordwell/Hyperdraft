@@ -46,3 +46,18 @@ Appended as I go. Continue from here if this file exists.
   is the scaffold's); advance.ts `artDiskAtLaunch` halts `disk-floor` before any launch line when short. Only for a run
   with a disk plan (`yard new` writes it; dry runs have none).
 - Test: harness/test/art-disk.test.ts.
+
+## Item 1, the jobs: done (7d9f1c24)
+
+- harness/jobs: common.ts (game read, workers, start budget `job.start-hours`† new in LIMITS, intervals, the fitted
+  policy at `players/run-policy.json`), step.ts (a command at one head, recorded, exit 0), head.ts (steps at one head,
+  head read first and last), ladder.ts (rungs, chunks of confirm seeds on hard, fold).
+- A2: the pilot (t2 on the game's fitted table, else prior) on dev seeds, card use; refuses the per-action scored count
+  (lacks a choice log from the turn search). A5, F2: the ladder; the reference's two rungs refused when the game has no
+  fitted table. J1: loops, build, full, variants loaded; refuses the art top-up and the browser model pilot. F4: per
+  variant soak + random/greedy runs both difficulties + the shell's save tests; refuses gfx per variant and the
+  breakers' blind reading. F6: loops, `yard check --all` into the run's folder, build, full; refuses the frozen
+  scorecard (`yard status --for final` not built) and the before-and-after reading.
+- cmd/job.ts: spec `lacks` (bill line "refused, not measured here", result `job.lacks`); JobCtx `runs`.
+- Decision: "refuses" read as refusing the part, by name, and running the rest, so no stage is held for a missing tool.
+- Texts: A2 (refused count; `--write .../players/run-policy.json`), J1, F6, F4 (the job's refusals).
