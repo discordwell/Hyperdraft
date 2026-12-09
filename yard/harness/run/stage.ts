@@ -504,6 +504,23 @@ export type EndOut = {
 
 const tail = (s: string): string => s.trim().split("\n").slice(-3).join(" ").slice(0, 300);
 
+/**
+ * What a failed loop said, for the fault a fix round reads: the steps it printed as failed (loops/steps.ts prints
+ * `FAIL <step>` on its output), else the end of its output. Its error stream alone is not the answer: while a step waits
+ * for the machine's worker lock the stream fills with waiting lines, and on 2026-12-09 a stage's fault quoted three of
+ * those and no failed step. The whole output is kept in `log` when one is given.
+ */
+export function loopSaid(r: { readonly out: string; readonly err: string }, log?: string): string {
+  if (log !== undefined) {
+    mkdirSync(dirname(log), { recursive: true });
+    writeFileSync(log, `${r.out}\n---- error stream\n${r.err}`);
+  }
+  const failed = r.out.split("\n").filter((l) => /^FAIL /.test(l)).map((l) => l.trim().slice(0, 200));
+  const quiet = (t: string): string => t.split("\n").filter((l) => !/^worker lock: .* waits for slots/.test(l)).join("\n");
+  const said = failed.length > 0 ? failed.slice(0, 4).join("; ") : tail(quiet(r.out) || quiet(r.err));
+  return `${said}${log !== undefined ? ` (its whole output: ${log})` : ""}`;
+}
+
 /** Step 1: what refuses the merge. Writes nothing. */
 function refusals(a: StageArgs, c: L.LaneConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
   const faults: Fault[] = [];
@@ -631,7 +648,7 @@ async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], w
     await afterLoop(c, lanes, wt, began, loop.what, lines);
     const waited = r.waited >= 1000 ? `, with ${Math.round(r.waited / 100) / 10} s more spent waiting for the machine's worker lock, which the budget does not count` : "";
     if (r.hung) return { code: "loop.over-budget", path: loop.what, message: `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped (L86)` };
-    if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${tail(r.err || r.out)}` };
+    if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
   if (L.isHarnessStage(a.stage)) {
