@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type JobSpec, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
 import { headJob } from "../../jobs/head.ts";
+import { simOutOf } from "../../jobs/ladder.ts";
 import { parseResult } from "../../run/state.ts";
 import { YARD, alive, scratch, until } from "./scratch.ts";
 
@@ -96,6 +97,19 @@ describe("a job", () => {
     expect(JSON.stringify(res)).not.toContain(s.root); // no absolute path in a file git tracks
     expect(parseResult(res)).toMatchObject({ halt: null, stopped: [] });
     expect(readdirSync(lock).filter((f) => f.endsWith(".json"))).toEqual([]); // every slot given back
+  });
+
+  // HC check (2026-12-08): a chunk whose result lacks a field the fold reads failed silently into a result with no runs.
+  it("fails by name, and writes no result, when its chunks do not fold", async () => {
+    const log = join(s.dir("nofold"), "ran.log");
+    const out = join(s.root, "nofold", "runs", "toy", "results", "A5", "r1", "p0.json");
+    const lines: string[] = [];
+    const folds = (rs: readonly unknown[]) => rs.map((x, i) => simOutOf(`c${i + 1}`, x));
+    const r = await runJob({ stage: "A5", game: "toy", round: 1, out, spec: spec(log, 10, 2, { combine: folds }), chunks: chunksFor(out), cwd: s.root, print: (l) => lines.push(l) });
+    expect(r).toEqual({ code: 1, done: 2, of: 2 });
+    expect(lines.at(-1)).toBe("job A5: the chunks do not fold: job chunk c1: its result has no 'rows', so it cannot be folded (the sim's whole runs write it: packages/sim/bin/sim-runs.ts)");
+    expect(existsSync(out)).toBe(false);
+    expect(readdirSync(chunksFor(out)).filter((f) => f.endsWith(".json")).sort()).toEqual(["c1.json", "c2.json"]);
   });
 
   // The referee of the stage texts (ask 1): a stage's job reads steps at one head (the join, the integration), and a part

@@ -13,7 +13,7 @@ import type { JobChunk, JobCtx } from "../cmd/job.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { fittedPolicy, jobWorkers, seedBlocks, startBudget, wilson } from "./common.ts";
-import { runsSummary } from "./ladder.ts";
+import { runsSummary, simOutOf } from "./ladder.ts";
 
 /** Whole runs the pilot plays: enough that every card of a draft pack is drawn many times. */
 const RUNS = 100;
@@ -58,7 +58,7 @@ export function pilotJob(m: Manifest): Record<string, unknown> {
     workers: jobWorkers(),
     wallBudget: startBudget(),
     combine: (results: readonly unknown[]) => {
-      const outs = results as readonly { stats?: { cards?: Cards } }[];
+      const outs = results.map((r, i) => simOutOf(chunks[i]!.id, r, { cards: true }) as { stats?: { cards?: Cards } });
       const s = runsSummary(outs);
       return { runs: s.runs, won: s.won, winRate: s.winRate, interval: s.interval, dies: s.dies.slice(0, 10), cards: cardUse(outs) };
     },

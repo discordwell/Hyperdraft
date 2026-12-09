@@ -70,7 +70,32 @@ export function ladderJob(m: Manifest, o: { readonly what: string; readonly seed
 
 type Row = { readonly seed: number; readonly result: string; readonly act: number; readonly bossHp: number | null };
 type Enc = { readonly played: number; readonly deaths: number };
-type SimOut = { readonly rows?: readonly Row[]; readonly stats?: { readonly encounters?: Readonly<Record<string, Enc>>; readonly cards?: Readonly<Record<string, { readonly drawn: number; readonly played: number }>> } };
+export type SimOut = { readonly rows?: readonly Row[]; readonly stats?: { readonly encounters?: Readonly<Record<string, Enc>>; readonly cards?: Readonly<Record<string, { readonly drawn: number; readonly played: number }>> } };
+
+/**
+ * A chunk's sim output, read for the fields the folds take: its rows, each with a seed, a result and an act, and its
+ * encounters; and its cards when asked. A chunk that lacks one is refused by name: read as nothing, it would fold into
+ * a rung that played no run, a win rate short of every run that lost the field, or no card used.
+ */
+export function simOutOf(chunk: string, raw: unknown, o: { readonly cards?: boolean } = {}): SimOut {
+  const no = (what: string): never => {
+    throw new Error(`job chunk ${chunk}: ${what}, so it cannot be folded (the sim's whole runs write it: packages/sim/bin/sim-runs.ts)`);
+  };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return no("its result is not a JSON object");
+  const out = raw as Record<string, unknown>;
+  if (!Array.isArray(out["rows"])) return no("its result has no 'rows'");
+  (out["rows"] as unknown[]).forEach((r, i) => {
+    const x = (typeof r === "object" && r !== null ? r : {}) as Record<string, unknown>;
+    if (typeof x["seed"] !== "number") no(`row ${i + 1} has no 'seed'`);
+    if (!["won", "lost", "capped"].includes(String(x["result"]))) no(`row ${i + 1} has no 'result' of won, lost or capped`);
+    if (typeof x["act"] !== "number") no(`row ${i + 1} has no 'act'`);
+  });
+  const stats = out["stats"];
+  const has = (k: string) => typeof stats === "object" && stats !== null && typeof (stats as Record<string, unknown>)[k] === "object" && (stats as Record<string, unknown>)[k] !== null;
+  if (!has("encounters")) no("its result has no 'stats.encounters'");
+  if (o.cards === true && !has("cards")) no("its result has no 'stats.cards'");
+  return out as SimOut;
+}
 
 /** What a set of a player's whole runs came to: wins with their interval, the acts reached, where they died. */
 export function runsSummary(outs: readonly SimOut[]) {
@@ -98,7 +123,7 @@ export function runsSummary(outs: readonly SimOut[]) {
 /** Folds the chunks into the ladder: each rung, each rung against the one below by seed, the top rung's deaths. */
 export function foldLadder(rungs: readonly Rung[], chunks: readonly JobChunk[], results: readonly unknown[]) {
   const byRung = new Map<string, SimOut[]>(rungs.map((r) => [r.id, []]));
-  chunks.forEach((c, i) => byRung.get(c.id.slice(0, c.id.lastIndexOf("-")))?.push((results[i] ?? {}) as SimOut));
+  chunks.forEach((c, i) => byRung.get(c.id.slice(0, c.id.lastIndexOf("-")))?.push(simOutOf(c.id, results[i])));
   const wins = (id: string) => new Map((byRung.get(id) ?? []).flatMap((o) => o.rows ?? []).map((r) => [r.seed, r.result === "won" ? 1 : 0]));
   const table = rungs.map((r) => {
     const s = runsSummary(byRung.get(r.id) ?? []);

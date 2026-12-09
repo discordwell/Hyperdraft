@@ -21,7 +21,7 @@
 // <chunks> defaults to runs/<game>/jobs/<stage>/r<n>/p<part>/ beside runs/<game>/results/, so the disk plan prunes
 // it to the last two rounds (`yard reap output`).
 //
-// Exit: 0 done; 1 a chunk failed, the job is already running, or a halt; 2 a usage error; 3 past its wall budget
+// Exit: 0 done; 1 a chunk failed, its result does not fold, the job is already running, or a halt; 2 a usage error; 3 past its wall budget
 // (run it again to continue).
 
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
@@ -372,6 +372,14 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     const ordered = spec.chunks.map((c) => byId.get(c.id)!);
     const threadSeconds = ordered.reduce((a, c) => a + (c.ms / 1000) * c.slots, 0);
     const wall = ordered.reduce((a, c) => a + c.ms / 1000, 0);
+    // A chunk whose result the fold cannot read fails the job by name: no result is written, and the chunks stay.
+    let measured: { readonly measured?: unknown } = {};
+    try {
+      if (spec.combine) measured = { measured: spec.combine(ordered.map((c) => c.result)) };
+    } catch (e) {
+      print(`job ${o.stage}: the chunks do not fold: ${e instanceof Error ? e.message : String(e)}`);
+      return { code: 1, done: n, of: n };
+    }
     writeAtomic(o.out, {
       job: {
         stage: o.stage,
@@ -385,7 +393,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       },
       // Each chunk's file, from the result's own folder: no absolute path enters the run folder git tracks.
       chunks: ordered.map((c) => ({ id: c.id, file: relative(dirname(o.out), join(o.chunks, `${c.id}.json`)) })),
-      ...(spec.combine ? { measured: spec.combine(ordered.map((c) => c.result)) } : {}),
+      ...measured,
       decisions: [],
     });
     print(`job ${o.stage}: done, ${n} chunks; ${hours(threadSeconds)} thread-hours measured against ${hours(spec.chunkThreadSeconds * n)} estimated; ${hours(wall)} h of chunk wall time`);

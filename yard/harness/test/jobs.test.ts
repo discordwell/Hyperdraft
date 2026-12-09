@@ -241,3 +241,30 @@ describe("the pilot's job (A2)", () => {
     expect(cardUse([{ stats: { cards: { a: { drawn: 10, played: 9 }, b: { drawn: 10, played: 1 }, c: { drawn: 0, played: 0 } } } }]).map((c) => [c.card, c.playedShare])).toEqual([["b", 10], ["a", 90]]);
   });
 });
+
+// HC check (2026-12-08): a chunk whose result lacked a field the fold reads was read as no runs, a run that did not win,
+// or no card used, and the job ended green with a rung that played nothing.
+describe("a job's chunk whose result lacks a field the fold reads", () => {
+  const row = (seed: number) => ({ seed, result: "won", act: 1, bossHp: null });
+  const whole = { rows: [row(1), row(2)], stats: { encounters: { a: { played: 2, deaths: 0 } }, cards: { strike: { drawn: 4, played: 3 } } } };
+  const rungs = [{ id: "low", what: "low", flags: [], runSeconds: 1 }];
+  const chunks = [{ id: "low-0" }];
+  const plants: readonly (readonly [string, unknown, RegExp])[] = [
+    ["no result at all", undefined, /chunk low-0: its result is not a JSON object/],
+    ["no rows", { stats: whole.stats }, /chunk low-0: its result has no 'rows'/],
+    ["a row with no result", { ...whole, rows: [row(1), { seed: 2, act: 1 }] }, /chunk low-0: row 2 has no 'result'/],
+    ["a row with no seed", { ...whole, rows: [{ result: "lost", act: 1 }] }, /chunk low-0: row 1 has no 'seed'/],
+    ["no encounters", { rows: whole.rows, stats: { cards: whole.stats.cards } }, /chunk low-0: its result has no 'stats\.encounters'/],
+  ];
+  it("is refused by the ladder's fold, naming the chunk and the field", () => {
+    expect(foldLadder(rungs, chunks, [whole]).rungs[0]).toMatchObject({ runs: 2, won: 2 });
+    for (const [what, raw, said] of plants) expect(() => foldLadder(rungs, chunks, [raw]), what).toThrow(said);
+  });
+  it("is refused by the pilot's fold, which reads the cards too", () => {
+    const sp = parseSpec(pilotJob({ id: "toy", root: tmp } as unknown as Manifest), "A2");
+    const two = (r: unknown) => [whole, r];
+    expect((sp.combine!(two(whole)) as { cards: unknown[] }).cards).toHaveLength(1);
+    expect(() => sp.combine!(two({ rows: whole.rows, stats: { encounters: {} } }))).toThrow(/chunk pilot-50: its result has no 'stats\.cards'/);
+    for (const [what, raw] of plants.slice(1)) expect(() => sp.combine!(two(raw)), what).toThrow(/chunk pilot-50: /);
+  });
+});
