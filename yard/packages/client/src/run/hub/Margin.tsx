@@ -16,6 +16,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
 import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place.ts";
+import { demoOwed, notesWanted } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
@@ -27,7 +28,8 @@ export type Note = {
 };
 
 const onHub = (at: Snapshot["hub"]["at"]) => (s: Snapshot) => s.screen === "board" && s.hub.at === at && !s.resting;
-const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy;
+// A fight's notes wait for the first fight's showing (encounter/Demo.tsx), and then say what it showed.
+const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwed(s);
 
 /** §8's table, in the order a run meets them. */
 export const NOTES: readonly Note[] = [
@@ -41,7 +43,9 @@ export const NOTES: readonly Note[] = [
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
-  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },
+  // At the waiting figure, never a bystander: "[data-stander]" alone found the landlady in Dot's Room, who stands nearer
+  // the page's top (the words build's look, 2026-12-09).
+  { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-way-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
 ];
@@ -49,11 +53,6 @@ export const NOTES: readonly Note[] = [
 /** How long a note stands if the player does not act on its thing (§8). */
 export const NOTE_MS = 6000;
 
-/** Whether the page asks for the notes on a frozen picture (`?teach=1`); a frozen page shows none otherwise. */
-function notesWanted(): boolean {
-  const q = new URLSearchParams(globalThis.location?.search ?? "");
-  return q.get("teach") === "1" || !q.has("frozen");
-}
 
 /** The thing a note points at, or null when it is not on the page or a look or dialog covers it (it is inert). */
 function find(sel: string): HTMLElement | null {

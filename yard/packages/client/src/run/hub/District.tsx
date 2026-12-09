@@ -119,9 +119,9 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
             ))}
           </span>
           {l.tip === true && <TipMark size={16} />}
-          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
+          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
-          {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
+          {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {l.soured && <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "Harder, and it pays no card." }} />}
         </span>
       </span>

@@ -166,25 +166,35 @@ describe("the plates", () => {
     expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
   });
 
-  it("puts a cast enemy's person on its plate as a face, a picture and not a name (rule 146)", async () => {
+  // The words build (BUILD-WORDS W9, 2026-12-09): the person's name shows under the face the first time a profile meets
+  // them, and the plate is the face alone after that. The Debtors carry no names since W7, so the test casts one as
+  // Fritz Haller, who keeps his (the Anchor's Mugger).
+  it("puts a cast enemy's person on its plate as a face, named under it on the first meeting only (rule 146)", async () => {
     await assets();
     const state = referenceState("v2-boss");
     if (state.screen.screen !== "encounter") throw new Error("not an encounter");
-    // The Ledger Cage's Debtor as June Lacey, the person the run met at Night Court (ui-v2-additions section 4).
     const enc = state.screen.enc;
     const debtor = enc.enemies.find((x) => x.enemy === "debtor")!;
-    const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "June Lacey" } : x)) } } };
-    const t = testStore();
-    t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-    t.clock.advance(400);
-    const markup = render(t.store);
-    const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);
-    const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
-    // The plate's own markup and its chips, up to the next enemy's plate.
-    const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
-    expect(tag).toContain('data-tip="June Lacey 1 · Debtor"');
-    expect(plate).toContain('data-face="june"');
-    expect(plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ")).not.toMatch(/[A-Za-z]{2,}/);
+    const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "Fritz Haller" } : x)) } } };
+    const plateOf = (named: readonly string[]) => {
+      const t = testStore();
+      t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: { ...NEW_CLIENT_PROFILE, named } }));
+      t.clock.advance(400);
+      const markup = render(t.store);
+      const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);
+      const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
+      // The plate's own markup and its chips, up to the next enemy's plate.
+      const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
+      return { tag, plate, words: plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ") };
+    };
+    const first = plateOf([]);
+    expect(first.tag).toContain('data-tip="Fritz Haller 1 · Debtor"');
+    expect(first.plate).toContain('data-face="haller"');
+    expect(first.plate).toContain('data-name-under="haller"');
+    expect(first.words).toContain("Fritz Haller");
+    const again = plateOf(["haller"]);
+    expect(again.plate).toContain('data-face="haller"');
+    expect(again.words).not.toMatch(/[A-Za-z]{2,}/);
   });
 });
 

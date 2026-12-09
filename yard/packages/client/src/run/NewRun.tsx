@@ -63,12 +63,13 @@ export function NewRun() {
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <TitleBackdrop region="new-run">
-      <div className="row new-run-start" style={{ gap: 18, marginTop: 8, alignItems: "center" }}>
-        <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "" }} />
-        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
-        <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
-      </div>
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
+        {/* What the run starts with, over the choice that starts it. */}
+        <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
+          <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "" }} />
+          <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
+          <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
+        </div>
         {env !== null && (
           <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
             A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.

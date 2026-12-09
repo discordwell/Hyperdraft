@@ -817,6 +817,12 @@ export class Store {
     this.emit();
   }
 
+  /** A person's name has shown under their face (BUILD-WORDS W9). */
+  markNamed(who: string): void {
+    this.session?.markNamed(who);
+    this.emit();
+  }
+
   /** The new-run screen's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
   private firstChoice(): TuningName | null {
     if (this.pageVariant !== null) return this.pageVariant;

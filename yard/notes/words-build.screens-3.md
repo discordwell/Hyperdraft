@@ -17,3 +17,22 @@ Branch yard-wb-3, cut from yard-words-build at 4dace6558. Units: W7 (the board),
   (type, data, the district page); the closed district's teaser reader gone (Act 1's hazed is already empty).
 - Act 3's kit (W7): the engine carries no kit (no content, no observation field), so nothing to draw. Listed for the
   integrator.
+- W8: the map's first visit (taught id map-first) names the districts, lifts each pin once and glows today's square;
+  after it a name shows under the pointer (the district's polygon) or on focus. Last day: the red dot and a curled
+  corner on the pin's tag. Office: the iron boot, OFFICE beside it under the pointer (aria "The office"). Cut tooltip
+  lines on the map's and the district page's pay. The red string, the red ring and its relic were already drawn.
+- W9: profile.named; useNamedOnce/NameUnder/NameLabel (shared/ui/NameUnder.tsx). A name shows only where it is a name
+  (not "The landlady"). Wired: a cast person's plate (EnemyPlate), a bystander's feet (Standers). The lead card's corner
+  face is W5's; it wraps its face in NameUnder (report).
+- W7: the first fight's showing (encounter/Demo.tsx, taught id first-fight; skipped for a profile with "step" taught).
+  Looked at in a real browser at 1440x900: a pale card (Shot of Rye's lips) rises and slides onto Ask who sent them, the
+  step is lit, the card spent; a pale Jab goes to the ragpicker and his number counts 18 to 12; the window's «1» lit;
+  then "Fill the steps to close the case.". Bug found and fixed: it ran under the opening's freeze and the prologue's
+  presses ended it (the ready condition now waits for no prologue, intro, act card, beat panel or seam).
+- Defect found looking: "Another one comes in next turn." pointed at the landlady (a bystander), its selector
+  "[data-stander]" finding her first. Now '[data-stander="waiting"]'. Regression: gfx/input/words-screens.spec.ts.
+- The red track: the rival's meter was yellow (the case family); drawn red now (harm's red). The optional step: one
+  dotted frame round the step and its pay.
+- Grit contrast: reproduced 2.39:1 for "9" at 1024x768 (a fight state with grit 9). Cause: the status chip (27u) was
+  shorter than its number's box (League Gothic's content area), so the yellow rim rows stood inside the digit's box and
+  the check read them as behind it. The chip is 30u (Sym.tsx STATUS_CHIP_H): no run under 2.5 in the page's own check.

@@ -403,6 +403,13 @@ export class Session {
     this.save();
   }
 
+  /** A person's name has shown under their face (BUILD-WORDS W9): it never shows again on this profile. */
+  markNamed(who: string): void {
+    if (this.profile.named.includes(who)) return;
+    this.profile = { ...this.profile, named: [...this.profile.named, who] };
+    this.save();
+  }
+
   /** Settings' SHOW TIPS AGAIN: the teaching lines show once more. */
   clearTaught(): void {
     this.profile = { ...this.profile, taught: [] };

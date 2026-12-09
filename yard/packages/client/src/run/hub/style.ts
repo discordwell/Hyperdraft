@@ -64,6 +64,14 @@ export const HUB_CSS = `
 .d-name { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-sm); color: var(--paper); background: color-mix(in srgb, var(--ink) 72%, transparent); border: 2px solid transparent; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
 .d-name:hover, .d-name:focus-visible { border-color: var(--spot); outline: none; }
 .d-name[data-hazed="true"] { opacity: 0.75; font-size: var(--fs-xs); }
+/* After the profile's first map a district's name shows only under the pointer or on focus (BUILD-WORDS W8). It takes no
+   pointer while quiet, so pointing at the district (its polygon) is what shows it, and nothing flickers under the name. */
+.d-name[data-quiet="true"] { pointer-events: none; opacity: 0; }
+.d-name[data-quiet="true"][data-shown="true"], .d-name[data-quiet="true"]:focus-visible { opacity: 1; }
+.d-name[data-quiet="true"][data-hazed="true"][data-shown="true"] { opacity: 0.75; }
+/* The first map: each pin lifts once, in turn (W8). */
+.pin[data-lift="true"] { animation: pin-lift 0.8s ease-out 1 backwards; animation-delay: calc(var(--lift-i, 0) * 140ms + 200ms); }
+@keyframes pin-lift { 0%, 100% { transform: translate(-50%, -50%); } 40% { transform: translate(-50%, calc(-50% - 16px)); } }
 .pin { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; padding: 0; border: 4px solid var(--spot); background: var(--ink); overflow: visible; cursor: pointer; box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
 .pin > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
 .pin:hover, .pin:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
@@ -75,16 +83,27 @@ export const HUB_CSS = `
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
 .pin-tag .day-pips { gap: 2px; }
+/* A lead's last day: its one dot red (run/style.ts) and the tag's corner curled, a page about to come off (W8). */
+.pin[data-last-day="true"] .pin-tag { padding-right: 13px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%); }
+.pin[data-last-day="true"] .pin-tag::after { content: ""; position: absolute; right: 0; top: 0; width: 11px; height: 11px; background: linear-gradient(to bottom left, transparent 50%, color-mix(in srgb, var(--on-paper) 30%, var(--paper)) 50%); box-shadow: -1px 1px 1px color-mix(in srgb, var(--ink) 50%, transparent); }
 .building { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
 .building .sign:disabled { opacity: 0.55; cursor: default; }
+/* The office's boot sign: the iron boot alone; OFFICE shows beside it under the pointer or on focus (W8). */
+.building .boot-sign { padding: 3px 5px; border-radius: 50%; }
+.building .boot-sign .sign-word { display: none; }
+.building .boot-sign:hover, .building .boot-sign:focus-visible { border-radius: 0; padding: 3px 8px; }
+.building .boot-sign:hover .sign-word, .building .boot-sign:focus-visible .sign-word { display: inline; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
 .day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }
 .day-strip span[data-today="true"] { background: var(--spot); color: var(--on-spot); }
+/* The first map: today's square glows while the pins lift (W8). */
+.day-strip span[data-glow="true"] { animation: day-glow 1.1s ease-in-out 3 both; }
+@keyframes day-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 80%, transparent); } 50% { box-shadow: 0 0 10px 4px color-mix(in srgb, var(--spot) 80%, transparent); } }
 .day-strip span[data-boss="true"] { color: var(--mark); }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .lead-pop { position: absolute; z-index: 6; }
