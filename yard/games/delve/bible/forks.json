@@ -1,12 +1,12 @@
 {
-  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts).",
+  "about": "Every fork the plan leaves open (docs/yard/delve/mechanic/synthesis.md 16.4 as LN23 reshapes it), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them. The probes stage runs `job` (harness/jobs/T5.job.ts). With X4b wired (T4 r2) the reference player's leaf prices ore and a told arrival: at dev seed 0 it touched the seam in 52.5% of seam-pay's 80 fights (23.75% in part, 28.75% whole), against 12.5% at one seed before.",
   "forks": [
     {
       "id": "fell-turn",
       "from": "LN23 (1); T3 r2 referee finding 1; synthesis forks F5 (the Fell), F7, F9",
       "measure": "For the reference player on the Fell's seven fights, the bare starter and the Fell's four decks, under one leaf: (a) the share of turns where the chosen order beats an order of the same cards taken at random by 5 of Wren's health at the leaf; (b) the share of turns a sequenced budget turn could stand in for: nothing standing on the course (a flat wall not counted as standing), nothing built this turn, no rime, no dig on the face; (c) the mean of free blocks at a turn's start, reported beside both.",
       "direction": "(a) higher is better, and not below round 1's 44.8% (LN23's line); (b) under 8% (LN20's line). Of the arms that hold both, the one with the highest (a); (c) is reported, not judged.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the Fell's 7 fights x 5 decks (the bare starter, the Fell's edge, mason, lamplight and lode decks) x 20 dev seeds, each fight alone at the Fell's full health",
       "arms": [
         {
@@ -47,15 +47,14 @@
             "tuning.mech.course.wallFlat": "open"
           }
         }
-      ],
-      "waits": "Until X4b's Mechanic.value is on the trunk the reference player's leaf gives ore and what stands no worth past the turn, so it digs only where a dig is the turn's best play for what it does now (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): (b)'s 'no dig on the face' holds on nearly every turn, and every reading is a player's that rarely digs. Run it again once the value lands."
+      ]
     },
     {
       "id": "fell-light",
       "from": "LN23 (2); T3 r2 referee finding 2; synthesis fork F8",
       "measure": "In the Fell's several-foe fights (two wolves, two Noonmen, three wolves), for the reference player held to never laying a wall and a light in one turn: the health Wren loses a fight with the deck as it is, against the same deck and draws with its Lampstone never laid (the 'dead' control), and against the deck with a Brace in the Lampstone's slot; beside each, the share of fights a light is laid in.",
       "direction": "Lower health lost with the light than in both controls. Of the arms where it is lower than both, the one where a light is laid in the larger share.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands, with every row that lays a wall and a light together taken out of its search (the player changes, not the rules)",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, with every row that lays a wall and a light together taken out of its search (the player changes, not the rules)",
       "population": "the Fell's 3 several-foe fights x 5 decks (the starter and the Fell's four) x 40 dev seeds x 3 controls (as it is; Lampstone never laid: tuning.mech.course.dead = [\"delve_lamp\"]; a Brace in the Lampstone's slot)",
       "arms": [
         {
@@ -74,15 +73,14 @@
             "tuning.mech.course.litTier": 1
           }
         }
-      ],
-      "waits": "A night thing shying (round 2's rule) waits on X4b's hesitate: until it lands the arms read the dark's strike past Guard and the light's answer without the shy."
+      ]
     },
     {
       "id": "spike-bill",
       "from": "LN23 (3); P1; T3 r2 referee finding 3; synthesis fork F1",
       "measure": "Over the Fell's act in order (its seven fights in order, Wren's health carried with a quarter of her full health healed between fights, as sim.ts playAct heals, the act's count carried), for the reference player and each of the four spikes: the health lost to arrivals an act with the starter and the spike, less the same with a Pick in the spike's place; beside it, the acts cleared with the spike less with the Pick. For Struck Lode, also its health lost to arrivals less the same with its loose ore truly silent (tuning.mech.course.lodeHeard = false).",
       "direction": "Above zero is the bill being real; the acts cleared with the spike must not fall below the Pick's. Of the arms that hold both for all four spikes, the one with the largest bill (P1: a steep cost of its own; the spike's upside is never lowered).",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the Fell's act in order x 6 decks (the starter plus each of the four spikes, plus a Pick, and plus Struck Lode silent) x 20 dev seeds",
       "arms": [
         {
@@ -101,15 +99,14 @@
             "tuning.mech.course.spikeWidth": 2
           }
         }
-      ],
-      "waits": "An arrival's weight in health waits on X4b's Arrival.hp (its weight in its hits does not), and the reference player rarely digs until X4b's value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): until both, the bill reads lighter than the rules make it."
+      ]
     },
     {
       "id": "walls",
       "from": "synthesis fork F2",
       "measure": "For the reference player over the twenty fights and the four decks of each place: the share of turns a wall stands on the course; the mean turns of the mason deck's fights; the share of each deck's fights that build a wall.",
       "direction": "Walls built in more decks' fights than the mason's, with the mason's fights no longer.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the 20 fights x 4 decks of their place x 10 dev seeds",
       "arms": [
         {
@@ -129,7 +126,7 @@
       "from": "synthesis fork F3",
       "measure": "For the reference player over the twenty fights and their decks: the share of digs made on the turn that wins the fight; the health lost to arrivals for each ore dug.",
       "direction": "Fewer free digs (digs on a winning turn), while a fight with a spike standing can still end.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the 20 fights x 4 decks of their place x 10 dev seeds",
       "arms": [
         {
@@ -137,14 +134,14 @@
           "sets": {}
         }
       ],
-      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path. And it reads digs, which the reference player rarely makes until X4b's value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks))."
+      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight)."
     },
     {
       "id": "seam-pay",
       "from": "synthesis fork F4",
       "measure": "For the reference player over the twenty fights and their decks: the share of fights the seam is dug in part, whole, and not at all.",
       "direction": "A middle share for each: a dig that is sometimes right.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the 20 fights x 4 decks of their place x 10 dev seeds",
       "arms": [
         {
@@ -157,15 +154,14 @@
             "tuning.mech.course.seamPays": "whole"
           }
         }
-      ],
-      "waits": "It reads digs, which the reference player rarely makes until X4b's Mechanic.value lands (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)): until then its shares are a player's that leaves the seam alone, not the dig's price."
+      ]
     },
     {
       "id": "course-length",
       "from": "synthesis fork F5 (the Salt and the Noon Hall; the Fell's is fell-turn)",
       "measure": "By place, for the reference player on the Salt's seven and the Noon Hall's six fights: the share of turns a sequenced budget turn could stand in for; the share where the chosen order beats an order taken at random by 5 of Wren's health; the cards drawn a turn; the share of turns the reference player's row is within 5 of Wren's health of the best row a beam four times as wide finds.",
       "direction": "Lower on the first, higher on the second, with no more cards a turn than the screen holds (ask T3-course-screen-r2) and the beam's share not falling.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the Salt's 7 and the Hall's 6 fights x the 4 decks of their place x 10 dev seeds; arm four-four-five plays the Salt's and the Hall's foes at draft-1's size, as sim.ts foeScale does on four and five blocks (its sets beside the lengths are those sizes: content/foes.ts sizeSets([4, 4, 5])), so the arm changes the length and what was sized for it, as the decision it stands for would",
       "arms": [
         {
@@ -218,14 +214,14 @@
           }
         }
       ],
-      "waits": "Its budget-turn share counts 'no dig on the face': until X4b's Mechanic.value lands the reference player rarely digs (at one dev seed it touched the seam in 12.5% of 80 fights (T4 unit forks)), so every reading is a player's that rarely digs. Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five)."
+      "note": "Round 2's third option, three-four-five, has no arm here: on the Salt and the Hall it is four-four-five, and the Fell's length is fell-turn's (LN23 (1): four blocks or five)."
     },
     {
       "id": "draw",
       "from": "synthesis fork F6",
       "measure": "For the reference player at every course length the fights reach: the share of turns the blocks bind (every free block filled and cards left in hand) against the share the hand runs short (a free block left empty for want of a card).",
       "direction": "Blocks bind in most turns at every length.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
       "population": "the 20 fights x 4 decks of their place x 10 dev seeds",
       "arms": [
         {
@@ -243,9 +239,9 @@
     {
       "id": "dig-price",
       "from": "synthesis fork F10",
-      "measure": "Each act in order (its fights in order, health and the act's count carried, the forge between fights): the share of the act's seam ore the best of the dig's policies takes, where a policy is the reference player with ore at a fixed share of the course's own value of it (none, half, as the value prices it, twice); and the acts it clears against the policy that never digs.",
+      "measure": "Each act in order (its fights in order, health and the act's count carried, the forge between fights): the share of the act's seam ore the best of the dig's policies takes, where a policy is the reference player with ore at a fixed share of the course's own value of it (none, half, as the value prices it, twice); and the acts it clears against the policy that prices ore at nothing (ore-none, which still digs where a dig is the best hit left), with the tiers the forge raised an act beside both.",
       "direction": "A share strictly between none and all in every act.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value once X4b lands, at four prices of an ore",
+      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, at four prices of an ore",
       "population": "each of the three acts in order x its 4 decks x 4 policies x 20 dev seeds",
       "arms": [
         {
@@ -284,8 +280,7 @@
             "tuning.mech.noise.actStep": 16
           }
         }
-      ],
-      "waits": "It reads digs and the forge: nothing until X4b's Mechanic.value and Mechanic.hub land."
+      ]
     }
   ],
   "job": {

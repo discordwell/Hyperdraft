@@ -1,18 +1,17 @@
 // `course`, delve's defining module (docs/yard/delve/mechanic/synthesis.md 6.1), behind the mechanic contract
 // (packages/core/src/mechanic.ts; docs/yard/harness/X4-contract.md). A row of blocks; a card's width is its only cost;
 // one Work fires the row left to right (work.ts); built things keep their block; walls take the foes' hits first; the
-// last block is the seam's face; each place's dark does one thing and a light answers it. It exports `course` (the
-// module) and `x4b` (the members X4b adds, spread into `course` once X4b lands; see ../x4b.ts). Owned by the T4 unit
-// "course"; where the document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
+// last block is the seam's face; each place's dark does one thing and a light answers it. Beside its fight it gives the
+// contract's X4b members: its worth at the search's leaf (value.ts), the forge between fights (forge.ts), its cards'
+// words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
+// document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
 import type { CardUid, EncSim, EnemyUid, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
-import { changeStacks, emitMech, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
+import { changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
-import type { X4bMembers } from "../x4b.ts";
-import { hesitate } from "../x4b.ts";
 import { RAVENOUS, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, workRules } from "./data.ts";
-import { forge } from "./forge.ts";
+import { forge, oreOf } from "./forge.ts";
 import { coursePort } from "./port.ts";
 import { grown, payloadOf, rowName, rowOf, rowProblem } from "./row.ts";
 import { reachesSeam } from "./tiers.ts";
@@ -208,8 +207,15 @@ export const course: Mechanic = {
   check: (game) => courseFaults(game),
   init: (es) => init(es),
   run: {
-    init: () => ({ ore: 0 }) satisfies CourseRun,
-    close: (es, s, r) => ({ ore: ((r as CourseRun | null)?.ore ?? 0) + (s === null ? 0 : paid(st(s), courseTuning(es.game))) }) satisfies CourseRun,
+    init: () => ({ ore: {} }) satisfies CourseRun,
+    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
+    close: (es, s, r): CourseRun => {
+      const ore = oreOf(r);
+      if (s === null) return { ore };
+      const c = st(s);
+      const n = paid(c, courseTuning(es.game));
+      return n === 0 ? { ore } : { ore: { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n } };
+    },
   },
   hooks: {
     turnStart: (es, s) => {
@@ -266,12 +272,6 @@ export const course: Mechanic = {
     const c = st(s);
     return c.seam.start === 0 ? 0 : Math.min(1, c.dug / c.seam.start);
   },
-  observe,
-  narrate: (view) => courseLines(view),
-};
-
-/** The members X4b adds to the contract, as the course gives them (../x4b.ts). */
-export const x4b: X4bMembers<Json, Json> = {
   value: (es, s) => courseValue(es, st(s)),
   cardText,
   hub: forge,
@@ -281,6 +281,8 @@ export const x4b: X4bMembers<Json, Json> = {
     },
     text: (ev, n) => (ev === "rime" ? `rimes ${n === 1 ? "a block" : `${n} blocks`} of the course` : ev),
   },
+  observe,
+  narrate: (view) => courseLines(view),
   tell,
 };
 

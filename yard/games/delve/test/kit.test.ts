@@ -46,7 +46,7 @@ function picksLaid(s: GameState): string {
 }
 
 describe("promise 17: each piece of the morning takes one thing off Stowe's side", () => {
-  it.todo("promise 17: dew, Stowe's tenders stop mending him (waits: no chassis operation mends an enemy, core's heal heals the player only)");
+  it.todo("promise 17: dew, Stowe's tenders stop mending him (waits: no chassis operation mends an enemy, core's heal heals the player only; ask T4-mend-enemy)");
 
   it("promise 17: song, Stowe's call brings no one", () => {
     const households = (pieces: readonly Piece[]) => enc(pass(pass(fight(20, pieces)))).enemies.filter((e) => e.enemy === foeId("household")).length;

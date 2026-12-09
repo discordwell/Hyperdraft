@@ -1,5 +1,5 @@
-// The course's worth at a search's leaf (X4b's `value`), in the leaf's unit: one point of Wren's health. Sized as
-// docs/yard/harness/X4-contract.md (on X4b) says, from the game's own rules and never fitted to a win rate: the ore dug
+// The course's worth at a search's leaf (the contract's `value`), in the leaf's unit: one point of Wren's health. Sized
+// as docs/yard/harness/X4-contract.md says, from the game's own rules and never fitted to a win rate: the ore dug
 // at what the forge turns it into, and what stands at what it yields past the leaf, less the blocks it holds. Nothing
 // the leaf already counts: a wall's health against the coming hit is in the leaf's HP after the foes' turn. Checked by
 // behaviour (test/course.test.ts), never by a win rate. Owned by the T4 unit "course".
@@ -112,11 +112,15 @@ function workYield(es: EncSim, c: CourseState, t: CourseTuning, b: Board, thing:
   return y - thing.width * FOE_HP * b.m;
 }
 
-/** X4b's `value`: the course's state in this fight in HP at a search's leaf. Reads, and writes nothing. */
-export function courseValue(es: EncSim, c: CourseState): number {
+/**
+ * The course's `value`: its state in this fight in HP at a search's leaf. Reads, and writes nothing. `oreShare` prices
+ * the ore paid at that share of what the forge makes of it: 1 in the module; fork dig-price's policies are players
+ * that price it otherwise (players/forks.ts), the rules unchanged.
+ */
+export function courseValue(es: EncSim, c: CourseState, oreShare = 1): number {
   const t = courseTuning(es.game);
   const ore = orePrice(es.game, es.run, c.place, t);
-  let v = ore * orePaid(c, t);
+  let v = oreShare * ore * orePaid(c, t);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (es.enc.outcome !== null || es.enc.enemies.length === 0 || c.built.length === 0) return v;
   const front = frontOf(es);
@@ -137,7 +141,7 @@ export function courseValue(es: EncSim, c: CourseState): number {
     behind,
     m,
     step: magnitudeAt(t, placeTier(c.place) + 1) - m,
-    ore,
+    ore: oreShare * ore,
   };
   // The turns the fight has left: the foes' health over a turn's rough work (the simulation's leaf: 0.7 of a course of the place's cards).
   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));

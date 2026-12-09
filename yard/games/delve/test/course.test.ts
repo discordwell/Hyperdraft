@@ -1,18 +1,17 @@
 // The course module over the fight (T4 unit course): its promises from section 16.2 of
 // docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
-// engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and its X4b
-// members as they can be read today (value, the forge's menu, a card's words, an event's words, rime as an enemy's
-// word). Each deliberate break is run through the same example as the module and shown caught.
-//
-// X4b's `hesitate` is a stand-in that does nothing until X4b lands (../mechanics/x4b.ts). Here it is replaced by a
-// recorder, so the examples read which foes the course asks to shy; that a shy foe loses its move waits on X4b.
+// engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and the
+// contract's X4b members as the course gives them (its value at the search's leaf and a player that reads it, the
+// forge between fights, a card's words on every screen, an event's words in the narration, rime as an enemy's word).
+// Each deliberate break is run through the same example as the module and shown caught.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, cloneState, createLog, legalAction, legalActions, observe } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/index.ts";
-import { course, x4b } from "../mechanics/course/index.ts";
-import { forgeMenu } from "../mechanics/course/forge.ts";
+import { describe, expect, it } from "vitest";
+import type { EncSim, EventBlock, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, cloneState, createLog, hesitate, legalAction, legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { course } from "../mechanics/course/index.ts";
+import { forgeApply, forgeMenu } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -20,17 +19,11 @@ import { courseValue, orePrice } from "../mechanics/course/value.ts";
 import { courseText } from "../mechanics/course/words.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { WAITS } from "../mechanics/x4b.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 
-/** The foes the course asked the chassis to make lose their next move (X4b's `hesitate`), in order. */
-const asked = vi.hoisted(() => [] as number[]);
-vi.mock("../mechanics/x4b.ts", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../mechanics/x4b.ts")>();
-  return { ...real, hesitate: (_es: unknown, uid: number) => (asked.push(uid), true) };
-});
-beforeEach(() => void (asked.length = 0));
+/** The foes a step made lose their next move (core's `hesitate`, rule 56: its intent turned to Hesitate), in order. */
+const hesitated = (events: readonly EventBlock[]): number[] => flat(events).flatMap((e) => (e.e === "intent" && e.hesitate === true ? [e.actor as number] : []));
 
 const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
 const hp = (s: GameState) => s.run.hp;
@@ -72,7 +65,14 @@ describe("promise 2: a card's width is its only cost", () => {
     expect(legalAction(fixture, s, `endTurn:${m}@2`)).not.toBeNull();
   });
 
-  it.todo(`promise 2: the observation has no energy (${WAITS.unusedParts})`);
+  it("promise 2: the fight's screen has no energy, no Drunk and no spend limit, and no card shows a cost in energy", () => {
+    const o = observe(fixture, fightOf("pack", ["pick", "mattock", ...BRACES]));
+    const v = o.screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.unused).toEqual(["energy", "drunk", "spendLimit"]);
+    const text = renderObservation(o);
+    expect(text).not.toMatch(/Energy|energy|Spend limit|Drunk/);
+  });
 });
 
 describe("promise 13: the draw is two more than the course's blocks", () => {
@@ -227,9 +227,9 @@ describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wre
   });
 
   it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => x4b.enemyOp!.apply(es, c as never, "rime", 2, null));
+    const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
     expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(x4b.enemyOp!.text("rime", 2)).toBe("rimes 2 blocks of the course");
+    expect(course.enemyOp!.text("rime", 2)).toBe("rimes 2 blocks of the course");
   });
 });
 
@@ -269,7 +269,9 @@ describe("promise 14: each place's dark does one thing, and a lampstone lights e
   /**
    * The twins test (6.4 item 6): a Risen Stone behind the front picks its move unseen. Two states that differ only in
    * that pick read the same; once a light stands each shows the pick it already had, so lighting reveals and never
-   * picks again. Returns whether the unlit twins read the same, and the moves each shows once lit.
+   * picks again. Returns whether the unlit twins read the same, and the moves each shows once lit. The light stands as
+   * after the Work that set it down: it has fallen on each foe (a Risen Stone that shied then shows Hesitate, its own
+   * pick at the Work after).
    */
   function twins(game: Game): { readonly same: boolean; readonly shown: readonly (string | undefined)[] } {
     const s = fightOf("stone", lampDeck, { game });
@@ -280,7 +282,7 @@ describe("promise 14: each place's dark does one thing, and a lampstone lights e
     te.intent = { ...te.intent!, action: other as never };
     te.cursor = { ...te.cursor, lastPick: other as never };
     const same = JSON.stringify(observe(game, s)) === JSON.stringify(observe(game, twin));
-    const lit = (x: GameState) => view(edit(x, (es, c) => raise(es, c, deckOf(x, "lamp")[0]!, 0), game), game).enemies[1]!.intent?.action;
+    const lit = (x: GameState) => view(edit(x, (es, c) => (raise(es, c, deckOf(x, "lamp")[0]!, 0), void (c.shied = es.enc.enemies.map((e) => e.uid))), game), game).enemies[1]!.intent?.action;
     return { same, shown: [lit(s), lit(twin), stone.intent!.action, other] };
   }
 
@@ -400,20 +402,19 @@ describe("promise 21: on the Fell an unlit foe strikes past Guard, not past wall
     const back = foeAt(s, 1);
     const [first] = inHand(s, "lamp");
     const one = work(s, `${first}@0`);
-    expect(asked).toEqual([back]);
+    expect(hesitated(one.events)).toEqual([back]);
     expect(courseEvents(one.events)).toContain("shied:1");
     const s1 = edit(one.state, (es) => void (es.enc.player.block = 9));
     const two = work(s1, `${inHand(s1, "lamp")[0]}@1`);
-    expect(asked).toEqual([back]);
+    expect(hesitated(two.events)).toEqual([]);
     const backHit = flat(two.events).filter((e) => e.e === "hit" && e.target.unit === "player")[1];
     expect(backHit).toMatchObject({ absorbed: 2 });
   });
 
-  /** A Lampstone laid against a wolf, a Noonman and a wolf: the foes asked to shy. */
+  /** A Lampstone laid against a wolf, a Noonman and a wolf: the foes that shied. */
   function whoShies(game: Game): number[] {
     const s = fightOf("noon", ["lamp", ...BRACES], { game });
-    work(s, `${inHand(s, "lamp", game)[0]}@0`, game);
-    return [...asked];
+    return hesitated(work(s, `${inHand(s, "lamp", game)[0]}@0`, game).events);
   }
 
   it("promise 21: a Noonman does not shy, nor the front foe: only the night thing behind", () => {
@@ -428,7 +429,7 @@ describe("promise 21: on the Fell an unlit foe strikes past Guard, not past wall
         ...course.hooks,
         turnEnd: (es, s, end) => {
           course.hooks.turnEnd!(es, s, end);
-          for (const e of es.enc.enemies.slice(1)) asked.push(e.uid);
+          for (const e of es.enc.enemies.slice(1)) hesitate(es, e.uid);
         },
       },
     };
@@ -437,19 +438,48 @@ describe("promise 21: on the Fell an unlit foe strikes past Guard, not past wall
 
   it("2.11: outside the Fell no night thing shies: a Lampstone laid against two Salt-Eels asks nothing", () => {
     const s = fightOf("eels", ["lamp", ...BRACES]);
-    work(s, `${inHand(s, "lamp")[0]}@0`);
-    expect(asked).toEqual([]);
+    expect(hesitated(work(s, `${inHand(s, "lamp")[0]}@0`).events)).toEqual([]);
   });
 
   it("promise 21: a night thing that comes in to a standing light shies as it comes", () => {
     const game = withCourse(course, fixture, arrives);
     const s = fightOf("pack", ["lamp", ...BRACES], { game });
-    const { state } = work(s, `${inHand(s, "lamp", game)[0]}@0`, game);
+    const { state, events } = work(s, `${inHand(s, "lamp", game)[0]}@0`, game);
     const arrival = read(state, game).enc.enemies[2]!.uid;
-    expect(asked).toEqual([foeAt(s, 1, game), arrival]);
+    expect(hesitated(events)).toEqual([foeAt(s, 1, game), arrival]);
   });
 
-  it.todo(`promise 21: a night thing that shies loses its next move (${WAITS.hesitate})`);
+  /** A Lampstone laid against two Starving Wolves with no Guard: the hits on Wren in that foes' turn. */
+  function hitsAfterLamp(game: Game): number {
+    const s = fightOf("pack", ["lamp", ...BRACES], { game });
+    return hitsOnWren(work(s, `${inHand(s, "lamp", game)[0]}@0`, game).events).length;
+  }
+
+  it("promise 21: a night thing that shies loses its next move: the back wolf does not bite that foes' turn", () => {
+    expect(hitsAfterLamp(fixture)).toBe(1);
+  });
+
+  // Regression (T4 r2, LN26): `hesitate` was a stand-in that did nothing, so a night thing that shied still acted.
+  it("break: a shy that the chassis never hears (the stand-in hesitate), caught by promise 21's example", () => {
+    const planted: Mechanic = {
+      ...course,
+      hooks: {
+        ...course.hooks,
+        turnEnd: (es, s, end) => {
+          course.hooks.turnEnd!(es, s, end);
+          for (const e of es.enc.enemies) if (e.intent !== null && e.intent !== undefined) e.intent.hesitate = false;
+        },
+      },
+    };
+    expect(hitsAfterLamp(withCourse(planted))).toBe(2);
+  });
+
+  // Regression (T4 r2 verifier, break S6): "shied" is said only when the chassis takes the foe's move, as "stoned" is.
+  it("promise 21: a Pail and a Lampstone in one Work: both wolves turn to stone, and none is said to shy, for none lost a move to the light", () => {
+    const s = fightOf("pack", ["lamp", "pail", ...BRACES]);
+    const ev = courseEvents(work(s, `${inHand(s, "lamp")[0]}@0,${inHand(s, "pail")[0]}@1`).events);
+    expect([ev.filter((e) => e === "stoned:1").length, ev.filter((e) => e.startsWith("shied")).length]).toEqual([2, 0]);
+  });
 });
 
 describe("the forks' switches reach the module's rows (bible/forks.json)", () => {
@@ -519,15 +549,15 @@ describe("promises 1 and 7 through the engine", () => {
     // Turn 2: Mattock 12, Pick 5 and Chisel 5 take the wolf's last 18.
     const two = work(one.state, `${uid(one.state, "mattock")}@0,${uid(one.state, "pick")}@2,${uid(one.state, "chisel")}@3`);
     expect(two.state.run.lastEncounter?.result).toBe("victory");
-    expect(two.state.run.mech?.[COURSE]).toEqual({ ore: 2 });
+    expect(two.state.run.mech?.[COURSE]).toEqual({ ore: { 2: 2 } });
   });
 
   it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
-    const close = (game: Game, c: Partial<CourseState>) => course.run!.close({ game } as EncSim, { ...courseIn(fightOf("wolf", BRACES)), ...c } as never, { ore: 1 });
+    const close = (game: Game, c: Partial<CourseState>) => course.run!.close({ game } as EncSim, { ...courseIn(fightOf("wolf", BRACES)), ...c } as never, { ore: { 2: 1 } });
     const whole = withTuning({ seamPays: "whole" });
-    expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: 4 });
-    expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: 2 });
-    expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: 6 });
+    expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 4 } });
+    expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 2 } });
+    expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: { 2: 6 } });
   });
 });
 
@@ -558,25 +588,75 @@ describe("the turn's end as the course lists and names it", () => {
   });
 });
 
-describe("promise 23: Keld's forge (X4b's hub)", () => {
-  // Two slate Picks, a bluesilver Pick, a slate Mattock, a slate Lampstone and a bare Brace, on the Fell (metal bluesilver).
+describe("promise 23: Keld's forge (the course's hub)", () => {
+  // Two slate Picks, a bluesilver Pick, a slate Mattock, a slate Lampstone and a bare Brace, on the Fell (its seams bluesilver).
   const run = () => fightOf("pack", ["pick", "pick", ["pick", 2], "mattock", "lamp", ["brace", 0]]).run;
 
-  it("promise 23: four ore offer one tier on each card under the Fell's metal, best first, one offer a card and tier", () => {
-    const offers = forgeMenu(fixture, run(), { ore: 4 });
+  it("promise 23: four bluesilver ore offer one tier on each card under bluesilver, best first, one offer a card and tier", () => {
+    const offers = forgeMenu(fixture, run(), { ore: { 2: 4 } });
     expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
-    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick #1 to bluesilver", price: "4 ore" });
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick #1 to bluesilver", price: "4 bluesilver ore" });
   });
 
-  it("promise 23: a bluesilver Pick is at the Fell's metal and is not offered, and three ore buy nothing", () => {
-    expect(forgeMenu(fixture, run(), { ore: 4 }).map((o) => o.payload)).not.toContain("raise:3");
-    expect(forgeMenu(fixture, run(), { ore: 3 })).toEqual([]);
+  it("promise 23: a bluesilver Pick is at bluesilver ore's metal and is not offered, and three bluesilver ore buy nothing", () => {
+    expect(forgeMenu(fixture, run(), { ore: { 2: 4 } }).map((o) => o.payload)).not.toContain("raise:3");
+    expect(forgeMenu(fixture, run(), { ore: { 2: 3 } })).toEqual([]);
   });
 
-  it.todo(`promise 23: on the Fell four ore raise a slate Pick to bluesilver and a second four do nothing to it (${WAITS.hub})`);
+  it("promise 23: on the board of the Fell, four bluesilver ore raise a slate Pick to bluesilver and a second four do nothing to it", () => {
+    const board = cloneState(newRun(fixture, { seed: seed(3), difficulty: "regular" }));
+    board.screen = { screen: "board" };
+    board.run.day = 2;
+    board.run.mech = { ...board.run.mech, [COURSE]: { ore: { 2: 8 } } };
+    const [pick] = (Object.keys(board.run.deck).map(Number) as number[]).filter((u) => board.run.deck[u as never]!.card === kindId("pick"));
+    expect(board.run.deck[pick as never]!.tier).toBe(1);
+    const key = `mech:course:raise:${pick}`;
+    const l = legalAction(fixture, board, key);
+    if (l === null) throw new Error(`${key} is not offered`);
+    const r = step(fixture, board, l.action, { events: true });
+    if (!r.ok) throw new Error(`${key} was refused`);
+    expect([r.state.run.deck[pick as never]!.tier, r.state.run.mech?.[COURSE], r.state.screen.screen]).toEqual([2, { ore: { 2: 4 } }, "board"]);
+    expect(flat(r.events).filter((e) => e.e === "cardUpgraded")).toEqual([{ e: "cardUpgraded", card: pick }]);
+    expect(legalAction(fixture, r.state, key)).toBeNull();
+    expect(legalActions(fixture, r.state).some((x) => x.key.startsWith("mech:course:"))).toBe(true);
+  });
+
+  const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
+  const close = (key: string) => course.run!.close({ game: fixture } as EncSim, { ...courseIn(fightOf(key, BRACES)), dug: 4 } as never, { ore: { 2: 1 } });
+
+  // Regression (T4 r2 verifier, finding 6): the pack held one count of ore and the forge priced and capped by the act, so
+  // the Fell's ore bought roots-metal in the Noon Hall. 4.2: ore keeps its metal; roots-metal comes only from the Roots.
+  it("promise 23 and 4.2: a fight won pays its seam's metal, and the Fell's ore raises no card past bluesilver, in any act", () => {
+    expect([close("wolf"), close("salttor"), close("halltor")]).toEqual([{ ore: { 2: 5 } }, { ore: { 2: 1, 3: 4 } }, { ore: { 2: 1, 4: 4 } }]);
+    const hall = cloneState(fightOf("halltor", [["pick", 3], ["mattock", 2], ["brace", 1]])).run;
+    hall.act = 3 as never;
+    expect(names(forgeMenu(fixture, hall, { ore: { 2: 8 } }))).toEqual(["Raise Brace to bluesilver"]);
+    expect(names(forgeMenu(fixture, hall, { ore: { 4: 8 } }))).toEqual(["Raise Mattock to salt-iron", "Raise Pick to roots-metal", "Raise Brace to bluesilver"]);
+  });
+
+  it("promise 23: a tier costs one plain seam of its metal's place, six salt-iron ore or eight roots-metal ore, paid in the lowest metal that reaches it", () => {
+    const r = fightOf("salttor", [["pick", 2], ["brace", 1]]).run;
+    expect(forgeMenu(fixture, r, { ore: { 3: 5 } })).toEqual([]);
+    expect(forgeMenu(fixture, r, { ore: { 3: 6 } }).map((o) => [o.name.replace(/ #\d+/, ""), o.price])).toEqual([["Raise Pick to salt-iron", "6 salt-iron ore"], ["Raise Brace to bluesilver", "6 salt-iron ore"]]);
+    expect(forgeMenu(fixture, r, { ore: { 4: 7 } })).toEqual([]);
+    expect(forgeMenu(fixture, r, { ore: { 2: 4, 4: 8 } }).map((o) => o.price)).toEqual(["8 roots-metal ore", "4 bluesilver ore"]);
+    const s = cloneState(fightOf("salttor", [["pick", 2], ["brace", 1]]));
+    const brace = deckOf(s, "brace")[0]!;
+    expect(forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore: { 2: 4, 4: 8 } }, `raise:${brace}`)).toEqual({ ore: { 2: 0, 4: 8 } });
+    expect(s.run.deck[brace]!.tier).toBe(2);
+  });
+
+  it("promise 23: no card past the top tier is offered, and a payload the menu would not offer is refused", () => {
+    const r = fightOf("halltor", [["pick", 4], "brace"]).run;
+    expect(names(forgeMenu(fixture, r, { ore: { 4: 99 } }))).toEqual(["Raise Brace to bluesilver"]);
+    const s = cloneState(fightOf("halltor", [["pick", 4], "brace"]));
+    const sim = { game: fixture, state: s, log: createLog(false) };
+    expect(() => forgeApply(sim, { ore: { 4: 99 } }, `raise:${deckOf(s, "pick")[0]}`)).toThrow(/does not take/);
+    expect(() => forgeApply(sim, { ore: { 2: 3 } }, `raise:${deckOf(s, "brace")[0]}`)).toThrow(/does not take/);
+  });
 });
 
-describe("X4b's value: the course's state in HP at a search's leaf", () => {
+describe("the course's value: its state in HP at a search's leaf", () => {
   const value = (s: GameState, game: Game = fixture) => courseValue(read(s, game), courseIn(s, game));
 
   it("it reads and writes nothing, and is a finite number", () => {
@@ -616,10 +696,62 @@ describe("X4b's value: the course's state in HP at a search's leaf", () => {
     expect(at("wall")).toBeGreaterThan(0);
   });
 
-  it.todo(`the searching player digs once the leaf reads the course's value (${WAITS.value})`);
+  // Regression (T4 r2 verifier, breaks V6 to V9): the terms of the value no example held.
+  it("an ore dug in the Noon Hall is worth the Hall's price, not the Fell's", () => {
+    const s = fightOf("halltor", BRACES);
+    const dug = edit(s, (_es, c) => void ((c.dug = 2), (c.seam.ore -= 2)));
+    expect(orePrice(fixture, s.run, "hall")).not.toBeCloseTo(orePrice(fixture, s.run, "fell"), 3);
+    expect(value(dug) - value(s)).toBeCloseTo(2 * orePrice(fixture, s.run, "hall"), 9);
+  });
+
+  it("an ore is worth less in a deck that draws its raised card less often", () => {
+    const small = fightOf("tor", Array.from({ length: 10 }, () => "pick" as const)).run;
+    const big = fightOf("tor", Array.from({ length: 20 }, () => "pick" as const)).run;
+    expect(orePrice(fixture, big, "fell")).toBeLessThan(orePrice(fixture, small, "fell"));
+  });
+
+  it("on the Fell a standing Lampstone is worth more than the block it holds, against a wolf in the dark", () => {
+    const s = fightOf("pack", ["lamp", ...BRACES]);
+    expect(value(edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, 0)))).toBeGreaterThan(0);
+  });
+
+  it("what stands is priced over six Works at most: a spike against the Great Tor is worth the same at ten times its health", () => {
+    const s = fightOf("tor", ["temper", ...BRACES]);
+    const up = edit(s, (es, c) => raise(es, c, deckOf(s, "temper")[0]!, 0, { n: 1 }));
+    const tougher = edit(up, (es) => void (es.enc.enemies[0]!.hp *= 10));
+    expect(value(tougher)).toBeCloseTo(value(up), 9);
+  });
+
+  /** The ore the searching player digs in a fixture fight with a starter-like deck, on a run seed. */
+  function oreDug(game: Game, key: string, runSeed: number): number {
+    const player = makeBot(game, { bot: "t2" });
+    player.reset();
+    let s = fightOf(key, ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"], { game, seed: runSeed });
+    let dug = 0;
+    for (let i = 0; s.screen.screen === "encounter"; i++) {
+      if (i > 300) throw new Error(`${key}: no end`);
+      const l = legalAction(game, s, player.decide(observe(game, s), publicModel(game, s)).key);
+      if (l === null) throw new Error("the player chose an action that is not legal");
+      const r = step(game, s, l.action, { events: true });
+      if (!r.ok) throw new Error("a legal action was refused");
+      for (const e of courseEvents(r.events)) if (e.startsWith("dug:")) dug += Number(e.slice(4));
+      s = r.state;
+    }
+    return dug;
+  }
+
+  // Regression (T4 r2, LN26): the course gave no value at the leaf, so the searching player dug only where a dig was the
+  // turn's best play for what it did that turn, and every fork that reads digs read a player that rarely dug.
+  it("the searching player digs the seam in every Fell fight once the leaf reads the course's value, and never without it", () => {
+    const { value: _priced, ...unpriced } = course;
+    const blind = withCourse(unpriced);
+    const fights = ["wolf", "pack", "stone"].flatMap((key) => [1, 2].map((runSeed) => ({ key, runSeed })));
+    expect(fights.map((f) => oreDug(fixture, f.key, f.runSeed) > 0)).toEqual(fights.map(() => true));
+    expect(fights.map((f) => oreDug(blind, f.key, f.runSeed))).toEqual(fights.map(() => 0));
+  }, 120_000);
 });
 
-describe("X4b's words: a card's text from its course data, and the course's events", () => {
+describe("the course's words: a card's text from its course data, and the course's events", () => {
   const t = courseTuning(fixture);
 
   it("every kind has words at every tier, bare to past roots-metal", () => {
@@ -639,17 +771,73 @@ describe("X4b's words: a card's text from its course data, and the course's even
     expect(courseText(KINDS.wall.course, 1, t)).toBe("Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you strike walls first. At no health it lies flat and keeps its block.");
     expect(courseText(KINDS.temper.course, 1, t)).toBe("Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings.");
     expect(courseText(KINDS.prop.course, 1, t)).toBe("The course gains a block for this fight. Used up.");
-    expect(x4b.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.");
+    expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.");
+  });
+
+  // Regression (T4 r2 verifier, breaks W1 to W6, W11): twelve kinds' words were held by nothing, and the pack's test
+  // compares the words with the same function that writes them.
+  it("every kind's words at slate say what section 3 says, at the draft numbers (M 5, D 2)", () => {
+    const SECTION_3: Readonly<Record<KindKey, string>> = {
+      pick: "Hit 5. On the seam's face, dig 2 in place of the rest.",
+      mattock: "Hit 12. On the seam's face, dig 4 in place of the rest.",
+      sledge: "Hit every foe 12.",
+      chisel: "Hit the farthest foe 5. The next card gains a tier.",
+      brace: "Guard 6.",
+      swing: "The next card fires twice.",
+      grain: "Every card to the right gains a tier.",
+      prop: "The course gains a block for this fight. Used up.",
+      wall: "Stands. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you strike walls first. At no health it lies flat and keeps its block.",
+      lamp: "Stands. Every foe is lit.",
+      hone: "Stands. The next card gains a tier.",
+      topple: "Throw down every drystone wall to the left: hit the front foe for their health. They go to the discard pile and their blocks are free.",
+      dazzle: "Hit every lit foe 6.",
+      pail: "Every night thing turns to stone for a turn (it loses its next move) and takes 10. Used up.",
+      muffle: "Digs to the right make no noise this Work.",
+      burst: "Hit every foe for the ore dug this fight.",
+      temper: "Stands. At each Work its number grows by 1, with no top; every edge to the right fires that many tiers higher. Rings.",
+      fold: "Stands. At each Work its number grows by 1, with no top; every wall mends 4 more for each point of its number and hits the front foe for what it mends. When it first fires it stands as a wall with health 10; each time it fires after that it mends 5. Hits on you strike walls first. At no health it lies flat and keeps its block. Rings.",
+      lightroom: "Stands. At each Work its number grows by 1, with no top; every foe takes 5 for each point of its number. Every foe is lit. Rings.",
+      lode: "Stands. At each Work its number grows by 1, with no top; every foe takes 3 for each point of its number; one ore is shaken loose into the pack. While it stands, every ore dug from the seam also hits every foe for 3. Its ring is that ore falling.",
+    };
+    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]).toEqual([k, SECTION_3[k]]);
+  });
+
+  // Regression (T4 r2 verifier, break W15): a card's words must read the game's tuning, so a variant's numbers reach them.
+  it("a card's words read the game's own tuning: a variant's magnitude reaches them", () => {
+    const g = withTuning({ magnitude: [3, 6, 9, 12, 24] });
+    expect(course.cardText!(g, g.content.cards[kindId("pick")]!, 1)).toBe("Hit 6. On the seam's face, dig 2 in place of the rest.");
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
     const words = fixture.words as never;
-    expect(x4b.tell({ by: COURSE, ev: "dug", n: 3 }, words)).toBe("Dug 3 ore from the seam; the dark heard it.");
-    expect(x4b.tell({ by: COURSE, ev: "flat", n: 1 }, words)).toBe("A wall lies flat.");
-    expect(x4b.tell({ by: "noise", ev: "told", n: 1 }, words)).toBeNull();
+    expect(course.tell!({ by: COURSE, ev: "dug", n: 3 }, words)).toBe("Dug 3 ore from the seam; the dark heard it.");
+    expect(course.tell!({ by: COURSE, ev: "flat", n: 1 }, words)).toBe("A wall lies flat.");
+    expect(course.tell!({ by: "noise", ev: "told", n: 1 }, words)).toBeNull();
   });
 
-  it.todo(`the hand, the deck and the rewards show each card's words (${WAITS.cardText})`);
-  it.todo(`the text game prints the course's events in its own words (${WAITS.tell})`);
+  it("the hand, the piles and the next tier's peek show each card's words at its tier, and so does the text game", () => {
+    const s = fightOf("pack", ["pick", ["mattock", 2], ["chisel", 0], "wall", "brace", "lamp"]);
+    const v = observe(fixture, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    expect(v.hand.length).toBeGreaterThan(0);
+    for (const c of v.hand) {
+      const k = c.card.replace(/^delve_/, "") as KindKey;
+      expect([c.card, c.text, c.upgrade?.to.text]).toEqual([c.card, courseText(KINDS[k].course, c.tier, t), courseText(KINDS[k].course, c.tier + 1, t)]);
+    }
+    const text = renderObservation(observe(fixture, s));
+    expect(text).toContain(`#${inHand(s, "mattock")[0]}: ${courseText(KINDS.mattock.course, 2, t)}`);
+    const built = work(s, `${inHand(s, "wall")[0]}@0`).state;
+    const d = observe(fixture, built).screen;
+    if (d.view !== "encounter") throw new Error("not a fight");
+    expect(d.exhausted.map((c) => [c.card, c.text])).toEqual([[kindId("wall"), courseText(KINDS.wall.course, 1, t)]]);
+  });
+
+  it("the text game prints the course's events in its own words", () => {
+    const s = fightOf("wolf", ["pick", ...BRACES]);
+    const { state, events } = work(s, `${inHand(s, "pick")[0]}@3`);
+    const lines = narrate(events, observe(fixture, s), observe(fixture, state));
+    expect(lines).toContain("Dug 2 ore from the seam; the dark heard it.");
+    expect(lines.some((l) => l.startsWith("course:"))).toBe(false);
+  });
 });
 

@@ -4,16 +4,15 @@
 // are the simulation's (docs/yard/delve/mechanic/synthesis/sim.ts `FOES`).
 
 import type { ActionDef, CardUid, CaseDef, Content, Economy, EncSim, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LeadDef, LogEntry, Mechanic, StatusTable } from "../../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES, actionId, caseId, cardId, cloneState, createLog, encSim, enemyId, flagId, indexById, leadId, legalAction, ownStatus, step, stepKey, toExhausted } from "../../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES, actionId, caseId, cardId, cloneState, createLog, encSim, enemyId, flagId, indexById, leadId, legalAction, ownStatus, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { rules } from "../../../../packages/mechanics/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { course } from "../../mechanics/course/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, cardDefOf, kindId } from "../../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import type { CourseCaseData, CourseState, CourseTuning, Place } from "../../mechanics/types.ts";
+import type { CourseCaseData, CourseState, CourseTuning, DelveTuning, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import type { DelveTuning, WithMech } from "../../mechanics/x4b.ts";
 
 const id = (s: string): string => `fx_${s}`;
 
@@ -27,7 +26,7 @@ const move = (name: string, hit: Hit): ActionDef => ({
   how: "bite",
 });
 
-function foe(key: string, name: string, hp: number, night: boolean, moves: [ActionDef, ...ActionDef[]], pick = false): WithMech<EnemyDef> {
+function foe(key: string, name: string, hp: number, night: boolean, moves: [ActionDef, ...ActionDef[]], pick = false): EnemyDef {
   const order = moves.map((m) => m.id) as [ActionDef["id"], ...ActionDef["id"][]];
   return {
     id: enemyId(id(key)),
@@ -73,7 +72,7 @@ export const foeId = (key: string) => enemyId(id(key));
 /** The flag that lights a fight for the fight (the kit's colour, section 12). */
 export const COLOUR = flagId(id("colour"));
 
-function fight(key: string, foes: readonly string[], data: CourseCaseData): WithMech<CaseDef> {
+function fight(key: string, foes: readonly string[], data: CourseCaseData): CaseDef {
   return {
     id: caseId(id(key)),
     name: key,
@@ -86,8 +85,8 @@ function fight(key: string, foes: readonly string[], data: CourseCaseData): With
     enemies: foes.map((f) => ({ enemy: foeId(f), cast: null, ownStep: null })),
     waves: [],
     scene: { name: key, pattern: null },
-    // A case has a step until X4b (WAITS.stepless): this one never fills, so the cleared room passes the fight.
-    beats: [{ steps: [{ key: stepKey("clear"), name: "Clear the room", goals: [{ goal: "symbols", accepts: ["boot"], count: 99 }], onFill: [], startProgress: [], at: 0.2, pose: "boot" }] }],
+    // No step: the cleared room passes the fight.
+    beats: [],
     optional: null,
     rival: null,
     onClose: [],
@@ -97,7 +96,7 @@ function fight(key: string, foes: readonly string[], data: CourseCaseData): With
 }
 
 /** The fixture's fights by key: foes front to back, and the place. */
-const FIGHTS: readonly WithMech<CaseDef>[] = [
+const FIGHTS: readonly CaseDef[] = [
   fight("wolf", ["wolf"], { place: "fell" }),
   fight("pack", ["wolf", "wolf"], { place: "fell" }),
   fight("noon", ["wolf", "noonman", "wolf"], { place: "fell" }),
@@ -132,7 +131,7 @@ const economy: Economy = {
 };
 
 const tuning: DelveTuning = {
-  spendLimit: 2, draw: 5, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10,
+  spendLimit: 0, draw: 5, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10,
   missByDrunk: Array.from({ length: 11 }, () => 0), deadByDrunk: Array.from({ length: 11 }, () => 0),
   margin: null, substitution: null, pairs: false, waveOffset: 0,
   topTier: 4, starterTier: 1,
@@ -193,13 +192,10 @@ export function fightOf(key: string, deck: readonly Entry[], opts: { readonly se
   const entries = deck.map((e) => (typeof e === "string" ? ([e, 1] as const) : e));
   const s = encounterState(
     game,
-    { caseId: caseId(id(key)), difficulty: "regular", soured: false, deck: entries.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0 })), relics: [], flags: (opts.flags ?? []).map((f) => flagId(f)), hp: 70 },
+    { caseId: caseId(id(key)), difficulty: "regular", soured: false, deck: entries.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: (opts.flags ?? []).map((f) => flagId(f)), hp: 70 },
     opts.seed ?? 1,
     opts.log,
   );
-  // The instance tier as the entry asks (until X4b a setup's card is tier 0 or 1: WAITS.starterTier).
-  const uids = Object.keys(s.run.deck).map(Number).sort((a, b) => a - b) as CardUid[];
-  uids.forEach((u, i) => (s.run.deck[u] = { ...s.run.deck[u]!, tier: entries[i]![1] }));
   return s;
 }
 

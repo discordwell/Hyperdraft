@@ -177,3 +177,39 @@ export function draw(fights: readonly FightRecord[]) {
     [...groupBy(turnsOf(fights), (t) => String(t.len))].sort(([a], [b]) => Number(a) - Number(b)).map(([len, ts]) => [len, { turns: ts.length, blocksBind: share(count(ts, blocksBind), ts.length), handShort: share(count(ts, handShort), ts.length) }]),
   );
 }
+
+/**
+ * dig-price (F10), by act: for each policy (ore at a share of the course's own value of it), the share of the act's seam
+ * ore it takes (seam ore dug over the seams of the fights it reached), the acts it clears, Wren's health as the act
+ * ends (0 for an act lost) and the tiers the forge raised an act. The best policy is the one that clears the most acts,
+ * then ends them with the most health; beside its ore share, its acts cleared less the policy that prices ore at
+ * nothing (`none`; it still digs where a dig is the best hit left).
+ */
+export function digPrice(acts: readonly ActRecord[], policies: readonly string[], none = policies[0]!) {
+  const endHp = (a: ActRecord): number => (a.cleared ? (a.fights[a.fights.length - 1]?.hpEnd ?? 0) : 0);
+  return Object.fromEntries(
+    [...groupBy(acts, (a) => a.place)].map(([p, as]) => {
+      const rows = policies.map((name) => {
+        const of = as.filter((a) => a.control === name);
+        const fights = of.flatMap((a) => [...a.fights]);
+        return {
+          policy: name,
+          acts: of.length,
+          oreShare: share(fights.reduce((n, f) => n + seamDug(f), 0), fights.reduce((n, f) => n + f.seamStart, 0)),
+          actsCleared: share(count(of, (a) => a.cleared), of.length),
+          endHpMean: mean(of.map(endHp)),
+          tiersForgedMean: mean(of.map((a) => a.fights.reduce((n, f) => n + (f.forge?.tiers ?? 0), 0))),
+        };
+      });
+      const rank = (r: (typeof rows)[number]): readonly [number, number] => [r.actsCleared ?? -1, r.endHpMean ?? -1];
+      const best = rows.reduce((b, r) => {
+        const [x, y] = rank(r);
+        const [bx, by] = rank(b);
+        return x > bx || (x === bx && y > by) ? r : b;
+      });
+      const base = rows.find((r) => r.policy === none);
+      const less = best.actsCleared === null || base?.actsCleared == null ? null : r4(best.actsCleared - base.actsCleared);
+      return [p as Place, { policies: rows, best: { policy: best.policy, oreShare: best.oreShare, clearedLessNone: less } }];
+    }),
+  );
+}

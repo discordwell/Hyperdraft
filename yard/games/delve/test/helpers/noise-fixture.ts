@@ -8,13 +8,12 @@
 // the course's does, so a planted noise that freezes a block writes something the L62 guard reads.
 
 import type { CaseDef, EncSim, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic, StatusTable } from "../../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES, actionId, caseId, cloneState, createLog, dealHit, emitMech, encSim, enemyId, indexById, legalAction, stepKey, step } from "../../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES, actionId, caseId, cloneState, createLog, dealHit, emitMech, encSim, enemyId, indexById, legalAction, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { noise } from "../../mechanics/noise/index.ts";
-import type { NoiseRun, NoiseState } from "../../mechanics/types.ts";
+import type { DelveTuning, NoiseRun, NoiseState } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import type { DelveTuning, WithMech } from "../../mechanics/x4b.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
 export const DUMMY = enemyId(id("dummy"));
@@ -94,12 +93,8 @@ const STIRRER_DEF: EnemyDef = {
   triggers: [],
 };
 
-/** Each case is won by clearing the room (its one step never fills, as X4's fixture's), and its noise sends the stirrer. */
-const noisy = (c: CaseDef): WithMech<CaseDef> => ({
-  ...c,
-  beats: [{ steps: [{ ...c.beats[0].steps[0], key: stepKey("clear"), name: "Clear the room", goals: [{ goal: "symbols", accepts: ["boot"], count: 99 }] }] }],
-  mech: { [NOISE]: { sends: STIRRER } },
-});
+/** Each case is won by clearing the room (it has no step), and its noise sends the stirrer. */
+const noisy = (c: CaseDef): CaseDef => ({ ...c, beats: [], mech: { [NOISE]: { sends: STIRRER } } });
 
 /** The scaffold's statuses and the pack's `rise`. */
 export const STATUSES: StatusTable = [...CLASSIC_STATUSES, { id: "rise", behaviour: "hitBonus", ticks: "never", name: "Rise" }];

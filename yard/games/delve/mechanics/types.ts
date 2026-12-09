@@ -1,18 +1,17 @@
 // Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09). `course` is the defining module and
 // `noise` the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract is
-// docs/yard/harness/X4-contract.md, and `x4b.ts` beside this file for what X4b adds). Section numbers below are the
-// synthesis's.
+// docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
 //
 // Every state type here is plain JSON: it lives in the save as `enc.mech.course`, `enc.mech.noise`, `run.mech.course`
 // and `run.mech.noise`. Hooks mutate the state they are given, so its fields are not readonly where a hook changes them.
 //
-// Where a rule needs content data, the data is a module's `mech` entry on a content definition (X4b's MechData):
+// Where a rule needs content data, the data is a module's `mech` entry on a content definition (core's MechData):
 // `mech.course` on a card, a case and an enemy, `mech.noise` on a case. The module parses it at the boundary
 // (`course/data.ts`, `noise/index.ts`) and its `check` reports what does not parse. The authoring types below allow
 // only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
 // break written as JSON is caught by the check.
 
-import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
@@ -128,7 +127,8 @@ export type CourseFoeData = { readonly night: boolean };
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
  * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
- * Once X4b lands, rime is its own operation, `{ op: "mech", id: "course", ev: "rime", n }`, and both are read.
+ * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
+ * both are read.
  */
 export type HitFlag = "batter" | "reach" | "rime" | `rime:${number}`;
 
@@ -175,8 +175,14 @@ export type CourseState = {
   shied: number[];
 };
 
+/**
+ * The ore in the pack by its metal, keyed by the metal's tier ("2" bluesilver, "3" salt-iron, "4" roots-metal). Ore
+ * keeps the metal of the seam it came from (4.2): Fell ore never buys roots-metal.
+ */
+export type OreByMetal = { readonly [metal: string]: number };
+
 /** `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2). */
-export type CourseRun = { ore: number };
+export type CourseRun = { readonly ore: OreByMetal };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -231,8 +237,8 @@ export type WorkPort = {
   /** Wren gains Guard (core `addBlock`). */
   readonly guard: (amount: number) => void;
   /**
-   * The foe loses its next move (X4b's `hesitate`; until it lands, x4b.ts's stand-in, which turns nothing). Returns
-   * whether it did: the Work says a foe turned to stone only when one did.
+   * The foe loses its next move (core's `hesitate`, rule 56). Returns whether it did (a foe with no move left to lose,
+   * or one that hesitates already, does not): the Work says a foe turned to stone only when one did.
    */
   readonly stone: (foe: FoeRef) => boolean;
   /** A card that stands leaves the hand for the fight (core `removeFromHand`, `toExhausted`). */
@@ -377,7 +383,7 @@ export type CourseTuning = {
   readonly litTier: number;
   /** Stacks of Ravenous on an unlit night thing in the Salt (2.11). */
   readonly ravenous: number;
-  /** Ore for one tier at the forge, by place (4.2; fork F10). */
+  /** Ore for one tier at the forge, by place: what a tier paid in the place's metal costs (4.2; fork F10). */
   readonly forgeOre: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
@@ -401,6 +407,14 @@ export type NoiseTuning = {
   /** Rise an arrival gains for each level above the first: what each hit adds. */
   readonly hitPerLevel: number;
 };
+
+/**
+ * The content's tuning as delve writes it: the chassis's fields (the starter's tier is core's `starterTier`) and each
+ * module's numbers and switches under `mech.<module id>`, where an override (`--tuning mech.course.firstHand=1`) and a
+ * variant file (`"tuning.mech.course.firstHand": 1`) reach them by path. Core's `Tuning` has no module field, so the
+ * modules read theirs through `courseTuning` and `noiseTuning`.
+ */
+export type DelveTuning = Tuning & { readonly mech: { readonly [module: string]: { readonly [key: string]: Json } } };
 
 // ---- the module's ids and the plain-JSON casts ----------------------------------------------------------------------
 

@@ -5,9 +5,9 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EncSim, EndTurnPayloads, Game, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { caseId } from "../../../packages/core/src/index.ts";
-import { botOptions, makeBot, seedsOf } from "../../../packages/sim/src/index.ts";
+import type { CaseDef, EncSim, EndTurnPayloads, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim, newRun, seed } from "../../../packages/core/src/index.ts";
+import { botOptions, encounterState, makeBot, seedsOf } from "../../../packages/sim/src/index.ts";
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { game as pack } from "../content/index.ts";
@@ -18,7 +18,7 @@ import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { CourseCardData, CourseState } from "../mechanics/types.ts";
 import { deckFor, swapped } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { FORKS_FILE, POPULATIONS, applySets, armGame, fightsOf, playUnit, readForks, withoutWallAndLight } from "../players/forks.ts";
+import { FORKS_FILE, ORE_POLICIES, POPULATIONS, applySets, armGame, fightsOf, forged, oreAt, playUnit, playUnits, readForks, withoutWallAndLight } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import type { ActRecord, FightRecord, OrderCard, TurnRecord } from "../players/record.ts";
 import { arrivalsIn, courseData, courseFacts, ordersOf } from "../players/record.ts";
@@ -36,7 +36,7 @@ const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
   fight: "delve_f1", place: "fell", deck: "starter", control: "as-it-is", seed: 1, won: true, capped: false,
-  hpStart: 70, hpEnd: 60, seamStart: 4, arrivals: 0, turns: [turn()], ...o,
+  hpStart: 70, hpEnd: 60, seamStart: 4, arrivals: 0, deckTiers: 10, oreStart: 0, oreEnd: 0, forge: null, turns: [turn()], ...o,
 });
 
 const act = (deck: string, cleared: boolean, toArrivals: number, control = "as-it-is"): ActRecord => ({
@@ -100,6 +100,31 @@ describe("each fork's measure on made-up records", () => {
     expect(m.controls["as-it-is"]).toEqual({ fights: 2, hpLost: 15, lightLaid: 0.5, won: 1 });
     expect(m.lowerThanDead).toBe(15 - 30);
     expect(m.lowerThanBrace).toBe(15 - 70);
+  });
+
+  it("dig-price, by act: each policy's share of the seams' ore, acts cleared, health at the act's end and tiers forged; the best against the policy that prices ore at nothing", () => {
+    const at = (control: string, cleared: boolean, dug: readonly number[], hpEnd: number, place: ActRecord["place"] = "fell"): ActRecord => ({
+      place, deck: "edge", control, seed: 1, cleared,
+      fights: dug.map((d, i) => fight({ control, place, seamStart: 4, hpEnd: i === dug.length - 1 ? hpEnd : 50, forge: { tiers: d > 0 ? 1 : 0, ore: d > 0 ? 4 : 0 }, turns: [turn({ dug: d })] })),
+    });
+    const names = ORE_POLICIES.map((p) => p.name);
+    const acts = [
+      at("ore-none", true, [0, 0], 30), at("ore-none", false, [0], 0),
+      at("ore-half", true, [2, 2], 40), at("ore-half", true, [2, 0], 20),
+      at("ore-as-priced", true, [4, 4], 10), at("ore-as-priced", true, [4, 2], 50),
+      at("ore-twice", false, [4], 0), at("ore-twice", false, [4, 4], 0),
+      at("ore-half", true, [1], 60, "salt"),
+    ];
+    const m = M.digPrice(acts, names);
+    expect(m["fell"]!.policies.map((p) => [p.policy, p.acts, p.oreShare, p.actsCleared, p.endHpMean, p.tiersForgedMean])).toEqual([
+      ["ore-none", 2, 0, 0.5, 15, 0],
+      ["ore-half", 2, 0.375, 1, 30, 1.5],
+      ["ore-as-priced", 2, 0.875, 1, 30, 2],
+      ["ore-twice", 2, 1, 0, 0, 1.5],
+    ]);
+    // A tie on acts cleared and health goes to the policy listed first.
+    expect(m["fell"]!.best).toEqual({ policy: "ore-half", oreShare: 0.375, clearedLessNone: 0.5 });
+    expect(m["salt"]!.best).toMatchObject({ policy: "ore-half", oreShare: 0.25 });
   });
 
   it("spike-bill: each spike's arrivals an act less a Pick's, its acts cleared less the Pick's, and Struck Lode against silent", () => {
@@ -237,9 +262,11 @@ describe("bible/forks.json and its job", () => {
     for (const c of job.chunks) expect((c.to ?? 0) - (c.from ?? 0)).toBeGreaterThan(0);
   });
 
-  it("a fork that waits says on what, by X4b's words", () => {
-    const dig = POPULATIONS["dig-price"];
-    expect(dig !== undefined && "waits" in dig ? dig.waits.every((w) => w.startsWith("waits on X4b")) : false).toBe(true);
+  // Regression (T4 r2, LN26): dig-price waited on X4b's value and hub, and its chunks wrote "none: it waits".
+  it("every fork has a population to play: none waits", () => {
+    for (const f of forks) expect([f.id, typeof POPULATIONS[f.id]?.measure]).toEqual([f.id, "function"]);
+    expect(POPULATIONS["dig-price"]?.controls.map((c) => c.oreShare)).toEqual([0, 0.5, 1, 2]);
+    expect(POPULATIONS["dig-price"]?.forge).toBe(true);
   });
 });
 
@@ -263,7 +290,7 @@ describe("an arm's sets, applied as a variant file's", () => {
   });
 
   it("every control applies on top", () => {
-    for (const pop of Object.values(POPULATIONS)) if (!("waits" in pop)) for (const c of pop.controls) expect(() => applySets(withKinds, c.sets ?? {}, c.name)).not.toThrow();
+    for (const pop of Object.values(POPULATIONS)) for (const c of pop.controls) expect(() => applySets(withKinds, c.sets ?? {}, c.name)).not.toThrow();
   });
 
   it("a path that does not exist, or a value of another kind, is refused", () => {
@@ -330,7 +357,7 @@ describe("the place's fights in order", () => {
 describe("one fight of the pack, played and recorded", () => {
   it("the Fell's first fight with the starter: a record a turn, the last turn's Work the win, the order probe read", () => {
     const pop = POPULATIONS["fell-turn"];
-    if (pop === undefined || "waits" in pop) throw new Error("fell-turn has no population");
+    if (pop === undefined) throw new Error("fell-turn has no population");
     const first = fightsOf(pack, "fell")[0];
     expect(first).toBeDefined();
     const unit: Unit = { kind: "fight", place: "fell", caseId: first!.id, deck: "starter", control: "as-it-is", seed: seedsOf("dev", 1)[0]!, pair: "starter" };
@@ -346,5 +373,98 @@ describe("one fight of the pack, played and recorded", () => {
     }
     expect(r.turns.at(-1)!.won).toBe(r.won);
     expect(r.turns.slice(0, -1).every((t) => !t.won)).toBe(true);
+  });
+});
+
+describe("fork dig-price: the ore's price as a player's policy, and the forge between fights", () => {
+  const course = pack.rules.mechanics.defining;
+  const fell = (): GameState => encounterState(pack, { caseId: fightsOf(pack, "fell")[0]!.id, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 3);
+  const dug = (s: GameState): GameState => {
+    const c = cloneState(s);
+    if (c.screen.screen !== "encounter") throw new Error("not a fight");
+    const st = c.screen.enc.mech!["course"] as unknown as CourseState;
+    st.dug = 2;
+    st.seam = { ...st.seam, ore: st.seam.ore - 2 };
+    return c;
+  };
+  const valueAt = (game: Game, s: GameState): number => {
+    const es = encSim({ game, state: s, log: createLog(false) });
+    return game.rules.mechanics.defining.value!(es, es.enc.mech!["course"]!);
+  };
+
+  it("a policy prices the ore dug at its share of the course's own price, and changes nothing else of the game", () => {
+    const s = fell();
+    const ore = valueAt(pack, dug(s)) - valueAt(pack, s);
+    expect(ore).toBeGreaterThan(0);
+    for (const share of [0, 0.5, 2]) {
+      const g = oreAt(pack, share);
+      expect(valueAt(g, dug(s)) - valueAt(g, s)).toBeCloseTo(share * ore, 9);
+      expect(g.content).toBe(pack.content);
+      const { value: _a, ...rest } = g.rules.mechanics.defining;
+      const { value: _b, ...base } = course;
+      expect(rest).toEqual(base);
+    }
+    expect(oreAt(pack, 1)).toBe(pack);
+  });
+
+  // Regression (T4 r2 verifier, break F6): the sim's run policy takes the forge's first offer, the card that does the most with a tier.
+  it("between fights the forge's first offer goes first: four bluesilver ore raise the starter's Mattock", () => {
+    const end = cloneState(newRun(pack, { seed: seed(5), difficulty: "regular" }));
+    end.run.mech = { ...end.run.mech, course: { ore: { 2: 4 } } };
+    const after = forged(pack, end);
+    expect(after.deck.filter((c) => c.tier === 2).map((c) => c.card)).toEqual([kindId("mattock")]);
+    expect(after.forge).toEqual({ tiers: 1, ore: 4 });
+  });
+
+  it("between fights the forge's first offer is taken until none is left: twelve ore raise three slate cards to bluesilver on the Fell", () => {
+    const end = cloneState(newRun(pack, { seed: seed(5), difficulty: "regular" }));
+    end.run.mech = { ...end.run.mech, course: { ore: { 2: 12 } } };
+    const after = forged(pack, end);
+    const before = Object.values(end.run.deck).sort((a, b) => a.uid - b.uid);
+    expect(after.deck.map((c) => c.card)).toEqual(before.map((c) => c.card));
+    expect(after.deck.filter((c) => c.tier === 2)).toHaveLength(3);
+    expect(after.mech?.["course"]).toEqual({ ore: { 2: 0 } });
+    expect(end.run.mech?.["course"]).toEqual({ ore: { 2: 12 } });
+    expect(after.forge).toEqual({ tiers: 3, ore: 12 });
+  });
+
+  const pop = POPULATIONS["dig-price"]!;
+
+  // Regression (T4 r2 verifier, break F5): a deck's four policies must meet the same shuffles, or T5 reads luck as price.
+  it("every policy of a deck and seed plays the same fights: one pair key", () => {
+    const units = pop.units(pack, [7, 8]);
+    expect(units).toHaveLength(2 * 3 * 4 * ORE_POLICIES.length);
+    for (const u of units) expect(units.filter((v) => v.seed === u.seed && v.place === u.place && v.deck === u.deck).map((v) => v.pair)).toEqual(ORE_POLICIES.map(() => u.deck));
+  });
+
+  // The engine's greedy player reads the same leaf as the reference player, and plays a Fell act in a tenth of a second.
+  const GREEDY = { bot: "greedy" } as const;
+  const fellAct = (control: string, seed: number): Unit => ({ kind: "act", place: "fell", caseId: null, deck: "edge", control, seed, pair: "edge" });
+
+  // Regression (T4 r2 verifier, break F1): a policy's price never reached the player, so the four policies played one.
+  it("each policy reaches the player: over three Fell acts the player that prices ore at nothing digs less than the one that prices it twice", () => {
+    const dug = (control: string) =>
+      (playUnits(pack, pop, [1, 2, 3].map((s) => fellAct(control, s)), GREEDY) as ActRecord[]).reduce((n, a) => n + a.fights.reduce((m, f) => m + f.turns.reduce((k, t) => k + t.dug, 0), 0), 0);
+    expect(dug("ore-none")).toBeLessThan(dug("ore-twice"));
+  });
+
+  // Regression (T4 r2 verifier, breaks F2, F3, F4 and finding 4): an act's record could not show the forge, so an act that
+  // never forged, played the unraised deck, or spent its ore twice passed every test.
+  it("an act forges after every fight won: the next fight plays the raised deck with the ore left, each tier at the Fell's price", () => {
+    const price = COURSE_TUNING.forgeOre[0]!;
+    const acts = playUnits(pack, pop, [1, 2, 3].map((s) => fellAct("ore-twice", s)), GREEDY) as ActRecord[];
+    let tiers = 0;
+    for (const a of acts)
+      a.fights.forEach((f, i) => {
+        expect(f.forge === null, `${a.seed} fight ${i + 1}`).toBe(!f.won);
+        if (f.forge === null) return;
+        tiers += f.forge.tiers;
+        expect(f.forge.ore).toBe(f.forge.tiers * price);
+        const next = a.fights[i + 1];
+        if (next !== undefined) expect([next.deckTiers, next.oreStart]).toEqual([f.deckTiers + f.forge.tiers, f.oreEnd - f.forge.ore]);
+      });
+    expect(tiers).toBeGreaterThan(0);
+    const bare = playUnits(pack, { ...pop, forge: false }, [fellAct("ore-twice", 1)], GREEDY) as ActRecord[];
+    for (const f of bare[0]!.fights) expect([f.forge, f.deckTiers]).toEqual([null, bare[0]!.fights[0]!.deckTiers]);
   });
 });

@@ -7,7 +7,6 @@ import { course } from "../mechanics/course/index.ts";
 import { KINDS } from "../mechanics/course/kinds.ts";
 import type { CourseCardData } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import type { WithMech } from "../mechanics/x4b.ts";
 import { fixture, foeId, withCard, withTuning } from "./helpers/course-fixture.ts";
 
 const faults = (game: Game): readonly MechFault[] => course.check(game);
@@ -18,15 +17,15 @@ const found = (game: Game, code: string, words: string | RegExp) => faults(game)
 /** The fixture with one case's course data replaced. */
 function withCase(key: string, mech: Json | undefined): Game {
   const id = `fx_${key}` as keyof Game["content"]["cases"];
-  const def = fixture.content.cases[id] as WithMech<CaseDef>;
-  const planted: WithMech<CaseDef> = { ...def, mech: mech === undefined ? {} : { [COURSE]: mech } };
+  const def = fixture.content.cases[id] as CaseDef;
+  const planted: CaseDef = { ...def, mech: mech === undefined ? {} : { [COURSE]: mech } };
   return { ...fixture, content: { ...fixture.content, cases: { ...fixture.content.cases, [id]: planted } } };
 }
 
 /** The fixture with one foe changed. */
-function withFoe(key: string, change: (def: WithMech<EnemyDef>) => WithMech<EnemyDef>): Game {
+function withFoe(key: string, change: (def: EnemyDef) => EnemyDef): Game {
   const id = foeId(key);
-  return { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [id]: change(fixture.content.enemies[id] as WithMech<EnemyDef>) } } };
+  return { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [id]: change(fixture.content.enemies[id] as EnemyDef) } } };
 }
 
 describe("course.check on the fixture", () => {

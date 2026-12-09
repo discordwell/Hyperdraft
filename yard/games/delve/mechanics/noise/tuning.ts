@@ -3,8 +3,7 @@
 // so an override or a variant file reaches each by path; the module reads them through `noiseTuning`.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
-import type { NoiseTuning } from "../types.ts";
-import type { DelveTuning } from "../x4b.ts";
+import type { DelveTuning, NoiseTuning } from "../types.ts";
 
 export const NOISE_TUNING: NoiseTuning = {
   unit: 10,

@@ -1,6 +1,6 @@
 // Every promise of the plan (bible/plan.ts `PROMISES`, synthesis 16.2) has its example: a test or an `it.todo` in this
-// folder whose title starts "promise N: ". A todo is a promise waiting by name (on X4b's `WAITS`, or on a chassis
-// operation it says), never one forgotten.
+// folder whose title starts "promise N: ". A todo is a promise waiting by name (on the chassis operation it says),
+// never one forgotten.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

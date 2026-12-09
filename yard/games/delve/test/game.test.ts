@@ -111,16 +111,17 @@ describe("the course says what happened, through the pack", () => {
   const BRACES = ["brace", "brace", "brace", "brace", "brace"] as const;
   const courseEvents = (events: readonly EventBlock[]) => flat(events).flatMap((e) => (e.e === "mech" && e.by === "course" ? [e.ev] : []));
 
-  // Regression (T4 verifier, finding 4): the Work said `stoned` for every night thing a Pail reached, though the
-  // chassis's hesitate is X4b's and turns nothing yet, so the narration and the forks' counts showed stones that never
-  // happened. It says so now only when the foe lost its move.
-  it("a Pail of Daylight on the Fell's wolves hits them and says no foe turned to stone while none can lose its move", () => {
+  // Regression (T4 verifier, finding 4): the Work said `stoned` for every night thing a Pail reached, whether or not it
+  // lost its move. It says so once for each foe that did, and that foe does not act.
+  it("a Pail of Daylight on the Fell's wolves hits them and turns each to stone: it says so once a foe, and no wolf bites", () => {
     const s = fight(1, deckOf("pail", ...BRACES));
     const pail = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("pail"))!.uid;
     const { state, events } = act(s, `endTurn:${pail}@0`);
     const before = enc(s).enemies.map((e) => e.hp);
     expect(enc(state).enemies.map((e) => e.hp)).toEqual(before.map((hp) => hp - 10));
-    expect(courseEvents(events)).not.toContain("stoned");
+    expect(courseEvents(events).filter((e) => e === "stoned")).toHaveLength(before.length);
+    expect(flat(events).filter((e) => e.e === "hit" && e.target.unit === "player")).toEqual([]);
+    expect(state.run.hp).toBe(s.run.hp);
   });
 
   // Regression (T4 verifier, finding 2): the course's tuning gave Ravenous 2 stacks, where the simulation the pack

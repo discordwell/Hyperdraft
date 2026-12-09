@@ -8,7 +8,6 @@
 import type { ActionCardDef, CardFace, Rarity } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData } from "../types.ts";
-import type { WithMech } from "../x4b.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -59,7 +58,7 @@ export const kindId = (key: KindKey) => cardId(`delve_${key}`);
 export const STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"];
 
 /** The card definition a kind makes: both faces cost its width and carry no operation; `mech.course` is its data. */
-export function cardDefOf(key: KindKey): WithMech<ActionCardDef> {
+export function cardDefOf(key: KindKey): ActionCardDef {
   const k: Kind = KINDS[key];
   const face: CardFace = { cost: k.width, keywords: [], effect: [] };
   return {

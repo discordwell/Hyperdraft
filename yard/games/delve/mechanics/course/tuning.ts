@@ -4,8 +4,7 @@
 // `courseTuning`, never from this constant.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
-import type { CourseTuning } from "../types.ts";
-import type { DelveTuning } from "../x4b.ts";
+import type { CourseTuning, DelveTuning } from "../types.ts";
 
 export const COURSE_TUNING: CourseTuning = {
   magnitude: [3, 5, 8, 12, 24],

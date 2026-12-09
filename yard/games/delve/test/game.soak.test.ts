@@ -2,8 +2,8 @@
 // both difficulties, with Tier 0's deep invariants on every step: by the searching player (t2), which wins fights and
 // so plays the board, the rewards and the fights the leads open; and by the greedy policy. Dev seeds.
 //
-// Until X4b's `starterTier` lands a run starts bare (T4 architect, open 1), and no run of either player clears the
-// Fell: these hold that every run ends and every step is sound, not how far a run goes.
+// A run starts at slate (`starterTier`) and the forge raises cards on the board: these hold that every run ends and
+// every step is sound, not how far a run goes.
 
 import { describe, expect, it } from "vitest";
 import { emptyStats, greedyPolicy, makeBot, playMeasuredRun, playRun, rand } from "../../../packages/sim/src/index.ts";

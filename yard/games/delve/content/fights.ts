@@ -4,18 +4,16 @@
 // the Hall the household). Every seam is the place's plain one (the course's tuning); no fight asks for a longer one
 // until the run layer's cells exist.
 //
-// A fight is won by clearing the room: the course has no second way (secondWay false), so the room's clearing passes
-// the case at every tier (rule 181). Until a case may have no step (X4b, `WAITS.stepless`), each holds one step that
-// never fills, as the X4 fixture's does: no card carries a symbol.
+// A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
+// (`beats: []`) and the room's clearing passes it at every tier (rule 181). Its fight shows no track.
 //
 // Fight 8 carries a written wave, a third eel that the cleared room brings in (rule 180): promise 10's other half. The
 // last fight lights every foe while the kit holds colour (`litWhen`), and four of the Hall's fights give a piece of the
 // kit as they close, the run layer's stand-in (kit.ts).
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
-import { caseId, stepKey } from "../../../packages/core/src/index.ts";
+import { caseId } from "../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData, Place } from "../mechanics/types.ts";
-import type { WithMech } from "../mechanics/x4b.ts";
 import type { FoeKey } from "./foes.ts";
 import { foeId } from "./foes.ts";
 import type { Piece } from "./kit.ts";
@@ -73,7 +71,7 @@ const ACT = { fell: 1, salt: 2, hall: 3 } as const;
 
 const slot = (key: FoeKey): EnemySlot => ({ enemy: foeId(key), cast: null, ownStep: null });
 
-function caseOf(f: Fight): WithMech<CaseDef> {
+function caseOf(f: Fight): CaseDef {
   const id = fightId(f.n);
   const course: CourseCaseData = f.n === 20 ? { place: f.place, litWhen: KIT.colour } : { place: f.place };
   const noise: NoiseCaseData = { sends: foeId(SENDS[f.place]) };
@@ -83,8 +81,8 @@ function caseOf(f: Fight): WithMech<CaseDef> {
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
     opening: null, people: [], enemies: f.foes.map(slot), waves,
     scene: { name: PLACE_NAMES[f.place], pattern: null },
-    // The step that never fills (WAITS.stepless): the cleared room passes the case.
-    beats: [{ steps: [{ key: stepKey("clear"), name: "Clear the room", goals: [{ goal: "symbols", accepts: ["boot"], count: 99 }], onFill: [], startProgress: [], at: 0.2, pose: "boot" }] }],
+    // No step: the cleared room passes the case.
+    beats: [],
     optional: null, rival: null,
     onClose: f.gives === undefined ? [] : gives(f.gives),
     followUps: [],
@@ -92,7 +90,7 @@ function caseOf(f: Fight): WithMech<CaseDef> {
   };
 }
 
-export const CASES: readonly WithMech<CaseDef>[] = FIGHTS.map(caseOf);
+export const CASES: readonly CaseDef[] = FIGHTS.map(caseOf);
 
 /** The fights of one place, in order. */
 export const fightsOf = (place: Place): readonly Fight[] => FIGHTS.filter((f) => f.place === place);

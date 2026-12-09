@@ -4,11 +4,10 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardDef, CardId, CardUid, CaseDef, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
 import { COURSE, PLACES } from "../types.ts";
-import type { WithMech } from "../x4b.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
 
@@ -158,7 +157,7 @@ export function cardData(game: Game, card: CardId | string): CourseCardData | nu
   if (m === undefined) cardCache.set(game.content.cards, (m = new Map()));
   let d = m.get(card);
   if (d === undefined) {
-    const def = game.content.cards[card as CardId] as WithMech<CardDef> | undefined;
+    const def = game.content.cards[card as CardId];
     d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
     m.set(card, d);
   }
@@ -167,12 +166,12 @@ export function cardData(game: Game, card: CardId | string): CourseCardData | nu
 
 /** A case's course data, or null. */
 export function caseData(game: Game, id: string): CourseCaseData | null {
-  return parseCaseData(mechOf(game.content.cases[id as keyof Game["content"]["cases"]] as WithMech<CaseDef> | undefined)).data;
+  return parseCaseData(mechOf(game.content.cases[id as keyof Game["content"]["cases"]])).data;
 }
 
 /** Whether a foe is a night thing (2.11): its `mech.course.night`. */
 export function isNight(game: Game, enemy: EnemyId): boolean {
-  return parseFoeData(mechOf(game.content.enemies[enemy] as WithMech<EnemyDef> | undefined)).data?.night ?? false;
+  return parseFoeData(mechOf(game.content.enemies[enemy])).data?.night ?? false;
 }
 
 /** The place a case is fought in: its data's, or its act's for a case with none (a fault `check` names). */
@@ -250,7 +249,7 @@ const fault = (code: string, path: string, message: string): MechFault => ({ cod
 export function courseFaults(game: Game): MechFault[] {
   const out: MechFault[] = [];
   const t = courseTuning(game);
-  for (const def of Object.values(game.content.cards) as WithMech<CardDef>[]) {
+  for (const def of Object.values(game.content.cards)) {
     if (def.type === "junk") continue;
     const path = `cards.${def.id}.mech.course`;
     const p = parseCardData(mechOf(def), path);
@@ -259,14 +258,14 @@ export function courseFaults(game: Game): MechFault[] {
     if (def.base.cost < 1) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide: every card takes a block`));
     if (def.base.cost > t.cap) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide, wider than any course (the cap is ${t.cap})`));
   }
-  for (const def of Object.values(game.content.cases) as WithMech<CaseDef>[]) {
+  for (const def of Object.values(game.content.cases)) {
     const path = `cases.${def.id}.mech.course`;
     const p = parseCaseData(mechOf(def), path);
     for (const m of p.problems) out.push(fault("case", path, m));
     const lit = p.data?.litWhen;
     if (lit !== undefined && game.content.flags[lit as keyof Game["content"]["flags"]] === undefined) out.push(fault("case", `${path}.litWhen`, `the flag ${lit} that lights the fight is not one the content states`));
   }
-  for (const def of Object.values(game.content.enemies) as WithMech<EnemyDef>[]) {
+  for (const def of Object.values(game.content.enemies)) {
     const path = `enemies.${def.id}.mech.course`;
     for (const m of parseFoeData(mechOf(def), path).problems) out.push(fault("foe", path, m));
     def.pattern.actions.forEach((a, i) =>

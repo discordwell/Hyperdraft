@@ -5,14 +5,13 @@
 // What a fight heard goes on to the act's count, and each later fight of the act opens at the level that count reached.
 //
 // It writes its own state, arrivals and an arrival's Rise, and none of the course's state (L62): it reads two of the
-// course's public events and nothing else of it (6.3). Its X4b members are the separate export `x4b` (../x4b.ts).
+// course's public events and nothing else of it (6.3). At the search's leaf a told arrival is priced as the leaf prices
+// the same enemy standing (`value`), and its events have words of their own (`tell`).
 
 import type { CaseDef, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
-import { caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, NoiseTuning, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
-import type { WithMech, X4bMembers } from "../x4b.ts";
-import { arrive } from "../x4b.ts";
 import { NOISE_TUNING, noiseTuning } from "./tuning.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
@@ -36,7 +35,7 @@ const emit = (es: EncSim, ev: NoiseEvent, n: number): void => emitMech(es, NOISE
 
 /** The kind a case's place sends (`mech.noise` on the case), or why it cannot be read. */
 export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: string } {
-  const raw = (def as WithMech<CaseDef>).mech?.[NOISE];
+  const raw = def.mech?.[NOISE];
   if (raw === undefined) return { fault: "has no `mech.noise`: the kind its place sends when the noise wakes something" };
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { fault: "has a `mech.noise` that is not a record" };
   const extra = Object.keys(raw).filter((k) => k !== "sends");
@@ -46,7 +45,7 @@ export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: strin
   return { sends };
 }
 
-/** Whether an enemy's definition carries rime anywhere: an attack flagged `rime` or `rime:N`, or X4b's `{ op: "mech", ev: "rime" }`. */
+/** Whether an enemy's definition carries rime anywhere: an attack flagged `rime` or `rime:N`, or the operation `{ op: "mech", ev: "rime" }`. */
 function carriesRime(v: unknown): boolean {
   if (Array.isArray(v)) return v.some(carriesRime);
   if (v === null || typeof v !== "object") return false;
@@ -74,9 +73,8 @@ function tuningFaults(t: NoiseTuning): MechFault[] {
 
 /**
  * What an arrival of `kind` at noise `level` weighs (2.10: heavier, not a crowd): its health, the difficulty's
- * (`enemyMaxHp`) and `hpPerLevel` basis points of that for each level above the first; and its Rise, `hitPerLevel`
- * for each level above the first. Until X4b's `Arrival.hp` lands it comes in at the difficulty's health
- * (`WAITS.arrivalHp`); its Rise does not wait.
+ * (`enemyMaxHp`) and `hpPerLevel` basis points of that for each level above the first, which it comes in at (core's
+ * `Arrival.hp`); and its Rise, `hitPerLevel` for each level above the first.
  */
 export function weightOf(game: Game, run: RunState, kind: string, level: number): { readonly hp: number; readonly rise: number } {
   const t = noiseTuning(game);
@@ -124,6 +122,32 @@ function arrivalView(game: Game, run: RunState, kind: string, level: number): Ar
 }
 
 const weightText = (a: ArrivalView): string => `${a.name} at noise level ${a.level} (${a.hp} health${a.rise > 0 ? `, ${a.rise} more a hit` : ""})`;
+
+// ---- its worth at the search's leaf, and its words ---------------------------------------------------------------------
+
+/**
+ * The leaf's prices, in one point of Wren's health (sim eval.ts `EVAL_WEIGHTS`: `enemyHp`, `enemyAlive`, and an enemy's
+ * Grit, the leaf's hit bonus). Stated here, not imported, so the pack never loads the sim; the noise's test holds them
+ * to the leaf's.
+ */
+export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
+
+/**
+ * What an arrival told or owed costs at the leaf: what the leaf charges for the same enemy once it stands, at its
+ * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), so its coming in moves nothing but
+ * where it is counted. Sized from the leaf's own prices, never fitted to a win rate (docs/yard/harness/X4-contract.md).
+ */
+export function arrivalCost(game: Game, run: RunState, kind: string, level: number): number {
+  const w = weightOf(game, run, kind, level);
+  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
+}
+
+const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
+  marked: (n) => `The dark has heard: noise level ${n}.`,
+  told: () => "Something stirs past the light.",
+  arrived: (n) => (n > 1 ? `Something comes in out of the dark, heavier for the noise (level ${n}).` : "Something comes in out of the dark."),
+  neverCame: (n) => (n === 1 ? "What stirred past the light never came." : `${n} things that stirred past the light never came.`),
+};
 
 // ---- the module ------------------------------------------------------------------------------------------------------
 
@@ -213,7 +237,8 @@ export const noise: Mechanic = {
         }
         const w = weightOf(es.game, es.run, x.kind, x.level);
         // In during the player's turn, so just in: it shows its intent now and sits out this turn's foes' turn (L117).
-        const uid = arrive(es, enemyId(x.kind), w.hp);
+        const kind = enemyId(x.kind);
+        const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null, hp: w.hp });
         if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
         n.arrived += 1;
         emit(es, "arrived", x.level);
@@ -264,36 +289,6 @@ export const noise: Mechanic = {
     for (const a of v.told) lines.push(`Something stirs past the light: ${weightText(a)}, in a turn or two after its tell.`);
     return lines;
   },
-};
-
-// ---- X4b's members -----------------------------------------------------------------------------------------------------
-
-/**
- * The leaf's prices, in one point of Wren's health (sim eval.ts `EVAL_WEIGHTS`: `enemyHp`, `enemyAlive`, and an enemy's
- * Grit, the leaf's hit bonus). Stated here, not imported, so the pack never loads the sim; the noise's test holds them
- * to the leaf's.
- */
-export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
-
-/**
- * What an arrival told or owed costs at the leaf: what the leaf charges for the same enemy once it stands, at its
- * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), so its coming in moves nothing but
- * where it is counted. Sized from the leaf's own prices, never fitted to a win rate (docs/yard/harness/X4-contract.md).
- */
-export function arrivalCost(game: Game, run: RunState, kind: string, level: number): number {
-  const w = weightOf(game, run, kind, level);
-  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
-}
-
-const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
-  marked: (n) => `The dark has heard: noise level ${n}.`,
-  told: () => "Something stirs past the light.",
-  arrived: (n) => (n > 1 ? `Something comes in out of the dark, heavier for the noise (level ${n}).` : "Something comes in out of the dark."),
-  neverCame: (n) => (n === 1 ? "What stirred past the light never came." : `${n} things that stirred past the light never came.`),
-};
-
-/** The members X4b adds to the contract, as the noise gives them (../x4b.ts). Spread into `noise` once X4b lands. */
-export const x4b: X4bMembers<Json, Json> = {
   // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10).
   value: (es, s) => {
     if (es.enc.outcome === "victory") return 0;

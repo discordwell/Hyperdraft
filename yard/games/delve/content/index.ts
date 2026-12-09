@@ -14,7 +14,7 @@ import type { KindKey } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
-import type { DelveTuning } from "../mechanics/x4b.ts";
+import type { DelveTuning } from "../mechanics/types.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
@@ -57,7 +57,7 @@ const economy: Economy = {
   eliteRelicOffer: 0,
   // The board: the cold open, four days of leads, the boss.
   daysPerAct: 6,
-  // No day off: Study would raise a card a tier, and the forge is the only raise (4.2; X4b's hub). Rest waits on the
+  // No day off: Study would raise a card a tier, and the forge is the only raise (4.2; the course's hub). Rest waits on the
   // house's bread (4.3). A Study of no upgrades is not a way to say it: the chassis still opens one, and lets each
   // upgrade through.
   offDutyPerAct: 0,
@@ -69,12 +69,12 @@ const economy: Economy = {
 };
 
 /**
- * The chassis's fields at their off values; the top tier is roots-metal (2.7) and the starter is slate (X4b's
- * `starterTier`); each module's numbers and switches under `mech.<id>`, every key stated so an override or a variant
- * file reaches it by path (`--tuning mech.course.firstHand=1`).
+ * The chassis's fields at their off values (no spend limit, so no screen shows one: core's `unusedParts`); the top tier
+ * is roots-metal (2.7) and the starter is slate (`starterTier`); each module's numbers and switches under `mech.<id>`,
+ * every key stated so an override or a variant file reaches it by path (`--tuning mech.course.firstHand=1`).
  */
 const tuning: DelveTuning = {
-  spendLimit: 2,
+  spendLimit: 0,
   draw: 5,
   hunch: { threshold: 99, wilds: 0, allFive: 0 },
   floor: null,

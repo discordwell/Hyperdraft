@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
-import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, newRun, observe, seed, step, topTier, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
@@ -17,6 +17,9 @@ import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
 import { isNight } from "../mechanics/course/data.ts";
+import { forgeMenu } from "../mechanics/course/forge.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import { courseText } from "../mechanics/course/words.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, NoiseCaseData, Place } from "../mechanics/types.ts";
@@ -129,6 +132,7 @@ describe("the probe pack ports the simulation", () => {
   it("no energy, roots-metal the top tier, a quarter of Wren's health healed between fights, and the kit's four pieces given", () => {
     const { economy, tuning } = game.content;
     expect(economy.energy).toBe(0);
+    expect(unusedParts(game)).toEqual(["energy", "drunk", "spendLimit"]);
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
@@ -155,6 +159,33 @@ describe("the probe pack", () => {
     expect(FIGHTS.map((f) => f.n)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Fell", "The Salt", "The Noon Hall"]);
+  });
+
+  // Regression (T4 r2's gate, mechanic.contract's card-words): the course's words for its cards were never on the
+  // module, so every screen read each card's face, which carries no operation, and showed the twenty kinds with no
+  // words at any tier.
+  it("every card the course lays has its course words at every tier, bare to roots-metal, as every screen reads them", () => {
+    const tc = { game, combat: null };
+    const t = courseTuning(game);
+    for (const k of Object.keys(KINDS) as KindKey[]) {
+      const def = game.content.cards[kindId(k)]!;
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, courseText(KINDS[k].course, tier, t)]);
+    }
+  });
+
+  // LN3 (the owner): no rule completes a typed list by playing matching cards, so no case of the pack has a step.
+  it("LN3: no fight of the pack has a step for cards to fill", () => {
+    for (const c of Object.values(game.content.cases)) expect([c.id, c.beats]).toEqual([c.id, []]);
+  });
+
+  // Regression (T4 r2 verifier, break H6): the forge raises only a card the course lays, never the Hard deck's Rubble.
+  it("promise 23: the forge never offers to raise Rubble, the junk a Hard run carries", () => {
+    const r = newRun(game, { seed: seed(2), difficulty: "hard" }).run;
+    const rubble = Object.values(r.deck).filter((c) => c.card === `${PREFIX}rubble`).map((c) => `raise:${c.uid}`);
+    expect(rubble.length).toBeGreaterThan(0);
+    const offered = forgeMenu(game, r, { ore: { 4: 99 } }).map((o) => o.payload);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.filter((p) => rubble.includes(p))).toEqual([]);
   });
 
   it("plays whole runs in the text game to their end, on both difficulties, past the first fight to its reward and the board", () => {

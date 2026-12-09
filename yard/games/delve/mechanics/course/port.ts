@@ -2,10 +2,9 @@
 // writes the encounter. Owned by the T4 unit "course".
 
 import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, enemyByUid, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { hesitate } from "../x4b.ts";
 import { isNight } from "./data.ts";
 
 /** A card leaves the hand for the exhausted pile, where it waits while it stands or after it is used up. */

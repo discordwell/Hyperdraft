@@ -12,7 +12,7 @@
 //     chosen row's value (the mean over the orders is an order taken at random);
 //   - the blocks bind (every free block filled, cards left) or the hand runs short (a free block empty, no card left).
 
-import type { CardDef, CardId, CaseId, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseId, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import {
   SCHEMA, cardUid, caseDef, cloneState, contentHash, createCard, createLog, encSim, endTurnThroughEnemyTurn, finishEndedEncounters, initRunMech, initialRun, legalAction, observe, payloadsOf, seed, startEncounter, step,
 } from "../../../packages/core/src/index.ts";
@@ -20,7 +20,7 @@ import type { Bot, EvalWeights, LeafContext, PublicModel, T2Params } from "../..
 import { evaluate, flat, hpAfterFight, leafValue, publicModel, rootContext, simOf } from "../../../packages/sim/src/index.ts";
 import type { CourseCardData, CourseState, CourseTuning, Laid, Place, WorkRules } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import type { WithMech } from "../mechanics/x4b.ts";
+import { oreCount } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { faceOf, freeBlocks } from "../mechanics/course/work.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
@@ -88,8 +88,17 @@ export type FightRecord = {
   readonly seamStart: number;
   /** Arrivals the noise brought in. */
   readonly arrivals: number;
+  /** The deck's tiers summed at the fight's start. */
+  readonly deckTiers: number;
+  /** The pack's ore at the fight's start, and after the fight closed with what it paid, every metal. */
+  readonly oreStart: number;
+  readonly oreEnd: number;
+  /** The forge after the fight, in an act that forges: the tiers it raised and the ore it spent; null where none ran. */
+  readonly forge: ForgeRecord | null;
   readonly turns: readonly TurnRecord[];
 };
+
+export type ForgeRecord = { readonly tiers: number; readonly ore: number };
 
 export type ActRecord = {
   readonly place: Place;
@@ -105,8 +114,8 @@ export type ActRecord = {
 
 /** A card's course data (`mech.course` on its definition), or undefined for a card the course does not lay (junk). */
 export function courseData(game: Game, card: string): CourseCardData | undefined {
-  const def = game.content.cards[card as CardId] as WithMech<CardDef> | undefined;
-  return def?.mech?.["course"] as CourseCardData | undefined;
+  const def = game.content.cards[card as CardId];
+  return def?.type === "junk" ? undefined : def?.mech?.["course"] as CourseCardData | undefined;
 }
 
 /** A card's width on the course: its face's cost, a spike the tuning's `spikeWidth`. */
@@ -377,12 +386,14 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta): { read
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");
   const fight = start.screen.enc.caseId;
   const seamStart = courseOf(encSim({ game: seat.game, state: start, log: quiet })).seam.start;
+  const deckTiers = Object.values(start.run.deck).reduce((a, c) => a + (c.lifetime === "run" ? c.tier : 0), 0);
+  const oreStart = oreCount(start.run.mech?.[COURSE] ?? null);
   const arrivals = new Set<number>();
   const turns: TurnRecord[] = [];
   seat.bot.reset();
   let state = start;
   const done = (won: boolean, capped: boolean, hpEnd: number, end: GameState) => ({
-    record: { fight, ...meta, won, capped, hpStart: start.run.hp, hpEnd, seamStart, arrivals: arrivals.size, turns },
+    record: { fight, ...meta, won, capped, hpStart: start.run.hp, hpEnd, seamStart, arrivals: arrivals.size, deckTiers, oreStart, oreEnd: oreCount(end.run.mech?.[COURSE] ?? null), forge: null, turns },
     end,
   });
   for (let i = 0; i < DECISION_CAP; i++) {

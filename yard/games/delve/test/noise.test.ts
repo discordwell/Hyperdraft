@@ -5,17 +5,19 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameState, Json, LogEntry, Mechanic, MechEvent, StatusStacks } from "../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES, caseId, cloneState, createLog, endTurnPlan, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/index.ts";
-import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
+import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
+import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
+import { EVAL_WEIGHTS, encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import { LEAF_PRICES, RISE, arrivalCost, noise, tellKey, weightOf, x4b } from "../mechanics/noise/index.ts";
+import { LEAF_PRICES, RISE, arrivalCost, noise, tellKey, weightOf } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { NoiseState } from "../mechanics/types.ts";
-import { arrive, WAITS } from "../mechanics/x4b.ts";
+import { game as pack } from "../content/index.ts";
+import { fightId } from "../content/fights.ts";
+import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { StubCourse } from "./helpers/noise-fixture.ts";
 import { BITE, STIRRER, courseJson, edit, fight, fixture, flat, mechEvents, noiseOf, noiseRunOf, read, stubCourse, withNoiseTuning, withRisk, work } from "./helpers/noise-fixture.ts";
 
@@ -203,7 +205,7 @@ const hasty: Mechanic = {
       noise.hooks.turnEnd!(es, s, end);
       const n = s as unknown as NoiseState;
       if (n.owed !== null && es.enc.outcome === null) {
-        arrive(es, STIRRER, null);
+        addEnemy(es, STIRRER, { origin: arrivalOrigin(es, STIRRER), cast: null, ownStep: null, from: null });
         n.owed = null;
       }
     },
@@ -371,7 +373,37 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     ]);
   });
 
-  it.todo(`promise 9: the arrival at level 2 comes in with 26 health, not 20 (${WAITS.arrivalHp})`);
+  /** A dig of six under `risk`, then quiet Works until something comes in: the health it came in with, and its most. */
+  function arrivalHealth(risk: Mechanic): readonly [number, number] {
+    const game = withRisk(risk);
+    let s = work(fight("first", 7, game), "dug:6", game).state;
+    for (let i = 0; i < 4; i++) {
+      s = work(s, "", game).state;
+      const e = read(s, game).enc.enemies.find((x) => x.enemy === STIRRER);
+      if (e !== undefined) return [e.hp, e.maxHp];
+    }
+    throw new Error("nothing came in");
+  }
+
+  it("promise 9: the arrival at level 2 comes in with 26 health, not its content's 20", () => {
+    expect(arrivalHealth(noise)).toEqual([26, 26]);
+  });
+
+  // Regression (T4 r2, LN26): the arrival came in at its content's health while core had no `Arrival.hp`.
+  it("break: an arrival brought in at its content's health, caught by promise 9's weight", () => {
+    const light: Mechanic = {
+      ...noise,
+      hooks: {
+        ...noise.hooks,
+        turnStart: (es, s) => {
+          const before = es.enc.enemies.length;
+          noise.hooks.turnStart!(es, s);
+          for (const e of es.enc.enemies.slice(before)) Object.assign(e, { hp: 20, maxHp: 20 });
+        },
+      },
+    };
+    expect(() => expect(arrivalHealth(light)).toEqual([26, 26])).toThrow();
+  });
 
   it("break: a crowd, one arrival for each mark a Work passed, caught by promise 9", () => {
     expect(() => promise9(crowd)).toThrow();
@@ -515,18 +547,45 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
     const es = read(s);
     const before = JSON.stringify(s);
     const cost = arrivalCost(fixture, s.run, STIRRER, 1) + arrivalCost(fixture, s.run, STIRRER, 2);
-    expect(x4b.value(es, es.enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
+    expect(noise.value!(es, es.enc.mech!["noise"]!)).toBeCloseTo(-cost, 9);
     expect(JSON.stringify(s)).toBe(before);
     const won = edit(s, (x) => void (x.enc.outcome = "victory"));
-    expect(x4b.value(read(won), read(won).enc.mech!["noise"]!)).toBe(0);
-    expect(x4b.value(read(fight("first")), read(fight("first")).enc.mech!["noise"]!)).toBe(0);
+    expect(noise.value!(read(won), read(won).enc.mech!["noise"]!)).toBe(0);
+    expect(noise.value!(read(fight("first")), read(fight("first")).enc.mech!["noise"]!)).toBe(0);
   });
 
-  it.todo(`the searching player sometimes digs and sometimes holds a dig back for the noise (${WAITS.value})`);
+  /** The ore the searching player digs in the pack's Fell fight `n` with the slate starter, on a run seed. */
+  function oreDug(game: typeof pack, n: number, runSeed: number): number {
+    const player = makeBot(game, { bot: "t2" });
+    player.reset();
+    let s: GameState = encounterState(game, { caseId: fightId(n), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, runSeed);
+    let dug = 0;
+    for (let i = 0; s.screen.screen === "encounter"; i++) {
+      if (i > 300) throw new Error(`fight ${n}: no end`);
+      const l = legalAction(game, s, player.decide(observe(game, s), publicModel(game, s)).key);
+      if (l === null) throw new Error("the player chose an action that is not legal");
+      const r = step(game, s, l.action, { events: true });
+      if (!r.ok) throw new Error("a legal action was refused");
+      for (const e of flat(r.events)) if (e.e === "mech" && e.by === "course" && e.ev === "dug") dug += e.n;
+      s = r.state;
+    }
+    return dug;
+  }
+
+  it("the searching player digs every Fell fight, and holds back the dig that would wake the dark, which it takes without the noise's value", () => {
+    const { value: _priced, ...unpriced } = noise;
+    const deaf = { ...pack, rules: { ...pack.rules, mechanics: { ...pack.rules.mechanics, risk: unpriced } } };
+    const fights = [1, 2, 3, 4].flatMap((n) => [1, 2].map((runSeed) => ({ n, runSeed })));
+    const heard = fights.map((f) => oreDug(pack, f.n, f.runSeed));
+    const deafDug = fights.map((f) => oreDug(deaf, f.n, f.runSeed));
+    expect(heard.every((d) => d > 0)).toBe(true);
+    expect(heard.reduce((a, d) => a + d, 0)).toBeLessThan(deafDug.reduce((a, d) => a + d, 0));
+    expect(fights.some((_, i) => heard[i]! < NOISE_TUNING.mark && deafDug[i]! >= NOISE_TUNING.mark)).toBe(true);
+  }, 120_000);
 });
 
 describe("the noise's words", () => {
-  const tell = (ev: string, n: number, by = "noise") => x4b.tell({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
+  const tell = (ev: string, n: number, by = "noise") => noise.tell!({ by, ev, n } satisfies MechEvent, wordsOf(fixture));
 
   it("tells its events in the story's words, and leaves the course's to the course", () => {
     expect(tell("told", 2)).toBe("Something stirs past the light.");
@@ -539,7 +598,13 @@ describe("the noise's words", () => {
     expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
   });
 
-  it.todo(`the text game's narration prints the noise's own words for its events (${WAITS.tell})`);
+  it("the text game's narration prints the noise's own words for its events", () => {
+    const s0 = fight("first");
+    const { state, events } = work(s0, "dug:3");
+    const lines = narrate(events, observe(fixture, s0), observe(fixture, state));
+    expect(lines).toEqual(expect.arrayContaining(["The dark has heard: noise level 1.", "Something stirs past the light."]));
+    expect(lines.some((l) => l.startsWith("noise:"))).toBe(false);
+  });
 
   it("the text game shows the rings, the tell owed, and what is told", () => {
     const owed = renderObservation(observe(fixture, edit(fight("first"), (es) => void ((es.enc.mech!["noise"] as unknown as NoiseState).owed = 1))));

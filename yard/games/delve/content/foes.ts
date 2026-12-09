@@ -16,7 +16,6 @@ import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { CourseFoeData, HitFlag, Place } from "../mechanics/types.ts";
 import { placeIndex } from "../mechanics/types.ts";
-import type { WithMech } from "../mechanics/x4b.ts";
 import { unless } from "./kit.ts";
 import { RISE } from "./statuses.ts";
 
@@ -136,7 +135,7 @@ function actionOf(key: FoeKey, m: Move, i: number, scale: Scale): ActionDef {
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 
-function defOf(key: FoeKey, scale: Scale): WithMech<EnemyDef> {
+function defOf(key: FoeKey, scale: Scale): EnemyDef {
   const f: Foe = FOES[key];
   const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, scale));
   const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, scale)];
@@ -162,13 +161,13 @@ function defOf(key: FoeKey, scale: Scale): WithMech<EnemyDef> {
  * A foe as sim.ts `foeScale` sizes it for courses of `lengths` blocks (the Fell's, the Salt's, the Noon Hall's, as the
  * course's tuning lists them): resized where its place's course is longer than draft-1 sized it for.
  */
-export function sizedFor(key: FoeKey, lengths: readonly number[]): WithMech<EnemyDef> {
+export function sizedFor(key: FoeKey, lengths: readonly number[]): EnemyDef {
   const place = FOES[key].place;
   return defOf(key, lengths[placeIndex(place)]! > DRAFT_ONE_BLOCKS[place] ? RESIZE[place] : DRAFT_ONE);
 }
 
 /** The seventeen foes' definitions, in the simulation's order, sized for the courses as decided. */
-export const ENEMIES: readonly WithMech<EnemyDef>[] = FOE_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths));
+export const ENEMIES: readonly EnemyDef[] = FOE_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths));
 
 /** The place a foe is fought in. */
 export const placeOf = (key: FoeKey): Place => FOES[key].place;

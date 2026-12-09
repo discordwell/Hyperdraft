@@ -31,7 +31,8 @@ export type FakeFight = {
 
 /**
  * A fight against `foes`, front to back. Hits lower a foe's health; the fight is over when none stands. A foe asked to
- * lose its next move does, unless `stones` is false (the engine's stand-in before X4b's `hesitate`).
+ * lose its next move does, unless `stones` is false (a foe with no move to lose, or one that hesitates already: core's
+ * `hesitate` answers false).
  */
 export function fakeFight(foes: readonly { readonly hp?: number; readonly night?: boolean }[] = [{}], stones = true): FakeFight {
   const f: FakeFight = {
