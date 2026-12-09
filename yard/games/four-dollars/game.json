@@ -1,7 +1,7 @@
 {
   "id": "four-dollars",
-  "title": "Four Dollars",
-  "hook": "Harrow, 1931. A laundress pays an ex-cop four dollars to find her missing daughter. A noir detective deckbuilder.",
+  "title": "Her Mark",
+  "hook": "Harrow, 1931. A laundress who can't read brings an ex-cop the paper that sold her daughter. His name is on it. A noir detective deckbuilder.",
   "cover": "yard/games/four-dollars/cover.webp",
   "pack": { "module": "yard/packages/content-noir/src/index.ts", "export": "noir" },
   "story": "noirStory",

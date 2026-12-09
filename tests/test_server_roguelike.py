@@ -21,7 +21,7 @@ from src.server.cache_headers import HashedFiles
 from src.server.roguelike import mount_roguelikes
 
 
-ENTRY = {"id": "four-dollars", "title": "Four Dollars", "formerly": [], "art": None}
+ENTRY = {"id": "four-dollars", "title": "Her Mark", "formerly": [], "art": None}
 
 
 def _list(root: Path, *games: dict) -> None:
