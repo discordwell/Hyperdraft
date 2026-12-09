@@ -2,8 +2,8 @@
 // owner judges whole screens, so each screen the stage composed is measured whole. It holds at least as many hues as
 // the least of the screens the owner accepted, and its figure band is at most as busy as their busiest, read at the
 // screen's own width. The anchors are the game's references' (`accepted.screens`). It reads
-// `<art run>/style/<style>/screens/`, where the style stage composed its screens, a batch stage composes its fights
-// with the batch's pictures, the slice's screens are put, and the stop page shows them.
+// `<art run>/final/<style>/screens/` (run.ts `screensSource`), where a batch stage composes its fights with the batch's
+// pictures and the slice puts its screens; not the style stage's `style/<style>/screens/`, which the stop page shows.
 
 import type { Check } from "../types.ts";
 import { runParts, screensSource } from "./run.ts";

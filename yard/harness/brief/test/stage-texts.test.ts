@@ -12,6 +12,8 @@ import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { gameIds, readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath } from "../../../tools/art/catalog.ts";
 import { planPath } from "../../cmd/check.ts";
+import screensCheck from "../../checks/art/screens.check.ts";
+import { screensSource } from "../../checks/art/run.ts";
 import { matchesAny } from "../../run/guard.ts";
 import { lanePaths } from "../../run/lanes.ts";
 import { gameFiles } from "../../scaffold/scaffold.ts";
@@ -98,6 +100,24 @@ describe("the files the stage texts name", () => {
     expect(text("T6.synthesis.md")).toContain(`\`${packet}\``);
     expect(text("T6.revise.md")).toContain(`\`${packet}\``);
     expect(text("T7.md")).toContain(`\`${packetPath(m, "<style>")!.slice("/repo/".length)}\``);
+  });
+
+  // The HB check, 2026-12-08: the slice's gate reads its composed screens from one folder of the art run, which no stage
+  // text named; a slice that put them elsewhere would spend a round on art.no-screens.
+  it("put the slice's composed screens where the screen check reads them", async () => {
+    const runs = mkdtempSync(join(tmpdir(), "yard-texts-screens-"));
+    const was = process.env["YARD_ART_RUNS"];
+    try {
+      // The first game, whose style (B) is settled: the folder the check reads for any game is `<art run>/final/<style>/screens`.
+      process.env["YARD_ART_RUNS"] = runs;
+      expect((await screensSource("four-dollars"))?.dir).toBe(join(runs, "final", "B", "screens"));
+      expect(screensCheck.stages).toContain("T7");
+      expect(text("T7.md")).toContain("`final/<style>/screens/`");
+    } finally {
+      if (was === undefined) delete process.env["YARD_ART_RUNS"];
+      else process.env["YARD_ART_RUNS"] = was;
+      rmSync(runs, { recursive: true, force: true });
+    }
   });
 
   it("put the screen list's marks where the parity check reads them, in the story stage's lane", () => {

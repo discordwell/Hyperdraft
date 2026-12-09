@@ -61,3 +61,7 @@ The independent check of unit HB (runner and tests; art tools). Branch yard-hb. 
   recording; no process left, CREDITS.md and manifest.gen.ts unchanged, lane clean; no frames.jsonl written (the
   record is cached only when done). Run alone: frames.ts waited on the machine's worker lock (8 of 8 slots held by
   other runs' sims).
+- Fixed (stage text): T7.md named no folder for the slice's composed screens, while art.screens (T7, G1, G3, F1) reads
+  only `<art run>/final/<style>/screens/` and fails art.no-screens when it is missing. T7 now says where (499 words,
+  under the page's 500). Test in stage-texts.test.ts binds the text to screensSource's folder; red without the line.
+  screens.check.ts's header named style/<style>/screens; corrected.
