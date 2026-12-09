@@ -313,5 +313,6 @@ screen, no console error. Later commits change only this report and its notes.
 6. **The run policy** is still the one fitted on loose (the design's open 3): it never takes Dead to Rights and avoids
    optional elites, so no shipped player builds the owner's line; the numbers above are a floor for a strong player.
 7. **yard-tune's own checkout** sits at 6f4a15bc while origin/yard-tune has the merge and this check: it is left alone
-   because the builder's Hard sim still runs in it (a fast-forward under it would mix code into that run). Fast-forward
-   it with `git merge --ff-only origin/yard-tune` once that sim ends.
+   because the builder's Hard sim still runs in it (a fast-forward under it would mix code into that run). Once that
+   sim ends: delete the untracked copies of this report, its notes and `one-tuning-check-lab/` there (the branch holds
+   them), then `git merge --ff-only origin/yard-tune`.
