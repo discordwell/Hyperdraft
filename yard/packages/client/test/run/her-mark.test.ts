@@ -1,6 +1,6 @@
 // The client's words for the new hook (story v3, BUILD.md S2). The owner, 2026-12-08 (BRIEF 5.14, 5.17): the old hook
 // "just doesn't fit" and was still on the title, the first line of every run, the office and the ending. The game is
-// Her Mark: the title, the epigraph, Act 1's call on the cold open's card, Ida's carbon on the blotter in Acts 1
+// Her Mark: the title, the new-run screen, Act 1's call on the cold open's card, Ida's carbon on the blotter in Acts 1
 // and 2, Room 9's Where It Says Witness and From the Top, and AGAIN, FROM THE TOP after a loss.
 
 import { readFileSync } from "node:fs";
@@ -42,11 +42,15 @@ describe("Her Mark on the client", () => {
     expect(title).toContain("Harrow, 1931");
   });
 
-  it("opens a new run on the epigraph's carbon copy", async () => {
+  // The words build (BUILD-WORDS W10, 2026-12-09): the new-run screen has no heading and no quotation, and none of the
+  // lines the table cut; what a run starts with is three symbols and their numbers.
+  it("opens a new run on its choices, with no heading and no quotation", async () => {
     await assets();
     const { store } = testStore();
     store.openNewRun();
-    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+    const text = plain(render(store));
+    for (const w of ["REGULAR", "HARD", "BACK"]) expect(text).toContain(w);
+    for (const cut of ["NEW RUN", "smelled", "A death starts the whole run again.", "What you start with.", "The starting deck."]) expect(text).not.toContain(cut);
   });
 
   it("puts Act 1's call on the cold open's card, on Ida's channel", async () => {
@@ -96,7 +100,7 @@ describe("Her Mark on the client", () => {
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {
     const pen = ROOM9_SCENES.find((s) => s.id === "strands-pen")!;
-    expect(pen).toEqual(expect.objectContaining({ title: "Where It Says Witness", line: "Sign it where it says witness." }));
+    expect(pen).toEqual(expect.objectContaining({ line: "Sign it where it says witness.", thing: "statement" }));
     // The scene's id is new, so a profile whose seen list holds the old one, or any this build no longer has, still sees it.
     const saw = { ...NEW_CLIENT_PROFILE, deaths: [{ act: 2 as const }], room9Seen: ["a scene this build no longer has"] };
     expect(room9Scene(saw)?.id).toBe("strands-pen");
@@ -121,9 +125,9 @@ describe("Her Mark on the client", () => {
   });
 
   // Regression (Her Mark stage 1's look, finding 11): AGAIN started the next run at the freeze. Story v3 7.5: the next
-  // run opens on the epigraph, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF 5.19), so
-  // no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
-  it("goes AGAIN, FROM THE TOP to the new-run screen and its epigraph", async () => {
+  // run opens on the new-run screen, then the freeze and the black line. The game has one tuning (2026-12-08, BRIEF
+  // 5.19), so no variant is chosen; Play again keeping a run's variant is held on a test game (variants.test.ts).
+  it("goes AGAIN, FROM THE TOP to the new-run screen", async () => {
     await assets();
     const { store } = testStore();
     store.newRun("hard", { seed: 3 });
@@ -131,7 +135,7 @@ describe("Her Mark on the client", () => {
     store.fromTheTop(null);
     expect(store.getSnapshot().screen).toBe("newRun");
     expect(store.getSnapshot().variant).toBeNull();
-    expect(plain(render(store))).toContain("Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.");
+    expect(plain(render(store))).toContain("REGULAR");
     store.newRun("hard");
     expect(store.getSnapshot().obs!.run.tuning).toBeNull();
     expect(store.getSnapshot().prologue).toEqual({ phase: "freeze" });

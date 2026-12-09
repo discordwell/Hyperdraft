@@ -40,17 +40,13 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   await expect(page.locator("[data-control=new-run]")).toHaveClass(/spot-fill/);
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
-  // AGAIN, FROM THE TOP opens the new-run screen on its epigraph (story v3 7.5; Her Mark stage 1's look, finding 11),
+  // AGAIN, FROM THE TOP opens the new-run screen (story v3 7.5), which has no heading and no quotation (BUILD-WORDS W10),
   // and HARD from there starts a Hard run (regression, 2026-12-03: AGAIN after a Hard loss started a Regular run).
   await page.locator("[data-control=again]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
-  await expect(page.getByText("her carbon copy smelled like both", { exact: false })).toBeVisible();
+  await expect(page.locator('[data-region="new-run"]')).not.toContainText("smelled");
   await page.locator("[data-control=hard]").click();
   await waitIdle(page);
   expect((await hooks(page, (y) => y.observation())).run.difficulty).toBe("hard");
-  // The finished run counts on the title.
-  await page.reload();
-  await hooks(page, (y) => y.ready());
-  await expect(page.locator("[data-profile-runs]")).toHaveAttribute("data-profile-runs", "1");
   expect(errors).toEqual([]);
 });

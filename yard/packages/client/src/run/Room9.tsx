@@ -1,8 +1,12 @@
 // Room 9 (SPEC §7.8, story section 12): after a lost run, one panel with no
-// spot colour: green walls drawn as paper on ink, a hanging bulb and Strand
-// at the desk. One scene plays, the first eligible in order, each once; with
-// none eligible, Strand reads back a true line from the dead run. A press
-// moves on to the summary.
+// spot colour: green walls, a hanging bulb, a bare table. One scene plays, the
+// first eligible in order, each once; with none eligible, Strand reads back a
+// true line from the dead run. A press moves on to the summary. The words build
+// (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over the line;
+// the panel's corner names the room; each scene is one thing on the table, its
+// own painting (the coffee, a blank toe tag, the statement and the pen, the
+// statement face down, its last page in Strand's hands); Strand's face beside
+// his line (VOICE.md rule 1).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run.
 
@@ -12,27 +16,26 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { runAccount } from "./account.ts";
+import { PersonFace } from "../shared/ui/Face.tsx";
 import { Bulb } from "./parts.tsx";
 import "./style.ts";
 
-export type Room9Scene = { readonly id: string; readonly title: string; readonly line: string; readonly eligible: (p: ClientProfile) => boolean };
+/** The thing on the table each scene shows, its painting `panel/room9.<thing>` (W13). */
+export type Room9Thing = "coffee" | "tag" | "statement" | "face_down" | "last_page";
 
-/** Story section 12's scenes, in the order the first eligible one plays. Teaching data, not content (SPEC §17). */
+export type Room9Scene = { readonly id: string; readonly line: string; readonly thing: Room9Thing; readonly eligible: (p: ClientProfile) => boolean };
+
+/**
+ * Story section 12's scenes, in the order the first eligible one plays. Teaching data, not content (SPEC §17). The
+ * mayor's scene is cut with its words (the table, 2026-12-09; it never played: Hale seen on a stage was not tracked).
+ */
 export const ROOM9_SCENES: readonly Room9Scene[] = [
-  {
-    id: "mayor",
-    title: "Stop Telling It With the Mayor In It",
-    line: "End it on Dunne, Augie. Everybody likes Dunne for it.",
-    // Mayor Hale seen on a stage is not tracked yet; the scene waits for that profile field.
-    eligible: () => false,
-  },
-  { id: "told-different", title: "You Told It Different", line: "A man walked into a mirror? Tell it again, and leave the mirror out.", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
+  { id: "told-different", line: "A man walked into a mirror? Tell it again, and leave the mirror out.", thing: "face_down", eligible: (p) => p.deaths.filter((d) => d.act === 3).length === 1 },
   // The owner, 2026-12-08 (BRIEF 5.17): the hook is the witness's signature, so Strand holds out the 1921 pen again (story
   // v3 7.5). A new id, so a profile that saw the old Act 2 scene sees this one once.
-  { id: "strands-pen", title: "Where It Says Witness", line: "Sign it where it says witness.", eligible: (p) => p.deaths.some((d) => d.act === 2) },
-  { id: "toe-tag", title: "Toe Tag", line: "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.", eligible: (p) => p.deaths.filter((d) => d.act === 1).length === 2 },
-  { id: "from-the-top", title: "From the Top", line: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", eligible: (p) => p.deaths.length >= 1 },
+  { id: "strands-pen", line: "Sign it where it says witness.", thing: "statement", eligible: (p) => p.deaths.some((d) => d.act === 2) },
+  { id: "toe-tag", line: "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.", thing: "tag", eligible: (p) => p.deaths.filter((d) => d.act === 1).length === 2 },
+  { id: "from-the-top", line: "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.", thing: "coffee", eligible: (p) => p.deaths.length >= 1 },
 ];
 
 export function room9Scene(p: ClientProfile): Room9Scene | null {
@@ -40,14 +43,12 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
 }
 
 /**
- * Story section 12's hint when no scene is left: Strand reads back a true line from the dead run, its last case. Not its
- * turn (screen look 3, defect 5, 2026-12-05): the owner, 2026-12-04 (BRIEF 5.4), "I don't want a timer", and no turn
- * number stands anywhere a player looks.
+ * Story section 12's hint when no scene is left: Strand reads back from the statement's last page, the same line after
+ * any lost run (the summary's struck tile marks the case that ended it). Not its turn (screen look 3, defect 5,
+ * 2026-12-05): the owner, 2026-12-04 (BRIEF 5.4), "I don't want a timer", and no turn number stands anywhere a player
+ * looks.
  */
-export function readBack(caseName: string | null): string {
-  if (caseName === null) return "From the top, Mr. Sloane. Slower this time.";
-  return `Your statement stops here. Take it from the top, slower this time.`;
-}
+export const READ_BACK = "Your statement stops here. Take it from the top, slower this time.";
 
 /** The room drawn in code: wall seams as paper lines on ink, the bulb, the desk. Real art (`panel/room9`) replaces it by file name. */
 function Room() {
@@ -89,14 +90,19 @@ export function Room9() {
     document.documentElement.dataset["act"] = "none";
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
-  const fatal = [...runAccount(snap.journal, { startHp: 0, lost: true })].reverse().find((l) => l.kind === "case");
-  const line = scene?.line ?? readBack(fatal?.kind === "case" ? fatal.name : null);
+  const line = scene?.line ?? READ_BACK;
+  // The scene's own painting when it is on disk; else the bare room with Strand at the desk, as before the words build.
+  const thingKey = `panel/room9.${scene?.thing ?? "last_page"}`;
+  const thing = resolveAsset(thingKey, NO_SPOT_ACT);
+  const own = thing !== null && thing.status === "real";
   const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
-  const drawn = panel === null || panel.status === "drawn";
+  const drawn = !own && (panel === null || panel.status === "drawn");
   return (
     <div data-region="room9" className="run-screen" style={{ display: "block", cursor: "pointer" }} onClick={() => store.dismissRoom9()}>
       <div style={{ position: "absolute", left: "50%", top: 40, width: 960, height: 540, transform: "translateX(-50%)", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" }}>
-        {drawn ? (
+        {own ? (
+          <Art assetKey={thingKey} act={NO_SPOT_ACT} />
+        ) : drawn ? (
           <>
             <Room />
             <div style={{ position: "absolute", left: 330, top: 0, width: 300, height: 400 }}>
@@ -123,10 +129,12 @@ export function Room9() {
         </div>
       </div>
       <div className="col" style={{ position: "absolute", left: "50%", top: 600, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
-        <h2 style={{ fontSize: "calc(var(--fs-xl) * 1.4)" }}>{scene?.title ?? "Room 9"}</h2>
-        <p className="serif" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, maxWidth: 820 }}>
-          {line}
-        </p>
+        <div data-room9-line={scene?.id ?? "read-back"} className="row" style={{ gap: 14, alignItems: "center", flexWrap: "nowrap", maxWidth: 880 }}>
+          <PersonFace person="strand" act={NO_SPOT_ACT} size={64} ring="var(--paper)" />
+          <p className="serif" data-words="story" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, textAlign: "left" }}>
+            {line}
+          </p>
+        </div>
         <button type="button" data-control="room9-next" data-move-on="go-on" onClick={() => store.dismissRoom9()} style={{ marginTop: 8 }}>
           GO ON
         </button>

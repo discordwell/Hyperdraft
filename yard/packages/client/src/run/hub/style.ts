@@ -100,7 +100,6 @@ export const HUB_CSS = `
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }
 .district-head h1 { font-size: var(--fs-title); line-height: 0.95; margin: 0; }
 .district-head .owner { font-family: var(--font-display); letter-spacing: 0.14em; font-size: var(--fs-sm); opacity: 0.9; }
-.district-head .tag { font-family: var(--font-type); font-size: var(--fs-sm); }
 .station { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 6px; background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; }
 .station .door { display: block; position: relative; box-sizing: border-box; border: 4px solid var(--ink); border-radius: 50% 50% 0 0 / 30% 30% 0 0; overflow: hidden; background: var(--ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 50%, transparent); }
 .station .door[data-square="true"] { border-radius: 0; border-color: var(--spot); }

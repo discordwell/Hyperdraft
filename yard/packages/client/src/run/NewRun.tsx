@@ -1,11 +1,13 @@
 // NEW RUN, then REGULAR or HARD (SPEC §7.9). The seed is the client's to pick;
 // the test hooks take seeds (§14). With a run in progress, the screen says the
-// new run replaces it (the save has one slot, §3.5). Read by eye (screen R4,
-// 2026-12-05): the story's epigraph opens the run, where Ida's carbon starts;
-// what a run starts with is a heart, a coin and the deck with their numbers;
-// HARD's note is its tooltip.
+// new run replaces it (the save has one slot, §3.5). The words build (BUILD-WORDS
+// W10, 2026-12-09; first-run.new.md screen 2): no heading and no quotation, since
+// the title's NEW RUN was just pressed; what a run starts with is a heart, a coin
+// and the deck with their numbers, each named by its tooltip's title; HARD's
+// note is its tooltip; the record notice shows before a profile's first run only.
 //
-// owner 2026-12-02, BRIEF §5: death restarts the whole run (the line under NEW RUN says so).
+// owner 2026-12-02, BRIEF §5: death restarts the whole run (Room 9 after a death says so; the heart's tooltip on the
+// run bar did, and the words table cut it with the screen's other lines).
 //
 // The variant (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play both the loose and the extra loose ones"): the
 // game's variants side by side above REGULAR and HARD, loose first, each its title with its sentence as a tooltip; the
@@ -25,12 +27,6 @@ import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */
 export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
-
-/**
- * Story bible part 2 §1: the line that sets the tone, word for word. The owner, 2026-12-08 (BRIEF 5.17): the new hook,
- * Ida's carbon; "copy" says once what the carbon is, where a player first meets the word (story v3 changes, W3).
- */
-const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.";
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
 function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {
@@ -67,21 +63,11 @@ export function NewRun() {
   const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
     <TitleBackdrop region="new-run">
-      <div className="kicker" style={{ letterSpacing: "0.3em", fontSize: "var(--fs-md)" }}>
-        {skin.title.brand}
+      <div className="row new-run-start" style={{ gap: 18, marginTop: 8, alignItems: "center" }}>
+        <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "" }} />
+        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
+        <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
       </div>
-      <h1 style={{ fontSize: "var(--fs-title)", lineHeight: 0.95, marginTop: 8 }}>NEW RUN</h1>
-      <p className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", lineHeight: 1.5, margin: "20px 0 0", maxWidth: 400 }}>
-        {EPIGRAPH}
-      </p>
-      <div className="row new-run-start" style={{ gap: 18, marginTop: 18, alignItems: "center" }}>
-        <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "What you start with." }} />
-        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "What you start with." }} />
-        <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "The starting deck." }} />
-      </div>
-      <p className="serif" style={{ fontSize: "var(--fs-md)", margin: "10px 0 0" }}>
-        A death starts the whole run again.
-      </p>
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {env !== null && (
           <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
@@ -107,7 +93,7 @@ export function NewRun() {
             ? ↗
           </a>
         </div>
-        {/* Once, before this browser's first run, where the page records (docs/yard/site/DESIGN.md 4.4). */}
+        {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {store.recordNotice && (
           <p className="serif" data-region="record-notice" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>
             {RECORD_NOTICE}

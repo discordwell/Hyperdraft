@@ -39,7 +39,7 @@ export const shellGame3: CaseDef = {
   opening: null,
   people: [],
   enemies: [cast(MASKED_GUEST, SHELL_MAN), aimed(USHER, "the_chalked_hands", "the muscle"), leagueFirst],
-  waves: [tenantOut, wave([cast(LAMPLIGHTER, "the corner's lamplighter"), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
+  waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Crown Hill Steps", pattern: null },
   beats: inOrder(
     step("watch_the_shells", "Watch the shells", [symbols(5, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
@@ -185,7 +185,7 @@ export const lastCar: CaseDef = {
   waves: [
     tenantOut,
     {
-      ...wave([cast(USHER, "an usher boarding"), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
+      ...wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
       onIn: [rewrite("before_the_hill_stop", rewritten("Off at Crown Hill", [symbols(7, "key", "book")]))],
     },
   ],

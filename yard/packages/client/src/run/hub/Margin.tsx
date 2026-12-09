@@ -1,7 +1,9 @@
 // First-time teaching (office-and-city.md §8): the first time a player meets each new thing, one pencil note in the
-// margin with a pencil arrow to it, at most 8 words, once a profile (`ClientProfile.taught`). It goes once the player
-// acts on that thing or after 6 s. The guided cellar teaches the fight itself, so the notes are off while it runs; a
-// returning player sees none. The layer finds each thing on the page by its mark, so no screen carries teaching code.
+// margin with a pencil arrow to it, one plain sentence, once a profile (`ClientProfile.taught`). The words build
+// (BUILD-WORDS W10, 2026-12-09) took away the note's 8-word limit: WORDS.md rule 6 budgets the screen, never the
+// sentence, and one note shows at a time. It goes once the player acts on that thing or after 6 s. The guided cellar
+// teaches the fight itself, so the notes are off while it runs; a returning player sees none. The layer finds each
+// thing on the page by its mark, so no screen carries teaching code.
 // A note stands where it is read (tidy, 2026-12-06, from the earlier looks): inside the window, its size measured
 // ("Spend a card for its symbols instead." ran off the right edge at 1024), beside its thing and over none of the
 // screen's own words, faces and numbers (note-place.ts), and only over a thing the player can reach: a thing under a
@@ -17,7 +19,7 @@ import { COVERS, KEEP_CLEAR, coveredShare, placeNote, union } from "./note-place
 
 export type Note = {
   readonly id: string;
-  /** At most 8 words (§8). */
+  /** One plain sentence, in the game's own words (VOICE.md rule 7). */
   readonly line: string;
   readonly on: (s: Snapshot) => boolean;
   /** The thing it points at: the first element matching, its closest button if it is inside one. */
@@ -37,16 +39,11 @@ export const NOTES: readonly Note[] = [
   { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   { id: "day-off", line: "Instead of a case today, you can rest, study or shop.", on: (s) => onHub("map")(s) || onHub("office")(s), at: "[data-dayoff]:not([data-closed]) button[data-action-key], [data-thing][data-action-key]" },
-  // Its words say only what is true whatever closed it, and where the reason is (its tooltip, the observation's own):
-  // "Days off are earned: close a case first." showed right after the first case closed, while the day off waited on
-  // a lead followed this act (the tidy look, 2026-12-06).
-  { id: "day-off-closed", line: "Closed today. Point at it for why.", on: (s) => onHub("map")(s) || onHub("office")(s), at: '[data-dayoff][data-closed], [data-thing][data-closed="true"]' },
   { id: "step", line: "Fill the steps to close the case.", on: inFight, at: '[data-beat-state="open"] [data-step-key]' },
   { id: "spend", line: "Drag a card here to spend it instead of playing it.", on: inFight, at: '[data-region="clip"]' },
   { id: "wave", line: "Another one comes in next turn.", on: inFight, at: "[data-way-tail], [data-stander]" },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
-  { id: "choice", line: "Choose where this card goes.", on: (s) => s.screen === "encounter", at: '[data-region="choice-banner"], [data-region="scry-tray"]' },
 ];
 
 /** How long a note stands if the player does not act on its thing (§8). */

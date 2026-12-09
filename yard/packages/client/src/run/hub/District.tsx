@@ -6,7 +6,7 @@
 
 import type { ActNo } from "@yard/core";
 import type { BuildingId, CityDistrict } from "@yard/content-noir";
-import { leadHooks, noirCity, noirStory } from "@yard/content-noir";
+import { leadHooks, noirCity } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
@@ -171,7 +171,6 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
   const quiet = !hazed && n === 0;
-  const teaser = hazed && pins.length === 0 ? (noirStory.acts.find((a) => a.act === act)?.hazed[props.district] ?? null) : null;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
     <div data-region="district" data-hub="district" data-district={props.district} data-hazed={hazed ? "true" : undefined} className="hub">
@@ -182,13 +181,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       <div className="district-head" data-region="district-head" style={{ top: 48 }}>
         <h1>{d.name}</h1>
         {d.owner !== null && <span className="owner">{d.owner.toUpperCase()}</span>}
-        <span className="tag">{d.tag}</span>
       </div>
-      {teaser !== null && (
-        <div className="teaser" data-region="teaser">
-          {teaser}
-        </div>
-      )}
       {pins.map((p, i) => (
         <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160), spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
       ))}

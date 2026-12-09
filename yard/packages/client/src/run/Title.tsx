@@ -143,7 +143,6 @@ export function Title() {
   const store = useStore();
   const snap = useSnap();
   const save = snap.save;
-  const profile = snap.profile;
   const env = save.kind === "ok" ? save.envelope : null;
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = env !== null && env.state.screen.screen === "over" ? env.state.screen.result : null;
@@ -196,11 +195,6 @@ export function Title() {
             CREDITS
           </button>
         </div>
-        {profile.runsPlayed > 0 && (
-          <div className="kicker" data-profile-runs={profile.runsPlayed}>
-            {profile.runsPlayed} {profile.runsPlayed === 1 ? "RUN" : "RUNS"} PLAYED
-          </div>
-        )}
       </nav>
     </TitleBackdrop>
   );

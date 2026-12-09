@@ -1,7 +1,8 @@
 // Harrow, 1931, as the map between cases paints it (docs/yard/noir/bible/hub/office-and-city.md sections 2 to 5): the
 // values are hotspots.json's (drawn by sketches/gen.py), Act 1's spots its `where/act1`; Acts 2 and 3's spots are placed
 // here by the same rule, each by its landmark and inside its own district. After the paintings land, the polygons are
-// re-measured on them.
+// re-measured on them. A district has no tag line: the words build (BUILD-WORDS W8, 2026-12-09) cut the five, smell
+// lines VOICE.md rule 4 names as wrong, and the district's painted plate carries the place.
 
 import type { ActNo, CaseId, LeadId } from "@yard/core";
 import type { ActCity, BuildingId, City, DistrictId, OfficeThing, Poly, Pt } from "./types.ts";
@@ -10,35 +11,30 @@ const districts: City["districts"] = {
   flats: {
     name: "The Flats",
     owner: null,
-    tag: "Wet coal and other people's laundry.",
     poly: [[0.02, 0.12], [0.22, 0.1], [0.4, 0.14], [0.44, 0.4], [0.4, 0.56], [0.34, 0.64], [0.18, 0.62], [0.02, 0.66]],
     plate: "bg/district/flats",
   },
   narrows: {
     name: "The Narrows",
     owner: null,
-    tag: "Fog, cranes and the county morgue.",
     poly: [[0.02, 0.66], [0.18, 0.62], [0.34, 0.64], [0.5, 0.7], [0.56, 0.78], [0.54, 0.88], [0.02, 0.88]],
     plate: "bg/district/narrows",
   },
   lantern_row: {
     name: "Lantern Row",
     owner: null,
-    tag: "Wet neon. Every barbershop pours.",
     poly: [[0.4, 0.14], [0.56, 0.16], [0.56, 0.28], [0.62, 0.4], [0.6, 0.62], [0.5, 0.7], [0.34, 0.64], [0.4, 0.56], [0.44, 0.4]],
     plate: "bg/district/lantern_row",
   },
   cut: {
     name: "The Cut",
     owner: null,
-    tag: "Mud, timber and lamps on wires.",
     poly: [[0.56, 0.28], [0.7, 0.3], [0.8, 0.4], [0.78, 0.56], [0.72, 0.74], [0.64, 0.88], [0.54, 0.88], [0.56, 0.78], [0.5, 0.7], [0.6, 0.62], [0.62, 0.4]],
     plate: "bg/district/cut",
   },
   crown_hill: {
     name: "Crown Hill",
     owner: null,
-    tag: "Iron fences, gas lamps, the clock.",
     poly: [[0.56, 0.07], [0.98, 0.07], [0.98, 0.88], [0.64, 0.88], [0.72, 0.74], [0.78, 0.56], [0.8, 0.4], [0.7, 0.3], [0.56, 0.28], [0.56, 0.16]],
     plate: "bg/district/crown_hill",
   },
