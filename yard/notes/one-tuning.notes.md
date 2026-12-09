@@ -256,3 +256,26 @@ Progress:
 - Started: the expert on Regular, dev[0..100), 3 workers (out/build/expert-regular-dev100.*).
 - The trace re-recorded at 50a4cb62's content (`node packages/sim/bin/trace.ts --write --workers 3`: 101 items, every
   line moved, 4,216 s under the lock). The story and players runs re-record it too; whoever merges last records it again.
+
+### Where the build stands (21:50)
+
+Built: the one tuning (extra loose folded in, the dial's four items, no tuning choice), a save of either old tuning
+continuing on it, the wiki's numbers, the take's tooltip with the run's count, the records re-recorded (trace, text
+digest's sample, frames; no behaviour digest is kept), pnpm game green, NEW RUN and the run bar green in gfx and
+gfx:input at 1440x900 and 1024x768.
+
+Not finished: the expert's 100 dev seeds in the content. Hard stood at 10 of 12 tasks and Regular at 5 of 12 when this
+stage stopped (each had sat on its last tasks 40 to 120 minutes at full CPU: long Act 3 fights, as the design stage saw).
+They keep running; their JSON lands in out/build/expert-{hard,regular}-dev100.json, read with
+`python3 notes/one-tuning-lab/build-runs.py out/build/expert-hard-dev100.json out/build/expert-regular-dev100.json`.
+The confirm seeds were not played. Duck+ stays at 9 until the Hard file says whether Act 1 deaths stay over 5%.
+
+Open:
+- The site's front door (frontend/src/roguelike/visit.ts) offers "continue" only for a save whose hash is the build's,
+  so it does not offer an old-tuning save, though the game continues one when it is opened.
+- The graphics side's, from the new frames: chips over faces in Acts 2 and 3 (the bouncer, the pale crawler, the
+  chairman, Hale under the band, the usher, a goon under the room's chips), a by-then mark and Exposed too small at
+  1024, "IN PLAY" at contrast 1.00, 33 words at rest on a ten-card hand; gfx:input's notes over a three-enemy fight at
+  1024, the pickpocket's recover painting, Study's scroll (10 px).
+- The run policy is still the one fitted on loose; lint 1 plays elites from 999 HP; the manual stands at 11,999 words of
+  12,000.
