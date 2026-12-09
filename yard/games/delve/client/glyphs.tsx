@@ -35,7 +35,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- the run bar and the piles ----
   health: { svg: inked(DROP, INK.seaglass), title: "Health" },
   gold: { svg: `<path d="M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 9.6a2.4 2.4 0 1 0 0.01 0Z" fill="${INK.sky}" fill-rule="evenodd" stroke="currentColor" stroke-width="1.6"/>`, title: "Gold" },
-  ore: { svg: inked("M22.7 13.2L19.3 16.7L15.3 18.7L10.8 19.3L5.1 19.2L3.8 15L4.9 11.6L5.6 7.6L10.6 6L15.5 7.3L18 10.2Z", INK.slateLight) + line("M6.7 11.5L10.8 13.9L14.9 10.8M12 17.3L16.8 15.8", 1.8, INK.azure), title: "Ore" },
+  // A lump of ore: slate with azure veins, or, where a page names its metal (bar.tsx `OreCount`, through `--ore-fill` and
+  // `--ore-vein`), the metal's own ink with paper veins (T7 r1 fixer, 2026-12-09, the verifier's finding 7: two metals on
+  // the bar differed only by the nugget's outline).
+  ore: {
+    svg: `<path d="M22.7 13.2L19.3 16.7L15.3 18.7L10.8 19.3L5.1 19.2L3.8 15L4.9 11.6L5.6 7.6L10.6 6L15.5 7.3L18 10.2Z" style="fill:var(--ore-fill, ${INK.slateLight})" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.7 11.5L10.8 13.9L14.9 10.8M12 17.3L16.8 15.8" fill="none" style="stroke:var(--ore-vein, ${INK.azure})" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    title: "Ore",
+  },
   deck: { svg: line("M8 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v13", 1.8) + inked(block(4, 6.5, 12, 15), INK.paper) + line("M7 10.5h6", 1.8, INK.azure), title: "Deck" },
   draw: { svg: inked(block(7, 2.5, 12, 15), INK.prussian) + inked(block(4, 6.5, 12, 15), INK.prussian) + line("M7 9.5h6v9H7Z", 1, INK.sky), title: "Draw pile" },
   discard: { svg: `<g transform="rotate(-12 12 12)">${inked(block(8, 3, 11, 14), INK.paper)}</g>${inked(block(4, 7, 11, 14), INK.paper)}${line("M7 11h5", 1.6, INK.key)}`, title: "Discard pile" },
@@ -62,11 +68,16 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   bleeding: { svg: solid("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
 
   // ---- a foe's marks on the course ----
-  front: { svg: line("M17 4L9 12L17 20", 2.6) + line("M5 4V20", 2.6), title: "In front" },
+  // A pennant in the strike's madder rose (T7 r1 fixer, 2026-12-09, the verifier's finding 6: a bar and a chevron read as
+  // the letter K beside the other marks).
+  front: { svg: line("M6 3V21.5", 2.4) + inked("M6.8 3.6L20.5 8.6L6.8 13.6Z", INK.rose) + line("M3 21.5H10", 2.2), title: "In front" },
   lit: { svg: inked(LAMP, INK.lamp) + line("M12 3L11.2 17.6", 1.4, INK.seaglass) + line("M3 20.5C6 23 18 23 21 20.5", 1.8, INK.litRing), title: "Lit" },
   dark: { svg: `<path d="${LAMP}" fill="${INK.nightViolet}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2" stroke-linejoin="round"/>`, title: "In the dark" },
   night: { svg: inked("M15 3.5A8.5 8.5 0 1 0 20.5 17A7 7 0 1 1 15 3.5Z", INK.sky), title: "Night thing" },
   stone: { svg: inked("M7 21C5.5 15 6 9 8.5 5.5C10.5 2.5 15 2.5 16.5 6C18 10 18 16 17 21Z", INK.slate) + line("M12.5 6L11 11L13 14.5L11.5 19", 1.4), title: "Turned to stone" },
+  // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
+  // looker-first-timer F4: a wolf that shied read "Turned to stone").
+  lost: { svg: `<circle cx="12" cy="12" r="9.2" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + line("M9.4 8V16M14.6 8V16", 2.6), title: "Loses its move" },
 
   // ---- the course ----
   width: { svg: inked(block(2.5, 10, 9, 9), INK.slateLight) + inked(block(12.5, 10, 9, 9), INK.slateLight) + line("M3 5.5H21M3 3.5V7.5M21 3.5V7.5", 1.8), title: "Width" },
@@ -80,6 +91,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   frozen: { svg: inked(block(3, 3, 18, 18), INK.frost) + keyed("M12 6V18M17.2 9L6.8 15M17.2 15L6.8 9", INK.azure, 1.8), title: "Frozen" },
   work: { svg: inked(block(2.5, 13, 5.5, 7), INK.slateLight) + inked(block(9.25, 13, 5.5, 7), INK.slateLight) + inked(block(16, 13, 5.5, 7), INK.slateLight) + line("M3 7.5H19.5M16.5 4.5L19.5 7.5L16.5 10.5", 2.2), title: "Work" },
   lift: { svg: inked(block(5, 14.5, 14, 7), INK.slateLight) + line("M12 12V3M8.5 6.5L12 3L15.5 6.5", 2.2), title: "Lift" },
+  // A cairn of three stones: the card stays on its block for the fight (looker-rules 5).
+  stands: { svg: inked("M4 21.5C4 18.4 8 17.2 12 17.2S20 18.4 20 21.5Z", INK.slateLight) + inked("M6.5 16.6C6.5 13.8 9.2 12.4 12 12.4S17.5 13.8 17.5 16.6Z", INK.slateLight) + inked("M8.8 11.8C8.8 8.4 10.2 6.6 12 6.6S15.2 8.4 15.2 11.8Z", INK.slateLight) + line("M12 2.5V4.8", 2), title: "Stands" },
+  // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
+  idle: { svg: line("M2.5 12H10.5M7.5 8.5L11 12L7.5 15.5", 2.2) + `<path d="${block(13, 5, 9, 14)}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
 
   // ---- between fights ----
   fight: { svg: line("M5 20L17 6M19 20L7 6", 2.4) + keyed("M13 5.5A6 5 0 0 1 21 4.5M11 5.5A6 5 0 0 0 3 4.5", INK.rose, 2.4), title: "Fight" },

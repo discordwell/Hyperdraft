@@ -24,18 +24,25 @@ type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<DelveEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 
-/** How long each moment of the course holds the replay, in ms at Normal: time for the page to show it. */
+/**
+ * How long each moment of the course holds the replay, in ms at Normal: time for the page to show it. A fire that strikes
+ * holds only as long as Wren's wind-up takes anyway: its block stays lit through the blow (T7 r1 fixer, 2026-12-09, the
+ * verifier's finding 5: at 280 ms a fire, and the rest as long, a Work took 2.5 to 5.5 s to watch, 4.3 s at the median
+ * over 541 Works of 20 greedy runs, and a run is 40 to 60 Works).
+ */
 const HOLD = {
-  /** A block lights as the Work fires it. */
-  fire: 280,
+  /** A block lights as the Work fires it, and nothing is struck. */
+  fire: 200,
+  /** A block lights and Wren winds up: the attack's lead holds the rest. */
+  strike: 100,
   /** A wall takes a hit. */
-  wall: 200,
+  wall: 160,
   /** The seam's face is dug. */
-  dig: 320,
+  dig: 240,
   /** A spike rings. */
-  ring: 220,
+  ring: 160,
   /** Something stirs past the light. */
-  told: 360,
+  told: 300,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -165,13 +172,17 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
 
 /**
  * Wren's attack for one fire of the course: every hit the fire lands on a foe, the foes in the order they are struck.
- * Her pick is raised in the wind-up and comes down on the first hit's cue.
+ * Her pick is raised in the wind-up and comes down on the first hit's cue. A fire that passes the front foe by (a far
+ * hit) is thrown over it: she stepped in through the front wolf's body to strike the one behind it (T7 r1 p1 fixer,
+ * 2026-12-09, looker-screen 8).
  */
-function wrensBlow(cue: EventCue): Beat | null {
+function wrensBlow(cue: EventCue, at: At): Beat | null {
   const struck = restOfFire(cue).filter(isFoeHit);
   if (struck.length === 0) return null;
-  const at = [...new Set(struck.map((e) => foeFigure(e.target.uid)))];
-  return { beat: "attack", who: HERO, at, hits: struck.length, swing: "raise", weight: "medium" };
+  const targets = [...new Set(struck.map((e) => foeFigure(e.target.uid)))];
+  const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
+  const passes = front !== undefined && !struck.some((e) => e.target.uid === front.uid);
+  return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: passes ? "throw" : "raise", weight: "medium" };
 }
 
 /** The foe a cue's event is about, where the log says: the Hesitate just before it, else the next foe struck in its fire. */
@@ -210,8 +221,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (e.by !== COURSE) return [];
   switch (e.ev) {
     case "fired": {
-      const blow = wrensBlow(cue);
-      return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: HOLD.fire }, blow];
+      const blow = wrensBlow(cue, at);
+      return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: HOLD.strike }, blow];
     }
     case "dug":
     case "quiet": {

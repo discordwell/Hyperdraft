@@ -3,7 +3,7 @@
 // legal when the pack takes the row with that card added, its refusal is the course's words, and the forecast is the
 // module's (course/forecast.ts). Reads the state; writes nothing.
 
-import type { Game, GameState, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, GameEvent, GameState, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, rowView } from "../mechanics/course/data.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
@@ -13,7 +13,7 @@ import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { KEY } from "./shape.tsx";
-import type { CourseTurn, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
+import type { CourseTurn, Fire, Idle, Laid, Outcome, Spot, TurnOf } from "./shape.tsx";
 
 /** Whether a fight waits on the player's row: the pack takes an end of the turn now (core step.ts `payloadLegal`), on a course. */
 export function waits(inner: GameState): boolean {
@@ -65,9 +65,10 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record
   return out;
 }
 
+type Forecast = ReturnType<typeof forecastWork>;
+
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
-function outcomeOf(game: Game, inner: GameState, before: Observation, row: readonly Laid[]): Outcome {
-  const f = forecastWork(game, inner, payloadOf(row));
+function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast): Outcome {
   const after = f === null ? inner : f.after;
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
@@ -78,6 +79,23 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, row: reado
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   return { hero: { hp: o.run.hp, block: enc?.block ?? 0 }, foes, won, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+}
+
+/** Every event of a log, depth first. */
+const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+
+/** Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about. */
+export function idleOf(f: Forecast, fires: readonly Fire[]): Idle[] {
+  if (f === null) return [];
+  const out: Idle[] = [];
+  let k = 0;
+  for (const e of flat(f.events)) {
+    if (e.e !== "mech" || e.by !== COURSE) continue;
+    if (e.ev === "fired") k++;
+    const fire = fires[k - 1];
+    if ((e.ev === "nothing" || e.ev === "alone") && fire !== undefined && !out.some((x) => x.at === fire.at && x.why === e.ev)) out.push({ at: fire.at, uid: fire.uid, why: e.ev });
+  }
+  return out;
 }
 
 export const turnOf: TurnOf = (game, inner, row) => {
@@ -91,13 +109,16 @@ export const turnOf: TurnOf = (game, inner, row) => {
   const spots: Record<number, readonly Spot[]> = {};
   for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, course.len);
   const payload = payloadOf(row);
+  const fires = forecast(game, inner, payload) ?? [];
+  const work = forecastWork(game, inner, payload);
   return {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
     spots,
     widths: widthsOf(game, inner, hand),
-    fires: forecast(game, inner, payload) ?? [],
-    after: outcomeOf(game, inner, o, row),
+    fires,
+    idle: idleOf(work, fires),
+    after: outcomeOf(game, inner, o, work),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

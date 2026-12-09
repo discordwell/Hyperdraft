@@ -225,14 +225,19 @@ export const engine: Engine<Shape> = {
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
   present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0 }),
+  // A Work's fires count up as its replay folds them, and its last event, the row cleared, ends the count: the shell keeps
+  // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
+  // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
-    if (e.e === "row") return { ...v, row: e.row };
+    if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
     return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
   },
+  // Every field of the view: the replay keeps the folded view when this finds nothing.
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof typeof a.inner)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
     if (JSON.stringify(a.row) !== JSON.stringify(b.row)) keys.push("row");
+    if (a.fired !== b.fired) keys.push("fired");
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: shownOf,

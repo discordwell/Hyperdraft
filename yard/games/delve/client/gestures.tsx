@@ -4,7 +4,9 @@
 //
 //   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
 //   lift   a click on the laid card                          (its button carries the lift's key)
-//   work   a click on Work, at the course's far end          (the W key too, named in its tooltip: fight.tsx `fightKeys`)
+//   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
+//                                                             Work's tooltip once a key has been used, as every shell
+//                                                             keycap does, app/input.ts)
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";

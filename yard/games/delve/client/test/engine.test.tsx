@@ -21,7 +21,7 @@ const start = (seed: number, difficulty: Difficulty = "regular"): DelveState => 
 /** A log's events in the order the shell's replay folds them: depth first, blocks skipped. */
 const events = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): DelveEvent[] => ("children" in x ? events(x.children) : [x]));
 
-type Act = { readonly key: ActionKey; readonly state: DelveState; readonly before: DelveObs; readonly after: DelveObs; readonly log: Log<DelveEvent>; readonly shown: Log<DelveEvent>; readonly folded: DelveView };
+type Act = { readonly key: ActionKey; readonly state: DelveState; readonly before: DelveObs; readonly after: DelveObs; readonly log: Log<DelveEvent>; readonly shown: Log<DelveEvent>; readonly folded: DelveView; readonly peak: number };
 
 /** One step by key, and the presented view folded through its shown log from the view before it, as the shell's replay does. */
 function act(s: DelveState, key: ActionKey): Act {
@@ -30,8 +30,13 @@ function act(s: DelveState, key: ActionKey): Act {
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const folded = events(shown).reduce((v, e) => engine.fold(v, e), engine.present(s));
-  return { key, state: r.state, before, after, log: r.log, shown, folded };
+  let peak = 0;
+  const folded = events(shown).reduce((v, e) => {
+    const next = engine.fold(v, e);
+    peak = Math.max(peak, next.fired);
+    return next;
+  }, engine.present(s));
+  return { key, state: r.state, before, after, log: r.log, shown, folded, peak };
 }
 
 const lays = (o: DelveObs) => o.legal.filter((l) => l.action.t === "lay");
@@ -152,7 +157,9 @@ describe("a run's keys", () => {
     for (const w of works) {
       const fired = events(w.shown).filter((e) => e.e === "mech" && (e as { by?: string }).by === "course" && (e as { ev?: string }).ev === "fired").length;
       expect(fired).toBe(w.before.turn!.fires.length);
-      expect(w.folded.fired).toBe(fired);
+      // The view counts each fire as it folds, and the Work's last event, the row cleared, ends the count.
+      expect(w.peak).toBe(fired);
+      expect(w.folded.fired).toBe(0);
       const won = events(w.log).some((e) => e.e === "encounterEnded" && (e as { result?: string }).result === "victory");
       expect(w.before.turn!.after.won).toBe(won);
       const marks = engine.marks!(w.log, w.before, w.after);
@@ -229,6 +236,12 @@ describe("the names a player hears", () => {
   // The pages unit's open item 2 (T7 integrator, 2026-12-09): the protocol's names carry a card's number and a "+" for
   // any tier above the first ("take Sledge+", "Forge Mattock #3 to bluesilver"), and a control's name is its aria-label
   // and the live region's line (WORDS.md rule 7). The way on was the first game's "let the day pass".
+  //
+  // T7 r1 fixer, 2026-12-09 (the verifier's finding 2): the protocol's words come back capitalised ("Let the day pass",
+  // "Follow The Bread Store"), so a lower-case pattern never met them. The words are matched in any case, and a lead is
+  // named by its title alone.
+  const FIRST_GAME = /#\d|\w\+|\[|let the day pass|^follow /i;
+
   it("names every action of a run with no card number, tier mark or key", () => {
     const names = new Set<string>();
     for (const seed of [1, 2]) {
@@ -240,8 +253,102 @@ describe("the names a player hears", () => {
     expect([...names].some((n) => n.startsWith("Forge "))).toBe(true);
     expect([...names].some((n) => n.startsWith("Take "))).toBe(true);
     for (const n of names) {
-      expect(n, n).not.toMatch(/#\d|\w\+|\[|let the day pass/);
+      expect(n, n).not.toMatch(FIRST_GAME);
       expect(n.charAt(0), n).toBe(n.charAt(0).toUpperCase());
     }
+  });
+
+  it("names a lead by its title, and the way on in this game's words", () => {
+    const run = playUntil(start(1), (a) => a.after.inner.screen.view === "board");
+    const board = run.state;
+    const o = engine.observe(board);
+    const leads = o.inner.screen.view === "board" ? o.inner.screen.leads : [];
+    const follows = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [{ key: l.key, lead: l.action.action.lead }] : []));
+    expect(follows.length).toBeGreaterThan(0);
+    for (const f of follows) expect(engine.name(o, f.key)).toBe(leads.find((l) => l.lead === f.lead)!.title);
+    // No lead left: the board offers the way on (the chassis's walkBeat).
+    const none = { ...board, inner: { ...board.inner, run: { ...board.inner.run, leads: [] } } };
+    const on = engine.observe(none);
+    const walk = on.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "walkBeat");
+    expect(walk).toHaveLength(1);
+    expect(engine.name(on, walk[0]!.key)).not.toMatch(FIRST_GAME);
+  });
+});
+
+// T7 r1 fixer, 2026-12-09 (the verifier's finding 1): each of these breaks passed every test, loop and check. Each test
+// below fails with its break.
+describe("what the turn promises", () => {
+  /** The first fight's first turn, and a card that lays somewhere. */
+  const firstTurn = (seed = 1) => {
+    const s = start(seed);
+    const o = engine.observe(s);
+    const lay = lays(o)[0]!;
+    return { s, o, lay, card: (lay.action as { readonly card: number }).card };
+  };
+
+  it("offers a laid card's lift, which puts the row back as it was (M04)", () => {
+    const { s, lay, card } = firstTurn();
+    const laid = act(s, lay.key);
+    expect(laid.after.legal.map((l) => l.key)).toContain(KEY.lift(card));
+    const lifted = act(laid.state, KEY.lift(card));
+    expect(lifted.state).toEqual(s);
+  });
+
+  it("refuses by key every lay the course refuses (M10)", () => {
+    let refused = 0;
+    for (const seed of [1, 5]) {
+      const s = start(seed, "hard");
+      const t = engine.observe(s).turn!;
+      for (const [uid, spots] of Object.entries(t.spots))
+        spots.forEach((spot, at) => {
+          if (!("why" in spot)) return;
+          refused++;
+          expect(engine.step(s, KEY.lay(Number(uid), at)).ok, `${uid}@${at}`).toBe(false);
+        });
+    }
+    expect(refused).toBeGreaterThan(0);
+  });
+
+  it("takes back a lay or a lift, never a Work: the Work deals the next hand (M11)", () => {
+    const { s, lay, card } = firstTurn();
+    const laid = act(s, lay.key);
+    const lifted = act(laid.state, KEY.lift(card));
+    const worked = act(act(s, lay.key).state, KEY.work);
+    expect(engine.undoable(lay.action, laid.log)).toBe(true);
+    expect(engine.undoable({ t: "lift", card }, lifted.log)).toBe(true);
+    expect(engine.undoable({ t: "work" }, worked.log)).toBe(false);
+  });
+
+  it("gives each hand card the width its own words say (M15)", () => {
+    const seen = new Set<number>();
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const run = playUntil(start(seed), (a) => a.after.inner.screen.view !== "encounter", 60);
+      for (const a of run.steps.map((x) => x.before)) {
+        if (a.turn === null || a.inner.screen.view !== "encounter") continue;
+        for (const h of a.inner.screen.hand) {
+          const said = /^Width (\d+)\./.exec(h.text);
+          if (said === null) continue;
+          expect(a.turn.widths[h.uid as unknown as number], `${h.name}: ${h.text}`).toBe(Number(said[1]));
+          seen.add(Number(said[1]));
+        }
+      }
+    }
+    // A wide card was dealt: the test sees widths other than 1.
+    expect([...seen].some((w) => w > 1)).toBe(true);
+  });
+});
+
+describe("the readers of people's runs (LN25)", () => {
+  // T7 r1 fixer, 2026-12-09 (the verifier's M03): with `opening` dropped, every run was counted one fight short, and no
+  // test or check saw it.
+  it("count every fight a run enters: the one it opens on, and each one a step starts", () => {
+    const s = start(1);
+    const run = playUntil(s, () => false, 3000);
+    const marks = [engine.opening!(engine.observe(s)), ...run.steps.flatMap((a) => engine.marks!(a.log, a.before, a.after))].filter((m) => m !== null);
+    const fights = marks.filter((m) => m.t === "fight");
+    const entered = (engine.observe(s).inner.screen.view === "encounter" ? 1 : 0) + run.steps.filter((a) => a.before.inner.screen.view !== "encounter" && a.after.inner.screen.view === "encounter").length;
+    expect(entered).toBeGreaterThan(1);
+    expect(fights).toHaveLength(entered);
+    expect(fights[0]).toMatchObject({ t: "fight", id: (engine.observe(s).inner.screen as { readonly case: { readonly id: string } }).case.id });
   });
 });

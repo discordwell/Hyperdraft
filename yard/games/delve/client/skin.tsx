@@ -104,6 +104,24 @@ export const GROUND_MORE = {
 
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
+/**
+ * The display slab: Rockwell, its line box moved so its capitals stand inside it. Rockwell's capitals rise 0.748 of its
+ * size, past its own ascent of 0.68 (with a descent of 0.32; measured in the gfx loop's Chromium, 2026-12-09), so a title
+ * in a box one line high lost the tops of its capitals, on one line or two, and a button's word sat 0.19 of its size above
+ * the button's middle (T7 r1 p1 fixer, 2026-12-09: looker-first-timer F3, looker-screen 4 and 14, looker-rules 7). With an
+ * ascent of 0.86 and a descent of 0.14 a line box of one size holds the capitals, centred. A name not found locally leaves
+ * the next face of the list, as it was.
+ */
+export const SLAB = { family: "Delve Slab", cap: 0.748, ascent: 0.86, descent: 0.14, local: { 400: ["Rockwell", "Rockwell Regular", "Rockwell-Regular"], 700: ["Rockwell Bold", "Rockwell-Bold"] } } as const;
+
+function addSlab(fonts: FontFaceSet): void {
+  if (typeof FontFace === "undefined") return;
+  for (const [weight, names] of Object.entries(SLAB.local)) {
+    const face = new FontFace(SLAB.family, names.map((n) => `local("${n}")`).join(", "), { weight, ascentOverride: `${SLAB.ascent * 100}%`, descentOverride: `${SLAB.descent * 100}%` });
+    fonts.add(face);
+  }
+}
+
 export const print: Skin = {
   id: "print",
   title: "Print",
@@ -129,8 +147,12 @@ export const print: Skin = {
   },
   fonts: {
     // The print's letters: a carved slab for the display and the numbers, Gill Sans for the words (style/draft-1's kit).
-    faces: { display: 'Rockwell, "Rockwell Nova", "Roboto Slab", Georgia, serif', body: '"Gill Sans", "Gill Sans MT", Seravek, "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
-    load: (fonts) => loadFaces(fonts, ['400 20px Rockwell', '400 16px "Gill Sans"', '600 16px "Gill Sans"']),
+    // The slab is Rockwell with its line box set so its capitals sit inside it (`SLAB`).
+    faces: { display: `"${SLAB.family}", Rockwell, "Rockwell Nova", "Roboto Slab", Georgia, serif`, body: '"Gill Sans", "Gill Sans MT", Seravek, "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
+    load: (fonts) => {
+      addSlab(fonts);
+      return loadFaces(fonts, [`400 20px "${SLAB.family}"`, '400 20px Rockwell', '400 16px "Gill Sans"', '600 16px "Gill Sans"']);
+    },
   },
   game: {
     // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug.

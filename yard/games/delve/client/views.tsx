@@ -125,14 +125,35 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
   );
 }
 
+/** The card the forge just raised, in the forge's row: its glyph and name, and the tier it stands at now. */
+function RaisedTile(props: { readonly card: CardView; readonly o: Observation }) {
+  const c = props.card;
+  const f = faceOf(c, c.uid, props.o);
+  const tip = useTip({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
+  return (
+    <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ width: TILE.w, height: TILE.h, boxSizing: "border-box", padding: "6px 8px", border: "var(--stroke) dashed var(--focus)", borderRadius: "var(--radius)", display: "flex", alignItems: "center", gap: 8 }}>
+      <Glyph name={f.face.glyph ?? "card"} size={30} />
+      <span className="col" style={{ gap: 4, minWidth: 0, alignItems: "flex-start" }}>
+        <span style={{ fontSize: "var(--fs-md)", lineHeight: 1.05, textAlign: "left" }}>{c.name}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)" }}>
+          <Glyph name="tier" size={18} />
+          <span>{c.tier}</span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /**
- * The forge (the course's act between fights): its mark, and each offer a tile, `cols` to a row, in a box that scrolls
- * past `maxH`. A page gives it a fixed count of columns, so a new window size never moves a tile to another row, and a
- * height that follows the window's, so the page never jumps by a row (the owner's B5.13: resizing never pops or jumps).
+ * The forge (the course's act between fights): its mark, the card it raised on this page, and each offer a tile, `cols`
+ * to a row, in a box that scrolls past `maxH`. A page gives it a fixed count of columns, so a new window size never moves
+ * a tile to another row, and a height that follows the window's, so the page never jumps by a row (the owner's B5.13:
+ * resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly o: Observation; readonly cols: number; readonly maxH: number }) {
+function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number }) {
   const tip = useTip({ title: "The forge", line: "Ore comes from the seam you dig in a fight. A raised card keeps its new words for the rest of the run." });
-  const cols = Math.max(1, Math.min(props.offers.length, props.cols));
+  const tiles = props.offers.length + (props.raised === null ? 0 : 1);
+  const cols = Math.max(1, Math.min(tiles, props.cols));
   return (
     <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -140,12 +161,20 @@ function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly o: Obse
         <span className="small">Raise a card with ore.</span>
       </span>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${TILE.w}px)`, gap: 10, maxHeight: Math.max(TILE.h + 4, props.maxH), overflowY: "auto", overflowX: "hidden", padding: 2 }}>
+        {props.raised !== null && <RaisedTile card={props.raised} o={props.o} />}
         {props.offers.map((f) => (
           <ForgeButton key={f.key} offer={f} o={props.o} />
         ))}
       </div>
     </div>
   );
+}
+
+/** The card the forge raised on this page, as the deck holds it now; null when none was, or it is not yet the raised tier. */
+function raisedCard(m: Model, o: DelveObs): CardView | null {
+  const r = m.raised;
+  const c = r === null ? undefined : o.inner.run.deck.find((x) => (x.uid as unknown as number) === r.uid);
+  return c === undefined || c.tier !== r!.tier ? null : c;
 }
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
@@ -240,7 +269,7 @@ function Run(props: Props) {
           </div>
           <DigGrid layer={layer} act={act} rows={rows} size={cell} />
         </div>
-        {forge.length > 0 && <Forge offers={forge} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} />}
+        {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.run} maxH={body.h - 40} />}
       </div>
       <Leftover legal={rest} />
     </Page>
@@ -274,7 +303,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forge.length > 0 && <Forge offers={forge} o={o.inner} cols={FORGE_COLS.reward} maxH={left} />}
+      {(forge.length > 0 || raisedCard(props.model, o) !== null) && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} />}
       <Leftover legal={rest} />
     </Page>
   );

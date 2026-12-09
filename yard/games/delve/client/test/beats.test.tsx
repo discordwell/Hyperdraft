@@ -8,6 +8,7 @@ import type { Beat, Block, Cue, Log, MotionLevel } from "../../../../packages/sh
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import type { Laid as LaidCue } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
@@ -118,6 +119,19 @@ describe("delve's cue table", () => {
     for (const b of rest) expect(b.to).toBe("discard");
   });
 
+  // T7 r1 fixer, 2026-12-09 (the verifier's finding 5): every fire held the replay 280 ms before Wren's wind-up of 100,
+  // so a fire that strikes took the hold's time and not the blow's, and a Work took 4.3 s to watch at the median. A
+  // fire that strikes now lasts as long as Wren's wind-up, at every motion level.
+  it("holds a fire that strikes no longer than Wren's wind-up", () => {
+    const w = firstWork(["Cairn", "Pick"]);
+    for (const level of ["off", "light", "lively"] as const) {
+      const laid = layOut(w.from, w.shown, w.after, level);
+      const strikes = laid.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "fired" && beatsOf(c, "attack").some((b) => b.who === HERO));
+      expect(strikes.length, level).toBeGreaterThan(0);
+      for (const c of strikes) expect(c.dur, level).toBe(cueTiming(beatsOf(c, "attack"), { level, reach: () => 0 }).dur);
+    }
+  });
+
   it("gives each foe's act its attack before its blows, and a step into the light to an act that only rises", () => {
     const w = firstWork(["Cairn", "Pick"]);
     const laid = layOut(w.from, w.shown, w.after);
@@ -181,6 +195,20 @@ describe("delve's cue table", () => {
     ];
     expect(beatsAt(log, builds, view, null)).toEqual([]);
     expect(beatsAt(log, usedUp, view, null)).toEqual([{ beat: "card", uid: 6, from: "block:1", to: "exhausted" }]);
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 8): with a far hit Wren stepped in through the front wolf's body to strike
+  // the one behind it. A fire that passes the front foe by is thrown over it; one that strikes the front foe is a blow.
+  it("throws a fire that passes the front foe by, and swings one that strikes it", () => {
+    const foe = (uid: number) => ({ uid, hp: 12, block: 0, statuses: {} });
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [foe(1), foe(2)] } }, row: [], fired: 0 } as unknown as DelveView;
+    const hitOn = (uid: number): DelveEvent => ({ e: "hit", target: { unit: "enemy", uid: uid as never }, amount: 5, attack: true, absorbed: 0 });
+    const swingOf = (uid: number) => {
+      const fired = mech("fired");
+      return beatsAt([endTurn(fired, hitOn(uid))], fired, view, null).find((b) => b.beat === "attack");
+    };
+    expect(swingOf(2)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(2)], swing: "throw" });
+    expect(swingOf(1)).toMatchObject({ beat: "attack", who: HERO, at: [foeFigure(1)], swing: "raise" });
   });
 
   it("stamps the foe a Work turns to stone and the foe that shies, and shows Wren's pick on a dig", () => {

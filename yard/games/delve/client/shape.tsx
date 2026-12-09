@@ -90,6 +90,9 @@ export type Outcome = {
   readonly noise: NoiseView | null;
 };
 
+/** A fire that changes nothing: its block, its card, and whether the next block or every block to its right was empty. */
+export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" };
+
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
   /** The course module's view (`inner.screen.mech.course`), typed. */
@@ -105,6 +108,11 @@ export type CourseTurn = {
   readonly widths: Readonly<Record<number, number>>;
   /** What the row as laid fires, in the Work's order: laid cards and built things (course/forecast.ts `forecast`). */
   readonly fires: readonly Fire[];
+  /**
+   * Each fire whose word for the next block, or for the blocks to its right, finds nothing there and does nothing: the
+   * block says so before Work (synthesis 2.4; the course's `nothing` and `alone`, read off the forecast's own Work).
+   */
+  readonly idle: readonly Idle[];
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };
@@ -117,7 +125,8 @@ export type DelveView = {
   readonly row: readonly Laid[];
   /**
    * The course's `fired` events folded so far in the Work being replayed: the k-th is `turn.fires[k - 1]` of the step's
-   * first page (the Work has no chance in it, so the forecast is what happens). 0 at rest. `differ` does not compare it.
+   * first page (the Work has no chance in it, so the forecast is what happens). 0 at rest: the Work's last event, the row
+   * cleared, ends the count (engine.tsx `fold`).
    */
   readonly fired: number;
 };
@@ -137,7 +146,11 @@ export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
   readonly aim: number | null;
   readonly dug: readonly Dug[];
+  /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
+  readonly raised: Raised | null;
 };
+/** A card the forge raised: its uid and its new tier. */
+export type Raised = { readonly uid: number; readonly tier: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" };
 
 export type Model = {
@@ -147,6 +160,7 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
   readonly dug: readonly Dug[];
+  readonly raised: Raised | null;
   readonly shell: ShellState;
 };
 
@@ -232,10 +246,12 @@ export const GLYPHS = [
   "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread",
   // the chassis's four statuses, for a scripted frame only
   "grit", "exposed", "shaken", "bleeding",
-  // a foe's marks on the course (CourseView.foes): in the splinter's light, lit, in the dark, a night thing; turned to stone
-  "front", "lit", "dark", "night", "stone",
-  // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built
-  "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift",
+  // a foe's marks on the course (CourseView.foes): in the splinter's light, lit, in the dark, a night thing; turned to
+  // stone (a card's word); a move lost, whatever took it
+  "front", "lit", "dark", "night", "stone", "lost",
+  // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
+  // word that finds nothing to change
+  "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // between fights
   "fight", "elite", "on", "forge", "card",
 ] as const;

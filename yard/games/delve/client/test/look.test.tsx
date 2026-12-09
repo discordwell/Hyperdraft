@@ -12,7 +12,7 @@ import { FINAL_ASPECTS, FINAL_NAMES, art, look, materialOfMetal, stage } from ".
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { GROUND, GROUND_MORE, INK, print, skins } from "../skin.tsx";
+import { GROUND, GROUND_MORE, INK, SLAB, print, skins } from "../skin.tsx";
 
 /** Node's fs, read without node's types (the client's project has none): only what this test asks of it. */
 type Fs = { existsSync(path: string): boolean; readdirSync(path: string): string[] };
@@ -124,6 +124,13 @@ describe("the glyphs", () => {
   it("says Guard for Block, as every screen of this game does (LN32 (3))", () => {
     expect(glyphs.guard.title).toBe("Guard");
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");
+  });
+
+  // T7 r1 fixer, 2026-12-09 (the verifier's finding 6): the front mark was a bar and a chevron in the keyline's colour
+  // alone, and beside three more marks over every foe on the Fell it read as the letter K. A mark drawn only in the
+  // keyline is a letter's shape; each takes an ink of the print beside it.
+  it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
+    for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c)).length, name).toBeGreaterThan(0);
   });
 });
 
@@ -250,6 +257,17 @@ describe("the skin", () => {
     expect([...INKS].filter(nearBlack)).toEqual([]);
     expect([...INKS].filter((c) => redOrOrange(c) && c !== INK.sun && c !== INK.sunRing)).toEqual([]);
     expect(redOrOrange(INK.sun)).toBe(true);
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F3, looker-screen 4 and 14, looker-rules 7): Rockwell's capitals rise
+  // past its ascent, so a card's title in a box one line high lost their tops, and a button's word sat high. The display
+  // face is the slab with a line box that holds its capitals, centred.
+  it("draws its display in a face whose capitals stand inside a line box one size high, centred", () => {
+    expect(print.fonts.faces.display.startsWith(`"${SLAB.family}"`)).toBe(true);
+    // In a box one size high the baseline stands at the ascent plus half of what the face's box leaves over.
+    const baseline = SLAB.ascent + (1 - SLAB.ascent - SLAB.descent) / 2;
+    expect(baseline - SLAB.cap).toBeGreaterThanOrEqual(0.05);
+    expect(Math.abs(baseline - SLAB.cap / 2 - 0.5)).toBeLessThanOrEqual(0.03);
   });
 
   it("finds a near-black or an orange planted in the skin's lead", () => {

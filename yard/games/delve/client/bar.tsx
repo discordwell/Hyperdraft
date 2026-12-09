@@ -3,7 +3,7 @@
 // page places it at `rect`. Gold is left off while the game has nothing to spend it on (LN28: A1 gives it a use or
 // removes it); its field stays in the contract (VALUE.gold) for the page that first gives it one.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -24,11 +24,16 @@ export const metalName = (metal: number): string => TIER_NAMES[metal] ?? "ore";
 const METAL_INK: Readonly<Record<number, string>> = { 2: "var(--game-ink-azure)", 3: "var(--game-ink-rose-light)", 4: "var(--game-ink-gem-light)" };
 export const metalInk = (metal: number): string | undefined => METAL_INK[metal];
 
-/** Ore of one metal: the nugget in the metal's ink and the count beside it in the bar's, with its words in a tooltip. */
+/**
+ * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it in the bar's ink,
+ * with its words in a tooltip. A metal the skin has no ink for keeps the glyph's own slate.
+ */
 export function OreCount(props: { readonly metal: number; readonly n: number; readonly field?: string | undefined; readonly size?: number | undefined }) {
+  const ink = metalInk(props.metal);
+  const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
     <>
-      <span style={{ display: "inline-flex", color: metalInk(props.metal) }}>
+      <span style={{ display: "inline-flex", ...fill }}>
         <Glyph name="ore" size={props.size ?? 18} />
       </span>
       <span data-value-of={props.field}>{props.n}</span>

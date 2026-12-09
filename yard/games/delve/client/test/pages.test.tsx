@@ -21,7 +21,7 @@ function obsOf(s: GameState): DelveObs {
   return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
 }
 
-const modelOf = (o: DelveObs, dug: readonly Dug[] = []): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, dug, shell: {} as ShellState });
+const modelOf = (o: DelveObs, dug: readonly Dug[] = []): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, dug, raised: null, shell: {} as ShellState });
 
 /** Each fight turn, the hand laid left to right on the first block that keeps the row one the pack takes; else the next step `pick` chooses. */
 function play(seedN: number, stop: (o: DelveObs) => boolean, pick: (o: DelveObs) => string = (o) => o.inner.legal[0]!.key): GameState | null {

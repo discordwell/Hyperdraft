@@ -6,7 +6,7 @@
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { GameState, IntentView } from "../../../../packages/core/src/index.ts";
+import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
@@ -18,10 +18,13 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
-import type { CourseTurn, DelveEvent, DelveObs, Shape, Spot } from "../shape.tsx";
+import type { CourseTurn, DelveEvent, DelveObs, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { UNREAD_LINE, cellAt, faceLine, fightLayout, fireMarks, handSlots, intentOf, layFor, layoutOfModel, marksOf, rowShown } from "../table.tsx";
+import { GUARD_ROOM, UNREAD_LINE, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, statusChips, statusLine } from "../table.tsx";
 import { engine } from "../engine.tsx";
+import { dropper, handCardBox } from "../fight.tsx";
+import { views } from "../views.tsx";
+import { glyphs as glyphTable } from "../glyphs.tsx";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -81,6 +84,21 @@ describe("the fight's layout", () => {
       const stowe = fightLayout(box, [1], 0, 6, 8, { foes: [figureAspect(look.figureArt("delve_stowe"))] }).figures[1]!;
       expect(stowe.height).toBe(fightLayout(box, [1], 0, 6).figures[1]!.height);
     });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F7): a foe was sized to its share of the foes standing, so on Hard
+  // the third wolf of Wolves at the Fold came in alone at twice the size of the two it replaced.
+  it("keeps a foe's size when the others fall", () => {
+    const s = engine.newRun({ seed: 1, difficulty: "hard", variant: null }, engine.profiles.fresh);
+    if (s.inner.screen.screen !== "encounter") throw new Error("the run does not open on a fight");
+    const enc = s.inner.screen.enc;
+    const alone: typeof s = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.slice(-1) } } } };
+    const height = (st: typeof s) => {
+      const o = engine.observe(st);
+      return layoutOfModel({ obs: o, shown: null, view: null }, boxes[0]!.box).figures.find((f) => f.id === foeFigure(enc.enemies.at(-1)!.uid as unknown as number))!.height;
+    };
+    expect(enc.enemies.length).toBeGreaterThan(1);
+    expect(height(alone)).toBe(height(s));
+  });
 
   it("keeps a block's size and Wren's place when the course widens: only Work moves", () => {
     const box = boxes[0]!.box;
@@ -186,10 +204,12 @@ describe("a card's face", () => {
   const t = courseTuning(game);
   const data = (name: string) => cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id)!;
   const glyphs = (line: string, name: string) => line.split(`{glyph:${name}}`).length - 1;
+  /** A face line as it reads: its no-break spaces plain. */
+  const plain = (line: string) => line.replaceAll("\u00a0", " ");
 
   it("shows its width as blocks, its tier, and its numbers at its tier", () => {
     // A Pick at slate hits 5 and digs 2 (its words: "Width 1. Hit 5. Laid on the seam's face, it digs 2 ore instead.").
-    const pick = faceLine(data("Pick"), 1, 1, t);
+    const pick = plain(faceLine(data("Pick"), 1, 1, t));
     expect(glyphs(pick, "width")).toBe(1);
     expect(pick).toContain("{glyph:tier}1");
     expect(pick).toContain("{glyph:hit}5");
@@ -197,7 +217,39 @@ describe("a card's face", () => {
     // A Mattock is two blocks wide.
     expect(glyphs(faceLine(data("Mattock"), 1, 2, t), "width")).toBe(2);
     // A Drystone Wall at slate stands with 10 health and gains 5 at each later Work.
-    expect(faceLine(data("Drystone Wall"), 1, 1, t)).toContain("{glyph:wall}10 +5");
+    expect(plain(faceLine(data("Drystone Wall"), 1, 1, t))).toContain("{glyph:wall}10 +5");
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 3): a face line broke at any space, so Drystone Wall's "+5" and Chisel's
+  // "far" stood alone on a line. It breaks only between its groups; a glyph and its number are the shell's to hold
+  // together (ask T7-glyph-break).
+  it("breaks a line only between its groups", () => {
+    for (const def of Object.values(game.content.cards)) {
+      const d = cardData(game, def.id);
+      if (d === null) continue;
+      // Every group a line may break before carries its glyph: no "+5", "far" or arrow stands as a group of its own.
+      for (const group of faceLine(d, 2, 1, t).split(" ")) expect(group, def.name).toContain("{glyph:");
+    }
+    expect(faceLine(data("Drystone Wall"), 1, 1, t).split(" ")).toContain("{glyph:wall}10\u00a0+5");
+    expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): the cards with no picture of their own wore four stand-ins, so
+  // Cairn, Read the Grain, Swing Through and Muffle wore one bar chart, and Mattock and Drive Home one pick.
+  it("gives each card of the starter a stand-in picture of its own where the art run has none", () => {
+    const starter = [...new Set(game.content.starterDeck)].filter((id) => look.cardArt(id) === null);
+    const pictures = starter.map((id) => windowGlyph(cardData(game, id)));
+    expect(new Set(pictures).size).toBe(starter.length);
+    const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
+    expect(new Set(named).size).toBe(4);
+    expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-rules 5): Cairn and Read the Grain wore one face, and only a hover said which stays.
+  it("marks a card that stands, beside a wall's own mark", () => {
+    expect(faceLine(data("Cairn"), 1, 1, t)).toContain("{glyph:stands}");
+    expect(faceLine(data("Read the Grain"), 1, 1, t)).not.toContain("{glyph:stands}");
+    expect(faceLine(data("Drystone Wall"), 1, 1, t)).not.toContain("{glyph:stands}");
   });
 });
 
@@ -214,6 +266,31 @@ describe("a foe's intent and marks", () => {
     ]);
     expect(i.chips[3]!.tip).toContain("2 free blocks");
   });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood in one
+  // row with its intent over its head. With three wolves at 1024 by 768 the front wolf's row ran over the next wolf's
+  // and a chip hid its "snaps back 6", and the snap's number read as a second hit. The head holds the intent alone; the
+  // marks stand after the statuses in the plate, under the foe, at a scale that keeps them inside it.
+  for (const { name, box } of boxes)
+    it(`keeps a foe's intent inside its place and its statuses and marks inside its plate at ${name}, two to four foes`, () => {
+      // The shell's ChipFace and IntentRow at u 1: a hit of 2×12 with one flag beside it.
+      const intent = chipWidth(1, 2) + 2 * 0.7 * 18 * 0.62 + chipWidth(1, 0) + 6;
+      for (const k of [2, 3, 4]) {
+        const l = fightLayout(box, Array.from({ length: k }, (_, i) => i + 1), 0, 4, 8, {}, k);
+        const foes = l.figures.slice(1);
+        expect(intent, `${k} foes`).toBeLessThanOrEqual(foes[1]!.feet.x - foes[0]!.feet.x);
+        // The widest line: a status, then the front mark, the dark, a night thing, "snaps back 12" and what the row as
+        // laid leaves of it ("→12"). Four foes stand only when an arrival joins a pack of three: no tag is counted there.
+        const widest = [chipItem(1), markItem(0), markItem(0), markItem(0), markItem(2), ...(k < 4 ? [chipItem(2)] : [])];
+        const plate = { ...foes[0]!.plate, x: foes[0]!.plate.x + GUARD_ROOM, w: foes[0]!.plate.w - GUARD_ROOM };
+        const line = statusLine(plate);
+        const u = lineScale(widest, line);
+        expect(u, `${k} foes`).toBeGreaterThanOrEqual(0.5);
+        expect(line.x + line.w).toBeLessThanOrEqual(plate.x + plate.w);
+        expect(line.y + line.h).toBeLessThanOrEqual(l.course.y);
+        for (const f of widest) expect(f(u)).toBeLessThanOrEqual(line.w);
+      }
+    });
 
   it("stamps a hidden intent unread, and on the Fell says beside it that its hits pass Guard", () => {
     // A chip with a glyph and no number, never the empty stamp the screen checks read as an intent with no chip.
@@ -282,5 +359,116 @@ describe("a fight's start", () => {
     const all = at(enc.enemies.length).find((f) => f.id === first)!;
     expect(alone.feet).toEqual(all.feet);
     expect(alone.plate).toEqual(all.plate);
+  });
+});
+
+// ---- T7 r1 fixer, 2026-12-09 ------------------------------------------------------------------------------------------
+// The verifier's finding 1: each of these breaks of the fight passed every test, loop and check. Each test below fails
+// with its break (M-numbers are the verifier's).
+
+describe("an arrival told, past the light", () => {
+  // The verifier's finding 3: sized to twice the rim and centred on it, a told wolf stood half off the window and over
+  // the last foe, at every size.
+  const wolf = figureAspect(look.figureArt("delve_wolf"));
+  for (const { name, box } of boxes)
+    it(`stands inside the rim and the window at ${name}, one, two or three of them`, () => {
+      for (const told of [1, 2, 3]) {
+        const l = fightLayout(box, [1, 2, 3], told, 4, 8, { foes: [wolf, wolf, wolf], told: Array(told).fill(wolf) });
+        expect(l.told).toHaveLength(told);
+        for (const f of l.told) {
+          const half = (f.height * wolf) / 2;
+          expect(f.feet.x - half, `${told} told`).toBeGreaterThanOrEqual(l.rim.x - 0.5);
+          expect(f.feet.x + half, `${told} told`).toBeLessThanOrEqual(l.rim.x + l.rim.w + 0.5);
+          expect(f.intent.x).toBeLessThanOrEqual(box.size.w - 16);
+          expect(f.height).toBeGreaterThan(0);
+        }
+      }
+    });
+});
+
+describe("a foe's marks, intent and statuses", () => {
+  it("marks the front foe first (M20)", () => {
+    const front = marksOf({ uid: 1, name: "Starving Wolf", front: true, lit: true, night: true, snaps: 0 }, "fell");
+    expect(front.map((k) => k.glyph)).toEqual(["front", "lit", "night"]);
+    expect(front[0]!.tip.title).toBe("The front foe");
+  });
+
+  // T7 r1 p1 fixer, 2026-12-09 (looker-rules 2, looker-first-timer F4): a wolf that shied from a light read "Turned to
+  // stone. Hesitate: it loses this move." The chip names no cause the screen cannot know, and no move's name.
+  it("shows a foe that loses its move as the lost-move chip, never its move or a cause (M46)", () => {
+    const shy: IntentView = { action: "a" as never, name: "Hesitate", text: "Hesitate", hesitate: true, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 8, byThen: [], flags: [] }] };
+    const chips = intentOf(shy, false)!.chips;
+    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["lost", null]]);
+    expect(chips[0]!.tip).not.toMatch(/Hesitate|stone/i);
+    expect(glyphTable.lost.title).not.toMatch(/stone/i);
+  });
+
+  it("words a status's chip by the game's note on it, never its id (M26)", () => {
+    const chips = statusChips({ rise: 2 } as unknown as Statuses);
+    const note = game.statuses!.find((d) => d.id === "rise")!.note;
+    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: note }]);
+  });
+
+  it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {
+    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const o = engine.observe(st);
+    const e = (o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [])[0]!;
+    expect(heroPlate(70, 70, { rise: 1 } as unknown as Statuses).statuses.map((c) => [c.glyph, c.n])).toEqual([["rise", 1]]);
+    expect(foePlate(e, { hp: e.hp, statuses: { ravenous: 3 } as unknown as Statuses }, false).statuses.map((c) => [c.glyph, c.n])).toEqual([["ravenous", 3]]);
+  });
+
+  it("draws a foe that stands unlit on the Fell in the dark, and the front one lit (M30)", () => {
+    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const o = engine.observe(st);
+    const course = o.turn!.course;
+    expect(course.place).toBe("fell");
+    const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
+    const scene = sceneOf(m, boxes[2]!.box)!;
+    const unlit = course.foes.filter((f) => !f.lit);
+    expect(unlit.length).toBeGreaterThan(0);
+    for (const f of course.foes) expect(scene.figures.find((x) => x.id === foeFigure(f.uid))!.dark, f.name).toBe(!f.lit);
+  });
+});
+
+describe("the hand's fan", () => {
+  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 13): ten cards at 1024 by 768 overlap, and a card under the pointer stayed
+  // under its right neighbour, its name and numbers hidden.
+  it("brings the card under the pointer over every other card of the fan", () => {
+    const l = fightLayout(boxes[0]!.box, [1, 2], 0, 4);
+    const slots = handSlots(l, 10);
+    expect(slots[1]!.x + slots[1]!.w).toBeGreaterThan(slots[2]!.x);
+    const z = (i: number, over: boolean) => Number(handCardBox(slots[i]!, i + 1, false, over).zIndex);
+    for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i !== j) expect(z(i, true)).toBeGreaterThan(z(j, false));
+    expect(handCardBox(slots[3]!, 4, false, true).top).toBe(slots[3]!.y);
+  });
+});
+
+describe("a drop and a key", () => {
+  it("lays a card dropped on a block that takes it, says the course's words where it refuses, and does nothing off the course (M31, M50)", () => {
+    const acted: string[] = [];
+    const said: [string, number][] = [];
+    const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
+    expect(drop(1, "block:1")).toBe("taken");
+    expect(acted).toEqual([KEY.lay(1, 1)]);
+    expect(drop(1, "block:2")).toBe("none");
+    expect(said).toEqual([["block 3 is frozen", 2]]);
+    expect(drop(1, "hand")).toBe("none");
+    expect(drop(1, null)).toBe("none");
+    expect(acted).toHaveLength(1);
+    expect(said).toHaveLength(1);
+  });
+
+  it("works the row on W while Work is legal, and only then (M32)", () => {
+    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const o = engine.observe(st);
+    const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
+    const sent: unknown[] = [];
+    const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
+    expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
+    expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
+    expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
+    expect(views.keys!(key("w", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
+    expect(views.keys!(key("w"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
+    expect(sent).toHaveLength(2);
   });
 });

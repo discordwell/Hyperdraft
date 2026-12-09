@@ -5,9 +5,10 @@
 
 import type { Slice } from "../../../packages/shell/src/game.ts";
 import { dugOf } from "./grid.tsx";
+import { forgeOffers } from "./views.tsx";
 import type { CellKind, Dug, Local, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, dug: [] };
+const NONE: Local = { aim: null, dug: [], raised: null };
 
 const KINDS: ReadonlySet<string> = new Set<CellKind>(["fight", "elite", "on"]);
 
@@ -26,7 +27,7 @@ function readDug(raw: unknown): Local | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -35,10 +36,13 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
     }
   },
-  // A cell of the run layer taken digs its row.
+  // A cell of the run layer taken digs its row. A forge's raise is kept for its page, so the page shows the card raised
+  // and keeps the forge's place (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11: after a raise the forge's row went
+  // and the reward's cards jumped down, and nothing showed the card raised).
   onStep: (step, local) => {
     const dug = dugOf(step.before, step.key);
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug] };
+    const forged = forgeOffers(step.before, step.before.legal).find((f) => f.key === step.key)?.card ?? null;
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1 } };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
   onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),

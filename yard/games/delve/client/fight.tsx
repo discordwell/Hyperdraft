@@ -1,16 +1,16 @@
 // The fight (packages/shell/src/game.ts `Views.fight`; the T7 fight unit, 2026-12-09), drawn over the stage the shell
 // draws from `sceneOf` (table.tsx): the run bar; a plate under each figure with its Guard and statuses, and what the
-// Work as laid would leave of it; each foe's intent over its head beside its marks on the course (front, lit or in the
-// dark, a night thing, what it snaps back for); at the rim of the light, what the noise has told and what this row would
+// Work as laid would leave of it; each foe's intent over its head, and its marks on the course (front, lit or in the
+// dark, a night thing, what it snaps back for) beside its statuses in its plate; at the rim of the light, what the noise has told and what this row would
 // wake; the course with Work at its far end (course.tsx); the hand under it between its piles, and UNDO.
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; press a laid card
 // to lift it back; press Work, or W, to fire the row. A block that refuses a card says why. No energy, no timer, no
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { ActionKey, FigureId, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -19,16 +19,18 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { StatusChip, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
 import { Chip, Course } from "./course.tsx";
-import type { Keys, NoiseView, Outcome, Shape } from "./shape.tsx";
+import type { CourseTurn, Keys, NoiseView, Outcome, Shape } from "./shape.tsx";
 import { HERO, KEY, VALUE, ZONE, foeFigure, toldFigure } from "./shape.tsx";
 import type { Faced, FightLayout, Mark } from "./table.tsx";
-import { GUARD_ROOM, VILLAIN, courseOf, encounterOf, faceOf, foePlate, handSlots, heroPlate, layFor, laysAnywhere, layoutOfModel, marksOf, noiseOf, pageObs, rowShown, standing } from "./table.tsx";
+import { GUARD_ROOM, LINE_GAP, VILLAIN, chipItem, courseOf, digitsOf, encounterOf, faceOf, foePlate, handSlots, heroPlate, layFor, laysAnywhere, layoutOfModel, lineScale, markItem, marksOf, noiseOf, pageObs, rowShown, standing, statusLine } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -49,38 +51,100 @@ function GuardShield(props: { readonly figure: FigureId; readonly n: number; rea
   );
 }
 
-/** What the Work as laid would leave of a figure: its health, and its Guard when it has any. Drawn only when it changes. */
-function AfterTag(props: { readonly figure: FigureId; readonly hp: number; readonly block: number; readonly r: Rect; readonly down: boolean }) {
+/**
+ * What the row as laid would leave of a figure once it has fired, before the foes act: its health, and its Guard when it
+ * has any. Drawn only when it changes. Its words say the foes act after it (T7 r1 p1 fixer, 2026-12-09, looker-screen 15:
+ * "After this Work" read as the turn's end, while Work's own words say the foes act in it).
+ */
+function AfterTag(props: { readonly figure: FigureId; readonly after: After; readonly r?: Rect; readonly u?: number }) {
+  const { hp, block, down } = props.after;
   const arrived = useArrived(props.figure);
-  const tip = useTip({ title: "After this Work", line: props.down ? "It falls." : `${props.hp} health${props.block > 0 ? ` and ${props.block} Guard` : ""} left, before the foes act.` });
+  const tip = useTip({ title: "Once your row fires", line: down ? "It falls before the foes act." : `${hp} health${block > 0 ? ` and ${block} Guard` : ""} left. The foes act after that.` });
+  const u = props.u ?? 0.8;
+  // At a plate's foot (Wren's), or the last chip of a foe's status line, at its right.
+  const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : { position: "absolute", left: props.r.x + props.r.w - 4, top: props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)" };
   return (
-    <span {...tip} role="img" aria-label={`After this Work: ${props.hp} health`} className="display" style={{ position: "absolute", left: props.r.x + props.r.w - 4, top: props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", fontSize: "var(--fs-md)", lineHeight: 1.1, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px dashed var(--chip-frame)", borderRadius: 5, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+    <span {...tip} role="img" aria-label={`Once your row fires: ${hp} health`} className="display" style={{ ...where, display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px dashed var(--chip-frame)`, borderRadius: 6 * u, ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
-      <span data-value-of={VALUE.afterHp(props.figure)}>{props.hp}</span>
-      {props.block > 0 && (
+      <span data-value-of={VALUE.afterHp(props.figure)}>{hp}</span>
+      {block > 0 && (
         <>
-          <Glyph name="guard" size={14} />
-          <span data-value-of={VALUE.afterBlock(props.figure)}>{props.block}</span>
+          <Glyph name="guard" size={Math.max(12, 16 * u)} />
+          <span data-value-of={VALUE.afterBlock(props.figure)}>{block}</span>
         </>
       )}
     </span>
   );
 }
 
-/** A foe's head: its intent's chips (or the unread stamp) and, beside them, its marks on the course. */
-function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly marks: readonly Mark[]; readonly p: { readonly x: number; readonly y: number } }) {
-  const arrived = useArrived(props.figure);
+/** What the row as laid leaves of a figure, when that differs from what it has now. */
+type After = { readonly hp: number; readonly block: number; readonly down: boolean };
+
+/** A foe's head: its intent's chips, or the unread stamp. */
+function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number } }) {
   return (
-    <div style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", display: "flex", alignItems: "flex-end", gap: 6, zIndex: "var(--z-live)" }}>
+    <div style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
       <IntentRow figure={props.figure} intent={props.intent} u={1} />
-      <div className="row" data-marks-of={props.figure} style={{ gap: 3, alignItems: "flex-end", ...arrivedStyle(arrived) }}>
-        {props.marks.map((k) => (
-          <Chip key={k.glyph} glyph={k.glyph} n={k.n} tip={k.tip} u={0.75} />
-        ))}
-      </div>
     </div>
   );
 }
+
+/**
+ * A foe's mark on the course, on its plate's paper: its glyph and its number, with no frame of its own (a frame round
+ * each of four marks in every plate made the composed fights busier than the screens the owner accepted, L57).
+ */
+function MarkView(props: { readonly mark: Mark; readonly u: number }) {
+  const { mark: k, u } = props;
+  const tip = useTip(k.tip);
+  return (
+    <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `0 ${2 * u}px`, fontSize: 18 * u, lineHeight: 1, color: "var(--on-plate)" }}>
+      <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
+      {k.n !== null && <span>{k.n}</span>}
+    </span>
+  );
+}
+
+/**
+ * A foe's status line, in its plate under its health: its statuses, then its marks on the course (the front one, lit or
+ * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
+ * `lineScale`). The plate itself is drawn with no statuses.
+ */
+function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly after: After | null; readonly plate: Rect }) {
+  const arrived = useArrived(props.figure);
+  const line = statusLine(props.plate);
+  // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
+  // marks (T7 r1 p1 fixer, 2026-12-09).
+  const tag = props.after === null ? [] : [chipItem(digitsOf(props.after.hp) + (props.after.block > 0 ? 1 + digitsOf(props.after.block) : 0))];
+  const u = lineScale([...props.statuses.map((c) => chipItem(digitsOf(c.n))), ...props.marks.map((k) => markItem(digitsOf(k.n))), ...tag], line);
+  return (
+    <div data-marks-of={props.figure} style={{ ...at(line), display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: LINE_GAP, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+      {props.statuses.map((c) => (
+        <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
+      ))}
+      {props.marks.map((k) => (
+        <MarkView key={`mark-${k.glyph}`} mark={k} u={u} />
+      ))}
+      {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} />}
+    </div>
+  );
+}
+
+/**
+ * A figure's hover: over the picture on the stage, who it is, its health and what it will do (T7 r1 p1 fixer, 2026-12-09,
+ * looker-rules 10: Wren, the wolves and the Thaw had no tooltip, though their plates did). It takes no press and no drop.
+ */
+function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords }) {
+  const tip = useTip(props.words, { focusable: false });
+  const arrived = useArrived(props.figure);
+  if (!arrived) return null;
+  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1 }} />;
+}
+
+/** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
+const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
+  const w = f.height * aspect;
+  return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
+};
 
 /** "a Starving Wolf" or "an Eel". */
 const an = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
@@ -137,11 +201,37 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
   );
 }
 
+/** How far a hand card rises when picked up, and the layer a card under the pointer or picked up stands on over the fan. */
+const LIFT = 12;
+const OVER_FAN = 100;
+
+/**
+ * A hand card's box: in the fan at its place and layer; under the pointer it stands over the fan, whole, and picked up it
+ * rises too (T7 r1 p1 fixer, 2026-12-09, looker-screen 13: a hand of ten at 1024 by 768 hid the right end of every card,
+ * its name and its numbers, and a hover did not bring it forward). A card under the pointer does not rise, so it never
+ * slides out from under the pointer.
+ */
+export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean): CSSProperties {
+  return { position: "absolute", left: r.x, top: r.y - (aimed ? LIFT : 0), width: r.w, height: r.h, zIndex: over || aimed ? OVER_FAN + z : z, transition: "top var(--t-fast)" };
+}
+
 /** A hand card: dragged onto a block to lay it, or pressed to pick it up for a block's press. Its sentence is its tooltip. */
 function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useTip(props.faced.said, { focusable: false });
+  const [over, setOver] = useState(false);
   return (
-    <div {...tip} style={{ position: "absolute", left: props.r.x, top: props.r.y - (props.aimed ? 12 : 0), width: props.r.w, height: props.r.h, zIndex: props.z, transition: "top var(--t-fast)" }}>
+    <div
+      {...tip}
+      onPointerEnter={(e) => {
+        tip.onPointerEnter(e);
+        if (e.pointerType === "mouse") setOver(true);
+      }}
+      onPointerLeave={(e) => {
+        tip.onPointerLeave(e);
+        setOver(false);
+      }}
+      style={handCardBox(props.r, props.z, props.aimed, over)}
+    >
       <Card face={props.faced.face} w={props.r.w} h={props.r.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed} onPointerDown={props.onDown} onClick={props.onPick} />
     </div>
   );
@@ -158,6 +248,32 @@ function refusalBox(l: FightLayout, block: number): { readonly left: number; rea
   const mid = l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - 16 - REFUSAL_W)), top: l.course.y - 4, width: REFUSAL_W };
 }
+
+/**
+ * What a hand card dropped on the page does: on a block that takes it, it is laid (`act`); on a block that refuses it,
+ * the course's words say why (`say`); anywhere else, nothing. `turn` is read at the drop, so a drop that lands after the
+ * model it began on reads the newest turn.
+ */
+export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => void, say: (why: string, block: number) => void): (card: number, target: string | null) => "taken" | "none" {
+  return (card, target) => {
+    const t = turn();
+    if (t === null || target === null || !target.startsWith("block:")) return "none";
+    const block = Number(target.slice("block:".length));
+    const r = layFor(t, card, block);
+    if (r !== null && "key" in r) {
+      act(r.key);
+      return "taken";
+    }
+    if (r !== null) say(r.why, block);
+    return "none";
+  };
+}
+
+/**
+ * The fight's page. No text on it is selected by a drag: a drag that began between two hand cards selected the page's
+ * words, and Work and the piles stayed lit until the next click (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11).
+ */
+const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 export function Fight(props: Props) {
   const { model: m, send, box } = props;
@@ -176,7 +292,7 @@ export function Fight(props: Props) {
   const bar = <TopBar model={m} send={send} rect={l.bar} />;
   const v = m.view?.inner.encounter ?? null;
   // Until the replay has folded the fight's start in, nothing of it is drawn: no foe, no card, no number.
-  if (o === null || enc === null || v === null) return <div data-region="fight" style={{ position: "absolute", inset: 0 }}>{bar}</div>;
+  if (o === null || enc === null || v === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   const noise = noiseOf(o);
@@ -207,37 +323,20 @@ export function Fight(props: Props) {
   const slots = handSlots(l, hand.length);
   const dealt = v.turn > 0;
   const blocked = () => latest.current.shell.replayKind === "other";
-  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) =>
-    startDrag({
-      uid,
-      from: ZONE.hand,
-      event: e.nativeEvent,
-      card: designRect(e.currentTarget),
-      blocked,
-      onDrop: (card, target) => {
-        const t = latest.current.obs?.turn ?? null;
-        if (t === null || target === null || !target.startsWith("block:")) return "none";
-        const block = Number(target.slice("block:".length));
-        const r = layFor(t, card, block);
-        if (r !== null && "key" in r) {
-          act(r.key);
-          return "taken";
-        }
-        if (r !== null) say(r.why, block);
-        return "none";
-      },
-    });
+  const onDrop = dropper(() => latest.current.obs?.turn ?? null, act, say);
+  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => startDrag({ uid, from: ZONE.hand, event: e.nativeEvent, card: designRect(e.currentTarget), blocked, onDrop });
   const pick = (uid: number) => send({ kind: "local", msg: m.aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   // A chassis action the fight offers that is none of the course's (no delve card opens one): its button, so no legal
   // action is left without a control.
   const others = m.legal.filter((x) => x.action.t === "inner");
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" style={FIGHT}>
       {bar}
+      <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={{ title: "Wren", line: `You have ${hp} of ${o.inner.run.maxHp} health.` }} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses)} name="Wren" rect={shift(hero.plate)} />
       {v.block > 0 && <GuardShield figure={HERO} n={v.block} r={hero.plate} hero />}
-      {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block) && <AfterTag figure={HERO} hp={after.hero.hp} block={after.hero.block} r={shift(hero.plate)} down={after.hero.hp <= 0} />}
+      {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0 }} r={shift(hero.plate)} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);
@@ -248,10 +347,11 @@ export function Fight(props: Props) {
         const guard = now?.block ?? e.block;
         return (
           <div key={uid}>
-            <FoeHead figure={fig} intent={plate.intent} marks={marksOf(course?.foes.find((x) => x.uid === uid), place)} p={f.intent} />
-            <Plate plate={plate} name={e.name} rect={shift(f.plate)} />
+            <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={{ title: e.name, line: [`It has ${plate.hp} of ${plate.maxHp} health.`, ...(plate.intent?.chips ?? []).map((c) => c.tip)].join(" ") }} />
+            <FoeHead figure={fig} intent={plate.intent} p={f.intent} />
+            <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={shift(f.plate)} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marksOf(course?.foes.find((x) => x.uid === uid), place)} after={next !== null && (next.hp !== plate.hp || next.block !== guard) ? next : null} plate={shift(f.plate)} />
             {guard > 0 && <GuardShield figure={fig} n={guard} r={f.plate} hero={false} />}
-            {next !== null && (next.hp !== plate.hp || next.block !== guard) && <AfterTag figure={fig} hp={next.hp} block={next.block} r={shift(f.plate)} down={next.down} />}
           </div>
         );
       })}
@@ -286,7 +386,7 @@ export function Fight(props: Props) {
   );
 }
 
-/** W works the row as laid, while Work is legal (its tooltip names the key). */
+/** W works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used). */
 export const fightKeys: Keys = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
