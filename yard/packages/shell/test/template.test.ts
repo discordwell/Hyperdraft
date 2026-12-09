@@ -60,6 +60,11 @@ describe("the client template", () => {
         expect(tagsWith(markup, { "data-plate-of": "hero" })).toHaveLength(1);
         expect(tagsWith(markup, { "data-zone": "hand" })).toHaveLength(1);
         expect(markup).toContain("data-intent-of=");
+        // A control's words are a player's: no card number or arrow (the HG cold read: "play Scaffold Strike #2 ->
+        // Scaffold Dummy 1" on every shell game that copied the template).
+        const names = [...markup.matchAll(/data-action-name="([^"]*)"/g)].map((m) => m[1]!);
+        expect(names.length).toBeGreaterThan(0);
+        for (const n of names) expect(n).not.toMatch(/#\d|-&gt;|->/);
         // The figures the facts say the state holds (screen.truth's held side, ask T7-screen-truth) are those the page
         // draws: a plate each, each held status a chip under its figure, each held intent chip's glyph in its row.
         const figures = template.facts.figures!(snap.obs!);

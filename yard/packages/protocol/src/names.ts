@@ -117,6 +117,41 @@ export function actionNames(obs: Observation): NamedAction[] {
 }
 
 /**
+ * A legal action as a player says it, for a control's label and tooltip and the log a page shows (WORDS.md rule 7: no
+ * id, no arrow): "Play Scaffold Strike on Scaffold Dummy", "Remove Scaffold Strike for 75". A card is named by its
+ * label, with no number; a target by the name the screen gives it, with its number only where another foe standing has
+ * the same name. The text game keeps `actionNames`, whose names a player types back (the HG cold read, 2026-12-09: the
+ * client template spoke the typed names, "play Scaffold Strike #2 -> Scaffold Dummy 1", on every shell game).
+ */
+export function spokenName(obs: Observation, key: string): string {
+  const legal = obs.legal.find((l) => (l.key as string) === key);
+  if (legal === undefined) return key;
+  const cards = new Map(obs.run.deck.map((c) => [c.uid as number, cardLabel(c)]));
+  const enemies = obs.screen.view === "encounter" ? obs.screen.enemies : [];
+  const enemyName = (e: (typeof enemies)[number]) => e.cast ?? e.name;
+  const look: Lookup = {
+    card: (uid) => cards.get(uid) ?? "a card",
+    enemy: (uid) => {
+      const e = enemies.find((x) => x.uid === uid);
+      if (e === undefined) return "a foe";
+      return enemies.some((x) => x.uid !== uid && enemyName(x) === enemyName(e)) ? `${enemyName(e)} ${uid}` : enemyName(e);
+    },
+  };
+  const screen = obs.screen;
+  const a = legal.action;
+  const said =
+    a.t === "play"
+      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}`
+      : a.t === "endTurn"
+        ? // The defining module's name for its payload names its cards as the text game types them, "spend Jab #1".
+          nameOf(obs, look, legal, vocabularyOf(obs).words).replace(/ #\d+/g, "")
+        : a.t === "mech"
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        : nameOf(obs, look, legal, vocabularyOf(obs).words);
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/**
  * Stable, readable names: "play Jab #3 -> Sewer Rat 1", "spend Snoop #6 + Shot of Rye #7",
  * "end turn", "scry: keep Jab #3, Duck #4; discard Shot #7", "follow The Gray Homburg", "rest". Unique within a state.
  */
