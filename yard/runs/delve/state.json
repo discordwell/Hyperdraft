@@ -231,7 +231,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -239,9 +239,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-09T09:33:58.456Z",
+      "run": "wf_70915891-58a",
+      "started": "2026-12-09T09:35:10.572Z",
+      "progress": "2026-12-09T09:35:10.572Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
