@@ -8,7 +8,12 @@ Part: pays (D, R7 with K6, the maintainer's two rulings; keeper of the records a
 - 2026-12-09: read the split (sections 0-5), v3 BUILD 0/5/6/7, v2 BUILD R7/K6/section 5 q12, v3 STORY 10.3. Started D.
 - D: cause found, fixed in the rule (no number of any enemy or case moved), regression test written; trace recorded
   in a clean scratch checkout of the commit (the shared tree holds seam's unfinished R1 engine edits, which would move
-  whole runs). Report below.
+  whole runs). Report below. **Committed 11d96f26** with the records at seam's R1 + D (seam ask 3).
+- R7 with K6, seam asks 1 and 2, the maintainer's rulings: **committed 3572bf1a** (no record in it: the record waits
+  for the machine's worker slots, 8 of 8 held by other runs, and lands in the next commit; office's pin mark waited on
+  this commit).
+- R7's records: the trace (101 items, 1,343 s on 2 workers once the worker lock gave its slots) and the text digest's
+  sample, recorded on 3572bf1a's own tree (office's de6835c4 after it is client only); committed next.
 
 ## D, the Act 3 stall: what it was and the fix
 
