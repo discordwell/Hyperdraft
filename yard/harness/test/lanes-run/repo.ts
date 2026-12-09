@@ -9,7 +9,9 @@ import type { StageId } from "../../graph.ts";
 import { stageOf } from "../../graph.ts";
 import { type LaneConfig, configPath, writeJson } from "../../run/lanes.ts";
 import { whereStage } from "../../run/stage.ts";
+import { artFolder } from "../../scaffold/scaffold.ts";
 import { run, scratch, type Scratch } from "../stage/scratch.ts";
+import { ensureLanes } from "../../scaffold/lanes.ts";
 import { YARD } from "../toy.ts";
 
 export type LaneRepo = Scratch;
@@ -38,8 +40,26 @@ export function adoptLaneRepo(d: LaneData): LaneRepo {
   return s;
 }
 
-export function laneRepo(): LaneRepo {
-  const s = scratch();
+/**
+ * `sparse`: the lanes are made as `yard new` makes them on a machine with none (scaffold/lanes.ts `ensureLanes`): each
+ * holds only the yard and its documents, and the graphics lane the game's art run too. The dry run walks those (the HC
+ * check: a stage of several lanes threw on sparse lanes once the trunk held the art run, and full lanes hid it).
+ */
+export function laneRepo(o: { readonly sparse?: string } = {}): LaneRepo {
+  const game = o.sparse;
+  const s = scratch(
+    game === undefined
+      ? {}
+      : {
+          lanes: (repo, folder) => {
+            const r = ensureLanes(repo, { folder, trunk: "main", id: game, volume: { what: "the test's volume", free: () => 2 ** 50 }, install: () => ({ ok: true, out: "" }) });
+            if (!r.ok) throw new Error(r.lines.join("\n"));
+          },
+        },
+  );
+  // A push that carries pictures renews the art store's write token first (stage.ts pushWithRenewal); the stub's art
+  // batches paint some, so the scratch repository has a token that always renews.
+  if (game !== undefined) s.config({ renew: [process.execPath, "-e", ""] });
   symlinkSync(join(YARD, "harness", "bin"), join(s.repo, "yard", "harness", "bin"));
   run(s.repo, ["add", "-A"]);
   run(s.repo, ["commit", "-qm", "the yard command"]);
@@ -53,15 +73,24 @@ export function workPath(game: string, stage: StageId, round: number, part: numb
   return `yard/games/${game}/${sub}/${stage}-r${round}-p${part}.md`;
 }
 
+/** Where an art batch's stub picture goes: a final in the game's art run, which only the graphics lane holds when sparse. */
+export const picturePath = (game: string, stage: StageId, round: number, part: number): string => `${artFolder(game)}/final/print/${stage}-r${round}-p${part}.png`;
+
 /**
  * What a stub agent does in its lane: it asks where the lane is (`yard stage where`, as its brief says) and writes
- * one file there. A stage with no lane does nothing. Returns the file's path in the lane, or null.
+ * one file there; an art batch (`art`) paints one picture into the game's art run as well. A stage with no lane does
+ * nothing. Returns the file's path in the lane, or null.
  */
-export function workInLane(repo: string, game: string, stage: StageId, round: number, part: number, text = `${stage} round ${round} part ${part}\n`): string | null {
+export function workInLane(repo: string, game: string, stage: StageId, round: number, part: number, text = `${stage} round ${round} part ${part}\n`, art = false): string | null {
   if (stageOf(stage).lanes.length === 0) return null;
   const folder = whereStage({ repo, game, stage });
   const path = workPath(game, stage, round, part);
   mkdirSync(dirname(join(folder, path)), { recursive: true });
   writeFileSync(join(folder, path), text);
+  if (art) {
+    const pic = join(folder, picturePath(game, stage, round, part));
+    mkdirSync(dirname(pic), { recursive: true });
+    writeFileSync(pic, `a picture of ${stage} round ${round} part ${part}\n`);
+  }
   return join(folder, path);
 }

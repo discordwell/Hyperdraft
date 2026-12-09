@@ -1,11 +1,14 @@
 // What a page says that the DOM does not (packages/shell/src/game.ts `FactsTable`): the words at rest each kind of
 // page may show (the fight's is the owner's, never the game's), every number the screen may show by the field its
 // `data-value-of` names, the card zones a pending choice must leave uncovered, and the pending choice's name.
-// And the scripted frames (`FrameSource`): states played from the pack by a fixed policy, which need no player.
+// And the scripted frames (`FrameSource`): states played from the pack by a fixed policy, which need no player, and the
+// first turn of every encounter of the pack. A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`): the
+// wiring check holds every encounter of the acts built to a frame so tagged.
 
-import type { Action, EncounterState, GameState, Observation } from "../../../packages/core/src/index.ts";
-import { newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, CaseDef, EncounterState, GameState, Observation } from "../../../packages/core/src/index.ts";
+import { createLog, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
+import { encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -53,6 +56,16 @@ function withEncounter(s: GameState, change: (enc: EncounterState) => void): Gam
 /** A tag for every frame of a page reached by an action of the run layer (`run:<kind>`), so a reader can find them. */
 const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "page:fight" : `page:${o.screen.view}`);
 
+/** A fight's encounter and its act (`case:<id>`, `act:<n>`), so the wiring check and a reader find it; none off a fight. */
+const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
+
+/** The first turn of an encounter, entered from a new run's first day as the run layer enters it; null when it ends as it starts. */
+function atEncounter(c: CaseDef): GameState | null {
+  const state = structuredClone(newRun(game, { seed: seed(1), difficulty: "regular" }));
+  startEncounter({ game, state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: state.run.act, day: 2 } : null });
+  return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
+}
+
 /**
  * The frames: the title, its settings and the new-run page; then a seeded run played by the fixed policy, with the
  * first state of each page it meets (the fight, a card played, the deck, the reward, each row of the run layer, the
@@ -65,7 +78,7 @@ function scripted(): readonly FrameRecord[] {
     { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
-  const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(game, s)), ...tags], save: s });
+  const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(game, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = newRun(game, { seed: seed(1), difficulty: "regular" });
   const seen = new Set<string>();
   for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
@@ -117,6 +130,12 @@ function scripted(): readonly FrameRecord[] {
     s = t;
   }
   push("ending", s);
+  // Every encounter of the pack, by act: its first turn, entered from a new run, whether or not the fixed policy met it.
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const c of cases) {
+    const at = atEncounter(c);
+    if (at !== null) push(`encounter-${c.id}`, at);
+  }
   return out;
 }
 

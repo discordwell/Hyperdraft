@@ -169,5 +169,22 @@ export function certificateStageOf(id: StageId): StageId | null {
   return phase === "act1" ? "A5" : phase === "finish" ? "F2" : null;
 }
 
+/**
+ * The acts a stage holds built: the maintainer's decision (2026-12-08), "a stage holds the whole-game test and its record
+ * to the end of the acts the game's plan marks as built at that stage (the join: the first act; the integration: every
+ * act)". A stage of the theme or act-1 phase holds the first act, a finishing stage every act, and no stage (a reading of
+ * every check, `pnpm full` with no stage named) every act. A game's plan may mark more acts built by a phase's end
+ * (`Plan.built`, checks/types.ts), never fewer than the first. The whole-game test and the wiring check read it.
+ */
+export function heldActs(stage: StageId | null, of: number, built?: Readonly<Partial<Record<Phase, number>>>): { readonly held: number; readonly why: string } {
+  if (stage === null) return { held: of, why: "no stage named: every act" };
+  const phase = stageOf(stage).phase;
+  const marked = built?.[phase];
+  const want = marked ?? (phase === "finish" ? of : 1);
+  const held = Math.max(1, Math.min(of, want));
+  const said = marked !== undefined ? `the plan marks ${marked} built by the ${phase} phase's end` : phase === "finish" ? "a finishing stage holds every act" : "a stage before the finish holds the first act";
+  return { held, why: `${stage}: ${said}` };
+}
+
 /** Ids of the checks the runner itself asks for by name (Q4b registers them). */
 export const PLAYER_CHECKS = { flatGame: "players.flat-game", goLine: "players.go" } as const;

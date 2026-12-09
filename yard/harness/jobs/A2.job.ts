@@ -60,16 +60,18 @@ export function pilotJob(m: Manifest): Record<string, unknown> {
     combine: (results: readonly unknown[]) => {
       const outs = results.map((r, i) => simOutOf(chunks[i]!.id, r, { cards: true }) as { stats?: { cards?: Cards } });
       const s = runsSummary(outs);
-      return { runs: s.runs, won: s.won, winRate: s.winRate, interval: s.interval, dies: s.dies.slice(0, 10), cards: cardUse(outs) };
+      // `capped`: runs the pilot never ended; the pilot's gate (players.pilot) fails a pilot that stalls.
+      return { runs: s.runs, won: s.won, winRate: s.winRate, interval: s.interval, capped: s.capped, dies: s.dies.slice(0, 10), cards: cardUse(outs) };
     },
-    lacks: [
-      {
-        part: "each mechanic action's uses by the pilot, each scored against the other choices of its turn",
-        tool: "a choice log from the turn search (packages/sim): each turn's plans with their scores and the mechanic actions each holds, which no command writes",
-      },
-    ],
+    lacks: [CHOICE_LOG_LACK],
   };
 }
+
+/** The part the pilot's job refuses until a tool writes the turn search's choices; its gate lists it for the seat. */
+export const CHOICE_LOG_LACK = {
+  part: "each mechanic action's uses by the pilot, each scored against the other choices of its turn",
+  tool: "a choice log from the turn search (packages/sim): each turn's plans with their scores and the mechanic actions each holds, which no command writes",
+} as const;
 
 export function job(ctx: JobCtx): Record<string, unknown> {
   return pilotJob(readManifest(ctx.game));

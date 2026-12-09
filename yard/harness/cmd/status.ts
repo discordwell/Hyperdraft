@@ -1,15 +1,23 @@
 // `pnpm yard status [--game <id>] [--harness <dir>] [--runs <dir>]`: each check's last verdict, and whether it is
 // stale: taken at another commit than HEAD. A registered check with no verdict is "never run"; a verdict whose check
 // is no longer registered is listed as such.
+//
+// `pnpm yard status --for final --game <id> [--runs <dir>] [--json <file>]`: the grade, then the frozen-seed scorecard
+// (DESIGN 2.8; run/scorecard.ts): every band of the tuning stage's one reading of the frozen seeds, with its value,
+// interval, seeds, player and difficulty, near an edge marked; it draws no seed. Exit 1 when there is no such reading
+// to print, or the last one was not on the frozen seeds; `--json` writes the scorecard too.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { CheckClass, Verdict } from "../checks/types.ts";
 import { openHarness } from "../checks/registry.ts";
-import { commitOf, readVerdictFiles } from "../run/verdict.ts";
+import type { VerdictFile } from "../run/verdict.ts";
+import { commitOf, readVerdictFiles, verdictDir } from "../run/verdict.ts";
+import { FROZEN_STAGE, scorecard, scorecardLines } from "../run/scorecard.ts";
+import { readState } from "../run/state.ts";
 
 export const about = "each check's last verdict, stale by commit";
 
@@ -35,8 +43,15 @@ function commitsBehind(commit: string): number | null {
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, harness: { type: "string" }, runs: { type: "string" } } });
+  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, harness: { type: "string" }, runs: { type: "string" }, for: { type: "string" }, json: { type: "string" } } });
   const runs = resolve(values.runs ?? join(YARD, "runs"));
+  if (values.for !== undefined) {
+    if (values.for !== "final" || values.game === undefined) {
+      console.error("usage: pnpm yard status --for final --game <id> [--runs <dir>] [--harness <dir>] [--json <file>]");
+      return 2;
+    }
+    return final(values.game, runs, resolve(values.harness ?? HARNESS), values.json);
+  }
   const { registry } = await openHarness(resolve(values.harness ?? HARNESS));
   const head = commitOf(YARD);
   const games = values.game !== undefined ? [values.game] : existsSync(runs) ? readdirSync(runs).filter((g) => existsSync(join(runs, g, "verdicts"))).sort() : [];
@@ -67,4 +82,19 @@ export async function main(argv: readonly string[]): Promise<number> {
     for (const u of unreadable) console.log(`  unreadable: ${u}`);
   }
   return 0;
+}
+
+/** `--for final`: the grade and the frozen-seed scorecard, from the run's state and the tuning stage's last reading. */
+async function final(game: string, runs: string, harness: string, json: string | undefined): Promise<number> {
+  const h = await openHarness(harness);
+  const dir = join(runs, game);
+  const state = existsSync(join(dir, "state.json")) ? readState(dir) : null;
+  const file = join(verdictDir(runs, game), `${FROZEN_STAGE}.json`);
+  const frozen = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as VerdictFile) : null;
+  const frozenSeeds = h.limits["seeds.frozen"]?.value;
+  const card = scorecard({ game, state, frozen, checks: h.registry.checks, targets: h.targets, frozenSeeds: typeof frozenSeeds === "number" ? frozenSeeds : Number.NaN });
+  console.log(`yard status --for final: ${game}`);
+  for (const l of scorecardLines(card)) console.log(l);
+  if (json !== undefined) writeFileSync(resolve(json), `${JSON.stringify(card, null, 1)}\n`);
+  return card.lacks.length === 0 ? 0 : 1;
 }

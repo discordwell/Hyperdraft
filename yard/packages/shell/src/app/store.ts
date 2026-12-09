@@ -49,6 +49,11 @@ export type StoreDeps<G extends GameShape> = {
   readonly clientInfo?: () => ClientInfo | null;
   /** The skin the page's address names (`?skin=`), or null: the page draws with it over the saved setting. */
   readonly skinFromAddress?: string | null;
+  /**
+   * The game is still in tuning (its manifest's `inTuning`): the new-run page offers its named tunings. Otherwise it
+   * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
+   */
+  readonly inTuning?: boolean;
 };
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
@@ -60,6 +65,8 @@ export class Store<G extends GameShape> {
   /** The skin the page draws with, chosen at start-up (game.ts `SkinSet.pick`). */
   readonly skin: Skin;
   readonly errors: string[] = [];
+  /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
+  readonly inTuning: boolean;
   private readonly deps: StoreDeps<G>;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
@@ -91,6 +98,7 @@ export class Store<G extends GameShape> {
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    this.inTuning = deps.inTuning === true;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
     this.pageVariant = this.knownVariant(deps.variant ?? null);

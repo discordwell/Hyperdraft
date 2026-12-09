@@ -5,10 +5,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import recordingReplays from "../recording-replays.check.ts";
 import type { WholePlant, WholeRun } from "../whole.ts";
-import { firstDifference, missingRuns, plantCaught, runFaults } from "../whole.ts";
+import { firstDifference, heldText, missingRuns, plantCaught, runFaults } from "../whole.ts";
 import { plantWhole, wholeBase } from "../../../plants/screen/whole-base.ts";
 import wholeBlind from "../../../plants/screen/whole-blind.plant.ts";
 import wholeDiverged from "../../../plants/screen/whole-diverged.plant.ts";
+import wholeHeldShort from "../../../plants/screen/whole-held-short.plant.ts";
 import wholeReplayOff from "../../../plants/screen/whole-replay-off.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onPlant, testRoot } from "./ctx.ts";
@@ -39,6 +40,18 @@ describe("a run's faults", () => {
     const d = runFaults({ ...sound(), diverged: { at: 7, after: "fire", kind: "number", path: "hp", page: 31, engine: 30 } });
     expect(d.map((f) => f.kind)).toEqual(["diverged"]);
     expect(d[0]!.text).toMatch(/after action 7 \(fire\), the page shows hp as 31 and the engine holds 30/);
+  });
+
+  // The maintainer's decision, 2026-12-08: a stage holds the record to the acts it holds built (the join: the first).
+  it("holds a run to the acts it is held to: a death inside them is a fault, one in a later act is not", () => {
+    const lost = (reached: number): WholeRun => ({ ...sound(), result: "lost", acts: { reached, of: 3 } });
+    expect(runFaults(lost(1), 1).map((f) => f.kind)).toEqual(["acts"]);
+    expect(runFaults(lost(1), 1)[0]!.text).toMatch(/stopped in act 1 of 3 \(lost\), inside the acts it is held to \(act 1\)/);
+    expect(runFaults(lost(2), 1)).toEqual([]);
+    expect(heldText(lost(2), 1)).toBe("held act 1 of 3; played through act 2, and died in act 2; not reached act 3");
+    // Held to every act, as a record with no bound is: a death in the last act did not finish it.
+    expect(runFaults(lost(3)).map((f) => f.kind)).toEqual(["acts"]);
+    expect(runFaults({ ...sound(), acts: { reached: 3, of: 3 } })).toEqual([]);
   });
 
   it("tells a caught plant from one the test was blind to", () => {
@@ -79,10 +92,27 @@ describe("screen.recording-replays", () => {
     expect(v.state).toBe("untrusted");
   });
 
+  it("passes a run that died in a later act than the stage holds, and says it only played that act through", async () => {
+    const r = wholeBase("bench");
+    const runs = r.runs.map((x, i) => (i === 0 ? { ...x, result: "lost" as const, acts: { reached: 2, of: 3 } } : { ...x, acts: { reached: 3, of: 3 } }));
+    const v = await recordingReplays.run(NO_GAME, { ...plantWhole(t.ctx, "later", { ...r, held: { stage: "J1", acts: 1, why: "J1" }, runs }), stage: "J1" });
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.evidence).toMatch(/held act 1 of 3; played through act 2, and died in act 2/);
+    expect(v.evidence).toMatch(/held to 1 of 3 acts/);
+  });
+
+  it("fails a record held to fewer acts than its stage holds", async () => {
+    const r = wholeBase("bench");
+    const runs = r.runs.map((x) => ({ ...x, acts: { reached: 3, of: 3 } }));
+    const v = await recordingReplays.run(NO_GAME, { ...plantWhole(t.ctx, "fewer", { ...r, held: { stage: "J1", acts: 1, why: "J1" }, runs }), stage: "F6" });
+    expect(faultsOf(v)).toEqual([expect.stringMatching(/^screen\.whole-held /)]);
+  });
+
   for (const [plant, code] of [
     [wholeDiverged, "screen.whole-diverged hard@1024x768"],
     [wholeReplayOff, "screen.whole-replay regular@1440x900"],
     [wholeBlind, "screen.whole-blind view-number"],
+    [wholeHeldShort, "screen.whole-acts regular@1440x900"],
   ] as const)
     it(`fails its plant ${plant.id}`, async () => {
       const v = await onPlant(recordingReplays, plant, t.ctx);
