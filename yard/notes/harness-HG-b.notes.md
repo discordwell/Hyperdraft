@@ -54,3 +54,16 @@ Running log. The report is `harness-HG-b.md`.
 - Scratchpad dirs are shared with other sessions: my `base` snapshot vanished mid-unit. Later dirs are `hgb-*`.
 - First game: text digest (x4c text-shard, item 1063010 skipped) at 11e59fbc7 equals the base a31eba243, 100 items
   (base 18m45s, head 20m10s, 1 worker each). Wiki built at base and head: 365 files, byte for byte the same.
+
+## The end
+
+- Merged origin/yard-hf (`5454f8c97`) and origin/yard-trunk (`7be0fcdf0`) at `dca1d341e`: clean; they brought the HF
+  check's report and a resize fix in packages/shell/gfx/resize.ts and loops/resize.ts, nothing of mine.
+- `pnpm typecheck` clean. Shell 235, harness 228, screen 142, ink.spec 3.
+- Trace (x4c trace-shard, one process, at the 11e59fbc7 snapshot): 100 same, 0 differ, 1063010 not recorded.
+- `pnpm game --game four-dollars --workers 2`: first run 37 of 38 (art check tests read LFS pointers); after
+  `git lfs pull --include="art-runs/yard-noir/review/b-quiet/img/**"` the art check passes (47) and a second whole run
+  is ok in 252.1 s (fast tests 4003, harness 228, screen 142, briefs 68, wiki 360 pages, ledger ok).
+- A one-worker run of core/protocol/contract/players/wiki/probe/mechanics/discover/delve tests sat over 20 minutes in a
+  discover test; I stopped it (my own pid) as `pnpm game`'s fast tests cover those packages.
+- Plants: 49, 48 caught; the loud walk green on the fixture (named).
