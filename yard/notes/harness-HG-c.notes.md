@@ -69,3 +69,8 @@
 - pnpm game --game four-dollars: art check tests failed on LFS pointer screens; pulled the 3 accepted screens
   (git lfs pull -I .../screen_*); the suite passes alone (47). Rerun whole at the final head.
 - Stub route shows the protocol's default spoken names ("play Scaffold Strike #2 -> Scaffold Dummy 1"): integrator item.
+- pnpm game --game four-dollars --workers 2: 37 of 38 green (fast tests 3984); art check tests failed on LFS pointers,
+  pass after pulling the three accepted screens. Rerun whole at the end.
+- Stub real path: the stub's dist was rebuilt by the loop at 11:31, so its facts went stale and the route was empty;
+  the stage calibrated anyway (fixed: stops before any call). gfx again, facts copied to scratch root, run started.
+- Calibration files are from yard-words at 2d2d369ac (it has moved since: words.json and first-run.new.md changed).
