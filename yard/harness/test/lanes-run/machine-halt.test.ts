@@ -5,8 +5,10 @@
 // do not install) halts the run with its reason and the one command that reads the gate again, and opens no round. On
 // a scratch repository with a bare remote and the dry run's stub session.
 
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { bench } from "../../run/bench.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { LANES } from "../../run/lanes.ts";
 import { DryRun, digest, drive } from "../dryrun/session.ts";
@@ -56,6 +58,31 @@ describe("a stage's end refused by the machine", () => {
     expect([after.stages["T1"]!.status, after.stages["T1"]!.round, after.stages["T1"]!.loop.fix]).toEqual(["done", 1, 0]);
     expect(ofKind(run.journal(), "resume").find((r) => r.stage === "T1")).toMatchObject({ said: "the long simulations ended" });
     expect((await run.advance()).launches.map((l) => l.stage)).toContain("T2");
+  });
+
+  // HC check (2026-12-08): the halt was planted through `advance` only by a wait for the worker lock. A loop past its
+  // budget on a machine loaded from outside at the bench's cap is the other machine fault a stage's end reads.
+  it("a loaded bench at the cap halts the run the same way and opens no fix round", async () => {
+    const run = new DryRun({ name: "a loaded bench at T1's end", stops: [], verdicts: {}, work: {} });
+    made.push(run);
+    // The bench reads ten times slower than its kept best, every busy core from outside: the scale is capped at 2.
+    const file = join(run.root, "fast.json");
+    const load = { total: 12, own: 0, outside: 12, ownProcs: 0 };
+    await bench({ roots: [], threads: 1, units: 200_000, file, load });
+    const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
+    writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
+    run.lanes.config({ loops: loops(1), bench: { threads: 1, units: 200_000, file, load } });
+    run.lanes.loop("wait 4000");
+    const fails: string[] = [];
+    const out = await drive(run, (ok, what) => void (ok || fails.push(what)), (o) => o.standing === "halted");
+    expect(fails).toEqual([]);
+    const st = run.state();
+    expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
+    expect(st.halt!.message).toMatch(/machine\.loaded: .*No fix round is opened, since the work was not at fault\./);
+    expect(out.lines.join("\n")).toContain('Once the machine is free: pnpm yard advance --game probe --regate T1 --why "<what freed the machine>"');
+    const t1 = st.stages["T1"]!;
+    expect([t1.status, t1.round, t1.loop.fix]).toEqual(["gating", 1, 0]);
+    expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
   });
 
   it("a stage end the work refused still opens a fix round", async () => {
