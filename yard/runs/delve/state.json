@@ -269,7 +269,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -278,9 +278,9 @@
         "build",
         "look-fix"
       ],
-      "run": null,
+      "run": "wf_dc888f21-09d",
       "started": "2026-12-09T13:30:11.438Z",
-      "progress": "2026-12-09T16:31:03.790Z",
+      "progress": "2026-12-09T16:31:17.693Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
