@@ -6,17 +6,31 @@
 //   node_modules/.bin/vitest run --config harness/test/vitest.config.ts jobs   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { billLines, loadSpec, parseSpec } from "../cmd/job.ts";
+import type { Manifest } from "../../packages/core/node/manifest.ts";
+import { type JobSpec, billLines, loadSpec, parseSpec } from "../cmd/job.ts";
 import { fold, styleJob } from "../jobs/T6.job.ts";
 import { forksJob } from "../jobs/T5.job.ts";
+import { cardUse, pilotJob } from "../jobs/A2.job.ts";
+import { joinJob } from "../jobs/J1.job.ts";
+import { variantsJob } from "../jobs/F4.job.ts";
+import { integrationJob } from "../jobs/F6.job.ts";
+import { foldHead } from "../jobs/head.ts";
+import { foldLadder, ladderJob, rungsOf } from "../jobs/ladder.ts";
+import { LIMITS } from "../targets.ts";
+
+const TARGETS_SEEDS = LIMITS["seeds.confirm"].value;
 
 const YARD = resolve(import.meta.dirname, "../..");
 const root = mkdtempSync(join(tmpdir(), "yard-jobs-"));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+const tmp = mkdtempSync(join(tmpdir(), "yard-jobs-"));
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+  rmSync(tmp, { recursive: true, force: true });
+});
 
 const base = { what: "w", arms: 1, chunks: [{ id: "a" }], cmd: ["x"], chunkThreadSeconds: 1, workers: 1, wallBudget: 1 };
 
@@ -106,5 +120,151 @@ describe("T5's job", () => {
 
   it("is defined, and says what T4 owes when the game has no forks file", async () => {
     await expect(loadSpec({ game: "four-dollars", stage: "T5", round: 1, yard: YARD }, null)).rejects.toThrow(/bible\/forks\.json does not exist: T4 writes each open fork/);
+  });
+});
+
+// The referee of the stage texts (ask 1, 2026-12-08): `pnpm yard job` for the pilot, the two getting-good stages, the
+// join, the variants and the integration printed "no job is defined" and exited 2, so each of those stages' first or last
+// part could not launch. Each has a job now, read from the game's own data; a part no tool makes yet is refused by name.
+describe("every stage with a job has its job file", () => {
+  it("defines a job for each stage whose work holds one, and each prints its bill", async () => {
+    const { STAGES } = await import("../graph.ts");
+    const { existsSync } = await import("node:fs");
+    const withJob = STAGES.filter((g) => g.work.includes("job")).map((g) => g.id);
+    expect(withJob).toEqual(["T6", "T5", "A2", "A5", "J1", "F2", "F4", "F6"]);
+    for (const id of withJob) expect(existsSync(join(YARD, "harness", "jobs", `${id}.job.ts`)), id).toBe(true);
+    // The first game has every part (a client, variants, the sim's own run policy): each job's bill prints.
+    for (const id of ["A2", "A5", "J1", "F2", "F4", "F6"]) {
+      const sp = await loadSpec({ game: "four-dollars", stage: id, round: 1, yard: YARD }, null);
+      expect(sp, id).not.toBeNull();
+      expect(billLines(id, 1, sp!, [])[0], id).toMatch(new RegExp(`^job ${id}, round 1: `));
+    }
+  });
+});
+
+describe("the ladder (A5, F2)", () => {
+  const manifest = (root: string, id = "toy") => ({ id, root }) as unknown as Manifest;
+
+  it("plays the reference's rungs on the game's fitted run policy, and refuses them by name when it has none", () => {
+    const root = join(tmp, "ladder");
+    const none = rungsOf(manifest(root));
+    expect(none.rungs.map((r) => r.id)).toEqual(["random", "greedy", "search"]);
+    expect(none.lacks[0]!.tool).toContain("yard/games/toy/players/run-policy.json");
+    mkdirSync(join(root, "yard/games/toy/players"), { recursive: true });
+    writeFileSync(join(root, "yard/games/toy/players/run-policy.json"), "{}");
+    const fitted = rungsOf(manifest(root));
+    expect(fitted.rungs.map((r) => r.id)).toEqual(["random", "greedy", "search", "reference", "rollouts"]);
+    expect(fitted.rungs[3]!.flags).toEqual(["--bot", "t2", "--policy", "games/toy/players/run-policy.json"]);
+    expect(fitted.lacks).toEqual([]);
+    // The sim's own first game plays its default table.
+    expect(rungsOf(manifest(join(tmp, "none"), "four-dollars")).rungs[3]!.flags).toEqual(["--bot", "t2"]);
+  });
+
+  it("is the confirm seeds on the hard setting, every rung on the same seeds", () => {
+    const sp = parseSpec(ladderJob(manifest(join(tmp, "ladder")), { what: "w" }), "A5");
+    expect("seeds" in sp && sp.seeds).toBe(TARGETS_SEEDS);
+    for (const c of sp.chunks) expect(c.cmd!.join(" ")).toMatch(/--hard --seeds confirm --from \d+ --runs \d+ --workers \{workers\} --out \{out\}$/);
+    const random = sp.chunks.filter((c) => c.id.startsWith("random-")).map((c) => [c.from, c.to]);
+    expect(sp.chunks.filter((c) => c.id.startsWith("rollouts-")).map((c) => [c.from, c.to])).toEqual(random);
+  });
+
+  it("folds each rung's wins with their interval, each rung against the one below by seed, and where the top rung dies", () => {
+    const rungs = [
+      { id: "low", what: "low", flags: [], runSeconds: 1 },
+      { id: "high", what: "high", flags: [], runSeconds: 1 },
+    ];
+    const chunks = [{ id: "low-0" }, { id: "high-0" }];
+    const row = (seed: number, won: boolean, act = 1) => ({ seed, result: won ? "won" : "lost", act, bossHp: null });
+    const low = { rows: Array.from({ length: 40 }, (_, i) => row(i, i % 4 === 0)), stats: { encounters: { a: { played: 40, deaths: 30 } } } };
+    const high = { rows: Array.from({ length: 40 }, (_, i) => row(i, i % 4 !== 3, i % 4 === 3 ? 2 : 1)), stats: { encounters: { boss: { played: 35, deaths: 6 }, b: { played: 40, deaths: 4 }, c: { played: 40, deaths: 0 } } } };
+    const f = foldLadder(rungs, chunks, [low, high]);
+    expect(f.rungs.map((r) => [r.rung, r.runs, r.won, r.winRate])).toEqual([["low", 40, 10, 25], ["high", 40, 30, 75]]);
+    expect(f.rungs[1]!.interval[0]).toBeLessThan(75);
+    expect(f.steps).toEqual([expect.objectContaining({ upper: "high", lower: "low", diff: 50, pairs: 40, beats: true })]);
+    expect(f.top!.dies.map((d) => d.encounter)).toEqual(["boss", "b"]);
+    expect(f.top!.diedInAct).toEqual({ "act 2": 10 });
+  });
+});
+
+describe("the jobs at one head (J1, F4, F6)", () => {
+  const game = (client: boolean, variants: readonly string[] = []) => ({ m: { id: "toy", root: tmp } as unknown as Manifest, client, variants });
+  const ids = (sp: JobSpec) => sp.chunks.map((c) => c.id);
+
+  it("runs each lane's loop, the build and the browser once at one head, and refuses the parts no tool makes", () => {
+    const j1 = parseSpec(joinJob(game(true, ["base", "bold-1"])), "J1");
+    expect(ids(j1)).toEqual(["head", "game", "gfx", "gfx-input", "build", "full", "runs-base-random-regular", "runs-bold-1-random-regular", "head-after"]);
+    expect(j1.chunks.find((c) => c.id === "full")!.cmd!.slice(-4)).toEqual(["pnpm", "full", "--game", "toy"]);
+    expect(j1.chunks.find((c) => c.id === "runs-bold-1-random-regular")!.cmd!.join(" ")).toContain("--variant bold-1 --bot random");
+    expect(j1.lacks!.map((l) => l.part)).toEqual([expect.stringMatching(/^one art top-up/), expect.stringMatching(/^one model pilot/)]);
+    // A game with no client has no graphics loop to run.
+    expect(ids(parseSpec(joinJob(game(false)), "J1"))).toEqual(["head", "game", "head-after"]);
+  });
+
+  it("the integration runs every gating check into the run's own folder", () => {
+    const f6 = parseSpec(integrationJob(game(true), "/runs"), "F6");
+    expect(f6.chunks.find((c) => c.id === "checks")!.cmd!.join(" ")).toContain("harness/bin/yard.ts check --all --game toy --runs /runs");
+    expect(f6.lacks!.map((l) => l.tool)).toEqual([expect.stringContaining("yard status --for final"), expect.stringContaining("model players")]);
+  });
+
+  it("the variants' job plays every variant the pack lists, and refuses a pack with none", () => {
+    const f4 = parseSpec(variantsJob(game(true, ["base", "bold-1"])), "F4");
+    expect(ids(f4).filter((i) => i.startsWith("soak-"))).toEqual(["soak-base", "soak-bold-1"]);
+    expect(ids(f4).filter((i) => i.startsWith("runs-"))).toHaveLength(8);
+    expect(() => variantsJob(game(true))).toThrow(/lists no variant in its `tunings`/);
+  });
+
+  it("folds the steps: green, the one head, and a red step's tail", () => {
+    const steps = [{ id: "game", what: "g", cmd: ["x"], seconds: 1 }, { id: "gfx", what: "f", cmd: ["x"], seconds: 1 }];
+    const chunks = [{ id: "head" }, { id: "game" }, { id: "gfx" }, { id: "head-after" }];
+    const r = (code: number, tail: string[] = []) => ({ cmd: ["x"], code, ms: 1000, failed: [], tail });
+    const ok = foldHead(steps, [], chunks, [r(0, ["abc"]), r(0), r(0), r(0, ["abc"])]);
+    expect([ok.head, ok.oneHead, ok.green]).toEqual(["abc", true, true]);
+    const moved = foldHead(steps, [], chunks, [r(0, ["abc"]), r(0), r(1, ["FAIL a"]), r(0, ["def"])]);
+    expect([moved.oneHead, moved.green, moved.steps[1]!.tail]).toEqual([false, false, ["FAIL a"]]);
+  });
+
+  it("a step records how its command ended and exits 0, with the home folder hidden", () => {
+    const out = join(tmp, "step.json");
+    const r = spawnSync(process.execPath, ["harness/jobs/step.ts", "--out", out, "--", process.execPath, "-e", `console.log("FAIL the loop at ${homedir()}/x"); process.exit(3)`], { cwd: YARD, encoding: "utf8" });
+    expect(r.status).toBe(0);
+    const s = JSON.parse(readFileSync(out, "utf8")) as { code: number; failed: string[] };
+    expect(s.code).toBe(3);
+    expect(s.failed).toEqual(["FAIL the loop at ~/x"]);
+  });
+});
+
+describe("the pilot's job (A2)", () => {
+  it("plays the pilot as it stands and refuses the per-action count by the tool it lacks", () => {
+    const sp = parseSpec(pilotJob({ id: "toy", root: tmp } as unknown as Manifest), "A2");
+    expect(sp.chunks[0]!.cmd!.join(" ")).toContain("--game toy --bot t2 --policy prior --seeds dev");
+    expect(sp.lacks![0]!.tool).toMatch(/a choice log from the turn search/);
+    expect(cardUse([{ stats: { cards: { a: { drawn: 10, played: 9 }, b: { drawn: 10, played: 1 }, c: { drawn: 0, played: 0 } } } }]).map((c) => [c.card, c.playedShare])).toEqual([["b", 10], ["a", 90]]);
+  });
+});
+
+// HC check (2026-12-08): a chunk whose result lacked a field the fold reads was read as no runs, a run that did not win,
+// or no card used, and the job ended green with a rung that played nothing.
+describe("a job's chunk whose result lacks a field the fold reads", () => {
+  const row = (seed: number) => ({ seed, result: "won", act: 1, bossHp: null });
+  const whole = { rows: [row(1), row(2)], stats: { encounters: { a: { played: 2, deaths: 0 } }, cards: { strike: { drawn: 4, played: 3 } } } };
+  const rungs = [{ id: "low", what: "low", flags: [], runSeconds: 1 }];
+  const chunks = [{ id: "low-0" }];
+  const plants: readonly (readonly [string, unknown, RegExp])[] = [
+    ["no result at all", undefined, /chunk low-0: its result is not a JSON object/],
+    ["no rows", { stats: whole.stats }, /chunk low-0: its result has no 'rows'/],
+    ["a row with no result", { ...whole, rows: [row(1), { seed: 2, act: 1 }] }, /chunk low-0: row 2 has no 'result'/],
+    ["a row with no seed", { ...whole, rows: [{ result: "lost", act: 1 }] }, /chunk low-0: row 1 has no 'seed'/],
+    ["no encounters", { rows: whole.rows, stats: { cards: whole.stats.cards } }, /chunk low-0: its result has no 'stats\.encounters'/],
+  ];
+  it("is refused by the ladder's fold, naming the chunk and the field", () => {
+    expect(foldLadder(rungs, chunks, [whole]).rungs[0]).toMatchObject({ runs: 2, won: 2 });
+    for (const [what, raw, said] of plants) expect(() => foldLadder(rungs, chunks, [raw]), what).toThrow(said);
+  });
+  it("is refused by the pilot's fold, which reads the cards too", () => {
+    const sp = parseSpec(pilotJob({ id: "toy", root: tmp } as unknown as Manifest), "A2");
+    const two = (r: unknown) => [whole, r];
+    expect((sp.combine!(two(whole)) as { cards: unknown[] }).cards).toHaveLength(1);
+    expect(() => sp.combine!(two({ rows: whole.rows, stats: { encounters: {} } }))).toThrow(/chunk pilot-50: its result has no 'stats\.cards'/);
+    for (const [what, raw] of plants.slice(1)) expect(() => sp.combine!(two(raw)), what).toThrow(/chunk pilot-50: /);
   });
 });

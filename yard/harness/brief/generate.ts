@@ -16,7 +16,7 @@ import { readLateNotes } from "./late-notes.ts";
 import { carries } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
-import { gameDocsDir, writesGameDocs } from "../run/lanes.ts";
+import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
@@ -99,9 +99,12 @@ const LOOP = (game: string): Readonly<Record<Lane, string>> => ({
   harness: `\`pnpm game --game ${game}\` is the harness lane's loop; it runs the ledger check and the harness's own tests.`,
 });
 
-/** The lanes a stage holds, by name (2.3): a stage of several works in the first and writes the others' paths there. */
-const laneName = (lanes: readonly Lane[]): string =>
-  lanes.length <= 1 ? `the ${lanes[0] ?? "session's"} lane` : `the ${lanes[0]} lane, and holds the ${lanes.slice(1).join(" and ")} lanes too: their paths are written in the ${lanes[0]} lane's folder`;
+/** The lanes a stage holds, by name (2.3): a stage of several works in one (lanes.ts `primaryOf`) and writes the others' paths there. */
+const laneName = (lanes: readonly Lane[]): string => {
+  if (lanes.length <= 1) return `the ${lanes[0] ?? "session's"} lane`;
+  const p = primaryOf(lanes);
+  return `the ${p} lane, and holds the ${lanes.filter((l) => l !== p).join(" and ")} lanes too: their paths are written in the ${p} lane's folder`;
+};
 
 /** Seats that change no code: they write their report and notes, and nothing else. */
 const READS = new Set(["judge", "referee", "verifier", "looker", "art-looker", "diagnosis", "refuter", "mid-check", "player", "draft", "draft-codex"]);

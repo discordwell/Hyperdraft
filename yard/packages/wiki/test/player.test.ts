@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
-import { loadSource } from "../src/game.ts";
+import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
 import { checkPlayerRules, checkPlayerText, figures, processWords } from "../src/player.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
@@ -43,7 +43,7 @@ describe("process words", () => {
   });
 
   it("appear nowhere the player reads", () => {
-    const result = buildWiki({ seeds: 20 });
+    const result = buildWiki(wikiGame, { seeds: 20 });
     expect(result.checks.find((c) => c.id === "playerText")?.details).toEqual([]);
   });
 

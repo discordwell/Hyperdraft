@@ -12,7 +12,8 @@ const check: Check = {
   rows: ["L60"],
   level: "data",
   cls: "advisory",
-  stages: ["T7", "G2", "G4", "J1", "F1", "F5", "F6"],
+  // Not F5: the words lane makes no frames, and the join and the integration read the screens at one head.
+  stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   target: "screen.words-at-rest-other",
   plants: ["screen.words-board", "screen.v2-words-page"],
   least: () => GRID_NAMES.length,

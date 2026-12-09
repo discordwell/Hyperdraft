@@ -163,6 +163,13 @@ export type ShellHooks = {
   ahead(): readonly { readonly key: string; readonly page: PageKind; readonly state: string; readonly commits: boolean; readonly options: number }[];
   /** The fingerprint of what the player sees now (as `ahead`'s `state`), or null with no run. */
   here(): string | null;
+  /**
+   * What the player may see now, the engine's observation as the page holds it, or null with no run: the whole-game
+   * test (loops/whole.ts) holds it equal to a headless copy's after every action.
+   */
+  observation(): unknown;
+  /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
+  revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */

@@ -17,7 +17,9 @@ import { scriptedRun } from "../../packages/sim/test/scripted-human.ts";
 import type { C0Ctx } from "../checks/players/c0.check.ts";
 import { openHarness } from "../checks/registry.ts";
 import type { Ctx } from "../checks/types.ts";
-import { ownerRuns } from "../cmd/owner-runs.ts";
+import { ownerRuns, strategyPath } from "../cmd/owner-runs.ts";
+import { matchesAny } from "../run/guard.ts";
+import { lanePaths } from "../run/lanes.ts";
 import { settle, stampFor } from "../run/verdict.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -216,5 +218,15 @@ describe("C0, the check", () => {
     expect(v.entries?.[0]?.path).toContain("further than random");
     expect(v.evidence).toMatch(/^n = 1, not a measurement; no flag moved/);
     expect(readdirSync(join(root, "loops", ".cache", "plants", "players.weak-reference"))).toEqual(["r-plant-weak-reference.jsonl"]);
+  });
+});
+
+// The referee of the stage texts (ask 12): `yard owner-runs` read the strategy file at games/<game>/strategy.json, a path
+// no lane may write, so the getting-good stage that writes it could not end with it.
+describe("the strategy file's default", () => {
+  it("is in the game's players folder, which the gameplay lane writes", () => {
+    const p = strategyPath("/x/yard", "toy");
+    expect(p).toBe("/x/yard/games/toy/players/strategy.json");
+    expect(matchesAny(`yard/${p.slice("/x/yard/".length)}`, lanePaths("gameplay", "toy"))).toBe(true);
   });
 });

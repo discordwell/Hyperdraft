@@ -29,6 +29,13 @@ describe("the registry", () => {
     expect(r.refused).toEqual([]);
   });
 
+  it("refuses a screen check registered for a stage that holds no graphics lane", async () => {
+    const r = await load([{ id: "screen.toy", stages: ["G4", "F5"] }, { id: "t.words", stages: ["F5"] }]);
+    expect(r.checks.has("screen.toy")).toBe(false);
+    expect(reasons(r, "screen.toy")).toEqual([expect.stringContaining("registered for F5, which holds no graphics lane")]);
+    expect(r.checks.has("t.words")).toBe(true);
+  });
+
   it("refuses a check with no plant", async () => {
     const r = await load([{ id: "t.bare", plants: [] }]);
     expect(r.checks.has("t.bare")).toBe(false);

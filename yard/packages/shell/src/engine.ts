@@ -115,6 +115,27 @@ export type Engine<G extends GameShape> = {
   /** The run's seed once it is over, else null: a seed is public only then. */
   seedIfOver(state: StateOf<G>): number | null;
   readonly profiles: Profiles<G>;
+  /**
+   * How a player of the game's pack plays this engine. Absent when this engine's state is the pack's and its keys are
+   * the pack's, as the client template's are.
+   */
+  readonly pack?: PackBridge<G>;
+};
+
+/**
+ * The game's pack (its rules on the chassis, which the sim's players play) inside an engine whose state or keys are its
+ * own: a fight drawn as a bench the cards are placed on, say. The whole-game test (`pnpm full`, loops/whole.ts) asks a
+ * player of the sim for the pack's actions and makes them on the page by this engine's keys.
+ */
+export type PackBridge<G extends GameShape> = {
+  /** The pack's state inside this one (core's GameState): what a player of the pack reads. */
+  state(s: StateOf<G>): unknown;
+  /**
+   * This engine's keys that make `keys`, the pack's actions a player takes from `state(s)`: one action between fights or
+   * in a choice, or a fight's turn up to its end. Each key is legal when its turn comes. They may make the actions only
+   * nearly (a bench fires its cards at targets of its own); the player is asked again from where they lead.
+   */
+  route(s: StateOf<G>, keys: readonly string[]): readonly ActionKey[];
 };
 
 export type Profiles<G extends GameShape> = {
