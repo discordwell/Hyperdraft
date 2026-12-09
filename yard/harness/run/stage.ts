@@ -369,7 +369,7 @@ const leftFile = (a: StageArgs, what: "gating" | "ending"): string => join(L.yar
 
 /** `runTimed`, with the command's process id in `file` while it runs. */
 /** The most of a loop's waiting for the machine's worker lock that its budget forgives: past it the loop is stopped. */
-const WAIT_CAP_MS = 30 * 60_000;
+const WAIT_CAP_MS = 60 * 60_000;
 
 /**
  * Runs a loop under its budget, its process recorded in `file`. The time its steps stand waiting for the machine's
