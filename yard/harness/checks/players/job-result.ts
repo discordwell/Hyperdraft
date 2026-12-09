@@ -52,10 +52,10 @@ export function latestJobResult(runs: string, game: string, stage: string): { re
 
 /**
  * The faults of a job result before its numbers are read: none to read, a halt, an unfinished job, another game's or
- * another stage's. `refusals`: whether a part the job refused (`lacks`) fails the gate (the ladder's) or is listed only
- * (the pilot's, whose count by mechanic action no tool makes yet).
+ * another stage's. A part the job refused (`lacks`) fails the gate, unless it is one of `listed`, the parts the gate
+ * names for its seat to make by hand (the pilot's count by mechanic action, which no tool makes yet).
  */
-export function resultFaults(got: ReturnType<typeof latestJobResult>, at: { readonly runs: string; readonly game: string; readonly stage: string; readonly row: RowId; readonly refusals: "fail" | "list" }): { readonly faults: Fault[]; readonly listed: string[] } {
+export function resultFaults(got: ReturnType<typeof latestJobResult>, at: { readonly runs: string; readonly game: string; readonly stage: string; readonly row: RowId; readonly listed: readonly string[] }): { readonly faults: Fault[]; readonly listed: string[] } {
   const faults: Fault[] = [];
   const listed: string[] = [];
   const fault = (code: string, path: string, message: string, fix: string | null): void => void faults.push({ code, path, message, row: at.row, fix });
@@ -72,7 +72,7 @@ export function resultFaults(got: ReturnType<typeof latestJobResult>, at: { read
   else if (j.complete !== true) fault("players.unfinished", file, `the job did not finish: ${j.done ?? "?"} of ${j.of ?? "?"} chunks`, "start the job again: it continues from its chunks");
   for (const l of j.lacks ?? []) {
     const said = `the job refused ${l.part}: it lacks ${l.tool}`;
-    if (at.refusals === "fail") fault("players.refused", file, said, `make what it lacks, then run the job again`);
+    if (!at.listed.includes(l.part)) fault("players.refused", file, said, `make what it lacks, then run the job again`);
     else listed.push(said);
   }
   return { faults, listed };

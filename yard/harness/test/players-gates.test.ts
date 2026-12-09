@@ -71,6 +71,16 @@ describe("players.pilot", () => {
     expect(v.evidence).toMatch(/not read here: the job refused each mechanic action's uses/);
   });
 
+  // The HD check (2026-12-09): every refusal of the pilot's job was listed for the seat, so a job that refused half
+  // its runs, or any part but the count by mechanic action, passed the gate.
+  it("fails a refusal of any part but the count by mechanic action", async () => {
+    const r = pilotResult(game, "stub");
+    const lacks = [...(r.job!.lacks ?? []), { part: "half of the runs", tool: "more time" }];
+    const v = await pilot.run(game, plantResult(ctx, "pilot-refused", "A2", { ...r, job: { ...r.job!, lacks } }));
+    expect(codes(v)).toEqual(["players.refused"]);
+    expect(v.faults![0]!.message).toMatch(/refused half of the runs/);
+  });
+
   it("fails a missing result, and one that does not say how many runs never ended", async () => {
     expect(codes(await pilot.run(game, { ...ctx, runs: join(root, "none") } as Ctx))).toEqual(["players.no-result"]);
     const old = pilotResult(game, "stub");

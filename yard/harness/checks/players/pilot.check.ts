@@ -10,6 +10,7 @@
 //   it.
 
 import type { Check, Fault, Game, Verdict } from "../types.ts";
+import { CHOICE_LOG_LACK } from "../../jobs/A2.job.ts";
 import { latestJobResult, resultFaults, runsOf } from "./job-result.ts";
 
 const ROW = "L129";
@@ -53,7 +54,7 @@ const check: Check = {
   async run(game, ctx): Promise<Verdict> {
     const runs = runsOf(ctx);
     const got = latestJobResult(runs, ctx.gameId, STAGE);
-    const head = resultFaults(got, { runs, game: ctx.gameId, stage: STAGE, row: ROW, refusals: "list" });
+    const head = resultFaults(got, { runs, game: ctx.gameId, stage: STAGE, row: ROW, listed: [CHOICE_LOG_LACK.part] });
     const measured = got?.result.measured as PilotRuns | undefined;
     const seeds = got?.result.job?.bill?.seeds;
     const faults = [...head.faults, ...(got === null || head.faults.length > 0 ? [] : pilotFaults(measured, seeds, game, got.file))];

@@ -60,7 +60,7 @@ const check: Check = {
     const runs = runsOf(ctx);
     const stage = ctx.stage != null && (LADDER_STAGES as readonly string[]).includes(ctx.stage) ? ctx.stage : (LADDER_STAGES.find((s) => latestJobResult(runs, ctx.gameId, s) !== null) ?? "A5");
     const got = latestJobResult(runs, ctx.gameId, stage);
-    const head = resultFaults(got, { runs, game: ctx.gameId, stage, row: ROW, refusals: "fail" });
+    const head = resultFaults(got, { runs, game: ctx.gameId, stage, row: ROW, listed: [] });
     const measured = got?.result.measured as Ladder | undefined;
     const seeds = got?.result.job?.bill?.seeds;
     const faults = [...head.faults, ...(got === null || head.faults.some((f) => f.code === "players.halted" || f.code === "players.unfinished") ? [] : ladderFaults(measured, seeds, got.file))];

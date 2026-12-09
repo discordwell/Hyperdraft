@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import type { Ctx, Game } from "../../checks/types.ts";
 import type { JobCtx, JobResult } from "../../checks/players/job-result.ts";
 import { foldLadder } from "../../jobs/ladder.ts";
+import { CHOICE_LOG_LACK } from "../../jobs/A2.job.ts";
 import { LIMITS } from "../../targets.ts";
 
 /** The ladder's rungs, lowest first, and the share of a hundred seeds each wins: a ladder in which each beats the one below. */
@@ -32,7 +33,7 @@ export const ladderResult = (game: string, stage: string, measured: unknown, ext
 export function pilotResult(game: Game, gameId: string, change: Record<string, unknown> = {}): JobResult {
   const runs = 100;
   const cards = Object.keys(game.content.cards).sort().map((card) => ({ card, drawn: 150, played: 90, held: 60, playedShare: 60 }));
-  return { job: { stage: "A2", round: 1, game: gameId, complete: true, bill: { seeds: runs }, lacks: [{ part: "each mechanic action's uses", tool: "a choice log from the turn search" }] }, measured: { runs, won: 40, winRate: 40, interval: [30, 50], capped: 0, dies: [], cards, ...change } };
+  return { job: { stage: "A2", round: 1, game: gameId, complete: true, bill: { seeds: runs }, lacks: [CHOICE_LOG_LACK] }, measured: { runs, won: 40, winRate: 40, interval: [30, 50], capped: 0, dies: [], cards, ...change } };
 }
 
 /** Writes a job result as the game's, in a runs folder of the plant's own, and returns the context that reads it. */
