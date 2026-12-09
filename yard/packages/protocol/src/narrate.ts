@@ -333,7 +333,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "hp":
         if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to ${overTime}.`);
-        if (e.cause === "heal") lines.push(`You heal ${e.delta}, to ${e.after}.`);
+        if (e.cause === "heal") lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.

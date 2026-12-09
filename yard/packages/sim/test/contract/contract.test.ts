@@ -11,7 +11,7 @@ import { actionNames, narrate, parseCommand, renderObservation, replayRunLog, ru
 import type { EncounterSetup } from "../../src/index.ts";
 import { NO_CONTEXT, T2_DEFAULTS, encounterState, leafValue, makeBot, publicModel, runChoice } from "../../src/index.ts";
 import type { CairnRun, CairnState, EchoState } from "./fixture.ts";
-import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TIER_WORDS, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
+import { CHILLER, DUMMY, ECHO_STEP, LOBBER, MASON, TEND, TENDER, TIER_WORDS, TOPPLER, arrivalCost, cairn, echo, fixture, runOf, stackOf, stateOf } from "./fixture.ts";
 
 const CASE = (key: string) => caseId(`scaffold_${key}`);
 const STRIKE = "scaffold_strike";
@@ -849,5 +849,63 @@ describe("X4c 1: a card's tier, read right", () => {
       { word: null, plus: 1 },
     ]);
     expect(cardLabel({ name: jab.name, tierMark: tierMark(noir, jab, 1) })).toBe(`${jab.name}+`);
+  });
+});
+
+// X4c (ask T4-mend-enemy): core's `heal` healed the player only, so no foe could mend another (delve's promise 17: the
+// tenders mend Stowe, and dew stops them). `mend` is an enemy's operation beside it: the fixture's Tender mends the
+// dummy TEND a turn.
+describe("X4c 2: an enemy mends itself or another enemy of its fight", () => {
+  /** The Tend fight with the dummy `down` below its max HP, the cairn 4 tall (so the Tender's intent shows: ask 6). */
+  const tend = (down: number, game: Game = fixture): GameState =>
+    edit(fight("tend", undefined, 7, game), (es) => {
+      es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - down;
+      stateOf<CairnState>(es, cairn).height = 4;
+    });
+  const intentOf = (s: GameState, game: Game = fixture) => {
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    return v.enemies.find((e) => e.enemy === TENDER)!.intent!;
+  };
+
+  it("the intent forecasts what lands: the mend and whom, short of the max HP, and nothing at full HP", () => {
+    expect(intentOf(tend(8)).parts).toEqual([{ part: "mend", amount: TEND, who: DUMMY, name: "Scaffold Dummy" }]);
+    expect(intentOf(tend(8)).text).toContain(`mends Scaffold Dummy ${TEND}`);
+    expect(intentOf(tend(3)).parts).toEqual([{ part: "mend", amount: 3, who: DUMMY, name: "Scaffold Dummy" }]);
+    expect(intentOf(tend(0))).toMatchObject({ nothing: "noEffect", parts: [{ part: "mend", amount: 0 }] });
+  });
+
+  it("the enemy turn mends the dummy, never past its max HP, with its event and its narration", () => {
+    for (const down of [8, 3]) {
+      const s0 = tend(down);
+      const before = observe(fixture, s0);
+      const { state, events } = act(s0, "endTurn:");
+      const dummy = read(state).enc.enemies.find((e) => e.enemy === DUMMY)!;
+      const healed = flat(events).filter((e) => e.e === "hp" && e.unit.unit === "enemy");
+      expect(healed).toEqual([{ e: "hp", unit: { unit: "enemy", uid: dummy.uid }, delta: Math.min(TEND, down), after: dummy.hp, cause: "heal" }]);
+      expect(narrate(events, before, observe(fixture, state))).toContain(`Scaffold Dummy ${dummy.uid} mends ${Math.min(TEND, down)}, to ${dummy.hp}.`);
+    }
+    expect(read(act(tend(3), "endTurn:").state).enc.enemies[0]!.hp).toBe(read(tend(0)).enc.enemies[0]!.maxHp);
+  });
+
+  it("an enemy mends itself", () => {
+    const tender = fixture.content.enemies[TENDER]!;
+    const selfish = { ...tender, pattern: { ...tender.pattern, actions: [{ ...tender.pattern.actions[0]!, effect: [{ op: "mend" as const, amount: TEND, target: { sel: "self" as const } }] }] as typeof tender.pattern.actions } };
+    const game: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: selfish } } };
+    const s0 = edit(fight("tend", undefined, 7, game), (es) => {
+      es.enc.enemies[1]!.hp -= 10;
+      stateOf<CairnState>(es, cairn).height = 4;
+    });
+    expect(intentOf(s0, game).text).toBe(`Tend: mends ${TEND}`);
+    const after = read(act(s0, "endTurn:", game).state, game).enc.enemies[1]!;
+    expect(after.hp).toBe(read(s0, game).enc.enemies[1]!.hp + TEND);
+  });
+
+  it("the searching player reads it through the state: the leaf after a mend is worth less than the same leaf without one", () => {
+    const tender = fixture.content.enemies[TENDER]!;
+    const idle = { ...tender, pattern: { ...tender.pattern, actions: [{ ...tender.pattern.actions[0]!, effect: [] }] as typeof tender.pattern.actions } };
+    const still: Game = { ...fixture, content: { ...fixture.content, enemies: { ...fixture.content.enemies, [TENDER]: idle } } };
+    const leaf = (game: Game) => leafValue(game, tend(8, game), T2_DEFAULTS.weights, { steps: 0 }, false, NO_CONTEXT, T2_DEFAULTS.beam).value;
+    expect(leaf(fixture)).toBeLessThan(leaf(still));
   });
 });

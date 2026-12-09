@@ -33,6 +33,9 @@ export const DUMMY = enemyId(id("dummy"));
 export const TOPPLER = enemyId(id("toppler"));
 export const LOBBER = enemyId(id("lobber"));
 export const CHILLER = enemyId(id("chiller"));
+export const TENDER = enemyId(id("tender"));
+/** What the Tender mends the dummy each turn (X4c: an enemy's `mend`). */
+export const TEND = 5;
 
 // ---------------------------------------------------------------------------
 // cairn
@@ -313,6 +316,8 @@ const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
 const FLAGS_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("flags")), name: "Fixture Flags", enemies: [{ enemy: TOPPLER, cast: null, ownStep: null }, { enemy: LOBBER, cast: null, ownStep: null }] });
 /** A foe whose one move speaks to the cairn with no hit (X4b: an enemy's `mech` operation). */
 const CHILL_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("chill")), name: "Fixture Chill", enemies: [{ enemy: CHILLER, cast: null, ownStep: null }] });
+/** The dummy and a Tender that mends it each turn (X4c: an enemy's `mend`). */
+const TEND_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: caseId(id("tend")), name: "Fixture Tend", enemies: [{ enemy: DUMMY, cast: null, ownStep: null }, { enemy: TENDER, cast: null, ownStep: null }] });
 
 /**
  * The fixture game: the scaffold's content, two more foes and a case for their flags, a top tier of 2, and the two
@@ -331,9 +336,10 @@ export const fixture: Game = {
         enemy(TOPPLER, "Toppler", 20, swing("Shove", 4, ["topple"])),
         enemy(LOBBER, "Lobber", 20, swing("Lob", 3, ["over"])),
         enemy(CHILLER, "Chiller", 20, { id: actionId("chill"), name: "Chill", effect: [{ op: "mech", id: "cairn", ev: "chill", n: 2 }], how: "fist" }),
+        enemy(TENDER, "Tender", 20, { id: actionId("tend"), name: "Tend", effect: [{ op: "mend", amount: TEND, target: { sel: "named", enemy: DUMMY } }], how: "fist" }),
       ]),
     },
-    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE, CHILL_CASE]) },
+    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FLAGS_CASE, CHILL_CASE, TEND_CASE]) },
   },
   rules: { ...scaffold.rules, mechanics: { defining: cairn, risk: echo } },
 };

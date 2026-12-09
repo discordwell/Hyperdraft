@@ -31,3 +31,13 @@ Progress log, appended as work goes. Continue from the last entry.
   cost column. Text check: cardFaces (exported) reads every tier of a module-worded card. The first game's built wiki
   is byte-identical to the base's (365 files; scratch wiki-base vs wiki-head). Tests: wiki module-words.test.ts (4),
   plants of the text check and the cost each fail.
+- Item 2 done: core op `mend` {amount: Amount, target: self | named} (ops.ts MendOp, ops/mend.ts, intent slot), verb
+  healEnemy (engine/damage.ts; event hp cause "heal" on the enemy), PartView "mend" {amount landing (capped by missing
+  HP), who, name}, zeroed; narration "<enemy> mends N, to H."; template chip (health glyph), wiki chip (heal), the
+  first game's client partSymbol case (type-forced, one line). Fixture: Tender mends the dummy 5 (case "tend"). Tests
+  X4c 2 (4): forecast on the intent (and noEffect at full HP), the turn's mend capped with its event and narration,
+  self mend, T2's leaf worth less after a mend. Plants: execute gone -> 4 fail; part gone -> 1 fails.
+  Delve: dew made real. The document (synthesis 12 + its sim.ts `stowe.mends: 12`, applied each foes' turn, unresized,
+  unless dew) says what it is: Stowe's moves end with `unless(dew, mend self 12)` (foes.ts; appended, not prepended:
+  forks.json's arm four-four-five sets Stowe's effect paths by index, and his parts read nothing of his health).
+  kit.test's todo is now "promise 17: dew" [12, 0]. Delve tests 246 pass, no todo.

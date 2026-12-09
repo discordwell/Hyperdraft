@@ -2,6 +2,7 @@
 // points here and nowhere else. Unit: engine (U1).
 
 import type { EncSim } from "../rules.ts";
+import type { EnemyUid } from "../ids.ts";
 import type { EffectSource, EnemyState, RunState } from "../state.ts";
 import type { StatusStacks, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusKit, statusTableOf } from "../statuses.ts";
@@ -140,6 +141,18 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
  * Heals the player up to max HP (rule 98). Usable in and out of encounters.
  * Returns the HP gained. It has no log, so the caller emits `hp` with cause "heal".
  */
+/** An enemy on the board mends `n`, never above its max HP (X4c), with its `hp` event; returns what it mended. */
+export function healEnemy(es: EncSim, uid: EnemyUid, n: number): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined || n <= 0) return 0;
+  const mended = Math.min(n, Math.max(0, e.maxHp - e.hp));
+  if (mended > 0) {
+    e.hp += mended;
+    es.log.emit({ e: "hp", unit: { unit: "enemy", uid }, delta: mended, after: e.hp, cause: "heal" });
+  }
+  return mended;
+}
+
 export function healPlayer(run: RunState, n: number): number {
   if (n <= 0) return 0;
   const before = run.hp;

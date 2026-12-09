@@ -8,8 +8,8 @@
 // In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `rime:N`;
 // types.ts `HitFlag`), Guard is `gainBlock`, Rise is the pack's `rise` status, a call is `summon`, and a foe that picks
 // at random has a `pick` pattern with the simulation's odds as whole weights. Each foe says on `mech.course` whether
-// it is a night thing (2.11). Stowe's moves read the kit (kit.ts). The simulation's `mends` (the tenders mending Stowe)
-// has no chassis operation and is left out: kit.ts says so, and the dew example waits on it.
+// it is a night thing (2.11). Stowe's moves read the kit (kit.ts). The simulation's `mends` (the tenders mending Stowe
+// at each of his moves, unresized, unless the kit holds dew) is the chassis's `mend` on himself (X4c).
 
 import type { ActNo, ActionDef, EnemyDef, EnemyId, Op, PickOption } from "../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
@@ -27,8 +27,10 @@ type Part =
   | { readonly k: "rise"; readonly n: number }
   /** A foe it calls in (the simulation's `call`); a key of FOES below. */
   | { readonly k: "call"; readonly foe: Called }
+  /** HP it mends itself (the simulation's `mends`; not resized, as Guard is not). */
+  | { readonly k: "mend"; readonly n: number }
   /** A part the kit takes off: it happens unless the kit holds the piece. */
-  | { readonly k: "unless"; readonly piece: "song" | "warmth"; readonly parts: readonly Part[] };
+  | { readonly k: "unless"; readonly piece: "dew" | "song" | "warmth"; readonly parts: readonly Part[] };
 
 const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
 const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
@@ -55,6 +57,8 @@ type Foe = {
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts (Stowe's first blow, which warmth takes off). */
   readonly opener?: Move;
+  /** What it mends itself at each move, unless the kit holds dew (the simulation's `mends`: Stowe's tenders). */
+  readonly mends?: number;
 };
 
 // ---- the seventeen -------------------------------------------------------------------------------------------------
@@ -81,7 +85,7 @@ const FOES = {
   hungry: { name: "Heat-Hungry", place: "hall", hp: 110, night: false, role: "regular", moves: [move("Reach", "reach", reach(17)), move("Grasp", "reach", reach(8, 2)), move("Feed", null, rise(4))], weights: [5, 3, 2] },
   // Stowe: his cycle starts on his double blow (the simulation's), so the first is an opener that warmth takes off.
   stowe: {
-    name: "Aldous Stowe", place: "hall", hp: 600, night: false, role: "boss",
+    name: "Aldous Stowe", place: "hall", hp: 600, night: false, role: "boss", mends: 12,
     opener: move("Blow", "fist", { k: "unless", piece: "warmth", parts: [hit(16, 2)] }),
     moves: [move("Call the Household", null, { k: "unless", piece: "song", parts: [call("household")] }), move("Stand in the Glare", null, guard(35), rise(4)), move("The Great Blow", "reach", reach(40)), move("Blow", "fist", hit(16, 2))],
   },
@@ -124,6 +128,8 @@ function ops(parts: readonly Part[], scale: Scale): Op[] {
         return [{ op: "applyStatus", status: RISE, stacks: p.n, target: { sel: "self" } }];
       case "call":
         return [{ op: "summon", enemy: foeId(p.foe), count: 1, upTo: null }];
+      case "mend":
+        return [{ op: "mend", amount: p.n, target: { sel: "self" } }];
       case "unless":
         return [...unless(p.piece, ops(p.parts, scale))];
     }
@@ -131,7 +137,11 @@ function ops(parts: readonly Part[], scale: Scale): Op[] {
 }
 
 function actionOf(key: FoeKey, m: Move, i: number, scale: Scale): ActionDef {
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, scale) };
+  // The simulation mends a foe with `mends` as each of its moves is made, unless the kit holds dew. Written after the
+  // move's own parts, which read nothing of its health, so a content path into them (a fork's arm) stays where it was.
+  const mends: Foe["mends"] = (FOES[key] as Foe).mends;
+  const parts: readonly Part[] = mends === undefined ? m.parts : [...m.parts, { k: "unless", piece: "dew", parts: [{ k: "mend", n: mends }] }];
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(parts, scale) };
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 

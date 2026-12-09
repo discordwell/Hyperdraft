@@ -152,6 +152,8 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "flee", n: null, times: 1, tip: said("walks out") };
     case "heal":
       return { glyph: "act", n: p.amount, times: 1, tip: said(`heals ${p.amount}`) };
+    case "mend":
+      return { glyph: "health", n: p.amount, times: 1, tip: said(p.who === "self" ? `mends ${p.amount}` : `mends ${p.name} ${p.amount}`) };
     case "junk":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "card":

@@ -6,8 +6,7 @@
 // the last fight's `litWhen` (fights.ts). The run layer that finds the pieces is not built (T4 architect, open 2):
 // until it is, four of the Noon Hall's fights set one each as they close (fights.ts), on the chassis's board.
 //
-// Dew has no rule to take off yet: no chassis operation mends an enemy (core's `heal` heals the player), so Stowe's
-// pattern holds no mend and the dew example waits (test/kit.test.ts). Core is not changed for it here.
+// Dew takes off Stowe's mend, the chassis's `mend` at each of his moves (foes.ts; X4c, ask T4-mend-enemy).
 
 import type { Condition, Effect, FlagDef, FlagId } from "../../../packages/core/src/index.ts";
 import { flagId } from "../../../packages/core/src/index.ts";
