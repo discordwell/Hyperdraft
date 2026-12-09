@@ -404,7 +404,7 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 52. The office: a passage
 
-*Augie's office; behind the door's glass the cobbler from downstairs in his apron, holding up the evening paper, whose masthead reads «THE LEDGER». [No page rises and nothing waits for a click: the arrival is part of the office, and a new pin appears on the wall map. The lead's card tells it, in this person's voice.]*
+*Augie's office; behind the door's glass the cobbler from downstairs in his apron, holding up the evening paper, whose masthead reads «THE HARROW LEDGER». [No page rises and nothing waits for a click: the arrival is part of the office, and a new pin appears on the wall map. The lead's card tells it, in this person's voice.]*
 
 ## 53. The office, day 6
 
@@ -1062,10 +1062,8 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## 316. The summary
 
-*The run's days as a list of small pictures at the right; at the left the verdict, Strand's line and the buttons.*
+*The run's days as a list of small pictures at the right; at the left the verdict, Strand's line and the buttons. [Cut: «COPY».]*
 
-> COPY
->
 > NEW RUN
 >
 > TITLE
@@ -1398,15 +1396,13 @@ Part 2 lists every other string of this section once, by the screen it shows on:
 
 ## The summary after a run (won or lost)
 
-*At the end of every run. [Cut: «A day off.», «As it stood at the end.».]*
+*At the end of every run. [Cut: «A day off.», «As it stood at the end.», «COPIED».]*
 
 > Day «day»: «name»
 >
 > Closed, healed «healed». HP «hpIn» to «hpClose».
 >
 > Day «day»: Rest
->
-> COPIED
 >
 > AGAIN, FROM THE TOP
 >

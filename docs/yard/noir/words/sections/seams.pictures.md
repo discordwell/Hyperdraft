@@ -20,7 +20,7 @@ One line each for the art list and the interface, in the order a run meets them.
 
 It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage, the book taken off his wrist. On the built boss, where the Ragman sold the book on, panels 1 to 3 do not hold.
 
-- Panel 1 (`panel.a1.book`, as painted): the loft, Dot by the open cage with her tin, Augie with the book and its chain.
+- Panel 1 (`panel.a1.book`, repainted): Dot with her tin and Augie with the book and its chain, the room behind them dark. As painted it shows the loft's open cage, the wrong room after the Vault or the Roofs (editor F10).
 - Panel 2 (`panel.a1.pages`): «A. Sloane» in the witness column of every row, the only words that read; the names are too small to read. After some of them, a small mark in another ink; below the names, that hand's marks, painted so the eye slides off them.
 - Panel 3 (`panel.a1.lighter`): the lighter catching the book's corner, the strange marks last to catch; Augie's portrait beside his line.
 - Panel 4 (`panel.a1.hill`, repainted as STORY.md 7.2 asks): the window high over the city's lights, so "the Hill" is a place the player sees, the gray-gloved hand on the mirror's frame, the book burning small in the glass.
@@ -36,7 +36,7 @@ It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage
 
 - The window: rain on it every day of the act. Ida's paper on the blotter, opening to its witness line when pointed at.
 - Arrivals, each part of the office with a new pin and no page: the telephone ringing; the evening paper on the mat; Feld the cobbler behind the door's glass; a note under the door; a toe tag through the letter slot; Nell Pacek behind the glass in her husband's pit coat (Down Number Nine and the Steward's Report); a note in block capitals (Pour Night).
-- Which arrival brings which lead (each told on its card, act2's): Feld the cobbler for the Molly B., the Wake at the Anchor and Rye on the Trolley; the evening paper for the Fish Trucks and the Policy Writer; the telephone for the Hill Account, the Sergeant's Game, the Raid Wagon, Rosa Hears Things, the Bag Man and Benny's Envelope; Nell Pacek for the Steward's Report; a note under the door for Coffee on the Picket Line and the Pit Mouth; a toe tag for Rye Under the Bread.
+- Which arrival brings which lead (each told on its card, act2's, whose faces it matches; editor F3): the telephone for the Hill Account (Dot), Last Call at the Gilded Bell, the Sergeant's Game, Rosa Hears Things and the Bag Man (Rosa), Benny's Envelope (Benny), Coyle's Furnace (Gorski) and the Raid Wagon (no face); Feld the cobbler behind the glass for Crates Off the Molly B., the Wake at the Anchor and Rye on the Trolley; Nell Pacek behind the glass for Down Number Nine and the Steward's Report; the evening paper on the mat for the Fish Trucks and the Numbers Man; a note under the door for Pour Night (in block capitals), the Pit Mouth and Coffee on the Picket Line; a toe tag for Rye Under the Bread (Doc). No office on day 1: Section Four is the act's cold open (rule 8).
 - Day 5: a morgue toe tag through the slot, string and all, so it reads as the morgue's before a word is read; pointed at, it opens large, in pencil: «Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?» No name on it.
 - Day 7: a gray kid glove lying across Ida's paper on the blotter, over its witness line. It stays there for the rest of the act. Pointed at, it names itself and nothing more.
 - Day 10: the handbill on the floor inside the door, its biggest line (GORSKI FOR MAYOR) readable in the office without pointing; pointed at, it opens large: «LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR».
@@ -49,7 +49,7 @@ It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage
 
 - Panel 1 (`panel.a2.under`, as painted): the sash going under, the carnation turning, a diver's helmet behind.
 - Panel 2 (`panel.a2.dawn` and `panel.a2.dawn_walt`): behind Nell, women still waiting at the gate as the cage empties, so "most of them" is seen; Walt beside her with *walt_home*.
-- Panel 3 (`panel.ledger`): «MAYOR LOST IN MINE FLOOD · GORSKI ELECTED» and, smaller, «ASHWORTH TRUST SAYS MINERS STILL OWE». The masthead is act3's (Over.tsx:43 sets THE HARROW LEDGER; Act 1's cobbler holds up THE LEDGER: one name for one paper).
+- Panel 3 (`panel.ledger`): «MAYOR LOST IN MINE FLOOD · GORSKI ELECTED» and, smaller, «ASHWORTH TRUST SAYS MINERS STILL OWE». The masthead is act3's: «THE HARROW LEDGER» (Over.tsx:43), the same as the paper Act 1's cobbler holds up (one name for one paper; editor F9).
 
 ## Between Acts 2 and 3
 
@@ -61,11 +61,10 @@ It follows the plan's boss (`act1.read.md` part three): Dot in the Ragman's cage
 
 ## Act 3's office
 
-- The window: a new gas lamp on an iron post, lit, where Acts 1 and 2 had none; from day 5 the lamps lit the length of Cable Street; from day 9 a brass lamp burning on the landing behind the door's glass, nobody near it. Three steps closer, with no words.
+- The window: a new gas lamp on an iron post where Acts 1 and 2 had none, lighting itself as the act's first office opens (day 2; day 1 is the Ball, the act's cold open, with no office); from day 5 the lamps lit the length of Cable Street; from day 9 a brass lamp burning on the landing behind the door's glass, nobody near it. Three steps closer, with no words.
 - The blotter bare where Ida's paper lay, the kit's pieces on it.
-- Arrivals: yellow chalk on the door frame and a road kid behind the glass; a pawn ticket under the door; the Athenaeum's night porter behind the glass with his cap in his hands (the midpoint); a toe tag through the slot; the evening paper open at its society page; somebody calling up from under the new lamp.
-- Which arrival brings which lead (each told on its card, act3's): the chalk and the road kid for Tuesday's Tally, the Paddy Wagon and Coffee in the Jungle; somebody under the new lamp for the Kessler Lamp and Rats in the Coal Cellar; the telephone for Stop Press; Feld the cobbler for the Last Car Up the Hill and Two Drunks Swinging; a toe tag for A Truck Off Pier Nine and the Dead Cart; a note under the door for the Shell Game.
-- Stop Press, with *fire_unanswered*: LOTTIE BRANDT set fourth among the eleven names on the slugs (act3's case; it carries the line this section cut).
+- Arrivals, each matching the face on its lead card (act3's; editor F3): yellow chalk on the door frame and the road kid behind the glass, for The Man in the Rain and the Paddy Wagon; Old Tuesday behind the glass, for The Man in the Rain the other way and Coffee in the Jungle; the telephone, for Stop the Presses (the night foreman) and the Shell Game (Rosa); a pawn ticket under the door, for Ashworth's Mirrors (Sorkin); a note under the door in Dot's hand, for the Reading Room (the midpoint); Feld the cobbler behind the glass holding up the evening paper, for the Athenaeum Choir (open at its society page), Two Drunks Swinging and The New Lamp the other way; a toe tag through the slot, for Every Death in Harrow, A Truck Off Pier Nine and the Dead Cart (Doc); a yard man in a railroad cap shouting up from under the window, for The New Lamp; the super with his lantern behind the glass, for Rats in the Coal Cellar; the motorman in his cap behind the glass, for The Last Car Up the Hill.
+- Stop the Presses, with *fire_unanswered*: LOTTIE BRANDT set fourth among the eleven names on the slugs (act3's case; it carries the line this section cut).
 - Study: Dot across from Augie with the Trust's ledgers, the clock at two. Rest: Augie asleep with the blind down, the lamp's light round its edges.
 - The Fence: men in gray coats at Rosa's bar, silver coins on the wood.
 

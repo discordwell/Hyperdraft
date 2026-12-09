@@ -1,6 +1,6 @@
 # How Her Mark talks
 
-Binding on every string in Her Mark, under `docs/yard/harness/WORDS.md`; decided 2026-12-09 from a blind judging (`voice-decision.md`). `first-run.new.md` is Act 1 written this way.
+Binding on every string in Her Mark, under `docs/yard/harness/WORDS.md`; decided 2026-12-09 from a blind judging (`voice-decision.md`). `first-run.new.md` is Act 1 written this way. Augie's two lines are quoted as the second cold read left them (the editor, 2026-12-09: `notes/editor.md`); `words.json` holds every string as decided.
 
 The people in the picture talk to Augie Sloane. The picture, the board and the numbers carry the rest. Augie tells almost nothing, and most screens have no sentence.
 
@@ -11,7 +11,7 @@ The people in the picture talk to Augie Sloane. The picture, the board and the n
 2. **People speak from what they want now.** A fact is said because this person has a reason to tell this man now, never because the plan needs it.
    Right: "You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft." Wrong: "Read me this carbon. Bring my Dot home." · "And what's that, a train schedule?" (said so the player looks at the prop)
 3. **Augie tells little, and plainly.** He is the only narrator: one plain past-tense sentence of what he did or saw, beside his face, where nobody else would say it and no picture can show it. Act 1 has two. No summing up, no feelings, no quips.
-   Right: "I read her all of it but my name." · "He didn't say a word until his mother's stop." Wrong: "An X isn't a signature without a witness. I was the witness." · "I'm Augie Sloane. In 1931 I was a private detective in Harrow, and like half the town, mostly out of work."
+   Right: "I read it all to her except the line with my name." · "He didn't say a word till we got to his mother's stop." Wrong: "An X isn't a signature without a witness. I was the witness." · "I'm Augie Sloane. In 1931 I was a private detective in Harrow, and like half the town, mostly out of work."
 4. **Whole sentences, the way that person talks.** Ordinary order, the small words people use. No similes, smells, sayings, stings, or three short beats with a turn on the last. Slang only in a mouth that would use it, never in a step name or a note.
    Right: "Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly." Wrong: "The Flats smell like wet coal and other people's laundry." · "It put Dot on the Ragman's account at nine. She ran." · the step "Not a bull"
 5. **Understood cold.** A name, place or term is used only once the game has shown what it is (the terms below), or by someone whose line says it. One name for one person, house or case.
@@ -27,7 +27,7 @@ The lines quoted in `story-v3/STORY.md` and `BUILD.md` say what happens; each is
 
 | Who | How they talk; what they call him | Right | Wrong |
 |---|---|---|---|
-| Augie Sloane, ex-cop | Rule 3. Aloud: few words, polite to the poor, flat with the powerful | "I read her all of it but my name." | "Rent's paid, Landlord." |
+| Augie Sloane, ex-cop | Rule 3. Aloud: few words, polite to the poor, flat with the powerful | "I read it all to her except the line with my name." | "Rent's paid, Landlord." |
 | Ida Pruitt, laundress, cannot read | Short, polite; asks, never orders; "this paper", never "carbon"; Mr. Sloane | "I can't read, Mr. Sloane. Would you read this to me?" | "Bring my Dot home." |
 | Dot Pruitt, speaks from Act 2 | Quick, exact, law words learned by ear and used right; never soft; mister | "You burned it? That was evidence, mister." | "Nobody looks for girls like me. That's the whole trick." |
 | Old Tuesday, hobo | Road talk, "ain't", "the boys"; says where, never why; Sloane | "They can tell a cop by his shoes, Sloane." | "Lucky ones learn pockets. The rest go up the Hill." |
@@ -75,6 +75,6 @@ The rest: the landlady minds her rent, Bridget is Irish and in service, the Peac
 
 ## Touchstones
 
-The judges' favorites, as the game now has them: "I put my X on that paper, and a policeman signed it for me." · "I read her all of it but my name." · "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed." · "Ma sent you, didn't she?" · "He didn't say a word until his mother's stop." · "You won't tell my ma about the wallets, will you?"
+The judges' favorites, as the game now has them: "I put my X on that paper, and a policeman signed it for me." · "I read it all to her except the line with my name." · "There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed." · "Ma sent you, didn't she?" · "He didn't say a word till we got to his mother's stop." · "You won't tell my ma about the wallets, will you?"
 
 The line this page exists to stop: "Read me this carbon. Bring my Dot home."

@@ -1820,8 +1820,8 @@
  {
   "key": "content.cases[rats_in_the_coal_cellar_act1].beats[1].steps[the_furnace].name",
   "old": "The furnace",
-  "new": "The furnace",
-  "why": "kept: a plain step name"
+  "new": "Light the furnace",
+  "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's); the super's \"Dollar's yours if you light it\" asks for it"
  },
  {
   "key": "noirStory.cases[rats_in_the_coal_cellar_act1].cracked[0]",
@@ -1886,8 +1886,8 @@
  {
   "key": "content.cases[a_truck_off_pier_nine_act1].beats[0].steps[the_cab_door].name",
   "old": "The cab door",
-  "new": "The cab door",
-  "why": "kept: a plain step name"
+  "new": "Force the cab door",
+  "why": "Editor (notes/editor.md): F8, one name for one step: the same truck case in Acts 2 and 3 says what to do (act3's cold read 2 faulted the bare noun), so Act 1's does too"
  },
  {
   "key": "content.cases[a_truck_off_pier_nine_act1].beats[1].steps[the_drivers_belt].name",
@@ -1904,8 +1904,8 @@
  {
   "key": "content.cases[a_truck_off_pier_nine_act1].optional.name",
   "old": "The glovebox",
-  "new": "The glovebox",
-  "why": "kept: the optional step, plain"
+  "new": "Search the glovebox",
+  "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's)"
  },
  {
   "key": "noirStory.cases[a_truck_off_pier_nine_act1].cracked[0]",
@@ -2084,8 +2084,8 @@
  {
   "key": "content.cases[the_paddy_wagon_act1].beats[0].steps[the_drifters_story].name",
   "old": "The drifter's story",
-  "new": "The drifter's story",
-  "why": "kept: a plain step name"
+  "new": "Hear him out",
+  "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's)"
  },
  {
   "key": "content.cases[the_paddy_wagon_act1].beats[1].steps[get_him_clear].name",
@@ -3182,8 +3182,8 @@
  {
   "key": "content.flags[letter_found].meaning",
   "old": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
-  "new": "You have Mr. Ashworth's letter.",
-  "why": "the game's own words, to 'you' (rule 7). Revision 2: cold read 2 (cold2/act1.r1.md 82): \"from the Ashworth study\" was wrong when the letter came from Haller"
+  "new": "Mr. Ashworth's letter",
+  "why": "Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence"
  },
  {
   "key": "content.flags[cufflink].meaning",
@@ -3212,8 +3212,8 @@
  {
   "key": "content.flags[sorkin_tickets].meaning",
   "old": "Augie read Abe Sorkin's pawn tickets.",
-  "new": "You read Sorkin's pawn tickets.",
-  "why": "the game's own words, to 'you' (rule 7); shown in the Casebook and on what reads the flag"
+  "new": "Sorkin's pawn tickets",
+  "why": "Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are"
  },
  {
   "key": "content.flags[word_out].meaning",
@@ -3266,8 +3266,8 @@
  {
   "key": "new:office-arrival-paper:masthead",
   "old": null,
-  "new": "THE LEDGER",
-  "why": "first-run.new.md screen 52: the masthead of the paper the cobbler holds up at the door's glass; it teaches the Ledger before the cobbler names it"
+  "new": "THE HARROW LEDGER",
+  "why": "Editor (notes/editor.md): F9: one paper, one masthead: the ending's front page and Act 2's closing panel set THE HARROW LEDGER (Over.tsx:43); people still call it the Ledger"
  },
  {
   "key": "new:letter-close:letter",

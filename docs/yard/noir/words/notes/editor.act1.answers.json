@@ -1,0 +1,34 @@
+{
+ "rows": [
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act1].beats[0].steps[the_cab_door].name",
+   "new": "Force the cab door",
+   "why": "Editor (notes/editor.md): F8, one name for one step: the same truck case in Acts 2 and 3 says what to do (act3's cold read 2 faulted the bare noun), so Act 1's does too"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act1].optional.name",
+   "new": "Search the glovebox",
+   "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's)"
+  },
+  {
+   "key": "content.cases[the_paddy_wagon_act1].beats[0].steps[the_drifters_story].name",
+   "new": "Hear him out",
+   "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's)"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act1].beats[1].steps[the_furnace].name",
+   "new": "Light the furnace",
+   "why": "Editor (notes/editor.md): F8, one name for one step across acts (Act 3's); the super's \"Dollar's yours if you light it\" asks for it"
+  },
+  {
+   "key": "content.flags[letter_found].meaning",
+   "new": "Mr. Ashworth's letter",
+   "why": "Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence"
+  },
+  {
+   "key": "content.flags[sorkin_tickets].meaning",
+   "new": "Sorkin's pawn tickets",
+   "why": "Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are"
+  }
+ ]
+}

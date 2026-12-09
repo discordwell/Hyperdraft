@@ -1,18 +1,18 @@
 {
- "about": "Act 2's words under VOICE.md: one entry per row of act2.keys.json (old, new, why), new null when the string is cut, then new strings the screens need (key new:<screen>:<slot>, old null). Made by a table of decisions; act2.read.md lays the strings out on one route. Round 3: the last revision, on the second cold read (cold2/act2.r2.md); each row it changed has a `why` starting 'Round 3'.",
+ "about": "Act 2's words under VOICE.md: one entry per row of act2.keys.json (old, new, why), new null when the string is cut, then new strings the screens need (key new:<screen>:<slot>, old null). Made by a table of decisions; act2.read.md lays the strings out on one route. Round 3: the last revision, on the second cold read (cold2/act2.r2.md); each row it changed has a `why` starting 'Round 3'. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
  "section": "act2",
  "counts": {
   "rows": 393,
-  "kept": 153,
-  "changed": 113,
+  "kept": 149,
+  "changed": 117,
   "cut": 127,
   "new": 27,
   "words_before_per_row": 3927,
   "words_before_built": 3530,
   "words_before_planned": 397,
-  "words_after_per_row": 1396,
+  "words_after_per_row": 1400,
   "words_before_each_string_once": 3805,
-  "words_after_each_string_once": 1242
+  "words_after_each_string_once": 1247
  },
  "entries": [
   {
@@ -108,8 +108,8 @@
   {
    "key": "content.cases[section_four].opening.says",
    "old": "Four men under it. They're still tapping.",
-   "new": "This is company business, Sloane. Go home.",
-   "why": "The plan gives the opening line to Strand at the gate (plan:STORY.md §5.2 [Said as it opens (Strand)]); 'Be somewhere else' was a turn of phrase where a cop says go home (rule 4). The tapping is the step's."
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand calls him Mr. Sloane in Room 9 and on the won screen; one man, one way of talking in every act"
   },
   {
    "key": "content.cases[section_four].beats[0].steps[the_tapping].name",
@@ -660,14 +660,14 @@
   {
    "key": "yard/packages/client/src/encounter/LineBubble.tsx:212",
    "old": "Raid at midnight, Sloane. Be somewhere else.",
-   "new": "This is company business, Sloane. Go home.",
-   "why": "The client's copy of the line its profile swap matches; it must equal content.cases[section_four].opening.says, where the plan moves Strand's warning."
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "why": "Editor (notes/editor.md): F11: Strand's profile line must equal Section Four's opening (act2.pictures.md), and he says Mr. Sloane everywhere"
   },
   {
    "key": "yard/packages/client/src/encounter/LineBubble.tsx:212:2",
    "old": "Raid at midnight. And stay out of the Cut.",
-   "new": "This is company business, Sloane. Go home, and stay out of Number Nine.",
-   "why": "After a death in Act 2, Strand's warning names where Augie died (rule 150, kept); the plan's place is Number Nine."
+   "new": "This is company business, Mr. Sloane. Go home, and stay out of Number Nine.",
+   "why": "Editor (notes/editor.md): F11: Mr. Sloane, as in Room 9"
   },
   {
    "key": "content.cases[last_call_at_the_gilded_bell].scene.name",
@@ -1434,8 +1434,8 @@
   {
    "key": "content.cases[rye_under_the_bread_act2].scene.name",
    "old": "The Cold Water",
-   "new": "The Cold Water",
-   "why": "Passes: names the room plainly."
+   "new": "The Lake",
+   "why": "Editor (notes/editor.md): F8: the truck's room is The Lake in Acts 1 and 3 (one name for one room)"
   },
   {
    "key": "content.cases[rye_under_the_bread_act2].scene.pattern.actions[cold_water_act2].name",
@@ -1446,20 +1446,20 @@
   {
    "key": "content.cases[rye_under_the_bread_act2].scene.pattern.actions[the_water_floods_in_act2].name",
    "old": "Cold water",
-   "new": "Cold water",
-   "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7)."
+   "new": "Rising water",
+   "why": "Editor (notes/editor.md): F8: the lake's second move is Rising water in Acts 1 and 3; the room never says one word twice"
   },
   {
    "key": "content.cases[rye_under_the_bread_act2].beats[0].steps[the_cab_door].name",
    "old": "The cab door",
-   "new": "The cab door",
-   "why": "Passes: a plain step name (rule 7)."
+   "new": "Force the cab door",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Act 3's)"
   },
   {
    "key": "content.cases[rye_under_the_bread_act2].beats[1].steps[the_drivers_belt].name",
    "old": "The driver's belt",
-   "new": "The driver's belt",
-   "why": "Passes: a plain step name (rule 7)."
+   "new": "Haul the driver out",
+   "why": "Editor (notes/editor.md): F8: one name for one step across acts (Acts 1 and 3)"
   },
   {
    "key": "content.cases[rye_under_the_bread_act2].beats[2].steps[up_the_ladder].name",
@@ -2334,14 +2334,14 @@
   {
    "key": "content.flags[coyle_asking].meaning",
    "old": "Coyle's people are asking who Sloane works for.",
-   "new": "The company has hired gunmen as special police. One of them joins each case.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader's worst line: 'come into your cases' is no one's phrasing, and no line said what special police are. The mark's words are the game's (VOICE rule 7), in Act 1's shape for its calendar mark ('The Ragman has put a price on you. One of his men joins every case.'): what happened, then what it does to play. This is where the term is said once; the armband on every Hired Gun shows it."
+   "new": "The company has hired gunmen as special police. One of them joins every case.",
+   "why": "Editor (notes/editor.md): F6: the three acts' calendar marks end the same way (Act 1's \"One of them joins every case.\")"
   },
   {
    "key": "content.flags[dunne_paying].meaning",
    "old": "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head.",
-   "new": "One more man joins each case.",
-   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader's second-worst line, and one of the two marks was enough to explain. Day 5's says what special police are; day 9's gavel says only what it adds to play. 'One more man' is true whichever kind the plan's builders add (the plan: Dunne's delegates; as built: a Hired Gun)."
+   "new": "One more man joins every case.",
+   "why": "Editor (notes/editor.md): F6: \"every case\", as Acts 1 and 3 say it"
   },
   {
    "key": "content.flags[survey_read].meaning",

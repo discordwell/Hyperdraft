@@ -75,11 +75,11 @@ Every fact the story needs a player to have from the seams, taken from the bible
 
 | Fact | From | Where a player gets it now | When |
 |---|---|---|---|
-| A lamp nobody lit stands outside Augie's window | 5.3, 10.4 | the office's window: a new gas lamp, lit; the call is act3's | every day of Act 3 |
+| A lamp nobody lit stands outside Augie's window | 5.3, 10.4 | the office's window: a new gas lamp, lighting itself as the act's first office opens (day 2; day 1 is the Ball, with no office: editor F1), lit every day after | every day of Act 3 from day 2 |
 | The League's lamps lit the length of Cable Street (*league-knows*, day 5) | 5.3 | the window from day 5; the calendar flag is act3's | every run, from day 5 |
 | A lamp burned on Augie's landing, and nobody carried it up (*lamp-on-landing*, day 9) | 5.3, 10.2 | a brass lamp on the landing, seen through the door's glass, nobody near it | every run, from day 9 |
 | The kit's pieces lie where Ida's paper lay | 8.2, 10.4 | the blotter's picture | every day of Act 3 |
-| Discovery: the court ordered the Trust's books produced at the Athenaeum at midnight, Ashworth is "abroad", and Dot is already there | 5.3 | the night porter behind the glass; Dot's words are on Discovery's lead card (act3's) | every run, day 4 |
+| Discovery: the court ordered the Trust's books produced at the Athenaeum at midnight, Ashworth is "abroad", and Dot is already there | 5.3 | a note under the door in Dot's hand (editor F3: the night porter is a man Augie fights there); Dot's words are on Discovery's lead card (act3's) | every run, day 4 |
 | Each lead's arrival in Act 3: who brought it | 6.3 | the office's arrival pictures; its card's corner and speech are act3's | when it arrives |
 | Lottie, left in the fire, is one of the eleven paupers (*fire_unanswered*) | 6.3 | LOTTIE BRANDT on Stop Press's slugs (act3's case) | runs that left the fire cold |
 | The Hill drinks at Rosa's bar now | 4 | the Fence's picture (men in gray, silver on the bar) | when taken |
@@ -115,8 +115,8 @@ Every fact the story needs a player to have from the seams, taken from the bible
 - act2 and act3 put Nell's words on Down Number Nine's lead card and the court's order on Discovery's, since the arrivals that held them (my plan rows) are now pictures. Both have.
 - act2 shows Strand at Section Four with his name under his portrait, on every run that reaches Act 2, so the won screen's face is one a winner has seen. act2 also paints the Ashworth Trust on the Last Rally's and Sluice Gate Nine's closes, before the front page names it.
 - act2 may leave the Last Rally without a lead card: the handbill says it, as Sal's card does in Act 1. It has: the case is fixed on day 11 and its name lies over its first frame.
-- act3's Room 9 keeps Strand taking Augie's statement from the top, which is what "We'll keep this one" answers; the client shows that line only on a profile that has lost a run. act3 sets one masthead for the Ledger (THE LEDGER in Act 1, THE HARROW LEDGER in `Over.tsx:43`).
+- act3's Room 9 keeps Strand taking Augie's statement from the top, which is what "We'll keep this one" answers; the client shows that line only on a profile that has lost a run. One masthead for the Ledger: THE HARROW LEDGER (`Over.tsx:43`), and Act 1's cobbler holds up the same (editor F9).
 - act3 cut the last boss's "This time I read every one", which the first pass leaned on to keep Augie's line on Act 1's closing panel 3. The line stands on its own now; act3's court line ("I swore to what I'd witnessed") answers it.
 - The act cards: `first-run.new.md` screens 9 and 114 show ACT ONE and ACT TWO alone. Act 3's card does the same.
 - Intro panel 4's Augie line is rewritten here on the second cold read ("I read it all to her except the line with my name."), and Ida's portrait is decided for panels 2 to 4; `first-run.new.md` screens 6 to 8 and `VOICE.md` (rule 3, Augie's row, the touchstones) still give the old line and no portrait.
-- The seed is cut from the won and lost screens; chrome's COPY and COPIED (`Over.tsx:247`) go with it.
+- The seed is cut from the won and lost screens; chrome's COPY and COPIED (`Over.tsx:247`) went with it (editor F4).

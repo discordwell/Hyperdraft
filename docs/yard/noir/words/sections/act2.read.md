@@ -8,6 +8,8 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 **Words, before and after**, by the census's rule (a word is a run between spaces holding a letter or a digit), over the section's 393 rows and 28 new strings: 3927 words a row before (3530 built, 397 planned) and 1396 after; each string once, 3805 before and 1242 after (round 1 had 1663 and 1471, round 2 1455 and 1296). Of the 1242 (`yard/tools/words/tally.ts` on this file), 553 are in sentences, 128 are painted and 561 are names and labels; before, 3242 were in sentences and 563 in names. 153 rows are kept as they were, 113 changed, 127 cut; 27 new strings stand and one is cut. On Part 1's route, tally.ts counts 641 words, each string once, 291 of them in sentences (round 1: 747 and 400; round 2: 662 and 315); the census walk's Act 2 as built (screens 115 to 212) showed 923 of this section's words, 750 in sentences.
 
+**Editor, 2026-12-09.** The editor's changes across sections (`../notes/editor.md`) have a `why` starting "Editor". Here: Strand says "Mr. Sloane", as in Room 9; the calendar marks say "every case", as Acts 1 and 3 do; Rye Under the Bread's room, second move and steps take the names Acts 1 and 3 give the same truck (The Lake, Rising water, Force the cab door, Haul the driver out). Rows: 149 kept, 117 changed, 127 cut; each string once 1247 words, 555 in sentences.
+
 **Part 1** is one likely route: the owner's run (Hard), carried into the plan's Act 2. Day 1 Section Four; day 2 Last Call at the Gilded Bell; day 3 off; day 4 Down Number Nine; day 5 Benny's Envelope; day 6 off; day 7 The Sergeant's Game; day 8 Pour Night; day 9 off; day 10 Coyle's Furnace; day 11 The Last Rally; day 12 Sluice Gate Nine. **Part 2** gives every other case's lines, and the lines a route shows only sometimes, once each.
 
 # Part 1: one route
@@ -28,7 +30,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Lt. Abel Strand
 >
-> This is company business, Sloane. Go home.
+> This is company business, Mr. Sloane. Go home.
 >
 > The Roof
 >
@@ -172,7 +174,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Let me buy you a drink at the Gilded Bell tonight, Augie. My treat.
 >
-> The company has hired gunmen as special police. One of them joins each case.
+> The company has hired gunmen as special police. One of them joins every case.
 
 ## 22. The fight: The Gilded Bell
 
@@ -350,7 +352,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages.
 >
-> One more man joins each case.
+> One more man joins every case.
 
 ## 42. The fight: The Bottling Plant
 
@@ -684,13 +686,15 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 >
 > A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.
 >
-> The Cold Water
+> The Lake
 >
 > Cold water
 >
-> The cab door
+> Rising water
 >
-> The driver's belt
+> Force the cab door
+>
+> Haul the driver out
 >
 > Up the ladder
 >
@@ -788,7 +792,7 @@ Act 2 as the plan rebuilds it (`story-v3/STORY.md` 5.2, 6.2 and 9; `story-v2/BUI
 
 *Strand's line at Section Four after a death in Act 2 (screen 3); the Casebook's lines for the act's exhibits and flags, read in the Casebook and after "Writes in the Casebook:"; Down Number Nine's close with Walt home and the Last Rally's with the lamp pin are drawn, with no line. A case closed by fighting shows the same close as one closed by its steps.*
 
-> This is company business, Sloane. Go home, and stay out of Number Nine.
+> This is company business, Mr. Sloane. Go home, and stay out of Number Nine.
 >
 > Walt Pacek's reports
 >

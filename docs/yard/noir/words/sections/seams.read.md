@@ -2,6 +2,8 @@
 
 The seams section of Her Mark's words (`seams.words.json`), read in the order one likely run meets it: a new profile on Hard that wins, through the plan's three acts. Act 1 ends on the plan's boss (`act1.read.md` part three: Dot in the Ragman's cage, the book off his wrist), and Acts 2 and 3 keep the days of `story-v3/STORY.md` section 5. Screens 1 to 9 are `first-run.new.md`'s screens 1 to 9, and their words stand as it wrote them but one: the second cold read lost Augie's line on panel 4, so it is rewritten here, and Ida's portrait now sits beside each of her lines. Each screen gives what is on it in italics, with any change the picture needs in brackets, then this section's words exactly as shown. Words painted into a picture are in its line, between « and ». Only this section's words are quoted: a screen's other words (the day's number, a button, a lead card's speech, a case) belong to other sections and are named in the italics. A screen with no words keeps its heading. Part 2 gives every other line of the section once; which picture brings which lead in Acts 2 and 3 is in `seams.pictures.md`. The screens keep the numbers the cold reads used (`../cold2/seams.r1.md`, `../cold2/seams.r2.md`).
 
+**Editor, 2026-12-09.** The editor's changes across sections (`../notes/editor.md`) have a `why` starting "Editor". Here: no office on day 1 of Act 2 or Act 3 (each opens on its cold open, WORDS rule 8), the gas lamp lighting itself moves to Act 3's first office, Act 3's day-4 arrival is Dot's note, the paper's masthead is «THE HARROW LEDGER», and closing Act 1's first panel fits all three boss forms. No string of the section changed.
+
 The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the census counts them. It now holds 248: 189 on its rows and 59 in ten new strings, counting a template as shown. Of the 248, 128 are spoken (69 in the intro, `first-run.new.md`'s but for Augie's line, rewritten on the second cold read; 51 in the cutscenes between acts; Strand's 8 on the won screen of a profile that has lost a run), 84 are painted into pictures, and 36 are the title, the act cards and the end of a run. Spoken and narrated words fall from 1,777 to 128. This file shows 252 words once each, 155 of them in sentences (`node tools/words/tally.ts` on this file).
 
 ## Part 1: one run
@@ -68,7 +70,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 12. Closing Act 1 (1 of 4)
 
-*After the Ragman's Loft, its close and its rewards (act1's: on day 9 the Ragman's men took Dot and the book; she was in his cage when Augie came in; at the close she stands out of it, and the book, off the Ragman's wrist, is in Augie's hand). The loft after the fight, rag lines still swaying, the coat of coats empty on the boards; Dot in her gray tweed by the open cage, her cigarette tin in her hands; Augie under the skylight with the small black book open, its chain hanging from it.*
+*After the Ragman's Loft, its close and its rewards (act1's: on day 9 the Ragman's men took Dot and the book; she was in his cage when Augie came in; at the close she stands out of it, and the book, off the Ragman's wrist, is in Augie's hand). Dot in her gray tweed, her cigarette tin in her hands, and Augie with the small black book open, its chain hanging from it. [The room behind them dark, so the panel holds after any of the boss's three forms (the loft's cage, the vault's bars, the last pigeon loft on the roofs); as painted it shows the loft's open cage (editor F10).]*
 
 ## 13. Closing Act 1 (2 of 4)
 
@@ -112,11 +114,11 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 21. The office, Act 2, day 1
 
-*Augie's office, rain on the window; Ida's paper on the blotter in its handkerchief. Act 2's call and Section Four's pin are act2's; at Section Four the player meets Strand, his name under his portrait. [No caption.]*
+*[Not shown. Day 1 holds the act's cold open, Section Four, and nothing else to choose, so neither the office nor a lead card comes (WORDS rule 8; act2's screens 1 and 2; editor F2). The last opening panel, Number Nine's headframe at dawn, goes straight into the fight, where the player meets Strand, his name under his portrait.]*
 
 ## 22. The office, Act 2, day 2
 
-*Augie's office, rain on the window. [The telephone rings, and Feld the cobbler stands behind the door's glass in his apron; two new pins on the wall map. No page rises and nothing waits for a click. Each lead is told on its card, by whoever brought it (act2's).]*
+*Augie's office, the act's first time in it, rain on the window; Ida's paper on the blotter in its handkerchief. [The telephone rings, and Feld the cobbler stands behind the door's glass in his apron; two new pins on the wall map. No page rises and nothing waits for a click. Each lead is told on its card, by whoever brought it (act2's). No caption.]*
 
 ## 23. Study, Act 2, day 3
 
@@ -184,11 +186,11 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 38. The office, Act 3, day 1
 
-*Augie's office; the call and the Ball's pin are act3's. [Outside the window, on a new iron post, a gas lamp burning where the street had none. The blotter bare where Ida's paper lay, the kit's pieces on it. No caption.]*
+*[Not shown. The Ball is the act's cold open and day 1's only case, so neither the office nor a lead card comes (WORDS rule 8; act3's screens 1 and 2; editor F1). The last opening panel, Augie on the Crown Hill road at dusk, goes straight into the fight.]*
 
 ## 39. The office, Act 3, day 2
 
-*Augie's office. [Yellow chalk on the door frame and a road kid behind the glass; the evening paper on the mat, its masthead THE LEDGER as in Act 1; two new pins.]*
+*Augie's office, the act's first time in it. [Outside the window, on a new iron post where the street had none, a gas lamp lights itself as the office opens, with nobody on the pole and nobody in the street. The blotter bare where Ida's paper lay, the kit's pieces on it. Yellow chalk on the door frame and a road kid behind the glass; the telephone ringing; two new pins. No caption.]*
 
 ## 40. The office, Act 3, day 3
 
@@ -196,7 +198,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 41. The office, Act 3, day 4
 
-*Augie's office. [Behind the glass, an old man in a porter's uniform with his cap in his hands, and the midpoint's pin.]*
+*Augie's office. [A note under the door in Dot's hand, and the midpoint's pin: the Reading Room's card is Dot's (act3's), and the night porter is a man Augie fights there.]*
 
 ## 42. The office, Act 3, day 5
 
@@ -208,7 +210,7 @@ The section held 1,934 words in 149 rows (1,580 built, 354 planned), as the cens
 
 ## 44. The office, Act 3, day 7
 
-*Augie's office. [The evening paper on the mat, open at its society page, and a pin ringed in red.]*
+*Augie's office. [The cobbler behind the door's glass, holding up the evening paper open at its society page, its masthead «THE HARROW LEDGER» as in Act 1; a pin ringed in red.]*
 
 ## 45. The office, Act 3, day 9
 

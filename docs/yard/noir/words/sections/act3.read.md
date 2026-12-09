@@ -2,6 +2,8 @@
 
 Act 3 as `docs/yard/noir/story-v3/STORY.md` rebuilds it, told as `../VOICE.md` says, on one likely route: the owner's profile on Hard, carrying Act 1's chalk from the jungle, taking every elite. Each screen gives what is on it, then the words exactly as shown. Only this section's strings are quoted. The office, the map, the act card, the summary, the hand of cards, END TURN, FOLLOW, CASE CLOSED, card and relic text and the pencil notes (all but the kit's, screen 10) belong to other sections, and are named in the italics where they stand. Words painted into a picture are between « and ». Where the picture has to change to carry something the words no longer say, the change is in brackets. Part 2 gives every other case and variant once; Part 3 is Room 9, after a death; Part 4 is the names a player meets only under the pointer.
 
+**Editor, 2026-12-09.** The editor's changes across sections (`../notes/editor.md`) have a `why` starting "Editor". Here: the Ball is the act's cold open with no office and no lead card on day 1 (WORDS rule 8, as in Acts 1 and 2), so Dot's card line is cut and the gas lamp lights itself at the act's first office, day 2; the two calendar marks say "every case" and "served Ashworth his papers"; the Paddy Wagon's card no longer repeats Act 1's drifter's claim. Sentence words, each string once (tally.ts): 735 to 716.
+
 The days follow STORY.md section 5: the Ball on day 1, the early elite arriving on day 3, the midpoint on day 4, the late elite on day 6, the Hard elite on day 7, the boss on day 12.
 
 The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop the Presses adds the chant (A hymn verse); Ashworth's Mirrors the bell (A service bell); the Reading Room the book (The Trust's books); the choir's hymn replaces the hymn verse; the black candle replaces the chalk, the oldest piece not from an elite. At the mirror: the book, the bell, the candle and the chant.
@@ -10,20 +12,18 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 1. The office, the evening Act 3 opens
 
-*Augie's office at dusk, after the opening cutscene (the seams' screens). [Through the window, the new gas lamp outside on its iron post lights itself as the office opens: the flame catches with nobody on the pole and nobody in the street. No page rises, and no line.] The one pin on the wall map is the Ball's.*
+*[Not shown. The Ball is the act's cold open and day 1's only case, so neither the office nor a lead card comes (WORDS rule 8), as in Acts 1 and 2 (editor, `../notes/editor.md` F1). The seams' last opening panel, Augie on the Crown Hill road at dusk with the papers in his breast pocket, goes straight into the fight. The gas lamp lighting itself outside the window moves to the act's first office, day 2 (screen 6).]*
 
 ## 2. A lead's card: The Civic Improvement Ball
 
-*The day-1 pin's card over the map: its case's picture, the Athenaeum's ballroom on a charity night [under a banner over the bandstand, «THE CIVIC IMPROVEMENT LEAGUE»]; its title, its pay, and FOLLOW; it is the only lead today. [Dot in its corner.]*
-
-> The Civic Improvement Ball
->
-> Ashworth's giving a speech at the ball tonight. Serve him the papers in front of everybody.
+*[Not shown: the cold open has no lead card. The case's name lies over the fight's first frame for a moment (screen 3).] [Cut: «Ashworth's giving a speech at the ball tonight. Serve him the papers in front of everybody.».]*
 
 ## 3. The fight: The Civic Improvement Ball
 
-*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [the League's banner over the bandstand, as on the card; Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the card has just named the case. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.] [Cut: «the house usher».]*
+*the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill, on the night of a charity ball; [the League's banner over the bandstand, «THE CIVIC IMPROVEMENT LEAGUE»; Hale's portrait on an easel, draped in black crepe; Ashworth at a lectern before a tall gilt mirror in white tie, a mourning band and gray kid gloves, the folded notes of his eulogy in his hand, his name under his figure the first time]; Augie at the left, the enemies at the right; the case's steps across the top, the hand along the bottom; the case's name over the first frame for a moment. [Serve the papers starts part filled, one box for each exhibit the run holds from Acts 1 and 2, up to three, and one for Act 2's brass lamp pin; each is drawn on the step as a paper or as the pin, its name under the pointer.] [Cut: «the house usher».]*
 
+> The Civic Improvement Ball
+>
 > Alderman Ashworth
 >
 > Ambrose Hale gave his whole life to this city.
@@ -56,7 +56,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 6. The office, day 2, and the map
 
-*The seams' screens: the office, the calendar at 2, the telephone ringing; the map.*
+*The seams' screens: the act's first office, the calendar at 2, the telephone ringing; the map. [Through the window, the new gas lamp outside on its iron post lights itself as the office opens: the flame catches with nobody on the pole and nobody in the street. No page rises, and no line.]*
 
 ## 7. A lead's card: Stop the Presses
 
@@ -202,7 +202,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 ## 24. The office, day 5, and the map
 
-*The seams' screens: the office, the calendar at 5. [Through the window, gas lamps lit the whole length of Cable Street, where there were none.] Every lead card now carries a small lamp mark; its words are under the pointer (Part 4): the League knows Augie served Ashworth.*
+*The seams' screens: the office, the calendar at 5. [Through the window, gas lamps lit the whole length of Cable Street, where there were none.] Every lead card now carries a small lamp mark; its words are under the pointer (Part 4): the League knows Augie served Ashworth his papers.*
 
 ## 25. A lead's card: The Man in the Rain
 
@@ -674,7 +674,7 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 > The Paddy Wagon
 >
-> There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He says he knew you on the force.
+> There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.
 
 ## 82. The fight: The Paddy Wagon
 
@@ -848,9 +848,9 @@ The kit, as this route builds it: Act 1's chalk (Tuesday's mark) to start; Stop 
 
 *The tooltips on a lead card's marks, and the Casebook's lines.*
 
-> The League knows you served Ashworth, and sends more men to your cases.
+> The League knows you served Ashworth his papers. More of its men join every case.
 >
-> A League lamp was lit on your landing. Faceless Guests now come into your cases.
+> A League lamp was lit on your landing. A Faceless Guest joins every case.
 >
 > You put down the man in the rain without saying his name.
 

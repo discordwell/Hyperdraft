@@ -2,6 +2,8 @@
 
 The same run as `first-run.md`, screen by screen, in the same order and under the same numbers: the owner's run r-a7cea61f, a new profile on Hard, told as `VOICE.md` says. Each screen gives what is on it, then the words exactly as shown. Words painted into a picture are in its line, between « and ». A screen with no words keeps its heading and its picture; a screen that is no longer shown keeps its number and says what took its place. Where the picture has to change to carry something the words no longer say, the change is in brackets. Pencil notes show once a profile.
 
+Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a reader in the second part faulted a line, the section's revision stands here, as `words.json` holds it. `node tools/words/join.ts --check`, run from `yard/`, fails when a line here is no entry's new text.
+
 ## 1. The title screen
 
 *the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct, Augie under a street lamp at the right; at the left a dark panel holds the title and the menu. [No page comes before this one while Her Mark is the only game that can be played.]*
@@ -30,7 +32,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > HARD
 >
-> We keep a record of each run, without your name, to balance the game. You can turn it off in Settings.
+> We record your runs without your name, to balance the game. You can turn this off in Settings.
 >
 > BACK
 
@@ -48,23 +50,23 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 ## 6. A painted panel (2 of 4)
 
-*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; in it a carbon copy, folded in thirds; her line under it.*
+*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; in it a carbon copy, folded in thirds; her line under it. [Ida's portrait beside her line, as on panels 3 and 4: the panels paint her hands and the paper, never her face.]*
 
 > I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
 
 ## 7. A painted panel (3 of 4)
 
-*Dot's photograph, red hair and gray tweed, in Augie's taped hand; Ida's line under it.*
+*Dot's photograph, red hair and gray tweed, in Augie's taped hand; Ida's line under it. [Ida's portrait beside it.]*
 
 > That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?
 
 ## 8. A painted panel (4 of 4)
 
-*October 1921, the top of the Ragman's stove: a gray-gloved hand holds out the pen, and a patrolman's bare hand in a blue wool cuff has just signed; Ida's line under it. [The note's foot is painted large enough to read at a glance: «OCT. 1921», her pencil X with «Ida Pruitt, her mark» around it, and under it the patrolman's «Witness: A. Sloane, Fourth Pct.» The words are not printed again under the picture. Under Ida's line, Augie's portrait in 1931, at his desk with the same paper in his hands, beside his own line.]*
+*October 1921, the top of the Ragman's stove: a gray-gloved hand holds out the pen, and a patrolman's bare hand in a blue wool cuff has just signed; Ida's line under it. [The note's foot is painted large enough to read at a glance: «OCT. 1921», her pencil X with «Ida Pruitt, her mark» around it, and under it the patrolman's «Witness: A. Sloane, Fourth Pct.» The words are not printed again under the picture. Ida's portrait beside her line; under it, Augie's portrait in 1931, at his desk with the same paper in his hands, beside his own line.]*
 
 > I put my X on that paper, and a policeman signed it for me.
 >
-> I read her all of it but my name.
+> I read it all to her except the line with my name.
 
 ## 9. The act card
 
@@ -112,7 +114,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > END TURN
 >
-> Cards you spend fill this step with their symbols.
+> Fill the steps to close the case.
 >
 > Drag a card here to spend it instead of playing it.
 >
@@ -124,7 +126,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > Down the stairs
 >
-> the Ragman's yard man
+> the Ragman's man
 
 ## 13. The reward
 
@@ -200,7 +202,9 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > Sorkin Writes Everything Down
 >
-> Here's one for nothing. The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room.
+> Here's one for nothing.
+>
+> The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room.
 >
 > FOLLOW
 
@@ -274,7 +278,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the back room of an old pawnshop in the Flats at night, dimmed; Abe Sorkin's portrait beside his words.*
 
-> A charity melts the silver down for soup kitchens. Who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
+> The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
 
 ## 26. The walk home
 
@@ -444,7 +448,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > Old Tuesday
 >
-> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
+> That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow.
 >
 > FOLLOW
 
@@ -460,9 +464,9 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > Not a cop anymore
 >
-> Jungle Buzzard
+> Camp Bully
 >
-> the road kid
+> the young tramp
 >
 > Pickpocket
 >
@@ -480,7 +484,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > END TURN
 >
-> Learn the marks
+> Learn the chalk marks
 >
 > This one is optional. It pays if you fill it.
 
@@ -488,15 +492,13 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *The same fight as its next steps open and more people come in.*
 
-> Hers is the third bedroll from the fire.
->
 > Dot's bedroll
 >
-> Out past the bulls
+> Out past the railroad cops
 >
-> Mack
+> Razor Man
 >
-> Yard Bull
+> Railroad Cop
 >
 > Goon
 
@@ -532,7 +534,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 ## 52. The office: a passage
 
-*Augie's office; behind the door's glass the cobbler from downstairs in his apron, holding up the evening paper, whose masthead reads «THE LEDGER». [No page rises and nothing waits for a click: the arrival is part of the office, and a new pin appears on the wall map. The lead's card tells it, in this person's voice.]*
+*Augie's office; behind the door's glass the cobbler from downstairs in his apron, holding up the evening paper, whose masthead reads «THE HARROW LEDGER». [No page rises and nothing waits for a click: the arrival is part of the office, and a new pin appears on the wall map. The lead's card tells it, in this person's voice.]*
 
 ## 53. The office, day 6
 
@@ -634,7 +636,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 ## 61. The close
 
-*a loan shark's back office on Tar Street in the Flats at night, dimmed; Big Sal's portrait beside his words, and under a thin rule a pin with a newsstand's picture and the next lead's name; its card, not opened on this run, carries the tip in the voice of Sal's boy at the door ("Want a tip? Costs a dollar."). [In front: Sal's ledger open at one page, close enough to read the row: «PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE»; Augie's hand tearing the page out.]*
+*a loan shark's back office on Tar Street in the Flats at night, dimmed; Big Sal's portrait beside his words, and under a thin rule a pin with a newsstand's picture and the next lead's name; its card, not opened on this run, carries the tip in the voice of Sal's boy at the door ("Want a tip? Costs a dollar."). [In front: Sal's ledger open at one page headed «TAR STREET · COLLECTED FOR THE RAGMAN», close enough to read the row: «PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE»; Augie's hand tearing the page out.]*
 
 > There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
 >
@@ -662,7 +664,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > The Cook Won't Go Down
 >
-> This is Mrs. Daly, the Ashworths' cook. Bridget's down the cellar. I can hear her, and the rats, and I'm not going down after either.
+> This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?
 >
 > FOLLOW
 
@@ -674,7 +676,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the wine cellar of a rich man's house in 1931, damp from the river, at night; Bridget the maid at the foot of the stairs [and Mrs. Daly at the top, pointing down with her ladle]; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
-> It locks behind you, mister.
+> I dropped the bottle in the dark when the rats came, and now the door won't open!
 >
 > Calm her
 >
@@ -726,7 +728,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the wine cellar of a rich man's house in 1931, damp from the river, at night, dimmed; Bridget's portrait beside her words. [Bridget on the cellar stairs, holding Augie's sleeve.]*
 
-> I owe Fritz Haller eleven dollars, mister. He don't want the money now. He wants a letter out of Mr. Ashworth's study, and the butler's going to burn it tonight.
+> Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead.
 
 ## 71. The walk home
 
@@ -748,7 +750,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > OFFICE
 >
-> Both pins lead to the same case.
+> Both pins lead to the same case, so you can only follow one.
 
 ## 75. A lead's card: Twelve Dollars and a Watch
 
@@ -756,7 +758,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > Twelve Dollars and a Watch
 >
-> Seen the paper? A fellow in a peacoat beat the Ledger's night clerk under the Viaduct, and laughed the whole time.
+> Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time.
 >
 > FOLLOW
 
@@ -838,7 +840,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks, dimmed; the Peacoat's portrait beside his words, holding his jaw.*
 
-> All right, all right! Some swell in a gray homburg paid me for the notebook. The clerk was writing about bums going missing out of the jungle.
+> All right, all right! Some swell in a gray hat paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
 
 ## 82. The walk home
 
@@ -914,7 +916,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *Relics to choose from, each its picture, its name and its text.*
 
-> Telephone Slug
+> Nickel for the Phone
 >
 > Whenever a step fills, next turn, gain 1 energy.
 >
@@ -952,7 +954,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *A night trolley, dimmed; Augie's portrait beside his line, Stanley's beside his. [Stanley on the seat beside Augie, his hands deep in his own coat pockets.]*
 
-> He didn't say a word until his mother's stop.
+> He didn't say a word till we got to his mother's stop.
 >
 > You won't tell my ma about the wallets, will you?
 
@@ -1004,7 +1006,9 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > Chalk on the Water Tower
 >
-> Tuesday sent me. Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.
+> Old Tuesday sent me.
+>
+> Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.
 >
 > FOLLOW
 
@@ -1016,11 +1020,11 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the Kessler rail yards in the Flats at night, by a railway water tower; the brakeman with his bottle at the left; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
-> Didn't see nothing. A gentleman. Buy me another.
+> Buy me another and maybe I'll remember.
 >
 > The chalk mark
 >
-> the gate bull
+> the gate guard
 >
 > Ragpicker
 >
@@ -1046,7 +1050,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 > Over the fence
 >
-> Yard Bull
+> Railroad Cop
 >
 > the yard boss
 
@@ -1074,7 +1078,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 *the Kessler rail yards in the Flats at night, by a railway water tower, dimmed; the brakeman's portrait beside his words. [In front: the chalk mark on the tower's leg by matchlight, a door with a man drawn in it.]*
 
-> Two in the morning, a Packard pulls up, city plates. Fella in a gray homburg gets out and chalks that thing.
+> Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.
 
 ## 107. The walk home
 
@@ -1116,7 +1120,7 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 >
 > Reading my tickets, Mr. Sloane? Every one's a debt.
 >
-> Read the debts
+> Read out their debts
 >
 > Defeat the Ragman
 >
@@ -1164,11 +1168,9 @@ The same run as `first-run.md`, screen by screen, in the same order and under th
 
 ## 113. The close
 
-*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; the Ragman's portrait beside his words. [The Ragman on the boards in his coat of coats, dying, and laughing.]*
+*a rag dealer's loft in the Flats at night, by an old bank vault door, dimmed; the Ragman's portrait beside his words. [The Ragman on the boards in his coat of coats, dying, and laughing; his black book on its chain, off his wrist, in Augie's hand.]*
 
-> The Pruitt girl traded me a little black book for a ticket west. I sold it on to Dunne's people out at the Cut, and told them where she sleeps.
->
-> They paid too much. Somebody up the Hill wants that book back bad.
+> You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
 
 ## 114. The act card
 

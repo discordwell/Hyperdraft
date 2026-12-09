@@ -4,6 +4,8 @@ Act 1's words as `act1.words.json` has them, in `first-run.new.md`'s format. Par
 
 Only this section's words are quoted. Cards, rewards, notes, buttons, the office's captions and the names `sections/README.md` gives to chrome (the Railroad Cop, the Goon, the Sewer Rat and the rest) stand in the pictures and are left out. Each screen says what is on it in italics, with any change the picture needs in brackets, then the words as shown. Words painted into a picture are in its line, between « and ». A screen with no words keeps its heading.
 
+**Editor, 2026-12-09.** The editor's changes across sections (`../notes/editor.md`) have a `why` starting "Editor". Here: the shared street cases' steps take Act 3's action names (Force the cab door, Search the glovebox, Hear him out, Light the furnace), the two exhibits in the Casebook are named as things (Mr. Ashworth's letter, Sorkin's pawn tickets), and the paper's masthead is «THE HARROW LEDGER». Sentence words, each string once (tally.ts): 1243 to 1233.
+
 # Part one: a run
 
 ## 1. The fight: Night Court
@@ -208,7 +210,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 ## 24. The office: an arrival
 
-*Augie's office; behind the door's glass the cobbler in his apron, holding up the evening paper, its masthead «THE LEDGER». [No page and no line; a new pin, ringed in red pencil.]*
+*Augie's office; behind the door's glass the cobbler in his apron, holding up the evening paper, its masthead «THE HARROW LEDGER». [No page and no line; a new pin, ringed in red pencil.]*
 
 ## 25. A lead's card: A Wedding Band
 
@@ -722,7 +724,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Block the chute
 >
-> The furnace
+> Light the furnace
 
 ## 73. A Truck Off Pier Nine
 
@@ -736,13 +738,13 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > Rising water
 >
-> The cab door
+> Force the cab door
 >
 > Haul the driver out
 >
 > Up the ladder
 >
-> The glovebox
+> Search the glovebox
 
 ## 74. Two Drunks Swinging
 
@@ -784,7 +786,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > the wagon driver
 >
-> The drifter's story
+> Hear him out
 >
 > Get him clear
 >
@@ -930,7 +932,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 
 > The butler burned the letter.
 >
-> You have Mr. Ashworth's letter.
+> Mr. Ashworth's letter
 >
 > You took a cufflink off Mr. Ashworth's desk.
 >
@@ -940,7 +942,7 @@ Only this section's words are quoted. Cards, rewards, notes, buttons, the office
 >
 > You copied the chalk mark off the water tower.
 >
-> You read Sorkin's pawn tickets.
+> Sorkin's pawn tickets
 >
 > Word is out that you're looking for Dot. Cases have more enemies now.
 >

@@ -1,10 +1,10 @@
 {
- "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives.",
+ "about": "Act 3's words, rewritten under ../VOICE.md: one entry per key of act3.keys.json, then the new strings the screens need (keys new:<screen>:<slot>). new is the string as shown, null when cut; why says which rule passes it or what now carries it. act3.read.md is the read-through, act3.pictures.md what the pictures carry, act3.facts.md where each fact now lives. The editor's changes across sections (notes/editor.md) have a `why` starting 'Editor'.",
  "section": "act3",
  "rows": 425,
  "words": {
   "before": 3724,
-  "after": 1369
+  "after": 1350
  },
  "entries": [
   {
@@ -1324,8 +1324,8 @@
   {
    "key": "leadHooks[street_paddy_wagon_act3]",
    "old": "A black wagon, and a drifter with a chalked hand.",
-   "new": "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He says he knew you on the force.",
-   "why": "the road kid's speech, his face in the corner; 'the Fourth' is not taught in words"
+   "new": "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.",
+   "why": "Editor (notes/editor.md): F12: Act 1's drifter, on a run that met him, already said \"I never knew you, Mr. Sloane\"; the card no longer repeats his claim"
   },
   {
    "key": "content.leads[street_paddy_wagon_act3].text",
@@ -2242,14 +2242,14 @@
   {
    "key": "content.flags[league_knows].meaning",
    "old": "The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane.",
-   "new": "The League knows you served Ashworth, and sends more men to your cases.",
-   "why": "the game's words to 'you' on every lead card from day 5 (VOICE 7): what happened and what it changes; the lamps down Cable Street are the office's picture (seams')"
+   "new": "The League knows you served Ashworth his papers. More of its men join every case.",
+   "why": "Editor (notes/editor.md): F6: \"you served Ashworth\" reads as \"you worked for him\"; \"his papers\" says which; \"every case\", as Acts 1 and 2 say it (two more men, one in the first wave and one in the last: act3/street.ts)"
   },
   {
    "key": "content.flags[tenants_out].meaning",
    "old": "The Long Night is close, and the Landlord's Tenants walk Harrow after dark.",
-   "new": "A League lamp was lit on your landing. Faceless Guests now come into your cases.",
-   "why": "the game's words to 'you' on every lead card from day 9, with the plate's new name"
+   "new": "A League lamp was lit on your landing. A Faceless Guest joins every case.",
+   "why": "Editor (notes/editor.md): F6: \"joins every case\", as Acts 1 and 2 say it; one Guest comes in on turn 2 (act3/street.ts)"
   },
   {
    "key": "content.flags[rent_roll_read].meaning",
@@ -2434,8 +2434,8 @@
   {
    "key": "new:the-ball:lead-card:speech",
    "old": null,
-   "new": "Ashworth's giving a speech at the ball tonight. Serve him the papers in front of everybody.",
-   "why": "Dot's speech on the Ball's card, her face in the corner: 'Serve him' at a ball read as waiting tables until the step said 'Serve the papers', so she says 'serve him the papers'; Hale's memorial and the League leave the card for the fight, where Ashworth's eulogy, Hale's draped portrait and the League's banner show them (cold2/act3.r2.md: the act's first line, among its five worst)"
+   "new": null,
+   "why": "Editor (notes/editor.md): F1: the Ball is Act 3's cold open and day 1's only case, so no office, map or lead card comes on day 1 (WORDS rule 8), as Acts 1 and 2 have it. The opening panels carry it: Dot's \"We can sue the Ashworth Trust over Ma's paper\", the clerk's form, the papers in Augie's breast pocket on the Crown Hill road, then Ashworth at the lectern and the step Serve the papers"
   },
   {
    "key": "new:the-ball:person-name",
