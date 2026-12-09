@@ -1,0 +1,32 @@
+# T7 r4 p0 looker-screen notes
+
+- start: read worker.md, the brief, late-notes LN1..LN38 (316 lines). Lane graphics at 8052d0be5 (trunk HG merged into r3 checkpoint d8d0d258d), tree clean.
+- last gate (verdicts/T7.json at 8052d0be55e1): every screen check examined 0 (stale facts, LN37(6)); art.screens 13/20 out; resize-sweep pass.
+- scratch: ls4/ in the session scratchpad; r3 tools in ls3/tools reused.
+- ls4 copy of lane at 8052d0be55e12c19dc1d10c8deba13df8ba2a854; pnpm gfx green: 49 frames 0 failing, facts 245 pages, 24/24 plants (ls4/gfx.log)
+- gfx:input green: resize 6 screens + 3 plants, 14/14 specs; play seeds 1-20 expert on Regular: every run wins fight 1 and loses (ls4/gfx-input.log)
+- play by mouse #1 (1440 Regular, own heuristic policy): lost 2nd fight (Ice Cave, The Thaw) in 5 turns; 0 page errors (ls4/play/1440-regular). Wrote tools/plan-seed.ts (expert keys per seed) + tools/playplan.ts (plays keys by mouse, samples stage+plates per Work). seed 9 regular reaches Act 2 boss; seed 2 hard reaches Act 2.
+- seed 9 Regular at 1440 by mouse (expert keys): reached the Tor and Act 2. Found:
+  - F-A opening card ("THE GREAT TOR", "ACT TWO / THE SALT") stands over the front foe's intent for 3.2 s at turn start (103-fight6-w22.png, 115-fight7-w26.png). Card box [591,105,259,90] vs eel intent [784,143,63,26].
+  - F-B on the face block, a standing wall's chips (health, →after) and the seam's ore chip share a line; ore chip covers the after number (211-fight7-w58.png, crop-salt-face-chips-1440.png). Built row left:2 top:2; SeamChip row right:2 top:face.y-30 (course.tsx Block/Built).
+  - after rest: no foe moves > 7 px; plates within 13 px of feet at rest (works.py, apart.py). r3 finding 1 holds fixed.
+- seed 9 run done: 268 actions by mouse, 84 Works sampled, 0 page errors, ending "THE NIGHT GOES ON." Openings: THE GREAT TOR (covers Tor intent's left), ACT TWO/THE SALT (covers eel 1 intent), MAREN (clear). Tooltips: fight 88 targets 14 none (T7-tip-nested cards + 2nd wolf's plate middle), reward 51/0, run 39/0, none outside.
+- Salt fight 7 ran 43 Works under the expert (stalling at eel 2/50): gameplay, not mine -> left.
+- next: seed 2 hard at 1024 (playplan.ts), then reach.ts live states.
+- late-notes reread: LN1..LN38, unchanged.
+- LN37 client items not in the lane yet (facts.tsx has no figures(o): screen.truth "0 figures"; GuardShield still delve's; hidden intent still delve's chip with unread:false). Finding for the fixer.
+- 1024 hard seed 2 run under way; reward tooltips at 1024: 16 none, all card glyphs (T7-tip-nested).
+- 1024 hard seed 2: THE GREAT TOR card [312,92,400,62] hides the Tor's intent wholly (083-fight6-w15.png). Same shot: WORK has a green ring and its tooltip stands open at turn start, over the Tor's plate line and the face's ore chip; mouse sat at the reward's SKIP spot (512,475). To check: what is under (512,475), and whether WORK holds focus.
+- seed 2 Hard at 1024 done: 140 actions by mouse, 34 Works, 0 errors, ending THE NIGHT GOES ON (Sea Serpent, Act 2). Openings at 1024: THE GREAT TOR [312,92,400,62] hides the Tor's intent; ACT TWO/THE SALT [383,92,259,90] hides eel 1's intent (095-fight7-w19.png). Work 29 (fight 9): the last foe's recentre ends ~120 ms after the page reports rest, 31 px (plate 17 px) — minor.
+- WORK tooltip at the Tor start was a hover (mouse left at the reward's SKIP spot): no defect.
+- reach.ts seed 9 K=108 (wall on the Salt's face): seam chip over the wall's →10 at 1280, 1440, 1920, 2560; at 1024 the after chip wraps under and reads (ls4/crop-face-wall-sizes.png, reach/face-wall.json)
+- states4 (seed 5, 1024/1280/2560): held card over laid cards: refusal on press reads, inside window; hovering a laid card while held shows no tooltip (heldHoverTip null at all 3). Piles are not controls (no drawer); deck drawer scrolls (cards below the fold).
+- names.ts on 11 frames x 5 sizes: 0 names out of window, 0 over another, 0 past a plate (r3 finding 2 holds fixed). Wren's plate grows 52 px with nothing in it (names/tor-stood@1280x720.png): cosmetic.
+- forge.ts: a raise on run and reward pages at 1024/1280/2560 keeps the tile in place (<=3 px); r3 finding 3 holds fixed.
+- crop-openings.png: Tor at 1024 (intent gone), Salt at 1024 and 1440 (eel 1's intent gone; eel 2's shows).
+- sweep-all on 13 frames running (ls4/sweep.log); then opening.ts at 1280/1920/2560 (seed 9 K=80 Tor, K=96 Salt) and saved.ts (CONTINUE, new-run warning).
+- sim:runlog on ls4/runlogs: 3 runs (33, 268, 140 actions), 441 decisions, 0 refused. late-notes still LN1..LN38.
+- sweep-all on 13 frames (sweep: drag/fling/snap/zoom; grid walk 5 sizes): all clean (ls4/sweep.log).
+- opening.ts (seed 9; K=80 Tor, K=96 Act 2) share of the front intent under the card: Act 2 100% at 1024/1280/1440/1920/2560; Tor 100% at 1024, 68% 1280, ~21% 1440, 22% 1920, 21% 2560 (ls4/opening/*.json, *.png).
+- saved.ts: title with a saved run shows CONTINUE/NEW RUN/SETTINGS; new-run says 'Starting a new run gives up the run you have saved.'; CONTINUE reopens the fight; 1024/1280/2560 clean. Server on 5260 stopped.
+- report written: results/T7/r4/p0/looker-screen.md. Final late-notes read: LN1..LN38, unchanged.
