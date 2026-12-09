@@ -7,6 +7,10 @@
 // under a name that says nothing (pictures.ts), the call runs in that folder, the claude CLI has no tools and no
 // settings, and a codex reply whose turn did anything but answer (ran a command, read a file) is refused.
 //
+// The cold read (words.ts) asks of a line, not a picture: its question brings its own standing words (`system`) and
+// fields the reader fills in its own words (`free`), and a line no recorded page draws is read with no picture, the
+// call run in an empty folder of its own.
+//
 // The pool (`poolFor`): readers of different models and prompts, in the order a stage seats them. Each one's version
 // is a hash of its tool, model, prompt and the question's words, so a change to any of them asks every page again.
 
