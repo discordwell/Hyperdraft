@@ -6,7 +6,7 @@
 // and a reader calibrated on this build is not calibrated again.
 //
 //   node harness/readers/stage.ts --game <id> [--question first-look] [--panel 3] [--sample N] [--recalibrate]
-//                                 [--one-a-call] [--root DIR] [--scripted]
+//                                 [--root DIR] [--scripted]
 //
 // Cost and time: a bill is printed before the first call (the pages, the readers, the calls, and what a call took at
 // the last calibration), and again with this calibration's measure before the pages are asked. At most `AT_ONCE` calls
@@ -29,9 +29,9 @@ import { DEFAULT_GAME } from "../../packages/core/node/manifest.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { openCache } from "./cache.ts";
 import type { CalFrame } from "./calibrate.ts";
-import { PICTURE_FRAMES, calibrate, calibration, calibrationFrames, distrust, gradeFrame } from "./calibrate.ts";
+import { PICTURE_FRAMES, calibrate, calibration, calibrationFrames, distrust } from "./calibrate.ts";
 import { frameKey } from "./frames.ts";
-import { AT_ONCE, BATCH, call, callMany, gate, poolFor } from "./models.ts";
+import { AT_ONCE, call, gate, poolFor } from "./models.ts";
 import type { Camera } from "./pictures.ts";
 import { QUESTIONS } from "./questions.ts";
 import { SCRIPTED_POOL } from "./scripted.ts";
@@ -74,8 +74,6 @@ export type StageOpts = {
   readonly sample?: number;
   /** Calibrate every reader again though this build's calibration is on file. */
   readonly recalibrate?: boolean;
-  /** Ask one page a call whatever the trial of several says. */
-  readonly oneACall?: boolean;
   /** Opens the camera on the facts (pictures.ts `openCamera`); a test hands one that draws nothing. */
   readonly camera?: (set: FactsSet) => Promise<Camera>;
   readonly log?: (line: string) => void;
@@ -198,43 +196,11 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
     const other = seated.some((r) => r.tool !== seated[0]!.tool);
     log(`  seated: ${seated.map((r) => `${r.id} (${r.model})`).join(", ")}${other ? "" : "; no seat of another model family"}`);
 
-    // ---- several pages in one call: tried on the calibration pictures, used only by a reader whose answers agree
-    const lacks = (r: ModelReader): Page[] => pages.filter((p) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined);
-    const together = new Set<ModelReader>();
-    for (const r of seated) {
-      const i = trusted.findIndex((c) => c.reader === r.id && c.version === r.version);
-      if (opts.oneACall === true || r.readMany === undefined || lacks(r).length < 2 * BATCH) continue;
-      let t = trusted[i]!.together;
-      if (t === undefined) {
-        const fr = await calFrames();
-        const got = await at(() => callMany(r, q, fr.map((c) => c.picture!), opts.wait));
-        if ("fault" in got) {
-          log(`  ${r.id}: the calibration pictures in one call got no answer (${got.fault.message}); it asks one page a call`);
-          continue;
-        }
-        const graded = "answers" in got ? fr.map((c, j) => gradeFrame(q, c, got.answers[j]!)) : [];
-        const off = graded.filter((x) => x.got !== x.expect);
-        t = "bad" in got ? { agrees: false, why: got.bad.message, spend: { ms: 0, input: 0, output: 0 } } : { agrees: off.length === 0, why: off.length === 0 ? `every frame as one a call` : off.map((x) => `${x.name}: ${x.why}`).join("; "), spend: got.spend };
-        trusted[i] = { ...trusted[i]!, together: t };
-        cache.putCalibration(trusted[i]!);
-      }
-      log(`  ${r.id}, the calibration pictures in one call: ${t.agrees ? "agrees" : "does not agree"} (${t.why})${t.spend.ms > 0 ? `, ${secs(t.spend.ms)} and ${t.spend.input} tokens in` : ""}; ${t.agrees ? `asks up to ${BATCH} pages a call` : "asks one page a call"}`);
-      if (t.agrees) together.add(r);
-    }
-
     // ---- the pages
     const todo = pages.flatMap((p) => seated.filter((r) => cache.answer(q.id, keyOf(p), r.id, r.version) === undefined).map((r) => ({ p, r })));
-    const singles = todo.filter((x) => !together.has(x.r));
-    // A call's pages are taken size by size, so a call holds as many different frames as it can, not one frame at
-    // several sizes, whose answers would lean on each other (the first game's first run put each frame's five sizes
-    // in one call).
-    const groups = [...together].flatMap((r) => {
-      const ps = [...lacks(r)].sort((a, b) => (a.size < b.size ? -1 : a.size > b.size ? 1 : 0));
-      return Array.from({ length: Math.ceil(ps.length / BATCH) }, (_, k) => ({ r, ps: ps.slice(k * BATCH, (k + 1) * BATCH) }));
-    });
     const now = trusted.flatMap((c) => (c.spend === undefined || c.spend.calls === 0 ? [] : [c.spend]));
     const per = now.length === 0 ? null : { ms: mean(now.map((s) => s.ms)), input: mean(now.map((s) => s.input)), output: mean(now.map((s) => s.output)) };
-    log(`bill: ${singles.length + groups.length} page calls for ${todo.length} answers (${pages.length * seated.length - todo.length} on file; ${groups.length} of several pages)${per === null ? "" : `; a call of one page measured ${secs(per.ms)}, ${Math.round(per.input)} tokens in and ${Math.round(per.output)} out; about ${secs(((singles.length + groups.length) * per.ms) / AT_ONCE)} at ${AT_ONCE} at once`}`);
+    log(`bill: ${todo.length} page calls (${pages.length * seated.length - todo.length} on file)${per === null ? "" : `; a call measured ${secs(per.ms)}, ${Math.round(per.input)} tokens in and ${Math.round(per.output)} out; about ${secs((todo.length * per.ms) / AT_ONCE)} at ${AT_ONCE} at once`}`);
     const shots = new Map<string, Picture>();
     if (todo.length > 0) {
       const c = await cam();
@@ -255,8 +221,8 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
       for (const p of ps) failed.push(`${p.at} by ${r.id}: ${"fault" in got ? got.fault.message : `refused, ${got.bad.message}`}`);
       if ("fault" in got) silent += ps.length;
     };
-    await Promise.all([
-      ...singles.map(({ p, r }) =>
+    await Promise.all(
+      todo.map(({ p, r }) =>
         at(async () => {
           const picture = shots.get(p.at);
           if (picture === undefined) return;
@@ -265,16 +231,7 @@ export async function readerStage(opts: StageOpts): Promise<StageResult> {
           else none([p], r, got);
         }),
       ),
-      ...groups.map(({ r, ps }) =>
-        at(async () => {
-          const drawn = ps.filter((p) => shots.has(p.at));
-          if (drawn.length === 0) return;
-          const got = await callMany(r, q, drawn.map((p) => shots.get(p.at)!), opts.wait);
-          if ("answers" in got) drawn.forEach((p, k) => put(p, r, got.answers[k]!));
-          else none(drawn, r, got);
-        }),
-      ),
-    ]);
+    );
     if (silent > 0) log(`FAIL: ${[...new Set(todo.map((t) => t.r.tool))].join(" or ")} did not answer ${silent} calls`);
     const code: 0 | 1 | 3 = silent > 0 ? 3 : unaskable.length > 0 || notDrawn.length > 0 || failed.length > 0 ? 1 : 0;
     return { ...result(code), asked, cached: pages.length * seated.length - todo.length };
@@ -333,7 +290,6 @@ export async function main(argv: readonly string[]): Promise<number> {
       root: { type: "string" },
       sample: { type: "string" },
       recalibrate: { type: "boolean", default: false },
-      "one-a-call": { type: "boolean", default: false },
       scripted: { type: "boolean", default: false },
     },
   });
@@ -363,7 +319,6 @@ export async function main(argv: readonly string[]): Promise<number> {
     panel: Number(values.panel),
     ...(sample === undefined ? {} : { sample }),
     recalibrate: values.recalibrate,
-    oneACall: values["one-a-call"],
     camera: (set) => openCamera({ root, gameId: values.game, set }),
     log: (l) => console.log(l),
   });

@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { call, callMany, claudeReader, codexReader, gate, manyPromptOf, parseAnswer, promptOf, retryAfter, schemaOf } from "../models.ts";
+import { call, claudeReader, codexReader, gate, parseAnswer, promptOf, retryAfter, schemaOf } from "../models.ts";
 import { FIRST_LOOK } from "../questions.ts";
 import type { Picture } from "../types.ts";
 import { BadAnswer, ToolFault } from "../types.ts";
@@ -111,20 +111,6 @@ describe("a claude reader", () => {
     const got = await call(claudeReader("c", "m", "plain", FIRST_LOOK, { bin: join(dir, "no-such-claude") }), FIRST_LOOK, picture());
     expect("fault" in got && got.fault).toBeInstanceOf(ToolFault);
     expect("fault" in got && got.fault.message).toBe("the claude CLI: claude is not on this machine's path");
-  });
-
-  it("asks several pictures in one call from an empty folder, numbered, and holds the list to their number", async () => {
-    const t = tool("claude", claudeSays(result({ pictures: [READS, { ...READS, hand: "hidden" }] })));
-    const r = claudeReader("c", "m", "plain", FIRST_LOOK, { bin: t.bin });
-    const got = await r.readMany!(FIRST_LOOK, [picture(), picture()]);
-    expect(got.answers).toEqual([READS, { ...READS, hand: "hidden" }]);
-    const [seen] = t.log();
-    expect(seen!.files).toEqual([]);
-    const msg = JSON.parse(seen!.stdin) as { message: { content: { type: string; text?: string }[] } };
-    expect(msg.message.content.map((c) => c.text ?? c.type)).toEqual(["Picture 1:", "image", "Picture 2:", "image", manyPromptOf(FIRST_LOOK, "plain", 2)]);
-    const short = tool("claude-short", claudeSays(result({ pictures: [READS] })));
-    const bad = await callMany(claudeReader("c", "m", "plain", FIRST_LOOK, { bin: short.bin }), FIRST_LOOK, [picture(), picture()]);
-    expect("bad" in bad && bad.bad.message).toBe("the reply holds no list of 2 answers");
   });
 
   it("changes its version when its model or prompt does", () => {

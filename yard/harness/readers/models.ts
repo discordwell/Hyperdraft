@@ -74,35 +74,6 @@ export function parseAnswer(q: Words, reply: unknown): Answer {
   return out;
 }
 
-/** Pictures a call, when a reader asks several pages at once†: as many as it is calibrated on. */
-export const BATCH = 5;
-
-/** The text for several pictures in one call: each judged on its own, the answers in the pictures' order. */
-export function manyPromptOf(q: Words, style: Style, n: number): string {
-  const fields = Object.entries(q.fields).map(([f, opts]) => `- ${f}:\n${Object.entries(opts).map(([k, w]) => `  - ${k}: ${w}`).join("\n")}`);
-  return `${STYLE[style]}You are shown ${n} pictures, numbered in order. Each is a separate screen: judge each one on its own, as if it were the only one, and never by comparing it with the others.\n\n${q.ask}\n\nFor each picture and each field, pick the key of one option:\n${fields.join("\n")}\n\nReply with a JSON object only: "pictures", a list of ${n} objects in the pictures' order, each with every field's name and the key you picked.`;
-}
-
-export function manySchemaOf(q: Words, n: number): object {
-  return { type: "object", properties: { pictures: { type: "array", minItems: n, maxItems: n, items: schemaOf(q) } }, required: ["pictures"], additionalProperties: false };
-}
-
-/** A reply of several answers held to the options: one for each picture, in order, or a `BadAnswer`. */
-export function parseMany(q: Words, reply: unknown, n: number): readonly Answer[] {
-  let v = reply;
-  if (typeof v === "string") {
-    const m = /\{[\s\S]*\}/.exec(v);
-    try {
-      v = m === null ? null : JSON.parse(m[0]);
-    } catch {
-      v = null;
-    }
-  }
-  const list = typeof v === "object" && v !== null ? (v as Record<string, unknown>)["pictures"] : undefined;
-  if (!Array.isArray(list) || list.length !== n) throw new BadAnswer(`the reply holds no list of ${n} answers`);
-  return list.map((a) => parseAnswer(q, a));
-}
-
 const versionOf = (...parts: readonly string[]): string => createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 10);
 
 // ---- running a tool -------------------------------------------------------------------------------------------------
@@ -168,23 +139,13 @@ export type ToolOpts = { readonly bin?: string; readonly limitMs?: number };
 
 type Reply = { readonly reply: unknown; readonly spend: Spend };
 
-/** A folder of its own for a call of several pictures: nothing in it, so nothing to read but what the call is handed. */
-async function inEmpty<T>(run: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), "yard-reader-call-"));
-  try {
-    return await run(dir);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
 /** A reader on the claude CLI: `claude -p` with the model named, no tools, no settings, the picture in the message. */
 export function claudeReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "claude";
   const schema = JSON.stringify(schemaOf(q));
   const text = promptOf(q, style);
   const image = (p: Picture) => ({ type: "image", source: { type: "base64", media_type: "image/png", data: readFileSync(p.file).toString("base64") } });
-  const run = async (content: readonly object[], schema: string, cwd: string): Promise<Reply> => {
+  const run = async (content: readonly object[], cwd: string): Promise<Reply> => {
     const msg = { type: "user", message: { role: "user", content } };
     const args = ["-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--tools", "", "--system-prompt", SYSTEM, "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--json-schema", schema];
     const limitMs = opts.limitMs ?? callLimitMs();
@@ -214,15 +175,10 @@ export function claudeReader(id: string, model: string, style: Style, q: Words, 
     id,
     tool: "the claude CLI",
     model,
-    version: versionOf("claude", model, SYSTEM, text, schema, manyPromptOf(q, style, BATCH)),
+    version: versionOf("claude", model, SYSTEM, text, schema),
     async read(_q, picture) {
-      const r = await run([image(picture), { type: "text", text }], schema, dirOf(picture));
+      const r = await run([image(picture), { type: "text", text }], dirOf(picture));
       return { answer: parseAnswer(q, r.reply), spend: r.spend };
-    },
-    async readMany(_q, pictures) {
-      const content = [...pictures.flatMap((p, i) => [{ type: "text", text: `Picture ${i + 1}:` }, image(p)]), { type: "text", text: manyPromptOf(q, style, pictures.length) }];
-      const r = await inEmpty((dir) => run(content, JSON.stringify(manySchemaOf(q, pictures.length)), dir));
-      return { answers: parseMany(q, r.reply, pictures.length), spend: r.spend };
     },
   };
 }
@@ -236,14 +192,13 @@ const CODEX_ANSWER_ITEMS = new Set(["agent_message", "reasoning", "error"]);
 export function codexReader(id: string, model: string, style: Style, q: Words, opts: ToolOpts = {}): ModelReader {
   const bin = opts.bin ?? "codex";
   const schema = JSON.stringify(schemaOf(q));
-  const lead = `${SYSTEM} Do not run any command or open any file.\n\n`;
-  const text = `${lead}${promptOf(q, style)}`;
-  const run = async (pictures: readonly Picture[], text: string, schema: string, dir: string): Promise<Reply> => {
+  const text = `${SYSTEM} Do not run any command or open any file.\n\n${promptOf(q, style)}`;
+  const run = async (picture: Picture, dir: string): Promise<Reply> => {
     const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
     try {
       writeFileSync(join(side, "schema.json"), schema);
       const last = join(side, "last.txt");
-      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, ...pictures.map((p) => `--image=${p.file}`), text];
+      const args = ["exec", "-m", model, "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral", "--json", "--output-schema", join(side, "schema.json"), "-o", last, "-C", dir, `--image=${picture.file}`, text];
       const limitMs = opts.limitMs ?? callLimitMs();
       const r = await runTool(bin, args, { cwd: dir, stdin: null, limitMs });
       const events = r.out.split("\n").flatMap((l) => {
@@ -273,14 +228,10 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
     id,
     tool: "the codex CLI",
     model,
-    version: versionOf("codex", model, text, schema, manyPromptOf(q, style, BATCH)),
+    version: versionOf("codex", model, text, schema),
     async read(_q, picture) {
-      const r = await run([picture], text, schema, dirOf(picture));
+      const r = await run(picture, dirOf(picture));
       return { answer: parseAnswer(q, r.reply), spend: r.spend };
-    },
-    async readMany(_q, pictures) {
-      const r = await inEmpty((dir) => run(pictures, `${lead}${manyPromptOf(q, style, pictures.length)}`, JSON.stringify(manySchemaOf(q, pictures.length)), dir));
-      return { answers: parseMany(q, r.reply, pictures.length), spend: r.spend };
     },
   };
 }
@@ -336,7 +287,6 @@ export function gate(n: number): <T>(run: () => Promise<T>) => Promise<T> {
 
 type Failed = { readonly fault: ToolFault } | { readonly bad: BadAnswer };
 export type Called = { readonly answer: Answer; readonly spend: Spend } | Failed;
-export type CalledMany = { readonly answers: readonly Answer[]; readonly spend: Spend } | Failed;
 
 /**
  * Runs one call: a refusal that says to retry later is waited for, as long as it says, and tried once more. Never
@@ -362,7 +312,3 @@ const sleep = (s: number): Promise<void> => new Promise((r) => setTimeout(r, s *
 
 /** One call of a reader on a picture. */
 export const call = (reader: ModelReader, q: Words, picture: Picture, wait = sleep): Promise<Called> => retried(reader, () => reader.read(q, picture), wait);
-
-/** One call of a reader on several pictures. A reader that cannot ask several gives a fault. */
-export const callMany = (reader: ModelReader, q: Words, pictures: readonly Picture[], wait = sleep): Promise<CalledMany> =>
-  reader.readMany === undefined ? Promise.resolve({ fault: new ToolFault(reader.tool, "asks one picture a call") }) : retried(reader, () => reader.readMany!(q, pictures), wait);

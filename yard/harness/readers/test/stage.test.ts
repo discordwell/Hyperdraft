@@ -34,16 +34,10 @@ afterEach(() => {
 });
 
 /** What a page shows, written as its "picture". */
-const truth = (a: Answer, at = ""): Picture => {
+const truth = (a: Answer): Picture => {
   const folder = mkdtempSync(join(pics, "p-"));
-  writeFileSync(join(folder, "page.png"), JSON.stringify({ ...a, at }));
+  writeFileSync(join(folder, "page.png"), JSON.stringify(a));
   return { file: join(folder, "page.png") };
-};
-
-/** What a "picture" shows, and the page it is of. */
-const shows = (p: Picture): { readonly a: Answer; readonly at: string } => {
-  const { at, ...a } = JSON.parse(readFileSync(p.file, "utf8")) as Record<string, string>;
-  return { a, at: at! };
 };
 
 const reads = (p: Page | CalFrame["frame"]): Answer => ({ turn: "yours", asked: screenOf(p.facts).pending ?? "play", hand: "seen", glance: "clear" });
@@ -56,7 +50,7 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
     return {
       async page(p) {
         events.push(`photo ${p.at}`);
-        return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p), p.at) };
+        return otherwise.includes(p.at) ? { why: `${p.at}: drawn otherwise` } : { picture: truth(reads(p)) };
       },
       async calibration(q) {
         events.push("photo calibration");
@@ -74,20 +68,8 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
 }
 
 /** A stand-in model reader: reads the picture's file, with a blind spot. */
-function model(id: string, events: string[], blind: (a: Answer) => Answer = (a) => a, opts: { tool?: string; down?: boolean; delay?: number; live?: { now: number; most: number }; many?: "each" | "leans" } = {}): ModelReader {
-  const many = opts.many;
+function model(id: string, events: string[], blind: (a: Answer) => Answer = (a) => a, opts: { tool?: string; down?: boolean; delay?: number; live?: { now: number; most: number } } = {}): ModelReader {
   return {
-    ...(many === undefined
-      ? {}
-      : {
-          async readMany(_q: unknown, pictures: readonly Picture[]) {
-            events.push(`call ${id} x${pictures.length}`);
-            if (pictures.every((p) => shows(p).at !== "")) events.push(`held ${pictures.map((p) => shows(p).at).join("|")}`);
-            const each = pictures.map((p) => blind(shows(p).a));
-            // A reader whose answers lean on each other: every picture answered as the first one.
-            return { answers: many === "each" ? each : each.map(() => each[0]!), spend: { ms: 1500, input: 9000, output: 500 } };
-          },
-        }),
     kind: "model",
     id,
     version: `v-${id}`,
@@ -99,7 +81,7 @@ function model(id: string, events: string[], blind: (a: Answer) => Answer = (a) 
       await new Promise((r) => setTimeout(r, opts.delay ?? 0));
       if (opts.live !== undefined) opts.live.now--;
       if (opts.down === true) throw new ToolFault(opts.tool ?? "the claude CLI", "exited 1: unable to connect");
-      return { answer: blind(shows(picture).a), spend: { ms: 1000, input: 3000, output: 200 } };
+      return { answer: blind(JSON.parse(readFileSync(picture.file, "utf8")) as Answer), spend: { ms: 1000, input: 3000, output: 200 } };
     },
   };
 }
@@ -212,27 +194,6 @@ describe("the reader stage with model readers", () => {
     expect([r.frames, r.pages, r.asked]).toEqual([10, 4, 12]);
     const again = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera([]), sample: 4 });
     expect(again.asked).toBe(0);
-  });
-});
-
-describe("several pages in one call", () => {
-  it("is used by a reader whose answers on the calibration pictures, asked together, agree, and by no other", async () => {
-    const ctx = plantRoot(t.ctx, "together", [baseFrame("exhaust"), baseFrame("scry")]);
-    const events: string[] = [];
-    const lines: string[] = [];
-    const pool = [model("each", events, sees, { many: "each" }), model("leans", events, sees, { many: "leans" }), model("one", events)];
-    const r = await readerStage({ root: ctx.root, gameId: ctx.gameId, question: FIRST_LOOK, pool, camera: camera(events), log: (l) => lines.push(l) });
-    expect([r.code, r.asked]).toEqual([0, 30]);
-    expect(lines.find((l) => l.startsWith("  each, "))).toBe("  each, the calibration pictures in one call: agrees (every frame as one a call), 1.5 s and 9000 tokens in; asks up to 5 pages a call");
-    expect(lines.find((l) => l.startsWith("  leans, "))).toMatch(/^ {2}leans, the calibration pictures in one call: does not agree \(.*the tray over the hand \(an exhaust choice\): hand is seen.*\), 1\.5 s and 9000 tokens in; asks one page a call$/);
-    // The trial (one call of the four calibration pictures), then the ten pages in two calls.
-    expect(events.filter((e) => e.startsWith("call each"))).toEqual(["call each", "call each", "call each", "call each", "call each x4", "call each x5", "call each x5"]);
-    expect(events.filter((e) => e === "call leans")).toHaveLength(4 + 10);
-    // A call of several pages holds as many frames as it can: here both, in each call, not one frame's sizes.
-    const held = events.filter((e) => e.startsWith("held ")).map((e) => e.slice(5).split("|"));
-    expect(held.map((h) => h.length)).toEqual([5, 5]);
-    for (const h of held) expect(new Set(h.map((at) => at.split(" @")[0])).size, h.join(", ")).toBe(2);
-    expect((await firstLook.run(NO_GAME, { ...ctx, plant: null })).state).toBe("pass");
   });
 });
 
