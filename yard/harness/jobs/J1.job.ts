@@ -9,10 +9,19 @@
 //
 //   pnpm yard job J1 --game <id> --round <n> --out <file>
 
-import type { JobCtx } from "../cmd/job.ts";
+import type { JobCtx, Lack } from "../cmd/job.ts";
 import { type JobGame, jobGame } from "./common.ts";
 import { type Measured, buildStep, fullStep, headJob, loopSteps } from "./head.ts";
 import { runsSummary } from "./ladder.ts";
+
+/**
+ * The parts of the join the job refuses by name, which the one-head gate (`jobs.one-head`) lists for the round's seats
+ * and does not fail. Any other refusal fails it.
+ */
+export const JOIN_LACKS: readonly Lack[] = [
+  { part: "one art top-up: the content keys still without a picture, painted as one small batch and checked", tool: "a top-up command that paints only the keys without a final and publishes the accepted ones; the art tool batches a whole catalog, and accepting a picture is a looker's" },
+  { part: "one model pilot on the first twenty minutes in the browser", tool: "a model pilot that plays the served build in a browser; the model-player runner (`yard/packages/players`) plays the text game" },
+];
 
 /** Whole runs a variant is played for, by random play: it loads, and its runs end. */
 export const VARIANT_RUNS = 20;
@@ -46,10 +55,7 @@ export function joinJob(g: JobGame): Record<string, unknown> {
     steps: [...loopSteps(id, g.client), ...(g.client ? [buildStep(id), fullStep(id, "J1")] : [])],
     measured: variantRuns(g),
     keep: keepRuns,
-    lacks: [
-      { part: "one art top-up: the content keys still without a picture, painted as one small batch and checked", tool: "a top-up command that paints only the keys without a final and publishes the accepted ones; the art tool batches a whole catalog, and accepting a picture is a looker's" },
-      { part: "one model pilot on the first twenty minutes in the browser", tool: "a model pilot that plays the served build in a browser; the model-player runner (`yard/packages/players`) plays the text game" },
-    ],
+    lacks: JOIN_LACKS,
   });
 }
 

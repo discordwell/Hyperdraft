@@ -10,11 +10,17 @@
 //
 //   pnpm yard job F4 --game <id> --round <n> --out <file>
 
-import type { JobCtx } from "../cmd/job.ts";
+import type { JobCtx, Lack } from "../cmd/job.ts";
 import { clientOf } from "../../packages/core/node/manifest.ts";
 import { type JobGame, jobGame } from "./common.ts";
 import { type Step, headJob } from "./head.ts";
 import { keepRuns, variantRuns } from "./J1.job.ts";
+
+/** The parts of the variants' measurement the job refuses by name, which the one-head gate lists and does not fail. */
+export const VARIANTS_LACKS: readonly Lack[] = [
+  { part: "the graphics loops on each variant", tool: "a variant flag on `pnpm gfx` and `pnpm gfx:input`: a shell game's frames are states its client scripts from the base pack (`FrameSource.scripted`, which takes no variant), so a page opened under `?variant=` still draws the base" },
+  { part: "the breakers' blind reading of each step", tool: "model players, which a job does not start: the stage's seat sizes each step with them" },
+];
 
 export function variantsJob(g: JobGame): Record<string, unknown> {
   const id = g.m.id;
@@ -27,10 +33,7 @@ export function variantsJob(g: JobGame): Record<string, unknown> {
     steps: [{ id: "game", what: "the gameplay loop", cmd: ["pnpm", "game", "--game", id, "--workers", "{workers}"], seconds: 90 * 4 }, ...soak, ...saves],
     measured: variantRuns(g, ["random", "greedy"], ["regular", "hard"]),
     keep: keepRuns,
-    lacks: [
-      { part: "the graphics loops on each variant", tool: "a variant flag on `pnpm gfx` and `pnpm gfx:input`: a shell game's frames are states its client scripts from the base pack (`FrameSource.scripted`, which takes no variant), so a page opened under `?variant=` still draws the base" },
-      { part: "the breakers' blind reading of each step", tool: "model players, which a job does not start: the stage's seat sizes each step with them" },
-    ],
+    lacks: VARIANTS_LACKS,
   });
 }
 
