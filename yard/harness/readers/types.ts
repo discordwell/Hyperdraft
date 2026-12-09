@@ -48,7 +48,7 @@ export type Question = Words & {
    */
   readonly calibrate?: {
     readonly knownGood: readonly string[];
-    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string }>>;
+    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string | null }>>;
     readonly onReference?: (gameId: string, f: FrameFacts) => Promise<Question>;
   };
 };

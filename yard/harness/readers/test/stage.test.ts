@@ -55,7 +55,7 @@ function camera(events: string[], otherwise: readonly string[] = []): (set: Fact
       },
       async calibration(q) {
         events.push("photo calibration");
-        return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value }) }));
+        return calibrationFrames(q).map((c) => ({ ...c, picture: truth(c.plant === undefined ? reads(c.frame) : { ...reads(c.frame), [c.plant.field]: c.plant.value ?? "unclear" }) }));
       },
       async closeBrowser() {
         events.push("browser closed");

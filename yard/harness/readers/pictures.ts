@@ -32,6 +32,7 @@ import { CLIENT_FRAMES, readFrames } from "../../packages/client/gfx/frames.ts";
 import { collectFacts as collectV1 } from "../../packages/client/src/shared/facts.ts";
 import type { CalFrame, PlantKind } from "./calibrate.ts";
 import { calibrationOf } from "./calibrate.ts";
+import { MOMENT_TAG, STRUCK_POSES } from "../../packages/shell/src/page.ts";
 import { frameKey } from "./frames.ts";
 import { lookDistance, lookIn, lookOf, sameLook } from "./look.ts";
 import type { Picture, Question, ReaderFrame } from "./types.ts";
@@ -231,6 +232,43 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
       if (plant !== undefined) await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
       return { facts, ...shot };
     };
+    /**
+     * The plant "other-acts" on a frame held at a step's moment of action (page.ts MOMENT_TAG): the same save, each
+     * other legal step held at its moment in turn, until one whose figure in the light is not the frame's own. Its
+     * picture is the plant; it is graded against the frame's own cast, so a reader that answers that cast failed it.
+     */
+    const shootOther = async (d: Drawn, f: Frame, size: string): Promise<{ readonly facts: FrameFacts; readonly picture: Picture; readonly look: string } | null> => {
+      const own = f.tags.find((t) => t.startsWith(`${MOMENT_TAG}:`));
+      if (own === undefined) return null;
+      const actorNow = async () => d.page.evaluate(() => (window as unknown as { __yard: { stage(): { acting: string | null; figures: readonly { id: string; pose: string }[] } | null } }).__yard.stage());
+      await loadFrame(d.page as never, f, sizeOf(size));
+      const mine = await actorNow();
+      const striker = (p: Awaited<ReturnType<typeof actorNow>>) => p?.acting ?? p?.figures.find((x) => !STRUCK_POSES.includes(x.pose) && x.pose !== "idle")?.id ?? null;
+      const who = striker(mine);
+      await d.page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(save), f.save as unknown);
+      const keys = await d.page.evaluate(() => (window as unknown as { __yard: { legal(): readonly { key: string }[] } }).__yard.legal().map((l) => l.key));
+      for (const k of keys) {
+        if (`${MOMENT_TAG}:${k}` === own) continue;
+        const other: Frame = { ...f, tags: f.tags.map((t) => (t === own ? `${MOMENT_TAG}:${k}` : t)) };
+        try {
+          await loadFrame(d.page as never, other, sizeOf(size));
+        } catch {
+          // No figure took a blow on this step: the next.
+          await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
+          continue;
+        }
+        const now = striker(await actorNow());
+        if (now === null || now === who) continue;
+        const shot = await save(d.page, `${f.id}@${size}-other-acts-${k}`);
+        await d.page.reload().then(() => d.page.evaluate("window.__yard.ready()"));
+        return { facts: await (async () => {
+          // Graded against the frame's own step: its facts, drawn again.
+          await loadFrame(d.page as never, f, sizeOf(size));
+          return factsNow(d, f, size);
+        })(), ...shot };
+      }
+      return null;
+    };
     const look = (name: string, f: Frame, size: string, facts: FrameFacts): ReaderFrame => ({ key: frameKey(`${frameHash(f)}:${name}`, size, facts), frame: { id: f.id, tags: f.tags, hash: frameHash(f) }, size, facts });
     return {
       async page(p) {
@@ -268,7 +306,7 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
         const f = byId(game, on.frame.id, on.frame.hash);
         if (f === undefined) throw new Error(`${on.at}: no frame of this id and hash among ${opts.gameId}'s frames, to plant on`);
         for (const [kind, p] of Object.entries(cal.plants) as [PlantKind, (typeof cal.plants)[string]][]) {
-          const s = await shoot(game, f, on.size, kind);
+          const s = kind === "other-acts" ? await shootOther(game, f, on.size) : await shoot(game, f, on.size, kind);
           if (s === null) throw new Error(`${on.at}: ${p.name} could not be laid`);
           out.push({ name: `${p.name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: p.field, value: p.value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture });
         }

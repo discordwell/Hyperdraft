@@ -526,6 +526,8 @@ export type StageProps = {
   readonly scale: number;
   /** A frozen page: idles held at rest, so a picture is the same whenever it is taken. */
   readonly frozen: boolean;
+  /** A step held at its moment of action on a frozen page (page.ts MOMENT_TAG): its moves play on the held clock. */
+  readonly holding?: () => boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**

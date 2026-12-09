@@ -38,7 +38,7 @@ export function Stage(props: StageProps) {
     const p = latest.current;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids) }).then((a) => {
+    void StageApp.create(canvas.current, { width: rect.w, height: rect.h, resolution: sized.current.resolution }, { clock: p.clock, replay: p.replay, table: p.table, art: p.art, tokens: p.tokens, frozen: p.frozen, holding: () => latest.current.holding?.() ?? false, level: () => levelOf(latest.current.motion()), onPresent: (ids) => latest.current.onPresent(ids) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
