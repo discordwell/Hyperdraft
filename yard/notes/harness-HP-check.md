@@ -12,9 +12,10 @@ HP-C the balance read of the owner's runs, the speakers on the stop page, `engin
 `origin/yard-hp-b` (4d88949e1, merge ccfd10df9) and `origin/yard-hp-c` (a93bef76f, merge 8510778e2) into `yard-hp-a`.
 `origin/yard-trunk` was d1fa4c423, already in all three; it moved once while the check ran (90611f7e9: the second
 game's T5 round 6 records and LN71), merged at 0a84f17c7 with LN71 appended after HP's rows. One file was changed by
-two builders: the ledger. Both sides only appended rows (A: `B5.27-map-made`, `B5.27-route-matters`; B: `L61-dress`) and C rebound four
-(`L26`, `L42`, `L52`, `B5.23-balance-read`); the merged ledger holds the trunk's 261 rows as the trunk left them, the
-three new rows and C's four bindings, read row by row against both sides. `pnpm yard ledger check`: ok.
+two builders: the ledger. A and B only appended rows (A: `B5.27-map-made`, `B5.27-route-matters`; B: `L61-dress`),
+C rebound four (`L26`, `L42`, `L52`, `B5.23-balance-read`), and I rebound LN21 (below). The merged ledger holds every
+other row of the trunk as the trunk left them, read row by row against each side: 265 rows. `pnpm yard ledger
+check`: ok.
 
 What each builder left for the merger, done in bbe32f7fa:
 
