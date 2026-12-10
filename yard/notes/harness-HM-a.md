@@ -119,13 +119,28 @@ Of the ask's three options, this is the one that keeps a lane's tree to the stag
 
 ## Results at the head
 
-See "Finish" in the progress log for the runs at the final head: `pnpm typecheck`, the harness suites, stage, lanes,
-briefs, dry run, machine, and `pnpm game` for the first game and the stub at 2 workers.
+Run at `535c0e127`, the trunk merged in. `TMPDIR` was this unit's scratch folder, so no test wrote to /tmp.
 
-Two failures at the base were test defects:
-- The briefs suite compared worker.md's line with the raw path, but the brief writes it home-relative. Fixed in
-  `briefs.test.ts` and `runner.test.ts`.
-- It asked the first game's briefs for the third game's LN12 rows. The trunk fixed this in `b10507d21`, and the merge
+| Run | Result |
+|---|---|
+| `pnpm typecheck` | 31 projects clean |
+| harness (`harness/test/vitest.config.ts`) | 311 passed (310 at the base, and the scratch-folder test) |
+| stage | 62 passed (52 at the base; 10 in `game-lanes.test.ts`) |
+| lanes-run | 24 passed |
+| briefs | 76 passed |
+| dry run | 29 passed |
+| machine | 42 passed |
+| `pnpm game --game four-dollars --workers 2` | ok, 38 of 38 steps, 240 s |
+| `pnpm game --game stub --workers 2` | ok, 34 of 34 steps, 248 s |
+
+The first run of both `pnpm game` loops failed one step, the art check tests. They read the first game's accepted
+screens, which were art-store pointers in this sparse worktree. `git lfs pull --include
+"art-runs/yard-noir/review/b-quiet/**"` fetched them, and both loops ran again.
+
+Two brief tests failed at the base because of the tests themselves:
+- They compared worker.md's line with the raw path, while the brief writes it home-relative. This shows when the temp
+  folder is under the home folder. Fixed in `briefs.test.ts` and `runner.test.ts`.
+- One asked the first game's briefs for the third game's LN12 rows. The trunk fixed it in `b10507d21`, and the merge
   took the trunk's version.
 
 ## On the trunk after the merge

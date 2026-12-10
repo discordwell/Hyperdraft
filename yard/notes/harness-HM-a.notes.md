@@ -38,3 +38,4 @@ Progress log. Continue from the last entry.
   Fixed with lanes.ts tryLock/createWhole/unlock (link a whole file into place; break a dead lock only under a breaker
   and only while unchanged; release only one's own). Commits 5a5eeec58, then the job lock. Lock test red on old code
   2/2, green 4/4.
+- Final at 535c0e127 (+docs): typecheck 31 clean; harness 311, stage 62, lanes-run 24, briefs 76, dryrun 29, machine 42; pnpm game four-dollars 38/38 240 s and stub 34/34 248 s at 2 workers (after git lfs pull of art-runs/yard-noir/review/b-quiet, pointers in this sparse worktree). Report: yard/notes/harness-HM-a.md.
