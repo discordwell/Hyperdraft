@@ -52,6 +52,11 @@ export type Plan = {
   readonly hub?: readonly string[];
   readonly promises?: readonly string[];
   /**
+   * A card, relic or habit no player fires in whole runs, by id, with why (P6: a card is done when a player fires it in
+   * play): the fire census (`content.fire-census`) lists every other one as a fault.
+   */
+  readonly unfired?: Readonly<Record<string, string>>;
+  /**
    * The acts built by each phase's end, where the plan marks them (graph.ts `heldActs`): absent, the first act by the
    * join and every act by the integration. The whole-game test and the wiring check hold a stage to these acts.
    */
