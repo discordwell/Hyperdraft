@@ -563,7 +563,7 @@ export const SYMBOLS = {
     svg: `<path d="M2.8 5.6c0-.9.7-1.6 1.6-1.6h5l2 2.4h8.2c.9 0 1.6.7 1.6 1.6v11.4c0 .9-.7 1.6-1.6 1.6H4.4c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M2.8 10.4h18.4" ${CUT(1.6)}/>`,
     name: "Casebook",
     title: "Casebook",
-    line: "What you have learned, and the open leads in full.",
+    line: "What you have learned, and the open leads.",
   },
   log: {
     family: "run",

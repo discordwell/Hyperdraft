@@ -173,12 +173,11 @@ function cut(): string[] {
     const body = c.querySelector<HTMLElement>(".lead-body");
     if (body === null) continue;
     const b = body.getBoundingClientRect();
-    const text = c.querySelector<HTMLElement>(".lead-text");
     const past = [...c.querySelectorAll<HTMLElement>(".lead-title, .lead-hook, .lead-facts, .lead-go")].some((e) => {
       const r = e.getBoundingClientRect();
       return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
     });
-    if (past || (text !== null && text.scrollHeight > text.clientHeight + 1) || body.scrollHeight > body.clientHeight + 2) out.push(`the lead ${c.getAttribute("data-lead")} does not fit its card`);
+    if (past || body.scrollHeight > body.clientHeight + 2) out.push(`the lead ${c.getAttribute("data-lead")} does not fit its card`);
   }
   return out;
 }

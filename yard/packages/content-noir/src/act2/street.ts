@@ -203,25 +203,17 @@ export const ryeOnTheTrolley: CaseDef = {
 
 export const act2StreetCases: readonly CaseDef[] = [policyWriter, tunnelMouth, ryeUnderTheBread, wakeAtTheAnchor, raidWagon, bagMan, picketCoffee, ryeOnTheTrolley];
 
-const streetLead = (id: string, title: string, c: CaseDef["id"], text: string, reads: LeadDef["reads"] = [COYLE_ASKING, DUNNE_PAYING]): LeadDef => ({
-  id: leadId(id), act: 2, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
+const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [COYLE_ASKING, DUNNE_PAYING]): LeadDef => ({
+  id: leadId(id), act: 2, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
 export const act2StreetLeads: NonEmpty<LeadDef> = [
-  streetLead("street_policy_writer_act2", "The Numbers Man", POLICY_WRITER,
-    "A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He keeps the day's slips in his hat and a Coyle man at his elbow. The beat cop hasn't decided whose side he's on."),
-  streetLead("street_tunnel_mouth_act2", "The Pit Mouth", TUNNEL_MOUTH,
-    "Crates come up out of the Crown Line dig every night, carried by men who aren't sandhogs. They come up faster than anybody can count them. There's a timber gate on the tunnel mouth that nobody ever drops."),
-  streetLead("street_rye_under_the_bread_act2", "Rye Under the Bread", RYE_UNDER_THE_BREAD,
-    "A bakery truck went off the end of Pier Nine before dawn, heavy for a load of bread, with the driver still in the cab. The water is cold enough to stop a heart. The cases in the back clink.", []),
-  streetLead("street_wake_at_the_anchor_act2", "The Wake at the Anchor", WAKE_AT_THE_ANCHOR,
-    "A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him by the collar, and the whole room is standing rounds. Somebody is going to swing before the toast is done."),
-  streetLead("street_raid_wagon_act2", "The Raid Wagon", RAID_WAGON,
-    "The dry squad has Rosa Quill up against the wagon in the rain, and the wagon's men are climbing down. She says she only pours the stuff. They'd like her to say it to a judge."),
-  streetLead("street_bag_man_act2", "The Bag Man", BAG_MAN,
-    "Coyle's bag man walks Friday's money down Lantern Row with a bootlegger for company, and the Bell's night man waits under the bell sign to take it in. Only one of the bags is the money."),
-  streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE,
-    "Scabs took the strikers' coffee off the picket line at the Cut, and the old sandhog at the burn barrel watched them do it. Somebody ought to say something. The scabs came on a wagon, and the wagon has more of them."),
-  streetLead("street_rye_on_the_trolley_act2", "Rye on the Trolley", RYE_ON_THE_TROLLEY,
-    "Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at the car barn, end of the line. Whatever is in the suitcases had better be gone by then."),
+  streetLead("street_policy_writer_act2", "The Numbers Man", POLICY_WRITER),
+  streetLead("street_tunnel_mouth_act2", "The Pit Mouth", TUNNEL_MOUTH),
+  streetLead("street_rye_under_the_bread_act2", "Rye Under the Bread", RYE_UNDER_THE_BREAD, []),
+  streetLead("street_wake_at_the_anchor_act2", "The Wake at the Anchor", WAKE_AT_THE_ANCHOR),
+  streetLead("street_raid_wagon_act2", "The Raid Wagon", RAID_WAGON),
+  streetLead("street_bag_man_act2", "The Bag Man", BAG_MAN),
+  streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE),
+  streetLead("street_rye_on_the_trolley_act2", "Rye on the Trolley", RYE_ON_THE_TROLLEY),
 ];

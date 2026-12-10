@@ -426,7 +426,7 @@ function reward(ctx: Ctx, obs: Observation, push: Push, cardWords: (c: { card: s
   if (obs.screen.view !== "reward") return;
   const c = obs.screen.choice;
   if (c.choice === "card")
-    push({ title: "The reward", what: "The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.", words: [ui(ctx, "run/Reward.tsx", "CASE CLOSED"), ...(c.take !== null ? [{ text: c.take, kind: "heading" as Kind, cls: "screen" as Class, who: null }] : []), ...c.options.flatMap((o) => cardWords(o)), ui(ctx, "run/Reward.tsx", "SKIP")] });
+    push({ title: "The reward", what: `The case's picture dimmed behind a receipt: gold and the heal as symbols with numbers, then cards to choose from.${c.take !== null ? " No heading over the cards: the portrait of whose take it is at the receipt's head." : ""}`, words: [ui(ctx, "run/Reward.tsx", "CASE CLOSED"), ...c.options.flatMap((o) => cardWords(o)), ui(ctx, "run/Reward.tsx", "SKIP")] });
   else push({ title: c.choice === "bossRelic" ? "The reward: a boss's relic" : "The reward: a relic", what: "Relics to choose from, each its picture, its name and its text.", words: c.options.flatMap((o) => [name(o.name, "relic name", `content.relics[${o.relic}].name`), rules(o.text)]) });
 }
 
@@ -435,10 +435,18 @@ function closeAndHome(ctx: Ctx, told: Told, place: string | null, push: Push, ac
   const sc = told.scene;
   if (sc !== null) {
     const pic = place === null ? ctx.pics.of(`bg/act/${act}`) : ctx.pics.of(place);
+    // BUILD-WORDS W6: the found thing in front of the dimmed place, each speech beside its speaker's portrait, and a lead
+    // handed on as a pin and its name under a thin rule.
+    const answer = sc.answer;
+    const handed = sc.handed === undefined ? undefined : ctx.game.content.leads[sc.handed.lead];
     push({
       title: "The close",
-      what: `${pic}, dimmed; ${sc.speaker === "augie" ? "a card of typed words over it" : `${inSentence(speaker(ctx, sc.speaker))}'s portrait beside a card of typed words`}${sc.under !== undefined ? ", and under a thin rule a second paragraph with a pin beside it" : ""}.`,
-      words: [...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", "Augie (narration)", keyOf(ctx, l, TOLD, act))), ...(sc.under ?? []).map((l, i) => story(l, i === 0 ? "case close" : "channel passage", "Augie (narration)", keyOf(ctx, l, TOLD, act)))],
+      what: `${pic}, dimmed${sc.picture !== undefined ? `; in front, ${ctx.pics.of(sc.picture)}` : ""}${sc.lines.length === 0 ? "" : sc.speaker === "augie" ? "; Augie's portrait beside his line" : `; ${inSentence(speaker(ctx, sc.speaker))}'s portrait beside the words`}${answer !== undefined ? `, then ${inSentence(speaker(ctx, answer.speaker))}'s beside the next` : ""}${handed !== undefined ? ", and under a thin rule a pin with the next lead's name" : ""}.`,
+      words: [
+        ...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", speaker(ctx, sc.speaker), keyOf(ctx, l, TOLD, act))),
+        ...(answer?.lines ?? []).map((l) => story(l, "case close", speaker(ctx, answer!.speaker), keyOf(ctx, l, TOLD, act))),
+        ...(handed !== undefined ? [name(handed.title, "lead card", `content.leads[${handed.id}].title`)] : []),
+      ],
     });
   }
   // A day off's close has no walk home after it (W4); the walk's boot sign has no word on it.

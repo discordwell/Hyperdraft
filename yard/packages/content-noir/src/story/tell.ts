@@ -2,12 +2,10 @@
 // same inputs always give the same telling, with no roll and no state.
 
 import type { ActNo, CaseId, FlagId, LeadId } from "@yard/core";
-import type { Arrival, ArrivalShow, CaseStory, Channel, ChannelId, Did, FlagCondition, LeadStory, Passage, Speaker, Story, Told, When, Words } from "./types.ts";
+import type { ArtKey } from "../city/types.ts";
+import type { Arrival, ArrivalShow, CaseStory, Channel, ChannelId, Did, FlagCondition, HandOn, LeadStory, Passage, Speaker, Story, Told, Words } from "./types.ts";
 
 const holds = (when: readonly FlagCondition[], flags: ReadonlySet<FlagId>): boolean => when.every((c) => flags.has(c.flag) === c.set);
-
-const adds = (list: readonly When<string>[] | undefined, flags: ReadonlySet<FlagId>): string[] =>
-  (list ?? []).filter((a) => holds(a.when, flags)).map((a) => a.then);
 
 export const caseStory = (story: Story, id: CaseId): CaseStory | undefined => story.cases.find((c) => c.case === id);
 export const leadStory = (story: Story, id: LeadId): LeadStory | undefined => story.leads.find((l) => l.lead === id);
@@ -20,11 +18,18 @@ export function arrivalShow(story: Story, lead: LeadId): ArrivalShow | null {
   return l.shows ?? channelOf(story, l.channel)?.shows ?? null;
 }
 
-/** A case's closing how, with its swap and adds read after the case's onClose. */
+/** A case's close speech, with its swap read after the case's onClose. */
 export function howOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): string[] {
   const pick = (v: { readonly cracked: Words; readonly passed?: Words }): Words => (way === "passed" ? v.passed ?? v.cracked : v.cracked);
   const swapped = c.swap?.find((s) => holds(s.when, flags));
-  return [...pick(swapped !== undefined ? swapped.then : c), ...adds(c.add, flags)];
+  return [...pick(swapped !== undefined ? swapped.then : c)];
+}
+
+/** The found thing a case's close shows in front (ClosePicture), or null. */
+export function pictureOf(c: CaseStory, way: "cracked" | "passed", flags: ReadonlySet<FlagId>): ArtKey | null {
+  const p = c.picture;
+  if (p === undefined) return null;
+  return p.when?.find((w) => holds(w.when, flags))?.then ?? (way === "passed" ? p.passed : undefined) ?? p.cracked ?? null;
 }
 
 /** Can this speaker, who knows these circles, hand on this lead? Only a pool or street lead has circles to know. */
@@ -44,7 +49,7 @@ function arrivalPassage(story: Story, a: Arrival): Passage | null {
 export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[], flagList: readonly FlagId[], act: ActNo, day: number): Told {
   const flags = new Set(flagList);
   let scene: Passage | null = null;
-  let hands: string | undefined;
+  let hands: HandOn | undefined;
   let speaker: Speaker = "augie";
   let knows: readonly string[] = [];
   let closed: CaseId | null = null;
@@ -54,7 +59,15 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
     const c = caseStory(story, did.case);
     if (c !== undefined) {
       const followUps = arrivals.filter((a) => a.why === "followUp").map((a) => a.lead);
-      scene = { where: "scene", speaker: c.speaker, lines: howOf(c, did.way, flags), leads: followUps };
+      const picture = pictureOf(c, did.way, flags);
+      scene = {
+        where: "scene",
+        speaker: c.speaker,
+        lines: howOf(c, did.way, flags),
+        ...(c.answer !== undefined ? { answer: { speaker: c.answer.speaker, lines: [...c.answer.line] } } : {}),
+        ...(picture !== null ? { picture } : {}),
+        leads: followUps,
+      };
       // Rule 3: a how that tells a follow-up hands on nothing more.
       hands = followUps.length === 0 ? c.hands : undefined;
       speaker = c.speaker;
@@ -87,7 +100,9 @@ export function tell(story: Story, did: Did | null, arrivals: readonly Arrival[]
       if (l === undefined || !canTell(l, speaker, knows)) continue;
       // A case never hands on a lead back to itself (a street case drawn again).
       if (closed !== null && (story.targets[a.lead] ?? []).includes(closed)) continue;
-      scene = { ...scene, under: [hands], leads: [...scene.leads, a.lead] };
+      // Augie brings no lead: a close he speaks leaves the lead's own bringer on its card (BUILD-WORDS W2).
+      const by = hands.by ?? (speaker === "augie" ? undefined : speaker);
+      scene = { ...scene, handed: { lead: a.lead, ...(by !== undefined ? { by } : {}), ...(hands.says !== undefined ? { says: hands.says } : {}) }, leads: [...scene.leads, a.lead] };
       handed = a.lead;
       break;
     }

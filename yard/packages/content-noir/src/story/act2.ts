@@ -4,7 +4,7 @@
 // Hill, the silver signed for the C.I.L., the three Hales.
 
 import { leadId } from "@yard/core";
-import { CAVE_IN_UNANSWERED, LAPEL_LAMP } from "../act2/flags.ts";
+import { CAVE_IN_UNANSWERED } from "../act2/flags.ts";
 import { BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, ROSA_HEARS, SECTION_FOUR, STEWARD } from "../act2/cases.ts";
 import { LAST_CALL_AT_THE_GILDED_BELL, SLUICE_GATE_NINE, UNION_HALL_THURSDAY_NIGHT } from "../act2/spine.ts";
 import { BAG_MAN, PICKET_COFFEE, POLICY_WRITER, RAID_WAGON, RYE_ON_THE_TROLLEY, RYE_UNDER_THE_BREAD, TUNNEL_MOUTH, WAKE_AT_THE_ANCHOR } from "../act2/street.ts";
@@ -16,14 +16,16 @@ export const act2Cases: readonly CaseStory[] = [
   // --- The cold open
   {
     case: LAST_CALL_AT_THE_GILDED_BELL, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    picture: { cracked: "close/last_call" },
     cracked: ["Take it with you. I never saw it."],
     passed: ["Take it with you. I never saw it."],
-    hands: "Rosa had heard one more thing.",
+    hands: {},
   },
 
   // --- The midpoint
   {
     case: UNION_HALL_THURSDAY_NIGHT, speaker: "bust/chairman", knows: ["cut", "docks"],
+    picture: { cracked: "close/last_rally" },
     cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
     passed: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
     // With the cave-in unanswered the reports send nobody home (the step's on-fill reads the flag).
@@ -34,109 +36,127 @@ export const act2Cases: readonly CaseStory[] = [
         passed: [],
       },
     }],
-    add: [{ when: [on(LAPEL_LAMP)], then: "A brass lamp pin from under the seats went in my pocket." }],
-    hands: "The chairman had one more thing for me.",
+    hands: {},
   },
 
   // --- The pool leads' cases
   {
     case: MOLLY_B, speaker: "bust/stevedore", knows: ["docks", "river"],
+    picture: { cracked: "close/molly_b" },
     cracked: ["That's going up to the company store at Number Nine. The miners pay double for it."],
     passed: ["That's going up to the company store at Number Nine. The miners pay double for it."],
-    hands: "A stevedore who'd watched from the crane had one more.",
+    hands: {},
   },
   {
     case: STEWARD, speaker: "augie", knows: ["cut"],
+    picture: { cracked: "close/stewards_report" },
     cracked: [],
     passed: [],
   },
   {
     case: GLASS_PLATES, speaker: "bust/ostrow", knows: ["cut", "press", "hill"],
+    picture: { cracked: "close/glass_plates" },
     cracked: ["You keep the plates. Those men will be back for them."],
     passed: ["You keep the plates. Those men will be back for them."],
-    hands: "Ostrow, packing up his trays, told me one more.",
+    hands: {},
   },
   {
     case: ROSA_HEARS, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    picture: { cracked: "close/sergeants_game" },
     cracked: ["The city pays those special police double what strikebreakers get."],
     passed: ["The city pays those special police double what strikebreakers get."],
-    hands: "Rosa topped me up and had one more.",
+    hands: {},
   },
   {
     case: HILL_ACCOUNT, speaker: "bust/night_man", knows: ["lantern", "street"],
+    picture: { cracked: "close/hill_account" },
     cracked: ["It all goes out again on Monday, to the mayor's campaign."],
     passed: ["It all goes out again on Monday, to the mayor's campaign."],
-    hands: "The night man, sitting up, sold me one more.",
+    hands: {},
   },
   {
     // No passed: nobody to fight.
     case: SECTION_FOUR, speaker: "bust/shift_boss", knows: ["cut"],
+    picture: { cracked: "close/section_four" },
     cracked: ["That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."],
-    hands: "The shift boss, still sitting, told me one more.",
+    hands: {},
   },
 
   // --- The elites (never passed, rule 182)
   {
     case: DEACONS_FURNACE, speaker: "augie", knows: ["docks", "lantern", "cut"],
+    picture: { cracked: "close/coyles_furnace" },
     cracked: [],
-    hands: "Coyle's stoker, hands up, had one more.",
+    hands: {},
   },
   {
     case: POUR_NIGHT, speaker: "bust/pour_man", knows: ["cut", "precinct"],
+    picture: { cracked: "close/pour_night" },
     cracked: ["We only talked to the union's lawyer. That's all we did."],
-    hands: "At the gate, one of the three had one more.",
+    hands: {},
   },
   {
     case: BENNYS_ENVELOPE, speaker: "bust/benny", knows: ["precinct", "lantern", "street"],
+    head: "bust/benny_jaw",
+    picture: { cracked: "close/bennys_envelope" },
     cracked: ["It was only money, Augie."],
-    hands: "Benny, from the floor, had one more thing.",
+    hands: {},
   },
 
   // --- The street, the same cracked or passed.
   {
     case: POLICY_WRITER, speaker: "bust/big_sal", knows: ["lantern", "street"],
+    picture: { cracked: "close/numbers_man" },
     cracked: ["That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead."],
-    hands: "A barber in his doorway had one more.",
+    hands: {},
   },
   {
     case: TUNNEL_MOUTH, speaker: "bust/pit_miner", knows: ["cut"],
+    picture: { cracked: "close/pit_mouth" },
     cracked: ["Those are company divers. They work the old flooded tunnels."],
-    hands: "A sandhog off the night shift had one more.",
+    hands: {},
   },
   {
     case: RYE_UNDER_THE_BREAD, speaker: "augie", knows: ["docks", "river"],
+    picture: { cracked: "close/truck.a2" },
     cracked: [],
-    hands: "When his teeth stopped, he talked.",
+    hands: {},
   },
   {
     case: WAKE_AT_THE_ANCHOR, speaker: "augie", knows: ["docks", "cut"],
+    picture: { cracked: "close/wake" },
     cracked: [],
-    hands: "Over the last round, the brother talked.",
+    hands: {},
   },
   {
     case: RAID_WAGON, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    picture: { cracked: "close/raid_wagon" },
     cracked: [],
-    hands: "Rosa, dry again, had one more.",
+    hands: {},
   },
   {
     case: BAG_MAN, speaker: "augie", knows: ["lantern"],
+    picture: { cracked: "close/bag_man" },
     cracked: [],
-    hands: "A shoeshine boy under the bell had one more.",
+    hands: {},
   },
   {
     case: PICKET_COFFEE, speaker: "augie", knows: ["cut"],
+    picture: { cracked: "close/picket" },
     cracked: [],
-    hands: "Over the second cup, the old man talked.",
+    hands: {},
   },
   {
     case: RYE_ON_THE_TROLLEY, speaker: "bust/motorman", knows: ["street", "docks"],
+    picture: { cracked: "close/rye_trolley" },
     cracked: [],
-    hands: "At the barn, the motorman had a word.",
+    hands: {},
   },
 
   // --- The boss: the act's twist, and nothing after it but the act card.
   {
     case: SLUICE_GATE_NINE, speaker: "augie", knows: [],
+    picture: { cracked: "close/sluice_gate" },
     cracked: [],
   },
 ];
@@ -175,7 +195,7 @@ export const act2DaysOff: readonly DayOffStory[] = [
   {
     act: 2, kind: "fence", picture: "dayoff/shop.a2", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     line: [],
-    hands: "Rosa poured one more and sold me something.",
+    hands: {},
   },
 ];
 

@@ -1,11 +1,12 @@
 // The picture a string stands on, in a clause: the story plan's own words for a panel (STORY.md's cutscene tables and
-// art-list.md), the art tables' words for a place (`place`), a hub picture (`asks`) and a person (`name`), and the
-// key itself when nothing describes it.
+// art-list.md), the art tables' words for a place (`place`), a hub picture (`asks`), a picture of the words (`asks`) and
+// a person (`name`), and the key itself when nothing describes it.
 
 import { readFileSync } from "node:fs";
 import { HUB } from "../../games/four-dollars/art/hub.ts";
 import { PEOPLE, VOICES } from "../../games/four-dollars/art/people.ts";
 import { PANEL_SCENES, PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
+import { WORDS_PANELS } from "../../games/four-dollars/art/words.ts";
 
 /** A key with dots for slashes: `panel/intro/city` and `panel.intro.city` are one picture. */
 const dotted = (key: string): string => key.replace(/\//g, ".");
@@ -54,6 +55,9 @@ export function pictures(storyMd: string, artListMd: string): Pictures {
     if (place !== undefined) return place;
     const hub = hubAsk(key);
     if (hub !== null) return key === "office/base" ? `Augie's office (${hub})` : hub;
+    // The words' pictures (W13): a close's found thing, a lead card's own picture, a day off's close, by their asks.
+    const words = WORDS_PANELS[key]?.asks;
+    if (words !== undefined) return firstClause(words.slice(words.indexOf(": ") + 2));
     if (d.startsWith("bust.")) return `${person(d.slice(5))}'s portrait`;
     if (d.startsWith("person.")) return `${person(d.slice(7))}, standing in the picture`;
     if (d.startsWith("panel.")) {

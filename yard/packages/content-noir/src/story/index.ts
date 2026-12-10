@@ -32,5 +32,7 @@ export const noirStory: Story = {
 };
 
 export { INTRO_VERSION } from "./channels.ts";
-export { tell, arrivalShow, howOf, canTell, caseStory, leadStory } from "./tell.ts";
+export { tell, arrivalShow, howOf, pictureOf, canTell, caseStory, leadStory } from "./tell.ts";
+export { cardWords, sceneThatTold } from "./card.ts";
+export type { CardWords } from "./card.ts";
 export type * from "./types.ts";

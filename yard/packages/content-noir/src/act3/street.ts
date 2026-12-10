@@ -199,25 +199,17 @@ export const lastCar: CaseDef = {
 
 export const act3StreetCases: readonly CaseDef[] = [shellGame3, coalCellar3, truck3, twoDrunks3, paddyWagon3, deadCart, jungleCoffee3, lastCar];
 
-const streetLead = (id: string, title: string, c: CaseDef["id"], text: string, reads: LeadDef["reads"] = [LEAGUE_KNOWS, TENANTS_OUT]): LeadDef => ({
-  id: leadId(id), act: 3, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
+const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [LEAGUE_KNOWS, TENANTS_OUT]): LeadDef => ({
+  id: leadId(id), act: 3, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
 export const act3StreetLeads: NonEmpty<LeadDef> = [
-  streetLead("street_shell_game_act3", "The Shell Game", SHELL_GAME_3,
-    "A gentleman in a white mask is running a shell game on the steps by the Athenaeum, and the swells are lining up to lose. Whoever loses goes home with chalk on his palm. Nobody has asked what the pea is made of."),
-  streetLead("street_coal_cellar_act3", "Rats in the Coal Cellar", COAL_CELLAR_3,
-    "The super at 40 Tar Street says the rats are pouring up out of his coal chute, all of them at once, like the cellar's on fire. It isn't. Something long and white was down there this morning, and he isn't going back."),
-  streetLead("street_truck_off_the_pier_act3", "A Truck Off Pier Nine", TRUCK_3,
-    "A laundry truck went off the end of Pier Nine before dawn with the driver still in the cab. It was bound up the Hill with a load of linen and no linen in it. The harbor police are coming after lunch.", []),
-  streetLead("street_two_drunks_act3", "Two Drunks Swinging", TWO_DRUNKS_3,
-    "Two of the League's ushers buried a pauper at the potter's field this morning and drank his burial money at the Anchor. Now they're in the street swinging at each other, and they're buying the crowd rounds to watch."),
-  streetLead("street_paddy_wagon_act3", "The Paddy Wagon", PADDY_WAGON_3,
-    "A drifter off the morning freight is up against a boxcar at the Kessler yards with chalk on his palm, and a black wagon with no markings is backing up to him. He says he knew you at the Fourth."),
-  streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART,
-    "A widow on Pier Nine says a cart came for her husband before the morgue wagon could, with a man in League livery driving and a gentleman walking beside it. They pay a dollar a body. She wants him buried in his own name."),
-  streetLead("street_jungle_coffee_act3", "Coffee in the Jungle", JUNGLE_COFFEE_3,
-    "Old Tuesday came back to the jungle to keep the fire lit, and something has been sitting at it every night since. It drinks the coffee. It has no face, just a window. Tuesday would like a word said to it, by somebody else."),
-  streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR,
-    "The last trolley up Crown Hill runs empty but for whoever two men in black have picked out at the bottom. The motorman sees it every night. The passenger they mark gets off at the top and doesn't ride back down."),
+  streetLead("street_shell_game_act3", "The Shell Game", SHELL_GAME_3),
+  streetLead("street_coal_cellar_act3", "Rats in the Coal Cellar", COAL_CELLAR_3),
+  streetLead("street_truck_off_the_pier_act3", "A Truck Off Pier Nine", TRUCK_3, []),
+  streetLead("street_two_drunks_act3", "Two Drunks Swinging", TWO_DRUNKS_3),
+  streetLead("street_paddy_wagon_act3", "The Paddy Wagon", PADDY_WAGON_3),
+  streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART),
+  streetLead("street_jungle_coffee_act3", "Coffee in the Jungle", JUNGLE_COFFEE_3),
+  streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR),
 ];

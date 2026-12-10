@@ -38,7 +38,7 @@ function PastDay(props: { readonly day: number; readonly what: DayDone | undefin
   if (w === undefined) return null;
   if (w.kind !== "case") {
     const name = OFF_DUTY_LABEL[w.kind];
-    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name}`, line: "A day off." }} data={{ what: w.kind }} />;
+    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name}`, line: "" }} data={{ what: w.kind }} />;
   }
   const id = caseNamed(props.content, w.name);
   if (id === null) return <Fact sym="tick" tone="paper" size={22} tip={{ title: `Day ${props.day}`, line: w.name }} data={{ what: "case" }} />;
@@ -80,7 +80,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
                 })}
               </span>
             )}
-            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: `Day ${DAYS_PER_ACT} is the act's last case.` }} data={{ what: "boss" }} />}
+            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: "" }} data={{ what: "boss" }} />}
           </div>
         );
       })}

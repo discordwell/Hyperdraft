@@ -27,20 +27,40 @@ export type Words = readonly string[];
 export type FlagCondition = Extract<Condition, { readonly cond: "flag" }>;
 export type When<T> = { readonly when: readonly FlagCondition[]; readonly then: T };
 
+/**
+ * A close that hands on a drawn or street lead its speaker knows (section 11.2; BUILD-WORDS W5, W6): the close shows the
+ * lead's pin and name under a thin rule, and that lead's card shows who brought it. The card's face is `by`, else the
+ * close's speaker (Augie brings no lead: his closes leave the lead's own bringer); `says` goes before the lead's own line,
+ * on that card only.
+ */
+export type HandOn = { readonly by?: Speaker; readonly says?: string };
+
+/**
+ * The found thing a close shows in front of its dimmed place (BUILD-WORDS W6; the pictures W13 painted, `close/<x>`):
+ * the first `when` whose flags all hold, else `passed` when the case was passed by fighting, else `cracked`. A close with
+ * none shows its place alone.
+ */
+export type ClosePicture = { readonly cracked?: ArtKey; readonly passed?: ArtKey; readonly when?: readonly When<ArtKey>[] };
+
+/** A second speech after the close's own (the school: Augie's line, then Stanley's), its speaker's face beside it. */
+export type Answer = { readonly speaker: Speaker; readonly line: Words };
+
 export type CaseStory = {
   readonly case: CaseId;
   /** Who says the close, beside its words; on a close with no words, the one face in its picture, whose face is on a
    *  lead it hands on (the sections' read-throughs). */
   readonly speaker: Speaker;
-  /** The closing how, at most 45 words. */
+  /** The close's one speech, read in a breath (BUILD-WORDS W6); empty when its picture carries it. */
   readonly cracked: Words;
   /** Only where passing by fighting tells a different story (an ordinary case with people to fight). */
   readonly passed?: Words;
   readonly swap?: readonly When<{ readonly cracked: Words; readonly passed?: Words }>[];
-  /** One sentence each, at most 15 words. */
-  readonly add?: readonly When<string>[];
-  /** The joint before a handed-on what, at most 10 words. Absent: the how tells its follow-ups, or nothing more. */
-  readonly hands?: string;
+  readonly answer?: Answer;
+  readonly picture?: ClosePicture;
+  /** An elite's or a boss's portrait at the head of its reward's receipt, saying whose take the cards are (W6). */
+  readonly head?: Speaker;
+  /** Absent: the close tells its follow-ups, or nothing more. */
+  readonly hands?: HandOn;
   readonly knows: readonly Circle[];
 };
 
@@ -83,9 +103,11 @@ export type Channel = {
   /** Who the channel is, for `LeadStory.about`. */
   readonly speaker?: Speaker;
   /**
-   * The lead-in a lead card by this channel says before its line, by act (the road kid's "Old Tuesday sent me.",
-   * W5's): no arrival is told in words.
+   * Who stands at the door with a lead that comes this way (the road kid with Tuesday's chalk): on a card whose face is
+   * theirs, the act's joint goes before the lead's own line (BUILD-WORDS W5, "Old Tuesday sent me.").
    */
+  readonly bringer?: Speaker;
+  /** The lead-in a lead card by this channel's bringer says before its line, by act: no arrival is told in words. */
   readonly joint: Readonly<Partial<Record<ActNo, string>>>;
 };
 
@@ -104,7 +126,7 @@ export type DayOffStory = {
   /** At most 15 words. */
   readonly line: Words;
   readonly lineWhen?: readonly When<Words>[];
-  readonly hands?: string;
+  readonly hands?: HandOn;
   readonly knows: readonly Circle[];
 };
 
@@ -161,12 +183,19 @@ export type Did =
 export type ArrivalWhy = "followUp" | "drawn" | "street" | "midpoint" | "elite";
 export type Arrival = { readonly lead: LeadId; readonly why: ArrivalWhy; readonly soured: boolean };
 
+/** The lead a close scene hands on (HandOn): its pin under the thin rule, and who brings it to its card. */
+export type Handed = { readonly lead: LeadId; readonly by?: Speaker; readonly says?: string };
+
 export type Passage = {
   readonly where: "scene" | "office";
   readonly speaker: Speaker | ChannelId;
   readonly lines: readonly string[];
-  /** A scene's handed-on what (its hands, then the what), shown under a thin rule with its pin beside it. */
-  readonly under?: readonly string[];
+  /** A scene's second speech (CaseStory.answer). */
+  readonly answer?: { readonly speaker: Speaker; readonly lines: readonly string[] };
+  /** A scene's found thing, in front of its dimmed place (ClosePicture). */
+  readonly picture?: ArtKey;
+  /** A scene's handed-on lead. */
+  readonly handed?: Handed;
   /** The leads this passage tells, whose pins drop beside it. */
   readonly leads: readonly LeadId[];
 };

@@ -259,7 +259,7 @@ test("the board on the day a hot tip's elite arrives: its card marked today only
   expect((await glyphOn(mark)).ratio, "the lead card's tip mark").toBeGreaterThanOrEqual(3);
   await mark.hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", "Hot tip, today only");
-  await expect(tip(page)).toContainText("Followed, it is that elite; let go, that elite is lost for the act.");
+  await expect(tip(page)).toContainText("Follow it today, or it is gone for the rest of the act.");
   await page.waitForTimeout(150);
   await snap(page, "board-hot-tip", SIZES[0]);
   // The map's pin carries it too, on its paper tag.

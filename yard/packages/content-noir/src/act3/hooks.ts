@@ -2,6 +2,7 @@
 // owner, 2026-12-04, BRIEF 5.4: "there are way too many words").
 
 import type { LeadId } from "@yard/core";
+import type { ArtKey } from "../city/types.ts";
 import type { Speaker } from "../story/types.ts";
 import { A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_4, A3_5, A3_6, A3_MIDPOINT } from "./leads.ts";
 
@@ -49,4 +50,9 @@ export const act3LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_dead_cart_act3")]: "bust/doc",
   [street("street_jungle_coffee_act3")]: "bust/tuesday",
   [street("street_last_car_act3")]: "bust/motorman",
+};
+
+/** A lead card's own picture where one was painted for it (W5; act1/hooks.ts `leadPictures`). */
+export const act3LeadPictures: Readonly<Record<LeadId, ArtKey>> = {
+  [A3_5]: "lead/athenaeum_choir",
 };

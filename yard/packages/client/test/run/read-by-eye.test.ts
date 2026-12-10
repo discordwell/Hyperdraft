@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
-import { A1_2, A1_9, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
+import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir, noirStory } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -46,7 +46,7 @@ function closedDaysOff(store: Store): string {
 }
 
 describe("between cases", () => {
-  it("draws each lead in the case file with its pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
+  it("draws each lead in the case file with its pays, days and going cold from the observation, its bringer's face and one speech from the story, and the marks of what it reads", async () => {
     await assets();
     const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
     if (obs.screen.view !== "board") throw new Error("not a board");
@@ -68,8 +68,15 @@ describe("between cases", () => {
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
       // A card whose title says it has no line (the words table, 2026-12-09: the Packard on Pier Nine's).
       if (leadHooks[l.lead] !== undefined) expect(one, l.lead).toContain(leadHooks[l.lead]!);
-      // The whole text is a click away, not on the card at rest.
-      expect(one, l.lead).not.toContain(l.text);
+      // BUILD-WORDS W5: the speech is its bringer's, their face in its corner, and the card has no back to turn over.
+      const words = cardWords(noirStory, l.lead, 1, null);
+      if (words.says.length > 0) expect(one, l.lead).toContain(`data-said-by="${words.corner}"`);
+      expect(one, l.lead).not.toContain("data-lead-text");
+      // Rule 105: each flag it reads that the run has set is a mark, its meaning under the pointer, never a sentence on
+      // the card. Regression (W5): the back said them after the lead's text.
+      const marks = (content.leads[l.lead]?.reads ?? []).filter((f) => obs.run.flags.includes(f));
+      expect([...one.matchAll(/data-mark="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s marks`).toEqual(marks);
+      for (const f of marks) expect(one).toContain(`aria-label=". ${obs.run.flagMeanings[f]}"`);
     }
     // The old card's labels and the calendar's words are gone.
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
@@ -239,7 +246,9 @@ describe("an elite's reward", () => {
 
   // Trunk check B: the take's name was tested only as the engine's field (sim/test/elite-take.test.ts) once the
   // client's test went (deeff1a3); this reads it on the screen.
-  it("names its take on the take's own screen, after the relic and the card", async () => {
+  // BUILD-WORDS W6 (2026-12-09): no heading over the cards; the elite's portrait heads the receipt and says whose take
+  // they are. Regression: the take's screen headed the cards «BIG SAL'S TAKE».
+  it("heads the take's receipt with the elite's portrait, and no heading over its cards", async () => {
     await assets();
     const { game, states } = salSpendGame();
     const read = states.find((x) => x.screen.screen === "encounter" && x.screen.enc.progress.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled)));
@@ -259,15 +268,17 @@ describe("an elite's reward", () => {
       next = legalActions(game, s).find((l) => l.action.t === "takeRelic" || l.action.t === "skipCard");
     }
     const t = testStore();
-    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const caseName = game.content.cases[BIG_SAL_OFFICE]!.name;
+    const receipt = { caseName, way: "cracked" as const, heal: 0, hpAfter: s.run.hp, maxHp: s.run.maxHp, gold: 30, relics: [] };
+    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE, receipt }));
     t.clock.advance(400);
     t.store.timeline.finish();
     const o = t.store.getSnapshot().obs!;
     if (o.screen.view !== "reward" || o.screen.choice.choice !== "card" || o.screen.choice.take === null) throw new Error(`not the take: ${o.screen.view}`);
     const markup = unescape(render(t.store));
-    const title = markup.slice(markup.indexOf('data-region="take"'));
-    expect(title.slice(title.indexOf(">") + 1, title.indexOf("<"))).toBe(o.screen.choice.take.toUpperCase());
-    expect(o.screen.choice.take).toMatch(/take$/);
+    expect(markup).not.toContain('data-region="take"');
+    expect(markup).not.toContain(o.screen.choice.take.toUpperCase());
+    expect(tagsWith(markup, { "data-receipt-head": "bust/big_sal" })).toHaveLength(1);
   });
 });
 

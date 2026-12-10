@@ -174,7 +174,7 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
     const place = game.content.acts.length > 0 ? noirCity.buildings[dayOffBuildingOf(n, d.kind)]?.scene : undefined;
     d.line.forEach((w, i) => row({ key: `noirStory.daysOff[${n}/${d.kind}].line[${i}]`, text: w, kind: "day off", screen: `the close scene after a day off (${d.kind})`, who: speakerName(ctx, d.speaker), when: `${A}: after ${d.kind === "fence" ? "a visit to the Fence" : d.kind === "rest" ? "a Rest" : "a Study"}`, picture: ctx.pics.of(place), act: n }));
     (d.lineWhen ?? []).forEach((v, k) => v.then.forEach((w, i) => row({ key: `noirStory.daysOff[${n}/${d.kind}].lineWhen[${k}].then[${i}]`, text: w, kind: "day off", screen: `the close scene after a day off (${d.kind})`, who: speakerName(ctx, d.speaker), when: `${A}: after ${d.kind}, ${condsText(v.when)}`, picture: ctx.pics.of(place), act: n })));
-    if (d.hands !== undefined) row({ key: `noirStory.daysOff[${n}/${d.kind}].hands`, text: d.hands, kind: "day off", screen: "the close scene after a day off, over the handed-on lead", who: "Augie (narration)", when: `${A}: after ${d.kind}, when it hands on a drawn lead`, picture: ctx.pics.of(place), act: n });
+    if (d.hands?.says !== undefined) row({ key: `noirStory.daysOff[${n}/${d.kind}].hands.says`, text: d.hands.says, kind: "lead card", screen: "the card of a lead this day off hands on, before its line", who: speakerName(ctx, d.hands.by ?? d.speaker), when: `${A}: after ${d.kind}, when it hands on a drawn lead`, picture: ctx.pics.of(d.hands.by ?? d.speaker), act: n });
   }
   if (actStory !== undefined) {
     actStory.beat.forEach((w, i) => row({ key: `noirStory.acts[${n}].beat[${i}]`, text: w, kind: "walk line", screen: "the close scene after walking the beat", who: "Augie (narration)", when: `${A}: on a day when walking the beat is the only thing to do`, picture: ctx.pics.of("office/base"), act: n }));
@@ -208,7 +208,7 @@ function walkLead(ctx: Ctx, id: string, when: string, rel: Rel, seenCases: Set<s
   row({ key: `content.leads[${id}].title`, text: l.title, kind: "lead card", screen: "a lead's card on the board and the case file, its title", who: null, when, picture: pic, act: n });
   const hook = (leadHooks as Readonly<Record<string, string>>)[id];
   if (hook !== undefined) row({ key: `leadHooks[${id}]`, text: hook, kind: "lead card", screen: "a lead's card, the line under its title", who: "Augie (narration)", when, picture: pic, act: n });
-  row({ key: `content.leads[${id}].text`, text: l.text, kind: "lead card", screen: "a lead's card turned over (a click), and the Casebook", who: "Augie (narration)", when, picture: null, act: n });
+  if (l.text !== undefined) row({ key: `content.leads[${id}].text`, text: l.text, kind: "lead card", screen: "a lead's card turned over (a click), and the Casebook", who: "Augie (narration)", when, picture: null, act: n });
   if (l.cold.cold === "consequence") row({ key: `content.leads[${id}].cold.says`, text: l.cold.says, kind: "tooltip", screen: "a lead's card, the tooltip on its cold mark", who: null, when, picture: null, act: n });
   if (l.target.kind === "split") l.target.routes.forEach((r, i) => row({ key: `content.leads[${id}].target.routes[${i}].name`, text: r.name, kind: "tooltip", screen: "a split lead's card, the tooltip on a route's FOLLOW", who: null, when, picture: ctx.pics.of(content.cases[r.case]?.place.plate), act: n }));
 
@@ -255,7 +255,7 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
   if (def.rival !== null) row({ key: `content.cases[${id}].rival.name`, text: def.rival.name, kind: "step name", screen: "the fight, the rival meter", who: null, when: caseWhen, picture: place, act: n });
   if (def.told !== undefined) row({ key: `content.cases[${id}].told`, text: def.told, kind: "log line", screen: "the log, as the case closes", who: "Augie (narration)", when: caseWhen, picture: null, act: n });
 
-  // The close: the how by each outcome, its variants by flag, its adds, and the joint before a handed-on what.
+  // The close: the speech by each outcome, its variants by flag, a second speech, and a handed-on lead's lead-in.
   if (cs !== undefined) {
     const who = "Augie (narration)";
     const closePic = `${place}, dimmed, with ${cs.speaker === "augie" ? "no portrait" : ctx.pics.of(cs.speaker)}`;
@@ -266,8 +266,10 @@ function walkCase(ctx: Ctx, id: string, when: string, seenCases: Set<string>, ro
       how(`swap[${k}].then.cracked`, s.then.cracked, `${def.name}: closed by its steps, ${condsText(s.when)}`);
       how(`swap[${k}].then.passed`, s.then.passed, `${def.name}: closed by fighting, ${condsText(s.when)}`);
     });
-    (cs.add ?? []).forEach((a, k) => row({ key: `noirStory.cases[${id}].add[${k}].then`, text: a.then, kind: "case close", screen: "the close scene, added to the close", who, when: `${def.name}: closed, ${condsText(a.when)}`, picture: closePic, act: n }));
-    if (cs.hands !== undefined) row({ key: `noirStory.cases[${id}].hands`, text: cs.hands, kind: "case close", screen: "the close scene, under a thin rule before a handed-on lead", who, when: `${def.name}: closed, when its speaker hands on a drawn lead`, picture: closePic, act: n });
+    if (cs.answer !== undefined) how("answer.line", cs.answer.line, `${def.name}: closed, the second speech, ${speakerName(ctx, cs.answer.speaker)}'s`);
+    // A close's lead-in goes on the card of the lead it hands on (BUILD-WORDS W5), said by who brings it there.
+    const handsBy = cs.hands?.by ?? cs.speaker;
+    if (cs.hands?.says !== undefined) row({ key: `noirStory.cases[${id}].hands.says`, text: cs.hands.says, kind: "lead card", screen: "the card of a lead this close hands on, before its line", who: speakerName(ctx, handsBy), when: `${def.name}: closed, when it hands on a drawn lead`, picture: ctx.pics.of(handsBy), act: n });
   }
 }
 

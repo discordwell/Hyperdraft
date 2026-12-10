@@ -4,11 +4,11 @@
 
 import type { Passage, Told } from "@yard/content-noir";
 
-/** Who a passage is said by, as a name: a bust's person, or Augie. */
-function speakerName(p: Passage): string | null {
-  if (p.speaker === "augie") return "Augie";
-  if (!p.speaker.startsWith("bust/")) return null;
-  return p.speaker.slice(5).split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+/** Who a passage is said by, as a name: a bust's person, or Augie; null for a channel (an arrival drawn in the office). */
+function speakerName(speaker: Passage["speaker"]): string | null {
+  if (speaker === "augie") return "Augie";
+  if (!speaker.startsWith("bust/")) return null;
+  return speaker.slice(5).split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
 const plain = (s: string): string => s.replace(/\*/g, "");
@@ -18,19 +18,20 @@ const plain = (s: string): string => s.replace(/\*/g, "");
  * or none. An arrival in the office is a picture with no words (BUILD-WORDS W4), and the board lists its lead.
  */
 export function storyText(told: Told | null): string[] {
-  const said = (p: Passage): boolean => p.lines.length > 0 || (p.under?.length ?? 0) > 0;
-  const office = told?.office.filter(said) ?? [];
-  const scene = told?.scene != null && said(told.scene) ? told.scene : null;
-  if (scene === null && office.length === 0) return [];
+  if (told === null) return [];
   const out = ["The story:"];
-  if (scene !== null) {
-    const who = speakerName(scene);
-    if (scene.lines.length > 0) out.push(`  ${who === null ? "" : `${who}: `}${plain(scene.lines.join(" "))}`);
-    if (scene.under !== undefined) out.push(`    ${plain(scene.under.join(" "))}`);
+  // A close's speeches, each by its speaker (BUILD-WORDS W6: the school has two); the lead it hands on is on the board.
+  const sc = told.scene;
+  for (const sp of sc === null ? [] : [{ speaker: sc.speaker, lines: sc.lines }, ...(sc.answer === undefined ? [] : [sc.answer])]) {
+    if (sp.lines.length === 0) continue;
+    const who = speakerName(sp.speaker);
+    out.push(`  ${who === null ? "" : `${who}: `}${plain(sp.lines.join(" "))}`);
   }
-  for (const p of office) {
-    const who = speakerName(p);
+  // An arrival in the office is a picture with no words (BUILD-WORDS W4): only a line said there prints.
+  for (const p of told.office) {
+    if (p.lines.length === 0) continue;
+    const who = speakerName(p.speaker);
     out.push(`  At the office${who === null ? "" : `, ${who}`}: ${plain(p.lines.join(" "))}`);
   }
-  return out;
+  return out.length === 1 ? [] : out;
 }

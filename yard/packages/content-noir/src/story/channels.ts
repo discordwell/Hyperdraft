@@ -12,8 +12,9 @@ export const channels: readonly Channel[] = [
   { id: "phone", object: "telephone", shows: { ring: "telephone" }, joint: {} },
   { id: "paper", object: "letter_slot", shows: { prop: "paper" }, joint: {} },
   // The road kid from Tuesday's fire brings chalk leads, with a face of his own (act1.pictures.md); his "Old Tuesday sent
-  // me." is a chalk lead card's lead-in (W5).
-  { id: "chalk", object: "door", shows: { prop: "chalk", glass: "office/glass/road_kid" }, speaker: "bust/tuesday", joint: { 1: "Old Tuesday sent me." } },
+  // me." opens a chalk lead card he brings in Act 1 (W5). Act 3's joint is cut (the words table: the chalk and the kid
+  // behind the glass are the picture).
+  { id: "chalk", object: "door", shows: { prop: "chalk", glass: "office/glass/road_kid" }, speaker: "bust/tuesday", bringer: "bust/road_kid", joint: { 1: "Old Tuesday sent me." } },
   { id: "tag", object: "letter_slot", shows: { prop: "tag" }, speaker: "bust/doc", joint: {} },
   { id: "ida", object: "door", shows: { glass: "office/glass/ida" }, speaker: "bust/ida", joint: {} },
   { id: "window", object: "window", shows: { ring: "window" }, joint: {} },

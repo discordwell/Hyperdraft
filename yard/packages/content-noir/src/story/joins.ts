@@ -12,8 +12,8 @@ export type Join = { readonly act: ActNo; readonly label: string; readonly passa
 /** Which act each case and lead belongs to (the content knows; the story does not). */
 export type Acts = { readonly cases: Readonly<Record<string, ActNo>>; readonly leads: Readonly<Record<string, ActNo>> };
 
-/** A passage as one paragraph: its lines, then what sits under the rule. */
-export const prose = (p: Passage): string => [...p.lines, ...(p.under ?? [])].join(" ");
+/** A passage as one paragraph: its lines, then a close's second speech. */
+export const prose = (p: Passage): string => [...p.lines, ...(p.answer?.lines ?? [])].join(" ");
 
 const drawn = (lead: LeadId): Arrival => ({ lead, why: "drawn", soured: false });
 const flagsOf = (v: { readonly when: readonly { readonly flag: FlagId; readonly set: boolean }[] }): FlagId[] => v.when.filter((w) => w.set).map((w) => w.flag);
@@ -31,7 +31,7 @@ export function everyJoin(story: Story, acts: Acts): Join[] {
     const handOn = (did: Did, label: string): void => {
       for (const l of whats) {
         const scene = tell(story, did, [drawn(l.lead)], [], act, DAY).scene;
-        if (scene?.under !== undefined) push(`${label} + ${l.lead}`, scene);
+        if (scene?.handed !== undefined) push(`${label} + ${l.lead}`, scene);
       }
     };
 
@@ -39,7 +39,7 @@ export function everyJoin(story: Story, acts: Acts): Join[] {
       for (const way of c.passed !== undefined ? (["cracked", "passed"] as const) : (["cracked"] as const)) {
         const did: Did = { kind: "case", case: c.case, way };
         push(`${c.case} ${way}`, tell(story, did, [], [], act, DAY).scene);
-        for (const v of [...(c.swap ?? []), ...(c.add ?? [])]) push(`${c.case} ${way} [${flagsOf(v).join(",")}]`, tell(story, did, [], flagsOf(v), act, DAY).scene);
+        for (const v of c.swap ?? []) push(`${c.case} ${way} [${flagsOf(v).join(",")}]`, tell(story, did, [], flagsOf(v), act, DAY).scene);
         handOn(did, `${c.case} ${way}`);
       }
     }

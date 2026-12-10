@@ -7,7 +7,7 @@
 import { expect, test } from "@playwright/test";
 import type { BoardView, RelicId } from "@yard/core";
 import { lookOffDuty, observe, relicId } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { leadHooks, noir } from "@yard/content-noir";
 import { seamState } from "../../src/shared/hooks/fixtures.ts";
 import { offDutyWhyNot } from "../../src/run/hub/dayoff.tsx";
 import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
@@ -46,7 +46,7 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`the case file shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
+  test(`the case file shows every lead read by eye, its one speech beside its bringer's face and no back, and Rest heals, at ${size.width}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     await page.goto("index.html?hooks=1");
@@ -61,7 +61,9 @@ for (const size of [
     for (const lead of obs.screen.leads) {
       const card = page.locator(`[data-lead-id="${lead.lead}"]`);
       await expect(card.locator(".lead-title")).toContainText(lead.title, { ignoreCase: true });
-      await expect(card.locator("[data-hook]")).toHaveCount(1);
+      // BUILD-WORDS W5: one speech, beside the face of who brought the lead; a card whose title says it has none.
+      await expect(card.locator("[data-hook]")).toHaveCount(leadHooks[lead.lead] === undefined ? 0 : 1);
+      if (leadHooks[lead.lead] !== undefined) await expect(card.locator(".lead-corner")).toHaveCount(1);
       // The facts are the observation's, as symbols: what it pays and what going cold does.
       await expect(card.locator("[data-pays]")).toHaveAttribute("data-pays", lead.reward);
       for (const p of lead.pays) await expect(card.locator(`[data-pay-gold="${p.gold}"]`)).toHaveCount(1);
@@ -71,14 +73,10 @@ for (const size of [
     }
     expect(await leadTextsFit(page)).toEqual([]);
     await shot(page, "run-board");
-    // A click turns a lead over to its whole text, and a second click back.
+    // The card has no back (BUILD-WORDS W5): a click on its picture turns nothing over.
     const first = obs.screen.leads[0]!;
-    const face = page.locator(`[data-lead-id="${first.lead}"] [data-control=lead-face]`);
-    await face.click();
-    await expect(page.locator(`[data-lead-id="${first.lead}"] .lead-text`)).toHaveText(first.text);
-    expect(await leadTextsFit(page)).toEqual([]);
-    await face.click();
-    await expect(page.locator(`[data-lead-id="${first.lead}"] .lead-text`)).toHaveCount(0);
+    await page.locator(`[data-lead-id="${first.lead}"] .lead-pics`).click();
+    await expect(page.locator("[data-control=lead-face], .lead-text")).toHaveCount(0);
     const rest = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest")!;
     await perform(page, rest.key, rest.action);
     await waitIdle(page);

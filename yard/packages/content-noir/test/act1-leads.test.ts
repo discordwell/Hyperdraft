@@ -2,11 +2,10 @@
 // (src/act1), played through the real rules. Each case: a deck of one symbol
 // closes it (lint 1), its first three turns of incoming sit in part 1
 // section 3.3's Act 1 band (lint 8), and its Scene, steps, rival, optional
-// step and flags do what their text says. Each lead: the story's text word
-// for word (or a written second text), its kind, lifespan, cold outcome and
-// rule 113 hint.
+// step and flags do what their text says. Each lead: its kind, lifespan, cold
+// outcome and rule 113 hint, and no text of its own (its card says it,
+// BUILD-WORDS W5).
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, parseSpendPayload, SCHEMA, seed, spendAction, startEncounter, step, withVoice } from "@yard/core";
@@ -513,33 +512,31 @@ describe("street cases", () => {
 // ---------------------------------------------------------------------------
 // Leads
 
-const story = readFileSync(new URL("../../../../docs/yard/noir/bible/02-story.md", import.meta.url), "utf8").replaceAll("*", "");
-
-type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sym[]; story: boolean };
+type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sym[] };
 const leadsExpected: [LeadDef, Expect][] = [
-  [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
+  [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"] }],
   // Encounter v2 6.6 (batch B2): the coal door is Doc's opening line, so the coat's lens leads the track (rule 113).
-  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_1B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lips"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_3B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_6B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["boot"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_7B)!, { kind: "pool", lifespan: 2, cold: "vanish", hints: ["boot"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_8B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: false }],
+  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_1B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lips"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_3B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_6B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_7B)!, { kind: "pool", lifespan: 2, cold: "vanish", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_8B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"] }],
 ];
 
 describe("Act 1 leads", () => {
   for (const [lead, x] of leadsExpected) {
-    it(`${lead.title}: ${x.kind}, open ${x.lifespan}, ${x.cold}, hint ${x.hints.join("/")} (rule 113)${x.story ? ", the story's text word for word" : ""}`, () => {
+    it(`${lead.title}: ${x.kind}, open ${x.lifespan}, ${x.cold}, hint ${x.hints.join("/")} (rule 113), no text of its own`, () => {
       expect(lead.kind).toBe(x.kind);
       expect(lead.lifespan).toBe(x.lifespan);
       expect(lead.cold.cold).toBe(x.cold);
       expect(leadHints(game, lead)).toEqual(x.hints);
-      if (x.story) expect(story).toContain(lead.text);
-      else expect(story).not.toContain(lead.text);
+      // The words table cuts every lead's text: its card says it by its bringer's line (BUILD-WORDS W5, hooks.ts).
+      expect(lead.text).toBeUndefined();
     });
   }
 
@@ -569,7 +566,7 @@ describe("Act 1 leads", () => {
       expect(l.kind).toBe("street");
       expect(l.lifespan).toBe(2);
       expect(l.cold.cold).toBe("vanish");
-      expect(story).not.toContain(l.text);
+      expect(l.text).toBeUndefined();
     }
     const hints = S.streetCases.map(hintSymbol).sort();
     expect(hints).toEqual(["book", "boot", "boot", "key", "lens", "lens", "lips", "lips"]);
