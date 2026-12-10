@@ -78,3 +78,25 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   agent left in the shared scratchpad root (its yard-hk-b worktree is gone), found by the upward search from the
   scratch lanes. Not the harness's. Shielded with my own tsconfig.json in hl/l5 (the other agent's file untouched).
   Run again: ok, 34 of 34 in 231 s (fast tests 4082).
+- Item 6 (scratch graphics lane, port 4861, two workers; builds of stub, bench, delve with delve's finals copied from
+  the live graphics lane): at the head tip-open (stub) 2 passed, wide-card bench and delve passed, names delve 5 and
+  stub 5 passed. Breaks, each a scratch edit put back with git checkout:
+  - tooltip arms on the enter: tip-open 2 failed.
+  - rest at the last cue (no hold): probe at off rest 252-261 ms, walked 0 (as at the head, 260-267); light rest 776-778
+    ms and the hero walked 325-503 px after, moving on 30 frames after rest; lively 778-782 ms, 321-494 px, 29-30
+    frames. At the head: light 1273-1279 ms, lively 1252-1263 ms, nothing moved after rest. (off: one frame "moving"
+    after rest at the head and broken alike, no figure moved.)
+  - window half the face's width: wide-card on the bench failed; on delve it PASSED. Probe: delve's Mattock (192x121
+    at 1024, 230x146 at 1440) 16 px at the head, 11 px broken, beside one-block faces 134/157 tall at 14-16 px; the
+    spec only compared faces of the same height, so it read nothing on delve. DEFECT, fixed `9f463d264`: compare
+    with one-block faces of any height, scaled by drawn height where the one-block face is taller. New spec: delve
+    and bench pass at the head, both fail broken ("Mattock ... beside Read the Grain (96 by 134, 16.00 px) ...
+    Expected >= 14.44").
+  - three blocks (scratch bench: 4 slots, cost 2 three wide): Heavy 404x178 draws 16 px in a 390x66 box beside the
+    one-block Strike's 16 px at 1024 and 1440; broken, 11 px in a 390x28 box; the spec fails broken, passes at head.
+  - names at 0.62 em: names.spec on delve 5 failed (width's name on Drystone Wall 6.64 px at 1024 floor 8, 6.22 at
+    1280 floor 7.5); smallest name 5.53 px at 1024, 6.64 at 1440. At the head: smallest on a card 9.16 px at 1024 (4
+    faces write names after the glyph, at the text's size), 11 at 1440; anywhere 8.71 and 9; floor 8.
+  - play server: a copied stub build "opens Stub", a copied delve build "opens The King Below"; a build with no
+    save-format.json in a folder that names no game "opens Her Mark" (the first game's build names none, by design); a
+    build naming a game the checkout lacks is refused, with a stack trace (a nit).
