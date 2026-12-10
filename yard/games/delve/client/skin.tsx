@@ -22,6 +22,12 @@ export const INK = {
   // (LN16 (2)).
   slateNight: "#303D57",
   slateDeep: "#2A3650",
+  /**
+   * A plate's ground: one step lighter than the course's night (`slateNight`), within the art check's edge step of it, so a
+   * plate is read by its numbers and its bar and draws no box in the figures' band (T7 r7 fixer, 2026-12-10, looker-screen
+   * 1: paper plates on the night band were 3 to 4 points of the band's edges).
+   */
+  plate: "#3B4762",
   prussian: "#1E4D8C",
   azure: "#3A8FD6",
   sky: "#B9D8EE",
@@ -151,8 +157,9 @@ export const print: Skin = {
     tip: { fill: INK.paper, text: INK.key },
     chip: { fill: INK.paper, text: INK.key, frame: INK.key },
     // Whose health a bar is reads at a glance (packet section 6): Wren's sea-glass, a foe's madder rose, Stowe's gem
-    // violet. The empty trough is quartz, so sea-glass keeps 1.5 to 1 on it.
-    plate: { fill: INK.paper, text: INK.key, frame: INK.key, trough: INK.quartz, back: INK.paper, health: { hero: INK.seaglass, enemy: INK.rose, boss: INK.rose, villain: INK.gem } },
+    // violet. A plate is the night's own, a step lighter, its words in paper; its frame is its fill and the empty trough
+    // is the course's night, so neither draws an edge on the band (T7 r7 fixer, 2026-12-10, looker-screen 1).
+    plate: { fill: INK.plate, text: INK.paper, frame: INK.plate, trough: INK.slateNight, back: INK.plate, health: { hero: INK.seaglass, enemy: INK.rose, boss: INK.rose, villain: INK.gem } },
     // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare gem violet.
     card: { fill: INK.paper, text: INK.key, frame: INK.key, back: { fill: INK.prussian, text: INK.sky }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.azure, rare: INK.gem, special: INK.slateDark } },
     // A struck figure flashes toward pale sky, never red; a figure past the light is the unread ground's ink with a moonlight rim.

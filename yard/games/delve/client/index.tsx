@@ -14,6 +14,7 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
+import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { views } from "./views.tsx";
@@ -43,7 +44,7 @@ export const words: GameWords = {
     course: "The row of blocks along the floor. You lay your cards on it, and Work fires everything on it from the left.",
     Width: "How many blocks of the course the card takes. It's the only thing a card costs.",
     Work: "Press Work and everything on the course fires, left to right. Then the foes take their turn.",
-    Guard: "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.",
+    Guard: GUARD_LINE,
     tier: "From low to high, the tiers are bare, slate, bluesilver, salt-iron and roots-metal. The higher a card's tier, the bigger its numbers.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     seam: "The vein of ore in the last block of the course. Digging it makes noise.",

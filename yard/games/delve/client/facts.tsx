@@ -56,6 +56,7 @@ export const facts: FactsTable<Shape> = {
     const course = courseOn(o);
     if (course !== null) {
       t[VALUE.seam] = course.seam.ore;
+      t[VALUE.dug] = course.dug + course.loose;
       for (const b of course.blocks) {
         if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
@@ -392,9 +393,11 @@ export function script(variant: string | null = null): { readonly frames: readon
       s = press(s, KEY.work);
     }
     if (!full(s)) throw new Missed(`the course never reached ${cap} blocks with a full hand`);
-    push("hall-8", s, [composeTag("hall-8")]);
-    // The same turn with the course laid full: the most the row holds.
-    push("hall-8-row", fill(s));
+    push("hall-8", s);
+    // The same turn with the course laid full: the most the row holds. It is the composed screen, as every other fight's
+    // is the turn laid: composed bare, the widest course passed the band only because no card lay on it (T7 r7 fixer,
+    // 2026-12-10, looker-screen 1).
+    push("hall-8-row", fill(s), [composeTag("hall-8")]);
   });
 
   // The endings. Lost: the opening, worked with nothing laid until Wren falls. Won: Aldous Stowe, the last fight, brought

@@ -657,11 +657,14 @@ describe("a foe's marks, intent and statuses", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 3, looker-first-timer F1): a wolf that what stands would fell before it acts
   // read "Hit 0", and its hover "Bite: hits you for 0.": the pack zeroes such a move's numbers and says why in
   // `nothing`, which the client never read.
-  it("shows a move that will do nothing as the lost-move chip with its reason, never a hit of 0", () => {
+  // T7 r7 fixer, 2026-12-10 (looker-rules 4): such a move wore the lost-move chip, titled "Loses its move", which a
+  // player has learned means a light or a Pail took it; nothing took it, so it is a chip of its own.
+  it("shows a move that will do nothing as its own chip with its reason, never a hit of 0 and never a lost move", () => {
     const bite = (nothing: IntentView["nothing"]): IntentView => ({ action: "a" as never, name: "Bite", text: "Bite 8", hesitate: false, nothing, parts: [{ part: "hit", how: "bite", hits: 1, perHit: nothing === null ? 8 : 0, byThen: [], flags: [] }] });
     for (const why of ["falls", "closes", "noEffect"] as const) {
       const chips = intentOf(bite(why), false)!.chips;
-      expect(chips.map((c) => [c.glyph, c.n]), why).toEqual([["lost", null]]);
+      expect(chips.map((c) => [c.glyph, c.n]), why).toEqual([["void", null]]);
+      expect(glyphTable[chips[0]!.glyph as keyof typeof glyphTable].title).not.toMatch(/loses/i);
       expect(chips[0]!.tip, why).toBe(NOTHING_LINE[why]);
       const line = foeWords("Starving Wolf", 5, 20, bite(why), false).line;
       expect(line, why).not.toMatch(/for 0|\b0\b/);
@@ -685,7 +688,8 @@ describe("a foe's marks, intent and statuses", () => {
   // unexplained until the chip came under the wolf's plate.
   it("says what a status does on the intent that brings it", () => {
     const i = { name: "Howl", text: "", hesitate: false, parts: [{ part: "status", status: "rise", stacks: 2, on: "self" }] } as unknown as IntentView;
-    expect(intentOf(i, false)!.chips[0]!.tip).toBe("Howl: 2 Rise on itself. Rise: each point adds 1 to every hit this foe makes, for the rest of the fight.");
+    // In whole sentences with a verb (T7 r7 fixer, 2026-12-10, looker-rules 1: "Howl: 2 Rise on itself." had none).
+    expect(intentOf(i, false)!.chips[0]!.tip).toBe("Howl: it gives itself 2 Rise. Each point of Rise adds 1 to every hit this foe makes, for the rest of the fight.");
   });
 
   it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {

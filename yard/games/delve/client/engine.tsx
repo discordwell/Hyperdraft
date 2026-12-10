@@ -15,6 +15,7 @@ import { game } from "../content/index.ts";
 import { oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
+import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, RowEvent, Shape } from "./shape.tsx";
 import { takes, turnOf, waits, withCard } from "./turn.tsx";
@@ -206,14 +207,17 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  * with no run page between (T7 r6 fixer, 2026-12-09, looker-first-timer F2: before the Great Tor a card taken began the
  * boss at once, and the forge's raise was lost). Null anywhere else, and when the run page comes next.
  */
-function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observation): string | null {
+function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
   const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
-  return next.view === "encounter" ? next.case.name : null;
+  if (next.view !== "encounter") return null;
+  // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
+  const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+  return { name: next.case.name, boss, act: r.state.run.act === state.run.act ? null : r.state.run.act };
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------

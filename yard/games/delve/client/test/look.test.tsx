@@ -13,6 +13,7 @@ import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, Material, Place } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { GROUND, GROUND_MORE, INK, SANS, SLAB, print, skins } from "../skin.tsx";
+import { BAR_INK } from "../bar.tsx";
 
 /** Node's fs, read without node's types (the client's project has none): only what this test asks of it. */
 type Fs = { existsSync(path: string): boolean; readdirSync(path: string): string[] };
@@ -243,6 +244,33 @@ describe("the drawings made in code", () => {
     expect(draw(look.block({ place: "fell", face: "bluesilver", frozen: false }))).toContain(INK.azure);
     expect(draw(look.block({ place: "salt", face: "salt-iron", frozen: false }))).toContain(INK.rose);
     expect(draw(look.block({ place: "fell", face: null, frozen: true }))).toContain(INK.frost);
+  });
+});
+
+/** The art check's edge: Sobel on luma over 80, so a step of more than 20 in luma between two inks is an edge (measure.py). */
+const luma = (hex: string): number => {
+  const [r, g, b] = rgbOf(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+};
+const EDGE_STEP = 20;
+
+describe("the figures' band (art.screens, L57)", () => {
+  // T7 r7 fixer, 2026-12-10 (looker-screen 1): paper plates framed on the night band were 3 to 4 points of the composed
+  // fights' figure band, and the band was out on 15 of 20 screens.
+  it("draws a plate on the night band with no box: its fill, its frame and its trough are within an edge step of the band", () => {
+    const t = print.tokens;
+    expect(Math.abs(luma(t.plate.fill) - luma(t.ground))).toBeLessThan(EDGE_STEP);
+    expect(t.plate.frame).toBe(t.plate.fill);
+    expect(t.plate.back).toBe(t.plate.fill);
+    expect(Math.abs(luma(t.plate.trough) - luma(t.plate.fill))).toBeLessThan(EDGE_STEP);
+  });
+
+  // T7 r7 fixer, 2026-12-10 (looker-screen 1): the run bar in the keyline's strong blue was the largest share of the
+  // Noon Hall boss screen's blue, which held 3.56 to 3.79 hues against the least of 3.83.
+  it("draws the run bar in the hand band's muted night, which the hue count does not read as blue", () => {
+    expect(BAR_INK).toBe("var(--game-band)");
+    expect(lab(print.game["band"]!).C).toBeLessThan(20);
+    expect(lab(print.tokens.ink).C).toBeGreaterThanOrEqual(20);
   });
 });
 

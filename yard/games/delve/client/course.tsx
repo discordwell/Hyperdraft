@@ -21,7 +21,7 @@ import { look } from "./art.tsx";
 import type { CourseTurn, CourseView, DelveObs, Idle, Laid, Model, NoiseView, Place } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { Faced, FightLayout, FireMark, Soft } from "./table.tsx";
-import { blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, noiseOf, pageObs, rowShown, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
+import { blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksShown, noiseOf, pageObs, rowShown, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -201,9 +201,10 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
 /**
  * A standing wall's words, in words the first fight has shown: no Guard, which no starter card gives and Wren's plate
  * never shows before a foe's (T7 r6 fixer, 2026-12-09, looker-first-timer F5: "Hits that pass your Guard strike it
- * before you." in the first fight).
+ * before you." in the first fight). It mends at every fire after the one that builds it, in the same Work too (T7 r7
+ * fixer, 2026-12-10, looker-rules 3: "It gains health at each Work" undersold a Swing Through before a wall).
  */
-export const WALL_LINE = "A foe's hit strikes it before it reaches you. It gains health at each Work.";
+export const WALL_LINE = "A foe's hit strikes it before it reaches you. Each time it fires after it is built, it gains health.";
 
 /** A wall's tag for what the Work as laid leaves of it: titled as a figure's after tag is (fight.tsx `AFTER_TITLE`). */
 const AFTER_WALL = "Once the course fires";
@@ -262,6 +263,13 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
   return { title: said.title, line: `${said.line}${hits} Press it to take it back to your hand.` };
 }
 
+/**
+ * A laid card's window on the card's own paper, its glyph in the card's ink: the shell's window is the night's ink, and a
+ * dark box in every laid card was a point of the figures' band at 1024 by 768 (T7 r7 fixer, 2026-12-10, looker-screen
+ * 1). The hand keeps the shell's window, so a card in the hand still reads apart from one laid.
+ */
+export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
+
 function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly turn: CourseTurn | null; readonly l: FightLayout }) {
   const { laid, o } = props;
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === laid.uid);
@@ -276,7 +284,7 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const box = laidBox(r, props.l.card);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
-      <span style={{ display: "block", width: box.w, height: box.h, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+      <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
         <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
       </span>
     </ActionButton>
@@ -459,7 +467,8 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   const row = rowShown(m);
   // The blocks a laid card lies on: the card is the control there (a press lifts it), so no block's control lies under it.
   const under = new Set(row.laid.flatMap((x) => Array.from({ length: turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1 }, (_, i) => x.at + i)));
-  const marks: ReadonlyMap<number, FireMark> = shownTurn === null ? new Map() : fireMarks(shownTurn.fires);
+  const own = (uid: number): number | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier;
+  const marks: ReadonlyMap<number, FireMark> = shownTurn === null ? new Map() : marksShown(fireMarks(shownTurn.fires), own);
   // The rings as the row laid would leave them (2.3: the rim shows what this row's noise would wake), at rest.
   const noise = noiseOf(o);
   const rings = noise === null ? null : fired === 0 ? (shownTurn?.after.noise ?? noise) : noise;

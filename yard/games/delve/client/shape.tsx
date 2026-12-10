@@ -74,10 +74,27 @@ export type DelveObs = {
   readonly legal: readonly Legal<Shape>[];
   /**
    * On the reward: the fight that opens as soon as its card is taken or skipped, with no run page between (an act's boss,
-   * the next act's first fight), by its name; null on every other page and when the run page comes next.
+   * the next act's first fight); null on every other page and when the run page comes next.
    */
-  readonly next?: string | null;
+  readonly next?: Next | null;
 };
+
+/**
+ * The fight a reward's choice opens at once: its name, whether it is its act's boss, and the act it begins when it is the
+ * next act's first fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7 and F8: "Salt-Eels starts as soon as you take a
+ * card or skip" read as a broken sentence, and nothing said the Great Tor was the act's last fight).
+ */
+export type Next = { readonly name: string; readonly boss: boolean; readonly act: number | null };
+
+/**
+ * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
+ * 2026-12-10, looker-first-timer F4: nothing said what Guard does).
+ */
+export const GUARD_LINE = "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.";
+
+/** An act's number as a word, as an opening and a line say it ("Act two"). */
+export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];
+export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
 
 /** Where a hand card may be laid, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block 2"). */
 export type Spot = { readonly key: ActionKey } | { readonly why: string };
@@ -171,6 +188,8 @@ export type CellKind = "fight" | "elite" | "on";
 export type Cell = {
   readonly kind: CellKind;
   readonly glyph: GlyphName;
+  /** The foe a fight's cell shows: its case's first foe, by content id (T7 r7 fixer, 2026-12-10, looker-first-timer F6). */
+  readonly foe?: string;
   readonly tip: { readonly title: string; readonly line: string };
   readonly col: number;
 };
@@ -268,6 +287,8 @@ export const VALUE = {
   discard: "discard",
   /** Ore left in the seam. */
   seam: "seam",
+  /** Ore dug in this fight (the seam's and any shaken loose), paid when it is won: drawn on the run bar while it is more than 0. */
+  dug: "dug",
   /** A standing wall's health on block `at`. */
   wall: (at: number) => `wall:${at}`,
   /** A spike's own number on block `at`. */
@@ -299,6 +320,8 @@ export const GLYPHS = [
   // a foe's marks on the course (CourseView.foes): in the splinter's light, lit, in the dark, a night thing; turned to
   // stone (a card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",
+  // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)
+  "void",
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",

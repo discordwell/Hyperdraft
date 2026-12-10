@@ -20,7 +20,7 @@ import { digAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Size as OpSize, Who } from "../mechanics/types.ts";
 import { figureAspect, look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Laid, Material, Model, NoiseView, Outcome, Place, Spot } from "./shape.tsx";
-import { HERO, foeFigure, toldFigure } from "./shape.tsx";
+import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -455,14 +455,30 @@ function courseCap(o: DelveObs | null): number {
  * 2, and Noonman 2 stayed a dark silhouette with "?" as it walked in and struck, lit only when the next turn began).
  */
 export function lightFired(m: Pick<Model, "obs" | "shown" | "view">): boolean {
+  return opFired(m, "light");
+}
+
+/** Whether the Work being replayed has fired a card with the op `op` yet, read against the step's first page's forecast. */
+function opFired(m: Pick<Model, "obs" | "shown" | "view">, op: CourseOp["op"]): boolean {
   const o = pageObs(m);
   const fired = m.view?.fired ?? 0;
   if (o === null || o.turn === null || fired === 0) return false;
   const played = playedGame(o.inner);
   return o.turn.fires.slice(0, fired).some((f) => {
     const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === f.uid)?.card;
-    return card !== undefined && cardData(played, card)?.ops.some((op) => op.op === "light") === true;
+    return card !== undefined && cardData(played, card)?.ops.some((x) => x.op === op) === true;
   });
+}
+
+/**
+ * The foes a card that turns to stone has robbed of their move in the Work being replayed, once it has fired: from then
+ * on each wears the lost move's chip, as the tag before Work said (T7 r7 fixer, 2026-12-10, looker-first-timer F2: the
+ * Pail fired, and the Thaw kept its "Shards 3×8" for the rest of the Work).
+ */
+export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<number> {
+  const o = pageObs(m);
+  if (o === null || o.turn === null || !opFired(m, "stone")) return new Set();
+  return new Set(o.turn.after.foes.filter((f) => f.lost && !f.down).map((f) => f.uid));
 }
 
 /**
@@ -524,51 +540,77 @@ export function statusChips(s: Statuses): StatusChip[] {
 
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
-/** A hit's flags (core PartView `flags`, types.ts HitFlag) as glyphs and their words: what it does to walls and to the course. */
-function flagParts(flags: readonly string[]): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] {
+/**
+ * A hit's flags (core PartView `flags`, types.ts HitFlag) as glyphs and their words, each a whole sentence about the hit
+ * or the hits it rides on: what it does to walls and to the course (T7 r7 fixer, 2026-12-10, looker-rules 1: "hits you 2
+ * times for 14, this hit passes your walls" called two hits "this hit").
+ */
+function flagParts(flags: readonly string[], hits: number): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] {
+  const these = hits > 1 ? "These hits pass" : "The hit passes";
+  const strike = hits > 1 ? "These hits strike" : "The hit strikes";
   return flags.flatMap((f): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] => {
-    if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: "this hit passes your walls" }];
-    if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: "this hit strikes walls twice as hard" }];
+    if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: `${these} your walls.` }];
+    if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: `${strike} walls twice as hard.` }];
     if (f === "rime" || f.startsWith("rime:")) {
       const n = f === "rime" ? 1 : Number(f.slice(5));
-      return [{ glyph: "rime" as GlyphName, n, line: `freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn` }];
+      return [{ glyph: "rime" as GlyphName, n, line: `It freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn.` }];
     }
     return [];
   });
 }
 
-/** One part of an intent as glyphs, each with what it does in words, without the move's name; null for a part with no words of its own. */
+/** A status's note, said of the status by name: "Each point of Rise adds 1 to every hit this foe makes". */
+function statusNote(id: string): string {
+  const note = statusWords(id);
+  return note.startsWith("Each point ") ? `Each point of ${statusName(id)} ${note.slice("Each point ".length)}` : note;
+}
+
+/**
+ * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
+ * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
+ * "Howl: 2 Rise on itself." had no verb).
+ */
 function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `hits you ${p.hits} times for ${p.perHit}` : `hits you for ${p.perHit}` }, ...flagParts(p.flags ?? []).map((x) => ({ ...x, times: 1 }))];
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.` }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
-      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `gains ${p.amount} Guard` : `gives ${p.amount} Guard to the foe beside it` }];
-    case "status":
+      return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
+    case "status": {
       // A status the foe puts on itself or on you says what it does where it is first met, its intent (T7 r2 fixer,
-      // 2026-12-09, looker-first-timer F7: the run's first intent, "Howl: 2 Rise on itself", left Rise unexplained).
-      return [{ glyph: p.status, n: p.stacks, times: 1, line: `${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}. ${statusName(p.status)}: ${lowerFirst(statusWords(p.status)).replace(/\.$/, "")}` }];
+      // 2026-12-09, looker-first-timer F7: the run's first intent left Rise unexplained).
+      const who = p.on === "you" ? "you" : p.on === "self" ? "itself" : "every foe";
+      return [{ glyph: p.status, n: p.stacks, times: 1, line: `It gives ${who} ${p.stacks} ${statusName(p.status)}. ${statusNote(p.status)}` }];
+    }
     case "arrives":
     case "call":
-      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "calls one more in" : `calls ${p.arrivals.length} more in` }];
+      return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "It calls one more in." : `It calls ${p.arrivals.length} more in.` }];
     case "flees":
-      return [{ glyph: "flee", n: null, times: 1, line: "walks out" }];
+      return [{ glyph: "flee", n: null, times: 1, line: "It walks out." }];
     case "heal":
-      return [{ glyph: "act", n: p.amount, times: 1, line: `heals ${p.amount}` }];
+      return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     default:
       return null;
   }
 }
 
+/** A sentence as the text game's move words end it: a full stop where it has none. */
+const sentence = (t: string): string => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+
 /** One part of an intent as chips, each with its own words: the move's name and what this part does. */
 function chipsOf(p: PartView, i: IntentView): IntentChip[] {
   const parts = partsOf(p);
-  if (parts === null) return [{ glyph: "act", n: null, times: 1, tip: i.text }];
-  return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${x.line}.` }));
+  if (parts === null) return [{ glyph: "act", n: null, times: 1, tip: sentence(i.text) }];
+  return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${lowerFirst(x.line)}` }));
+}
+
+/** What a move does, part by part, each a whole sentence: "It hits you 2 times for 14. These hits pass your walls." */
+function moveWords(i: IntentView): string {
+  return i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [sentence(i.text)]).join(" ");
 }
 
 /**
- * A foe's intent in one sentence, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
+ * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
 export function intentLine(i: IntentView | null, hidden: boolean, justIn = false): string | null {
@@ -577,8 +619,8 @@ export function intentLine(i: IntentView | null, hidden: boolean, justIn = false
   if (i === null) return null;
   if (i.hesitate) return LOST_LINE;
   if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
-  const lines = i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [i.text]);
-  return lines.length === 0 ? null : `${i.name}: ${lines.join(", ")}.`;
+  const said = moveWords(i);
+  return said === "" ? null : `${i.name}: ${lowerFirst(said)}`;
 }
 
 /** What a lost move's chip says. */
@@ -594,8 +636,11 @@ export function justInLine(i: IntentView | null, hidden: boolean): string {
   if (hidden) return `${JUST_IN_LINE} From where you stand you can't see what it will do after that.`;
   if (i === null) return JUST_IN_LINE;
   if (i.hesitate) return `${JUST_IN_LINE} It loses its move after that too.`;
-  const next = intentLine(i, false);
-  return next === null ? JUST_IN_LINE : `${JUST_IN_LINE} Next turn, ${next}`;
+  // Its move after that in a sentence of its own (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite: hits you
+  // for 14." put the move's name after a comma).
+  if ((i.nothing ?? null) !== null) return `${JUST_IN_LINE} ${NOTHING_LINE[i.nothing!]}`;
+  const said = moveWords(i);
+  return said === "" ? JUST_IN_LINE : `${JUST_IN_LINE} After that it uses ${i.name}. ${said}`;
 }
 
 /**
@@ -618,17 +663,31 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * stand-in chip is gone). Its course words are the marks' (marksOf).
  */
 export function intentOf(i: IntentView | null, hidden: boolean, justIn = false): Intent | null {
-  // A foe just in does nothing in the coming foes' turn, seen or not: one chip with no number says so, and its move after
-  // that is in its words (`justInLine`), never drawn as this turn's.
-  if (justIn) return { chips: [{ glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) }], unread: false };
+  // A foe just in does nothing in the coming foes' turn, seen or not: a chip with no number says so first. Lit, its move
+  // after that follows as its own chips, each saying it comes after this turn (2.10: an arrival shows its intent at
+  // once unless the dark hides it; T7 r7 fixer, 2026-12-10, looker-rules 2: an eel's bite of 14 was only in a hover).
+  // Hidden, the chip's words say its move cannot be seen.
+  if (justIn) {
+    const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) };
+    return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i))], unread: false };
+  }
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false };
-  // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why.
-  if ((i.nothing ?? null) !== null) return { chips: [{ glyph: "lost", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
+  // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why: its own glyph, not a
+  // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
+  if ((i.nothing ?? null) !== null) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
+}
+
+/** A just-in foe's move after its wait, as chips: each says the foe waits this turn first. */
+function nextChips(i: IntentView): IntentChip[] {
+  const first = "It waits this turn.";
+  if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} It loses its move after that too.` }];
+  if ((i.nothing ?? null) !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${NOTHING_LINE[i.nothing!]}` }];
+  return i.parts.flatMap((p) => (partsOf(p) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that it uses ${i.name}. ${x.line}` })));
 }
 
 /**
@@ -922,8 +981,10 @@ export const held = (part: string): string => part.replaceAll(" ", NBSP);
  * 5), what it does, what it digs. A line breaks only between its groups.
  */
 export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number): string {
+  // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
+  // fixer, 2026-12-10, looker-rules 5).
+  if (data === null) return "";
   const blocks = g("width").repeat(Math.max(1, width));
-  if (data === null) return held(blocks);
   const parts: string[] = [`${blocks} ${g("tier")}${tier}`];
   if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
   if (data.wall !== undefined) parts.push(`${g("wall")}${sizeAt(t, data.wall.health, tier)} +${sizeAt(t, data.wall.mend, tier)}`);
@@ -967,6 +1028,14 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
  * For a card that counts the ore dug this fight, in a fight: how much that is so far (T7 r6 fixer, 2026-12-09,
  * looker-first-timer F4: nothing on the fight screen counted it; the seam's chip counts what is left in the seam).
  */
+/**
+ * What Guard does, after the words of a card that gives it: the card's face shows Guard as a glyph, and its words named
+ * Guard with nothing to say what it is (T7 r7 fixer, 2026-12-10, looker-first-timer F4).
+ */
+function guardSaid(data: CourseCardData | null): string {
+  return data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
+}
+
 function dugSoFar(o: Observation, data: CourseCardData | null): string {
   if (data === null || !data.ops.some((op) => op.op === "hitPer" && op.count === "oreDug")) return "";
   const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
@@ -996,7 +1065,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     face: { uid, title: c.name, text: faceLine(data, tier, w, t, counted), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}` },
+    said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}${guardSaid(data)}` },
   };
 }
 
@@ -1015,7 +1084,19 @@ export function fireMarks(fires: readonly Fire[]): ReadonlyMap<number, FireMark>
   return out;
 }
 
-/** A fire mark's words. */
+/**
+ * The fire marks the course shows: where the row changes what a card does, so it fires at a tier past its own or more
+ * than once. A mark over every block repeated the tier its face already shows and was half a point of the figures' band
+ * (T7 r7 fixer, 2026-12-10, looker-screen 1); shown only where the row matters, it is the one mark that says so. `own`
+ * is a fired thing's own tier by its uid; one it does not know keeps its mark.
+ */
+export function marksShown(marks: ReadonlyMap<number, FireMark>, own: (uid: number) => number | undefined): ReadonlyMap<number, FireMark> {
+  return new Map([...marks].filter(([, m]) => {
+    const t = own(m.uid);
+    return m.times > 1 || t === undefined || m.tier > t;
+  }));
+}
+
 /**
  * A fire mark's words: its title names the tier its number shows, and its line how many times it fires (T7 r2 fixer,
  * 2026-12-09, looker-first-timer F7: "Fires once" stood over a large 2, and two fires both at bluesilver read "the last

@@ -14,7 +14,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES } from "../mechanics/types.ts";
-import { look } from "./art.tsx";
+import { art, look } from "./art.tsx";
 import type { Cell, CellKind, DelveObs, Dug, DugOf, GlyphName, Model, Place, Shape } from "./shape.tsx";
 
 /** The grid's width in cells: the board holds at most four leads, and walking on is one cell. */
@@ -117,7 +117,8 @@ export function cellsOf(o: DelveObs | null, legal: readonly Legal<Shape>[]): rea
         const title = board.leads.find((x) => x.lead === a.lead)?.title ?? leads[a.lead]?.title ?? "A fight";
         const c = caseOfLead(a.lead);
         const who = c === null ? "" : foesOf(c);
-        return [{ key: l.key, kind: elite ? "elite" : "fight", glyph: elite ? "elite" : "fight", tip: { title, line: `${elite ? "A hard fight. " : ""}${who}`.trim() } }];
+        const foe = c === null ? undefined : cases[c]?.enemies[0]?.enemy;
+        return [{ key: l.key, kind: elite ? "elite" : "fight", glyph: elite ? "elite" : "fight", ...(foe === undefined ? {} : { foe }), tip: { title, line: `${elite ? "A hard fight. " : ""}${who}`.trim() } }];
       }
       case "walkBeat": {
         const c = streetOf(act);
@@ -200,17 +201,36 @@ function Hollow(props: { readonly cell: Cell; readonly size: number }) {
   );
 }
 
+/**
+ * The foe a fight's cell shows in its stamp: its picture as the art run keeps it, or its drawn silhouette, so each fight
+ * on offer looks like what waits there (T7 r7 fixer, 2026-12-10, looker-first-timer F6: three cells wore one crossed-picks
+ * icon, and only a hover told the wolves from the bear).
+ */
+function FoeStamp(props: { readonly foe: string; readonly size: number }) {
+  const key = look.figureArt(props.foe);
+  const url = art.figure(key, "idle");
+  const s = { w: props.size, h: props.size };
+  if (url !== null) return <img src={url} alt="" aria-hidden="true" data-cell-foe={props.foe} style={{ width: s.w, height: s.h, objectFit: "contain" }} />;
+  return <Drawing drawn={art.standIn(key)} size={s} style={{ lineHeight: 0 }} />;
+}
+
 /** A cell of the row being dug: a block in the light, its stamp on it, a button that takes its action. */
 function OpenCell(props: { readonly open: Open; readonly place: Place; readonly size: number }) {
   const c = props.open.place;
   const tip = useTip(c.tip);
   const stamp = Math.round(props.size * 0.56);
+  const foe = c.foe;
   return (
     <ActionButton actionKey={props.open.key} tip={tip} moveOn="dig" control={`cell-${c.col}`} style={box(props.size, { border: "none", background: "transparent", textTransform: "none", overflow: "visible" })}>
       <Drawing drawn={look.block({ place: props.place, face: null, frozen: false })} size={{ w: props.size, h: props.size }} style={{ position: "absolute", inset: 0 }} />
       <span style={centre}>
-        <span data-cell={c.kind} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: stamp, height: stamp, background: "var(--paper)", color: c.kind === "on" ? "var(--on-paper)" : "var(--hot)", border: "var(--stroke) solid currentColor" }}>
-          <Glyph name={c.glyph} size={Math.round(stamp * 0.7)} />
+        <span data-cell={c.kind} style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: stamp, height: stamp, background: "var(--paper)", color: c.kind === "on" ? "var(--on-paper)" : "var(--hot)", border: "var(--stroke) solid currentColor" }}>
+          {foe === undefined ? <Glyph name={c.glyph} size={Math.round(stamp * 0.7)} /> : <FoeStamp foe={foe} size={Math.round(stamp * 0.86)} />}
+          {foe !== undefined && c.kind === "elite" && (
+            <span style={{ position: "absolute", right: -Math.round(stamp * 0.18), top: -Math.round(stamp * 0.18), display: "inline-flex" }}>
+              <Glyph name="elite" size={Math.round(stamp * 0.42)} />
+            </span>
+          )}
         </span>
       </span>
     </ActionButton>

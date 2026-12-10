@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/delve (index.html 051d153853ca)",
- "at": "2026-12-10T01:35:26.099Z",
+ "build": "packages/shell/dist/delve (index.html b64c7870c37e)",
+ "at": "2026-12-10T03:03:42.741Z",
  "screens": [
   {
    "file": "fell-1024x768.png",
@@ -620,7 +620,7 @@
   {
    "file": "hall-8-1024x768.png",
    "mask": "masks/hall-8-1024x768.png",
-   "frame": "hall-8",
+   "frame": "hall-8-row",
    "size": "1024x768",
    "figures": [
     {
@@ -645,7 +645,7 @@
   {
    "file": "hall-8-1280x720.png",
    "mask": "masks/hall-8-1280x720.png",
-   "frame": "hall-8",
+   "frame": "hall-8-row",
    "size": "1280x720",
    "figures": [
     {
@@ -670,7 +670,7 @@
   {
    "file": "hall-8-1440x900.png",
    "mask": "masks/hall-8-1440x900.png",
-   "frame": "hall-8",
+   "frame": "hall-8-row",
    "size": "1440x900",
    "figures": [
     {
@@ -695,7 +695,7 @@
   {
    "file": "hall-8-1920x1080.png",
    "mask": "masks/hall-8-1920x1080.png",
-   "frame": "hall-8",
+   "frame": "hall-8-row",
    "size": "1920x1080",
    "figures": [
     {
@@ -720,7 +720,7 @@
   {
    "file": "hall-8-2560x1440.png",
    "mask": "masks/hall-8-2560x1440.png",
-   "frame": "hall-8",
+   "frame": "hall-8-row",
    "size": "2560x1440",
    "figures": [
     {

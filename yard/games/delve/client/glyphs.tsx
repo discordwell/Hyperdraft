@@ -81,6 +81,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
   lost: { svg: `<circle cx="12" cy="12" r="9.2" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + line("M9.4 8V16M14.6 8V16", 2.6), title: "Loses its move" },
+  // A move that comes to nothing by itself, its foe felled or the fight over before it acts: the strike's head struck
+  // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4: a wolf the row
+  // would fell wore "Loses its move", the chip a player had learned meant a light or a Pail).
+  void: { svg: `<circle cx="12" cy="12" r="9.2" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + line(PICK.handle, 2) + keyed(PICK.head, INK.rose, 2) + line("M5.5 18.5L18.5 5.5", 2.4), title: "Comes to nothing" },
 
   // ---- the course ----
   // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are

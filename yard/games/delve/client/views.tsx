@@ -8,10 +8,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -19,8 +19,8 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { OreCount, TopBar, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { DigGrid, GAP, layerOf, placeOfAct } from "./grid.tsx";
-import type { DelveObs, Model, Shape } from "./shape.tsx";
-import { CONTROL, ZONE } from "./shape.tsx";
+import type { DelveObs, Model, Next, Shape } from "./shape.tsx";
+import { CONTROL, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
 import { faceOf, playedGame, sceneOf } from "./table.tsx";
@@ -97,15 +97,41 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
 /** A forge offer's tile: the card's glyph and name, the tier it goes to, and the price. Its new words are its tooltip. */
 const TILE = { w: 184, h: 68 } as const;
 
+/**
+ * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
+ * the hover said nothing of the 3 ore, which only the screen reader's label named).
+ */
+export function offerWords(offer: Pick<ForgeOffer, "card" | "hub">): { readonly title: string; readonly line: string } {
+  const c = offer.card;
+  const cost = `It costs ${offer.hub.price}.`;
+  return {
+    title: c === null ? offer.hub.name : `Forge ${c.name} to ${metalName(c.tier + 1)}`,
+    line: offer.hub.gives === undefined ? cost : `${cost} Then it will read: ${offer.hub.gives}`,
+  };
+}
+
+/** A glyph on a forge tile, its name beside it with Names on, as a card face's glyphs take theirs. */
+function TileGlyph(props: { readonly name: string; readonly size: number; readonly labels: boolean; readonly children?: ReactNode }) {
+  const title = useGlyphTitle(props.name);
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      {props.children ?? <Glyph name={props.name} size={props.size} />}
+      {props.labels && (
+        <span className="small" data-label-of={props.name} style={{ whiteSpace: "nowrap" }}>
+          {title}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** One offer: pressing it pays the ore and raises the card a tier. */
 function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observation }) {
   const { offer } = props;
   const c = offer.card;
   const to = c === null ? null : c.tier + 1;
-  const tip = useTip({
-    title: c === null || to === null ? offer.hub.name : `Forge ${c.name} to ${metalName(to)}`,
-    line: offer.hub.gives === undefined ? `It costs ${offer.hub.price}.` : `It will read: ${offer.hub.gives}`,
-  });
+  const labels = useSnap().shell.settings.labels;
+  const tip = useTip(offerWords(offer));
   if (c === null || to === null)
     return (
       <ActionButton actionKey={offer.key} tip={tip}>
@@ -121,12 +147,20 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
         <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.05, textAlign: "left" }}>
           {c.name}
         </span>
-        <span className="display row" style={{ gap: 10, alignItems: "center", fontSize: "var(--fs-md)" }}>
+        <span className="display row" style={{ gap: labels ? 6 : 10, alignItems: "center", fontSize: "var(--fs-md)", flexWrap: "nowrap" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-            <Glyph name="tier" size={18} />
+            <TileGlyph name="tier" size={18} labels={labels} />
             <span>{to}</span>
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{ore === null ? <span className="small">{offer.hub.price}</span> : <OreCount metal={ore.metal} n={ore.n} />}</span>
+          {ore === null ? (
+            <span className="small">{offer.hub.price}</span>
+          ) : (
+            <TileGlyph name="ore" size={18} labels={labels}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                <OreCount metal={ore.metal} n={ore.n} />
+              </span>
+            </TileGlyph>
+          )}
         </span>
       </span>
     </ActionButton>
@@ -158,7 +192,7 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation })
  * a tile to another row, and a height that follows the window's, so the page never jumps by a row (the owner's B5.13:
  * resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number; readonly short?: string | null }) {
+function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number; readonly short?: string | null; readonly first?: boolean }) {
   // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
@@ -173,7 +207,13 @@ function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised:
     <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
-        <span className="small">Raise a card with ore.</span>
+        {props.first === true && props.offers.length > 0 ? (
+          <span data-forge-first="" style={{ fontSize: "var(--fs-md)" }}>
+            {FORGE_FIRST}
+          </span>
+        ) : (
+          <span className="small">{FORGE_LINE}</span>
+        )}
       </span>
       {tiles === 0 && props.short != null && (
         <span data-forge-short="" className="small">
@@ -232,9 +272,25 @@ const NEXT_H = 24;
 /** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10). */
 export const healedWords = (n: number): string => `You get back ${n} health.`;
 
-export function nextWords(next: string, raises: boolean): string {
-  return `${next} starts as soon as you take a card or skip.${raises ? " Use the forge before that." : ""}`;
+/**
+ * The fight a reward's choice opens, said as a person would: the next act by its number, the act's last fight by its
+ * name, any other as the next fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8: "Salt-Eels starts as soon as you
+ * take a card or skip" read as a broken sentence, and it was the only word that Act 1 was over).
+ */
+export function nextWords(next: Next): string {
+  const when = "starts as soon as you take a card or skip.";
+  if (next.act !== null) return `Act ${actWord(next.act)} ${when}`;
+  if (next.boss) return `${next.name}, the last fight of this act, ${when}`;
+  return `The next fight ${when}`;
 }
+
+/**
+ * The forge's line while a reward's choice opens the next fight at once: the warning stands by the forge it is about,
+ * in the forge's own words (T7 r7 fixer, 2026-12-10, looker-screen 3: "Use the forge before that." was the page's
+ * smallest type, two blocks above the forge).
+ */
+export const FORGE_FIRST = "Raise a card with ore now, before the next fight starts.";
+export const FORGE_LINE = "Raise a card with ore.";
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
 const FORGE_COLS = { run: 2, reward: 5 } as const;
@@ -360,8 +416,8 @@ function Reward(props: Props) {
         </span>
       )}
       {next !== null && (
-        <span data-next-fight="" className="small" style={{ lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
-          {nextWords(next, forge.length > 0)}
+        <span data-next-fight="" style={{ fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+          {nextWords(next)}
         </span>
       )}
       {cards.length > 0 && (
@@ -381,7 +437,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
+      <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} first={next !== null} />
       <Leftover legal={rest} />
     </Page>
   );
