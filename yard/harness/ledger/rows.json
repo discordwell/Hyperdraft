@@ -1936,9 +1936,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:bold.spike-proved"
+      "kind": "check",
+      "id": "bold.spike-proved"
     },
     "proposed": []
   },
@@ -3204,6 +3203,76 @@
       "kind": "pending",
       "unit": "T2",
       "then": "check:advisory:content.comedy-against-horror-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-boss-acts",
+    "date": "2026-12-10",
+    "quote": "The final boss just kind of sits around and does nothing.",
+    "rule": "A boss's or an elite's turns ask something of the player: health, an answer, someone who comes in, a change on the board; a fight is not one puzzle solved once.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.boss-acts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-first-turn",
+    "date": "2026-12-10",
+    "quote": "if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough mostly because it can take a couple of turns to get your scaling all set up.",
+    "rule": "A fight whose foes hit on the first turn is measured against the opening hands that hold no answer: how often a hand loses health before the player has made a choice that mattered.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.first-turn"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-pays",
+    "date": "2026-12-10",
+    "quote": "It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.",
+    "rule": "A fight the game marks harder pays more than every plain fight of its act, in what a player sees.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.harder-pays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-shown",
+    "date": "2026-12-10",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "Where the player chooses among ways on, each harder way is marked and its pay is drawn on the choice before it is taken; a page that offers one way is a page with one choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.harder-way"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-routes",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "A player breaks the game in more than one way, and each way is arranged: a scaler that reaches its height with any cards beside it is a fault, and its fix is a count the player arranges, never a cap.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "bold.routes"
     },
     "proposed": []
   }

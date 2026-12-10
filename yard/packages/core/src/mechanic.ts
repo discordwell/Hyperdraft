@@ -234,6 +234,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * words every tier from 0 to the game's top tier (`mechanic.contract` holds it).
    */
   readonly tierWord?: (tier: number) => string;
+  /**
+   * What a card this module fires grows with (BRIEF 5.24; harness unit HJ): the counts the card's effect grows with, each
+   * in the module's words ("fires before it this Work"), or core's "turns" for a thing that grows each turn by itself;
+   * none for a card that grows with nothing. `pnpm discover:routes` reads it for every card carrying this module's `mech`
+   * data, to find the game's scalers and the routes that feed them. Absent on a module whose game's cards carry its data,
+   * those cards are unread: `mechanic.scales` fails at T4 and the bold checks fail by `bold.unread`.
+   */
+  readonly scales?: (game: Game, card: CardDef) => readonly string[];
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
