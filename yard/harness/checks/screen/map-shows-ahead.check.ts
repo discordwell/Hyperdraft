@@ -126,7 +126,11 @@ const check: Check = {
       }
       faults.push(...mapFaults(page, game));
     }
-    const said = [maps === 0 ? "no run page declares a map of branching paths: the rule asks nothing of this run" : `${maps} run pages declare the act's map; ${stops} stops ahead read, ${hidden} of them hidden on purpose (shown as unknown)`];
+    // A game whose content declares its map (core content.ts `MapRules`) and whose pages declare none drew it where the
+    // rule cannot read it (its own markup), or not at all: a game cannot pass the rule by leaving its map unread.
+    const travelled = (game as Partial<Game> | null)?.content?.map !== undefined;
+    if (maps === 0 && travelled) faults.push({ code: "screen.map-undeclared", path: "frames", message: "the game's run is travelled on a map (its content's map) and no recorded page declares it: the client draws it where the rule cannot read it, or not at all", row: ROW, fix: "hand the run's map to the run layer (RunLayer.map = the observation's run.map) and draw it with the shell's RunMap, or with its data-stop, data-stop-kind and data-path attributes; record the run page" });
+    const said = [maps === 0 ? (travelled ? "the game's content declares a map and no run page declares it" : "no run page declares a map of branching paths: the rule asks nothing of this run") : `${maps} run pages declare the act's map; ${stops} stops ahead read, ${hidden} of them hidden on purpose (shown as unknown)`];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: maps };
   },
 };
