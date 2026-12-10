@@ -69,8 +69,8 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
-  /** The build's commit (StoreDeps.commit), or null. */
-  readonly commit: string | null;
+  /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
+  commit: string | null;
   private readonly deps: StoreDeps<G>;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
@@ -160,6 +160,13 @@ export class Store<G extends GameShape> {
   };
 
   getSnapshot = (): Snapshot<G> => this.snap;
+
+  /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
+  nameCommit(commit: string | null): void {
+    if (commit === this.commit) return;
+    this.commit = commit;
+    this.emit();
+  }
 
   private emit(): void {
     this.snap = this.build();

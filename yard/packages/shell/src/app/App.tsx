@@ -191,7 +191,7 @@ export function App() {
   const variant = store.game.engine.variants.find((v) => v.name === variantName) ?? null;
   useEffect(() => {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
-  }, [variant?.name]);
+  }, [variant?.name, store.commit]);
 
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
