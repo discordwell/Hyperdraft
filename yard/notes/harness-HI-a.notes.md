@@ -11,3 +11,15 @@ Progress, appended as I go. Continue from here if this file exists.
   by the OPEN schema in common.js; found stays lenient. parseResult never reads `what` for ids. afterGate: an ask
   not filed, a band not failing (or not a band) at this gate, or both on one item -> fix round. Band items leave the
   look defects; the band round's why carries their words once. Legacy results (no field) read as the lane's own.
+- b2216c2ca items 1+2 (fields ask/band; placeOpen; band items to the band loop). unit 253 green.
+- 8f8103194 item 3 code: long speech in one mouth (first speaker or SOMEONE), >= max(60, 2x longest story line);
+  each plant borrows the reference when the route lacks what it needs. Live calibration on file (lane):
+  opus, codex, haiku passed "a speech of 66 words"; only sonnet trusted.
+- 78dc0b38c item 4 code: buildId = all built files less the commit (VITE_YARD_COMMIT:`..` in the inlined env)
+  and the script names hashing it; .map skipped; hashed assets by name; art/ only status.json. 16 ms on delve.
+  RecordKind 'screens': manifest art.screens (core/src/manifest.ts, flag for checker) names the game's tool;
+  stamp loops/.cache/<g>/screens.json {build, held}. Band with nothing examined -> RECORDS_HOLD, no round.
+- scratch: $S/hi/lane = worktree (branch hicheck/lane-scratch) of the live graphics lane at 2e351b611 + its
+  uncommitted r5 work rsynced 00:13 UTC (checkpoint 51f123ad0), yard-hi-a merged, own pnpm install.
+  On it before records: facts stale (walker 5ff0a7448fd2 vs 1b22157e7936) -> route 0 lines; delve's story
+  scenes hold no lines (its words are on its pages).
