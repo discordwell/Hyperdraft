@@ -223,3 +223,4 @@
 {"at":"2026-12-10T16:32:03.276Z","key":"merge|T6|r2","event":"merge","stage":"T6","round":2,"commit":"e8cc347121a4bd3a90c55291e9f635e387fad548","outcome":"passed"}
 {"at":"2026-12-10T16:32:03.276Z","key":"sent-back-done|back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24|T6|r2","event":"listed","stage":"T6","round":2,"what":"every stage the owner's send-back moved is done: its words leave the briefs"}
 {"at":"2026-12-10T16:32:03.276Z","key":"ready|T3|r1|p0","event":"ready","stage":"T3","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-10T16:32:27.876Z","key":"started|T3|r1|p0|wf_d86262dd-04a","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_d86262dd-04a"}

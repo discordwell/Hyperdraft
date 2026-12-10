@@ -156,7 +156,7 @@
       }
     },
     "T3": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -164,9 +164,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d86262dd-04a",
+      "started": "2026-12-10T16:32:27.876Z",
+      "progress": "2026-12-10T16:32:27.876Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
