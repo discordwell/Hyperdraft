@@ -25,15 +25,15 @@ said while the first two games were built and made the harness carry it to the n
 - **Still waiting, and on what.** 48 of your every-game rows wait on a check or default not built yet: the balance
   bands (15, unit Z2), content and engine checks (16, D1), the screen input checks (4, S2), the second model family, the
   reinforcement-learning study and the first-timer readings (4, Q6), two wiki pages (X5), two tuning checks (Z1), and
-  one each for the go line, the job bill, death's restart, caps and showing you the story. Most of these are said in the stage texts already (the
-  tuning, the acts, the screens); what waits is a machine that checks them.
+  one each for the go line, the job bill, death's restart, caps and showing you the story. Most of these are said in
+  the stage texts already (the tuning, the acts, the screens); what waits is a machine that checks them.
 - **The biggest hole left.** What you say during the next game goes through intake, which files every remark but an
   example as waiting on a check nobody has written. The game being built hears it at once. The game after hears it
   only once someone builds that check, which is what this unit did by hand. The fix is a change to how intake binds a
   remark (a line in the briefs of the stages it names, until its check exists); it is named for the next harness unit.
 - **Not yet for you.** You are not yet shown the story plainly with every line in order (5.22); your first play of a
-  new game (its slice) can still open on a page of words, since the pictured intro is checked from the later stages;
-  and a new game's wiki manual is still Her Mark's text until the wiki takes a game's own.
+  new game (its slice) opens on the template's three pictured screens, but nothing holds them there until the later
+  stages; and a new game's wiki manual is still Her Mark's text until the wiki takes a game's own.
 
 Branch `yard-hn-a`, with `yard-hn-b` and the trunk merged. The check of this unit, its proofs and what it found are
 `harness-HN-check.md`; the two builders' reports are `harness-HN-a.md` and `harness-HN-b.md`.
@@ -201,16 +201,16 @@ by hand. A running stage keeps the brief it started with. What the lanes build t
     and draw it with the shell's `RunMap` (`packages/shell/src/ui/RunMap.tsx`), which draws it whole with the place's
     picture under it, or with its `data-stop`, `data-stop-kind` and `data-path` attributes. `screen.map-shows-ahead`
     gates T7, G2, G4, J1, F1 and F6, and a map drawn without them is not read.
-  - The intro is three pictures with a line or two each (its ask T2-intro-pictures). Write it as `Intro.pages`;
-    `screen.intro-pictured` gates it from G4.
+  - The intro is three pictures with a line or two each (its ask T2-intro-pictures, closed by HM). Write it as
+    `Intro.screens`; `screen.intro-pictured` holds two or more from G4, and `screen.intro-read` each one's picture.
   - At A6, A7 and F3, write each kept change in `run/changes.tsv` with the columns the brief names. Before A3, A5 and
     F1, run the fire census into the run folder (`run/lab/coverage.json`). From A1, the game's own numbers carry a
     dated comment in code and in a test. By W1, `game.json` names its wiki module.
   - Its open asks LN19-holder, LN20-holder, LN21-holder, LN22-holder and LN23-holder are answered by this merge (the
     commands below).
 - **The block world** (T3 running round 4; T4, T5, T7 next): it has no map, so the map's rule asks nothing. Its intro
-  is one page of 145 words, which `screen.intro-pictured` fails from G4: write it as two or three pictured pages, as
-  the owner asked in 5.24. It names no wiki yet (W1). Its rare pity is off; the census lists it at A3, A4 and F3.
+  is one page of words, which `screen.intro-pictured` fails from G4: write it as two or three pictured screens
+  (`Intro.screens`), as the owner asked in 5.24. It names no wiki yet (W1). Its rare pity is off; the census lists it at A3, A4 and F3.
 - **Her Mark**: it plays on its own client, not the shell, and runs no harness stage. `content.owner-numbers` and
   `wiki.pages` pass on it; its wiki builds byte for byte as on the trunk.
 

@@ -26,6 +26,14 @@ mended after it:
   of the game rows a check holds or a brief carries, each with its reason. It now counts a row with a reason and lists
   only what is undecided. Its test on the real ledger no longer pins LN20 as pending; it holds that the list is exactly
   the every-game rows still pending.
+- **The trunk moved while this ran** (0b7ca4e91): it merged HM, whose second half built a pictured intro of its own in
+  the shell (`Intro.screens`, `app/Intro.tsx`, the template's three screens, held by `screen.intro-read` with plants
+  `screen.intro-screen-missing` and `screen.intro-stand-in`). HN-B had built the same thing another way (`Intro.pages`,
+  `withIntroPages`, a plant of the same name). The shell keeps HM's, which the trunk's games and template already use,
+  and HN-B's map beside it; HN-B's pages are gone. `screen.intro-pictured` now reads HM's facts and holds what
+  `screen.intro-read` does not: that the intro is screens and not a page of words, two or more (plant
+  `screen.intro-text-only`; `checks/screen/test/intro-pictured.test.ts`). Each screen's picture and its drawing stay
+  `screen.intro-read`'s. The brief's gate line keeps HM's words on where a lane's check writes and the needs after it.
 
 ## 1. The cold read
 
@@ -62,7 +70,7 @@ The counts are my reading of 126 remarks, not a tool's. Each "yes, a team would 
    would pass. The fire census gate fails until someone runs the census, and a seat that runs it in its lane writes it
    where the gate (run with the trunk's runs folder by `gateInLane`) never reads. Now a check says what it reads of the
    game's work (`Check.needs`, `checks/types.ts`; the registry refuses an empty one), and the gate section of every
-   brief of a stage it gates prints it. Six checks say it: the proposal gate, the map, the intro's pages, the fire
+   brief of a stage it gates prints it. Six checks say it: the proposal gate, the map, the intro's screens, the fire
    census, the owner numbers, the wiki. `brief/test/briefs.test.ts` "says what each of its stage's checks reads" fails
    with the print removed.
 3. **The player-text gate failed plain English** (1dc0b82c6). `engine.player-text-words` failed "the owner" and
@@ -87,9 +95,11 @@ The counts are my reading of 126 remarks, not a tool's. Each "yes, a team would 
    intake test lines.
 2. **The owner is not shown the story plainly** (5.22, B5.22-story-shown). It waits on a default in
    `harness/stop/story.ts`; the theme stop still opens on title, hook and villain alone.
-3. **The owner's first play has no pictured intro** (5.24). `screen.intro-pictured` gates G4, J1, F1 and F6; the T7
-   slice, his first play, is told "the story's first minute" and may show a page of words. Gating T7 would fail on the
-   stand-ins T7 allows, so this wants a line in T7's text (at 499 words) or the gate at T7 with stand-ins listed.
+3. **The owner's first play is not held to a pictured intro** (5.24). `screen.intro-pictured` gates G4, J1, F1 and
+   F6. HM's template now opens a new game on three screens of stand-ins, so the slice starts pictured by default, but
+   the T7 slice, his first play, is told only "the story's first minute" and may replace them with a page of words.
+   Gating T7 would fail on the stand-ins T7 allows, so this wants a line in T7's text (at 499 words) or the gate at T7
+   with stand-ins listed.
 4. **A wiki for a new game is the first game's manual.** `wiki.pages` now gates W1 and F5, but
    `packages/wiki/src/manual.ts` opens on "You play Augie Sloane, an ex-cop working as a detective in Harrow, 1931" and
    lays out Her Mark's sections. A new game's W1 must rewrite the manual builder (BUILD.md X5) or ship that text.
@@ -167,12 +177,12 @@ Read whole as the seat reads them:
 
 Run by `yard-hn-scratch/check/checks.ts` on the stub (a game with none of the thing), on each plant, and on the first
 two games read only (screen checks on copies of their frame facts; output `checks-data.txt`, `checks-screen.txt`).
-Every plant fails and every clean case passes in B's tests (345 in `harness/test`, 197 in `checks/screen/test`).
+Every plant fails and every clean case passes in the tests (351 in `harness/test`, 203 in `checks/screen/test`).
 
 | Check | Plant | A game with none of it | The first game | The second game |
 |---|---|---|---|---|
 | `screen.map-shows-ahead` (gate) | both fail (80 and 40 faults) | no map: pass, nothing asked | 1835 pages, no map: nothing asked | 260 pages, no map: nothing asked |
-| `screen.intro-pictured` (gate) | both fail | (every game has an intro) | fails: no intro frame in its first-client facts, as `screen.intro-read` | fails: one page of 145 words, no picture (5.24 asked to change it) |
+| `screen.intro-pictured` (gate; rewritten on HM's screens) | fails | (every game has an intro; HM's template has three screens) | fails: no intro frame in its first-client facts, as `screen.intro-read` | fails: one page of words (5.24 asked to change it) |
 | `content.owner-numbers` (gate) | fails, 2 faults | stub, delve: pass, nothing examined | passes: L72-ten marked and tested (L6 is every game's default now, not read here) | nothing of its own |
 | `balance.proposal-gate` (gate) | fails, 5 faults | no change list: pass | no change list: pass | no change list: pass |
 | `content.summons-census` (advisory) | lists the call of two | lists nothing | 9 callers, none of two | 2 callers, none of two |
@@ -190,7 +200,7 @@ Every plant fails and every clean case passes in B's tests (345 in `harness/test
 | The wiki, byte for byte against the trunk | 365 files built at the head and at the trunk (an archive of `origin/yard-trunk`'s packages, games and docs): `diff -r` empty |
 | The trace gate, `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (590 s on 2 workers) |
 | The text digest, `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the three items `pnpm game` holds, the same text as `packages/sim/test/text/digest.txt` (the full digest, about 15 minutes an item on 2 workers, was not run: no file it plays differs from the trunk) |
-| `pnpm game --workers 2 --game four-dollars` | ok in 462.5 s, every step |
+| `pnpm game --workers 2 --game four-dollars` | ok in 462.5 s, every step; again at the head after the trunk's HM merge, ok in 242.0 s |
 
 Nothing the first game plays or prints was changed: outside the harness, only `packages/shell` differs from the trunk,
 and the first game draws on its own client.
@@ -223,4 +233,21 @@ its height alone or laid last) and held from T4 on by B5.24-routes (`mechanic.sc
 
 ## Runs at the end (from `yard/`, at the pushed head)
 
-RESULT_RUNS
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 31 projects clean |
+| `vitest --config harness/test/vitest.config.ts` | 351 passed |
+| `vitest --config harness/brief/test/vitest.config.ts` | 83 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` | 80 passed |
+| `vitest --config harness/checks/screen/test/vitest.config.ts` (with the readers') | 203 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 29 passed |
+| `vitest --config harness/test/stage/vitest.config.ts`, `harness/test/lanes-run` | 65 and 24 passed |
+| `vitest --config packages/shell/vitest.config.ts` | 300 passed |
+| `pnpm yard ledger check` | ok: 244 rows, 74 checks, 126 plants, 72 pending, nothing left to bind |
+| `pnpm game --workers 2 --game four-dollars` | ok in 242.0 s |
+| the trace gate, the text digest's sample | 101 items identical (541 s on 2 workers); the sample the same text |
+| the first game's wiki | 365 files, the same bytes as the trunk's |
+
+Every test run here set `TMPDIR` to the scratch folder, from the trunk merge on. The first runs of the suites, before
+it, wrote their temporary folders under the machine's own temporary folder and removed them.

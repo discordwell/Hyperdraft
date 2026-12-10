@@ -18,3 +18,5 @@ Progress, appended as I go. Continue from the last line if this file exists.
 - reports drafted: notes/harness-HN-check.md (RESULT_ placeholders for part 5 and the end runs), notes/harness-HN.md (owner's first screen, 143 lessons from where-met.md rerun at head, lanes, commands). Waiting on trace, digest, pnpm game.
 - part 5 done: trace 101 identical; digest sample same; pnpm game ok 462.5 s; wiki 365 files identical. Next: final suites at head, reports, push.
 - the trunk moved to 83f375484 (HM merged: lanes per game, seat scratch, an intro of pictured screens in the shell, names vs titles). Merging it by hand now; HM's intro and HN-B's Intro.pages overlap.
+- trunk (HM) merged at 0b7ca4e91: shell keeps HM's Intro.screens + B's map; intro-pictured rewritten on HM's facts (screens, two or more; plant intro-text-only); suites green after: harness/test 351, brief 83, story 50+1, intake 80, screen 203, dryrun 29, stage 65, lanes-run 24, shell 300; ledger ok; wiki at head = trunk build (365 files). Running pnpm game, trace, digest again.
+- merged head: pnpm game ok 242.0 s, trace 101 identical, digest sample same, wiki same. Reports final. Pushing.
