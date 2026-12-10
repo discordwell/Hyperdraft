@@ -12,6 +12,10 @@
 //     taken from the record (its seed, difficulty, variant and profile), so it meets the same draws;
 //   - what in it departs from the targets (harness/targets.ts), each against its line, with what it rests on.
 //
+// It opens on a first screen of at most a dozen short lines (`balanceGlance`): how far, what did the work and its
+// share, what was never taken, what was hidden, where it departs from the targets. The rest (`balanceParts`) is behind
+// it. A list cut short says what the cut left, a tie above all (`cut`, `cutWords`).
+//
 // A run whose build this tree cannot replay (its content or schema moved since, as it does between the stop he played
 // and the next) is read on the build that wrote it: a scratch copy of its commit (run/on-build.ts `copyBuild`), whose own
 // engine, pack, core and reference player this reading drives, removed after. A run no build can replay (its commit not
@@ -101,8 +105,11 @@ export type Lifts = { readonly steps: number; readonly fell: number; readonly en
 /** A record this tree cannot replay: its file and build, why, and what the record says of itself. */
 export type Refused = { readonly run: string; readonly file: string; readonly build: string | null; readonly reason: string; readonly says: string };
 
-/** A target his runs depart from: its id, and in a sentence his reading, what it rests on and the target's line. */
-export type Departure = { readonly target: string; readonly says: string };
+/**
+ * A target his runs depart from: its id, in a sentence his reading, what it rests on and the target's line (`says`), and
+ * the same in a short line for the read's first screen (`short`).
+ */
+export type Departure = { readonly target: string; readonly says: string; readonly short: string };
 
 export type BalanceRead = {
   readonly game: string;
@@ -545,7 +552,8 @@ export function departuresOf(runs: readonly RunRead[]): Departure[] {
   const out: Departure[] = [];
   const t = TARGETS as unknown as Readonly<Record<string, { readonly line: string; readonly value: number | readonly [number, number] | null }>>;
   // A target's line in the owner's words: the ledger's mark for a number held in a row (†) is the workshop's.
-  const add = (target: string, says: string) => out.push({ target, says: `${says}; the target: ${t[target]!.line.replaceAll("†", "").trim()}.` });
+  const lineOf = (target: string): string => t[target]!.line.replaceAll("†", "").trim();
+  const add = (target: string, says: string, short: string, also = "") => out.push({ target, says: `${says}; the target: ${lineOf(target)}${also}.`, short: `${short} (target: ${lineOf(target)}${also}).` });
   const fights = runs.flatMap((r) => r.fights);
   const ordinary = fights.filter((f) => f.tier === "normal" && f.result !== "left");
   // The first foe turn: a fight is listed where a share of its opening hands lose a share of the hero's health to it.
@@ -562,36 +570,68 @@ export function departuresOf(runs: readonly RunRead[]): Departure[] {
   const listed = [...byFight].filter(([, q]) => q.rough > 0 && q.rough / q.met >= hands).sort((a, b) => b[1].rough - a[1].rough || b[1].met - a[1].met);
   if (listed.length > 0) {
     const rough = [...byFight.values()].reduce((a, q) => a + q.rough, 0);
-    out.push({ target: "fights.first-turn-health", says: `The first foe turn took more than ${pct(health)} of your health in ${rough} of your ${met.length} fights, most at ${listed.slice(0, 3).map(([name, q]) => `${name} (${q.rough} of ${q.met})`).join(", ")}${listed.length > 3 ? ` and ${listed.length - 3} more` : ""}; the first-turn check lists a fight where ${pct(hands)} of its opening hands lose that much.` });
+    const worst = cut(listed, 3, ([, q]) => `${q.rough} of ${q.met}`);
+    const quarter = hands === 0.25 ? "a quarter" : pct(hands);
+    out.push({
+      target: "fights.first-turn-health",
+      says: `The first foe turn took more than ${pct(health)} of your health in ${rough} of your ${met.length} fights, most at ${worst.shown.map(([name, q]) => `${name} (${q.rough} of ${q.met})`).join(", ")}${cutWords(worst, ([name]) => name, "fights")}; a fight should do that in fewer than ${quarter} of its starts.`,
+      short: `${listed.length === 1 ? "One fight" : `${capital(count(listed.length))} fights`} took over ${pct(health)} of your health on the first foe turn in ${quarter} of ${listed.length === 1 ? "its" : "their"} starts or more (target: none).`,
+    });
   }
   if (ordinary.length > 0) {
     const one = ordinary.filter((f) => f.result === "won" && f.turns <= 1).length;
-    if ((100 * one) / ordinary.length > (t["pace.one-turn-closes"]!.value as number)) add("pace.one-turn-closes", `You closed ${one} of your ${ordinary.length} ordinary fights in one turn`);
+    if ((100 * one) / ordinary.length > (t["pace.one-turn-closes"]!.value as number)) add("pace.one-turn-closes", `You closed ${one} of your ${ordinary.length} ordinary fights in one turn`, `${one} of ${ordinary.length} ordinary fights closed in one turn`);
     const [lo] = t["pace.median-turns"]!.value as readonly [number, number];
     for (const act of [...new Set(ordinary.map((f) => f.act))].sort()) {
       const here = ordinary.filter((f) => f.act === act);
       const m = median(here.map((f) => f.turns));
-      if (m < (act === 1 ? lo : lo + 1) - 1) add("pace.median-turns", `Your ${here.length} ordinary fights in Act ${act} took ${m} turns at the median`);
+      if (m < (act === 1 ? lo : lo + 1) - 1) add("pace.median-turns", `Your ${here.length} ordinary fights in Act ${act} took ${m} turns at the median`, `Act ${act}'s ordinary fights took ${m} turns at the median`);
     }
     const cost = ordinary.map((f) => Math.max(0, f.hpIn - f.hpOut) / f.maxHp);
     const clean = cost.filter((c) => c === 0).length / cost.length;
     const [cLo, cHi] = t["fights.clean-share"]!.value as readonly [number, number];
-    if (100 * clean < cLo || 100 * clean > cHi) add("fights.clean-share", `${pct(clean)} of your ${cost.length} ordinary fights cost no health`);
+    if (100 * clean < cLo || 100 * clean > cHi) add("fights.clean-share", `${pct(clean)} of your ${cost.length} ordinary fights cost no health`, `${pct(clean)} of your ordinary fights cost no health`);
     const p90 = quantile(cost, 0.9);
-    if (100 * p90 < (t["fights.p90-cost"]!.value as number)) add("fights.p90-cost", `The dearest tenth of your ordinary fights cost ${pct(p90)} of your health or less`);
+    if (100 * p90 < (t["fights.p90-cost"]!.value as number)) add("fights.p90-cost", `The dearest tenth of your ordinary fights cost ${pct(p90)} of your health or less`, `Your dearest ordinary fights cost ${pct(p90)} of your health or less`);
     const healthy = ordinary.filter((f) => f.hpIn / f.maxHp > 0.6);
     const died = healthy.filter((f) => f.result === "lost");
-    if (died.length > 0 && (100 * died.length) / healthy.length > (t["fights.healthy-run-death"]!.value as number)) add("fights.healthy-run-death", `You lost ${died.map((f) => f.name).join(" and ")}, ${died.length === 1 ? "an ordinary fight" : "ordinary fights"} entered above 60% health: ${died.length} of ${healthy.length} such fights`);
+    if (died.length > 0 && (100 * died.length) / healthy.length > (t["fights.healthy-run-death"]!.value as number)) add("fights.healthy-run-death", `You lost ${died.map((f) => f.name).join(" and ")}, ${died.length === 1 ? "an ordinary fight" : "ordinary fights"} entered above 60% health: ${died.length} of ${healthy.length} such fights`, `You lost ${died.length} of ${healthy.length} ordinary fights entered above 60% health`);
   }
   const hard = runs.filter((r) => r.difficulty === "hard" && "reach" in r.reference);
   if (hard.length > 0) {
     const won = hard.filter((r) => "reach" in r.reference && r.reference.reach.result === "won").length;
-    if ((100 * won) / hard.length < (t["hard.beatable"]!.value as number)) add("hard.beatable", `The reference player won ${won === 0 ? "none" : count(won)} of the ${count(hard.length)} starts of your runs on Hard${hard.length < 10 ? ", too few starts to measure and read as a sign" : ""}`);
+    const few = hard.length < 10 ? `; ${count(hard.length)} ${hard.length === 1 ? "start is" : "starts are"} too few to be sure` : "";
+    if ((100 * won) / hard.length < (t["hard.beatable"]!.value as number)) add("hard.beatable", `The reference player won ${won === 0 ? "none" : count(won)} of the ${count(hard.length)} starts of your runs on Hard`, `The reference player won ${won === 0 ? "none" : count(won)} of your ${count(hard.length)} starts on Hard`, few);
   }
   return out;
 }
 
 // ---- in words ----------------------------------------------------------------------------------------------------------
+
+/**
+ * The first `k` of a sorted list, and what the cut leaves: those beyond it that tie with the last shown on the figure
+ * the line prints (`figure`), and how many more there are. A list cut inside a tie says so (the HP check: "Cards you took
+ * most" named three cards taken in four of five runs and dropped a fourth taken as often).
+ */
+export function cut<T>(sorted: readonly T[], k: number, figure: (x: T) => string): { readonly shown: readonly T[]; readonly tied: readonly T[]; readonly more: number } {
+  const shown = sorted.slice(0, k);
+  const last = shown.at(-1);
+  const beyond = sorted.slice(k);
+  const tied = last === undefined ? [] : beyond.filter((x) => figure(x) === figure(last));
+  return { shown, tied, more: beyond.length - tied.length };
+}
+
+/**
+ * What a cut leaves, as the end of its line: ", and X as often", ", X as often, and 7 more fights"; with `counted` false,
+ * the ones past the tie go unsaid (a list of the most, whose rest are fewer).
+ */
+export function cutWords<T>(c: { readonly tied: readonly T[]; readonly more: number }, name: (x: T) => string, things: string, counted = true): string {
+  const parts = [
+    ...(c.tied.length === 0 ? [] : [c.tied.length <= 2 ? `${c.tied.map(name).join(" and ")} as often` : `${count(c.tied.length)} more ${things} as often`]),
+    ...(counted && c.more > 0 ? [`${count(c.more)} more ${things}`] : []),
+  ];
+  return parts.length === 0 ? "" : `, ${parts.length === 1 ? `and ${parts[0]}` : `${parts[0]}, and ${parts[1]}`}`;
+}
 
 const when = (iso: string | null): string => (iso === null ? "at a time not recorded" : `${iso.slice(0, 10)} ${iso.slice(11, 16)}`);
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -625,74 +665,34 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
     ],
   });
   if (n === 0) return parts;
-  const picks = new Map<string, { offered: number; taken: number; runs: number }>();
-  for (const r of b.runs)
-    for (const p of r.picks.filter((x) => x.kind === "card")) {
-      const q = picks.get(p.name) ?? { offered: 0, taken: 0, runs: 0 };
-      q.offered += p.offered;
-      q.taken += p.taken;
-      if (p.taken > 0) q.runs++;
-      picks.set(p.name, q);
-    }
-  const most = [...picks].filter(([, p]) => p.taken > 0).sort((a, b) => b[1].runs - a[1].runs || b[1].taken - a[1].taken).slice(0, 3);
-  const never = [...picks].filter(([, p]) => p.taken === 0 && p.offered >= 2).sort((a, b) => b[1].offered - a[1].offered).slice(0, 4);
-  const choices = new Map<string, { offered: number; taken: number }>();
-  for (const r of b.runs)
-    for (const c of r.choices) {
-      const q = choices.get(c.what) ?? { offered: 0, taken: 0 };
-      q.offered += c.offered;
-      q.taken += c.taken;
-      choices.set(c.what, q);
-    }
-  const cMost = [...choices].filter(([, c]) => c.taken > 0).sort((a, b) => b[1].taken - a[1].taken).slice(0, 5);
-  const cNever = [...choices].filter(([, c]) => c.taken === 0 && c.offered > 0);
+  const { most, never, chose, unchosen } = takenOf(b);
+  const shownMost = cut(most, 3, ([, p]) => `${p.runs}`);
+  const shownNever = cut(never, 4, ([, p]) => `${p.offered}`);
+  const shownChose = cut(chose, 5, ([, c]) => `${c.taken} ${c.offered}`);
   parts.push({
     title: "What you took",
     lines: [
-      most.length === 0 ? "You took no card." : `Cards you took most: ${most.map(([name, p]) => `${name} (in ${count(p.runs)} of ${count(n)} runs)`).join(", ")}.`,
-      ...(never.length === 0 ? [] : [`Cards offered and never taken: ${never.map(([name, p]) => `${name} (offered ${times(p.offered)})`).join(", ")}.`]),
-      ...(cMost.length === 0 ? [] : [`Between fights you chose: ${cMost.map(([w, c]) => `${w} ${c.taken} of the ${c.offered} times it was offered`).join("; ")}.`]),
-      ...(cNever.length === 0 ? [] : [`Never chosen, though offered: ${cNever.map(([w, c]) => `${w} (${times(c.offered)})`).join(", ")}.`]),
+      most.length === 0 ? "You took no card." : `Cards you took most: ${shownMost.shown.map(([name, p]) => `${name} (in ${count(p.runs)} of ${count(n)} runs)`).join(", ")}${cutWords(shownMost, ([name]) => name, "cards", false)}.`,
+      ...(never.length === 0 ? [] : [`Cards offered and never taken: ${shownNever.shown.map(([name, p]) => `${name} (offered ${times(p.offered)})`).join(", ")}${cutWords(shownNever, ([name]) => name, "cards")}.`]),
+      ...(chose.length === 0 ? [] : [`Between fights you chose: ${shownChose.shown.map(([w, c]) => `${w} ${c.taken} of the ${c.offered} times it was offered`).join("; ")}${cutWords(shownChose, ([w]) => w, "choices", false)}.`]),
+      ...(unchosen.length === 0 ? [] : [`Never chosen, though offered: ${unchosen.map(([w, c]) => `${w} (${times(c.offered)})`).join(", ")}.`]),
     ],
   });
-  const dmg = new Map<string, number>();
-  for (const r of b.runs) for (const d of r.damage) dmg.set(d.source, (dmg.get(d.source) ?? 0) + d.amount);
-  const total = [...dmg.values()].reduce((a, x) => a + x, 0);
-  if (total > 0) {
-    const [top, second] = [...dmg].sort((a, x) => x[1] - a[1]);
-    const each = b.runs.filter((r) => r.damage.length > 0).map((r) => {
-      const all = r.damage.reduce((a, d) => a + d.amount, 0);
-      const mine = r.damage.find((d) => d.source === top![0])?.amount ?? 0;
-      return { r, share: all === 0 ? 0 : mine / all };
-    });
-    const peak = [...each].sort((a, x) => x.share - a.share)[0]!;
+  const work = workOf(b);
+  if (work !== null)
     parts.push({
       title: "Where your damage came from",
-      lines: [
-        `${top![0]} dealt ${pct(top![1] / total)} of all your damage${n > 1 ? `, and ${pct(peak.share)} in run ${n - b.runs.indexOf(peak.r)}` : ""}.${second === undefined ? "" : ` The next was ${second[0]}, ${pct(second[1] / total)}.`}`,
-      ],
+      lines: [`${work.top} dealt ${pct(work.share)} of all your damage${work.peak === null ? "" : `, and ${pct(work.peak.share)} in run ${work.peak.run}`}.${work.next === null ? "" : ` The next was ${work.next.source}, ${pct(work.next.share)}.`}`],
     });
-  }
-  const all = b.runs.flatMap((r) => r.fights);
-  const ends = all.reduce((a, f) => a + f.ends, 0);
-  const blind = all.reduce((a, f) => a + f.blind, 0);
-  const lifted = all.reduce((a, f) => a + f.lifted, 0);
-  if (ends > 0) {
-    const byFight = new Map<string, { ends: number; blind: number }>();
-    for (const f of all) {
-      const q = byFight.get(f.name) ?? { ends: 0, blind: 0 };
-      q.ends += f.ends;
-      q.blind += f.blind;
-      byFight.set(f.name, q);
-    }
-    const darkest = [...byFight].filter(([, q]) => q.ends >= 2 && q.blind / q.ends >= 0.5).sort((a, x) => x[1].blind / x[1].ends - a[1].blind / a[1].ends || x[1].ends - a[1].ends).slice(0, 3);
+  const h = hiddenOf(b);
+  if (h.ends > 0) {
+    const darkest = cut(h.darkest, 3, ([, q]) => pct(q.blind / q.ends));
     const lifter = answerOf(b.runs);
-    const fell = b.runs.reduce((a, r) => a + r.lifts.fell, 0);
     parts.push({
       title: "Moves hidden from you",
       lines: [
-        blind === 0 ? "Every foe's move was shown each time you ended your turn." : `A foe's move was hidden when you ended ${pct(blind / ends)} of your turns (${blind} of ${ends}).${darkest.length === 0 ? "" : ` Most in ${darkest.map(([name, q]) => `${name} (${pct(q.blind / q.ends)})`).join(", ")}.`}`,
-        ...(blind === 0 ? [] : [lifted === 0 ? "You never lifted a hidden move: no step of yours showed one that was hidden before it." : `A step of yours showed a move hidden before it ${lifted} time${lifted === 1 ? "" : "s"}: ${fell === lifted ? "each time as a foe fell (the order of play)" : `${fell} of them as a foe fell (the order of play)`}${lifter === null ? "" : `, and ${lifter.lifts} of the others with ${lifter.name} in play, which was in play at ${pct(lifter.ends / lifter.of)} of all your turn ends`}.`]),
+        h.blind === 0 ? "Every foe's move was shown each time you ended your turn." : `A foe's move was hidden when you ended ${pct(h.blind / h.ends)} of your turns (${h.blind} of ${h.ends}).${darkest.shown.length === 0 ? "" : ` Most in ${darkest.shown.map(([name, q]) => `${name} (${pct(q.blind / q.ends)})`).join(", ")}${cutWords(darkest, ([name]) => name, "fights", false)}.`}`,
+        ...(h.blind === 0 ? [] : [h.lifted === 0 ? "You never brought a hidden move into view." : `A hidden move came into view ${times(h.lifted)}: ${h.fell === h.lifted ? (h.lifted === 1 ? "as a foe fell" : "each time as a foe fell") : `${h.fell} of them as a foe fell`}${lifter === null ? "" : `, and ${lifter.lifts} of the others while ${lifter.name} was in play (it was in play at ${pct(lifter.ends / lifter.of)} of all your turn ends)`}.`]),
       ],
     });
   }
@@ -704,7 +704,7 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
     parts.push({
       title: "Against the reference player, on your own starts",
       lines: [
-        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the harness's reference player won ${refWon === 0 ? "none" : count(refWon)}; ${compared(further, same, refRuns.length - further - same)}.${id(b.reference ?? "")}`,
+        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the reference player won ${refWon === 0 ? "none" : count(refWon)}; ${compared(further, same, refRuns.length - further - same)}.${id(b.reference ?? "")}`,
         ...refRuns.map((r) => `Run ${n - b.runs.indexOf(r)}: you ${reachWords(r.reach)}; the reference ${reachWords((r.reference as { reach: Reach }).reach)}.`),
       ],
     });
@@ -715,6 +715,116 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
   });
   return parts;
 }
+
+/** The cards he took most and never took, and the choices between fights he made and never made, each sorted. */
+function takenOf(b: BalanceRead) {
+  const picks = new Map<string, { offered: number; taken: number; runs: number }>();
+  for (const r of b.runs)
+    for (const p of r.picks.filter((x) => x.kind === "card")) {
+      const q = picks.get(p.name) ?? { offered: 0, taken: 0, runs: 0 };
+      q.offered += p.offered;
+      q.taken += p.taken;
+      if (p.taken > 0) q.runs++;
+      picks.set(p.name, q);
+    }
+  const choices = new Map<string, { offered: number; taken: number }>();
+  for (const r of b.runs)
+    for (const c of r.choices) {
+      const q = choices.get(c.what) ?? { offered: 0, taken: 0 };
+      q.offered += c.offered;
+      q.taken += c.taken;
+      choices.set(c.what, q);
+    }
+  return {
+    most: [...picks].filter(([, p]) => p.taken > 0).sort((a, x) => x[1].runs - a[1].runs || x[1].taken - a[1].taken || a[0].localeCompare(x[0])),
+    never: [...picks].filter(([, p]) => p.taken === 0 && p.offered >= 2).sort((a, x) => x[1].offered - a[1].offered || a[0].localeCompare(x[0])),
+    chose: [...choices].filter(([, c]) => c.taken > 0).sort((a, x) => x[1].taken - a[1].taken || x[1].offered - a[1].offered),
+    unchosen: [...choices].filter(([, c]) => c.taken === 0 && c.offered > 0),
+  };
+}
+
+/** The line of play that did most of his damage, its share, its run at its height, and the next; null with no damage. */
+function workOf(b: BalanceRead): { readonly top: string; readonly share: number; readonly peak: { readonly run: number; readonly share: number } | null; readonly next: { readonly source: string; readonly share: number } | null } | null {
+  const dmg = new Map<string, number>();
+  for (const r of b.runs) for (const d of r.damage) dmg.set(d.source, (dmg.get(d.source) ?? 0) + d.amount);
+  const total = [...dmg.values()].reduce((a, x) => a + x, 0);
+  if (total === 0) return null;
+  const [top, second] = [...dmg].sort((a, x) => x[1] - a[1]);
+  const n = b.runs.length;
+  const each = b.runs.filter((r) => r.damage.length > 0).map((r) => {
+    const all = r.damage.reduce((a, d) => a + d.amount, 0);
+    return { run: n - b.runs.indexOf(r), share: all === 0 ? 0 : (r.damage.find((d) => d.source === top![0])?.amount ?? 0) / all };
+  });
+  const peak = [...each].sort((a, x) => x.share - a.share)[0]!;
+  return { top: top![0], share: top![1] / total, peak: n > 1 ? peak : null, next: second === undefined ? null : { source: second[0], share: second[1] / total } };
+}
+
+/** His turn ends, those with a foe's move hidden, the hidden moves that came into view, and the fights that hid most. */
+function hiddenOf(b: BalanceRead) {
+  const all = b.runs.flatMap((r) => r.fights);
+  const byFight = new Map<string, { ends: number; blind: number }>();
+  for (const f of all) {
+    const q = byFight.get(f.name) ?? { ends: 0, blind: 0 };
+    q.ends += f.ends;
+    q.blind += f.blind;
+    byFight.set(f.name, q);
+  }
+  return {
+    ends: all.reduce((a, f) => a + f.ends, 0),
+    blind: all.reduce((a, f) => a + f.blind, 0),
+    lifted: all.reduce((a, f) => a + f.lifted, 0),
+    fell: b.runs.reduce((a, r) => a + r.lifts.fell, 0),
+    darkest: [...byFight].filter(([, q]) => q.ends >= 2 && q.blind / q.ends >= 0.5).sort((a, x) => x[1].blind / x[1].ends - a[1].blind / a[1].ends || x[1].ends - a[1].ends),
+  };
+}
+
+/** The most lines the read's first screen holds: the owner reads by eye and wants few words (harness unit HR-C). */
+export const GLANCE_LINES = 12;
+
+/**
+ * The read's first screen, at most `GLANCE_LINES` short lines: how far his runs got, what did the work and its share,
+ * what he never took, what was hidden from him, and where it departs from the targets. The rest (`balanceParts`) is
+ * behind it: below it in the command, folded on the stop page. Before, the read opened on every part at once (606 words
+ * on the second game, the HP check).
+ */
+export function balanceGlance(b: BalanceRead): readonly string[] {
+  const n = b.runs.length;
+  const older = b.refused.length === 0 ? "" : ` ${b.refused.length === 1 ? "One run" : `${capital(count(b.refused.length))} runs`} of an older build could not be read.`;
+  if (n === 0) return [b.refused.length === 0 ? `No run of yours of ${b.title} is recorded yet.` : older.trim()];
+  const out: string[] = [];
+  const hard = b.runs.filter((r) => r.difficulty === "hard").length;
+  const on = hard === n ? " on Hard" : hard === 0 ? " on Regular" : ` (${count(hard)} on Hard)`;
+  if (n === 1) out.push(`One run${on}: ${reachWords(b.runs[0]!.reach)}.${older}`);
+  else {
+    const won = b.runs.filter((r) => r.reach.result === "won").length;
+    const acts = (keep: (r: Result) => boolean) => b.runs.filter((r) => keep(r.reach.result)).map((r) => r.reach.act);
+    const lost = acts((r) => r === "lost");
+    const stopped = acts((r) => r !== "won" && r !== "lost");
+    const inActs = (xs: readonly number[]) => (xs.length === 1 ? `in Act ${xs[0]}` : `in Acts ${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+    const parts = [`${count(won)} won`, ...(lost.length === 0 ? [] : [`${count(lost.length)} lost ${inActs(lost)}`]), ...(stopped.length === 0 ? [] : [`${count(stopped.length)} stopped ${inActs(stopped)}`])];
+    out.push(`${capital(count(n))} runs${on}: ${parts.join(", ")}.${older}`);
+  }
+  const work = workOf(b);
+  if (work !== null) out.push(`${work.top} did ${pct(work.share)} of your damage${work.peak === null ? "" : ` (${pct(work.peak.share)} in run ${work.peak.run})`}${work.next === null ? "" : `; next, ${work.next.source} with ${pct(work.next.share)}`}.`);
+  const { never, unchosen } = takenOf(b);
+  if (never.length > 0) {
+    const c = cut(never, 4, ([, p]) => `${p.offered}`);
+    out.push(`Never taken: ${c.shown.map(([name, p], i) => `${name} (${i === 0 ? `offered ${times(p.offered)}` : p.offered})`).join(", ")}${cutWords(c, ([name]) => name, "cards")}.`);
+  }
+  if (unchosen.length > 0) out.push(`Never chosen between fights: ${unchosen.map(([w, c]) => `${w} (offered ${times(c.offered)})`).join(", ")}.`);
+  const h = hiddenOf(b);
+  if (h.ends > 0) out.push(h.blind === 0 ? "Every foe's move was shown when you ended your turn." : `A foe's move was hidden at ${pct(h.blind / h.ends)} of your turn ends; ${h.lifted === 0 ? "you never brought one into view" : `one came into view ${times(h.lifted)}, ${h.fell === h.lifted ? "each as a foe fell" : `${h.fell} of them as a foe fell`}`}.`);
+  if (b.departures.length === 0) out.push("Nothing here departs from a target.");
+  else {
+    const room = GLANCE_LINES - out.length - 1;
+    const shown = b.departures.length <= room ? b.departures : b.departures.slice(0, room - 1);
+    out.push("Off the targets:", ...shown.map((d) => `  ${d.short}`));
+    if (shown.length < b.departures.length) out.push(`  And ${count(b.departures.length - shown.length)} more, below.`);
+  }
+  return out;
+}
+
+const capital = (s: string): string => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 
 /**
  * The card most tied to lifting a hidden move where no foe fell: in at least half of two or more such steps, and in them
@@ -738,9 +848,14 @@ function compared(further: number, same: number, less: number): string {
   return `you went ${parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)!}`}`;
 }
 
-/** The read as the command prints it: each part under its heading, with the maintainer's ids. */
+/** The heading of what lies behind the first screen. */
+export const THE_REST = "The rest, run by run";
+
+/**
+ * The read as the command prints it: the first screen, then the rest under a rule (each part under its heading), with
+ * the maintainer's ids when asked.
+ */
 export function balanceText(b: BalanceRead, o: { readonly ids: boolean } = { ids: true }): string {
-  const head = `The balance read of ${b.title}: ${b.runs.length} run${b.runs.length === 1 ? "" : "s"} of yours read${b.refused.length > 0 ? `, ${b.refused.length} of an older build not read` : ""}. A reading, not a gate.`;
-  const body = balanceParts(b, o).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
-  return [head, ...body, ...(o.ids ? [`\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`] : [])].join("\n");
+  const rest = b.runs.length === 0 && b.refused.length === 0 ? [] : balanceParts(b, o).map((p) => [`\n${p.title}`, ...p.lines.map((l) => `  ${l}`)].join("\n"));
+  return [...balanceGlance(b), ...(rest.length === 0 ? [] : [`\n---- ${THE_REST} ----`, ...rest]), ...(o.ids ? [`\nRead from: ${b.folders.join(", ") || "no folder on disk"}.`] : [])].join("\n");
 }

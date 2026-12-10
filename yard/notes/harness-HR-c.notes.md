@@ -29,3 +29,9 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
 - Found and fixed on the way: `yard note --held check:<new check>` refused to write the row the new check names (the
   registry refuses a check until its row exists). holderRefusal now writes the row a check waits for alone; test in
   harness/intake/test/bind.test.ts, red at the base's apply.ts, green after.
+- Item 3: the balance read opens on `balanceGlance` (at most 12 short lines; harness/stop/balance.ts), the rest under
+  "---- The rest, run by run ----" in the command and folded on the stop page. Ties said by `cut`/`cutWords` in every cut
+  list. The three phrases rewritten; "A reading, not a gate" and "the harness's" gone from the owner's text. On his five
+  recorded runs of the second game (read only, --from the owner's runlogs): first screen 9 lines, 149 words (552 words
+  were printed at once before); "and Struck Lode as often" in the rest. Tests: harness/stop/test/balance-glance.test.ts,
+  balance.test.ts updated. The skill's "He says he played" row gives him the first screen.
