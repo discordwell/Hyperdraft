@@ -110,7 +110,8 @@
         178,
         179,
         180,
-        184
+        184,
+        188
       ]
     },
     {
@@ -798,7 +799,7 @@
     {
       "n": 60,
       "section": "2.5",
-      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies its case names fill those boxes.",
+      "text": "A **rival** has a meter of boxes beside the case. The Advance intents of the enemies its case names fill those boxes, and a Scene that drains takes boxes off it, never below 0.",
       "order": false,
       "terms": [
         "rival"
@@ -808,7 +809,7 @@
     {
       "n": 61,
       "section": "2.5",
-      "text": "When a rival's meter fills, its printed result, which may summon enemies, Rewrite steps and set flags, happens once, and the encounter still ends only when the case closes.",
+      "text": "When a rival's meter first fills, its printed result happens once; it may summon enemies, Rewrite steps and set flags. A meter taken down after that never makes it happen again. The encounter still ends only when the case closes.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1220,7 +1221,7 @@
     {
       "n": 107,
       "section": "2.11",
-      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), which in Acts 2 and 3 you follow from the office; and day 12 is the act's boss.",
+      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150); in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1230,10 +1231,12 @@
     {
       "n": 108,
       "section": "2.11",
-      "text": "On days 2 to 11 you follow a lead from the board or take an off-duty action.",
+      "text": "On days 2 to 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        107
+      ]
     },
     {
       "n": 109,
@@ -1338,7 +1341,7 @@
     {
       "n": 120,
       "section": "2.11",
-      "text": "Each act's midpoint lead is day 4's new lead, never goes cold, and must be followed on day 11 if it is still open then.",
+      "text": "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1440,7 +1443,7 @@
     {
       "n": 132,
       "section": "2.14",
-      "text": "On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.",
+      "text": "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 10, or day 9 in an act with a late case.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1667,7 +1670,7 @@
     {
       "n": 158,
       "section": "2.11",
-      "text": "A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
+      "text": "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1827,7 +1830,7 @@
     {
       "n": 175,
       "section": "2.10",
-      "text": "A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.",
+      "text": "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1907,7 +1910,7 @@
     {
       "n": 184,
       "section": "2.5",
-      "text": "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.",
+      "text": "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander. Nothing targets, hits or counts one. A person may leave the picture as a step fills.",
       "order": false,
       "terms": [
         "Bystanders"
@@ -1925,7 +1928,7 @@
     {
       "n": 186,
       "section": "2.10",
-      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; and its office, where day 1's cold open is the one thing to follow. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
+      "text": "Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then day 1's cold open. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",
       "order": true,
       "terms": [],
       "cites": [
@@ -1939,6 +1942,16 @@
       "order": false,
       "terms": [
         "A hot tip"
+      ],
+      "cites": []
+    },
+    {
+      "n": 188,
+      "section": "2.5",
+      "text": "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. A trait has no count, never changes and does nothing by itself; its tooltip says what it means, and an effect that spares the trait's bearers names them.",
+      "order": false,
+      "terms": [
+        "Traits"
       ],
       "cites": []
     }

@@ -77,8 +77,12 @@ export const glossary: readonly WikiTerm[] = [
   { id: "bystander", name: "Bystander", kind: "term", short: "Someone in the picture who is not in the fight, or an enemy waiting for its wave. Nothing targets, hits or counts one.", forms: ["bystanders?"], rules: [184] },
   { id: "incoming", name: "Incoming", kind: "term", glyph: "heart", short: "The HP the coming enemy turn will take from you if you end your turn now, after your Block.", rules: [154] },
   { id: "hesitate", name: "Hesitate", kind: "term", glyph: "hesitate", short: "An intent that does nothing.", rules: [57] },
-  { id: "rival", name: "Rival", kind: "term", glyph: "meter", short: "A meter of boxes beside the case, filled by named enemies' Advance intents. Full, its result happens once.", forms: ["rivals?", "rival's"], rules: [60, 61, 62] },
+  { id: "rival", name: "Rival", kind: "term", glyph: "meter", short: "A meter of boxes beside the case, filled by named enemies' Advance intents; a Scene that drains takes boxes off it. Full, its result happens once.", forms: ["rivals?", "rival's"], rules: [60, 61, 62] },
   { id: "advance", name: "Advance", kind: "term", glyph: "advance", short: "An intent that fills a rival's boxes.", forms: ["Advance"], rules: [60, 62] },
+  // Traits (rule 188; story v2 BUILD R6, Her Mark stage 4, wave b): each trait's line is its tooltip, as the content says it.
+  { id: "trait", name: "Trait", kind: "term", short: "A mark an enemy carries where statuses sit, with no count. It never changes and does nothing by itself.", forms: ["traits?"], rules: [188] },
+  { id: "amphibious", name: "Amphibious", kind: "term", short: "A trait: the water doesn't hurt him.", forms: ["Amphibious"], rules: [188] },
+  { id: "diving-dress", name: "Diving Dress", kind: "term", short: "A trait: the water can't reach him.", forms: ["Diving Dress"], rules: [188] },
   { id: "flee", name: "Flee", kind: "term", glyph: "flee", short: "An enemy that flees leaves the fight and counts as defeated.", forms: ["flees?", "fled"], rules: [58] },
 
   // The run
@@ -95,7 +99,9 @@ export const glossary: readonly WikiTerm[] = [
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
   { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, 15 gold.", forms: ["hot tips?"], rules: [187] },
-  { id: "midpoint", name: "Midpoint lead", kind: "term", short: "Day 4's new lead. It never goes cold and must be followed by day 11.", forms: ["midpoint"], rules: [120] },
+  { id: "midpoint", name: "Midpoint lead", kind: "term", short: "Day 4's new lead. It never goes cold and must be followed by day 11, or day 10 in an act with a late case.", forms: ["midpoint"], rules: [120] },
+  // The late case (rule 107; story v2 BUILD R2, Her Mark stage 4, wave b).
+  { id: "late-case", name: "Late case", kind: "term", short: "A fixed case on day 11 of an act that has one (Act 2). The act's leads must be followed a day earlier.", forms: ["late cases?"], rules: [107, 120, 132] },
   { id: "split-lead", name: "Split lead", kind: "term", short: "One lead with two routes, each its own case. Following one closes the other.", forms: ["split leads?"], rules: [147, 119] },
   { id: "street-case", name: "Street case", kind: "term", short: "A random case you play when you walk the beat. Street cases may be played more than once.", forms: ["street cases?", "street leads?"], rules: [111, 122] },
   { id: "goes-cold", name: "Goes cold", kind: "term", glyph: "vanish", short: "A lead past its last day leaves the board: it vanishes, sours, or has a consequence.", forms: ["goes cold", "go cold", "going cold"], rules: [118, 115, 158] },
