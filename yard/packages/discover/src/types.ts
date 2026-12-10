@@ -12,8 +12,11 @@ export type Slot = readonly [card: string, upgraded: boolean];
 /** A build: the deck and relics a fight starts with. HP is the fight's, not the build's (Fight.hp). */
 export type Build = { readonly deck: readonly Slot[]; readonly relics: readonly string[] };
 
-/** One fight of a gauntlet: a case at a difficulty, entered at `hp`. */
-export type Fight = { readonly case: string; readonly difficulty: Difficulty; readonly hp: number };
+/**
+ * One fight of a gauntlet: a case at a difficulty, entered at `hp`. With `turns`, the fight is read to the end of that
+ * turn and stopped there (the scaling measure reads damage a turn up to a set turn, routes.ts); absent, to its end.
+ */
+export type Fight = { readonly case: string; readonly difficulty: Difficulty; readonly hp: number; readonly turns?: number };
 
 /**
  * A gauntlet: fixed fights, each on the same `shuffles` seeds for every build, so two builds are compared fight by
@@ -27,8 +30,10 @@ export type Gauntlet = { readonly fights: readonly Fight[]; readonly shuffles: n
  *   noSpent  its text on being spent is gone;
  *   noMarks  spending it places nothing (its symbols are gone);
  *   inert    all three: a dead card in the same slot.
+ *   flat     the card with every count it reads held at nothing (the scaling measure, routes.ts): an amount per a
+ *            count is its base, a repeated hit one hit of the same total, a lasting trigger gone.
  */
-export type MaskMode = "noPlay" | "noSpent" | "noMarks" | "inert";
+export type MaskMode = "noPlay" | "noSpent" | "noMarks" | "inert" | "flat";
 export type Mask = { readonly card: string; readonly mode: MaskMode };
 
 /**
@@ -46,6 +51,8 @@ export type Uses = { drawn: number; played: number; spent: number };
 
 export type FightOut = {
   readonly won: boolean;
+  /** Stopped at the fight's `turns`, neither won nor lost. */
+  readonly stopped?: true;
   /** HP as the fight ended (before any heal its close gives); 0 for a loss. */
   readonly hpLeft: number;
   /** HP the fight took: the HP going in less the HP left. */

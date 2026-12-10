@@ -79,263 +79,19 @@
       }
     },
     "T2": {
-      "status": "done",
-      "round": 2,
-      "part": 0,
-      "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 102.6 s (90 s, scaled for load from outside the harness) at the merged head and was stopped (L86))",
-      "work": [
-        "several"
-      ],
-      "run": "wf_271448e3-55a",
-      "started": "2026-12-08T06:04:28.637Z",
-      "progress": "2026-12-08T09:16:34.400Z",
-      "merged": "3fcf73ede31dd2a4fd2e5ba6ff4aeca2a996e4e3",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-08T04:53:06.002Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T6": {
-      "status": "done",
+      "status": "running",
       "round": 3,
       "part": 0,
-      "role": "band",
-      "why": "bands open: art.vibrancy-and-busyness 1 out",
+      "role": "again",
+      "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
       "work": [
         "several"
       ],
-      "run": null,
-      "started": "2026-12-08T16:57:05.700Z",
-      "progress": "2026-12-08T18:51:26.740Z",
-      "merged": "c4aa686c52e3b2733a52eaeabbde80c9f2d35877",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 1,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-08T09:18:41.540Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T3": {
-      "status": "done",
-      "round": 2,
-      "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The mechanic is chosen (the course, with Dusk as the named alternative) but the gate's first part is not met (the contract is not built: ask T3-contract, unit X4) and the referee's findings 1 to 3 are design faults to mend before T4 builds on them: a spike's own bill, the dig's payoff unmeasured, light worth nothing in Act 1; plus the first minute's likeness to a sequenced budget turn and the row's lost growth. LN20 lists what the revise round owes.)",
-      "work": [
-        "several"
-      ],
-      "run": null,
-      "started": "2026-12-08T21:49:51.337Z",
-      "progress": "2026-12-09T02:25:11.939Z",
-      "merged": "f9e5e76e3774a5a66432d31e79c7f63c9b9e2c0d",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-08T18:54:01.200Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T4": {
-      "status": "done",
-      "round": 2,
-      "part": 0,
-      "role": "fix",
-      "why": "the gate failed: mechanic.contract (fail: Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText))",
-      "work": [
-        "build"
-      ],
-      "run": "wf_058bc657-32e",
-      "started": "2026-12-09T06:53:05.559Z",
-      "progress": "2026-12-09T07:45:13.591Z",
-      "merged": "5af2e8b98be88b3da41ad672dfb97cba8f4d3a57",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-09T02:52:37.148Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T5": {
-      "status": "done",
-      "round": 5,
-      "part": 0,
-      "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc games/delve (2.1 s): Type 'string' is not assignable to type '{ readonly __brand: \"ActionKey\"; }'.; FAIL fast tests (437.3 s): Test Files 1 failed | 220 passed (221); Tests 1 failed | 3950 passed | 22 skipped | 1 todo (3974) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T5.pnpm-game.log))",
-      "work": [
-        "play"
-      ],
-      "run": "wf_f4d39227-57c",
-      "started": "2026-12-09T13:16:59.983Z",
-      "progress": "2026-12-09T13:28:11.658Z",
-      "merged": "1158de378c1f435920f7979b440d8943d05a9ce2",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 1,
-        "premise": false,
-        "look": 3,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-09T07:47:17.827Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
-    },
-    "T7": {
-      "status": "done",
-      "round": 7,
-      "part": 0,
-      "role": "band",
-      "why": "bands open: art.screens 15 out",
-      "work": [
-        "look-fix"
-      ],
-      "run": "wf_0fe43526-6a3",
-      "started": "2026-12-10T01:41:40.105Z",
-      "progress": "2026-12-10T03:07:07.936Z",
-      "merged": "9fb60486ead70811d9324b63fa82e03563405509",
-      "outcome": "listed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 2,
-        "premise": false,
-        "look": 3,
-        "redo": 0,
-        "amended": false,
-        "band": 1,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-09T13:30:11.438Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [
-          "12 of 65 figures lose their outline on their ground in the composed screens (the art check's outline part, which art.screens does not gate); left because LN48 sends the figures to a new look at the style stage",
-          "The cold read seats no reader: words.cold-read-list examined 0; all four readers pass the 66-word speech plant (waits on ask T7-cold-read-seat)",
-          "A tooltip opens by itself under a still pointer when a fight opens (waits on ask T7-tip-on-open)",
-          "Walked foes show no numbers for 0.15 to 0.22 s after rest (waits on ask T7-rest-walk)",
-          "A laid card two or three blocks wide draws the smallest words on the screen (waits on ask T7-wide-card-words)",
-          "With Names on, card glyph names are 6.82 px (waits on ask T7-names-card-size)",
-          "art.screens can measure screens of another tree, and a build stamp cannot tell the tree (waits on ask T7-screens-build, T7-screens-stamp)",
-          "The forge raises two cards in one visit (waits on ask T7-forge-one-piece)",
-          "With Names on, the unread stamp prints no name (waits on ask T7-unread-name)",
-          "At Lively a hard knock can carry Wren past the edge (waits on ask T7-knock-edge)",
-          "The wall cards' words say they mend at each later Work; they mend at each later fire (waits on ask T7-wall-mend-words)",
-          "The hand card's words say a too-soft Pick digs, and the Lampstone names the Fell (waits on ask T7-dig-words, T7-lamp-place)",
-          "Struck Lode's face is five glyph groups (waits on ask T7-spike-words)"
-        ],
-        "pictures": [],
-        "advisories": [
-          "words.cold-read-list"
-        ]
-      }
-    },
-    "T8": {
-      "status": "done",
-      "round": 1,
-      "part": 0,
-      "role": "first",
-      "why": "its first round",
-      "work": [
-        "page"
-      ],
-      "run": null,
-      "started": "2026-12-10T03:07:07.936Z",
-      "progress": "2026-12-10T03:07:07.936Z",
-      "merged": "9fb60486ead70811d9324b63fa82e03563405509",
-      "outcome": "passed",
+      "run": "wf_dccb5ccc-c98",
+      "started": "2026-12-10T06:15:29.734Z",
+      "progress": "2026-12-10T06:15:29.734Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -350,7 +106,238 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T03:07:07.936Z",
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T6": {
+      "status": "pending",
+      "round": 4,
+      "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
+      "work": [
+        "several",
+        "job"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T2",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T3": {
+      "status": "pending",
+      "round": 3,
+      "part": 0,
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48); his words keep its result",
+      "work": [
+        "several"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T2, T6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T4": {
+      "status": "pending",
+      "round": 3,
+      "part": 0,
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "work": [
+        "build"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T3",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T5": {
+      "status": "pending",
+      "round": 6,
+      "part": 0,
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "work": [
+        "job",
+        "play"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T4",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T7": {
+      "status": "pending",
+      "round": 8,
+      "part": 0,
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T5, T6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      }
+    },
+    "T8": {
+      "status": "pending",
+      "round": 2,
+      "part": 0,
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "work": [
+        "page"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T7",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -361,7 +348,7 @@
       }
     },
     "A1": {
-      "status": "held",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -377,7 +364,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -630,7 +617,7 @@
       }
     },
     "G1": {
-      "status": "held",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -646,7 +633,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1262,7 +1249,7 @@
   },
   "stops": {
     "1": {
-      "reached": "2026-12-10T03:07:07.936Z",
+      "reached": null,
       "left": null,
       "visits": 1,
       "page": "stops/1/index.html"

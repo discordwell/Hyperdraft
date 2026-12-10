@@ -1,0 +1,1818 @@
+{
+ "game": "beast",
+ "written": "2026-12-10",
+ "refs": [
+  {
+   "id": "scp-secret-laboratory",
+   "name": "SCP: Secret Laboratory",
+   "family": "the facility",
+   "directions": [],
+   "cite": "R1",
+   "population": "the store's first six of its 20 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 0,
+     "file": "ss_c22107768c9e170e5150cdc6297bc7a43e7a6d7e"
+    },
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 1,
+     "file": "ss_6daa13a67cb1f27b3ec6c553e62748fc043a30f3"
+    },
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 2,
+     "file": "ss_5890c999b36eea9710167669499bb59fdd9ed6db"
+    },
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 3,
+     "file": "ss_9ce98eff7542aaa4c7980337431c8f08a2438c8d"
+    },
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 4,
+     "file": "ss_8fc3f9fd2ebe1067849aeeb8c48393c7cbf48f33"
+    },
+    {
+     "kind": "steam",
+     "appid": 700330,
+     "id": 5,
+     "file": "ss_196cde487538b378e6f663bc098dc3d8f7e4cc91"
+    }
+   ]
+  },
+  {
+   "id": "scp-5k",
+   "name": "SCP: 5K",
+   "family": "the facility",
+   "directions": [
+    "E"
+   ],
+   "cite": "R2",
+   "population": "the store's first six of its 22 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 0,
+     "file": "ss_6ac2d27576c8a8313c415d5b34b9f13a74b3a396"
+    },
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 1,
+     "file": "ss_e3deead68652545a4c4082b56fd5b558cd8b81c6"
+    },
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 2,
+     "file": "ss_0155bdfd26774deee93fe83c67697dc30936713b"
+    },
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 3,
+     "file": "ss_efb8b1aade48a525f10ad7dd0a1947de060e2f16"
+    },
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 4,
+     "file": "ss_879a917aa75b1996be269fb6f277f5a840e38f25"
+    },
+    {
+     "kind": "steam",
+     "appid": 872670,
+     "id": 5,
+     "file": "ss_4955665197af17a1755e3138b3faa8ae4aee0502"
+    }
+   ]
+  },
+  {
+   "id": "scp-containment-breach",
+   "name": "SCP – Containment Breach",
+   "family": "the facility",
+   "directions": [
+    "E"
+   ],
+   "cite": "R3",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 0,
+     "file": "ss_61a8291484741857dbb325f6872e3c12bb73a1ae"
+    },
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 1,
+     "file": "ss_f48195ad8e68a8dfe90520e1113c83e7f0906edc"
+    },
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 2,
+     "file": "ss_9377ab864fa054b71029130f2e276927bfb97099"
+    },
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 3,
+     "file": "ss_f48b7e6a074c4007a78aeae6eb847814a1cb66c5"
+    },
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 4,
+     "file": "ss_22bf24786c3fa271ecf7d22bc77f83a3be7a0d50"
+    },
+    {
+     "kind": "steam",
+     "appid": 2178380,
+     "id": 5,
+     "file": "ss_d44fdbf978177fa8b78da949c1d78be0fd4c568b"
+    }
+   ]
+  },
+  {
+   "id": "scp-fragmented-minds",
+   "name": "SCP: Fragmented Minds",
+   "family": "the facility",
+   "directions": [
+    "D"
+   ],
+   "cite": "R4",
+   "population": "the store's first six of its 13 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 0,
+     "file": "ss_ac88823e135fe077ec916783ea050fc85e341644"
+    },
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 1,
+     "file": "ss_e89f50fbeb28ff8ecada21ef76bf7c4754c14656"
+    },
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 2,
+     "file": "ss_ded331bea99d5eab50f73d358c2ec23254b779d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 3,
+     "file": "ss_b0251ddaac7145b360365b18d3f01a1ee15e4638"
+    },
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 4,
+     "file": "ss_ef319fdee7f85c8bff90617e7a9ad003365e97b5"
+    },
+    {
+     "kind": "steam",
+     "appid": 1184790,
+     "id": 5,
+     "file": "ss_7cf32723fd23725c8e7a40734dfdd296c29ffc12"
+    }
+   ]
+  },
+  {
+   "id": "lobotomy-corporation",
+   "name": "Lobotomy Corporation",
+   "family": "the facility",
+   "directions": [
+    "C"
+   ],
+   "cite": "R5",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 0,
+     "file": "ss_7f8118a7b224505b397f481e8187fb647a3a42c6"
+    },
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 1,
+     "file": "ss_71db0d954dcec5585f201a781db6dac2df041b85"
+    },
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 2,
+     "file": "ss_1ca2f5995f459084b023233f2fa47e315185ce4f"
+    },
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 3,
+     "file": "ss_d295f58d94c133fc702af1f12bacae8e7bd9383b"
+    },
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 4,
+     "file": "ss_54183ee9d7dc3d125df090c2fb69bc32c8bc50bc"
+    },
+    {
+     "kind": "steam",
+     "appid": 568220,
+     "id": 5,
+     "file": "ss_dd44ba11a1851db49b983d54060f6a3b57f14eaf"
+    }
+   ]
+  },
+  {
+   "id": "control",
+   "name": "Control (Ultimate Edition)",
+   "family": "the facility",
+   "directions": [],
+   "cite": "R6",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 0,
+     "file": "ss_8376498631b089e52fb5c75ffe119e0de5e6aed1"
+    },
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 1,
+     "file": "ss_5a16ce565951479e142c56a23f19d88333d84945"
+    },
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 2,
+     "file": "ss_c038bb7b20d72ba5d33cc95f7235aefa0b84a706"
+    },
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 3,
+     "file": "ss_949cf39deee737fec3aadff903ec5311dd22bdab"
+    },
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 4,
+     "file": "ss_455ab81ea90f5668ff384d60d68baef1e2e74e55"
+    },
+    {
+     "kind": "steam",
+     "appid": 870780,
+     "id": 5,
+     "file": "ss_165fb4ca28f4db79b878e8c56ba6502e782c0bb2"
+    }
+   ]
+  },
+  {
+   "id": "portal-2",
+   "name": "Portal 2",
+   "family": "the facility",
+   "directions": [],
+   "cite": "R7",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 0,
+     "file": "ss_f3f6787d74739d3b2ec8a484b5c994b3d31ef325"
+    },
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 1,
+     "file": "ss_6a4f5afdaa98402de9cf0b59fed27bab3256a6f4"
+    },
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 2,
+     "file": "ss_0cdd90fafc160b52d08b303d205f9fd4e83cf164"
+    },
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 3,
+     "file": "ss_ec35a739b4b33270eb170d9e561c5b016cba50a6"
+    },
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 4,
+     "file": "ss_3d13161104a04603a0524536770c5f74626db4c0"
+    },
+    {
+     "kind": "steam",
+     "appid": 620,
+     "id": 5,
+     "file": "ss_8a772608d29ffd56ac013d2ac7c4388b96e87a21"
+    }
+   ]
+  },
+  {
+   "id": "lethal-company",
+   "name": "Lethal Company",
+   "family": "the facility",
+   "directions": [],
+   "cite": "R8",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 0,
+     "file": "ss_78075e9a94675823024f12fce9d69b243cca94f8"
+    },
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 1,
+     "file": "ss_51860be59845771c01a3a4d9ab1ebf773f16fef5"
+    },
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 2,
+     "file": "ss_08fa3ef83b6eb70313119096f82285fa411f02e5"
+    },
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 3,
+     "file": "ss_568d97dfa9d8d3128157d84c9437030ccc1011b0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 4,
+     "file": "ss_e07f1d6ee90e3669118096dab1fe52c20ec6ce10"
+    },
+    {
+     "kind": "steam",
+     "appid": 1966720,
+     "id": 5,
+     "file": "ss_0499d96a2b9ca0fc8966d77e6d5c95ae94c38492"
+    }
+   ]
+  },
+  {
+   "id": "fall-guys",
+   "name": "Fall Guys",
+   "family": "the set",
+   "directions": [
+    "A",
+    "D"
+   ],
+   "cite": "R9",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 0,
+     "file": "ss_6b957574e0e60159e692d926ae7104dc54c207c7"
+    },
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 1,
+     "file": "ss_8a3bfa98cf4b35d78ccf0d24f4d459af8f6965e2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 2,
+     "file": "ss_9e380dcadcaa9d0cd6c34b0a508f2624030b135b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 3,
+     "file": "ss_b695ced32eeef3059970c195b222460990d55401"
+    },
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 4,
+     "file": "ss_99f491b2df8f09b7a9421c1d055a150fbed98530"
+    },
+    {
+     "kind": "steam",
+     "appid": 1097150,
+     "id": 5,
+     "file": "ss_9cf27581d536cb4f6dd11f32a107260d9d52c59b"
+    }
+   ]
+  },
+  {
+   "id": "crab-game",
+   "name": "Crab Game",
+   "family": "the set",
+   "directions": [
+    "A"
+   ],
+   "cite": "R10",
+   "population": "the store's first six of its 16 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 0,
+     "file": "ss_335391df766a29348223d1093551a52c0695b06c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 1,
+     "file": "ss_fef8f54f0447e49d62564ca8f1cbfdb73801d2f2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 2,
+     "file": "ss_68030009c572cb7a4f6824e18fcc56d9becb5b28"
+    },
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 3,
+     "file": "ss_6fd12552e2216d1d02f9f82b97fb3c3f65106e81"
+    },
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 4,
+     "file": "ss_fe41849b5606af46fb2748780860588af800955f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1782210,
+     "id": 5,
+     "file": "ss_eeccaa822648c450ad432637c2ec1b4ae4052e67"
+    }
+   ]
+  },
+  {
+   "id": "content-warning",
+   "name": "Content Warning",
+   "family": "the set",
+   "directions": [
+    "B",
+    "E"
+   ],
+   "cite": "R11",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 0,
+     "file": "ss_5df7377699e11b22ffbb604f2b3cc74d39d9bb2f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 1,
+     "file": "ss_0639604a881c0a0c9e02960b61d108c1f643809d"
+    },
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 2,
+     "file": "ss_f7f450f42db587f4e143ad1178500ad786c965a3"
+    },
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 3,
+     "file": "ss_ae459a02056e53665b20270b3b2c2ec74e6c4963"
+    },
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 4,
+     "file": "ss_86404e1606ca67a485e20c71cddd3cffdc511c71"
+    },
+    {
+     "kind": "steam",
+     "appid": 2881650,
+     "id": 5,
+     "file": "ss_35c0fbe15af6816fd0d53156f0330e78a73c533d"
+    }
+   ]
+  },
+  {
+   "id": "pummel-party",
+   "name": "Pummel Party",
+   "family": "the set",
+   "directions": [],
+   "cite": "R12",
+   "population": "the store's first six of its 7 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 0,
+     "file": "ss_83167567344d0bf0cdbb8005f1d87271f0bfa7b6"
+    },
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 1,
+     "file": "ss_b51e213e314bdbd953d190b18b119c679ba64922"
+    },
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 2,
+     "file": "ss_9d352c6fd1d3dec079127a5dd2108b31d57ee072"
+    },
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 3,
+     "file": "ss_790b659aa31131822d0eae36e5c446b31342fd69"
+    },
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 4,
+     "file": "ss_f317cd221846a98a62514910bfa4a11fe7a5318e"
+    },
+    {
+     "kind": "steam",
+     "appid": 880940,
+     "id": 5,
+     "file": "ss_c46dc1246a86337ecf4efcd5969cd7aa931bbee7"
+    }
+   ]
+  },
+  {
+   "id": "party-animals",
+   "name": "Party Animals",
+   "family": "the set",
+   "directions": [
+    "D"
+   ],
+   "cite": "R13",
+   "population": "the store's first six of its 18 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 0,
+     "file": "ss_18fa4ea184c84befeef65bc4518aa26f4084c6c0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 1,
+     "file": "ss_3654155c149e7afed026e2fafc4af5059a80eb6e"
+    },
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 2,
+     "file": "ss_9301cd94cdc15a1246ae64eb80ecaedf46f6a573"
+    },
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 3,
+     "file": "ss_18979ca60376090aa14e22e8e4ecbff0ed997a21"
+    },
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 4,
+     "file": "ss_891c1dcba1db3badb5b26db81716ed664f7ebb86"
+    },
+    {
+     "kind": "steam",
+     "appid": 1260320,
+     "id": 5,
+     "file": "ss_57a4fd1a85950a7b40ad6dc0f49692ed4bbd574d"
+    }
+   ]
+  },
+  {
+   "id": "jackbox-party-pack-3",
+   "name": "The Jackbox Party Pack 3",
+   "family": "the set",
+   "directions": [
+    "A"
+   ],
+   "cite": "R14",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 0,
+     "file": "ss_759d8128e817d616a42d3e0105b66993a4f4b0ae"
+    },
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 1,
+     "file": "ss_4ac83d3bbc7ac03ef9f74d84bac089f8f5ee1ec6"
+    },
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 2,
+     "file": "ss_3a13c7dd4eaae85008207e81c982eae35af3139e"
+    },
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 3,
+     "file": "ss_c0f147327709cd539c6e16f5134f8898f4ad6889"
+    },
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 4,
+     "file": "ss_f236ee261683e4cd4c13dbd29b710af78a86392d"
+    },
+    {
+     "kind": "steam",
+     "appid": 434170,
+     "id": 5,
+     "file": "ss_89294872a82c5c8e71ebbbaec44b1681a9517810"
+    }
+   ]
+  },
+  {
+   "id": "ultimate-chicken-horse",
+   "name": "Ultimate Chicken Horse",
+   "family": "the set",
+   "directions": [
+    "A",
+    "C"
+   ],
+   "cite": "R15",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 0,
+     "file": "ss_37241b90656a823b63934ee996bb81efd9fc8468"
+    },
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 1,
+     "file": "ss_808712896e499b291b913abf5cf30c736f0d6ea0"
+    },
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 2,
+     "file": "ss_eebaadf226741a95895e07edebab32b9416aa20b"
+    },
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 3,
+     "file": "ss_c69d36aea0cc8e9a6168734104efdd34ef14ebd4"
+    },
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 4,
+     "file": "ss_686fa20defe8aef5068db8237c5c25b1ce5258f9"
+    },
+    {
+     "kind": "steam",
+     "appid": 386940,
+     "id": 5,
+     "file": "ss_61edb3f0e1956596523b5870279233246730f091"
+    }
+   ]
+  },
+  {
+   "id": "tv-studios",
+   "name": "Six photographs of television studio sets",
+   "family": "the set",
+   "directions": [],
+   "cite": "R16",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:BBC TV Studio.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:13 съемочная студия.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:2020 DTV Studio.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hala Studio 3 mat. Baumschlager Eberle Lustenau.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Estúdio - TV Cultura Montenegro.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Debattstudion.jpg"
+    }
+   ]
+  },
+  {
+   "id": "confetti",
+   "name": "Six photographs of confetti",
+   "family": "the set",
+   "directions": [
+    "A"
+   ],
+   "cite": "R17",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Confetti on asphalt (Unsplash).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Coloured 'coriandoli' in the ground.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Confetti (5878997537).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Confetti (5879576562).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bluesky with confetti.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Confetti (42959081992).jpg"
+    }
+   ]
+  },
+  {
+   "id": "inscryption",
+   "name": "Inscryption",
+   "family": "the mascot",
+   "directions": [],
+   "cite": "R18",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 0,
+     "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 1,
+     "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 2,
+     "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 3,
+     "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 4,
+     "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 5,
+     "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169"
+    }
+   ]
+  },
+  {
+   "id": "cult-of-the-lamb",
+   "name": "Cult of the Lamb",
+   "family": "the mascot",
+   "directions": [
+    "B"
+   ],
+   "cite": "R19",
+   "population": "the store's first six of its 23 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 0,
+     "file": "ss_3bda2c2e740660fcde8c42eafab4cb7574ab54e6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 1,
+     "file": "ss_805babf3c8dec217798c836daea48a63b47c192b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 2,
+     "file": "ss_b26625d6f64a739ed1ddf832a5d26b665ab0619f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 3,
+     "file": "ss_90f238e89ab4c4500d3baee273419bd23f8e5f84"
+    },
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 4,
+     "file": "ss_f4ca3fd0416c3f41c57bc3809bb45f8f20e684ec"
+    },
+    {
+     "kind": "steam",
+     "appid": 1313140,
+     "id": 5,
+     "file": "ss_566aecf445ab0448191f1996600fd7ec80d0a0d7"
+    }
+   ]
+  },
+  {
+   "id": "bendy-and-the-ink-machine",
+   "name": "Bendy and the Ink Machine",
+   "family": "the mascot",
+   "directions": [],
+   "cite": "R20",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 0,
+     "file": "ss_31876c3b562d5837a263b81dd505ae45c9dfce2e"
+    },
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 1,
+     "file": "ss_06e9f7d9f6acb550afc423b2cde48160633db805"
+    },
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 2,
+     "file": "ss_da64295055cc7247e8a2dbe631e0e9d134e718c9"
+    },
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 3,
+     "file": "ss_76537725205ffebea38a5129c5c2f90bf85930be"
+    },
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 4,
+     "file": "ss_dd84e3cccc22cee167bb2729dec87c1fda0ca98c"
+    },
+    {
+     "kind": "steam",
+     "appid": 622650,
+     "id": 5,
+     "file": "ss_4d4a8dbc4e0accdbd325fe6ec950eb4e2cdd3cf0"
+    }
+   ]
+  },
+  {
+   "id": "cuphead",
+   "name": "Cuphead",
+   "family": "the mascot",
+   "directions": [
+    "B"
+   ],
+   "cite": "R21",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 0,
+     "file": "ss_e3096a5555cb77d88db165c83d5ef3a24af1354a"
+    },
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 1,
+     "file": "ss_615455299355eaf552c638c7ea5b24a8b46e02dd"
+    },
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 2,
+     "file": "ss_483fb089be0093beeef03525276803a9ca4f66a1"
+    },
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 3,
+     "file": "ss_48477e4a865827aa0be6a44f00944d8d2a3e5eb9"
+    },
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 4,
+     "file": "ss_380296effbf1073bbedfd480e50cf246eb542b66"
+    },
+    {
+     "kind": "steam",
+     "appid": 268910,
+     "id": 5,
+     "file": "ss_aefad3850c3bc04000cbe0d620bea6807e0a0331"
+    }
+   ]
+  },
+  {
+   "id": "dont-starve",
+   "name": "Don't Starve",
+   "family": "the mascot",
+   "directions": [],
+   "cite": "R22",
+   "population": "the store's first six of its 9 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 0,
+     "file": "ss_09bb6bdce4fa085c2c4a9a8f48ea52d3051b44bc"
+    },
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 1,
+     "file": "ss_26b6414b4ae07cfc2e2d15bd6ff315a4678f00f3"
+    },
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 2,
+     "file": "ss_3d32a04e77363f3c8179a319de6f90ac1b8b2e0e"
+    },
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 3,
+     "file": "ss_0167fbdf9d30407734baf3ab3b08213945738166"
+    },
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 4,
+     "file": "ss_38d4d1b21050fc4b3978fcf65c909260d3673fb7"
+    },
+    {
+     "kind": "steam",
+     "appid": 219740,
+     "id": 5,
+     "file": "ss_1d3d9b7d9d752666feb9853215c118104816eee2"
+    }
+   ]
+  },
+  {
+   "id": "five-nights-at-freddys",
+   "name": "Five Nights at Freddy's",
+   "family": "the mascot",
+   "directions": [
+    "E"
+   ],
+   "cite": "R23",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 0,
+     "file": "ss_b5bf2127754d4e9bf6ab1c94e599d47f93a6708a"
+    },
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 1,
+     "file": "ss_ca2489145d3a8bdfd159c8b79c7fc74d82c5fe6a"
+    },
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 2,
+     "file": "ss_e2f3c17a4ef8d1ecde2eb5dbb93da89d0600f554"
+    },
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 3,
+     "file": "ss_19e780ab9827019c2e494bfcfc077eb6b3ae8f4d"
+    },
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 4,
+     "file": "ss_2131f7800c41aa70e44884e9e5248fec3b96db41"
+    },
+    {
+     "kind": "steam",
+     "appid": 319510,
+     "id": 5,
+     "file": "ss_9d4e5e5aa2eb01b5c81cb5849d8049978c080742"
+    }
+   ]
+  },
+  {
+   "id": "poppy-playtime",
+   "name": "Poppy Playtime",
+   "family": "the mascot",
+   "directions": [],
+   "cite": "R24",
+   "population": "all 5 of the store's screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1721470,
+     "id": 0,
+     "file": "ss_0f4e536a4d9b73e4038b7c7a4d3db88ae9433605"
+    },
+    {
+     "kind": "steam",
+     "appid": 1721470,
+     "id": 1,
+     "file": "ss_a8faffa6c16775eb0e04bf6896c9d5158aa10a9c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1721470,
+     "id": 2,
+     "file": "ss_adacec2a6398778803cb025afec6b8b65691f66c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1721470,
+     "id": 3,
+     "file": "ss_e64380f4cef5ae4a03066decdfeafb55404d2db4"
+    },
+    {
+     "kind": "steam",
+     "appid": 1721470,
+     "id": 4,
+     "file": "ss_35bdfae80dd99c42e8f7ac1ac0d73b9592c9747a"
+    }
+   ]
+  },
+  {
+   "id": "spookys-jump-scare-mansion",
+   "name": "Spooky's Jump Scare Mansion",
+   "family": "the mascot",
+   "directions": [
+    "C"
+   ],
+   "cite": "R25",
+   "population": "the store's first six of its 13 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 0,
+     "file": "ss_4a462d44b7a4690785417fc32849ffad76aa5ee2"
+    },
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 1,
+     "file": "ss_d84f744bd1659b33da709217d6fd25dd6a5f0b1d"
+    },
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 2,
+     "file": "ss_f1631c91b6510ead3514e82487cdd7caba776a77"
+    },
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 3,
+     "file": "ss_a391576ef73fc39d460ae1a11ab9fe3235ff328c"
+    },
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 4,
+     "file": "ss_25e21d5d624074ee8365a969662221d1bf9ed47d"
+    },
+    {
+     "kind": "steam",
+     "appid": 356670,
+     "id": 5,
+     "file": "ss_2bfe255140081277d56b1e9a4f907c886ba257e1"
+    }
+   ]
+  },
+  {
+   "id": "birdcages",
+   "name": "Six photographs of birdcages",
+   "family": "the cage",
+   "directions": [],
+   "cite": "R26",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Bird cage - 01.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:An old bird cage.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bird cages of Japan; August 2020.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Vogelkooi, AK-MAK-962.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Birdcage MET cdi52-121-1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Artenara - Museo Casas Cuevas 7 Vogelkäfig.jpg"
+    }
+   ]
+  },
+  {
+   "id": "aviaries",
+   "name": "Six photographs of aviaries and bird enclosures",
+   "family": "the cage",
+   "directions": [
+    "C"
+   ],
+   "cite": "R27",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Bird enclosures - QRpedia at Skopje Zoo.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Aussenvoliere.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Flying cage (6780588420).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Budai Straße 39, Voliere, 2025 Pilisborosjenő.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Free Flight Bird Aviary 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bad Säckingen, Schlosspark — Volieren.JPG"
+    }
+   ]
+  },
+  {
+   "id": "circus-wagons",
+   "name": "Five photographs of circus cage and tableau wagons",
+   "family": "the cage",
+   "directions": [],
+   "cite": "R28",
+   "medium": "photographs",
+   "population": "5 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Animal cage wagon no. 70, Ringling Bros. and Barnum & Bailey Circus, date unknown, wood and iron - Circus Museum - John and Mable Ringling Museum of Art - Sarasota, FL - DSC00400.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Circus cage wagon.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Griffin wagon, replica after Moeller Bros. Wagon Works, 1902, wood and iron - Circus Museum - John and Mable Ringling Museum of Art - Sarasota, FL - DSC00411.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lion Tableau bandwagon no. 67, Hagenbeck and Wallace, Bode Wagon Works, 1904-1905, wood and iron - Circus Museum - John and Mable Ringling Museum of Art - Sarasota, FL - DSC00394.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Roman Soldier cage wagon no. 71, c. 1900, wood and iron - Circus Museum - John and Mable Ringling Museum of Art - Sarasota, FL - DSC00403.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vault-doors",
+   "name": "Six photographs of bank vaults",
+   "family": "the cage",
+   "directions": [],
+   "cite": "R29",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Bank of Quitman Interior 03.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bank of Quitman Interior 13.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Porcelanosa Bank Doors.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Knowledge Vault, Bank of Thailand Learning Center, December 2024.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Vidmar Panzertüre1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:WinonaSavingsBankVault.JPG"
+    }
+   ]
+  },
+  {
+   "id": "safe-deposit-boxes",
+   "name": "Six photographs of safe deposit boxes",
+   "family": "the cage",
+   "directions": [],
+   "cite": "R30",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Ehemalige Länderbank Schließfächer.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Safe Deposit Boxes (5588034454).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Safe Deposit Boxes.png"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Zürich Switzerland-Safe-deposit-boxes-01.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Budapest, Lukács fürdő, régi értékmegőrző.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Tresorraum Deutschland 2.jpg"
+    }
+   ]
+  },
+  {
+   "id": "jail-cells",
+   "name": "Six photographs of old jail cells",
+   "family": "the cage",
+   "directions": [
+    "B"
+   ],
+   "cite": "R31",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Eastern State Penitentiary - Cell 1..jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Eastern State Penitentiary - Cell 2..jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ESP-cell.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Esp-typical-cell-seeminglee.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Den Gamle Arrest - Celle.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Spike Island cell.jpg"
+    }
+   ]
+  },
+  {
+   "id": "specimen-jars",
+   "name": "Six photographs of preserved specimens in jars and tanks",
+   "family": "the cage",
+   "directions": [
+    "C"
+   ],
+   "cite": "R32",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Deep Sea Specimens from the Discovery Collection.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Especies conservadas en alcohol.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Creepy specimens.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:División Herpetología (Anfibios).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Palembang pufferfish (Pao palembangensis), starry triggerfish (Abalistes stellaris) and shortnose boxfish (Ostracion nasus), Lee Kong Chian Natural History Museum, Singapore - 20150808.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Largefang whiptail.jpg"
+    }
+   ]
+  },
+  {
+   "id": "live-traps",
+   "name": "Six photographs of live-capture cage traps",
+   "family": "the cage",
+   "directions": [
+    "B",
+    "E"
+   ],
+   "cite": "R33",
+   "medium": "photographs",
+   "population": "6 Wikimedia Commons files chosen on 2026-12-10 from the category named under \"The photographs by file name\", landscape where offered, no identifiable person as the subject",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:2016-04-05-box trap.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:RK 1912 P1790904 Kastenfalle.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:RK 1912 P1790906 Kastenfalle.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:高森町の森林に据えられた箱罠.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bear trap GTNP1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bear traps (6360703145).jpg"
+    }
+   ]
+  },
+  {
+   "id": "slay-the-spire",
+   "name": "Slay the Spire",
+   "family": "the table",
+   "directions": [],
+   "cite": "R34",
+   "population": "all 6 of the store's screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 0,
+     "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 1,
+     "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 2,
+     "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 3,
+     "file": "ss_1299d7fe55771cf564848c5046fbef7936178440"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 4,
+     "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 5,
+     "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c"
+    }
+   ]
+  },
+  {
+   "id": "balatro",
+   "name": "Balatro",
+   "family": "the table",
+   "directions": [
+    "B",
+    "C",
+    "D"
+   ],
+   "cite": "R35",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 0,
+     "file": "ss_96208723dbedef49d71bf1b0a74aee1689018c50"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 1,
+     "file": "ss_4862112e5030f74a5818cd4c31347d699ac5adf3"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 2,
+     "file": "ss_3be65a7dd3be072d567e11883d208861a7e959fa"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 3,
+     "file": "ss_e32ac94d7d1d6be7dd015d78f2b52aeb4cc282ed"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 4,
+     "file": "ss_b8455573ec1fd2c9412f22bd8df05f2d8027a95b"
+    },
+    {
+     "kind": "steam",
+     "appid": 2379780,
+     "id": 5,
+     "file": "ss_075cb45cbfa97d8139fb11f21667d6e35f908640"
+    }
+   ]
+  },
+  {
+   "id": "library-of-ruina",
+   "name": "Library of Ruina",
+   "family": "the table",
+   "directions": [],
+   "cite": "R36",
+   "population": "the store's first six of its 8 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 0,
+     "file": "ss_43f3c74028922a9e0a80be23b52e90c9cb727417"
+    },
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 1,
+     "file": "ss_707fb2b0bbceecc4d4ea8517ebc709b69cca35fc"
+    },
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 2,
+     "file": "ss_338843763e782212597ec2979c2ff496d5dc61d4"
+    },
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 3,
+     "file": "ss_31224734740c90faf7e9d9986962c1133e0dd2c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 4,
+     "file": "ss_21d9365859cac3056a64424ea468ad1f577096a9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1256670,
+     "id": 5,
+     "file": "ss_066a77defb90217f60742ad8d706d3d12d95aac1"
+    }
+   ]
+  },
+  {
+   "id": "monster-train",
+   "name": "Monster Train",
+   "family": "the table",
+   "directions": [],
+   "cite": "R37",
+   "population": "the store's first six of its 10 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 0,
+     "file": "ss_edce778e9006c559cc347542ba2a61ed1461c945"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 1,
+     "file": "ss_de1c1453ce68155196cf15143047a615f28aee34"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 2,
+     "file": "ss_622feb3c33c2c6cd07dc8bab01809183e0b9dce0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 3,
+     "file": "ss_cd1c375e15c677f1d79a5dcd59692f918b19ebde"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 4,
+     "file": "ss_f8d8e271f4e51ec75660cacb70364005c7352ff1"
+    },
+    {
+     "kind": "steam",
+     "appid": 1102190,
+     "id": 5,
+     "file": "ss_e8c89175e27943e0b55b6e6155e23bdb7d2e1247"
+    }
+   ]
+  },
+  {
+   "id": "cultist-simulator",
+   "name": "Cultist Simulator",
+   "family": "the table",
+   "directions": [],
+   "cite": "R38",
+   "population": "the store's first six of its 16 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 0,
+     "file": "ss_5206dd7f298f61caac7ef81018ae05c32060b242"
+    },
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 1,
+     "file": "ss_5c76c30252dc7d4ee71e7fafdab20933ff46f45c"
+    },
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 2,
+     "file": "ss_37d150e6ebc820fc36d6c8becaa3fbd35f7a69e0"
+    },
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 3,
+     "file": "ss_16c6bc2b9fa9fbd1687f63f2252c777e1179a85d"
+    },
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 4,
+     "file": "ss_9cb73efcd4e95fe2790317d08916caab0757b6a6"
+    },
+    {
+     "kind": "steam",
+     "appid": 718670,
+     "id": 5,
+     "file": "ss_3bd2d7d4fd48c8e39af25fede582fdecfe8aab0a"
+    }
+   ]
+  },
+  {
+   "id": "dicey-dungeons",
+   "name": "Dicey Dungeons",
+   "family": "the table",
+   "directions": [
+    "A"
+   ],
+   "cite": "R39",
+   "population": "the store's first six of its 14 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 0,
+     "file": "ss_34c9e63f73c668bcde5dd4671e944c09e1c169b5"
+    },
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 1,
+     "file": "ss_b61fb9b76ab03bdea062e7415001a9fd61e64f3f"
+    },
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 2,
+     "file": "ss_ff6462111212aa9618405e30db7f7229f31e46ba"
+    },
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 3,
+     "file": "ss_9ea62a96346f2c6806cde6c5a1c80e3dedb5d0e3"
+    },
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 4,
+     "file": "ss_74b1baaa5e69028620885917df885e1fe8ef275b"
+    },
+    {
+     "kind": "steam",
+     "appid": 861540,
+     "id": 5,
+     "file": "ss_2969395615a33e6cdc93d9702d947b3c766e9a33"
+    }
+   ]
+  },
+  {
+   "id": "wildfrost",
+   "name": "Wildfrost",
+   "family": "the table",
+   "directions": [
+    "D"
+   ],
+   "cite": "R40",
+   "population": "the store's first six of its 12 screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 0,
+     "file": "ss_d7ed2146d858a0abd02a8256befe264328595537"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 1,
+     "file": "ss_81c4f6108af5679782590dfbce1a3f948069d27b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 2,
+     "file": "ss_099d1276c899b5d6813bb2fd354fe1f0c9dbe789"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 3,
+     "file": "ss_b749d8c76c55e060e44b7db56dfedc615333035f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 4,
+     "file": "ss_e398f9145d22a6afa92676dde13e32cff418f91d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 5,
+     "file": "ss_d9f7f1d4fc074ac1db54295677f415010d12bbed"
+    }
+   ]
+  },
+  {
+   "id": "luck-be-a-landlord",
+   "name": "Luck be a Landlord",
+   "family": "the table",
+   "directions": [
+    "D"
+   ],
+   "cite": "R41",
+   "population": "all 5 of the store's screenshots (appdetails, full size), as listed on 2026-12-10",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1404850,
+     "id": 0,
+     "file": "ss_6419b6d713a5cb51c3b3eae5db669459059ff142"
+    },
+    {
+     "kind": "steam",
+     "appid": 1404850,
+     "id": 1,
+     "file": "ss_d18cdd089a2fab21d1e1ee8a53fa3fb61a368a11"
+    },
+    {
+     "kind": "steam",
+     "appid": 1404850,
+     "id": 2,
+     "file": "ss_6a6a1e7da6c6cb3949e596b6d7c5aad24043a0ff"
+    },
+    {
+     "kind": "steam",
+     "appid": 1404850,
+     "id": 3,
+     "file": "ss_9bb8d43ad725885781a26091ac20739c50a3088b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1404850,
+     "id": 4,
+     "file": "ss_b47b87e7b695c15eb11feabe787327c896032f02"
+    }
+   ]
+  }
+ ]
+}
