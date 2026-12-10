@@ -119,3 +119,5 @@ Checker and merger of HM-A (`yard-hm-a`) and HM-B (`yard-hm-b`). Scratch: `yard-
   four-dollars ok 243 s (harness 313, briefs 76, screen 192, story 50, art check 59+12, fast 4112).
 - The live files read with `--adopt --dry` from this branch (nothing written): the same plan as m1.
 - Reports written: harness-HM-check.md, harness-HM.md.
+- The report's five `yard ask --answer` commands, run twice on a scratch copy of the live run folders: each closes its
+  ask; the second pass changes no file.

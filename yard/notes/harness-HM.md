@@ -126,12 +126,12 @@ pnpm yard stage lanes --adopt --dry
 pnpm yard stage lanes --adopt
 pnpm yard stage lanes
 
-# 4. The asks. Each --how is the line in the tables above.
-pnpm yard ask --game beast --answer T2-lane-verdict --by "harness unit HM" --how "<the T2-lane-verdict line>"
-pnpm yard ask --game beast --answer T2-intro-pictures --by "harness unit HM" --how "<the T2-intro-pictures line>"
-pnpm yard ask --game beast --answer T2-entry-titles --by "harness unit HM" --how "<the T2-entry-titles line>"
-pnpm yard ask --game delve --answer T2-intro-pictures --by "harness unit HM" --how "<the T2-intro-pictures line>"
-pnpm yard ask --game delve --answer T6-built-skip --by "harness unit HM" --how "<the T6-built-skip line>"
+# 4. The asks, each answered in the words of the tables above.
+pnpm yard ask --game beast --answer T2-lane-verdict --by "harness unit HM" --how "yard check run in a lane with no --runs writes its verdicts outside the lane, under the game's scratch (<lanes folder>/<game>/scratch/checks), and reads the lane's run folder as before; the gate names its run folder, and every brief's gate line says where each goes (harness/run/scratch.ts verdictsHome, cmd/check.ts; HM, 09941683f, a88d16e64)"
+pnpm yard ask --game beast --answer T2-intro-pictures --by "harness unit HM" --how "An introduction may be screens in order, each a picture's key and its lines (a line may name who says it), drawn one at a time with CONTINUE, SKIP and Escape over a page that takes no press; screen.intro-read reads every screen, and a game that gives one page of lines is drawn as before (packages/shell/src/game.ts Intro, src/app/Intro.tsx; HM, 17edfc277, 778cec1af, 58bab1b5f)"
+pnpm yard ask --game beast --answer T2-entry-titles --by "harness unit HM" --how "A research folder may keep titles/<list>.json, each title with where it was read and when; research.names-list lists from T2, and research.names fails at F6, every name of the manifest, the bible, the pack and the client that equals a title with case, accents, punctuation and a leading article dropped; a game with no titles folder is asked nothing (tools/research/titles.py, harness/checks/research/run.ts; HM, be0081eac, 82d9e21bb)"
+pnpm yard ask --game delve --answer T2-intro-pictures --by "harness unit HM" --how "An introduction may be screens in order, each a picture's key and its lines (a line may name who says it), drawn one at a time with CONTINUE, SKIP and Escape over a page that takes no press; screen.intro-read reads every screen, and a game that gives one page of lines is drawn as before (packages/shell/src/game.ts Intro, src/app/Intro.tsx; HM, 17edfc277, 778cec1af, 58bab1b5f)"
+pnpm yard ask --game delve --answer T6-built-skip --by "harness unit HM" --how "pnpm art:build names every model, scene and stray file it did not render, with why, and exits 1 when the style's own table plans the picture one is named for; the art check reads a batch older than its models (a model renamed or changed since) as a fault, never a throw (tools/art/built/build.ts, record.ts, tools/art/check/built.ts; HM, 81d7b0bae)"
 ```
 
 Skipping step 3 loses nothing: the next stage start or end adopts. Nothing here installs a package for the trunk,
