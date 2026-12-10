@@ -40,7 +40,7 @@ type Statement = (kind: Kind) => readonly string[];
 /** The fixture with five of its cards made the module's, each a kind above, worded by the module and stated by `statement`. */
 function moduleGame(statement: Statement): { readonly game: Game; readonly kinds: ReadonlyMap<string, Kind> } {
   const ids = Object.values(fixture.content.cards).filter((c) => c.type !== "junk").map((c) => c.id).slice(0, 5);
-  const kinds = new Map(ids.map((id, i) => [id, Object.keys(KINDS)[i] as Kind]));
+  const kinds = new Map<string, Kind>(ids.map((id, i) => [id, Object.keys(KINDS)[i] as Kind]));
   const { defining } = fixture.rules.mechanics;
   const cards = Object.fromEntries(Object.entries(fixture.content.cards).map(([id, c]) => [id, kinds.has(id) ? { ...c, mech: { [defining.id]: { kind: kinds.get(id)! } } } : c]));
   const module = {
