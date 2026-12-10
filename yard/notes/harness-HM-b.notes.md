@@ -34,3 +34,13 @@ Branch yard-hm-b, cut from the trunk at 8fa4e2294. Scratch: /Users/discordwell/.
   plant carries its own question; the route orders intro pages by screen. intro-read: screens missing, lines undrawn,
   stand-ins. Browser (scratch repro/intro-browser.ts, then gfx/input/intro.spec.ts): 1024x768 and 1440x900, off, light,
   lively, mouse, keyboard, touch: all pass; with the page's inert taken out, "Tab stays in the introduction" fails.
+- HK's built footing, measured and left: a feet-based measure (the feet = fixed parts with a cube on the ground in the
+  idle; below = how far any cube, loose or fixed, reaches under the feet in world y, times px and cos pitch; kept out
+  of render.ts so no picture renders again) was built and run over every pose of the example style and delve's four
+  built styles in the graphics lane (122 poses, scratch repro/feet-scan.kept.ts). The old measure flags none; the new
+  flags 12, every one a pose meant to leave the feet: the example's prowler attack (7.2 px at 4 px a voxel, a lunge,
+  jaw low) and hit (18.7, rearing back), the boss's attack (8.4); delve's defeat poses (wolf 9.2, stone 26.2, crawler
+  3.3 and 8.0, a figure lying down) and draft-codex's crawler attack, recover, contact and hungry attack (3.6 to 12.3).
+  A rule cannot tell a fist dropped under the feet from a lunge or a fall; HK's answer stands (the lookers look, a
+  modeller marks a tool loose). Reverted; not committed.
+- The same merge: origin/yard-trunk (beast T2 r2, r3; the briefs test fix) merged at cae1cb609, no conflict.
