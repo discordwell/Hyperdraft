@@ -101,6 +101,8 @@ export class Store<G extends GameShape> {
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
   private present: ReadonlySet<FigureId> | null = null;
+  /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
+  private keptOn: string | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -301,6 +303,8 @@ export class Store<G extends GameShape> {
 
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
+    // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
+    if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
@@ -361,6 +365,20 @@ export class Store<G extends GameShape> {
     else if (held !== null) this.local = held;
     else if (this.replayer.busy()) this.replayer.finish();
     this.emit();
+  }
+
+  /** The kind of page the presented snapshot draws (app/App.tsx `pageKindOf`'s route), or null off a run's pages. */
+  private pageNow(): string | null {
+    return this.snap.shell.screen === "game" ? this.game.views.route(this.snap.model, this.snap.shell).view : null;
+  }
+
+  /**
+   * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
+   * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
+   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone).
+   */
+  nothingToUndo(): "yet" | "kept" {
+    return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
   undo(): boolean {
@@ -539,6 +557,7 @@ export class Store<G extends GameShape> {
     if (this.replayer.busy()) this.replayer.finish();
     this.session = session;
     this.sessions++;
+    this.keptOn = null;
     this.screen = "game";
     this.clearUi();
     this.shownObs = session.obs();
