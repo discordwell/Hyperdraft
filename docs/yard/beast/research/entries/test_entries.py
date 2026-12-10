@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Tests for entries.py, on planted pages in a temporary cache; no network.
+
+  python3 entries/test_entries.py
+"""
+from __future__ import annotations
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import entries as E  # noqa: E402
+
+
+def page_html(title: str, article: str = "", box: str = "", tags: tuple[str, ...] = ("scp",), pid: int = 1) -> str:
+    tag_links = "".join(f'<a href="/system:page-tags/tag/{t}#pages">{t}</a>' for t in tags)
+    return (f"<script>WIKIREQUEST.info.pageId = {pid};</script>"
+            f'<div id="page-title">{title}</div><div id="page-content">'
+            f'<span class="number prw54353">+42</span>{article}{box}</div>'
+            f'<div class="page-tags"><span>{tag_links}</span></div>'
+            '<div id="license-area" class="license-area">Unless otherwise stated <a rel="license" '
+            'href="http://creativecommons.org/licenses/by-sa/3.0/">Creative Commons Attribution-ShareAlike 3.0 License</a></div>')
+
+
+def licence_box(title: str, authors: str, pictures: list[dict]) -> str:
+    blocks = "".join(
+        "<blockquote><p>" + "<br />".join(f"<strong>{k}:</strong> {v}" for k, v in p.items()) + "</p></blockquote>"
+        for p in pictures)
+    return ('<div class="licensebox"><p>Cite this page as:</p><blockquote><p>&quot;<a href="/x">'
+            f'{title}</a>&quot; by {authors}, from the <a href="https://scpwiki.com">SCP Wiki</a>. Licensed under '
+            '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>.</p></blockquote>'
+            f"{blocks}</div>")
+
+
+def history(rows: list[tuple[int, str, str, str]]) -> str:
+    """rows: (n, flags, date as epoch seconds string, comment)."""
+    trs = "".join(
+        f'<tr id="revision-row-{1000 + n}"><td>{n}.</td><td><span class="spantip" title="x">{f}</span></td>'
+        f'<td><a href="https://www.wikidot.com/user:info/someone">Someone</a></td>'
+        f'<td><span class="odate time_{t} format_x">d</span><td style="font-size: 90%">{c}</td></tr>'
+        for n, f, t, c in rows)
+    return json.dumps([trs])
+
+
+class Cache:
+    def __init__(self, root: Path):
+        self.root = root
+
+    def put(self, page: str, html: str, hist: str | None = None) -> None:
+        for kind, name, text in (("pages", f"{E.slug(page)}.html", html), ("history", f"{E.slug(page)}.json", hist)):
+            if text is not None:
+                (self.root / kind).mkdir(parents=True, exist_ok=True)
+                (self.root / kind / name).write_text(text, encoding="utf-8")
+
+    def source(self, rid: str, text: str) -> None:
+        (self.root / "sources").mkdir(parents=True, exist_ok=True)
+        (self.root / "sources" / f"{rid}.txt").write_text(text, encoding="utf-8")
+
+
+NEW = history([(0, "N", "1200000000", "")])
+
+
+class Rule(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.cache = Cache(self.root / "cache")
+        self.seed = self.root / "seed.json"
+        self.out = self.root / "entries.json"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def build(self, pages: list[dict]) -> dict:
+        self.seed.write_text(json.dumps({"written": "2026-12-10", "pages": pages}), encoding="utf-8")
+        doc = E.build(self.seed, self.out, self.cache.root, fetch=False)
+        return {e["page"]: e for e in doc["entries"]}
+
+    def test_free_pictures_give_usable(self) -> None:
+        box = licence_box("SCP-9001", "Alice and Bob", [
+            {"Filename": "a.png", "Author": "Alice", "License": "CC BY-SA 3.0", "Source Link": "SCP Wiki"},
+            {"Filename": "b.jpg", "Author": "Carol", "License": "Public Domain", "Source Link": "Wikimedia Commons"}])
+        self.cache.put("scp-9001", page_html("SCP-9001", '<img src="https://x/local--files/scp-9001/a.png">', box), NEW)
+        e = self.build([{"page": "scp-9001", "named_by": ["licence"]}])["scp-9001"]
+        self.assertEqual(e["use"], "usable")
+        self.assertEqual(e["authors"], ["Alice", "Bob"])
+        self.assertEqual(e["text"], "CC BY-SA 3.0")
+        self.assertEqual(sorted(p["free"] for p in e["pictures"]), ["free", "free"])
+
+    def test_planted_not_free_picture_gives_not_used(self) -> None:
+        box = licence_box("SCP-9002", "Alice", [
+            {"Filename": "a.png", "Author": "Alice", "License": "CC BY-SA 3.0"},
+            {"Filename": "nc.png", "Author": "Dave", "License": "CC BY-NC 3.0"}])
+        self.cache.put("scp-9002", page_html("SCP-9002", "", box), NEW)
+        e = self.build([{"page": "scp-9002", "named_by": ["licence"]}])["scp-9002"]
+        self.assertEqual(e["use"], "not used")
+        self.assertIn("nc.png", e["why"])
+
+    def test_copyright_with_permission_is_not_free(self) -> None:
+        self.assertEqual(E.classify("Copyrighted (Used with permission)")[0], "not free")
+
+    def test_by_sa_4_cannot_come_into_a_3_0_game(self) -> None:
+        self.assertEqual(E.GAME_LICENCE, "3.0")
+        self.assertEqual(E.classify("CC BY-SA 4.0")[0], "not free")
+        self.assertEqual(E.classify("Creative Commons Attribution-ShareAlike 3.0 Unported")[0], "free")
+        self.assertEqual(E.classify("CC BY-SA")[0], "unknown")
+
+    def test_spellings_the_pages_use(self) -> None:
+        cases = {"CC-BY-SA 3.0": "free", "CC SA-BY 3.0": "free", "CC-3.0-BY-SA": "free", "cc-by-2.0": "free",
+                 "CC BY-2.0 Generic": "free", "CC Attribution 2.0": "free", "CC0 1.0": "free", "Public domain": "free",
+                 "CC BY-SA 3.0 (Public Domain Components)": "free", "CC BY SA 4.0": "not free",
+                 "Creative Commons Attribution-Share Alike 4.0 International": "not free", "CC BY-NC-SA 2.0": "not free",
+                 "CC 3.0": "unknown", "reproduction permitted if credited": "unknown", "": "unknown"}
+        for given, want in cases.items():
+            self.assertEqual(E.classify(given)[0], want, given)
+
+    def test_credit_lines_and_file_cells(self) -> None:
+        self.assertEqual(E.split_authors("Gabriel Jade, rewritten by djkaktus & Gabriel Jade"),
+                         ["Gabriel Jade", "djkaktus (rewrite)", "Gabriel Jade (rewrite)"])
+        self.assertEqual(E.split_authors("Dr Gears and Epic Phail Spy"), ["Dr Gears", "Epic Phail Spy"])
+        self.assertEqual(E.file_names("a.png b.png"), ["a.png", "b.png"])
+        self.assertEqual(E.file_names("CI%20Main.png, x y.svg"), ["CI Main.png", "x y.svg"])
+
+    def test_seed_cannot_force_usable(self) -> None:
+        box = licence_box("SCP-9003", "Alice", [{"Filename": "nc.png", "License": "CC BY-NC-SA 2.0"}])
+        self.cache.put("scp-9003", page_html("SCP-9003", "", box), NEW)
+        with self.assertRaises(ValueError):
+            self.build([{"page": "scp-9003", "named_by": ["licence"], "use": "usable"}])
+        with self.assertRaises(ValueError):
+            E.decide({"page": "scp-9003", "use": "usable"}, True, "CC BY-SA 3.0", [], None, False)
+        self.seed.write_text(json.dumps({"pages": [{"page": "scp-9003", "named_by": ["x"], "use": "usable"}]}))
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(E.main(["build", str(self.seed), "--out", str(self.out), "--cache", str(self.cache.root)]), 2)
+        self.assertFalse(self.out.exists())
+
+    def test_seed_can_mark_not_used(self) -> None:
+        self.cache.put("scp-9004", page_html("SCP-9004", "", licence_box("SCP-9004", "Alice", [])), NEW)
+        e = self.build([{"page": "scp-9004", "named_by": ["licence"], "use": "not used", "why": "[judged] a reason"}])["scp-9004"]
+        self.assertEqual((e["use"], e["why"]), ("not used", "[judged] a reason"))
+
+    def test_unread_page_gives_unsettled(self) -> None:
+        e = self.build([{"page": "scp-9005", "named_by": ["licence"]}])["scp-9005"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertIn("not read", e["read"])
+
+    def test_page_without_history_is_unread(self) -> None:
+        self.cache.put("scp-9006", page_html("SCP-9006", "", licence_box("SCP-9006", "Alice", [])))
+        self.assertEqual(self.build([{"page": "scp-9006", "named_by": ["licence"]}])["scp-9006"]["use"], "unsettled")
+
+    def test_deleted_file_with_no_record_is_unknown(self) -> None:
+        hist = history([(0, "N", "1200000000", ""), (1, "F", "1200000100", 'Uploaded file "old.jpg".'),
+                        (2, "F", "1600000000", 'File "old.jpg" deleted')])
+        self.cache.put("scp-9007", page_html("SCP-9007", "", licence_box("SCP-9007", "Alice", [])), hist)
+        e = self.build([{"page": "scp-9007", "named_by": ["licence"]}])["scp-9007"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertEqual(e["pictures"][0]["file"], "old.jpg")
+        self.assertIn("deleted 2020-09-13", e["pictures"][0]["from"])
+
+    def test_the_first_statue_entry_is_not_used(self) -> None:
+        hist = history([(0, "N", "1216000000", ""), (1, "F", "1216000100", 'Uploaded file "SCP-173.jpg".'),
+                        (2, "F", "1644800000", 'File "SCP-173.jpg" deleted')])
+        self.cache.put("scp-173", page_html("SCP-173", "", licence_box("SCP-173", "Moto42", [])), hist)
+        e = self.build([{"page": "scp-173", "named_by": ["licence"]}])["scp-173"]
+        self.assertEqual(e["use"], "not used")
+        self.assertEqual(e["pictures"][0]["free"], "not free")
+        self.assertIsNotNone(e["likeness"])
+
+    def test_a_picture_only_a_revision_embedded_is_unknown(self) -> None:
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "added a picture"),
+                        (2, "S", "1400000000", "removed the picture")])
+        self.cache.put("scp-9008", page_html("SCP-9008", "", licence_box("SCP-9008", "Alice", [])), hist)
+        self.cache.source("1001", "[[image http://example.invalid/pic.jpg width=\"300px\"]]\ntext")
+        self.cache.source("1000", "text")
+        self.cache.source("1002", "text")
+        e = self.build([{"page": "scp-9008", "named_by": ["licence"]}])["scp-9008"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertEqual([p["file"] for p in e["pictures"]], ["pic.jpg"])
+
+    def test_shown_picture_missing_from_the_box_is_unknown(self) -> None:
+        self.cache.put("scp-9009", page_html("SCP-9009", '<img src="https://x/local--files/scp-9009/c%20d.png">',
+                                             licence_box("SCP-9009", "Alice", [])), NEW)
+        e = self.build([{"page": "scp-9009", "named_by": ["licence"]}])["scp-9009"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertEqual(e["pictures"][0]["file"], "c d.png")
+
+    def test_box_name_matches_a_shown_picture_across_url_encoding(self) -> None:
+        box = licence_box("Hub", "Alice", [{"Filename": "CI%20Main.png", "Author": "A", "License": "CC BY-SA 3.0"}])
+        self.cache.put("x-hub", page_html("Hub", '<img src="https://x/local--files/x-hub/CI%20Main.png">', box, ("group-hub", "hub")), NEW)
+        e = self.build([{"page": "x-hub", "named_by": ["licence"]}])["x-hub"]
+        self.assertEqual((e["use"], e["kind"], len(e["pictures"])), ("usable", "group", 1))
+
+    def test_likeness_gives_not_used(self) -> None:
+        self.cache.put("scp-3008", page_html("SCP-3008", "", licence_box("SCP-3008", "Mortos", [])), NEW)
+        self.assertEqual(self.build([{"page": "scp-3008", "named_by": ["licence"]}])["scp-3008"]["use"], "not used")
+
+    def test_sources_are_named_never_addressed(self) -> None:
+        name = E.source_name('<a href="https://commons.wikimedia.org/wiki/File:Wasps_1.svg">Wikimedia Commons</a>')
+        self.assertEqual(name, "Wikimedia Commons, File:Wasps 1.svg")
+        self.assertNotIn("://", E.source_name('<a href="https://unknown.example.org/a/b.png">https://unknown.example.org/a/b.png</a>'))
+        self.assertEqual(E.plain("Bob (see https://www.flickr.com/people/bob) and www.example.org/x"),
+                         "Bob (see Flickr, bob) and a site outside the wiki, x")
+        self.assertEqual(E.plain("Station 1984 - geograph.org.uk - 292440.jpg"), "Station 1984 - Geograph - 292440.jpg")
+        self.assertEqual(E.source_name("commons.wikimedia.org/wiki/File:Car.svg"), "Wikimedia Commons, File:Car.svg")
+        self.assertEqual(E.source_name('<a href="/commons.wikipedia.org">commons.wikipedia.org</a>'), "Wikipedia")
+
+
+class Check(unittest.TestCase):
+    def test_check_lists_absent_and_not_used_and_passes_usable(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            ents = Path(d) / "entries.json"
+            ents.write_text(json.dumps({"entries": [
+                {"page": "scp-999", "use": "usable", "why": "[read] ok"},
+                {"page": "scp-173", "use": "not used", "why": "[read] the statue"},
+                {"page": "scp-863", "use": "usable", "why": "[read] ok"}]}))
+            doc = Path(d) / "doc.md"
+            doc.write_text("SCP-999 is fine.\nSCP-173 is not.\nSCP-4242 is new.\nSCP-0863 is written long.\n")
+            hits = E.check([str(doc)], ents)
+            self.assertEqual(len(hits), 2)
+            self.assertTrue(hits[0].endswith("SCP-173: not used: [read] the statue"))
+            self.assertIn(":3: SCP-4242: not in entries.json", hits[1])
+            ok = Path(d) / "ok.md"
+            ok.write_text("Only SCP-999 here.\n")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(E.main(["check", str(ok), "--entries", str(ents)]), 0)
+                self.assertEqual(E.main(["check", str(doc), "--entries", str(ents)]), 1)
+
+
+class Data(unittest.TestCase):
+    """The committed entries.json: its uses follow the rule, and it holds no address."""
+
+    def setUp(self) -> None:
+        f = HERE / "entries.json"
+        if not f.exists():
+            self.skipTest("entries.json not built yet")
+        self.text = f.read_text(encoding="utf-8")
+        self.doc = json.loads(self.text)
+        self.seed = {s["page"]: s for s in E.load_seed(HERE / "seed.json")["pages"]}
+
+    def test_every_seed_page_has_an_entry(self) -> None:
+        self.assertEqual(sorted(self.seed), sorted(e["page"] for e in self.doc["entries"]))
+
+    def test_uses_follow_the_rule(self) -> None:
+        for e in self.doc["entries"]:
+            read = "not read" not in e["read"]
+            like = E.LIKENESS.get(e["page"])
+            use, _ = E.decide(self.seed[e["page"]], read, e["text"], e["pictures"], like[0] if like else None, False)
+            self.assertEqual(use, e["use"], e["page"])
+
+    def test_no_address(self) -> None:
+        for bad in ("://", "www.", "wikidot.com", "wdfiles.com", "scpwiki.com"):
+            self.assertNotIn(bad, self.text)
+        self.assertEqual(E.HOST.findall(self.text), [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
