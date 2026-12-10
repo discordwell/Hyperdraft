@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.study.letter_burned.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this place, a rich man's study: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on the grate of a marble fireplace in a rich man's study at night in 1931, the fire out. In the grey ash lies one curled scrap of cream notepaper, its edges burnt brown, a few strokes of elegant black handwriting on it that are only flourishes, not letters or words; the scrap is the focal point. A brass desk lamp out of frame at the upper left is the one light, a clear white and pale cream, never orange or amber, and the ash shows no glow and no flame. The ground is the fireplace's marble surround, a strong peacock teal; the inside of the grate a deep oxblood.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.ashworth_study.png",
+   "sha256": "ca0ac79188bb37a01d5c2a05bfaa4326d52653acb5748f845a3a19a62c4e864e"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "203e8beb9be042c5629d5b2a69e9ab8f5b2a85d6fd49e04549f42d6f8d8299b7",
+ "generation_id": "7a097a3d-f442-4d97-9cc5-4c0467762408",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-57-58-01a25bbd-8ad1-79e3-8e2e-24346abfe7c1.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bbd-8ad1-79e3-8e2e-24346abfe7c1/exec-0ef255ab-cd39-4615-b7d4-b2a000ec7e72.png",
+ "wall_seconds": 44.5,
+ "tool_seconds": 21.5
+}

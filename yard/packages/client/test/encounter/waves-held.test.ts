@@ -36,7 +36,7 @@ const keyOf = (state: GameState, pred: (a: ReturnType<typeof legalActions>[numbe
 };
 
 describe("an enemy that comes in as the case closes", () => {
-  it("is named by its kind, Yard Bull 3, wherever the screen names him, though no observation ever shows him", async () => {
+  it("is named by its kind, Yard Bull, wherever the screen names him, though no observation ever shows him", async () => {
     await assets();
     // The Jungle with beat 2 pre-loaded by held symbols (rule 28): two lips fill Not a bull, the jungle scatters, the
     // cleared room brings the first bull, and the held symbols close the case in the same spend.
@@ -51,8 +51,9 @@ describe("an enemy that comes in as the case closes", () => {
       const m = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content);
       if (m !== null && m.pv.enemies.some((e) => e.uid === 3)) named = m.enemyName(3);
     }
-    expect(named).toBe("Yard Bull 3");
-    expect(t.store.enemyName(3)).toBe("Yard Bull 3");
+    // Numbered only beside another of his name (the words build's lookers, 2026-12-09).
+    expect(named).toBe("Yard Bull");
+    expect(t.store.enemyName(3)).toBe("Yard Bull");
   });
 });
 

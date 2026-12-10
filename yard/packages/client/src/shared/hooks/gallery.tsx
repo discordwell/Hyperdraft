@@ -1,7 +1,7 @@
 // A test hook's gallery (SPEC §14.2, `__yard.gallery`): every card in the
 // content, plain and upgraded, drawn by the client's own Card at the sizes the
 // game uses, and every lead, plain and soured, as a LeadCard at the sizes a
-// board gives it, face up and turned over to its whole text, over the page, so
+// board gives it (a lead card has no back, BUILD-WORDS W5), over the page, so
 // an e2e check can measure each for cut text. The faces come from core's observe on a run that holds every card and
 // lead; nothing here is a rule.
 
@@ -51,13 +51,11 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
       ))}
       {leadSizes.map((s) => (
         <div key={`lead${s.w}x${s.h}`} data-gallery-leads={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-          {boardLeads.flatMap((l, i) =>
-            [false, true].map((opened) => (
-              <div key={`${i}${opened}`} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}${opened ? "-text" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
-                <LeadCard lead={l} obs={obs} content={game.content} opened={opened} must={false} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
-              </div>
-            )),
-          )}
+          {boardLeads.map((l, i) => (
+            <div key={i} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
+              <LeadCard lead={l} obs={obs} content={game.content} must={false} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
+            </div>
+          ))}
         </div>
       ))}
     </StoreContext.Provider>,

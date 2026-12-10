@@ -13,23 +13,31 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     ref.current?.focus();
     return () => opener?.focus?.();
   }, []);
+  // Its title and ✕ stay at its top while its body scrolls, and a press anywhere outside it closes it: the words build's
+  // screen look (2026-12-09) found the log opened at its bottom with its only ✕ 3,584 px up its own scroll, over the
+  // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      role="dialog"
-      aria-label={props.title}
-      data-region={`drawer-${props.kind}`}
-      className="ink"
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "min(384px, 34vw)", zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: 12, overflowY: "auto" }}
-    >
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <h2>{props.title}</h2>
-        <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
-          ✕
-        </button>
+    <>
+      <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-label={props.title}
+        data-region={`drawer-${props.kind}`}
+        className="ink"
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "min(384px, 34vw)", zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", display: "flex", flexDirection: "column" }}
+      >
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
+          <h2>{props.title}</h2>
+          <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div data-drawer-body="true" style={{ overflowY: "auto", padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
+          {props.children}
+        </div>
       </div>
-      {props.children}
-    </div>
+    </>
   );
 }

@@ -1,0 +1,28 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.wine_cellar.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the young maid in the white cap and navy dress, the second shows the tall stooped man in the tan overcoat, as a model sheet, the third shows this place, a rich house's wine cellar: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the stone steps up out of a rich house's wine cellar at night in 1931. A young maid in a white ruffled cap, a navy-blue dress and a long white apron stands two steps up, holding on to the sleeve of a tall man's golden-tan overcoat with one hand and a dusty green wine bottle in the other; she is the focal point. The man, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles, is a step below her, turned back toward her. A caged electric bulb above the steps at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the cellar's brick vault, a pale cream like fresh paper, never peach or apricot; the band of shadow under the steps a deep wine red.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.wine_cellar.png",
+   "sha256": "cb8bfa24ff4678d74430c133ad61bec30b80946f906a8958fd2d67840cf06993"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.bridget.png",
+   "sha256": "94c5ceaf68eb266f01a8c854e7ed4825ddd1150a4c2b4aed5d524d4a05ddac35"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e6070379252f158ea887b6d8dd563f759015b2c7839236d27c09424259e7a6fe",
+ "generation_id": "d0324b1c-538b-4a03-ad51-4e39edaf9fd8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-57-00-01a25bbc-a86c-7e12-9155-43ffbf2c7b1b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bbc-a86c-7e12-9155-43ffbf2c7b1b/exec-b9afba74-30f0-47e5-8743-0e3ad6074965.png",
+ "wall_seconds": 58.0,
+ "tool_seconds": 25.0
+}

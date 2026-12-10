@@ -7,9 +7,9 @@ export function GuidedEnd() {
   const store = useStore();
   return (
     <div data-region="guided-end" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 12 }}>
-      <h2>THE CELLAR IS CLOSED</h2>
+      <h2>CASE CLOSED</h2>
       <button type="button" data-control="start-run" onClick={() => store.openNewRun()}>
-        START A RUN
+        NEW RUN
       </button>
       <button type="button" onClick={() => store.toTitle()}>
         TITLE

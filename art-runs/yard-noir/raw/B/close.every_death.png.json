@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.every_death.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this place, a county recorder's office: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on two huge old ledgers lying open side by side on a recorder's counter at night in 1931; on each, the October pages are struck through with long diagonal ink lines, their rows soft grey marks with no letters, and at the foot of each right page a signature line is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for two words; in front, a short black candle in a pewter holder, snuffed, a thin thread of grey smoke rising; the ledgers are the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across them. The ground is the office's plaster walls, a pale bone going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.every_death_in_harrow.png",
+   "sha256": "f2c5b9b5b4fee47975db33aeacce7e37230a6bead0ae105e205ccbca8adee4c7"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "4b155e4618226f0ae4a83f8b2bca52333b06f632f342cfa6781569649ac5db27",
+ "generation_id": "a1acda9f-4fdd-4b64-9c39-c87bf88c090a",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-38-36-01a25be2-c099-7ab3-ac8b-c76797afedf0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be2-c099-7ab3-ac8b-c76797afedf0/exec-86f61d36-c03c-4694-bb2e-61d95ef735f7.png",
+ "wall_seconds": 73.7,
+ "tool_seconds": 22.9
+}

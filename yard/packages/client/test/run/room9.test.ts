@@ -14,6 +14,7 @@ import { memoryStore } from "../../src/shared/session/save.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { ROOM9_SCENES } from "../../src/run/Room9.tsx";
+import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import { assets, render } from "../encounter/helpers.ts";
 import { parseSpendPayload } from "@yard/core";
 
@@ -39,10 +40,34 @@ describe("Room 9", () => {
     expect(images.length).toBeGreaterThan(0);
     const spots = [1, 2, 3].map((a) => skin.color.acts[a as 1 | 2 | 3].spot.toLowerCase());
     for (const svg of images) for (const spot of spots) expect(svg).not.toContain(spot);
-    // With every scene seen, Strand reads back the case the run went down in, and no turn.
+    // With every scene seen, Strand's read-back, in the words table's words (2026-12-09), and no turn.
     for (const sc of ROOM9_SCENES) store.markRoom9(sc.id);
     const text = render(store).replace(/<[^>]+>/g, " ");
-    expect(text).toMatch(/You say you went down in .+, Mr\. Sloane/);
+    expect(text).toContain("Your statement stops here. Take it from the top, slower this time.");
     expect(text).not.toMatch(/\bturns?\s*\d+\b/i);
+  });
+
+  // The words build (BUILD-WORDS W10, 2026-12-09; act3.read.md Part 3): no heading over Strand's line, his face beside
+  // it, and each scene one thing on the table, its own painting (W13's five).
+  it("shows each scene as one thing on the table, with Strand's face beside his line and no heading", async () => {
+    await assets();
+    expect(Object.fromEntries(ROOM9_SCENES.map((s) => [s.id, s.thing]))).toEqual({ "told-different": "face_down", "strands-pen": "statement", "toe-tag": "tag", "from-the-top": "coffee" });
+    for (const t of [...ROOM9_SCENES.map((s) => s.thing), "last_page"]) expect(CATALOG.some((r) => r.key === `panel/room9.${t}`), t).toBe(true);
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: memoryStore(), strict: true, randomSeed: () => 9 });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular", { seed: 1 });
+    clock.advance(1000);
+    for (let i = 0; i < 2000 && store.getSnapshot().screen !== "room9"; i++) {
+      const o = store.getSnapshot().obs!;
+      const key = legalOf(o, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
+      expect(store.press(key)).toBeNull();
+      clock.advance(400);
+    }
+    const markup = render(store);
+    expect(markup).not.toMatch(/<h[1-3]/);
+    expect(markup).toContain('data-room9-line="from-the-top"');
+    expect(markup).toMatch(/data-face="strand"/);
+    expect(markup.replace(/<[^>]+>/g, " ")).toContain("ROOM 9, FOURTH PRECINCT");
   });
 });

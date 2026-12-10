@@ -42,7 +42,7 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
 const STATES: readonly { readonly name: string; readonly session: () => Session }[] = [
   { name: "the five-drink night, turn 2 (v2-drunk)", session: () => referenceSession("v2-drunk") },
   { name: "Iron Liver's night", session: () => exampleSession(noir, "client-drunk-iron-liver", "end") },
-  { name: "Rosa's Tab's night", session: () => exampleSession(noir, "client-drunk-rosas-tab", "end") },
+  { name: "Open Tab's night", session: () => exampleSession(noir, "client-drunk-rosas-tab", "end") },
   { name: "ten drinks in (v2-refused)", session: () => referenceSession("v2-refused") },
 ];
 

@@ -24,8 +24,6 @@ export type District = {
   readonly name: string;
   /** The owner's word for it (2026-12-06: "the docks", "Uptown", "Merchant's District"), the district view's subtitle. */
   readonly owner: string | null;
-  /** The district view's line, at most 6 words. */
-  readonly tag: string;
   readonly poly: Poly;
   /** Its painted plate, the district view's picture. */
   readonly plate: ArtKey;

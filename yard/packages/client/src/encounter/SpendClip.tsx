@@ -151,7 +151,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       data-card-uid={uid}
       data-staged="true"
       data-slot={props.i}
-      aria-label={`${face.name}, staged to spend ${face.symbols.join(" ")}. Press to return it to the hand.`}
+      aria-label={`${face.name} is in a spend slot (${face.symbols.join(" ")}). Press to take it back.`}
       onClick={() => {
         if (drag.swallowClick) return;
         store.unstage(uid);
@@ -186,9 +186,9 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
   const can = selected !== null && store.spendable().has(selected) && !snap.staging.spend.includes(selected);
   const base = words("spend");
   const w: TipWords = props.closes
-    ? { title: "Closed by this card", line: "Play it and you have one spend fewer this turn." }
+    ? { title: "Closed if you play this card", line: "Play it and you can spend one card fewer this turn." }
     : props.opens
-      ? { title: "Opened by this card", line: "Play it and you have one spend more this turn." }
+      ? { title: "Opened if you play this card", line: "Play it and you can spend one more card this turn." }
       : { title: `${base.title} ${props.i + 1}`, line: can ? `${base.line} Press to put the selected card here.` : base.line };
   const tip = useTip(w, { reduced: props.reduced });
   const { r } = props;
@@ -289,7 +289,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       })}
       <div data-region="clip-rows" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
         {enc.bothSpends.map((b) => (
-          <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `Played with Both, so its symbols (${b.symbols.join(", ") || "none"}) are spent too when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+          <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
             {b.symbols.map((x, k) => (
               <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />
@@ -297,25 +297,25 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         ))}
         {enc.nextPlayHasBoth && (
-          <Part tip={{ title: "Next card has Both", line: "The next card you play is spent too when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
+          <Part tip={{ title: "Next card has Both", line: "The next card you play is also spent when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
             <Sym name="link" size={sym} />
             <Sym name="next" size={sym} />
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (
-          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens.` }} reduced={reduced} family="board" u={u} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ borderStyle: "dashed" }}>
+          <Part tip={{ title: "Saved for the next steps", line: `${held.symbols.length + held.wilds === 1 ? "It goes" : "They go"} on the next steps when they open.` }} reduced={reduced} family="board" u={u} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ borderStyle: "dashed" }}>
             <PoolSyms pool={held} size={sym} struck={false} />
             <Sym name="chevron" size={sym} />
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}${floorLost ? ", the Floor's wild among them" : ""}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}
         {s !== null && s.hunch > 0 && (
           // Rule 26 as the engine fired it: the kinds spent, and the wilds they give.
-          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild.` }} reduced={reduced} family="case" u={u} attrs={{ "data-hunch": s.hunch }}>
+          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `You spent ${kinds.size} different symbols (${[...kinds].join(", ")}), so you get ${s.hunch} wild.` }} reduced={reduced} family="case" u={u} attrs={{ "data-hunch": s.hunch }}>
             {KINDS.map((k) => (
               <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ color: "var(--glyph)", opacity: kinds.has(k) ? 1 : 0.3 }} />
             ))}
@@ -326,11 +326,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
+          <Part tip={{ title: "No wild for a bad hand", line: "Your spend already put something on the case this turn." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
             <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
           </Part>
         ) : floorLands > 0 ? (
-          <Part tip={{ title: `Floor +${floorLands} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild, and a step takes it." }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
+          <Part tip={{ title: `Bad hand +${floorLands} wild`, line: "Nothing you spent fits a step, so you get a wild anyway." }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
             +{floorLands}
             <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>

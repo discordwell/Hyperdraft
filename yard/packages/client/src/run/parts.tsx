@@ -37,7 +37,7 @@ export function Fact(props: {
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const size = props.size ?? 20;
   return (
-    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+    <span {...tip} {...data} className="fact" data-fact={props.sym} data-tone={props.tone ?? "ink"} role="img" aria-label={props.tip.line === "" ? props.tip.title : `${props.tip.title}. ${props.tip.line}`}>
       <Sym name={props.sym} size={size} />
       {props.n !== undefined && props.n !== null && <span className="fact-n" style={{ fontSize: Math.round(size * 1.05) }}>{props.n}</span>}
       {props.children}
@@ -98,7 +98,7 @@ export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbo
   const extra = symbolCounts(props.ghost === undefined || props.ghost === null ? [] : [{ symbols: props.ghost }]);
   return (
     <div data-region="deck-strip" className="deck-strip" style={props.style}>
-      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "How many of each symbol your cards carry." }} />
+      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "" }} />
       {SYMBOL_ORDER.map((s) => {
         const n = counts.get(s) ?? 0;
         const plus = extra.get(s) ?? 0;

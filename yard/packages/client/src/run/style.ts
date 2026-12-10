@@ -73,17 +73,26 @@ export const RUN_CSS = `
 .cal[data-narrow="true"] .cal-thumb { width: 32px; height: 16px; }
 .cal[data-narrow="true"] .cal-day > .cal-thumb { width: 100%; height: auto; }
 
-/* A lead (SPEC §7.1, screen R4): its case's picture, its name, one hook line; its facts as symbols; FOLLOW. */
+/* A lead (SPEC §7.1, screen R4; BUILD-WORDS W5): its picture, its name, its bringer's one speech; its facts as symbols; FOLLOW. */
 .lead { position: absolute; display: flex; flex-direction: column; padding-top: 8px; }
 .lead-pin { position: absolute; top: 0; left: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--mark); border: 2px solid var(--ink); transform: translateX(-50%); z-index: 2; box-shadow: var(--shadow-hard); }
 .lead-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); }
 .lead-body[data-soured="true"] { clip-path: var(--torn-edge); padding-bottom: 20px; }
-.on-paper button.lead-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 0; margin: 0; background: transparent; color: inherit; border: none; text-align: left; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); cursor: pointer; }
-.on-paper button.lead-face:hover { outline: none; }
-.on-paper button.lead-face:hover .lead-pics { outline: var(--stroke) solid var(--spot); outline-offset: 1px; }
-.on-paper button.lead-face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: none; }
+.lead-face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+/* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
+.lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
+.lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+.lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
+.lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
+/* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
+.lead-marks { position: absolute; right: 4px; top: 4px; display: flex; gap: 4px; z-index: 1; }
+.lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
+.lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
 .lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
+/* A card with no speech (its title says it: Big Sal's card, the Packard) gives the room to its picture, not to a cream
+   gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
+.lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
 .lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
@@ -91,7 +100,6 @@ export const RUN_CSS = `
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
-.lead-text { display: block; flex: 1; min-height: 0; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.45; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
@@ -139,6 +147,8 @@ export const RUN_CSS = `
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
+/* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
+.receipt-head { display: block; flex: none; width: 112px; height: 112px; align-self: center; overflow: hidden; border: var(--stroke) solid var(--ink); background: var(--paper); }
 .stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.12em; padding: 2px 10px; border: var(--stroke) solid currentColor; transform: rotate(-4deg); align-self: flex-start; }
 .offer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .relic-offer { display: flex; flex-direction: column; }
@@ -233,6 +243,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; clip-path: none; }
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
+  .reward-grid .receipt-head { width: 64px; height: 64px; }
   .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
@@ -246,7 +257,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .over-grid { grid-template-columns: 300px 1fr; gap: 18px; padding: 16px; }
   .over-days { gap: 6px; }
   .deck-list { font-size: var(--fs-sm); }
-  .lead-text { font-size: var(--fs-sm); line-height: 1.34; }
   .lead-hook { font-size: var(--fs-sm); }
   .lead-body { padding: 8px 8px 10px; gap: 6px; }
   .lead-title { font-size: var(--fs-lg); }

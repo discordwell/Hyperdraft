@@ -47,11 +47,27 @@ export function boxOf(p: Poly): ShareBox {
 
 const middle = (b: ShareBox): Pt => [b[0] + b[2] / 2, b[1] + b[3] / 2];
 
+/**
+ * Where the words build's office pictures land on the painted office (BUILD-WORDS W4), measured on office.base by eye
+ * on a 72 by 90 px grid at 1440 by 900, until the art run measures them into its manifest (a prop the manifest places
+ * wins): Sal's card on the door below its glass, the cage in chalk where Tuesday's sign is, the pawn ticket under the
+ * door by the note, the glove across Ida's paper, the handbill on the floor inside the door, and the landing lamp
+ * behind the glass.
+ */
+const PAINTED_PROPS: Readonly<Record<string, { readonly at: Pt; readonly height: number }>> = {
+  sal_card: { at: [0.11, 0.52], height: 0.06 },
+  chalk_cage: { at: [0.085, 0.56], height: 0.1 },
+  pawn_ticket: { at: [0.09, 0.905], height: 0.05 },
+  glove: { at: [0.402, 0.703], height: 0.05 },
+  handbill: { at: [0.055, 0.925], height: 0.1 },
+  landing_lamp: { at: [0.084, 0.37], height: 0.17 },
+};
+
 /** The office's layout: the painting's measurements, or for the drawn stand-in the places it draws them. */
 export function officeLayout(base: City, office: HubOffice | null): OfficeLayout {
   if (office !== null) {
     const things = Object.fromEntries(Object.entries(base.office.things).map(([k, p]) => [k, office.hotspots[k] ?? p])) as Record<CityThing, Poly>;
-    return { things, window: office.window, doorGlass: office.doorGlass, wallMap: boxOf(office.wallMap), props: office.props };
+    return { things, window: office.window, doorGlass: office.doorGlass, wallMap: boxOf(office.wallMap), props: { ...PAINTED_PROPS, ...office.props } };
   }
   const t = base.office.things;
   const door = boxOf(t.door);
@@ -68,8 +84,14 @@ export function officeLayout(base: City, office: HubOffice | null): OfficeLayout
       tag: { at: slot, height: 0.06 },
       paper: { at: slot, height: 0.07 },
       chalk: { at: middle(door), height: 0.08 },
-      // Ida's carbon on the blotter, at the painting's height for it (art top-up 6: at 0.045 it was a speck).
+      // Ida's paper on the blotter, at the painting's height for it (art top-up 6: at 0.045 it was a speck).
       blotter: { at: middle(boxOf(t.blotter)), height: 0.06 },
+      sal_card: { at: [middle(door)[0], door[1] + door[3] * 0.55], height: 0.06 },
+      chalk_cage: { at: middle(door), height: 0.1 },
+      pawn_ticket: { at: slot, height: 0.05 },
+      glove: { at: middle(boxOf(t.blotter)), height: 0.05 },
+      handbill: { at: [slot[0], slot[1] + 0.03], height: 0.1 },
+      landing_lamp: { at: [middle(door)[0], door[1] + door[3] * 0.3], height: 0.17 },
     },
   };
 }

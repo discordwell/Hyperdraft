@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, grownStep, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content, noirStory } from "../src/index.ts";
+import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
 import type { FlagRuns } from "./flag-runs.ts";
@@ -483,21 +483,17 @@ describe("authoring lints (part 1 section 5)", () => {
   // joe_named: the Man in the Rain; letter_burned: Ashworth's Mirrors, R4).
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {};
   /**
-   * Writes the content no longer reads but the telling between cases does, keyed by `flag @ site`, each with the case
-   * whose close reads it. Story v3 (the owner, 2026-12-08: the hook is Ida's carbon) shows Ida's doorstep on every won
-   * run, so the ending no longer reads dot_willing; Under Crown Hill's close still says "Dot came down off the dais by
-   * herself." when Talk Dot down filled (story/act3.ts). Story v2's C10 retires the step, and these with it.
+   * Writes nothing reads, keyed by `flag @ site`, each with why. The Ashworth House's close said "Dot came down off the
+   * dais by herself." when Talk Dot down filled; the words table cuts the line (BUILD-WORDS W6, 2026-12-09: "Talk Dot
+   * down and the dais are cut (STORY.md 6.3)"), and the story build that cuts the step retires dot_willing, and these
+   * with it. No number moves before then.
    */
-  const READ_BY_THE_TELLING: Readonly<Record<string, string>> = {
-    "dot_willing @ case the_long_stair optional": "the_long_stair",
-    "dot_willing @ case the_spur optional": "the_spur",
+  const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {
+    "dot_willing @ case the_long_stair optional": "STORY.md 6.3 cuts Talk Dot down",
+    "dot_willing @ case the_spur optional": "STORY.md 6.3 cuts the Spur form",
   };
-  const toldOnClose = (write: string): boolean => {
-    const read = READ_BY_THE_TELLING[write];
-    const flag = write.split(" @ ")[0]!;
-    return read !== undefined && (noirStory.cases.find((c) => c.case === read)?.add ?? []).some((a) => a.when.some((w) => w.flag === flag && w.set));
-  };
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || toldOnClose(write);
+  const awaitsTheStoryBuild = (write: string): boolean => write in UNREAD_UNTIL_THE_STORY_BUILD;
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -522,7 +518,7 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(dead(runs().bosses)).toEqual([]);
   });
 
-  it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
+  it("lint 6 finds review finding R16: with The Ragman's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
     const act = content.acts[0];
     const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
     // Act 1 alone, as the finding was made: its cases and leads, with the vault's variant first.
@@ -555,13 +551,10 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site).filter((site) => !toldOnClose(site))).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site))).toEqual([]);
     expect(unwritten.map(([site]) => site)).toEqual([]);
-    // Each write the telling alone reads is still one the content does not, and the telling still reads it.
-    for (const write of Object.keys(READ_BY_THE_TELLING)) {
-      expect(unread.map(([site]) => site), write).toContain(write);
-      expect(toldOnClose(write), write).toBe(true);
-    }
+    // Each exemption is still needed: a write nothing reads.
+    for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);
   });
 
   it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
@@ -735,8 +728,8 @@ describe("section 6.4: seven enemies", () => {
   });
 
   // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
-  it("rule 60: the Butler Feeds the Fire (Advance 1), Turns Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feeds the Fire every turn, and never attacks", () => {
-    expect(sequence("butler", 5)).toEqual(["Feeds the Fire", "Turns Down the Lamps", "Feeds the Fire", "Feeds the Fire", "Feeds the Fire"]);
+  it("rule 60: the Butler Feed the Fire (Advance 1), Turn Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feed the Fire every turn, and never attacks", () => {
+    expect(sequence("butler", 5)).toEqual(["Feed the Fire", "Turn Down the Lamps", "Feed the Fire", "Feed the Fire", "Feed the Fire"]);
     const [feeds, lamps] = enemyOf("butler").pattern.actions;
     expect(feeds!.effect).toEqual([{ op: "advance", n: 1 }]);
     expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
@@ -759,7 +752,7 @@ describe("section 6.5: four encounters", () => {
   // Encounter v2 6.6 (batch B2, 2026-12-04): two steps in order, and their collector waiting across the street.
   // tune-attrition (2026-12-05): from day 5 a corner boy with them and another with the collector; from day 9 the collector's
   // runner on turn 2 (rule 185).
-  it("Ninth Street Shakedown: Mugger and Pickpocket (50 HP), no Scene, two steps in order, their collector and a Mugger last; the calendar's people", () => {
+  it("Ninth Street Shakedown: Mugger and Pickpocket (50 HP), no Scene, two steps in order, the collector and a Mugger last; the calendar's people", () => {
     const c = caseOf("ninth_street_shakedown");
     const base = c.enemies.filter((s) => s.ifFlag === undefined);
     expect([c.tier, c.scene.pattern, base.map((s) => s.enemy), base.reduce((n, s) => n + enemyOf(s.enemy).hp, 0)]).toEqual(["normal", null, ["mugger", "pickpocket"], 50]);
@@ -769,7 +762,7 @@ describe("section 6.5: four encounters", () => {
     const named = (s: CaseDef["enemies"][number]) => `${s.cast?.cast === "fixed" ? s.cast.name : s.enemy}${s.ifFlag === undefined ? "" : ` (${s.ifFlag})`}`;
     expect(c.waves.map((w) => [w.enemies.map(named), w.turn, w.waits ?? null])).toEqual([
       [["pickpocket (ragman_paying)"], 2, null],
-      [["their collector", "mugger", "goon (word_out)"], [4, 5], { x: 0.9, lift: 0.08 }],
+      [["the collector", "mugger", "goon (word_out)"], [4, 5], { x: 0.9, lift: 0.08 }],
     ]);
   });
 
@@ -800,11 +793,11 @@ describe("section 6.5: four encounters", () => {
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; the housekeeper is the opening line", () => {
+  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; no opening line (the words table, 2026-12-09)", () => {
     const c = caseOf("ashworth_study");
     expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
-    expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
+    expect(c.opening).toBeNull();
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, { op: "setFlag", flag: "cufflink" }] });
   });
 
@@ -873,14 +866,14 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     const shape = (id: string) => [lead(id).kind, lead(id).lifespan, lead(id).cold];
     expect(shape("a1_1_wine_cellar")).toEqual(["pool", 4, { cold: "vanish" }]);
     expect(shape("a1_6_ninth_street")).toEqual(["pool", 4, { cold: "vanish" }]);
-    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The act's midpoint case gains a Goon." }]);
+    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The Jungle Under the Viaduct gets one more enemy." }]);
     expect(shape("a1_9_big_sal")).toEqual(["elite", 4, { cold: "sour" }]);
   });
 
   it("rules 96, 147: the wine cellar's follow-up is the split lead A1-2, docks route then house route", () => {
     expect(caseOf("wine_cellar").followUps).toEqual(["a1_2_employers_letter"]);
     const a12 = lead("a1_2_employers_letter");
-    expect([a12.kind, a12.lifespan, a12.cold]).toEqual(["followUp", 2, { cold: "consequence", flag: "letter_burned", says: "The butler burns the Alderman's papers." }]);
+    expect([a12.kind, a12.lifespan, a12.cold]).toEqual(["followUp", 2, { cold: "consequence", flag: "letter_burned", says: "The butler burns the letter." }]);
     expect(a12.target).toEqual({
       kind: "split",
       routes: [{ name: "Closing Time at the Anchor", case: "closing_time_at_the_anchor" }, { name: "The Ashworth Study", case: "ashworth_study" }],
@@ -898,7 +891,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
       ["pickpocket", null, "word_out"],
     ]);
     expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger"], 2], [["mugger", "pickpocket", "pickpocket"], [4, 5]]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 5 of boot or lips"]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Get the letter: 5 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 

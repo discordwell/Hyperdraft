@@ -14,14 +14,14 @@ export const JOE_PUT_DOWN = flagId("joe_put_down");
 export const DOT_WILLING = flagId("dot_willing");
 
 export const act3Flags: readonly FlagDef[] = [
-  { id: LEAGUE_KNOWS, meaning: "The League knows a precinct man served the mayor, and its servants are watching for Augie Sloane." },
+  { id: LEAGUE_KNOWS, meaning: "The League knows you served Ashworth his papers. More of its men join every case." },
   // Story v3 BUILD 5, C11: the flag's meaning is the cobbler's lamp on Augie's landing.
-  { id: TENANTS_OUT, meaning: "A lamp was lit on my landing." },
+  { id: TENANTS_OUT, meaning: "A League lamp was lit on your landing. A Faceless Guest joins every case." },
   { id: RENT_ROLL_READ, meaning: "Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk." },
   { id: COLUMN_PULLED, meaning: "Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short." },
   { id: MIRROR_BROKEN, meaning: "Augie broke Alderman Ashworth's mirror on Crown Hill." },
   { id: HYMN_BROKEN, meaning: "Augie broke the Athenaeum choir's hymn: no choir sings for the Long Night." },
   { id: OCTOBER_STRUCK, meaning: "Augie struck Ambrose Hale's October from the County Recorder's ledgers." },
-  { id: JOE_PUT_DOWN, meaning: "Augie put down the man in the rain under the Viaduct, and never said his name." },
+  { id: JOE_PUT_DOWN, meaning: "You put down the man in the rain without saying his name." },
   { id: DOT_WILLING, meaning: "Dot Pruitt stepped down off the dais of her own will." },
 ];

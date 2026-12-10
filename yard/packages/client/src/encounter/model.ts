@@ -106,8 +106,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     list.push({ key: l.key, target: l.action.target });
     plays.set(l.action.card, list);
   }
-  // A plate's title is the cast or the enemy's name, numbered as the log numbers it (the uid; protocol narrate.ts),
-  // always: the last Goon standing is "Goon 2" in the log, so it is in every tooltip. An enemy dying in a replay is gone
+  // A plate's title is the cast or the enemy's name, numbered (by its uid) as the log numbers it. An enemy dying in a replay is gone
   // from the newest observation; the store remembers it. Regressions (2026-12-03, VERIFY-client defects 13 and 14): a
   // dying plate read "?" and its current HP over itself, and two Ragpickers' plates both read RAGPICKER while the log
   // said Ragpicker 1 and Ragpicker 2; (screen look 2, defect 11) with one Goon left the heart tag said "Goon: 7".
@@ -117,7 +116,11 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     return k === null ? `Enemy ${uid}` : "title" in k ? k.title : (k.cast ?? k.name);
   };
   const onBoard = [...new Set([...pv.enemies.map((e) => e.uid), ...enc.enemies.map((e) => e.uid)])];
-  const names = new Map<number, string>(onBoard.map((uid) => [uid, `${titleOf(uid)} ${uid}`]));
+  // Numbered only where another foe on the board shares the name, as the log and the controls name them (protocol
+  // narrate.ts, names.ts spokenName; WORDS.md rule 7, no id): the words build's lookers (2026-12-09) read "THE RAGMAN 5"
+  // and "Big Sal 2" as serial numbers.
+  const shared = (uid: number) => onBoard.some((o) => o !== uid && titleOf(o) === titleOf(uid));
+  const names = new Map<number, string>(onBoard.map((uid) => [uid, shared(uid) ? `${titleOf(uid)} ${uid}` : titleOf(uid)]));
   const kindOf = (uid: number): string | null => {
     const k = known(uid);
     return k === null ? null : k.enemy;

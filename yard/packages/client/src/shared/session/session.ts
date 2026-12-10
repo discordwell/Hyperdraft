@@ -7,11 +7,11 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
 import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
-import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, stateHash } from "@yard/protocol";
+import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
@@ -154,12 +154,6 @@ export class Session {
     const last = this.journal.findLast((e) => e.told !== undefined);
     if (last?.told !== undefined) return { told: last.told, place: last.place ?? null };
     const r = this.state.run;
-    // Rule 186: a later act's day 1 from a save with no journal (a frame): its office tells the act's call, as the
-    // step that began the act told it (story/tell.ts, an act's start).
-    if (this.state.screen.screen === "encounter" && r.day === 1 && r.act !== this.game.content.acts[0].act) {
-      const call = noirStory.acts.find((a) => a.act === r.act)?.call;
-      return call === undefined ? null : { told: { scene: null, office: [{ where: "office", speaker: call.channel, lines: [...call.words], leads: [] }] }, place: null };
-    }
     if (this.state.screen.screen !== "board") return null;
     return toldFromState(noirStory, this.game.content, {
       act: r.act,
@@ -199,8 +193,9 @@ export class Session {
   }
 
   /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): the office comes first, the
-   * cold open behind it. The journal's last action was taken in an earlier act (the boss's reward), or there is none.
+   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
+   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
+   * reward), or there is none.
    */
   onActsFirstDay(): boolean {
     const run = this.state.run;
@@ -218,6 +213,26 @@ export class Session {
   followed(): JournalEntry["followed"] | null {
     const i = this.journal.findLastIndex((e) => e.followed !== undefined || e.t === "walkBeat" || e.told !== undefined);
     return i < 0 ? null : (this.journal[i]!.followed ?? null);
+  }
+
+  /**
+   * The case on screen's name as this run says it: the title of the lead followed into it, else the case's own (a cold
+   * open, a boss, the beat), or null off a case. The words table's rule (sections/act1.pictures.md: "the log and the
+   * Casebook name a case by the lead the run followed ... so a run sees one name for one case"); the words build's
+   * lookers (2026-12-09) followed The Fire Bell into a fight, receipt and log that said Smoke Over Tar Street.
+   */
+  caseTitle(obs: Observation = this.observation, lead: LeadId | null = this.followed()?.lead ?? null): string | null {
+    if (obs.screen.view !== "encounter") return null;
+    return this.leadTitle(lead, obs.screen.case.id) ?? obs.screen.case.name;
+  }
+
+  /** A followed lead's title when it leads to `caseId`, else null. */
+  private leadTitle(lead: LeadId | null, caseId: CaseId): string | null {
+    if (lead === null) return null;
+    const def = this.game.content.leads[lead];
+    if (def === undefined) return null;
+    const cases = def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
+    return cases.includes(caseId) ? def.title : null;
   }
 
   /** Whether the current case was reached by walking the beat (rule 111). */
@@ -327,18 +342,23 @@ export class Session {
     const after = observe(this.game, r.state);
     const events = playerEvents(r.events, before, after);
     // The log a player looks at says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
-    const lines = narrate(r.events, before, after, { turns: "rule" });
-    const receipt = receiptOf(r.events, before, after);
+    // The lead this step follows, or the one followed into the case it is in.
+    const leadNow = legal.action.t === "follow" ? legal.action.lead : (this.followed()?.lead ?? null);
+    const title = this.caseTitle(before, leadNow) ?? this.caseTitle(after, leadNow);
+    const lines = narrate(r.events, before, after, { turns: "rule", caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
+    const found = receiptOf(r.events, before, after);
+    const receipt = found === null || title === null ? found : { ...found, caseName: title };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
     const action = legal.action;
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
     const entry: JournalEntry = {
       key,
       name: this.nameOf(key),
+      said: spokenName(before, key),
       t: legal.action.t,
       act: before.run.act,
       day: before.run.day,
-      caseName: before.screen.view === "encounter" ? before.screen.case.name : null,
+      caseName: this.caseTitle(before, leadNow),
       lines,
       hp: after.run.hp,
       ...(before.screen.view === "encounter" ? { turn: before.screen.turn } : {}),
@@ -400,6 +420,13 @@ export class Session {
   markTaught(id: string): void {
     if (this.profile.taught.includes(id)) return;
     this.profile = { ...this.profile, taught: [...this.profile.taught, id] };
+    this.save();
+  }
+
+  /** A person's name has shown under their face (BUILD-WORDS W9): it never shows again on this profile. */
+  markNamed(who: string): void {
+    if (this.profile.named.includes(who)) return;
+    this.profile = { ...this.profile, named: [...this.profile.named, who] };
     this.save();
   }
 

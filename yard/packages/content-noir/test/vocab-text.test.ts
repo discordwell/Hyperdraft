@@ -11,6 +11,7 @@ import { cardId, cardText, observe, relicId, relicText, upgradeText } from "@yar
 import * as contentNoir from "../src/index.ts";
 import * as contentAnchor from "../../content-anchor/src/index.ts";
 import { literals, sourceStrings } from "../../../harness/checks/story/scan.ts";
+import { clientStrings } from "../../../tools/words/client.ts";
 import { caseOf, gameWith, play, POST, start, sym } from "./verify/helpers.ts";
 
 const { noir } = contentNoir;
@@ -170,7 +171,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("drinkPlayed", [{ op: "restoreSymbols" }])]),
       "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
     ],
-    ["Rosa's Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
+    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
     [
       "Bootlegger's Truck (V35)",
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),
@@ -206,7 +207,8 @@ describe("bible part 4: relics that use section 10's additions", () => {
     [
       "Late Hours (V32)",
       relic([], [{ mod: "energyPerTurn", delta: 1 }, { mod: "economy", field: "offDutyPerAct", delta: -1 }]),
-      "Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act.",
+      // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09).
+      "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     ],
     [
       "Lamp Pin (V29)",
@@ -214,7 +216,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
     ],
     [
-      "The Float (V32)",
+      "Head Start (V32)",
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
       "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
     ],
@@ -272,7 +274,7 @@ describe("the old hook, in no string a player reads", () => {
     const src = `const a = <button>AGAIN, FROM THE ${name.toUpperCase()}</button>; // ${name} in a comment is not read\nconst b = "${name.toLowerCase().replace(" ", "-")}";`;
     expect(named(literals(src).map((l) => ({ path: "src", text: l.text })))).toEqual([`src: AGAIN, FROM THE ${name.toUpperCase()}`]);
     expect(OLD_HOOK.test(name.toLowerCase().replace(" ", "-")) && OLD_HOOK.test(name.replace(" ", ""))).toBe(true);
-    expect(["The Float", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
+    expect(["Head Start", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
   });
 
   it("is in no string of the content: the cases, leads, relics, cards, people, story, city, words and wiki", () => {
@@ -289,6 +291,74 @@ describe("the old hook, in no string a player reads", () => {
   });
 });
 
+// Regression (the owner, 2026-12-09, on the opening line "Read me this carbon. Bring my Dot home.": "my guy these words
+// are absolutely insane and you added a whole bunch of claudeslop text as well"; BRIEF 5.21, BUILD-WORDS.md W1): the word
+// "carbon" is in no string a player reads. The table (docs/yard/noir/words/words.json) holds every such string's new
+// words, and join.ts bans the word there. The built game's strings are the content's (its exports, the wiki among them)
+// and the client's as the census reads them (tools/words/client.ts). A built string that says it must be one WAITING names,
+// which the table rewrites without it or cuts, until its unit lands. Check A (2026-12-09): the first form excused any old
+// text the table rewrites, so the intro's carbon line put back after W1 passed; WAITING shrinks as units land instead.
+describe('"carbon", in no string a player reads', () => {
+  const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+  // The word, not a key or a token that holds it (`panel.a3.carbon`, `${P.carbon}`, an ink named carbon).
+  const CARBON = /(?<![\w./$-])carbons?(?![\w/-])/i;
+  type Entry = { readonly key: string; readonly old: string | null; readonly new: string | null };
+  const table = (JSON.parse(readFileSync(`${YARD}../docs/yard/noir/words/words.json`, "utf8")) as { entries: Entry[] }).entries;
+  /** The old strings the table rewrites without the word, or cuts. */
+  const leaving = new Set(table.flatMap((e) => (e.old !== null && e.old !== e.new && (e.new === null || !CARBON.test(e.new)) ? [e.old] : [])));
+  /** The built strings that still say it, each with the unit that rewrites or cuts it (BUILD-WORDS.md). A unit that
+   *  lands takes its strings off this list: the last test below fails while the list names a string the game no longer
+   *  shows, so a line put back after its unit landed is caught. */
+  // W1 landed (the words build, 2026-12-09): its three strings are the table's now and none says the word. W3 and W4
+  // landed (2026-12-09): Act 1's call went with the case card, and the office's caption with the caption. W10 landed
+  // (2026-12-09): the new-run screen's quotation is cut. No built string says it now.
+  const WAITING: ReadonlyMap<string, string> = new Map<string, string>([]);
+  const content = (): { readonly path: string; readonly text: string }[] => {
+    const out: { path: string; text: string }[] = [];
+    const seen = new Set<unknown>();
+    const walk = (v: unknown, path: string): void => {
+      if (typeof v === "string") return void out.push({ path, text: v.trim() });
+      if (typeof v !== "object" || v === null || seen.has(v)) return;
+      seen.add(v);
+      for (const [k, x] of Object.entries(v)) walk(x, `${path}.${k}`);
+    };
+    for (const [k, v] of Object.entries(contentNoir)) walk(v, k);
+    return out;
+  };
+  const client = async () => (await clientStrings(YARD)).map((c) => ({ path: c.key, text: c.f.text }));
+  const unanswered = (xs: readonly { readonly path: string; readonly text: string }[]) => xs.filter((x) => CARBON.test(x.text) && !WAITING.has(x.text)).map((x) => `${x.path}: ${x.text}`);
+
+  it("finds the word in a line and passes a key or a token that holds it", () => {
+    expect(["Read me this carbon.", "the carbon on the blotter", "Carbons, every one."].filter((t) => CARBON.test(t))).toHaveLength(3);
+    expect(["panel.a3.carbon", 'fill="${P.carbon}"', "bg/carbon/desk", "carbonated"].filter((t) => CARBON.test(t))).toEqual([]);
+    // A built line WAITING does not name is caught: the owner's own line (BRIEF 5.21) since W3 cut it with the case card.
+    expect(unanswered([{ path: "plant", text: "Read me this carbon, Mr. Sloane." }])).toEqual(["plant: Read me this carbon, Mr. Sloane."]);
+    const owners = "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'";
+    expect(unanswered([{ path: "call", text: owners }])).toEqual([`call: ${owners}`]);
+  });
+
+  it("waits only on strings the table rewrites without it or cuts", () => {
+    expect([...WAITING.keys()].filter((t) => !leaving.has(t))).toEqual([]);
+  });
+
+  it("is in no new string of the table", () => {
+    expect(table.filter((e) => e.new !== null && CARBON.test(e.new)).map((e) => `${e.key}: ${e.new}`)).toEqual([]);
+  });
+
+  it("is in a string of the content (the story, the cases, the wiki) only where WAITING names it", () => {
+    expect(unanswered(content())).toEqual([]);
+  });
+
+  it("is in a string of the client only where WAITING names it", async () => {
+    expect(unanswered(await client())).toEqual([]);
+  });
+
+  it("waits only on strings the game still shows: a unit that lands takes its own off WAITING", async () => {
+    const shown = new Set([...content(), ...(await client())].map((x) => x.text));
+    expect([...WAITING].filter(([t]) => !shown.has(t)).map(([t, unit]) => `${unit}: ${t}`)).toEqual([]);
+  });
+});
+
 // Story v3 2.6, choice 1 (the owner, 2026-12-08, BRIEF 5.17: the game is Her Mark): on screen "mark" means only an X, a
 // chalk sign or the Hill's choosing, which are the story's own lines. Regression (Her Mark stage 1's look, finding 7):
 // the interface still used it for other things: "Uncommon (the marks)" on every card page of the wiki, "a red pencil
@@ -300,7 +370,9 @@ describe("the interface's own words say \"mark\" only in the title", () => {
   // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): the card Marked Bill and the relic Marked Deck keep
   // their names, since a marked bill and a marked deck are idioms (a bill or a deck marked for a cheat), not the story's
   // mark. This test reads no card or relic name yet; a later widening to names keeps these two.
-  const KEPT = /\b(Her Mark|Marked Bill|Marked Deck)\b/g;
+  // The words table (2026-12-09, BUILD-WORDS W11): the 1921 note's foot, «Ida Pruitt, her mark» around her X, is the
+  // mark the title names, set on its painting (intro panel 4), not the interface's word.
+  const KEPT = /\b(Her Mark|Marked Bill|Marked Deck)\b|Ida Pruitt, her mark/g;
   const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
   // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
   // an expression that holds a string keeps it); a style sheet is no words at all.
@@ -319,7 +391,8 @@ describe("the interface's own words say \"mark\" only in the title", () => {
 
   it("finds the uses the look found, and passes the title, a class name and the two idioms' names", () => {
     expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss."].filter(said)).toHaveLength(4);
-    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck"].filter(said)).toEqual([]);
+    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
+    expect(["her mark", "Tuesday's mark on the door"].filter(said)).toHaveLength(2);
     expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
   });
 

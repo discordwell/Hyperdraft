@@ -3,7 +3,7 @@
 // blank in the face the browser drew is shrunk to fit, once the faces have loaded, so no word leaves its paper.
 
 import { useLayoutEffect, useRef } from "react";
-import { HAND_FACE, INK } from "../shared/theme/hand.ts";
+import { HAND_FACE, INK, printed } from "../shared/theme/hand.ts";
 import type { Run, WordBlock } from "./set-words.ts";
 import { SET_WORDS, wordsOf } from "./set-words.ts";
 
@@ -22,7 +22,7 @@ function fitLines(svg: SVGSVGElement): void {
 
 function RunSpan(props: { readonly run: Run; readonly b: WordBlock }) {
   const r = props.run;
-  const hand = r.ink !== "print";
+  const hand = !printed(r.ink);
   return (
     <tspan data-set-word={r.text.trim()} data-ink={r.ink} fill={INK[r.ink]} fontSize={r.size ?? (hand ? props.b.hand : props.b.print)} style={{ fontFamily: hand ? HAND_FACE : "var(--font-display)", letterSpacing: hand || r.text.startsWith("_") ? undefined : "0.04em" }}>
       {r.text}

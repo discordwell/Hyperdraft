@@ -25,7 +25,7 @@ import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, later, player,
 import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
 import { E } from "./cases.ts";
 import { GOON, MUGGER, RAGPICKER, YARD_BULL } from "./enemies.ts";
-import { DEBTOR, DEBTOR_FACES } from "./boss.ts";
+import { DEBTOR } from "./boss.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -116,7 +116,7 @@ export const coalCellar: CaseDef = {
   ],
   scene: {
     name: "The Coal Chute",
-    pattern: cycle([], [ratsUpTheChute], [{ when: { swap: "stepFilled", step: stepKey("block_the_chute") }, from: ratsUpTheChute, to: action("chute_blocked", "Scratching", []) }]),
+    pattern: cycle([], [ratsUpTheChute], [{ when: { swap: "stepFilled", step: stepKey("block_the_chute") }, from: ratsUpTheChute, to: action("chute_blocked", "Boarded up", []) }]),
     // The room acts at the chute: its chips stand there and its rats come up out of it.
     at: CHUTE_MOUTH,
   },
@@ -126,7 +126,7 @@ export const coalCellar: CaseDef = {
     // The coal bin's chute is at his left (the plate is mirrored): he shoulders its boards across the mouth.
     step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.15, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
     // In the room: the chute boarded, Augie kicks the furnace's grate free and lights it among what is left of them.
-    step("the_furnace", "The furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
+    step("the_furnace", "Light the furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -161,21 +161,21 @@ export const truckOffThePier: CaseDef = {
   waves: [],
   // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
   // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
-  scene: { name: "The Cold Water", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(7, { target: player })], "water") }]) },
+  scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Rising water", [damage(7, { target: player })], "water") }]) },
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.
-    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
+    together(step("the_cab_door", "Force the cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake,
     // crouched in the water to reach in at the cab's window: the driver still in the cab, at his right.
     // tune-attrition (2026-12-05): 3 (was 2): the expert closed it in two turns in 40% of its fights.
-    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(3, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
+    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(3, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
     // In the room: in the water by the iron ladder, Augie talks the half-drowned driver, out of the cab now, to it, the
     // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure.
     // Screen A4: art top-up 2 painted the ladder at 0.07, so Augie stands clear of it.
     { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: 0.3 }] },
   ],
-  optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
+  optional: { key: stepKey("the_glovebox"), name: "Search the glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
   rival: null, onClose: [], followUps: [],
 };
 
@@ -207,7 +207,7 @@ export const twoDrunks: CaseDef = {
   ],
   scene: {
     name: "The Crowd",
-    pattern: cycle([], [action("a_round", "A Round", [{ op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]), action("bets", "Bets", [])]),
+    pattern: cycle([], [action("a_round", "A drink for you", [{ op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]), action("bets", "Laying bets", [])]),
   },
   // In order: he has to be between them before either will listen.
   beats: inOrder(
@@ -234,7 +234,7 @@ const wagonStreet: Place = { plate: "bg/case/the_paddy_wagon_act1", mirror: fals
 export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   place: wagonStreet,
-  opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! From the Fourth! Tell him I'm all right!" },
+  opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! Tell him you know me! Tell him I'm all right!" },
   // The drifter at Augie's left, his hands up to him and the bull (screen A4, 2026-12-05: his own figure, art top-up 2,
   // faces right; Augie turns to him in the lips pose painted facing left). Screen look 3, defect 7: at 0.06 the Jungle
   // Buzzard's figure stood half behind Augie's coat.
@@ -250,7 +250,7 @@ export const paddyWagon: CaseDef = {
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
     // In the room: Augie hears who the drifter is while the bull lanterns him; the drifter at his left.
-    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
+    together(step("the_drifters_story", "Hear him out", [symbols(3, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
     // In the room: the drifter steps up to the bull with his hands out, and Augie works the cuffs off him from behind
     // (the key pose is painted facing right only): the drifter at his right.
     { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.32 }] },
@@ -273,12 +273,12 @@ const pierNine: Place = { plate: "bg/case/the_ragmans_cart_act1", mirror: false,
 export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
   place: pierNine,
-  opening: { who: { by: "enemy", enemy: E.ragpicker }, says: "Finders keepers, mister. Dead man don't need a coat." },
+  opening: { who: { by: "enemy", enemy: E.ragpicker }, says: "Finders keepers. Dead man don't need a coat." },
   people: [],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 the picker's partner is at the cart and another comes with the bull;
   // from day 9 a second bull comes on turn 2. The bull brings a dock thief, so the last wave is more than the first
   // (ruling 25); a second picker would make the coat's Defeat way name two (lint 15).
-  enemies: [slot(E.ragpicker), { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }, later(WORD_OUT, GOON)],
+  enemies: [slot(E.ragpicker), slot(DEBTOR), later(WORD_OUT, GOON)],
   waves: [
     wave([later(RAGMAN_PAYING, YARD_BULL)], 2),
     wave([cast(E.yardBull, "the yard bull"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 }),
@@ -310,7 +310,7 @@ const NEW_MAN = "the new man";
 export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
   place: morningJungle,
-  opening: { who: { by: "person", person: TUESDAY }, says: "Won't share his fire. Won't give a name. Coffee's short." },
+  opening: { who: { by: "person", person: TUESDAY }, says: "That's him, Sloane. He won't listen to me, but he might listen to you." },
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.07 }],
@@ -380,26 +380,18 @@ export const trolleyDips: CaseDef = {
 export const streetCases: readonly CaseDef[] = [shellGame, coalCellar, truckOffThePier, twoDrunks, paddyWagon, ragmansCart, jungleCoffee, trolleyDips];
 
 // Rule 185 (tune-attrition, 2026-12-05): every street case with people reads the calendar's flags, and its lead shows them.
-const streetLead = (id: string, title: string, c: CaseDef["id"], text: string, reads: LeadDef["reads"] = [WORD_OUT, RAGMAN_PAYING]): LeadDef => ({
-  id: leadId(id), act: 1, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
+const streetLead = (id: string, title: string, c: CaseDef["id"], reads: LeadDef["reads"] = [WORD_OUT, RAGMAN_PAYING]): LeadDef => ({
+  id: leadId(id), act: 1, kind: "street", title, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
 /** Street leads (rule 149), written in story part 2 section 8's voice. */
 export const streetLeads: NonEmpty<LeadDef> = [
-  streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME,
-    "There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks."),
-  streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR,
-    "The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket."),
-  streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER,
-    "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch.", []),
-  streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS,
-    "Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident."),
-  streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON,
-    "A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times."),
-  streetLead("street_ragmans_cart_act1", "The Ragman's Cart", RAGMANS_CART,
-    "A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he died, before the morgue wagon came. It's the coat he was to be buried in. The picker's cart is two streets over, and the yard bulls don't trouble him."),
-  streetLead("street_jungle_coffee_act1", "Coffee in the Jungle", JUNGLE_COFFEE,
-    "There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says the coffee has gone short since he came, and the coffee was most of what they had. Tuesday would like a word said to him, by somebody else."),
-  streetLead("street_trolley_dips_act1", "Dips on the Trolley", TROLLEY_DIPS,
-    "Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them."),
+  streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME),
+  streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR),
+  streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER, []),
+  streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS),
+  streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON),
+  streetLead("street_ragmans_cart_act1", "The Ragman's Cart", RAGMANS_CART),
+  streetLead("street_jungle_coffee_act1", "Coffee in the Jungle", JUNGLE_COFFEE),
+  streetLead("street_trolley_dips_act1", "Dips on the Trolley", TROLLEY_DIPS),
 ];

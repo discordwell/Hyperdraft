@@ -14,7 +14,9 @@ never over the raw file (recipe 8). It reports the image's size and, for an alph
 [left, top, right, bottom), feet_x, the middle of the alpha in the box's bottom 6% of rows (the same
 rule the client's stage used, stage/actors.ts), and body_x, the middle of all the alpha (the anchor of a
 figure on all fours, finals.ts HEIGHTS), plus the matte's components and whether the box touches the
-canvas edge (a figure the generator cut).
+canvas edge (a figure the generator cut). A figure whose largest piece stops above its lowest row (a fall
+with the prop he dropped lying in front) also reports lift, the rows between, and stand_x, that piece's
+feet_x: it stands on that piece (stand()).
 
 drawn: matches SIFT features between each pose's final and its idle's (inside the alpha) and fits a
 similarity (scale, turn, shift) with RANSAC over 15 seeds; the ratio is the median scale of the fits within
@@ -65,6 +67,31 @@ def body_x(alpha, box):
     return left + sum((x + 0.5) * c for x, c in enumerate(cols)) / total
 
 
+def stand(alpha):
+    """Where a figure in several pieces stands (words-art 2, 2026-12-09): on its largest piece, read as the art check
+    reads it (check/measure.py matte: alpha over 127, 4-connected), so a prop dropped below a fallen man does not set
+    where he stands. lift: the rows from the figure's lowest opaque row up to that piece's lowest; stand_x: the middle of
+    that piece's alpha in its bottom FEET_BAND of rows. (0, None) when the largest piece reaches the figure's bottom."""
+    import numpy as np
+    from scipy import ndimage
+    a = np.asarray(alpha) > 127
+    if not a.any():
+        return 0, None
+    lbl, n = ndimage.label(a)
+    if n < 2:
+        return 0, None
+    sizes = ndimage.sum(a, lbl, range(1, n + 1))
+    big = lbl == int(np.argmax(sizes)) + 1
+    rows = np.nonzero(big.any(1))[0]
+    lift = int(np.nonzero(a.any(1))[0].max() - rows.max())
+    if lift <= 0:
+        return 0, None
+    top, bottom = int(rows.min()), int(rows.max()) + 1
+    band = max(1, round((bottom - top) * FEET_BAND))
+    cols = big[bottom - band:bottom].sum(0)
+    return lift, float(((np.arange(cols.size) + 0.5) * cols).sum() / cols.sum())
+
+
 def measure(job):
     from PIL import Image
     raw = Path(job["raw"])
@@ -89,6 +116,9 @@ def measure(job):
         return {"src": str(src), "size": [w, h], "box": None, **out}
     out.update(src=str(src), size=[w, h], box=list(box), feet_x=round(feet_x(alpha, box), 2), body_x=round(body_x(alpha, box), 2),
                cut=[side for side, hit in (("left", box[0] == 0), ("top", box[1] == 0), ("right", box[2] == w), ("bottom", box[3] == h)) if hit])
+    lift, stand_x = stand(alpha)
+    if lift > 0:
+        out.update(lift=lift, stand_x=round(stand_x, 2))
     return out
 
 

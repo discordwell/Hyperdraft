@@ -14,7 +14,18 @@ import { looked, tipLook } from "../app/looks.ts";
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts).
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined };
+export type TipWords = {
+  readonly title: string;
+  readonly line: string;
+  readonly math?: string | null;
+  readonly key?: string | undefined;
+  readonly extra?: TipExtra | undefined;
+  /**
+   * How wide the tooltip may grow, for one that opens a thing large (the office's papers, BUILD-WORDS W4: Ida's paper to
+   * its witness line, Sal's card, the handbill); 300 when absent.
+   */
+  readonly width?: number;
+};
 
 /**
  * Drawn under a tooltip's words: an actor's pattern as glyphs (encounter/Pattern.tsx; the owner's late notes,
@@ -59,7 +70,8 @@ class Tips {
   show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
     if (pinned && this.pressTaken) return;
     this.clearPin();
-    if (this.open?.id !== id) looked(tipLook(words.title));
+    // A thing opened large with no title (a card in the door) is looked at by its picture's key.
+    if (this.open?.id !== id) looked(tipLook(words.title !== "" ? words.title : (words.extra?.key ?? "")));
     this.open = { id, words, el, pinned };
     if (pinned && typeof document !== "undefined") {
       // The next tap anywhere closes a pinned tip; the tap that opened it has already ended.
@@ -240,20 +252,24 @@ export function TipLayer() {
   });
   if (open === null) return null;
   const placed = at !== null && at.id === open.id;
-  const style: CSSProperties = { position: "absolute", left: placed ? at.x : 0, top: placed ? at.y : 0, visibility: placed ? "visible" : "hidden", maxWidth: WIDTH, padding: "7px 10px", zIndex: "var(--z-tip)", pointerEvents: "none", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textAlign: "left", textTransform: "none" };
+  const style: CSSProperties = { position: "absolute", left: placed ? at.x : 0, top: placed ? at.y : 0, visibility: placed ? "visible" : "hidden", maxWidth: open.words.width ?? WIDTH, padding: "7px 10px", zIndex: "var(--z-tip)", pointerEvents: "none", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textAlign: "left", textTransform: "none" };
   return (
     <div ref={ref} id={TIP_ID} role="tooltip" className="paper" data-tip-open={open.words.title} data-pinned={open.pinned ? "true" : undefined} style={style}>
-      <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" }}>
-        {open.words.title}
-      </div>
-      <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-        {open.words.line}
-        {open.words.key !== undefined && (
-          <span className="keycap" data-tip-key={open.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
-            {open.words.key}
-          </span>
-        )}
-      </div>
+      {open.words.title !== "" && (
+        <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" }}>
+          {open.words.title}
+        </div>
+      )}
+      {(open.words.line !== "" || open.words.key !== undefined) && (
+        <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          {open.words.line}
+          {open.words.key !== undefined && (
+            <span className="keycap" data-tip-key={open.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
+              {open.words.key}
+            </span>
+          )}
+        </div>
+      )}
       {open.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{open.words.math}</div>}
       {open.words.extra !== undefined && <div style={{ marginTop: 4 }}>{open.words.extra.node}</div>}
     </div>

@@ -1,16 +1,20 @@
 // The end of a run (SPEC §7.8), read by eye (screen R4, 2026-12-05): the
-// result and one line of story (the Ragman's last words on a win, where Augie
-// went down on a loss); the run as a row of days, each case its picture with
-// what it cost in HP (the heart and a minus) and what its close healed, a lost
-// one struck, each day off its symbol, every word of it in the tooltips; the
-// deck as its cards' names and symbols; the relics as emblems; the seed with
-// COPY. AGAIN, FROM THE TOP opens the new-run screen on its epigraph, the run's
-// variant chosen (story v3 7.5); a won run offers NEW RUN, to the same screen.
-// The old account was a table of 164 to 170 words (screen look 3).
+// result; the run as a row of days, each case its picture with what it cost in
+// HP (the heart and a minus) and what its close healed, a lost one struck and
+// marked "You died here." under the pointer, each day off its symbol, every word
+// of it in the tooltips; the deck as its cards' names and symbols; the relics as
+// emblems. The words build (BUILD-WORDS W10, 2026-12-09; chrome.read.md screen
+// 316): no seed, no COPY and no CASE CLOSED stamp, and no line saying where Augie
+// went down (the struck tile says it). Strand's line closes a won run only on a
+// profile that has lost one, and so has sat across from him in Room 9: his
+// portrait squaring the typed statement beside it, with no name under it.
+// AGAIN, FROM THE TOP opens the new-run screen, the run's variant chosen (story
+// v3 7.5); a won run offers NEW RUN, to the same screen. The old account was a
+// table of 164 to 170 words (screen look 3).
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { CardView, EndingPanel } from "@yard/core";
 import { PANEL_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
 import { wordsIn } from "../shared/app/store.ts";
@@ -27,12 +31,12 @@ import { Fact, RunScreen } from "./parts.tsx";
 import { SetWords } from "./SetWords.tsx";
 import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
 
-/** run-whole R9: the stenographer's last line on a won run, the count of tellings the profile holds. */
-const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] as const;
-export function strandLine(runs: number): string {
-  const n = Math.max(1, runs);
-  const word = NUMBER[n] ?? String(n);
-  return `${word.charAt(0).toUpperCase()}${word.slice(1)} ${n === 1 ? "telling" : "tellings"}, Mr. Sloane. This is the one we'll keep.`;
+/**
+ * Strand closing the statement on a won run (run-whole R9; the words table, 2026-12-09): shown only on a profile that
+ * has lost a run, whose Room 9 set it up. The count of tellings it once carried is cut.
+ */
+export function strandLine(profile: { readonly deaths: readonly unknown[] }): string | null {
+  return profile.deaths.length === 0 ? null : `That'll do, Mr. Sloane. We'll keep this one.`;
 }
 
 /** A line of hobo chalk under Strand's words, the stenographer's shorthand drawn in code (R9). */
@@ -106,9 +110,9 @@ export function caseCost(l: CaseLine): number | null {
 /** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
 function dayWords(l: AccountLine): { readonly title: string; readonly line: string } {
   if (l.kind === "case") {
-    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` HP ${l.hpClose}.` : ` HP ${l.hpIn} to ${l.hpClose}.`;
-    const how = l.result === "lost" ? "Augie went down." : `Closed${l.healed > 0 ? `, healed ${l.healed}` : ""}.`;
-    return { title: `Day ${l.day}: ${l.beat ? "on the beat, " : ""}${l.name}`, line: `${how}${hp}` };
+    const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
+    const how = l.result === "lost" ? "You died here." : `Closed the case.`;
+    return { title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
@@ -116,7 +120,7 @@ function dayWords(l: AccountLine): { readonly title: string; readonly line: stri
   if (l.removed > 0) parts.push(`${l.removed} removed`);
   const name = OFF_DUTY_LABEL[l.kind];
   const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
-  return { title: `Day ${l.day}: ${name.charAt(0)}${name.slice(1).toLowerCase()}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") || "A day off." };
+  return { title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
 }
 
 /** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
@@ -127,7 +131,7 @@ function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; read
   const tip = useTip(w);
   if (l.kind !== "case") {
     return (
-      <span {...tip} className="day-tile day-off" data-day-tile={l.day} data-what={l.kind} role="img" aria-label={`${w.title}. ${w.line}`}>
+      <span {...tip} className="day-tile day-off" data-day-tile={l.day} data-what={l.kind} role="img" aria-label={w.line === "" ? w.title : `${w.title}. ${w.line}`}>
         <Fact sym={OFF_DUTY_SYM[l.kind]} tone="paper" size={26} focusable={false} tip={w} />
       </span>
     );
@@ -170,7 +174,6 @@ function Emblem(props: { readonly relic: string; readonly name: string; readonly
 export function Over() {
   const store = useStore();
   const snap = useSnap();
-  const [copied, setCopied] = useState(false);
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
@@ -182,6 +185,7 @@ export function Over() {
   const cases = account.filter((l) => l.kind === "case" && l.result === "closed").length;
   // The ending panel shows once it is drawn (real art or a stand-in); its typeset placeholder says nothing the quote does not.
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
+  const strand = strandLine(snap.profile);
   return (
     <RunScreen region="over">
       <div className="over-grid">
@@ -191,44 +195,20 @@ export function Over() {
               <Art assetKey="panel/ending" act={run.act} />
             </div>
           )}
-          {won && !endingArt && (
-            <span className="stamp-big spot" style={{ fontSize: "calc(var(--fs-xl) * 1.6)", marginBottom: 8 }}>
-              CASE CLOSED
-            </span>
-          )}
-          <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "The run is won." : "The run is lost."}</h1>
-          {fatal !== null && fatal.kind === "case" && (
-            <p className="serif" data-region="fatal" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.35 }}>
-              Augie went down in {fatal.name} on day {fatal.day}.
-            </p>
-          )}
-          {/* Room 9's win (R9): Strand's line and the count of tellings; Fenn's line is Act 2's card now. */}
-          {won && (
-            <blockquote className="serif" data-region="strand" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4, borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 14 }}>
-              “{strandLine(snap.profile.runsPlayed)}”
-              <footer className="kicker" style={{ fontStyle: "normal", marginTop: 6 }}>
-                LT. ABEL STRAND
-              </footer>
-              <Shorthand />
-            </blockquote>
+          <h1 style={{ fontSize: "calc(var(--fs-title) * 0.9)", lineHeight: 0.95 }}>{won ? "You won." : "You lost."}</h1>
+          {/* Room 9's win (R9): Strand beside his portrait squaring the statement, no name under it (BUILD-WORDS W10). */}
+          {won && strand !== null && (
+            <div data-region="strand" className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
+              <span data-portrait="strand_statement" style={{ flex: "none", width: 132, height: 132, border: "var(--stroke) solid var(--paper)", background: "var(--ink)", overflow: "hidden" }}>
+                <Art assetKey="bust/strand_statement" act={run.act} fit="contain" />
+              </span>
+              <blockquote className="serif" data-words="story" style={{ margin: 0, fontStyle: "italic", fontSize: "var(--fs-lg)", lineHeight: 1.4 }}>
+                “{strand}”
+                <Shorthand />
+              </blockquote>
+            </div>
           )}
           <div className="col" style={{ gap: 10, marginTop: "auto" }}>
-            {snap.seed !== null && (
-              <div className="row" style={{ alignItems: "center", gap: 10 }}>
-                <span className="num" style={{ fontSize: "var(--fs-lg)" }} data-seed={snap.seed}>
-                  SEED {snap.seed}
-                </span>
-                <button
-                  type="button"
-                  data-control="copy-seed"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(String(snap.seed)).then(() => setCopied(true), () => setCopied(false));
-                  }}
-                >
-                  {copied ? "COPIED" : "COPY"}
-                </button>
-              </div>
-            )}
             <button type="button" data-control="again" data-move-on="again" className="spot-fill btn-big" style={{ borderColor: "var(--spot)" }} onClick={() => store.fromTheTop(run.tuning?.name ?? null)}>
               {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
               {won ? "NEW RUN" : "AGAIN, FROM THE TOP"}
@@ -245,7 +225,7 @@ export function Over() {
             ))}
           </div>
           <div className="over-deck" data-region="over-deck">
-            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "As it stood at the end." }} />
+            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
             <ul className="deck-list">
               {grouped(run.deck).map((g) => (
                 <li key={`${g.card.card}${g.card.upgraded}`} data-card={g.card.card}>

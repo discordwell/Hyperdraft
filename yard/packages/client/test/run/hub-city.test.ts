@@ -163,3 +163,81 @@ describe.skipIf(painted === null)("the painted map synced", () => {
     for (const [c, w] of Object.entries(city.where)) expect(inside(w.spot, city.districts[w.district].poly), c).toBe(true);
   });
 });
+
+// BUILD-WORDS W4 (2026-12-09): the office tells nothing in words. Before it, each arrival rose as a page of words from
+// the notebook and waited for a click, and the act's call and caption stood on it (the owner: "a whole bunch of
+// claudeslop text"). Each arrival is now part of the room, the act's days are pictures, and the one line the office
+// speaks is Act 1 day 9's road kid's, beside his face at the glass.
+describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
+  const officeOn = (act: 1 | 2 | 3, day: number, leads: readonly string[]) => {
+    const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+    s.screen = { screen: "board" };
+    s.run.act = act;
+    s.run.day = day;
+    s.run.leads = leads.map((lead) => ({ lead: lead as typeof A1_9, lastDay: Math.min(11, day + 2), soured: false }));
+    s.run.offered = leads.map((l) => l as typeof A1_9);
+    s.run.actLog = { followed: 2, lastOffDuty: 0 };
+    const { store, clock } = testStore();
+    store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(400);
+    store.goHub({ at: "office" });
+    return { store, markup: render(store) };
+  };
+  const has = (markup: string, attr: string, value: string): boolean => markup.includes(`${attr}="${value}"`);
+
+  it("draws each arrival as part of the room, its pin new on the wall map, with no page, no caption and no words", async () => {
+    await assets();
+    // Sal's card in the door; the telephone ringing (the cook's lead); Ida behind the glass (smoke over Tar Street). Day
+    // 2, whose three leads a save with no journal rebuilds as the day's arrivals (toldFromState).
+    const { markup } = officeOn(1, 2, [A1_9, "a1_1_wine_cellar", "a1_7_tar_street"]);
+    expect(has(markup, "data-prop", "sal_card")).toBe(true);
+    expect(has(markup, "data-opens", "sal_card")).toBe(true);
+    expect(has(markup, "data-ringing", "true")).toBe(true);
+    expect(has(markup, "data-glass", "office/glass/ida")).toBe(true);
+    expect(markup.match(/data-new="true"/g)?.length).toBe(3);
+    for (const gone of ["passage", "caption", "at-glass"]) expect(has(markup, "data-region", gone), gone).toBe(false);
+    expect(markup).not.toMatch(/data-words="story"/);
+  });
+
+  it("speaks one line on Act 1's day 9, the road kid's beside his face at the glass, and keeps the cage in chalk after", async () => {
+    await assets();
+    const nine = officeOn(1, 9, []).markup;
+    expect(has(nine, "data-region", "at-glass")).toBe(true);
+    expect(has(nine, "data-speaker", "bust/road_kid")).toBe(true);
+    expect(nine).toContain("Old Tuesday sent me.");
+    expect(has(nine, "data-glass", "office/glass/road_kid")).toBe(true);
+    expect(has(nine, "data-prop", "chalk_cage")).toBe(true);
+    const ten = officeOn(1, 10, []).markup;
+    expect(has(ten, "data-region", "at-glass")).toBe(false);
+    expect(has(ten, "data-glass", "office/glass/road_kid")).toBe(false);
+    expect(has(ten, "data-prop", "chalk_cage")).toBe(true);
+    expect(has(officeOn(1, 8, []).markup, "data-prop", "chalk_cage")).toBe(false);
+    // A chalk lead after the cage: the road kid at the glass, the cage in the place of Tuesday's sign, never both on
+    // the door (found by the browser look, 2026-12-09: the two props stood one over the other).
+    const chalked = officeOn(1, 10, ["a1_3_chalk_on_the_water_tower"]).markup;
+    expect(has(chalked, "data-glass", "office/glass/road_kid")).toBe(true);
+    expect(has(chalked, "data-prop", "chalk_cage")).toBe(true);
+    expect(has(chalked, "data-prop", "chalk")).toBe(false);
+  });
+
+  it("lays the gray glove on Ida's paper from Act 2's day 7, and brings Act 3's lamps on days 5 and 9 with the blotter bare", async () => {
+    await assets();
+    expect(has(officeOn(2, 6, []).markup, "data-prop", "glove")).toBe(false);
+    for (const day of [7, 10]) expect(has(officeOn(2, day, []).markup, "data-prop", "glove"), `Act 2 day ${day}`).toBe(true);
+    const four = officeOn(3, 4, []).markup;
+    expect(has(four, "data-window-view", "office/window.3")).toBe(true);
+    expect(has(four, "data-thing", "blotter")).toBe(false);
+    expect(has(officeOn(3, 5, []).markup, "data-window-view", "office/window.3.lamps")).toBe(true);
+    expect(has(officeOn(3, 8, []).markup, "data-landing-lamp", "true")).toBe(false);
+    expect(has(officeOn(3, 9, []).markup, "data-landing-lamp", "true")).toBe(true);
+  });
+
+  it("names each thing only under the pointer, and opens Ida's paper on its witness line", async () => {
+    await assets();
+    const { markup } = officeOn(1, 6, []);
+    // The plaques are drawn hidden (the stylesheet shows them under the pointer or the focus), the paper opens large.
+    expect(markup).toContain('class="hot-label"');
+    expect(has(markup, "data-opens", "paper")).toBe(true);
+    expect(has(markup, "data-tip", "Ida's paper".replace("'", "&#x27;"))).toBe(true);
+  });
+});

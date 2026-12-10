@@ -52,7 +52,7 @@ const enemies: EnemyDef[] = [
   enemy("x_frail", 3, "Wait", []),
   enemy("x_whistler", 50, "Whistle", [{ op: "summon", enemy: BITER, count: 1, upTo: null, cast: { cast: "fixed", name: "Leon Hatch" } }]),
   enemy("x_fan", 50, "Call", [{ op: "summon", enemy: BITER, count: 1, upTo: null, cast: { cast: "fromClosed", choices: [{ case: "x_one" as never, name: "June" }], fallback: "a yard man" } }]),
-  enemy("x_forecloser", 80, "Foreclose", [{ op: "attack", amount: 4, times: count({ count: "enemiesNamed", enemy: DUMMY }) }]),
+  enemy("x_forecloser", 80, "Collect", [{ op: "attack", amount: 4, times: count({ count: "enemiesNamed", enemy: DUMMY }) }]),
 ];
 
 const cases = [

@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/staging/person.marked_man.png",
+ "prompt": "The reference images are two. The first is a head-and-shoulders portrait of this person: match the face, hair and build exactly. The second is an earlier full-length figure of the same person in other clothes: match its height, stance, proportions and scale. Draw the person full length, from the top of the head to the feet, dressed as described below, not as in either reference. This is a new image, not an edit of the references.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing still with his hands in his coat pockets, his head bowed a little, his eyes on the floor, unaware of anyone, three-quarter view facing screen-left.\nA passenger on the last trolley up Crown Hill, a worn-out man in his fifties, an adult.\nA gaunt man in his fifties with a long face, hollow cheeks, a long nose, heavy-lidded tired eyes and dark hair, clean-shaven with no moustache. A worn brown wool overcoat buttoned up, a brown felt hat with a brown band, and on the band a rough smear of lemon-yellow chalk rubbed on loosely, a blurred patch, not a neat stroke, cross or letter; dark trousers and black shoes.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/parts/close.last_car.marked_man.png",
+   "sha256": "cfd48eab123f5a22362d2b6435254ca85ee636868c1a8cfe88abf7f3aa1f18ff"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/rejected/B/person.marked_man.a1.png",
+   "sha256": "44c1596ee3492911f11209938ca59c8f5fd08c45269c602c375fe55e5bddc20d"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "bb04f5cbbd8e44a4fb30e8d49851ddd3c6d56ddc785b303ac24a1d0e932f1573",
+ "generation_id": "9a15ec8c-ee8a-4d9f-8537-73c477d830ec",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T14-05-35-01a25c69-4b21-7ff0-b875-f9f4db40b413.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c69-4b21-7ff0-b875-f9f4db40b413/exec-87c561ab-0887-4671-b92d-30b4dcfda025.png",
+ "wall_seconds": 60.9,
+ "tool_seconds": 30.6
+}

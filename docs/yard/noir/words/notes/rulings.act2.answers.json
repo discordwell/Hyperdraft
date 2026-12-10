@@ -1,0 +1,29 @@
+{
+ "rows": [
+  {
+   "key": "content.cases[coffee_on_the_picket_line_act2].beats[1].steps[off_the_scabs_wagon].name",
+   "new": "Off the scabs' wagon",
+   "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader did not know 'scabs' wagon'. The step says what Augie does: the strikebreakers took the strikers' coffee, and he gets it back. Ruling (notes/rulings.md, 2026-12-09): period talk stays in a name (the owner, 2026-12-09: \"Period talk is fine, BTW.\"; VOICE rule 4); the special policeman drinking off the strikebreakers' wagon is the picture."
+  },
+  {
+   "key": "leadHooks[street_wake_at_the_anchor_act2]",
+   "new": "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
+   "why": "Round 2, after the cold read (cold2/act2.r1.md): the title says the wake and the Anchor; the cobbler says the rest, without the cards' 'Mr. Sloane'. Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); the cobbler says bathtub gin."
+  },
+  {
+   "key": "leadHooks[street_raid_wagon_act2]",
+   "new": null,
+   "why": "Cut: the title and the pin's picture say it, so the card has no line (VOICE.md: none when the title says it); Rosa against the wagon in the rain is the pin's picture, and 'dry squad' is slang (rule 4). Ruling (notes/rulings.md, 2026-12-09): the cut stands because the title and the pin's picture say it; \"dry squad\" was never the fault."
+  },
+  {
+   "key": "content.flags[payroll_figure].meaning",
+   "new": "The special police's pay",
+   "why": "An exhibit's name (rule 7); Rosa's close says the figure. Ruling (notes/rulings.md, 2026-12-09): the check: a clause in a list of names. An exhibit's name, as Walt Pacek's reports and Ostrow's plates are; Rosa's close says the figure."
+  },
+  {
+   "key": "content.cases[pour_night].enemies[2].cast.name",
+   "new": "Gus's detective",
+   "why": "The figure is a detective (story-v2 BUILD C6); an inspector reads as the city's. Ruling (notes/rulings.md, 2026-12-09): the check: a plate that is a clause. A name, as Benny's driver and Sal's boy are."
+  }
+ ]
+}

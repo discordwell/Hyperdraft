@@ -81,7 +81,8 @@ describe("narration of what the screen alone does not say", () => {
       { block: "play", label: "Duck", children: [{ e: "block", unit: player, delta: 5, after: 5 }] },
       { block: "enemyAct", label: "Goon 2", children: [{ e: "block", unit: player, delta: -5, after: 0 }] },
     ];
-    expect(narrate(events, obs, obs)).toEqual(["You gain 5 Block (5)."]);
+    // The words table: a total reads ", to 5" (noirWords.totals, 2026-12-09; the cold read took "(5)" for a template's part).
+    expect(narrate(events, obs, obs)).toEqual(["You gain 5 Block, to 5."]);
   });
 
   it("says a trigger fired and the energy it gave, but not the turn's own refill", () => {

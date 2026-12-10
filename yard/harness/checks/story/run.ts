@@ -119,6 +119,16 @@ async function shownPictures(game: Game, files: ReadonlySet<string> | null): Pro
   return { pictures, names };
 }
 
+/** The telling a pack exports (the first game's `noirStory`), as far as the story checks read it. */
+type Told = {
+  readonly cases?: readonly { readonly case: string; readonly speaker: string; readonly cracked: readonly string[]; readonly answer?: { readonly speaker: string; readonly line: readonly string[] } }[];
+};
+/** A lead card's words as the pack's client draws them: its corner's face (a bust, or a thing) and its one speech. */
+type CardWords = (told: Told, lead: string, act: number, scene: null) => { readonly corner: string | null; readonly says: readonly string[] };
+
+/** Who says a line of the telling, by the face beside it: a bust is its person's (`bust/ida` is Ida); any other picture is the screen's. */
+const faceOf = (key: string): string => (key === "augie" ? "augie" : key.startsWith("bust/") ? key.slice("bust/".length) : "narrator");
+
 const contents = new WeakMap<Game, Map<string, Promise<{ readonly story: Story; readonly art: string | null }>>>();
 
 /** The game's content as built, read as a story, with the client's pictures, the telling and the words players read. */
@@ -135,13 +145,24 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
     const fromClient = GAME_ART[gameId]?.table === "noir-client" ? await shownPictures(game, art?.files ?? null) : {};
     const strings: { path: string; text: string; story: boolean }[] = [];
     let telling: ContentExtras["telling"];
-    let safe: ContentExtras["safe"];
     if (where?.telling) {
-      const told = ((await import(pathToFileURL(where.telling.module).href)) as Readonly<Record<string, unknown>>)[where.telling.export] as { readonly cases?: readonly { readonly case: string; readonly opening: readonly string[]; readonly cracked: readonly string[]; readonly speaker: string }[]; readonly acts?: readonly { readonly act: number; readonly caption?: string }[] } | undefined;
+      const mod = (await import(pathToFileURL(where.telling.module).href)) as Readonly<Record<string, unknown>>;
+      const told = mod[where.telling.export] as Told | undefined;
       if (told !== undefined) {
-        if (Array.isArray(told.cases)) telling = { cases: Object.fromEntries(told.cases.map((c) => [c.case, { opening: c.opening.join(" "), close: c.cracked.join(" "), by: c.speaker }])) };
-        // An act's office (its caption on the act's first visit): the safe place its day 1 opens on before its first case.
-        if (Array.isArray(told.acts)) safe = Object.fromEntries(told.acts.filter((a) => typeof a.caption === "string").map((a) => [a.act, `the office: "${a.caption}"`]));
+        // Since the words build a case has no case card and an act's day 1 no office (BUILD-WORDS W3): a case is brought in
+        // by its lead card, whose speech the pack's own `cardWords` gives as its client draws the card (W5), and left by its
+        // close (W6). The content reader takes the way in from these and from the fight's first frame.
+        const cardWords = typeof mod["cardWords"] === "function" ? (mod["cardWords"] as CardWords) : null;
+        const leads = Object.values(game.content.leads as Readonly<Record<string, { readonly id: string; readonly act: number }>>);
+        telling = {
+          cases: Object.fromEntries((told.cases ?? []).map((c) => [c.case, { close: { by: faceOf(c.speaker), text: c.cracked.join(" ") }, ...(c.answer === undefined ? {} : { answer: { by: faceOf(c.answer.speaker), text: c.answer.line.join(" ") } }) }])),
+          cards: Object.fromEntries(
+            leads.flatMap((l) => {
+              const w = cardWords?.(told, l.id, l.act, null);
+              return w === undefined || w.says.length === 0 ? [] : [[l.id, { by: w.corner === null ? "narrator" : faceOf(w.corner), text: w.says.join(" ") }] as const];
+            }),
+          ),
+        };
         stringsIn(told, "telling", strings);
       }
     }
@@ -155,7 +176,6 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
       ...fromClient,
       faces,
       ...(telling === undefined ? {} : { telling }),
-      ...(safe === undefined ? {} : { safe }),
       strings,
       ...(bible?.chronology ? { chronology: bible.chronology } : {}),
     };

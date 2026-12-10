@@ -100,10 +100,11 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   const exposed = then("exposed", "you");
   if (exposed.stacks > 0) out.push(`your Exposed ${exposed.stacks}${by(exposed.later)} (50% more)`);
   const shaken = then("shaken", "it");
-  if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (25% less)`);
+  // Rule 75: a third less, as Shaken's own tooltip says (the words build's cold look, 2026-12-09: this said 25%).
+  if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (a third less)`);
   // A status the screen shows now that will be gone when the hit lands, so it does not count.
   for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
-  return out.length === 0 ? null : `Counts ${and(out)}.`;
+  return out.length === 0 ? null : `These numbers count ${and(out)}.`;
 }
 
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
@@ -116,12 +117,12 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
   const what = room ? "from the room" : "to you";
   const base =
     p.hits > 1
-      ? `${p.hits} hits of ${p.perHit}, ${p.hits * p.perHit} in all, each before your Block.`
+      ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
       : room
         ? words(partSymbol(p), { n: p.perHit }).line
-        : `${p.perHit} damage ${what}, before your Block.`;
+        : `${p.perHit} damage to you, less your Block.`;
   if (riders.length === 0) return base;
-  return `${base.replace(/\.$/, "")}, then ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
+  return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
 /**
@@ -180,7 +181,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "status": {
         const name = STATUS_NAME[p.status];
         const what = words(STATUS_SYMBOL[p.status], { n: p.stacks }).line;
-        if (p.on === "you") out.push(plain("harm", String(p.stacks), { title: `${i.name} · ${name} ${p.stacks}`, line: `${p.stacks} ${name} on you. ${what}` }));
+        if (p.on === "you") out.push(plain("harm", String(p.stacks), { title: `${i.name} · ${name} ${p.stacks}`, line: `Puts ${p.stacks} ${name} on you. ${what}` }));
         else out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `${p.on === "self" ? "It gains" : "Every enemy gains"} ${p.stacks} ${name}. ${what}` }));
         break;
       }
@@ -205,14 +206,14 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "advance": {
         const m = ctx.meter;
-        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} of the rival's boxes.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
+        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} more of the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
       case "rewrite": {
         const step = ctx.steps.find((x) => x.key === p.step);
         const d = rewriteDelta(p, ctx.steps);
         const to = p.goals.find((g) => g.goal === "symbols");
-        const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will take ${to.count}, where it takes ${step?.size ?? 0} now.`;
+        const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will need ${to.count} symbols instead of ${step?.size ?? 0}.`;
         out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: `${words("rewrite", { step: step?.name ?? p.step, to: p.name }).line}${counts}` }));
         break;
       }
@@ -247,7 +248,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
  */
 export function comingChip(i: IntentView): Chip {
   const due = i.action.startsWith("interest_due_") ? (i.text.split(" ").at(-1) ?? null) : null;
-  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the interest starts, and it grows every turn after.` : i.text === i.name ? words("clock").line : i.text;
+  const line = due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line }, hit: null };
 }
 
@@ -286,7 +287,7 @@ export function aimChip(c: IfClearedView): Chip {
   const title = `Clears the room · ${sets.length === 0 ? c.text : c.text.slice(0, c.text.indexOf(SETS))}`;
   if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: sets.length === 0 ? words("folder").line : `${words("folder").line} ${setsLine(sets)}` }, hit: null };
   // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
-  if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "It fills the case's last steps: the case closes, and nobody comes in." }, hit: null };
+  if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "That fills the last steps, so the case closes before anyone else comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
