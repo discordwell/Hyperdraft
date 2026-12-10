@@ -702,6 +702,12 @@ export type StopKindDef = {
   readonly hidden?: true;
   /** The map names the case behind the stop (what is behind the door) beside its kind. */
   readonly named?: true;
+  /**
+   * When a fight's case is dealt. Absent: as the map is made, so a stop walked past says what was behind it (its
+   * `passed` flag). `entered`: as the player enters the stop, so a follow-up (`MapRules.follows`) can stand only after
+   * its first piece; the map shows the kind and what its tier pays, and a stop of it walked past holds nothing.
+   */
+  readonly dealt?: "entered";
 };
 
 /**
@@ -741,6 +747,13 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
+  /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
+  readonly caseRows?: Readonly<Record<CaseId, number>>;
+  /**
+   * A follow-up and the case it follows, by case: it is dealt only once its first piece has been closed this run, so
+   * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
+   */
+  readonly follows?: Readonly<Record<CaseId, CaseId>>;
 };
 
 /**

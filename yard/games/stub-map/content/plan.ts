@@ -4,9 +4,10 @@
 // of every kind on branching paths, with no harder fight, rest or shop on the two rows after it; one stop every path
 // runs through in the middle (the midpoint) and another near the end (the late scene); a row of rests; the last fight.
 // Seven kinds a player sees: Fight, Hard fight, Unknown (hidden on purpose), Stores (a prize with no fight), Rest, Shop
-// and the last fight. Only a hard fight walked past sets a flag, and the last fight holds an enemy by it. A scene plays
-// as the run comes to each of five rows, whatever stop it takes. Every key keeps the scaffold's mark, so no check
-// mistakes it for a game's content.
+// and the last fight. Only a hard fight walked past sets a flag, and the last fight holds an enemy by it: hard fights
+// are dealt as the map is made, and fights and Unknown rooms as the player enters them, so a follow-up stands only
+// after its first piece and a pool piece never below its own row. A scene plays as the run comes to each of five rows,
+// whatever stop it takes. Every key keeps the scaffold's mark, so no check mistakes it for a game's content.
 
 import type { CaseDef, Content, EnemySlot, FlagDef, FlagId, Game, MapRules, RelicDef, RowScene } from "../../../packages/core/src/index.ts";
 import { caseId, flagId, relicId } from "../../../packages/core/src/index.ts";
@@ -59,9 +60,9 @@ export const SCENES: readonly RowScene[] = [
 /** The settled plan: rows 1 to 11 of stops, the last fight at 12; the start, before row 1, is where the plan is taken up. */
 export const PLAN: MapRules = {
   kinds: {
-    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
+    fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5, dealt: "entered" },
     hard: { does: { does: "fight", tier: "elite", cases: HARD }, word: "Hard fight", weight: 2 },
-    odd: { does: { does: "fight", tier: "normal", cases: own("odd_") }, word: "Unknown", weight: 2, hidden: true },
+    odd: { does: { does: "fight", tier: "normal", cases: own("odd_") }, word: "Unknown", weight: 2, hidden: true, dealt: "entered" },
     stores: { does: { does: "prize", relics: 1 }, word: "Stores", weight: 1 },
     rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 1 },
@@ -76,6 +77,9 @@ export const PLAN: MapRules = {
   spacing: { through: { 0: "open", 5: "mid", 9: "late" }, from: { hard: 3, rest: 3, shop: 3 } },
   passed: LOOSE,
   scenes: SCENES,
+  // A pool piece's own row (from 0: the map's row 4 and 5), and a follow-up that stands only after its first piece.
+  caseRows: { [caseId(id("pool_laundry"))]: 3, [caseId(id("odd_mirror"))]: 4 },
+  follows: { [caseId(id("pool_drains"))]: caseId(id("pool_rack")) },
 };
 
 const content: Content = {

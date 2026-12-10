@@ -202,6 +202,49 @@ describe("only a hard fight walked past sets a flag, held by the last fight's sl
   });
 });
 
+describe("fights dealt as the player enters, a pool piece's own row, a follow-up after its first piece", () => {
+  const laundry = "scaffold_pool_laundry";
+  const mirror = "scaffold_odd_mirror";
+  it("deals an entered fight no case until it is entered, then one of its pool, never below its row; the map says its tier's pay", () => {
+    let drains = 0;
+    for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const seen = play(game, s);
+      const end = seen[seen.length - 1]!.state;
+      const map = end.run.map!;
+      for (const x of map.stops.filter((y) => y.kind === "fight" || y.kind === "odd")) expect(x.case, `seed ${s} ${x.id}`).toBeNull();
+      for (const [stop, c] of Object.entries(map.dealt ?? {})) {
+        const at = map.stops.find((y) => y.id === stop)!;
+        expect(map.taken, `seed ${s}`).toContain(stop);
+        expect(game.content.map!.kinds[at.kind]!.dealt).toBe("entered");
+        if (c === laundry) expect(at.row).toBeGreaterThanOrEqual(3);
+        if (c === mirror) expect(at.row).toBeGreaterThanOrEqual(4);
+        // A follow-up only once its first piece has been closed this run, before it.
+        if (c === "scaffold_pool_drains") {
+          drains++;
+          const before = seen.find((x) => x.state.run.map?.dealt?.[stop] === c)!;
+          expect(Object.values(seen[seen.indexOf(before) - 1]!.state.run.map!.dealt ?? {})).toContain("scaffold_pool_rack");
+        }
+      }
+      // What a fight not yet entered pays is its tier's.
+      const first = observe(game, seen[0]!.state).run.map!;
+      for (const x of first.stops.filter((y) => y.kind === "fight" && y.been === undefined)) expect(x.says).toBe("15 gold and a card");
+    }
+    expect(drains).toBeGreaterThan(0);
+  });
+
+  it("finds a case below its row, a follow-up dealt as the map is made, and an entered kind with nothing for a row", () => {
+    const map = newRun(game, { seed: seed(3), difficulty: "regular" }).run.map!;
+    const hard = map.stops.find((x) => x.kind === "hard")!;
+    const low = { ...game, content: { ...game.content, map: { ...PLAN, caseRows: { ...PLAN.caseRows, [hard.case!]: 10 } } } };
+    expect(mapFaults(low, map)).toContain(`${hard.id} holds ${hard.case} below its row 11`);
+    const early = { ...game, content: { ...game.content, map: { ...PLAN, follows: { ...PLAN.follows, [hard.case!]: "scaffold_pool_rack" } } } };
+    expect(mapFaults(early, map).some((f) => f.startsWith(`${hard.id} holds the follow-up ${hard.case}`))).toBe(true);
+    const odd = map.stops.find((x) => x.kind === "odd")!;
+    const high = { ...game, content: { ...game.content, map: { ...PLAN, caseRows: { scaffold_odd_tenant: 10, scaffold_odd_mirror: 10 } } } };
+    expect(mapFaults(high, map)).toContain(`${odd.id} is a odd with no case of its pool that may stand on row ${odd.row + 1} on any route`);
+  });
+});
+
 describe("the map's other users are as they were", () => {
   it("a run on the lead board and a map with no scenes carry no scene", () => {
     for (const g of [board, plain]) {
