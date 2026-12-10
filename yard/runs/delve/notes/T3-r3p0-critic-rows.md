@@ -1,0 +1,23 @@
+# T3 r3 p0 critic-rows: notes
+
+- Start. Read worker.md, the brief, late-notes (LN1 to LN61), revise.md. Lane: yard-trunk-lanes/gameplay.
+- Lens: owner's rows (L13-story, L13-style, L17), carried lines, the stage's gate. No drafts: read the revision only.
+- Late notes re-read before this append: LN1 to LN61, none new.
+- Read the mechanic's document sections 0 to 12, 13.12, 16 to 19 in the lane (uncommitted, 1,957 lines).
+- Candidate findings so far:
+  - Section 8 says LN44's test is shown by "a Fold and a Brace beside it": a Brace does not stand, so it is no partner; no filler-alone arm; the routes measure (LN44, LN58) not run; as built the Fold lifts the same (77.8% against 75.0%), so the lift is the Fold's, not the scaler's.
+  - "the starter already holds the three things it counts" (3, 18, 19, 2.12): the Lampstone now leaves its block, so the starter's standing count is two; the third counts for one Work at most. Check whether a Lampstone on its block in its own Work counts (3 says built earlier in the same Work counts; promise 25 only says beside does not).
+  - P1's "cost of its own": the block is the built thing's cost, already paid; Drive Home itself pays nothing new. Under the old rule built things' fires counted too.
+  - Dusk paragraph kept in the old story's words (the splinter, the hook).
+- Late notes re-read before this append: LN1 to LN61, none new.
+- Read story sections 5, 6, 7.4, 10 to 12 and the voxel packet's 6 to 8: the names follow story 12; light.order follows story 5.3; the kit's two rule changes are named as A4's.
+- Checked results-r3.json against the report: the 500-seed rows, the first-minute rows and the candidates match.
+- Evidence for the main finding (results-r3.json, dev 0 to 199, the decided rule): pk-walls2 (up to two more walls) 72.0%, 39 gained 26 lost, p 0.14; pk-wallfold (two more walls and a Fold) 72.0%, 41 and 28, p 0.15: not in the document's table; pk-fold 80.0%; pk-brace 77.0%. As built the Fold lifts the same (77.8% against 68.6% on 500 confirm seeds; under the rule 75.0% against 66.4%). M a thing reads 24.0% against 2M's 69.0%: the starter's dealt count of two is most of the bare starter's strength.
+- First minute: 45.3% over 2,611 turns on 20 dev seeds, line 44.8%: binomial error about 1 point before clustering; not read on confirm seeds. First fight with the starter 45.9% then 33.7%.
+- Pack fact: six kinds pick at random (wolf, risen stone, the Thaw, eel, crawler, lamp-eater: `weights` in content/foes.ts), not one; the King has an opener before his cycle. 2.11 and promise 27 say otherwise.
+- probe.patch: a Lampstone on its block in the Work it is laid is counted by Drive Home (standing(true) reads c.built with at >= 0); the document does not say.
+- Small: 2.11 line 312 still says "a dashed stamp" where section 5 and the packet say a shut eye; wood is a fourth pack material in 4.2 and 12 where story 6.2 and 6.3 hold three and put the prop under stone (story 12 says wood); 17 still says twenty-three promises (the base's).
+- Contract: `scales` returns free strings, so Drive Home's new entry fits; noise untouched; five growth systems.
+- Late notes re-read before this append and before finishing: LN1 to LN61, none new.
+- Report written: run/results/T3/r3/p0/critic-rows.md. Seven findings, worst first: (1) the scaler is not proved with its partners and pk-wallfold is left out; (2) the starter's count is dealt; (3) Edge's things feed it twice; (4) the order line is at the line and the first fight fell; (5) light.order's words against the pack; (6) the starter's count is two, the Lampstone's own Work unwritten; (7) small leftovers.
+- The gate's three parts hold. No simulation run; no file of the lane changed; nothing committed.
