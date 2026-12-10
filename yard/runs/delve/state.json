@@ -269,7 +269,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 7,
       "part": 0,
       "role": "band",
@@ -277,9 +277,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T01:38:53.337Z",
+      "run": "wf_0fe43526-6a3",
+      "started": "2026-12-10T01:41:40.105Z",
+      "progress": "2026-12-10T01:41:40.105Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
