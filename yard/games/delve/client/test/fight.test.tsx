@@ -21,13 +21,14 @@ import { figureAspect, hallSun, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lineScale, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, waitingOf } from "../table.tsx";
+import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceLine, markItem, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lightFired, lineScale, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import { afterLine, dropper, foeLineItems, foeWords, handCardBox, openingBox, openingRoom, waitingWords } from "../fight.tsx";
 import type { Waiting } from "../table.tsx";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
+import { INK } from "../skin.tsx";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -233,6 +234,34 @@ describe("a card's face", () => {
     expect(glyphs(faceLine(data("Mattock"), 1, 2, t), "width")).toBe(2);
     // A Drystone Wall at slate stands with 10 health and gains 5 at each later Work.
     expect(plain(faceLine(data("Drystone Wall"), 1, 1, t))).toContain("{glyph:wall}10 +5");
+  });
+
+  // T7 r6 fixer, 2026-12-09 (looker-rules 1): the width glyph drew two blocks, and a face repeats it once per block of
+  // width, so a Pick showed two blocks, a Mattock four and a Sledge six (rule 2.2: a card takes as many blocks as its width).
+  it("draws as many blocks for its width as the card is wide", () => {
+    /** The carved blocks a glyph draws: its shapes in the block's slate ink. */
+    const blocksIn = (name: "width"): number => glyphTable[name].svg.split(`fill="${INK.slateLight}"`).length - 1;
+    for (const def of Object.values(game.content.cards)) {
+      const d = cardData(game, def.id);
+      if (d === null) continue;
+      const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
+      // Its first group is its width and its tier; a card's own words may name blocks too (Set a Prop's "+1").
+      expect(glyphs(faceLine(d, 1, width, t).split(" ")[0]!, "width") * blocksIn("width"), def.name).toBe(Math.max(1, width));
+    }
+    // Set a Prop's "+1" names one block.
+    expect(glyphs(plain(faceLine(data("Set a Prop"), 1, 1, t)).split(" ").find((g) => g.startsWith("+1"))!, "width") * blocksIn("width")).toBe(1);
+  });
+
+  // T7 r6 fixer, 2026-12-09 (looker-first-timer F10): the screen reader named the Chisel's picture "Passes walls" and
+  // Topple's "Batters walls": the card window wore a foe's intent glyphs, whose names say what a foe's hit does to you.
+  it("wears no foe's intent glyph in its picture window", () => {
+    const foeWords = new Set(["reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous"]);
+    for (const def of Object.values(game.content.cards)) {
+      const d = cardData(game, def.id);
+      if (d === null) continue;
+      expect(foeWords.has(windowGlyph(d)), `${def.name}: ${windowGlyph(d)}`).toBe(false);
+    }
+    expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Farthest foe");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 3): a face line broke at any space, so Drystone Wall's "+5" and Chisel's
@@ -677,6 +706,44 @@ describe("a foe's marks, intent and statuses", () => {
     const unlit = course.foes.filter((f) => !f.lit);
     expect(unlit.length).toBeGreaterThan(0);
     for (const f of course.foes) expect(scene.figures.find((x) => x.id === foeFigure(f.uid))!.dark, f.name).toBe(!f.lit);
+  });
+});
+
+describe("a light laid in the Work being replayed", () => {
+  // T7 r6 fixer, 2026-12-09 (looker-first-timer F8): on the Bread Store the Lampstone fired on block 2, and Noonman 2
+  // stayed a dark silhouette with "?" for the rest of the Work as it walked in and struck, lit only when the next turn
+  // began; its mark said nothing of the light reaching it.
+  it("lights the dark foes from its fire on, shows the move it brings to view, and says so before Work", () => {
+    const told = script(null).frames.find((f) => f.id === "fell-told")!.save as DelveState;
+    const o0 = engine.observe(told);
+    const lamp = (o0.inner.screen as { readonly hand: readonly { readonly uid: unknown; readonly name: string }[] }).hand.find((h) => h.name === "Lampstone")!;
+    const r = engine.step(told, KEY.lay(lamp.uid as unknown as number, 2));
+    if (!r.ok) throw new Error(r.reason);
+    const st = r.state;
+    const o = engine.observe(st);
+    const dark = o.turn!.course.foes.filter((f) => !f.lit);
+    expect(dark.length, "a foe stands dark before the Work").toBeGreaterThan(0);
+    // The move the light brings to view, for a foe hidden now.
+    let checked = 0;
+    for (const f of dark) {
+      const e = (o.inner.screen as { readonly enemies: readonly { readonly uid: unknown; readonly intentHidden?: true }[] }).enemies.find((x) => (x.uid as unknown as number) === f.uid)!;
+      const after = o.turn!.after.foes.find((x) => x.uid === f.uid)!;
+      if (e.intentHidden !== true || after.down) continue;
+      expect(after.seen, f.name).not.toBeNull();
+      checked++;
+    }
+    expect(checked, "a hidden foe the light brings to view").toBeGreaterThan(0);
+    const k = o.turn!.fires.findIndex((f) => f.uid === (lamp.uid as unknown as number));
+    expect(k).toBeGreaterThanOrEqual(0);
+    const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(st), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
+    const darkIn = (m: Model) => sceneOf(m, boxes[2]!.box)!.figures.filter((x) => x.kind === "fighter" && x.dark).map((x) => x.id);
+    expect(lightFired(at(k))).toBe(false);
+    expect(darkIn(at(k)).length, "dark before the lamp fires").toBeGreaterThan(0);
+    expect(lightFired(at(k + 1))).toBe(true);
+    expect(darkIn(at(k + 1)), "lit once it has fired").toEqual([]);
+    // Before Work, a dark foe's mark says the light laid lights it.
+    expect(marksOf(dark[0], "fell", { laid: true, lost: false }).find((x) => x.glyph === "dark")!.tip.line).toContain("The light on your course lights it when it fires.");
+    expect(marksOf(dark[0], "fell", null).find((x) => x.glyph === "dark")!.tip.line).not.toContain("The light on your course");
   });
 });
 

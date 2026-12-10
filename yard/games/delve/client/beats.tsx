@@ -203,7 +203,10 @@ function wrensBlow(cue: EventCue, at: At): Beat | null {
   const targets = [...new Set(struck.map((e) => foeFigure(e.target.uid)))];
   const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
   const passes = front !== undefined && !struck.some((e) => e.target.uid === front.uid);
-  return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: targets.length > 1 ? "sweep" : passes ? "throw" : "raise", weight: "medium" };
+  // A fire that turns its foe to stone is the Pail's daylight, thrown from where she stands, never a pick's blow (T7 r6
+  // fixer, 2026-12-09, looker-first-timer F9: for the Pail on one Risen Stone she walked to it and swung her pick).
+  const thrown = restOfFire(cue).some((e) => isMech(e, COURSE, "stoned"));
+  return { beat: "attack", who: HERO, at: targets, hits: struck.length, swing: targets.length > 1 ? "sweep" : passes || thrown ? "throw" : "raise", weight: "medium" };
 }
 
 /** The foe a cue's event is about, where the log says: the Hesitate just before it, else the next foe struck in its fire. */

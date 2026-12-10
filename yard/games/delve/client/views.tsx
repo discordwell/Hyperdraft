@@ -221,6 +221,20 @@ function raisedCard(m: Model, o: DelveObs): CardView | null {
 
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
+/** The height of the reward's line that names the fight it opens. */
+const NEXT_H = 24;
+
+/**
+ * The reward's line when its choice opens the next fight at once: the fight by name, and, while the forge offers a raise,
+ * that the forge comes first (T7 r6 fixer, 2026-12-09, looker-first-timer F2: after every other fight the run page showed
+ * the forge again, and before the Great Tor a card taken began the boss with the raise lost).
+ */
+/** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10). */
+export const healedWords = (n: number): string => `You get back ${n} health.`;
+
+export function nextWords(next: string, raises: boolean): string {
+  return `${next} starts as soon as you take a card or skip.${raises ? " Use the forge before that." : ""}`;
+}
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
 const FORGE_COLS = { run: 2, reward: 5 } as const;
@@ -331,13 +345,25 @@ function Reward(props: Props) {
   const { h } = props.box.size;
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards, the skip, the
   // forge's mark and the gaps.
-  const left = h - BAR - 2 * PAD - WON_H - 28 - (cards.length > 0 ? CARD.h : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const next = o.next ?? null;
+  const healed = props.model.healed ?? 0;
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (healed > 0 ? NEXT_H + 16 : 0) - 28 - (cards.length > 0 ? CARD.h : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). */}
       <h2 data-won="" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
         You won the fight.
       </h2>
+      {healed > 0 && (
+        <span data-healed="" className="small" style={{ lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+          {healedWords(healed)}
+        </span>
+      )}
+      {next !== null && (
+        <span data-next-fight="" className="small" style={{ lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
+          {nextWords(next, forge.length > 0)}
+        </span>
+      )}
       {cards.length > 0 && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           Take a card for your deck.
@@ -388,13 +414,55 @@ const DRAWER_HEAD = 72;
 function Deck(props: Props) {
   const o = props.model.obs;
   if (o === null) return null;
+  return <CardList cards={o.inner.run.deck} o={o.inner} />;
+}
+
+/** A drawer's cards, two to a row, in a box that scrolls and ends above the window's foot; a line when it holds none. */
+function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
+  if (props.cards.length === 0 && props.none !== undefined)
+    return (
+      <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
+        {props.none}
+      </p>
+    );
   return (
     <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", maxHeight: `calc(100% - ${DRAWER_HEAD}px)`, overflowY: "auto", overflowX: "hidden", paddingBottom: 4 }}>
-      {o.inner.run.deck.map((c) => (
-        <DeckCard key={c.uid} card={c} o={o.inner} />
+      {props.cards.map((c) => (
+        <DeckCard key={c.uid} card={c} o={props.o} />
       ))}
     </div>
   );
+}
+
+/** The order a pile's cards are shown in: by name, then tier, so the draw pile's order is never read from it. */
+const byName = (a: CardView, b: CardView): number => a.name.localeCompare(b.name) || a.tier - b.tier;
+
+/**
+ * The cards in the draw pile, by name: the deck less the hand, the discard pile and what is out of the fight (the pack
+ * shows the draw pile as a count; T7 r6 fixer, 2026-12-09, looker-first-timer F10). Empty off a fight.
+ */
+export function drawPileOf(o: Observation): readonly CardView[] {
+  const e = o.screen.view === "encounter" ? o.screen : null;
+  if (e === null) return [];
+  const away = new Set<unknown>([...e.hand.map((h) => h.uid), ...e.discard.map((c) => c.uid), ...e.exhausted.map((c) => c.uid)]);
+  return o.run.deck.filter((c) => !away.has(c.uid)).sort(byName);
+}
+
+/** The discard pile's cards, by name; empty off a fight. */
+export function discardOf(o: Observation): readonly CardView[] {
+  return o.screen.view === "encounter" ? [...o.screen.discard].sort(byName) : [];
+}
+
+/** The draw pile's drawer: its cards, in no order a draw could be read from. */
+function DrawPile(props: Props) {
+  const o = props.model.obs;
+  return o === null ? null : <CardList cards={drawPileOf(o.inner)} o={o.inner} none="No cards are left to draw." />;
+}
+
+/** The discard pile's drawer. */
+function DiscardPile(props: Props) {
+  const o = props.model.obs;
+  return o === null ? null : <CardList cards={discardOf(o.inner)} o={o.inner} none="No cards are in the discard pile." />;
 }
 
 /**
@@ -422,7 +490,7 @@ export const views: Views<Shape> = {
   rest: null,
   services: {},
   ending: Ending,
-  drawers: { deck: Deck },
+  drawers: { deck: Deck, draw: DrawPile, discard: DiscardPile },
   route,
   over: () => null,
   stage: sceneOf,

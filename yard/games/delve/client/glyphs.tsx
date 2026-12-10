@@ -59,6 +59,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   arrive: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Arrives" },
   flee: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Flees" },
   act: { svg: `${dot(12, 12, 3)}${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
+  // A foe just in (core rule 54): come in, and waiting out the foes' turn, an arrow to the pause of a lost move (T7 r6
+  // fixer, 2026-12-09, looker-rules 2).
+  waits: { svg: line("M2 12H9.5M6.5 8.5L10 12L6.5 15.5", 2.2) + `<rect x="12.5" y="4.5" width="10" height="15" rx="2.5" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6"/>` + line("M15.8 8.5V15.5M19.2 8.5V15.5", 2.2, INK.sky), title: "Just in" },
   unread: { svg: `<rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="${INK.deep}" stroke="${INK.lilac}" stroke-width="1.8" stroke-dasharray="3.2 2.4"/>${line(QUESTION, 2.2, INK.lilac)}${dot(12, 17.2, 1.4, INK.lilac)}`, title: "Hidden" },
 
   // ---- the chassis's four statuses, for a scripted frame ----
@@ -80,7 +83,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   lost: { svg: `<circle cx="12" cy="12" r="9.2" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + line("M9.4 8V16M14.6 8V16", 2.6), title: "Loses its move" },
 
   // ---- the course ----
-  width: { svg: inked(block(2.5, 10, 9, 9), INK.slateLight) + inked(block(12.5, 10, 9, 9), INK.slateLight) + line("M3 5.5H21M3 3.5V7.5M21 3.5V7.5", 1.8), title: "Width" },
+  // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
+  // the card's width (T7 r6 fixer, 2026-12-09, looker-rules 1: it drew two blocks, so a Pick showed two and a Sledge six).
+  width: { svg: inked(block(5, 9.5, 14, 12), INK.slateLight) + line("M4 5H20M4 3V7M20 3V7", 1.8), title: "Width" },
   tier: { svg: inked("M3.5 20.5V15H8.5V20.5Z", INK.slateLight) + inked("M9.5 20.5V10H14.5V20.5Z", INK.azure) + inked("M15.5 20.5V4H20.5V20.5Z", INK.gem), title: "Tier" },
   twice: { svg: line("M5 6l6 6-6 6M12 6l6 6-6 6", 2.6), title: "Fires twice" },
   seam: { svg: inked(block(3, 3, 18, 18), INK.slateLight) + line("M3.5 14L8 10.5L12 13L16 9L20.5 11", 3.4) + line("M3.5 14L8 10.5L12 13L16 9L20.5 11", 1.8, INK.quartz), title: "Seam" },
@@ -95,6 +100,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stands: { svg: inked("M4 21.5C4 18.4 8 17.2 12 17.2S20 18.4 20 21.5Z", INK.slateLight) + inked("M6.5 16.6C6.5 13.8 9.2 12.4 12 12.4S17.5 13.8 17.5 16.6Z", INK.slateLight) + inked("M8.8 11.8C8.8 8.4 10.2 6.6 12 6.6S15.2 8.4 15.2 11.8Z", INK.slateLight) + line("M12 2.5V4.8", 2), title: "Stands" },
   // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
   idle: { svg: line("M2.5 12H10.5M7.5 8.5L11 12L7.5 15.5", 2.2) + `<path d="${block(13, 5, 9, 14)}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
+
+  // A card's own picture where the art run has none, named for what the card does: the screen reader named the Chisel's
+  // "Passes walls" and Topple's "Batters walls", a foe's words for its hit (T7 r6 fixer, 2026-12-09, looker-first-timer F10).
+  far: { svg: line("M3 19.5C5 8 14.5 4.5 19.5 12", 2.2) + line("M16.4 11.4L19.8 12.6L20.6 9.1", 2.2) + dot(4, 20.5, 1.9, INK.rose) + inked("M17.5 21.5C17.5 18.2 18.6 16 20.2 16S22.8 18.2 22.8 21.5Z", INK.rose, 1.4), title: "Farthest foe" },
+  topple: { svg: `<g transform="rotate(-24 15 21)">${inked(block(10, 13, 9, 7.5), INK.slateLight)}${inked(block(10, 4.5, 9, 7.5), INK.slateLight)}</g>` + line("M2.5 8L7 12L2.5 16", 2.4, INK.rose) + line("M2 21.5H22", 1.8), title: "Topple" },
 
   // ---- between fights ----
   fight: { svg: line("M5 20L17 6M19 20L7 6", 2.4) + keyed("M13 5.5A6 5 0 0 1 21 4.5M11 5.5A6 5 0 0 0 3 4.5", INK.rose, 2.4), title: "Fight" },

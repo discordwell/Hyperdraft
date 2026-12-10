@@ -201,6 +201,21 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
   return out;
 }
 
+/**
+ * On the reward, the fight its choice opens at once, by name: the pack's step for the skip (or a take) lands on a fight
+ * with no run page between (T7 r6 fixer, 2026-12-09, looker-first-timer F2: before the Great Tor a card taken began the
+ * boss at once, and the forge's raise was lost). Null anywhere else, and when the run page comes next.
+ */
+function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observation): string | null {
+  if (o.screen.view !== "reward") return null;
+  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
+  if (choice === undefined) return null;
+  const r = step(g, state, choice.action);
+  if (!r.ok || r.state.screen.screen !== "encounter") return null;
+  const next = observe(g, r.state).screen;
+  return next.view === "encounter" ? next.case.name : null;
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -217,7 +232,7 @@ export const engine: Engine<Shape> = {
     const g = played(s.inner);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

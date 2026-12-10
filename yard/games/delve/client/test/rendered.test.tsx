@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -19,20 +19,21 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
-import { cellAt, courseOf, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksOf, statusWords } from "../table.tsx";
+import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { forgeOffers, forgeWords } from "../views.tsx";
+import { discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextWords } from "../views.tsx";
 import { afterLine, clearsRoom, foeWords, pressCard } from "../fight.tsx";
-import { NIGHT_ROW } from "../table.tsx";
+import { JUST_IN_LINE, NIGHT_ROW } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, UNFIRED_FACE, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, UNFIRED_FACE, WALL_LINE, digWords, faceWords, laidWords, noiseWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
 import client from "../index.tsx";
 import { openingOf } from "../slice.tsx";
-import type { DelveState, Shape } from "../shape.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, HERO, KEY, VALUE, ZONE, foeFigure, toldFigure } from "../shape.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 
@@ -606,7 +607,7 @@ describe("words a newcomer has been shown", () => {
       if (!r.ok) continue;
       const t = engine.observe(r.state).turn!;
       if (t.after.hero.snapped === 0) continue;
-      expect(render(r.state)).toContain(`aria-label="Once the course fires: ${t.after.hero.hp} health"`);
+      expect(render(r.state)).toContain(`aria-label="Once the course fires: ${t.after.hero.hp} health. `);
       const line = afterLine(HERO, { hp: t.after.hero.hp, block: t.after.hero.block, down: false, lost: false, hit: null }, t.after.hero.snapped);
       expect(line).toMatch(/snaps? back at you/);
       return;
@@ -1331,5 +1332,273 @@ describe("the rings on the face, when the Work as laid closes them", () => {
     const words = noiseWords(o.turn!.after.noise!, true);
     expect(words).toContain("This Work closes them. The next time they close");
     expect(noiseWords(o.turn!.after.noise!)).not.toContain("This Work closes them");
+  });
+});
+
+// ---- T7 r6 fixer, 2026-12-09: what the lookers of round 6 found on the fight page ----------------------------------------
+
+/** A fight's foe set just in (core rule 54: it came in during your turn and sits out the coming foes' turn). */
+function withJustIn(s: DelveState, k: number): { readonly s: DelveState; readonly uid: number } {
+  if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+  const enc = s.inner.screen.enc;
+  const uid = enc.enemies[k]!.uid as unknown as number;
+  return { uid, s: { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e, i) => (i === k ? { ...e, justIn: true } : e)) } } } } };
+}
+
+describe("a foe just in", () => {
+  // Looker-rules 2: on Salt-Eels an eel just in read "Lash: hits you 2 times for 8" and its tag "43 health left. The foes
+  // act after that."; it did nothing in the foes' turn, and a wall laid against it was a block spent on nothing.
+  it("says on its intent that it does nothing when the foes act, and no tag says it acts then", () => {
+    const { s, uid } = withJustIn(frame("encounter-delve_fight_8"), 0);
+    const enc = engine.observe(s).inner.screen as EncounterView;
+    const just = enc.enemies.find((e) => (e.uid as unknown as number) === uid)!;
+    expect(just.intent?.parts.some((p) => p.part === "hit"), "its move after this turn hits").toBe(true);
+    const page = render(s);
+    const head = page.slice(page.indexOf(`data-head-of="${foeFigure(uid)}"`)).split("</div></div>")[0]!;
+    expect(head).toContain('data-chip-glyph="waits"');
+    expect(head).not.toContain('data-chip-glyph="hit"');
+    expect(head).toContain(html(JUST_IN_LINE));
+    expect(head).toContain("Next turn, ");
+    // A foe not just in still shows its move.
+    const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
+    expect(page.slice(page.indexOf(`data-head-of="${foeFigure(other.uid as unknown as number)}"`)).split("</div></div>")[0]).toContain('data-chip-glyph="hit"');
+    // A course that hits it and leaves it standing: its tag says it does nothing when the foes act.
+    const hits = engine
+      .observe(s)
+      .legal.flatMap((l) => {
+        const r = l.action.t === "lay" ? engine.step(s, l.key) : null;
+        return r === null || !r.ok ? [] : [r.state];
+      })
+      .find((x) => {
+        const f = engine.observe(x).turn!.after.foes.find((y) => y.uid === uid)!;
+        return !f.down && f.hp < just.hp;
+      });
+    expect(hits, "a card laid hits it and leaves it standing").toBeDefined();
+    const laid = hits!;
+    const after = engine.observe(laid).turn!.after.foes.find((f) => f.uid === uid)!;
+    const tag = afterLine(foeFigure(uid), after, 0, false, false, true);
+    expect(tag).toContain(JUST_IN_LINE);
+    expect(tag).not.toContain("The foes act after that");
+    const p2 = render(laid);
+    const marks = p2.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
+    expect(marks).toContain(html(JUST_IN_LINE));
+    expect(marks).not.toContain("The foes act after that");
+  });
+});
+
+describe("a Work that leaves Wren to the foes' hits", () => {
+  // Looker-first-timer F1: on the Woken Bear, Wren at 17 and the bear's Maul 18, no wall laid: every foe carried a tag and
+  // Wren none, so she read as safe, and the foes' turn ended the run.
+  it("tags Wren that she falls when the foes act, and no longer once a wall stands between", () => {
+    const bear = frame("encounter-delve_fight_4");
+    const s: DelveState = { ...bear, inner: { ...bear.inner, run: { ...bear.inner.run, hp: 17 } } };
+    const t = engine.observe(s).turn!;
+    expect(t.after.hero.struck, "the Maul's 18 is shown and lands").toBe(18);
+    const page = render(s);
+    const tag = tagsWith(page, { "data-after-falls": HERO });
+    expect(tag).toHaveLength(1);
+    expect(page).toContain(`data-value-of="${VALUE.afterHit(HERO)}">18<`);
+    expect(page).toContain(html("Then the foes act, and their hits take 18, so you fall."));
+    // A Drystone Wall laid takes 10 of the Maul: 8 reaches her, and no tag says she falls.
+    const walled = layByName(s, [["Drystone Wall", 0]]);
+    expect(engine.observe(walled).turn!.after.hero.struck).toBeLessThan(17);
+    const p2 = render(walled);
+    expect(tagsWith(p2, { "data-after-falls": HERO })).toHaveLength(0);
+    expect(p2).not.toContain("so you fall");
+    // At full health nothing says she falls.
+    expect(tagsWith(render(bear), { "data-after-falls": HERO })).toHaveLength(0);
+  });
+});
+
+describe("a digging card fired twice, whose first fire empties the seam", () => {
+  // Looker-rules 3: on The Stones Get Up, Swing Through and a slate Mattock on the face: the face's chip said "digs 4 of its
+  // 4 bluesilver ore this Work, instead of hitting.", and the Mattock's second fire struck the stone for 12.
+  it("says on the face that its other fire hits", () => {
+    const s = layByName(frame("encounter-delve_fight_2"), [
+      ["Swing Through", 1],
+      ["Mattock", 2],
+    ]);
+    const o = engine.observe(s);
+    const dig = digFires(o)!;
+    expect(dig.took, "the first fire empties the seam").toBe(o.turn!.course.seam.ore);
+    expect(dig.hits).toBe(1);
+    const face = o.turn!.course.blocks.findIndex((b) => b.face);
+    const page = render(s);
+    const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
+    expect(marks).toContain(html(digWords(o.turn!.course, dig)));
+    expect(marks).toContain("Its other fire hits");
+    expect(marks).not.toContain("instead of hitting");
+    // Fired once, it digs instead of hitting, and says so.
+    const once = engine.observe(layByName(frame("encounter-delve_fight_2"), [["Mattock", 2]]));
+    expect(digWords(once.turn!.course, digFires(once)!)).toContain("instead of hitting");
+  });
+});
+
+describe("a reward whose choice opens the next fight at once", () => {
+  // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledge was
+  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so.
+  /** The Woken Bear on day `day` at 1 health, felled by a card on block 1, with `ore` bluesilver: its reward. */
+  function bearWon(day: number, ore: number): DelveState {
+    const s = frame("encounter-delve_fight_4");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    let x: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, day, mech: { ...s.inner.run.mech, course: { ore: { 2: ore } } } }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    for (const key of [engine.observe(x).legal.find((l) => l.action.t === "lay" && (l.action as { readonly at: number }).at === 0)!.key, KEY.work]) {
+      const r = engine.step(x, key);
+      if (!r.ok) throw new Error(r.reason);
+      x = r.state;
+    }
+    return x;
+  }
+
+  it("names that fight, and says to use the forge first while it offers a raise", () => {
+    const s = bearWon(game.content.economy.daysPerAct - 1, 3);
+    const o = engine.observe(s);
+    expect(o.inner.screen.view).toBe("reward");
+    expect(o.next).toBe("The Great Tor");
+    expect(forgeOffers(o, o.legal).length, "the forge offers a raise").toBeGreaterThan(0);
+    const page = render(s);
+    expect(tagsWith(page, { "data-next-fight": "" })).toHaveLength(1);
+    expect(page).toContain(html(nextWords("The Great Tor", true)));
+    expect(nextWords("The Great Tor", true)).toBe("The Great Tor starts as soon as you take a card or skip. Use the forge before that.");
+    // The choice does open it.
+    const r = engine.step(s, o.legal.find((l) => l.key.startsWith("takeCard"))!.key);
+    expect(r.ok && r.state.inner.screen.screen).toBe("encounter");
+    // An earlier day's reward leads to the run page, and names no fight.
+    const early = bearWon(1, 3);
+    expect(engine.observe(early).next).toBeNull();
+    expect(render(early)).not.toContain("data-next-fight");
+  });
+});
+
+describe("a card that hits for the ore dug this fight", () => {
+  // Looker-first-timer F4: Burst the Vein laid with no ore dug got no tag and no "Changes nothing" chip, and nothing on
+  // the fight screen counted the ore dug this fight; its face read "1× ore all".
+  /** The first fight with its Pick made a Burst the Vein, and `dug` ore dug already in this fight. */
+  function withBurst(dug: number): { readonly s: DelveState; readonly uid: number } {
+    const s = frame("encounter-delve_fight_2");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const uid = enc.piles.hand.find((h) => s.inner.run.deck[h.uid]?.card === kindId("pick"))!.uid;
+    const mech = enc.mech as Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+    const x: DelveState = {
+      ...s,
+      inner: {
+        ...s.inner,
+        run: { ...s.inner.run, deck: { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: kindId("burst") } } },
+        screen: { ...s.inner.screen, enc: { ...enc, mech: { ...mech, course: { ...mech["course"], dug } } as NonNullable<typeof enc.mech> } },
+      },
+    };
+    return { s: layByName(x, [["Burst the Vein", 0]]), uid: uid as unknown as number };
+  }
+
+  it("says it hits for nothing with no ore dug, and reads what it strikes for once some is", () => {
+    const none = withBurst(0);
+    const t0 = engine.observe(none.s).turn!;
+    expect(t0.idle).toContainEqual({ at: 0, uid: none.uid, why: "empty" });
+    const p0 = render(none.s);
+    const marks = p0.slice(p0.indexOf('data-marks-at="0"'), p0.indexOf('data-marks-at="0"') + 2000);
+    expect(marks).toContain(html(IDLE_WORDS.empty.line));
+    const three = withBurst(3);
+    const t3 = engine.observe(three.s).turn!;
+    expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
+    expect(t3.counted[three.uid]).toBe(3);
+    const o = engine.observe(three.s);
+    const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
+    const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
+    expect(laid.face.text).toContain("{glyph:hit}3");
+    expect(laid.face.text).not.toContain("{glyph:ore}");
+    expect(laid.said.line).toContain("So far you have dug 3 ore in this fight.");
+    // The course draws it so: its face holds no ore glyph, as its face in the hand does.
+    const p3 = render(three.s);
+    const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
+    const whole = card.slice(0, card.indexOf("</button>"));
+    const face = whole.slice(whole.indexOf('class="card-text"'));
+    expect(face.length).toBeGreaterThan(0);
+    expect(face).not.toContain('data-glyph="ore"');
+    expect(face).toMatch(/data-glyph="hit"[^]*?<\/svg>3\u00a0all</);
+  });
+});
+
+describe("a wall standing in the first fight", () => {
+  // Looker-first-timer F5: the laid wall's chip said "Hits that pass your Guard strike it before you." in the first
+  // fight, where no card gives Guard and Wren's plate never shows it.
+  it("names no Guard, which nothing on the first fight has shown", () => {
+    const walled = ["fell-row", "fell-told", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
+    expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
+    for (const id of walled) {
+      const page = render(frame(id));
+      expect(page, id).toContain(html(WALL_LINE));
+      const course = page.slice(page.indexOf('data-region="course"'));
+      expect(course, id).not.toContain("Guard");
+    }
+  });
+});
+
+describe("the reward after a fight that healed Wren", () => {
+  // Looker-first-timer F10: the heal after each fight was said only in the screen reader's line; the reward said "You
+  // won the fight.", and the top bar's health changed with no word.
+  it("says the health she got back, and says nothing of it once the page moves on", () => {
+    const s = frame("encounter-delve_fight_4");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const hurt: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 30, day: 1 }, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(hurt);
+    for (const key of [store.obs()!.legal.find((l) => l.action.t === "lay" && (l.action as { readonly at: number }).at === 0)!.key, KEY.work]) {
+      expect(store.press(key)).toBeNull();
+      store.settleNow();
+    }
+    const o = store.obs()!;
+    expect(o.inner.screen.view).toBe("reward");
+    const got = o.inner.run.hp - 30;
+    expect(got, "the fight's end heals her").toBeGreaterThan(0);
+    const page = renderStore(store);
+    expect(tagsWith(page, { "data-healed": "" })).toHaveLength(1);
+    expect(page).toContain(html(healedWords(got)));
+    // Taking the card leaves the reward: the run page says nothing of it.
+    expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
+    store.settleNow();
+    expect(renderStore(store)).not.toContain("data-healed");
+  });
+});
+
+describe("the draw and discard piles", () => {
+  // Looker-first-timer F10: the draw and discard piles showed only a count, and a press on either showed its tooltip,
+  // not its cards.
+  it("open a drawer of their cards when pressed, the draw pile's in no order a draw could be read from", () => {
+    // The first fight with the last hand card in the discard pile.
+    const s0 = frame("fell-told");
+    if (s0.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s0.inner.screen.enc;
+    const gone = enc.piles.hand.at(-1)!;
+    const s: DelveState = { ...s0, inner: { ...s0.inner, screen: { ...s0.inner.screen, enc: { ...enc, piles: { ...enc.piles, hand: enc.piles.hand.slice(0, -1), discard: [...enc.piles.discard, gone.uid] } } } } };
+    const o = engine.observe(s).inner;
+    if (o.screen.view !== "encounter") throw new Error("no fight");
+    expect(drawPileOf(o)).toHaveLength(o.screen.unseenCount);
+    expect(discardOf(o).map((c) => c.uid)).toEqual([gone.uid]);
+    const names = drawPileOf(o).map((c) => c.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    const page = render(s);
+    for (const c of [CONTROL.draw, CONTROL.discard]) expect(tagsWith(page, { "data-control": c }).filter((t) => t.startsWith("<button")), c).toHaveLength(1);
+    /** A drawer of the game's, by name, over a state. */
+    const drawer = (name: string, x: DelveState): string => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(x);
+      const b = boxFor({ w: 1440, h: 900 });
+      if (!b.ok) throw new Error("no box");
+      const model = { obs: engine.observe(x), shown: null, view: engine.present(x), legal: engine.observe(x).legal, aim: null, dug: [], raised: null, opening: null, shell: {} } as unknown as Model;
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.drawers[name]!, { box: b.box, model, send: () => {} })));
+    };
+    const shown = drawer("discard", s);
+    for (const c of discardOf(o)) expect(shown).toContain(`data-card="${html(c.name)}"`);
+    const draw = drawer("draw", s);
+    for (const c of drawPileOf(o)) expect(draw).toContain(`data-card-uid="${c.uid}"`);
+    // An empty pile's drawer says so.
+    expect(drawer("discard", s0)).toContain("No cards are in the discard pile.");
+    // The shell titles each drawer by the game's words.
+    expect(client.words.drawers).toMatchObject({ draw: "Draw pile", discard: "Discard pile" });
   });
 });

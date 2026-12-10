@@ -4,7 +4,7 @@
 // module's (course/forecast.ts). Reads the state; writes nothing.
 
 import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, rowView } from "../mechanics/course/data.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
 import { payloadOf, rowName } from "../mechanics/course/row.ts";
@@ -80,7 +80,7 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
-function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast): Outcome {
+function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast, struck: number): Outcome {
   const after = f === null ? inner : f.after;
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
@@ -100,7 +100,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
     const lost = shied.has(e.uid as number) && e.intent?.hesitate !== true;
     const was1 = e.intentHidden === true ? null : hitsOf(e.intent);
     const is1 = now === undefined || now.intentHidden === true ? null : hitsOf(now.intent);
-    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null };
+    const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
+    return { uid: e.uid as number, hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, seen };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -110,7 +111,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
   const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
 }
 
 /** Every event of a log, depth first. */
@@ -138,6 +139,38 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   return out;
 }
 
+/** Each fire's hits on the foes, by the fire's place in `fires`: the amount of each hit it deals. */
+export function struckBy(f: Forecast, fires: readonly Fire[]): number[][] {
+  const out = fires.map((): number[] => []);
+  if (f === null) return out;
+  let k = 0;
+  for (const e of flat(f.events)) {
+    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") k++;
+    else if (e.e === "hit" && e.target.unit === "enemy" && k > 0) out[k - 1]?.push(e.amount);
+  }
+  return out;
+}
+
+/**
+ * The cards of the Work that hit for a count (`hitPer`): what each strikes a foe for at its fire, by uid; and each fire
+ * of a card that only counts and strikes nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4:
+ * Burst the Vein laid with no ore dug hit for nothing, and nothing on the course said so or counted the ore).
+ */
+function countsOf(game: Game, inner: GameState, f: Forecast, fires: readonly Fire[]): { readonly counted: Record<number, number>; readonly empty: Idle[] } {
+  const struck = struckBy(f, fires);
+  const counted: Record<number, number> = {};
+  const empty: Idle[] = [];
+  fires.forEach((x, k) => {
+    const id = inner.run.deck[x.uid as keyof GameState["run"]["deck"]]?.card;
+    const ops = (id === undefined ? null : cardData(game, id))?.ops ?? [];
+    if (!ops.some((op) => op.op === "hitPer")) return;
+    const hits = struck[k] ?? [];
+    counted[x.uid] = Math.max(counted[x.uid] ?? 0, 0, ...hits);
+    if (hits.length === 0 && ops.every((op) => op.op === "hitPer") && !empty.some((i) => i.at === x.at)) empty.push({ at: x.at, uid: x.uid, why: "empty" });
+  });
+  return { counted, empty };
+}
+
 export const turnOf: TurnOf = (game, inner, row) => {
   if (!waits(inner)) return null;
   const o = observe(game, inner);
@@ -151,14 +184,18 @@ export const turnOf: TurnOf = (game, inner, row) => {
   const payload = payloadOf(row);
   const fires = forecast(game, inner, payload) ?? [];
   const work = forecastWork(game, inner, payload);
+  const counts = countsOf(game, inner, work, fires);
   return {
     course,
     noise: (o.screen.mech?.[NOISE] as NoiseView | undefined) ?? null,
     spots,
     widths: widthsOf(game, inner, hand),
     fires,
-    idle: idleOf(work, fires, row),
-    after: outcomeOf(game, inner, o, work),
+    idle: [...idleOf(work, fires, row), ...counts.empty],
+    counted: counts.counted,
+    // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
+    // looker-first-timer F1: a Work that left Wren to a hit that ended the run carried no mark).
+    after: outcomeOf(game, inner, o, work, endTurnPlan(game, inner, payload)?.afterBlock ?? 0),
     work: { key: KEY.work, name: rowName(row, (uid) => cardName(game, inner, uid)) },
   };
 };

@@ -65,7 +65,7 @@ export const facts: FactsTable<Shape> = {
     if (turn === null) return t;
     // A block's fires in the Work as laid: the tier of its last, and how many.
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
-    Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block });
+    Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
@@ -265,6 +265,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     // A card picked up by a click, waiting for a block: the Mattock, two blocks wide.
     push("fight-aim", s, [`aim:${cardNamed(s, "Mattock")}`]);
     push("fight-deck", s, ["drawer:deck"]);
+    // The draw pile's drawer, opened by a press on the pile (T7 r6 fixer, 2026-12-09, looker-first-timer F10).
+    push("fight-draw", s, ["drawer:draw"]);
   });
   // Hard: the first hand that holds Hard's Rubble, where the player first meets it.
   moment("the opening on Hard", () => {
@@ -285,6 +287,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     s = press(s, KEY.work);
     if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
     push("fell-told", s);
+    // The discard pile's drawer after the first Work, the pile's cards in it.
+    push("fell-discard", s, ["drawer:discard"]);
     const lit = pressed(lay(s, "Lampstone", 2), KEY.work);
     if (!heard(lit.log, "shied")) throw new Missed("no night thing shied from the Lampstone");
     push("fell-lit", lit.s);

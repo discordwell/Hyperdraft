@@ -8,7 +8,7 @@
 // for it in their report: a shape changed by one unit is a break for the others. Section numbers are
 // docs/yard/delve/mechanic/synthesis.md's.
 
-import type { Action, Game, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -72,6 +72,11 @@ export type DelveObs = {
   readonly turn: CourseTurn | null;
   /** This engine's legal actions (Engine.legal returns these). */
   readonly legal: readonly Legal<Shape>[];
+  /**
+   * On the reward: the fight that opens as soon as its card is taken or skipped, with no run page between (an act's boss,
+   * the next act's first fight), by its name; null on every other page and when the run page comes next.
+   */
+  readonly next?: string | null;
 };
 
 /** Where a hand card may be laid, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block 2"). */
@@ -82,16 +87,22 @@ export type HitPart = { readonly n: number; readonly times: number };
 
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
-  /** Wren as the Work leaves her, and how many times a foe snaps back at her in it (0 for none). */
-  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number };
+  /**
+   * Wren as the Work leaves her, and how many times a foe snaps back at her in it (0 for none); and what the foes' shown
+   * hits take from her health in the foes' turn after it, past her Guard and her walls (core `endTurnPlan` afterBlock:
+   * a hidden move counts for nothing, so this is what is known; 0 when the Work ends the fight).
+   */
+  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and
    * what its shown move hits for once the Work is done, when the row changes it (a light that ends the Salt's Ravenous),
    * else null: each hit part as its intent draws it, a number and how many times it lands (T7 r4 fixer, 2026-12-09,
-   * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder).
+   * looker-rules 1: two bites of 6 were added into one 12, which read as the light making the eels hit harder). `seen`:
+   * the move a light in the Work brings to view, for a foe whose move is hidden now, else null (T7 r6 fixer, 2026-12-09,
+   * looker-first-timer F8: it showed only when the next turn began).
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /**
@@ -110,7 +121,7 @@ export type Outcome = {
  * A fire that changes nothing: its block, its card, and whether the next block or every block to its right was empty;
  * or a laid card that never fires, the fight over before its turn (`unfired`).
  */
-export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" | "unfired" };
+export type Idle = { readonly at: number; readonly uid: number; readonly why: "nothing" | "alone" | "unfired" | "empty" };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
@@ -132,6 +143,11 @@ export type CourseTurn = {
    * block says so before Work (synthesis 2.4; the course's `nothing` and `alone`, read off the forecast's own Work).
    */
   readonly idle: readonly Idle[];
+  /**
+   * Each laid card that hits for a count (Burst the Vein: for each ore dug this fight), by uid: what its fire strikes each
+   * foe for in the Work as laid, the count as it stands when it fires (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
+   */
+  readonly counted: Readonly<Record<number, number>>;
   readonly after: Outcome;
   /** The Work's key (always legal on a turn) and its name as the actions say it ("Work: Pick on 2, Chisel on 3"). */
   readonly work: { readonly key: ActionKey; readonly name: string };
@@ -169,6 +185,8 @@ export type Local = {
   readonly raised: Raised | null;
   /** A fight's opening shown over its stage: a new act's place, or a boss by name, until the next step. */
   readonly opening: Opening | null;
+  /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
+  readonly healed?: number;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
@@ -188,6 +206,7 @@ export type Model = {
   readonly dug: readonly Dug[];
   readonly raised: Raised | null;
   readonly opening: Opening | null;
+  readonly healed?: number;
   readonly shell: ShellState;
 };
 
@@ -233,7 +252,7 @@ export const ZONE = {
 export const DROP = { block: (at: number) => `block:${at}` } as const;
 
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
-export const CONTROL = { work: "work", deck: "deck", toTitle: "to-title" } as const;
+export const CONTROL = { work: "work", deck: "deck", toTitle: "to-title", draw: "draw-pile", discard: "discard-pile" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -274,7 +293,7 @@ export const GLYPHS = [
   // the run bar and piles
   "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread",
+  "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
   // the chassis's four statuses, for a scripted frame only
   "grit", "exposed", "shaken", "bleeding",
   // a foe's marks on the course (CourseView.foes): in the splinter's light, lit, in the dark, a night thing; turned to
@@ -283,6 +302,9 @@ export const GLYPHS = [
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
+  // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
+  // whose name says what a foe's hit does to you)
+  "far", "topple",
   // between fights
   "fight", "elite", "on", "forge", "card",
 ] as const;

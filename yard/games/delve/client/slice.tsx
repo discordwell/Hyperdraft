@@ -36,6 +36,17 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   return fresh && boss !== undefined ? { over: null, title: boss.name } : null;
 }
 
+/**
+ * The health Wren got back as a fight ended (the heal after a fight won), kept while its reward stands, so the reward
+ * can say it (T7 r6 fixer, 2026-12-09, looker-first-timer F10: the heal was said only in the screen reader's line, and the
+ * top bar's health changed with no word).
+ */
+export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">, local: Pick<Local, "healed">): number {
+  if (step.after.inner.screen.view !== "reward") return 0;
+  if (step.before.inner.screen.view !== "encounter") return local.healed ?? 0;
+  return events(step.shown).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
+}
+
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
@@ -51,7 +62,7 @@ function readDug(raw: unknown): Local | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, opening: i.local.opening, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -68,7 +79,7 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) }, opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 } };
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) }, opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 }, healed: healedOf(step, local) };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
   onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),

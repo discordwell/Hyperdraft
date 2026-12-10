@@ -245,6 +245,19 @@ describe("delve's cue table", () => {
     expect(blow(1, 1)).toMatchObject({ at: [foeFigure(1)], hits: 2, swing: "raise" });
   });
 
+  // T7 r6 fixer, 2026-12-09 (looker-first-timer F9): for Pail of Daylight on one Risen Stone, Wren walked to it and swung
+  // her pick; the Pail's daylight is thrown from where she stands.
+  it("throws a fire that turns its one foe to stone from where Wren stands", () => {
+    const foe = (uid: number) => ({ uid, hp: 47, block: 0, statuses: {} });
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [foe(1)] } }, row: [], fired: 0 } as unknown as DelveView;
+    const hit: DelveEvent = { e: "hit", target: { unit: "enemy", uid: 1 as never }, amount: 10, attack: true, absorbed: 0 };
+    const pail = mech("fired");
+    expect(beatsAt([endTurn(pail, mech("stoned"), hit)], pail, view, null).find((b) => b.beat === "attack")).toMatchObject({ who: HERO, at: [foeFigure(1)], swing: "throw" });
+    // A pick's blow on the same foe is still walked in to.
+    const pick = mech("fired");
+    expect(beatsAt([endTurn(pick, hit)], pick, view, null).find((b) => b.beat === "attack")).toMatchObject({ swing: "raise" });
+  });
+
   it("stamps the foe a Work turns to stone and the foe that shies, and shows Wren's pick on a dig", () => {
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
     const stoned = mech("stoned");
