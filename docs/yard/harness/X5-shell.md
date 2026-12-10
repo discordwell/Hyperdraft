@@ -180,7 +180,9 @@ The recipe a game's graphics stage follows once X5 has landed:
    pages and its fight on a row draw the game's pack with stand-ins.
 4. Fill the views, one at a time, each drawn by `pnpm gfx --game <id>`: the fight's table (its own layout, from the
    shell's cards, plates, chips and drag), the run layer, the stage scene, the beats of the game's own events, the
-   skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page.
+   skin and glyphs, the facts table (budgets, truth, reach), and the scripted frames that open each page. A game whose
+   screen is dressed (a video, a stage play) fills `DRESS` in its copy of `dress.tsx` and gives its skin the frame's
+   inks; `games/stub-frame/client/index.tsx` is the worked example.
 5. Gate on the six screen checks: `pnpm gfx:input --game <id>` writes the resize record, then
    `pnpm yard check --stage T7 --game <id>`.
 

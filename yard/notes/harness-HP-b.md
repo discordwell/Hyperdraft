@@ -141,6 +141,20 @@ table needs:
 - Its test: a figure with a drop is drawn above its head when its defeat beat starts and on its feet line when the beat
   ends, then in its defeat pose; at motion off, in its pose at once.
 
+## Set aside, with why
+
+- **A check on every button that does nothing.** The shell's pages hold plain buttons that name no control (the
+  settings' radios, a close button); a general rule would need a list of exceptions. The dress is what a game declares,
+  and every declared part is held.
+- **Captions counted with the words at rest.** A caption is a line, as the first game's line bubble is: counted
+  apart, held to twelve words and to standing clear of the fight's parts. Counted at rest, every line of five words
+  would fail the block rule.
+- **A new kind of page or a chapter part.** The chapter is any node in the bar's middle; the frame needs no page kind.
+- **A whole-frame busy reading for scenes.** It would change screen.py, and every anchor a game has recorded would read
+  stale. A scene is read on the same figure band as a screen, against its own line.
+- **A strong-colour floor for scenes.** Printed beside each scene; the ask named the hues.
+- **Writing the live games' references.** They are their lanes'; the steps are below.
+
 ## For the checker: lines in files this unit does not own
 
 - `harness/ledger/rows.json`: one row appended, `L61-dress` (an every-game instruction, held by `screen.dress`),
