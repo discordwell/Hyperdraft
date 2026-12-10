@@ -5,7 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { noirStory } from "@yard/content-noir";
 import type { PictureWords, Quad, WordBlock } from "../../src/run/set-words.ts";
-import { SET_WORDS, laid, quadBox, wordsOf } from "../../src/run/set-words.ts";
+import { SET_WORDS, artOf, dayWords, laid, leadWords, quadBox, wordsOf } from "../../src/run/set-words.ts";
+import { LEDGER_BANDS, LEDGER_PAGES, ledgerWords } from "../../src/run/Ledger.tsx";
+import { papersToday } from "../../src/run/hub/Office.tsx";
 
 const text = (p: PictureWords): string[] => p.blocks.map((b) => b.lines.map((l) => l.map((r) => r.text).join("")).join(" · "));
 const runs = (p: PictureWords) => p.blocks.flatMap((b) => b.lines.flat());
@@ -132,5 +134,102 @@ describe("words set on pictures", () => {
     const [sx, sy, sw] = SET_WORDS["panel/intro/stove"]!.blocks[0]!.box;
     expect(sy).toBeGreaterThan(464);
     expect(sx + sw).toBeLessThan(1120);
+  });
+});
+
+// Her Mark 4b, W11 (2026-12-10): Act 2's words set on its pictures, each from the words table by key.
+describe("Act 2's words set on pictures", () => {
+  /** Whether a point lies inside a convex polygon (either winding), `slack` px outside allowed. */
+  const inside = (poly: readonly (readonly [number, number])[], [px, py]: readonly [number, number], slack = 0.5): boolean => {
+    const sides = poly.map((a, i) => {
+      const b = poly[(i + 1) % poly.length]!;
+      return ((b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    });
+    return sides.every((d) => d >= -slack) || sides.every((d) => d <= slack);
+  };
+
+  it("stencils Down Number Nine's two crates, two lines a crate, the table's string whole and in order", () => {
+    const crates = SET_WORDS["close/down_number_nine"]!;
+    // new:close:down_number_nine:painted, split at its middle «·» (words-art-report.md's two blanks).
+    expect(crates.blocks.map((b) => b.lines.map((l) => l[0]!.text))).toEqual([["Consigned to", "C. Ashworth"], ["Civic Improvement League", "Crown Hill"]]);
+    expect(wordsOf(crates)).toBe("Consigned to C. Ashworth Civic Improvement League Crown Hill");
+    // Inside each painted panel (762-1204 x 294-394; 758-1216 x 570-672), upright.
+    const [top, bottom] = crates.blocks;
+    for (const [b, [x0, y0, x1, y1]] of [[top!, [762, 294, 1204, 394]], [bottom!, [758, 570, 1216, 672]]] as const) {
+      const [x, y, w, h] = b.box;
+      expect(b.turn ?? 0).toBeCloseTo(0, 5);
+      expect(x).toBeGreaterThanOrEqual(x0);
+      expect(y).toBeGreaterThanOrEqual(y0);
+      expect(x + w).toBeLessThanOrEqual(x1);
+      expect(y + h).toBeLessThanOrEqual(y1);
+    }
+    // The walt_home picture has no crates.
+    expect(SET_WORDS["close/down_number_nine.walt_home"]).toBeUndefined();
+  });
+
+  it("sets Doc's toe tag only on Act 2 day 5's: the tag channel lays the same picture blank for every other lead", () => {
+    expect(SET_WORDS["office/prop/tag"]).toBeUndefined();
+    expect(dayWords("office/prop/tag", 2, 5)).toBe("office/prop/tag@act2-day5");
+    expect(artOf("office/prop/tag@act2-day5")).toBe("office/prop/tag");
+    for (const [act, day] of [[1, 5], [2, 4], [2, 6], [3, 5]] as const) expect(dayWords("office/prop/tag", act, day)).toBeNull();
+    const tag = SET_WORDS["office/prop/tag@act2-day5"]!;
+    // plan:STORY.md §10.2 [2, day 5, Doc's toe tag], in pencil, with no name on it.
+    expect(wordsOf(tag)).toBe("Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?");
+    expect(new Set(runs(tag).map((r) => r.ink))).toEqual(new Set(["pencil"]));
+  });
+
+  it("keeps the toe tag's words on the tag's face, along it and clear of its eyelet", () => {
+    // The tag's yellow body, measured on the painting (office.prop.tag, 744 x 512): its long edges at about 27 degrees,
+    // the eyelet's washer about (215, 152) with a radius of 52.
+    const body = [[284, 50], [720, 262], [738, 288], [582, 502], [146, 290]] as const;
+    const b = SET_WORDS["office/prop/tag@act2-day5"]!.blocks[0]!;
+    expect(b.turn).toBeCloseTo(27, 0);
+    for (const c of corners(b)) {
+      expect(inside(body, c), `${c[0].toFixed(0)},${c[1].toFixed(0)} on the tag`).toBe(true);
+      expect(Math.hypot(c[0] - 215, c[1] - 152), "clear of the eyelet").toBeGreaterThan(60);
+    }
+    // The box's left edge passes the eyelet at more than its radius.
+    const [x, y, w, h] = b.box;
+    const t = (b.turn! * Math.PI) / 180;
+    const u = (215 - (x + w / 2)) * Math.cos(t) + (152 - (y + h / 2)) * Math.sin(t);
+    expect(-u - w / 2).toBeGreaterThan(52);
+  });
+
+  it("sets Pour Night's note only on its lead's note, in pencilled block capitals", () => {
+    expect(leadWords("office/prop/note", "a2_6_pour_night")).toBeNull();
+    expect(leadWords("office/prop/note.pour_night", "a2_6_pour_night")).toBe("office/prop/note.pour_night@a2_6_pour_night");
+    expect(leadWords("office/prop/note.pour_night", "a2_1_crates_off_the_molly_b")).toBeNull();
+    const note = SET_WORDS["office/prop/note.pour_night@a2_6_pour_night"]!;
+    // new:lead:a2_6_pour_night:note.
+    expect(wordsOf(note)).toBe("GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.");
+    expect(runs(note).every((r) => r.ink === "pencil" && r.text === r.text.toUpperCase())).toBe(true);
+  });
+
+  it("opens Act 2 day 5's toe tag large with its words, and no other day's tag", () => {
+    const arrivals = [{ lead: "street_rye_under_the_bread_act2", show: { prop: "tag" as const } }];
+    expect(papersToday(2, 5, { own: "tag", arrivals })).toEqual([{ id: "tag", art: "office/prop/tag", words: "office/prop/tag@act2-day5" }]);
+    // The tag channel's own tag (Rye Under the Bread, Doc's) is blank: nothing opens.
+    expect(papersToday(2, 6, { own: null, arrivals })).toEqual([]);
+    expect(papersToday(1, 5, { own: "tag", arrivals: [] })).toEqual([]);
+  });
+
+  it("sets the Ledger's Act 2 line under its headline, inside the painted band, and none on the ending's page", () => {
+    const act2 = ledgerWords(LEDGER_PAGES["2-closing"]);
+    expect(act2.names).toEqual(["masthead", "headline", "below"]);
+    expect(act2.set.blocks.map((b) => b.lines.map((l) => l[0]!.text))).toEqual([["THE HARROW LEDGER"], ["MAYOR LOST IN MINE FLOOD", "GORSKI ELECTED"], ["ASHWORTH TRUST SAYS MINERS STILL OWE"]]);
+    const ending = ledgerWords(LEDGER_PAGES.ending);
+    expect(ending.names).toEqual(["masthead", "headline"]);
+    expect(ending.set.blocks.map((b) => b.lines.map((l) => l[0]!.text))).toEqual([["THE HARROW LEDGER"], ["ASHWORTH TRUST CLOSES ITS DOORS", "ALDERMAN ASHWORTH MISSING"]]);
+    // Every block lies along its band and inside it; the smaller line below the headline's.
+    for (const page of [act2, ending]) {
+      const [mast, ...rest] = page.set.blocks;
+      for (const c of corners(mast!)) expect(inside(LEDGER_BANDS.masthead, c)).toBe(true);
+      for (const b of rest) for (const c of corners(b)) expect(inside(LEDGER_BANDS.headline, c), `${c[0].toFixed(0)},${c[1].toFixed(0)}`).toBe(true);
+      for (const b of page.set.blocks) expect(b.turn!).toBeLessThan(-3);
+    }
+    const [, head, below] = act2.set.blocks;
+    expect(below!.box[1]).toBeGreaterThan(head!.box[1] + head!.box[3] - 2);
+    // At a 1024-wide window the closing's panel is about 901 px wide: the smaller line at 13.5 px or more.
+    expect(below!.lines[0]![0]!.size! * (901 / 1672)).toBeGreaterThanOrEqual(13.5);
   });
 });
