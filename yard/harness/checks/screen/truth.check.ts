@@ -13,6 +13,7 @@ const check: Check = {
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.truth-status-dropped", "screen.truth-intent-off", "screen.truth-dead-control", "screen.v2-truth-status-dropped", "screen.v2-truth-intent-off", "screen.v2-truth-dead-control"],
+  reads: ["facts"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

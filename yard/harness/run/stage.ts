@@ -349,7 +349,9 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   if (L.isHarnessStage(a.stage)) return { code: 0, out: "a harness: stage is gated by its end: the lane's loop, then selftest and backtest" };
-  const what = a.check ? ["--check", a.check] : ["--stage", a.stage];
+  // A stage's gate makes again, for the lane's tree, each record its checks read that the merge before it left
+  // another tree's (records.ts): never a fix round on facts the round's loop wrote before the trunk came in.
+  const what = a.check ? ["--check", a.check] : ["--stage", a.stage, "--record"];
   const args = ["harness/bin/yard.ts", "check", ...what, "--game", a.game, "--runs", a.runs, "--workers", String(a.workers), ...(a.harness ? ["--harness", a.harness] : [])];
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);

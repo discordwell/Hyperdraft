@@ -85,6 +85,25 @@ export function targetsOnPage(): DropTarget[] {
   });
 }
 
+/**
+ * A drag after the window changed size (ask T7-drag-resize, the second game's slice, 2026-12-09: at 1024 the ghost kept
+ * its 1440 size, 120 px over 96 px cards; at 1920 it stood 220 px from the pointer until the mouse moved): drawn at the
+ * size the lifted card has now (`card`, its box in its place), held at the same share of it as it was grabbed, under
+ * the pointer's design point now (`p`). Pure.
+ */
+export function refit(s: DragState, card: { readonly w: number; readonly h: number }, p: { readonly x: number; readonly y: number }): DragState {
+  const w = card.w > 0 ? card.w : s.w;
+  const h = card.h > 0 ? card.h : s.h;
+  const grab = { x: s.w > 0 ? (s.grab.x / s.w) * w : s.grab.x, y: s.h > 0 ? (s.grab.y / s.h) * h : s.grab.y };
+  return { ...s, x: p.x, y: p.y, grab, w, h };
+}
+
+/** The lifted card in its place, by its uid and zone (page.ts `data-card-uid`, `data-card-zone`), never its ghost. */
+function cardInPlace(uid: number, from: string): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
+}
+
 /** A card dropped where nothing takes it, flying back from where it was let go. */
 export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number };
 
@@ -156,7 +175,10 @@ export function startDrag(opts: {
   const grab = { x: start.x - card.x, y: start.y - card.y };
   let dragging = false;
   let targets: DropTarget[] = [];
+  /** The pointer's last place on the window, which a resize leaves where it was. */
+  let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
+    client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
@@ -165,10 +187,29 @@ export function startDrag(opts: {
     }
     store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: dropUnder(targets, p.x, p.y) });
   };
+  // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
+  // one's: the box, the card in its place and the targets are read again here, and the ghost follows the pointer.
+  let frame: number | null = null;
+  const resized = () => {
+    if (!dragging || frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      const s = store.get();
+      if (!dragging || s === null) return;
+      const el = cardInPlace(opts.uid, opts.from);
+      const p = designPoint(client.x, client.y);
+      const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, p);
+      targets = targetsOnPage();
+      store.set({ ...next, over: dropUnder(targets, p.x, p.y) });
+    });
+  };
   const stop = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("resize", resized);
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
   };
   const up = () => {
     stop();
@@ -186,4 +227,5 @@ export function startDrag(opts: {
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", cancel);
+  window.addEventListener("resize", resized);
 }

@@ -2,8 +2,8 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { blockWord, cardLabel, midSentence, ruleCited, statusNameIn } from "@yard/core";
-import { actionNames, hubName, vocabularyOf } from "./names.ts";
+import { blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -38,7 +38,8 @@ export function shownCardTexts(obs: Observation): string[] {
   if (s.view !== "encounter") return [];
   const cards: CardFaceView[] = [...s.hand, ...s.window, ...s.habits];
   if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(...s.pending.revealed);
-  return [...cards.map(cardTextKey), ...statusesOnBoard(s, vocabularyOf(obs).statuses).map((d) => statusNoteKey(d.id))];
+  const names = vocabularyOf(obs);
+  return [...cards.map(cardTextKey), ...statusesNoted(s, names.statuses, names.words).map((d) => statusNoteKey(d.id))];
 }
 
 /** A unit's stacks of a status, 0 when it holds none. */
@@ -51,13 +52,13 @@ function stacks(s: object, id: StatusKey): number {
  * ticks. Players read "Exposed 3" as three times the damage and could not see why a number moved (tier 2 pilot 1,
  * missing information 7 and 17).
  */
-export function statusNote(d: StatusDef): string {
+export function statusNote(d: StatusDef, w: Pick<Words, "health"> = {}): string {
   if (d.note !== undefined) return d.note;
   const does: Readonly<Record<StatusDef["behaviour"], string>> = {
     hitBonus: "adds 1 damage per stack to each hit of its owner's attacks",
     takesMore: "makes its owner take more attack damage",
     dealsLess: "makes its owner deal less attack damage",
-    overTime: "makes its owner lose HP equal to its stacks as its turn starts",
+    overTime: `makes its owner lose ${healthWord(w)} equal to its stacks as its turn starts`,
   };
   const ticks: Readonly<Record<StatusDef["ticks"], string>> = {
     never: ", until the encounter ends",
@@ -72,6 +73,20 @@ export function statusNote(d: StatusDef): string {
 function statusesOnBoard(v: EncounterView, table: StatusTable): StatusDef[] {
   const all = [v.statuses, ...v.enemies.map((e) => e.statuses)];
   return table.filter((d) => all.some((st) => stacks(st, d.id) > 0));
+}
+
+/**
+ * The statuses whose notes the screen prints, in the table's order: those on the board, and for a game that notes a
+ * status from the turn an intent names it (Words.notesOnIntent), those an intent the player can read names.
+ */
+function statusesNoted(v: EncounterView, table: StatusTable, w: Words): StatusDef[] {
+  if (w.notesOnIntent !== true) return statusesOnBoard(v, table);
+  const named = new Set<string>();
+  if (!v.intentsHidden)
+    for (const e of v.enemies)
+      if (e.intentHidden !== true) for (const p of e.intent?.parts ?? []) if (p.part === "status") named.add(p.status);
+  const on = new Set(statusesOnBoard(v, table).map((d) => d.id as string));
+  return table.filter((d) => on.has(d.id) || named.has(d.id));
 }
 
 /** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it; a flag the game names, by its name. */
@@ -243,12 +258,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
     const st = statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers);
-    const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
+    const who = foeName(e, v.enemies, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
@@ -256,7 +271,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names)}${tell}`);
   else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}.`);
   lines.push(...stageLines(v, w));
-  for (const d of statusesOnBoard(v, names.statuses)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d)}`);
+  for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
@@ -279,7 +294,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
-  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
+  // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart.
+  const standing = v.standing?.length ?? 0;
+  lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` Standing: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
@@ -343,7 +360,7 @@ function board(v: BoardView, w: Words): string[] {
   const lines = [v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyLeft} ${w.daysOff} left${usable}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
-  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} HP${ruleCited(w, "rule 110")}.`);
+  if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${healthWord(w)}${ruleCited(w, "rule 110")}.`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
@@ -410,7 +427,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
   // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). HP ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(healthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}`];
   const s = obs.screen;
   switch (s.view) {
     case "encounter":

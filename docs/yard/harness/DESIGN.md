@@ -513,7 +513,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | F3 tune the run on Hard | Final numbers, the Regular table generated | `tune-round` | The bands of 5.2. Stable: one full pass with an empty change list on confirm seeds, then one read on the frozen seeds. | Open bands listed |
 | F4 variants | `bold-1`, and the asked step and one beyond | `solo`, a job | Every loop green on each variant; 5.6 | The variant is dropped and listed |
 | F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. The cold read's list of the telling (6.8, advisory). | `look-fix` |
-| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every sampled line among them (6.8) | Fix |
+| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every line among them (6.8) | Fix |
 | F7 shelf | The shelf entry, the hosted build proven in a local container | `solo` | The container serves each variant and loads a save. Prepared at any grade. The release pin (2.4) moves only after the owner's yes, and the deploy waits for a yes in every mode (L98). | Fix |
 | F8 page | `stops/3/`, `retro.md`, ledger updates | The session | `ledger check`; the grade | n/a |
 
@@ -537,6 +537,15 @@ The trunk is `main`. There is no long-lived branch.
   once it has committed that work. A merge that conflicts is undone, and the
   stage does not launch until the lane is merged by hand; the line names the
   files.
+- **A gate reads records of the tree it gates.** The screen checks read what a
+  loop wrote under `loops/.cache/<game>/`: the frame facts, the resize sweep
+  and the whole-game record, each stamped with the client build and, for the
+  facts, the walker. Each check names the records it reads. After the gate's
+  merge the gate builds the client from the lane's tree and makes again each
+  record that is not of that build or of the tree's facts module, and its log
+  says which and why (`yard check --record`, `harness/run/records.ts`). A step
+  that fails is run once more. A client that does not build is the stage's
+  defect, a gate of its own (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -636,7 +645,7 @@ No stage has a token budget (L3).
 | Loop | With a stop waiting | With no stops | At the end |
 |---|---|---|---|
 | Fix after a failed gate | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
-| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. |
+| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. An item about filed asks alone (their ids in its `ask`, or every part of its words naming one) waits while they are all open: it opens no round and is listed with them. An own defect that names an ask in passing goes round. |
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
@@ -668,6 +677,13 @@ A verdict also says how much it examined. A check declares the least it must
 see, read from `plan.ts`: a census over enemies must see every enemy the plan
 counts. Under that count the verdict is `fail`, whatever it found. A check
 that looked at nothing has not passed.
+
+A check whose record the gate could not make for its tree (2.3) is not run:
+it fails as "nothing examined". That is not the stage's defect. A gate that
+fails only so opens no round: the stage waits at its gate, the run halts as
+for the machine (2.8), and the halt names the command that reads the gate
+again once the records can be made. Beside a gate that found a defect, it is
+named and the fix round is for the defect alone.
 
 A gate refused by a fault of the harness's own (a guard that misread a file,
 a loop timed on a trunk a harness unit was fixing) is read again once the
@@ -738,7 +754,8 @@ minutes†; an API that does not come back after the prefix's probes; a deploy
 or other confirmed action; a stage's end refused by the machine alone (a loop
 past its budget while the bench reads the machine as loaded from outside at
 its cap, or past the wait for the worker lock a budget forgives; a lane whose
-packages do not install). That last opens no fix round, since the work was not
+packages do not install), or a gate whose checks examined nothing for records
+it could not make (2.6). That last opens no fix round, since the work was not
 at fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
 --regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
@@ -1584,10 +1601,14 @@ three things.
   line to the bible's `panelWords` reads it no more; a cutscene's whole keeps
   its budget.
 - **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
-  each line of the game's route, read by model readers that saw only what a
-  player saw before it, seated each run on the owner's line, the workshop's
-  words on a button and a long speech, and on known-good lines with period
-  talk among them.
+  every line of the game's route, its names and its labels among them, read by
+  model readers that saw only what a player saw before it and are told the
+  game's period and trade (its voice page), seated each run on the owner's
+  line, the workshop's words on a button and a long speech, and on known-good
+  lines with period talk among them. The game's own words are held first, by
+  rule, to the voice page's list of period and trade words (WORDS.md rule 9).
+  A line fails on whether a person would say it and whether it is understood
+  cold, never on a period word in a mouth or a name.
 - **Where it gates.** `words.cold-read` gates at F6. `words.cold-read-list`, the
   same answers as a list that blocks nothing, runs at T7, A4, G4, J1, F1 and
   F5; its count is on the stop page with the stage's open items.

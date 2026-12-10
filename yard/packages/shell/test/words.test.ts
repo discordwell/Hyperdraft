@@ -1,0 +1,48 @@
+// The shell's own words a newcomer reads (docs/yard/harness/WORDS.md: "the game's own words to the player stay
+// plain"). Regression (ask T7-shell-words, the second game's slice, 2026-12-09): a rarity's tooltip described the mark
+// ("A small corner and a diamond. Rarer than a common.") where the game never shows "common"; the settings drawer's last
+// heading was "ELSEWHERE" over a TITLE button; and with Names on, the glyphs on a card's face took no name where the
+// intents' and the statuses' did.
+
+import { createElement } from "react";
+import { describe, expect, it } from "vitest";
+import type { CardFace } from "../src/game.ts";
+import { Card } from "../src/ui/card/Card.tsx";
+import { RARITY_WORDS } from "../src/ui/card/rarity.tsx";
+import { Settings } from "../src/ui/Settings.tsx";
+import { render, tagsWith, testStore } from "./helpers.ts";
+
+const face: CardFace = { uid: 7, title: "Swing", text: "{glyph:hit} 6, then {glyph:guard} 3.", kind: "attack", rarity: "rare", art: null, glyph: "hit", cost: 1, upgraded: false };
+
+describe("the shell's words", () => {
+  it("says what a rarity means to the player: how often such a card is offered, not what its mark looks like", () => {
+    for (const w of Object.values(RARITY_WORDS)) {
+      expect(w.line).toMatch(/^Offered /);
+      expect(w.line).not.toMatch(/corner|diamond|star|\bcommon\b/i);
+    }
+  });
+
+  it("heads the settings drawer's way back to the title with words a person would say", () => {
+    const { store } = testStore();
+    store.newRun("regular");
+    const markup = render(store, createElement(Settings));
+    const legends = [...markup.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
+    expect(legends.at(-1)).toBe("STOP FOR NOW");
+    expect(legends).not.toContain("ELSEWHERE");
+    expect(markup).toContain("BACK TO THE TITLE");
+  });
+
+  it("writes each card-face glyph's name under it with Names on, and none with Names off", () => {
+    const { store } = testStore();
+    const at = (labels: boolean) => {
+      store.setSettings({ labels });
+      return render(store, createElement(Card, { face, w: 120, h: 170, zone: "hand" }));
+    };
+    const on = at(true);
+    expect(tagsWith(on, { "data-label-of": "hit" })).toHaveLength(1);
+    expect(tagsWith(on, { "data-label-of": "guard" })).toHaveLength(1);
+    expect(on).toMatch(/data-label-of="hit"[^>]*>Hit</);
+    expect(on).toMatch(/data-label-of="guard"[^>]*>Block</);
+    expect(tagsWith(at(false), { "data-label-of": "hit" })).toHaveLength(0);
+  });
+});

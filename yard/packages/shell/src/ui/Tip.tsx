@@ -32,6 +32,9 @@ function checkWords(w: TipWords): void {
 
 type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean };
 
+/** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
+export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
+
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 export const TIP_PRESS_MS = 400;
@@ -44,6 +47,12 @@ class Tips {
   private unpin: (() => void) | null = null;
   /** A long-press opened a card's peek: until it ends, no tooltip opens by that press. */
   private pressTaken = false;
+  /**
+   * The anchors the mouse is over, outermost first: an anchor inside another (a card's rarity corner inside the card, a
+   * status chip inside its plate) is entered after it and left before it. One hover waits to open at a time.
+   */
+  private hovered: Hover[] = [];
+  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
   readonly subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
@@ -70,6 +79,37 @@ class Tips {
     this.clearPin();
     this.open = null;
     this.emit();
+  }
+  /** The mouse came over an anchor: its tooltip opens after the hover's wait (at once when `reduced`). */
+  hover(h: Hover): void {
+    this.hovered = [...this.hovered.filter((x) => x.id !== h.id && x.el.isConnected), h];
+    this.arm(h);
+  }
+  /**
+   * The mouse left an anchor: its tooltip closes, and where the mouse is still over an outer anchor and nothing is
+   * open, the outer's opens again as a hover does. Regression (ask T7-tip-nested, the second game's slice, 2026-12-09):
+   * a card's tooltip was lost once its rarity corner had been hovered, since the card gets no new pointerenter while
+   * the pointer stays inside it. A pointer leaving both leaves the outer next, which stops it.
+   */
+  unhover(id: number): void {
+    this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
+    this.disarm();
+    if (this.open?.pinned !== true) this.hide(id);
+    const outer = this.hovered.at(-1);
+    if (this.open === null && outer !== undefined) this.arm(outer);
+  }
+  private arm(h: Hover): void {
+    this.disarm();
+    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false);
+    else
+      this.hoverTimer = setTimeout(() => {
+        this.hoverTimer = null;
+        this.show(h.id, h.words(), h.anchor(), false);
+      }, TIP_HOVER_MS);
+  }
+  private disarm(): void {
+    if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
+    this.hoverTimer = null;
   }
   /** Closes whatever is open, as a screen change or a press does. */
   clear(): void {
@@ -150,14 +190,13 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
       stop();
-      const el = opts.anchor?.() ?? e.currentTarget;
-      if (opts.reduced === true) tips.show(id.current, wordsRef.current, el, false);
-      else timer.current = setTimeout(() => tips.show(id.current, wordsRef.current, el, false), TIP_HOVER_MS);
+      const el = e.currentTarget;
+      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerLeave: (e) => {
       if (e.pointerType !== "mouse") return;
       stop();
-      if (tips.get()?.pinned !== true) tips.hide(id.current);
+      tips.unhover(id.current);
     },
     onPointerDown: (e) => {
       if (e.pointerType === "mouse") return;

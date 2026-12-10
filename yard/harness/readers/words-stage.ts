@@ -26,7 +26,8 @@ import { AT_ONCE, CODEX_MODEL, call, claudeReader, codexReader, gate } from "./m
 import type { Camera } from "./pictures.ts";
 import type { Answer, Calibration, CalibrationFrame, ModelReader, Picture, Spend } from "./types.ts";
 import type { CalLine, Route } from "./words.ts";
-import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeLine, joinRoutes, lineKey, normal, pagesRoute, plantsOn, screensRoute, tellingRoute } from "./words.ts";
+import { LONG_SPEECH, OWNER_LINE, WORDS_ID, WORDS_QUESTION, WORKSHOP_WORDS, askOf, gradeLine, joinRoutes, lineKey, namesOf, normal, pagesRoute, plantsOn, ruleFault, screensRoute, tellingRoute } from "./words.ts";
+import { voiceOf } from "./voice.ts";
 
 /** Two of three readers decide (DESIGN 7.4). */
 export const WORDS_PANEL = 3;
@@ -52,42 +53,46 @@ const marked = (route: Route, owner: ReadonlyMap<string, string>): Route =>
 
 /**
  * A game's route: its recorded pages, when the facts are there and trusted, then the lines of its content's telling not
- * drawn on any of them. The content is read as the story checks read it (checks/story/run.ts `contentOf`).
+ * drawn on any of them. The content is read as the story checks read it (checks/story/run.ts `contentOf`); its names
+ * mark what a page shows as a name. The game's voice page (voice.ts) gives the period and trade a reader is told.
  */
 export async function routeOfGame(root: string, gameId: string, game?: Game): Promise<GameRoute> {
   const got = await openFacts({ root, gameId });
   const set = "set" in got ? got.set : null;
-  let route: Route = set === null ? { game: gameId, lines: [], from: [], blind: [`the recorded pages: ${"why" in got ? got.why : ""}`] } : pagesRoute(gameId, set);
-  const pages = new Map<string, Page>();
-  if (set !== null) for (const p of set.pages()) if (route.lines.some((l) => "page" in l.shown && l.shown.page === p.at)) pages.set(p.at, p);
+  const blind: string[] = set === null ? [`the recorded pages: ${"why" in got ? got.why : ""}`] : [];
+  let story: Parameters<typeof namesOf>[1] = null;
+  let content: unknown = null;
   try {
     const g = game ?? (await (await import("../cmd/check.ts")).loadGame(gameId));
+    content = g.content;
     const { contentOf } = await import("../checks/story/run.ts");
-    const { story } = await contentOf(g, gameId, null);
-    route = joinRoutes(route, tellingRoute(gameId, story, new Set(route.lines.map((l) => normal(l.text)))));
+    story = (await contentOf(g, gameId, null)).story;
   } catch (e) {
-    route = { ...route, blind: [...route.blind, `the telling: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`] };
+    blind.push(`the telling: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
   }
-  return { route: marked(route, ownerWords(root, gameId)), pages, set };
+  const names = namesOf(content, story);
+  let route: Route = set === null ? { game: gameId, lines: [], from: [], blind: [] } : pagesRoute(gameId, set, names);
+  if (story !== null) route = joinRoutes(route, tellingRoute(gameId, story, new Set(route.lines.map((l) => normal(l.text)))));
+  const pages = new Map<string, Page>();
+  if (set !== null) for (const p of set.pages()) if (route.lines.some((l) => "page" in l.shown && l.shown.page === p.at)) pages.set(p.at, p);
+  const voice = voiceOf(join(root, ".."), gameId);
+  if (voice.told === null && voice.words.length === 0) blind.push(`the game's period and trade: ${voice.from}, so no reader is told them and the game's own words are held to no list of them`);
+  return { route: marked({ ...route, voice, names, blind: [...route.blind, ...blind] }, ownerWords(root, gameId)), pages, set };
 }
 
 // ---- which lines a run reads ----------------------------------------------------------------------------------------
 
-/** A line that holds a sentence: it ends one, or runs four words or more. */
-const sentence = (s: string): boolean => /[.?!]["'”’)]?$/.test(s.trim()) || s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length >= 4;
-/** One short label in this many is in the sample, picked by its words' hash†. */
-export const LABEL_SHARE = 3;
-
 /**
- * The sample, by rule: every story line, every line of the game's own words that holds a sentence, and one short label
- * (a button, a heading) in `LABEL_SHARE`, picked by a hash of its words so the same labels are read every run.
+ * The lines the cold read judges: every line on the route, the game's own words and its names among them. Until the HG
+ * check (2026-12-09) a short label was read one in three, by a hash of its words, so a period word on a button was never
+ * asked and never failed (WORDS.md rule 9).
  */
 export function sampleOf(route: Route): readonly number[] {
-  return route.lines.flatMap((l, i) => {
-    if (l.kind === "story" || sentence(l.text)) return [i];
-    return Number.parseInt(createHash("sha256").update(normal(l.text)).digest("hex").slice(0, 8), 16) % LABEL_SHARE === 0 ? [i] : [];
-  });
+  return route.lines.map((_, i) => i);
 }
+
+/** The lines a reader is asked: the sample less the lines the rule fails first (words.ts `ruleFault`). */
+export const askedOf = (route: Route): readonly number[] => sampleOf(route).filter((i) => ruleFault(route, i) === null);
 
 // ---- the readers ----------------------------------------------------------------------------------------------------
 
@@ -140,6 +145,9 @@ export const KNOWN_GOOD: readonly string[] = [
   "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?",
   "Two fellas went up an hour ago. Said they were her cousins.",
   "We record your runs without your name, to balance the game. You can turn this off in Settings.",
+  // The HG check's case (2026-12-09): period talk in a speaker's mouth, a word the route has not taught. A reader who
+  // fails it would strip a game's voice (BRIEF 5.22: "Period talk is fine, BTW.").
+  "The yard bull ran him off the freight, so he walked the rest.",
 ];
 
 let reference: Route | null = null;
@@ -220,7 +228,7 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
   const cache = openCache(opts.root, opts.gameId, { sign: true });
   const cal = calLinesOf(route);
   const run = calRunOf(cal);
-  const sample = sampleOf(route);
+  const sample = askedOf(route);
   const lookAt = (i: number): string | null => {
     const s = route.lines[i]!.shown;
     const p = "page" in s ? g.pages.get(s.page) : undefined;
@@ -235,7 +243,7 @@ export async function wordsStage(opts: WordsStageOpts): Promise<WordsStageResult
   const before = cache.history(WORDS_ID).flatMap((c) => (c.spend === undefined ? [] : [c.spend]));
   const first = opts.pool.slice(0, panel);
   const lacking = sample.filter((i) => first.some((r) => !has(i, r)));
-  log(`bill: words on ${opts.gameId}: ${route.lines.length} lines on the route (${route.from.join("; ")}), ${sample.length} in the sample, ${lacking.length} new or changed for the first seats`);
+  log(`bill: words on ${opts.gameId}: ${route.lines.length} lines on the route (${route.from.join("; ")}), ${sample.length} to ask (${route.lines.length - sample.length} fail by rule first and are asked of no reader), ${lacking.length} new or changed for the first seats`);
   for (const b of route.blind) log(`  not read: ${b}`);
   log(`  calls: calibration ${first.filter((r) => !onFile.has(`${r.id}@${r.version}`)).length} readers of ${panel} not yet calibrated on these lines, ${cal.length} lines each; lines at most ${Math.min(lacking.length, limit)} this run (the bound is ${limit}), once a seated reader that lacks one; at most ${AT_ONCE} at once`);
   log(before.length === 0 ? "  a call: not measured yet; calibration measures it" : `  a call, at the last calibrations: ${(mean(before.map((s) => s.ms)) / 1000).toFixed(1)} s, ${Math.round(mean(before.map((s) => s.input)))} tokens in and ${Math.round(mean(before.map((s) => s.output)))} out`);

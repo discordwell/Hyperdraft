@@ -85,6 +85,31 @@ describe("a stage's end refused by the machine", () => {
     expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
   });
 
+  // HH-A (the HG check's finding 1, 2026-12-09): the second game's slice gate read every screen gate "examined 0" on
+  // facts written before the gate's merge, and opened a round on nothing the stage did. A gate whose checks examined
+  // nothing for a record the gate could not make holds the stage at its gate the same way.
+  it("a gate whose checks examined nothing halts the run the same way, opens no round, and merges on the regate", async () => {
+    const why = "nothing examined: the gate could not make the frame facts for the tree it gates: a browser that did not start";
+    const run = new DryRun({ name: "records not made at T1's gate", stops: [], verdicts: { "dry.t1": { "1": { state: "fail", examined: 0, code: "verdict.nothing-examined", evidence: why } } }, work: {} });
+    made.push(run);
+    run.lanes.loop("pass");
+    const fails: string[] = [];
+    const out = await drive(run, (ok, what) => void (ok || fails.push(what)), (o) => o.standing === "halted");
+    expect(fails).toEqual([]);
+    const st = run.state();
+    expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
+    expect(st.halt!.message).toContain(`Its gates dry.t1 examined nothing: ${why}. No fix round is opened, since the work was not at fault.`);
+    expect(out.lines.join("\n")).toContain('Once the records can be made: pnpm yard advance --game probe --regate T1 --why "<what mended the records>"');
+    expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["gating", 1, 0]);
+    expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
+
+    // The records can be made: the gate reads them, and merges with no round spent.
+    writeFileSync(run.scriptFile, JSON.stringify({ "dry.t1": { "*": { state: "pass" } } }));
+    const again = await run.advance({ regate: { stage: "T1", why: "the browser starts again" } });
+    expect(again.lines[0]).toBe("regated T1: round 1's gate read again (the browser starts again); T1 is done (passed), with no round spent");
+    expect([run.state().halt, run.state().stages["T1"]!.loop.fix]).toEqual([null, 0]);
+  });
+
   it("a stage end the work refused still opens a fix round", async () => {
     const run = new DryRun({ name: "the work at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);

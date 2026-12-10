@@ -216,6 +216,33 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
   };
 }
 
+/**
+ * The steps that make a game's records again, one plan for each, as a gate runs them (harness/run/records.ts): the
+ * build, which every record is read against; the frame facts, as `pnpm gfx`'s facts step writes them (without the
+ * walker's plants, which are the loop's proof and not a record); the resize sweep, as `pnpm gfx:input` writes it, its
+ * plants among it (the check reads them); and the whole-game record, as `pnpm full` writes it (a shell game's only:
+ * the first game's own client writes none). `stage` holds the whole-game record to the stage's acts.
+ */
+export function recordPlans(g: Graphics, exists: (path: string) => boolean, stage: string | null = null): { readonly build: LoopPlan; readonly facts: LoopPlan; readonly resize: LoopPlan; readonly whole: LoopPlan } {
+  const facts = node("facts", "loops/facts.ts", ["--game", g.id, "--no-plants"], { quiet: true });
+  const sweep = node("resize sweep", "loops/resize.ts", ["--game", g.id], { quiet: true });
+  if (g.client.kind === "app") {
+    const dir = g.client.dir.replace(/^yard\//, "");
+    return {
+      build: { keeps: buildRewrites(dir), first: [{ label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true }], lanes: [] },
+      facts: { first: [...recordFirst(g, exists), { ...facts, needsFrames: true }], lanes: [] },
+      resize: { first: [...recordFirst(g, exists), node("client frames", `${dir}/gfx/client-frames.ts`, [], { quiet: true, gate: true }), { ...sweep, needsFrames: true }], lanes: [] },
+      whole: { first: [], lanes: [] },
+    };
+  }
+  return {
+    build: { first: [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true })], lanes: [] },
+    facts: { first: [facts], lanes: [] },
+    resize: { first: [sweep], lanes: [] },
+    whole: { first: [node("whole-game test", "loops/whole.ts", ["--game", g.id, ...(stage === null ? [] : ["--stage", stage])], { quiet: true })], lanes: [] },
+  };
+}
+
 /** A plan as the lines `--dry-run` prints: each step's command, lanes side by side marked. */
 export function planLines(p: LoopPlan): string[] {
   const line = (s: LoopStep) => `${Object.entries(s.env ?? {}).map(([k, v]) => `${k}=${v} `).join("")}${s.cmd.startsWith(YARD) ? s.cmd.slice(YARD.length) : s.cmd} ${s.args.join(" ")}${s.gate === true ? "  (stops its lane when it fails)" : ""}`;

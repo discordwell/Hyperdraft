@@ -13,7 +13,7 @@ import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
 import type { TimingCtx } from "./timing.ts";
-import { RETURN_MS, SKIP_RATE, cueTiming, speedFactor } from "./timing.ts";
+import { SKIP_RATE, cueTiming, returnMs, speedFactor } from "./timing.ts";
 
 /** A cue placed on the replay's clock, with the presented view once it has landed. Times are ms at the laid speed. */
 export type Laid<G extends GameShape> = { readonly cue: Cue<EventOf<G>>; readonly beats: readonly Beat[]; readonly at: number; readonly dur: number; readonly seq: number; readonly view: ViewOf<G> };
@@ -46,7 +46,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
   const struck: { readonly who: string; readonly last: boolean }[] = [];
-  const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null }).map((b): Beat => {
+  const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null, level: d.timing.level }).map((b): Beat => {
     if (b.beat === "attack") s.strikes.attack(b);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
@@ -72,7 +72,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
       attack.dur = at - attack.at;
       s.awaiting.delete(b.who);
     }
-    if (b.last) s.t = Math.max(s.t, at + tm.gap + RETURN_MS);
+    if (b.last) s.t = Math.max(s.t, at + tm.gap + returnMs(d.timing.level));
   }
   for (const b of beats) if (b.beat === "attack" && b.hits > 0) s.awaiting.set(b.who, laid);
   return laid;

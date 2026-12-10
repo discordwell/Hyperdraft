@@ -65,4 +65,6 @@ export const noirWords: Words = {
   // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, totals in brackets.
   actorLead: "kind",
   totals: "brackets",
+  // When the story between cases first speaks, for the text game's `story` before it has (HH).
+  storyStarts: "when the first case closes",
 };

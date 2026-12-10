@@ -48,6 +48,7 @@ export type CheckSpec = {
   readonly on?: { readonly player: string; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };
   readonly stages?: readonly string[];
   readonly least?: number;
+  readonly reads?: readonly string[];
   /** The body of `run(game, ctx)`. The default passes, having examined 5 things. */
   readonly run?: string;
 };
@@ -63,6 +64,7 @@ export function checkSource(s: CheckSpec): string {
     plants: s.plants ?? [s.id],
     ...(s.target === undefined ? {} : { target: s.target }),
     ...(s.on === undefined ? {} : { on: s.on }),
+    ...(s.reads === undefined ? {} : { reads: s.reads }),
   };
   const least = s.least === undefined ? "" : `least: () => ${s.least},`;
   const run = s.run ?? `return { check: "${s.id}", state: "pass", examined: 5, stamp: ctx.stamp, evidence: "a toy check looked at five things" };`;

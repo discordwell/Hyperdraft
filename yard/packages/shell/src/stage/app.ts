@@ -169,6 +169,9 @@ export class StageApp {
     if (resized && this.backdropDrawn && this.backdropShown !== "") this.later();
     else this.wantBackdrop(this.driver.time.now());
     this.invalidate();
+    // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
+    // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
+    this.tell(this.driver.time.now());
   }
 
   /** The source the scene's backdrop draws from at the stage's size now, made once a key and size. */
