@@ -673,3 +673,12 @@
 {"at":"2026-12-10T09:58:26.713Z","key":"note|LN61","event":"note","row":"LN61","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
 {"at":"2026-12-10T10:01:30.907Z","key":"by-hand|launched|T6|r5|p0|wf_d738376a-a44","event":"by hand","stage":"T6","round":5,"what":"T6's several round was recorded as a job; its workflow's run wf_d738376a-a44 replaces that record"}
 {"at":"2026-12-10T10:01:30.907Z","key":"started|T6|r5|p0|wf_d738376a-a44","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"wf_d738376a-a44"}
+{"at":"2026-12-10T10:28:27.957Z","key":"result|T6|r5|p0","event":"result","stage":"T6","round":5,"part":0,"work":"several","result":"results/T6/r5/p0.json"}
+{"at":"2026-12-10T10:28:27.957Z","key":"hours|T6|r5|p0","event":"agent-hours","stage":"T6","round":5,"hours":0.4975511111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-10T10:28:27.957Z","key":"trunk|T6|r5|gate","event":"trunk","stage":"T6","round":5,"when":"gate","from":"6a02ffba65025712871b5e5be8150caf59bdc2a8","to":"bd59cf722a8642f2517b29b97af697b7ce1c2814"}
+{"at":"2026-12-10T10:28:27.957Z","key":"load|T6|r5","event":"load","stage":"T6","round":5,"load":19.97}
+{"at":"2026-12-10T10:28:27.957Z","key":"cell|T6|r5|art.hue-spread","event":"cell","stage":"T6","round":5,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T10:28:27.957Z","key":"cell|T6|r5|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":5,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T10:28:27.957Z","key":"gate|T6|r5","event":"gate","stage":"T6","round":5,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-10T10:28:27.957Z","key":"merge|T6|r5","event":"merge","stage":"T6","round":5,"commit":"bd59cf722a8642f2517b29b97af697b7ce1c2814","outcome":"passed"}
+{"at":"2026-12-10T10:28:27.957Z","key":"note-taken|LN61","event":"note","row":"LN61","state":"taken","by":["T6 r5 p0"]}

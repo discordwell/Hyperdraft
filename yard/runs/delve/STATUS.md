@@ -1,24 +1,24 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 38.7 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T5 5.3 of 8.9, T6 5 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9
+Bill: 39.2 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T6 5.5 of 8.9, T5 5.3 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 61 rows; 50 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T6, words free, harness free.
+Late notes: 61 rows; 51 taken, 10 placed, 0 open, 0 red.
+Lanes: gameplay held by T3, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
-| T6 | running | 5 | amend-packet | 0.1 h |  | - Plan: F1 (dark rule on two fights), F2 (deep stratum inks), F3 (seam as a vein), F4 (ink names), F |
-| T3 | pending | 3 | following |  | needs T6 | - DONE. |
+| T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
+| T3 | ready | 3 | following |  |  | - DONE. |
 | T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
-| T7 | pending | 8 | following |  | needs T5, T6 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
+| T7 | pending | 8 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 2 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
