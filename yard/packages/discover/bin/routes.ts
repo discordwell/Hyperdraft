@@ -136,7 +136,7 @@ const result: RoutesMeasured = {
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result, null, 1)}\n`);
-writeFileSync(out.replace(/\.json$/, ".md"), renderRoutes(result, judge(result, line, LEAST), (game.content.cards as Record<string, CardDef>)));
+writeFileSync(out.replace(/\.json$/, ".md"), renderRoutes(result, judge(result, line, LEAST), { ...(game.content.relics as Record<string, { readonly name: string }>), ...(game.content.cards as Record<string, CardDef>) }));
 log(`routes: wrote ${out} and its .md (${describeCards(starterCards)})`);
 await runPool.close();
 void add;

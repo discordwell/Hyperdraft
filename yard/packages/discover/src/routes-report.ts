@@ -7,7 +7,8 @@ import type { RoutesJudged, RoutesMeasured } from "./routes.ts";
 const f2 = (n: number): string => (Number.isFinite(n) ? n.toFixed(2) : "-");
 const pct = (n: number): string => `${Math.round(n * 100)}%`;
 
-export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly<Record<string, CardDef>> = {}): string {
+/** `names`: the content's cards and relics by id, whose names the page prints. */
+export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly<Record<string, Pick<CardDef, "name">>> = {}): string {
   const name = (id: string): string => cards[id]?.name ?? id;
   const names = (ids: readonly string[]): string => (ids.length === 0 ? "none" : ids.map(name).join(", "));
   const out: string[] = [];
