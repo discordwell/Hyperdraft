@@ -57,3 +57,13 @@ Set aside:
 - Speakers: the first game's 34 "Someone" lines (HO counted 36 before its empty-line fix) now 0: 26 speakers, 15 by the
   game's words (line's own, scene's, game's name), 11 by where they first speak. Red before: speakers.test.ts failed
   with 34 Someone lines; green after.
+
+## The trunk merged (delve T4 r3): the owner's runs are now of an older build
+
+- After merging origin/yard-trunk (delve's pack renamed, content 84636afeef3892df), this tree refuses the five runs
+  (content bcb6d3d98d2a7de2). The read now reads such a run on the build that wrote it: `run/on-build.ts copyBuild`
+  (split out of runOnBuild) makes a scratch copy of the commit, and this tree's reading drives that build's own engine,
+  pack, core, sim and ladder (`buildAt`). The five runs read on 2e351b61 and 3842eef2 in 23 s; the same reading as
+  before the merge; the copies removed. A run whose commit is missing or built dirty is said so with what its record says.
+- Tests: balance.test.ts "a run this build cannot replay" records on the committed head, reads it with another pack, and
+  reads it on the head's copy; a made-up commit is refused with the record's words.
