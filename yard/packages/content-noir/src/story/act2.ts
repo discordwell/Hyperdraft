@@ -1,42 +1,41 @@
-// Act 2's story between cases, "Dry Work", written to office-and-city.md section 11 from the cases as built
+// Act 2's story between cases, "Black Water" (it was "Dry Work"), written to office-and-city.md section 11 from the cases as built
 // (act2/*.ts), story bible sections 5 and 8 and run-whole.md. Act 2 never goes to Tuesday's Flats; Rosa, Doc and the
 // telephone carry the act. The plants stay planted and unexplained: the payroll twice over, the bearings under Crown
 // Hill, the silver signed for the C.I.L., the three Hales.
 
 import { leadId } from "@yard/core";
-import { CAVE_IN_UNANSWERED } from "../act2/flags.ts";
-import { BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, MOLLY_B, POUR_NIGHT, ROSA_HEARS, SECTION_FOUR, STEWARD } from "../act2/cases.ts";
-import { LAST_CALL_AT_THE_GILDED_BELL, SLUICE_GATE_NINE, UNION_HALL_THURSDAY_NIGHT } from "../act2/spine.ts";
+import { WALT_HOME } from "../act2/flags.ts";
+import { BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "../act2/cases.ts";
+import { DOWN_NUMBER_NINE, SECTION_FOUR, SLUICE_GATE_NINE, UNION_HALL_THE_LAST_RALLY } from "../act2/spine.ts";
 import { BAG_MAN, PICKET_COFFEE, POLICY_WRITER, RAID_WAGON, RYE_ON_THE_TROLLEY, RYE_UNDER_THE_BREAD, TUNNEL_MOUTH, WAKE_AT_THE_ANCHOR } from "../act2/street.ts";
-import { A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_9, A2_MIDPOINT } from "../act2/leads.ts";
+import { A2_1, A2_10, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "../act2/leads.ts";
 import { on } from "./act1.ts";
 import type { ActStory, CaseStory, DayOffStory, LeadStory } from "./types.ts";
 
 export const act2Cases: readonly CaseStory[] = [
-  // --- The cold open
+  // --- The cold open (story v2 C3): no passed, nobody to fight.
   {
-    case: LAST_CALL_AT_THE_GILDED_BELL, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
-    picture: { cracked: "close/last_call" },
-    cracked: ["Take it with you. I never saw it."],
-    passed: ["Take it with you. I never saw it."],
+    case: SECTION_FOUR, speaker: "bust/shift_boss", knows: ["cut"],
+    picture: { cracked: "close/section_four" },
+    cracked: ["That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."],
     hands: {},
   },
 
-  // --- The midpoint
+  // --- The midpoint (story v2 C4): no portrait and no words (act2.pictures.md); the black glass and the crates carry it,
+  // and Walt beside Nell when he came up. Nell, at the cage, hands on one more.
   {
-    case: UNION_HALL_THURSDAY_NIGHT, speaker: "bust/chairman", knows: ["cut", "docks"],
+    case: DOWN_NUMBER_NINE, speaker: "augie", knows: ["cut"],
+    picture: { cracked: "close/down_number_nine", when: [{ when: [on(WALT_HOME)], then: "close/down_number_nine.walt_home" }] },
+    cracked: [],
+    hands: { by: "bust/nell" },
+  },
+
+  // --- The late case (story v2 C4, rule 107): Gorski's close; the cave-in's swap and the hands are cut.
+  {
+    case: UNION_HALL_THE_LAST_RALLY, speaker: "bust/chairman", knows: ["cut", "docks"],
     picture: { cracked: "close/last_rally" },
     cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
     passed: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
-    // With the cave-in unanswered the reports send nobody home (the step's on-fill reads the flag).
-    swap: [{
-      when: [on(CAVE_IN_UNANSWERED)],
-      then: {
-        cracked: [],
-        passed: [],
-      },
-    }],
-    hands: {},
   },
 
   // --- The pool leads' cases
@@ -75,10 +74,10 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    // No passed: nobody to fight.
-    case: SECTION_FOUR, speaker: "bust/shift_boss", knows: ["cut"],
-    picture: { cracked: "close/section_four" },
-    cracked: ["That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."],
+    case: LAST_CALL_AT_THE_GILDED_BELL, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    picture: { cracked: "close/last_call" },
+    cracked: ["Take it with you. I never saw it."],
+    passed: ["Take it with you. I never saw it."],
     hands: {},
   },
 
@@ -164,15 +163,16 @@ export const act2Cases: readonly CaseStory[] = [
 const street = (id: string) => leadId(id);
 
 export const act2Leads: readonly LeadStory[] = [
-  // The union's handbill under the door (BUILD-WORDS 4: its words set in code, W11).
-  { lead: A2_MIDPOINT, channel: "door", shows: { prop: "handbill" } },
+  // Nell at the door's glass in her husband's pit coat (story v2 C4; act2.pictures.md: every Act 2 arrival she brings).
+  { lead: A2_MIDPOINT, channel: "door", shows: { glass: "office/glass/nell" } },
   { lead: A2_1, channel: "cobbler", circles: ["docks"] },
   { lead: A2_1B, channel: "paper", circles: ["docks", "cut"] },
-  { lead: A2_2, channel: "door", circles: ["cut"] },
+  { lead: A2_2, channel: "door", circles: ["cut"], shows: { glass: "office/glass/nell" } },
   { lead: A2_3, channel: "rosa", circles: ["lantern", "precinct"] },
   { lead: A2_3B, channel: "phone", circles: ["precinct", "lantern"] },
   { lead: A2_4, channel: "phone", circles: ["lantern", "hill"] },
-  { lead: A2_9, channel: "paper", circles: ["cut"] },
+  // Story v2 C3: Rosa on the telephone.
+  { lead: A2_10, channel: "rosa", circles: ["lantern", "precinct"] },
   { lead: A2_5, channel: "phone" },
   { lead: A2_6, channel: "door" },
   { lead: A2_7, channel: "phone" },
@@ -202,7 +202,8 @@ export const act2DaysOff: readonly DayOffStory[] = [
 export const act2Story: ActStory = {
   act: 2,
   beat: [],
-  // Day 7 (seams.pictures.md, Act 2's office): a gray kid glove across Ida's paper on the blotter, over its witness line,
-  // there to the act's end, and no words. Days 5 (Doc's toe tag) and 10 (the handbill) come with the plan's cases.
-  days: { 7: { prop: "glove", stays: true } },
+  // The office's days (seams.pictures.md, Act 2's office; story v2 C4 and C6): day 5, Doc's toe tag under the door (its
+  // words set in code, W11); day 7, a gray kid glove across Ida's paper on the blotter, over its witness line, there to
+  // the act's end; day 10, the union's handbill under the door (its words set in code). No words are spoken.
+  days: { 5: { prop: "tag" }, 7: { prop: "glove", stays: true }, 10: { prop: "handbill" } },
 };

@@ -48,7 +48,7 @@ export const BAND: Record<CaseTier, { readonly low: number; readonly high: numbe
 export const CALENDAR_TOP: Readonly<Record<string, number>> = {
   word_out: 30, ragman_paying: 45,
   // Run-whole.md section 3.1 (2026-12-06): Act 2's 40 and 55, Act 3's 48 and 64.
-  coyle_asking: 40, dunne_paying: 55,
+  special_police: 40, strike_broken: 55,
   league_knows: 48, tenants_out: 64,
 };
 

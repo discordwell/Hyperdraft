@@ -1,159 +1,222 @@
-// Act 2's spine (act2-staged.md sections 4 to 6, "Dry Work"): one cold open, the midpoint and one boss case, with Harlan
-// Dunne. run-whole.md section 9 (Act 2 item 1, 2026-12-06): "one of each" for both later acts. Ids are the story names
-// in snake case.
+// Act 2's spine (act2-staged.md sections 4 to 6, "Black Water", as story v2 BUILD C3, C4 and C5 rebuild it in the words
+// table's words): Section Four, the cold open; Down Number Nine, the midpoint; the Last Rally, the late case on day 11
+// (rule 107); and Mayor Hale at Sluice Gate Nine, the boss. Ids are the story names in snake case.
 
 import type { BossDef, CaseDef, EnemyDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { BENNY, CHAIRMAN, DOT } from "./people.ts";
-import { CAVE_IN_UNANSWERED, COYLE_ASKING, DUNNE_PAYING, LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "./flags.ts";
-import { LAST_WAVE_TURN, action, advance, apply, attack, cycle, damage, defeat, fleeAll, later, player, rewrite, rewritten, self, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
+import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS, TRAPPED_SANDHOG } from "./people.ts";
+import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
+import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, later, player, rewrite, rewritten, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
-import { BOUNCER, CALL_THE_LINE, DUNNE, FLATFOOT, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
+import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
-export const LAST_CALL_AT_THE_GILDED_BELL = caseId("last_call_at_the_gilded_bell");
-export const UNION_HALL_THURSDAY_NIGHT = caseId("union_hall_thursday_night");
+export const SECTION_FOUR = caseId("section_four");
+export const DOWN_NUMBER_NINE = caseId("down_number_nine");
+export const UNION_HALL_THE_LAST_RALLY = caseId("union_hall_the_last_rally");
 export const SLUICE_GATE_NINE = caseId("sluice_gate_nine");
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 // ---------------------------------------------------------------------------
-// The cold open (day 1)
+// The cold open (day 1): Section Four
 
-const FRONT_DOOR = wayId("front_door");
-const bellFloor: Place = { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [{ id: FRONT_DOOR, at: { x: 0.96, lift: 0.1 } }] };
+// First pass: 9 then 5 (section 8's 7 then 4 sat under Act 2's floor of 9, lint 8).
+const fall = action("the_fall", "Rockfall", [damage(9, { target: player })], "earth");
 
 /**
- * Act2-staged.md section 4, with run-whole.md R1 and R2 (2026-12-06). Strand's warning is the opening, a voice with
- * his bust at the front door: the story bible makes him "in the run the cop who warns Augie off". Dot stands behind
- * the coat-check half-door holding the black book she has just lifted back out of a coat (R1), and talking to her is
- * what lets her go: her step's beat ends with her line and she leaves the picture with it. Benny stands at the front
- * door, the envelope's sergeant, a bystander with no line (R2). The Bouncer bars the back way on turn 1; the raid
- * comes in the front, a Flatfoot on turn 2 and the raid's muscle with Coyle's gun on turn 4 or 5. Passing by fighting
- * is all five: Dot slips away whatever happens, because she is not in the fight.
+ * Story v2 C3: Act 2's cold open, its rules and numbers as built when it was a pool lead (A2-9). The owner, 2026-12-04
+ * (BRIEF 5.4): "I don't want a timer." The inverse of Tar Street: the heading hurts less once the set is shored (rule
+ * 139). No enemies, no waves, no way through by fighting (lints 14 and 19). Strand and the company guard stand at the
+ * gate at the left (act2.pictures.md, Section Four); the trapped miner stays at the rubble's edge (the split's ruling
+ * 17); the shift boss, listening, hears a fifth tapping as Dig them out opens.
  */
-export const lastCallAtTheGildedBell: CaseDef = {
-  id: LAST_CALL_AT_THE_GILDED_BELL, name: "Last Call at the Gilded Bell", act: 2, tier: "normal", street: false,
-  place: bellFloor,
-  // The words table (2026-12-09) moves Strand's warning to Section Four, Act 2's cold open, and the profile's swap with
-  // it (client LineBubble.tsx); here the bouncer at the coat room's half door says what he wants (BUILD-WORDS W2).
-  opening: { who: { by: "enemy", enemy: BOUNCER }, says: "Coat room's closed, pal." },
-  people: [{ who: DOT, at: 0.12 }, { who: BENNY, at: { x: 0.96, lift: 0.1 } }],
-  enemies: [{ enemy: BOUNCER, cast: null, ownStep: stepKey("out_the_back") }, { enemy: PRECINCT_DICK, cast: { cast: "fixed", name: "the dry squad dick" }, ownStep: null }],
-  waves: [
-    wave([slot(FLATFOOT)], 2, undefined, { via: FRONT_DOOR }),
-    wave([slot(FLATFOOT), slot(TORPEDO)], LAST_WAVE_TURN.normal, undefined, { via: FRONT_DOOR }),
-  ],
-  scene: { name: "The Gilded Bell", pattern: null },
-  // In order: she has to talk before she can run, and he leaves after her.
+export const sectionFour: CaseDef = {
+  id: SECTION_FOUR, name: "Section Four", act: 2, tier: "normal", street: false,
+  place: { plate: "bg/case/section_four", mirror: false, ways: [] },
+  // BUILD-WORDS W2 (2026-12-09): Strand's warning, moved here by the words table, in his voice at the gate; after an Act 2
+  // death the profile swaps it (rule 150, client LineBubble.tsx PROFILE_LINES).
+  opening: { who: { by: "person", person: STRAND }, says: "This is company business, Mr. Sloane. Go home." },
+  people: [{ who: COMPANY_GUARD, at: 0.04 }, { who: STRAND, at: 0.11 }, { who: TRAPPED_SANDHOG, at: 0.72 }],
+  enemies: [],
+  waves: [],
+  scene: { name: "The Roof", pattern: cycle([], [fall], [{ when: { swap: "stepFilled", step: stepKey("shore_the_set") }, from: fall, to: action("settling", "Loose Stones", [damage(5, { target: player })], "earth") }]), at: { x: 0.6, lift: 0.3 } },
+  // Together, then in order: shoring and listening are two jobs in one heading; the digging needs both.
   beats: [
-    together(step("get_dot_talking", "The coat check", [symbols(4, "lens", "lips")], { at: 0.24, pose: "lips", faces: "left", subject: { person: DOT } })),
+    together(
+      step("shore_the_set", "Shore up the tunnel", [symbols(3, "key")], { at: 0.34, pose: "force", subject: { thing: "the cracked set", at: 0.42 } }),
+      step("the_tapping", "The tapping", [symbols(3, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: TRAPPED_SANDHOG } }),
+    ),
     {
-      steps: [step("out_the_back", "Out the back", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } })],
-      people: [{ who: BENNY, at: { x: 0.96, lift: 0.1 } }]
+      steps: [step("dig_them_out", "Dig them out", [symbols(4, "boot", "key")], { at: 0.5, pose: "force", subject: { thing: "the fall", at: 0.72 } })],
+      line: { who: { by: "person", person: SHIFT_BOSS }, says: "That's five of them tapping. There's only four men down there." },
     },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
-// The midpoint (day 4)
+// The midpoint (day 4): Down Number Nine
+
+const OLD_WORKINGS = wayId("old_workings");
+const deepHeading: Place = { plate: "bg/case/down_number_nine", mirror: false, ways: [{ id: OLD_WORKINGS, at: { x: 0.02, lift: 0.12 } }] };
+const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
+
+/**
+ * Story v2 C4, first pass: below the third level, two of the deep shift and an honest Miner, who can be talked up the
+ * ladder; a Pale Crawler out of the old workings at the left on turn 3; one more of the deep shift last. Nell waits at
+ * the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when he came up.
+ */
+export const downNumberNine: CaseDef = {
+  id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
+  place: deepHeading,
+  opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
+  people: [{ who: NELL, at: 0.06 }],
+  enemies: [slot(DEEP_SHIFT), slot(DEEP_SHIFT), slot(SANDHOG)],
+  waves: [
+    wave([slot(PALE_CRAWLER_ACT2)], 3, undefined, { via: OLD_WORKINGS }),
+    // "One Deep Shift when the room is cleared (the last wave)": every wave comes in when the room is cleared (rule 176),
+    // and an ordinary case's last wave is due on turn 4 or 5 (lint 14).
+    wave([slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
+  ],
+  scene: { name: "The Shaft", pattern: null },
+  beats: [
+    // Facing the cage at the left: the key pose is painted facing right only, so he hauls the cage's gate (force), from
+    // outside it, clear of Nell.
+    together(step("down_the_cage", "Down the cage", [symbols(3, "key")], { at: 0.2, pose: "force", faces: "left", subject: THE_CAGE })),
+    together(
+      step("what_the_deep_shift_digs", "What the deep shift digs", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens", subject: { thing: "the heading's face", at: 0.36 } }),
+      step("talk_the_miner_out", "Talk the miner out", [defeat(SANDHOG), symbols(3, "lips")], { at: 0.24, pose: "lips", names: SANDHOG, onFill: [fleeAll(SANDHOG)] }),
+    ),
+    together(step("up_before_the_shift_change", "Up before the shift change", [symbols(4, "boot", "key")], { at: 0.16, pose: "boot", faces: "left", subject: THE_CAGE })),
+  ],
+  optional: { key: stepKey("say_nells_name"), name: "Say Nell's name", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
+  rival: null, onClose: [], followUps: [],
+};
+
+// ---------------------------------------------------------------------------
+// The late case (day 11, rule 107): the Last Rally
 
 const BACK_DOORS = wayId("back_doors");
 const unionHall: Place = { plate: "bg/case/union_hall_thursday_night", mirror: false, ways: [{ id: BACK_DOORS, at: { x: 0.97, lift: 0.2 } }] };
 
 /**
- * Act2-staged.md section 5. Talking does the fighting: the reports read to the hall send every Sandhog home and turn
- * the Captains' Call the Line to Sign, unless the hall lost men under Section Four and nobody came
- * (cave_in_unanswered). The second beat is the reverse shot, the dais at the left, and the chairman's line plants
- * "Hale is one man". The brass lamp pin under the front row sets lapel_lamp, which the Act 3 cold open reads.
+ * Story v2 C4: Act 2's late case, the union's last rally before the vote, its enemies and waves as built when it was the
+ * midpoint. Dunne, on his own figure on the floor, tells the hall Augie is company; talking does the fighting: the men's
+ * debts read to the hall send every Miner home and turn the Union Men's Call a Miner Over to Picket Sign, and Dunne shouts
+ * after the men he has lost. The second beat is the reverse shot. The brass lamp pin under the seats pays 10 gold (story
+ * v3 10.3) and sets lapel_lamp, which the Act 3 cold open reads.
  */
-export const unionHallThursdayNight: CaseDef = {
-  id: UNION_HALL_THURSDAY_NIGHT, name: "The Last Rally", act: 2, tier: "normal", street: false,
+export const unionHallTheLastRally: CaseDef = {
+  id: UNION_HALL_THE_LAST_RALLY, name: "The Last Rally", act: 2, tier: "normal", street: false,
   place: unionHall,
-  opening: { who: { by: "person", person: CHAIRMAN }, says: "That's a company man, boys. Throw him out." },
-  people: [{ who: CHAIRMAN, at: { x: 0.9, lift: 0.18 } }],
-  // Rule 185: from day 5 a second Captain stands in the first wave and another Goon comes with the squad; from day 9 a
+  opening: { who: { by: "person", person: DUNNE }, says: "That's a company man, boys. Throw him out." },
+  // Staged from the art run's record (games/four-dollars/art/acts.ts ACT_CASES), where it could be seen. Dunne on the
+  // floor between Augie and the fight, seen whole once the Torpedo makes four (the row reaches 0.4). Gorski only in the
+  // reverse shot, in his chair, painted facing right, with Dot beside him at the clerk's table, both at the hall's left,
+  // and Augie reading the box from Dot's other side: on the dais at the right (0.9, then 0.845) the third to sixth fighter
+  // stood on him. Dunne is off the reverse shot, as the art run staged it: his shout comes from the floor with his face
+  // beside it (the told last wave stood on him there, and three names under figures were a word too many).
+  people: [{ who: DUNNE, at: 0.34 }],
+  // Rule 185: from day 5 a second Union Man stands in the first wave and another Goon comes with the squad; from day 9 a
   // Torpedo comes on turn 2.
-  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(COYLE_ASKING, PICKET_CAPTAIN)],
+  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
   waves: [
-    wave([later(DUNNE_PAYING, TORPEDO)], 2),
+    wave([later(STRIKE_BROKEN, TORPEDO)], 2),
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
-    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(COYLE_ASKING, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
+    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
   ],
   scene: { name: "The Union Hall", pattern: null },
   beats: [
     together(step("get_the_floor", "Get the floor", [symbols(3, "lips")], { at: 0.2, pose: "lips", subject: { thing: "the floor microphone", at: 0.24 } })),
     {
       steps: [
-        step("the_buried_safety_reports", "The men's debts", [symbols(3, "lens", "book")], {
-          at: 0.12, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
-          onFill: [{
-            op: "if", cond: { cond: "flag", flag: CAVE_IN_UNANSWERED, set: false },
-            then: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
-            else: [],
-          }],
+        step("the_mens_debts", "The men's debts", [symbols(3, "lens", "book")], {
+          at: 0.2, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
+          onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
+          line: { who: { by: "person", person: DUNNE }, says: "Go on, sit down in Number Nine! I hope you drown down there." },
         }),
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips" }),
       ],
       place: { ...unionHall, mirror: true },
-      people: [{ who: CHAIRMAN, at: { x: 0.08, lift: 0.18 } }]
+      people: [{ who: CHAIRMAN, at: { x: 0.08, lift: 0.18 }, figure: "person.chairman_seated" }, { who: DOT, at: 0.1, figure: "person.dot_clerk" }],
     },
   ],
-  optional: { key: stepKey("the_lamp_on_the_floor"), name: "The pin under the seats", goal: symbols(1, "key"), reward: [setFlag(LAPEL_LAMP)] },
+  optional: { key: stepKey("the_lamp_on_the_floor"), name: "The pin under the seats", goal: symbols(1, "key"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }, setFlag(LAPEL_LAMP)] },
   rival: null, onClose: [], followUps: [],
 };
 
 // ---------------------------------------------------------------------------
-// The boss (day 12): Harlan Dunne at Sluice Gate Nine
+// The boss (day 12): Mayor Hale at Sluice Gate Nine
 
 export const CLOSE_IT = stepKey("close_it");
-const openTheSluice = action("open_the_sluice", "Open the Sluice", [advance(1), apply("grit", 1, self)]);
+export const GET_THE_MEN_OUT = stepKey("get_the_men_out");
+const openTheGate = action("open_the_gate", "Open the Gate", [advance(1), apply("grit", 1, self)]);
 
 /**
- * Act2-staged.md section 7, first pass (acts-build, 2026-12-06): Sinker 8 twice (section 7 said 10). He grows by 1 Grit every third action, before and after the swap (lint 17), and he is the
- * only enemy who raises the water (lint 18). When Close it fills, rule 139 swaps Open the Sluice for Sinker.
+ * Story v2 C5, first pass (the split's ruling 1: Act 2's Hale is `mayor_hale`; Act 3's `hale` stays until C10): Open the
+ * Gate opens his pattern and comes every third action, so the water's three boxes fill on turn 7, the rate the build
+ * measured for Dunne; between, Gavel 16 and Speech, 1 Grit to every enemy, so he grows on two of three actions (lint 17)
+ * and is the only enemy who raises the water (lint 18). When Close the gate fills, rule 139 swaps Open the Gate for Hold
+ * Him Under. The water does not hurt him (rule 188, Amphibious).
  */
 export const act2Boss: readonly EnemyDef[] = [
   {
-    // First pass (acts-build, 2026-12-06): 210 (section 7 said 230); his case killed 16 of 54 expert runs at 230.
-    id: DUNNE, name: "Harlan Dunne", acts: [2], role: "boss", hp: 210,
-    pattern: cycle([openTheSluice], [
-      action("valve_key", "Valve Key", [attack(16)], "club"),
-      // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): up to 1 (section 7 said 2).
-      action("men_in_the_water", "Men in the Water", [summon(SANDHOG, 1, 1)]),
-      openTheSluice,
-    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheSluice, to: action("sinker", "Both Fists", [attack(8, 2), apply("grit", 1, self)], "club") }]),
+    id: MAYOR_HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 210,
+    pattern: cycle([openTheGate], [
+      action("gavel", "Gavel", [attack(16)], "club"),
+      action("speech", "Speech", [apply("grit", 1, allEnemies)]),
+      openTheGate,
+    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheGate, to: action("hold_him_under", "Hold Him Under", [attack(8, 2)], "water") }]),
     triggers: [],
+    traits: [{ id: "amphibious", name: "Amphibious", says: "The water doesn't hurt him." }],
   },
 ];
 
 const CATWALK = wayId("catwalk_ladder");
 const vault: Place = { plate: "bg/case/sluice_gate_nine", mirror: false, ways: [{ id: CATWALK, at: { x: 0.88, lift: 0.35 } }] };
 
-/**
- * The owner, 2026-12-02 (BRIEF 1.4): "a burning building that deals damage until the symbols are done", and
- * 2026-12-04 (5.4): "I don't want a timer." So the flood is a place that hurts every enemy turn, 4 + 3 for each level
- * of water, and the water rises only when Dunne turns his wheel (the rival, which only he advances). Its level is read
- * with the meter's boxes filled (run-whole.md section 9, Act 2 item 3: "Build it"). Close it drains it to 3.
- */
-// First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 + 2 a level (3, 5, 7, 9; section 6 said 4 + 3), Draining 2: the boss killed 28 of 55 expert runs.
-const flood = action("the_flood", "Rising", [damage({ base: 3, per: 2, of: { count: "meterFilled" } }, { target: player })], "water");
-const draining = action("draining", "Draining", [damage(2, { target: player })], "water");
+/** The water's level, the rival's filled boxes (run-whole.md section 9, Act 2 item 3: "Build it"). */
+const LEVEL = { count: "meterFilled" } as const;
+const named = (enemy: EnemySlot["enemy"]) => ({ sel: "named", enemy }) as const;
 
 /**
- * Act2-staged.md section 6: one form, whose faces change by three flags the act's leads set (survey_read,
- * payroll_figure, plates_read). Beat 1 together (the wheel or the book first), beat 2 the gate, beat 3 together
- * (the owner's "defeat the elite and also resolve the symbols"). Coyle's guns come down the catwalk when the room is
- * cleared and again each time after (rules 180, 182), so there is no way through by fighting. The twist is told in
- * the log as the case closes and on Act 3's act card (acts.ts).
+ * The owner, 2026-12-02 (BRIEF 1.4): "a burning building that deals damage until the symbols are done", and
+ * 2026-12-04 (5.4): "I don't want a timer." So the flood is a place that hurts every enemy turn, and the water rises only
+ * when Hale opens the gate (the rival, which only he advances). Story v2 C5, first pass (rule 60): Rising hurts you 3
+ * plus 2 a filled box, and each Deep Shift and each Torpedo 4 plus 2 a filled box; from Close the gate's fill Draining
+ * hurts each of them 2 a filled box and takes a box off the meter, and says no how, since it no longer hits you. Hale and the
+ * Divers it spares (their traits say so).
+ */
+const flood = action("the_flood", "Rising", [
+  damage({ base: 3, per: 2, of: LEVEL }, { target: player }),
+  damage({ base: 4, per: 2, of: LEVEL }, { target: named(DEEP_SHIFT) }),
+  damage({ base: 4, per: 2, of: LEVEL }, { target: named(TORPEDO) }),
+], "water");
+const draining = action("draining", "Draining", [
+  damage({ base: 0, per: 2, of: LEVEL }, { target: named(DEEP_SHIFT) }),
+  damage({ base: 0, per: 2, of: LEVEL }, { target: named(TORPEDO) }),
+  { op: "meter", n: 1 },
+]);
+
+/**
+ * Act2-staged.md section 6, rebuilt by story v2 C5: one form, whose steps start by three flags the act's leads set
+ * (survey_read, payroll_figure, plates_read). Beat 1 together (the wheel or the book first; Hale speaks as the book
+ * fills), beat 2 the gate, beat 3 together (the owner's "defeat the elite and also resolve the symbols"). The strikers
+ * stand in the water by the gate, upstage at the left, until Get the men out fills (at the right, the art run's spot, they
+ * stood behind the Divers). Coyle's guns come down the catwalk when the room is cleared
+ * and again each time after (rules 180, 182), so there is no way through by fighting.
  */
 export const sluiceGateNine: CaseDef = {
   id: SLUICE_GATE_NINE, name: "Sluice Gate Nine", act: 2, tier: "boss", street: false,
   place: vault,
-  opening: { who: { by: "enemy", enemy: DUNNE }, says: "Come on in, Mr. Sloane. The water's fine." },
-  people: [],
-  enemies: [slot(DUNNE), slot(SANDHOG)],
-  waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK })],
+  opening: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Come on in, Mr. Sloane. The water's fine." },
+  people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.2 }, until: GET_THE_MEN_OUT }],
+  // The Divers stand right of Hale, each keeping Block on the man at his left.
+  enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],
+  waves: [
+    wave([slot(DEEP_SHIFT)], 3),
+    wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss, undefined, { via: CATWALK }),
+  ],
   scene: { name: "Black Water", pattern: cycle([], [flood], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: flood, to: draining }]), at: { x: 0.5, lift: 0.02 } },
   beats: [
     together(
@@ -162,22 +225,23 @@ export const sluiceGateNine: CaseDef = {
       }),
       step("the_payroll_book", "The paymaster's book", [symbols(4, "lens", "book")], {
         at: 0.32, pose: "book", faces: "left", subject: { thing: "the paymaster's desk", at: 0.27 }, startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }],
+        line: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Mr. Ashworth has been very generous to this city." },
       }),
     ),
     // First pass (acts-build, 2026-12-06): 4 (section 6 said 5).
     together(step(CLOSE_IT, "Close the gate", [symbols(4, "key")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the valve wheel", at: 0.05 }, startProgress: [{ flag: PLATES_READ, amount: 1 }] })),
-    {
-      steps: [
-        step("who_paid", "Get the men out", [symbols(3, "lips", "book")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG)] }),
-        step("defeat_harlan_dunne", "Defeat Harlan Dunne", [defeat(DUNNE)], { at: 0.36, pose: "boot" }),
-      ]
-    },
+    together(
+      // Story v2 C5's first pass: 3 of lips (built as 3 of lips or book; the split's ruling 18).
+      step(GET_THE_MEN_OUT, "Get the men out", [symbols(3, "lips")], { at: 0.3, pose: "lips", faces: "left", subject: { person: STRIKERS } }),
+      step("defeat_mayor_hale", "Defeat Mayor Hale", [defeat(MAYOR_HALE)], { at: 0.36, pose: "boot" }),
+    ),
   ],
   optional: null,
-  rival: { name: "The water rises", meter: 3, advancedBy: [DUNNE], result: [rewrite("the_payroll_book", rewritten("The payroll book", [symbols(6, "lens", "book")]))] },
+  // The rewrite keeps the step's own name: one thing, one name (VOICE rule 5); it was "The payroll book".
+  rival: { name: "The water rises", meter: 3, advancedBy: [MAYOR_HALE], result: [rewrite("the_payroll_book", rewritten("The paymaster's book", [symbols(6, "lens", "book")]))] },
   onClose: [], followUps: []
 };
 
 export const act2BossDef: BossDef = { variants: [], fallback: SLUICE_GATE_NINE };
-export const act2ColdOpens: NonEmpty<CaseDef["id"]> = [LAST_CALL_AT_THE_GILDED_BELL];
-export const act2SpineCases: readonly CaseDef[] = [lastCallAtTheGildedBell, unionHallThursdayNight, sluiceGateNine];
+export const act2ColdOpens: NonEmpty<CaseDef["id"]> = [SECTION_FOUR];
+export const act2SpineCases: readonly CaseDef[] = [sectionFour, downNumberNine, unionHallTheLastRally, sluiceGateNine];

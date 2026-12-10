@@ -163,13 +163,16 @@ describe("operations V10-V17", () => {
     expect(handUids(s)).toEqual([3, 4, 5, 6, 7]);
   });
 
-  it("V14: boxes come off the rival's meter, never below 0, and a full meter is left alone", () => {
+  // The split's ruling 9 (Her Mark 4b, R6; rule 61): one meaning for the op. It takes boxes off a full meter too, as
+  // Sluice Gate Nine's water drains, and the result, which happened as the meter filled, stays done and never happens
+  // again. It was "a full meter is left alone" (V14 as first built).
+  it("V14: boxes come off the rival's meter, never below 0, a full one's too, and its result stays done", () => {
     let s = end(G, begin("x_rival", ["x_cold", "x_cold"]));
     expect(enc(s).progress.meter?.filled).toBe(1);
     s = play(G, setHand(s, [1, 2]), 1);
     expect(enc(s).progress.meter?.filled).toBe(0);
     const full = edit(s, (c) => Object.assign(enc(c).progress.meter!, { filled: 4, done: true }));
-    expect(enc(play(G, full, 2)).progress.meter).toEqual({ size: 4, filled: 4, done: true });
+    expect(enc(play(G, full, 2)).progress.meter).toEqual({ size: 4, filled: 2, done: true });
   });
 
   it("V15: Fill on the optional step fills it and its reward happens at once", () => {
