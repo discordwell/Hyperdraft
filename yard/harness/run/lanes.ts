@@ -410,10 +410,24 @@ const readShared = (repo: string, lane: Lane): SharedRecord | null => readJson<S
  */
 export function readRecord(repo: string, game: string, lane: Lane): LaneRecord | null {
   const own = readJson<LaneRecord>(recordPath(repo, game, lane));
-  if (own !== null) return own;
+  if (own !== null) return endedSince(repo, own) ?? own;
   const shared = sharedOf(rawConfig(repo));
   const old = shared === null ? null : readShared(repo, lane);
   return old !== null && old.state === "held" && old.game === game ? { ...old, worktree: shared![lane] } : null;
+}
+
+/**
+ * A held lane's record as the end of its stage left it, when that end ran the code before HM: a stage end in flight
+ * when the shared four were adopted writes its lane free at `lanes/<lane>.json`, where that code keeps it, and the
+ * game's own record still says held (the HM check, 2026-12-10: the second game's next stage was refused, its lane held by
+ * the stage that had ended). Null when no such record ends this hold. Adoption folds it in (`adoptPlan`).
+ */
+function endedSince(repo: string, own: LaneRecord): Free | null {
+  if (own.state !== "held" || sharedOf(rawConfig(repo)) !== null) return null;
+  const old = readShared(repo, own.lane);
+  if (old === null || old.state !== "free" || old.last === null) return null;
+  const { last } = old;
+  return last.game === own.game && last.stage === own.stage && last.ended >= own.started ? { state: "free", lane: own.lane, game: own.game, worktree: own.worktree, last } : null;
 }
 
 /** Writes a lane's record. On a machine not yet adopted, the shared four are adopted first, so no record is written
@@ -619,6 +633,13 @@ function adoptPlan(repo: string): { readonly lines: readonly string[]; readonly 
     });
   }
   const left = LANES.filter((l) => existsSync(sharedRecordPath(repo, l)));
+  if (shared === null)
+    for (const r of everyLaneOwn(repo)) {
+      const ended = endedSince(repo, r);
+      if (ended?.last == null) continue;
+      lines.push(`${r.game} ${ended.last.stage}'s end, run by the code before HM after the lanes were adopted, wrote the ${r.lane} lane free at lanes/${r.lane}.json: ${r.game}'s ${r.lane} lane is free, last ${ended.last.stage}, merged ${ended.last.merged.slice(0, 12)}`);
+      writes.push(() => writeJson(recordPath(repo, r.game, r.lane), ended));
+    }
   if (left.length > 0) {
     lines.push(`the shared records ${left.map((l) => `lanes/${l}.json`).join(", ")} are removed: each lane's record is its game's now`);
     writes.push(() => {

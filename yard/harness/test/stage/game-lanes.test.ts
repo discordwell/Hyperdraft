@@ -268,6 +268,32 @@ describe("the shared four of a machine set up before HM", () => {
     expect(spares(s.repo).map((x) => x.lane)).toEqual(["words"]);
   });
 
+  // Regression (the HM check, 2026-12-10, on a scratch clone): an end the code before HM had in flight when the lanes
+  // were adopted wrote its lane free where that code keeps it, `lanes/<lane>.json`; the game's own record still said
+  // held, and the game's next stage was refused with `lane.held` by the stage that had ended.
+  it("an end the old code had in flight across the adoption frees its game's lane, and the game's next stage starts", () => {
+    const { s, shared } = sharedMachine();
+    expect(yard(["stage", "lanes", "--adopt", "--repo", s.repo]).code).toBe(0);
+    const held = readRecord(s.repo, "hollow", "gameplay");
+    expect(held).toMatchObject({ state: "held", stage: "T2" });
+    // What the old end does last: the trunk takes the branch, the lane follows it detached, the branch goes, and the
+    // record is written free at the old path.
+    const merged = sha(s.repo, "main");
+    run(shared["gameplay"]!, ["switch", "-q", "--detach", merged]);
+    run(s.repo, ["branch", "-q", "-D", "yard/hollow/T2"]);
+    const last = { stage: "T2", game: "hollow", merged, ended: "2026-12-10T08:00:00.000Z" };
+    writeJson(join(commonDir(s.repo), "yard", "lanes", "gameplay.json"), { state: "free", lane: "gameplay", last });
+    expect(readRecord(s.repo, "hollow", "gameplay")).toEqual({ state: "free", lane: "gameplay", game: "hollow", worktree: shared["gameplay"], last });
+    expect(laneLines(s.repo).join("\n")).toMatch(/^hollow +gameplay +free; last T2/m);
+    const t3 = startStage({ repo: s.repo, game: "hollow", stage: "T3" });
+    expect(t3.ok, JSON.stringify(t3.faults)).toBe(true);
+    expect(t3.worktree).toBe(shared["gameplay"]);
+    expect(existsSync(join(commonDir(s.repo), "yard", "lanes", "gameplay.json"))).toBe(false);
+    expect(readRecord(s.repo, "hollow", "gameplay")).toMatchObject({ state: "held", stage: "T3" });
+    // The other held lane is untouched: an old record ends only the hold it names.
+    expect(readRecord(s.repo, "warren", "graphics")).toMatchObject({ state: "held", stage: "T6" });
+  });
+
   it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {
     const { s, shared } = sharedMachine();
     const warren = { repo: s.repo, game: "warren", stage: "T6" };
