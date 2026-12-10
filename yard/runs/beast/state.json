@@ -41,7 +41,7 @@
       }
     },
     "T1": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "gap-briefs",
@@ -49,9 +49,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T05:51:32.953Z",
+      "run": "wf_8ee28f1a-fe3",
+      "started": "2026-12-10T05:52:42.025Z",
+      "progress": "2026-12-10T05:52:42.025Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

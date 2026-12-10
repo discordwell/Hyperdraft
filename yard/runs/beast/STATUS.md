@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -12,7 +12,7 @@ Lanes: gameplay free, graphics free, words held by T1, harness free.
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | ready | 2 | gap-briefs |  |  | - Report written: run/results/T1/r1/p0/verifier.md. Late notes at last read: LN6..LN12. |
+| T1 | running | 2 | gap-briefs |  |  | - Report written: run/results/T1/r1/p0/verifier.md. Late notes at last read: LN6..LN12. |
 | T2 | pending | 1 | first |  | needs T1 |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
