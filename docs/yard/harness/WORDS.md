@@ -171,8 +171,17 @@ next one in the pool is asked.
 - The plants: the owner's line, "Read me this carbon. Bring my Dot home.",
   where the game's first story line stands, said by its speaker; the
   workshop's words on the game's first button ("draft, not measured"); and a
-  speech of the game's own story told at once, cut at the first sentence's end
-  past sixty words (laid on the reference when the game's story is shorter).
+  long speech. The speech is the game's own story, sentence after sentence
+  from its first, cut at the first sentence's end past twice the longest story
+  line the game shows (and never under sixty words), said at once by one
+  person: the game's first speaker, or "one of the people on the screen". No
+  screen of that game carries it, and in one mouth no reading of it as a
+  narrator's paragraph excuses it. A reader that passes it hears nothing wrong
+  in one person saying twice what the game ever puts on a screen, so its "a
+  person would say this" tells nothing, and it is not seated.
+- A game too small to calibrate on its own lines (no story line, no button, or
+  a story shorter than the speech) has that plant laid on the reference's
+  lines instead.
 - The known-good lines (`yard/harness/readers/words-known.md`, with the
   reference's period and trade): a laundress asking a detective to read her
   paper, a landlady's period talk ("Two fellas went up an hour ago. Said they
