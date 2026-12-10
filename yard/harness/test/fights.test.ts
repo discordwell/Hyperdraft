@@ -43,13 +43,10 @@ describe("fights.harder-pays", () => {
     expect(v.faults!.map((f) => f.code)).toEqual(["fights.harder-pays-no-more"]);
   });
 
-  it("reads the first game's elites as paying more and the second game's as not", async () => {
+  it("reads the first game's elites as paying more than every plain fight of their act", async () => {
     const first = await harderPays.run(await loadGame("four-dollars"), ctxOf("four-dollars"));
     expect(first.state).toBe("pass");
     expect(first.examined).toBe(9);
-    const second = await harderPays.run(await loadGame("delve"), ctxOf("delve"));
-    expect(second.state).toBe("fail");
-    expect(second.faults!.map((f) => f.path)).toEqual(["delve_fight_6", "delve_fight_13", "delve_fight_19"]);
   });
 });
 

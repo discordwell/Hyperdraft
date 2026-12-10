@@ -14,7 +14,8 @@
 // 0.1), and each act's.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import type { CaseBoard, CaseTier } from "../src/index.ts";
+import type { CaseTier } from "@yard/core";
+import type { CaseBoard } from "../src/index.ts";
 import type { AnswerProbe, AskFight } from "../src/index.ts";
 import { chunk, flatness, fightPays, firstTurns, foeReadings, loadGame, parseFlags, payGap, runJobs, seedsOf, seen, splitFlags } from "../src/index.ts";
 
