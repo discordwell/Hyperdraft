@@ -41,3 +41,7 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
   beast's T4 brief from a scratch copy of its run says L26 "told until the check stack.second-use is built".
   Why told: no check reads that a second use of a game's deck manipulation adds to the first; a module's manipulation
   is the module's data, and the lab band that measures twice against once is not built.
+- Item 5: L141 and L142 bound to the core's default (packages/core/src/engine/scry.ts, rules 86 and 87), each with its
+  example in packages/core/test/scry.test.ts (the owner's own "scry 3, keep two, scry 3 again shows five cards"), by
+  `pnpm yard note --bind`. Their checks (engine.one-panel-choice, engine.scry-property) would read core behaviour that is
+  the same for every game, which the core's tests already hold in every `pnpm game`.

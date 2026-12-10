@@ -2201,10 +2201,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice",
-      "told": "A choice among several cards shows them all at once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 86: a scry reveals all its cards at once and waits for one answer that arranges them (packages/core/test/scry.test.ts); core's other card choices pick from the hand, shown whole"
     },
     "proposed": []
   },
@@ -2217,10 +2216,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.scry-property",
-      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "rule 87, the owner's example: scry 3, keep two, scry 3 again shows five cards, the first two in their places (packages/core/test/scry.test.ts)"
     },
     "proposed": []
   },
