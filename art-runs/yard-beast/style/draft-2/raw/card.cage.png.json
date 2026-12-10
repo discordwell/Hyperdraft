@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/card.cage.png",
+ "prompt": "A square picture for a playing card: one subject, clear, filling the middle of the picture. No frame, no border, no text, no letters, no numbers. The reference image is the Beast's model sheet: wherever the Beast appears, draw him exactly as on the sheet, with the same proportions, colours, face and every detail. The second reference is a hall moth. Seen from across a long hall of cells: the Beast slamming a cage down over a hall moth as big as a dog. The cage is a simple square frame with five thick bars of pale grey steel and a hot magenta pink tag hanging from it. The hall has pale institutional green gloss-paint walls, a cream tiled floor, grey cell doors, a row of white strip lights on the ceiling with one stuttering off, and pale green-white emergency strips along the foot of the walls; between the lights the dark is a deep green, never black. Comedy, seen from far off. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under strip lights; no texture, no grain. Simple, chunky shapes with big readable silhouettes. The place takes its colour from its walls, tile, concrete, sky and fog: pale institutional green gloss-paint walls, cream tile and grey-green steel indoors; night blue and white floodlight outdoors. The only hot colour is the Beast's magenta pink (a cool bluish pink, never red, never coral), on his chalk and his things only, never on the ground. No orange, no brown, no red, no yellow-gold, and no black: where it is dark, the dark is a deep green or a deep blue. No text, no letters, no numbers, no signs with writing.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/char.moth.idle.png",
+   "sha256": "f7f1b7369e4c8a6fae0b1b720b50d13d7e24d7b394809c0569287d7c3a79a288"
+  },
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/sheet.beast.png",
+   "sha256": "d448f75d1937b7c887e5f534ce7043f3dd9adf956053b604a206c92b01b9c7d8"
+  }
+ ],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGB",
+ "sha256": "a8aa64c7ef641ac137d83592153a87908a02070ce4ff126467f4de96dc230976",
+ "generation_id": "db07c3da-e1f8-43f1-809b-f03a351daef5",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-53-28-01a25f96-30dc-7a40-9318-3c2c2ac8a2a6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f96-30dc-7a40-9318-3c2c2ac8a2a6/exec-9ab404b2-ed49-43e7-a5f0-1df76fe48e15.png",
+ "wall_seconds": 70.8,
+ "tool_seconds": 48.4
+}

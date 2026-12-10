@@ -1,0 +1,63 @@
+| | pictures | red+orange | near-black | lead hue | chroma | strong colour | figure-band edges |
+|---|---|---|---|---|---|---|---|
+| cast | 14 | 1.4% | 8.5% | emerald (9.3%) | 15.3 | 23.0% |  |
+| places | 3 | 0.0% | 3.5% | azure (20.6%) | 20.1 | 41.0% | 4.8% mean, 5.7% most |
+| things | 11 | 0.3% | 6.8% | magenta (7.1%) | 18.1 | 27.7% |  |
+| screens | 10 | 0.0% | 1.3% | emerald (11.4%) | 15.1 | 18.8% | 8.8% mean, 11.0% most |
+| Direction B's references (6) | 6 refs | 9.9% | 25.9% | emerald (5.0%) | 18.0 | 33.2% | 22.8% mean |
+| All 41 references | 41 refs | 12.5% | 40.3% | orange (8.9%) | 16.9 | 29.4% | 13.8% mean |
+
+| Screen | hues held | lead | figure band (read at width) | figures | weakest outline: median, share under 10 |
+|---|---|---|---|---|---|
+| fight.cells.1024x768.png | 2.44 | emerald | 10.3% (1024) | 2 | 14.1, 25.2% |
+| fight.cells.2560x1440.png | 2.31 | emerald | 10.3% (2560) | 3 | 15.6, 25.9% |
+| fight.offices.1024x768.png | 3.34 | emerald | 10.4% (1024) | 3 | 29.7, 2.2% |
+| fight.offices.2560x1440.png | 3.03 | emerald | 11.0% (2560) | 3 | 42.4, 0.2% |
+| fight.yard.1024x768.png | 2.7 | azure | 8.3% (1024) | 3 | 25.4, 0.0% |
+| fight.yard.2560x1440.png | 2.48 | azure | 8.6% (2560) | 3 | 30.9, 0.0% |
+| home.1024x768.png | 1.53 | emerald | 9.4% (1024) | 2 | 20.4, 11.0% |
+| home.2560x1440.png | 1.5 | emerald | 8.5% (2560) | 2 | 23.0, 16.7% |
+| run.cells.1024x768.png | 1.29 | emerald | 6.2% (1024) | 1 | 50.5, 0.0% |
+| run.cells.2560x1440.png | 1.28 | emerald | 4.7% (2560) | 1 | 52.3, 0.0% |
+
+Each picture:
+final/bg.cells.fight.png: red+orange 0.0%, near-black 0.0%, lead emerald 46.3%, chroma 18.5, strong 46.3%, figure band edges 4.0%
+final/bg.offices.fight.png: red+orange 0.0%, near-black 0.0%, lead emerald 12.7%, chroma 13.4, strong 12.8%, figure band edges 5.7%
+final/bg.yard.fight.png: red+orange 0.0%, near-black 10.6%, lead azure 61.9%, chroma 28.5, strong 63.9%, figure band edges 4.8%
+final/card.cage.png: red+orange 0.0%, near-black 2.8%, lead emerald 7.2%, chroma 14.7, strong 17.0%
+final/card.carry.png: red+orange 0.0%, near-black 6.6%, lead azure 31.1%, chroma 19.7, strong 35.3%
+final/card.counting.png: red+orange 0.0%, near-black 3.8%, lead emerald 23.1%, chroma 20.7, strong 38.9%
+final/card.prize.png: red+orange 0.8%, near-black 7.1%, lead magenta 12.2%, chroma 20.5, strong 21.2%
+final/char.beast.attack.png: red+orange 0.0%, near-black 16.0%, lead magenta 44.7%, chroma 19.8, strong 45.3%
+final/char.beast.hit.png: red+orange 0.0%, near-black 14.1%, lead magenta 35.6%, chroma 16.1, strong 36.3%
+final/char.beast.idle.png: red+orange 0.0%, near-black 13.8%, lead magenta 38.4%, chroma 18.3, strong 39.0%
+final/char.dog.attack.png: red+orange 0.0%, near-black 10.2%, lead emerald 11.7%, chroma 15.3, strong 14.2%
+final/char.dog.hit.png: red+orange 0.0%, near-black 8.3%, lead emerald 12.6%, chroma 13.5, strong 14.7%
+final/char.dog.idle.png: red+orange 0.0%, near-black 4.5%, lead emerald 15.3%, chroma 14.2, strong 17.7%
+final/char.guard.attack.png: red+orange 6.2%, near-black 9.7%, lead emerald 11.5%, chroma 14.2, strong 18.3%
+final/char.guard.hit.png: red+orange 5.6%, near-black 10.3%, lead emerald 11.4%, chroma 15.0, strong 17.4%
+final/char.guard.idle.png: red+orange 0.4%, near-black 5.6%, lead emerald 15.7%, chroma 14.8, strong 16.2%
+final/char.moth.attack.png: red+orange 0.0%, near-black 2.3%, lead emerald 15.6%, chroma 16.7, strong 29.5%
+final/char.moth.hit.png: red+orange 0.0%, near-black 1.7%, lead emerald 16.0%, chroma 14.3, strong 16.6%
+final/char.moth.idle.png: red+orange 0.0%, near-black 0.3%, lead green 22.1%, chroma 17.3, strong 38.0%
+final/char.nan.idle.png: red+orange 0.0%, near-black 10.6%, lead emerald 5.4%, chroma 15.6, strong 9.9%
+final/char.porter.idle.png: red+orange 7.6%, near-black 12.1%, lead orange 7.6%, chroma 9.6, strong 8.9%
+final/panel.act1close.png: red+orange 0.3%, near-black 5.0%, lead emerald 7.9%, chroma 16.8, strong 19.6%
+final/panel.intro.png: red+orange 0.0%, near-black 3.3%, lead magenta 6.3%, chroma 15.8, strong 11.3%
+final/relic.cap.png: red+orange 0.0%, near-black 16.1%, lead azure 42.4%, chroma 23.9, strong 58.2%
+final/relic.keys.png: red+orange 0.0%, near-black 14.9%, lead emerald 13.3%, chroma 17.8, strong 22.3%
+final/relic.trophy.png: red+orange 0.0%, near-black 1.2%, lead emerald 22.4%, chroma 22.6, strong 35.0%
+final/sheet.beast.png: red+orange 0.0%, near-black 7.7%, lead magenta 37.9%, chroma 16.8, strong 39.6%
+final/sheet.porter.png: red+orange 2.3%, near-black 6.3%, lead green 3.2%, chroma 9.2, strong 6.7%
+screens/fight.cells.1024x768.png: red+orange 0.0%, near-black 0.4%, lead emerald 15.3%, chroma 15.0, strong 20.2%, figure band edges 10.3%
+screens/fight.cells.2560x1440.png: red+orange 0.0%, near-black 0.1%, lead emerald 15.2%, chroma 14.9, strong 19.4%, figure band edges 10.3%
+screens/fight.offices.1024x768.png: red+orange 0.1%, near-black 0.6%, lead emerald 6.6%, chroma 13.6, strong 11.7%, figure band edges 10.4%
+screens/fight.offices.2560x1440.png: red+orange 0.1%, near-black 0.2%, lead emerald 7.5%, chroma 13.6, strong 11.7%, figure band edges 11.0%
+screens/fight.yard.1024x768.png: red+orange 0.0%, near-black 5.7%, lead azure 19.3%, chroma 19.3, strong 26.2%, figure band edges 8.3%
+screens/fight.yard.2560x1440.png: red+orange 0.0%, near-black 5.2%, lead azure 20.6%, chroma 19.4, strong 26.9%, figure band edges 8.6%
+screens/home.1024x768.png: red+orange 0.0%, near-black 0.4%, lead emerald 27.2%, chroma 16.4, strong 30.5%, figure band edges 9.4%
+screens/home.2560x1440.png: red+orange 0.0%, near-black 0.1%, lead emerald 26.7%, chroma 16.2, strong 29.7%, figure band edges 8.5%
+screens/run.cells.1024x768.png: red+orange 0.0%, near-black 0.0%, lead emerald 5.8%, chroma 11.5, strong 6.1%, figure band edges 6.2%
+screens/run.cells.2560x1440.png: red+orange 0.0%, near-black 0.0%, lead emerald 5.4%, chroma 11.6, strong 5.7%, figure band edges 4.7%
+
+Lines failed: none

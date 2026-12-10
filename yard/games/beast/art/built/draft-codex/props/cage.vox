@@ -1,0 +1,17 @@
+model cage
+use palette
+part frame
+box -17 0 -12 34 2 25 steel
+box -17 2 -12 3 28 3 zinc
+box 14 2 -12 3 28 3 zinc
+box -17 2 10 3 28 3 zinc
+box 14 2 10 3 28 3 zinc
+box -17 29 -12 34 2 3 zinc
+box -17 29 10 34 2 3 zinc
+box -17 29 -9 3 2 19 zinc
+box 14 29 -9 3 2 19 zinc
+box 0 2 -12 2 27 2 slate
+box 14 2 -1 2 27 3 slate
+box -17 2 -1 2 27 3 slate
+box 11 23 13 5 5 1 lemon
+box 12 24 14 1 3 1 ink

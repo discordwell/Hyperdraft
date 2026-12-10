@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/panel.intro.png",
+ "prompt": "A wide picture for a story panel. No frame, no border, no text, no letters, no numbers, no speech bubbles. The reference image is the Beast's model sheet: wherever the Beast appears, draw him exactly as on the sheet, with the same proportions, colours, face and every detail. A cell with pale institutional green gloss-paint walls covered in rows of hot magenta pink chalk tally marks, a cream tiled floor and a narrow bunk. The Beast sits grinning on the bunk, far too big for it, a stick of pink chalk in his hand, grinning straight up at a small security camera high in the corner of the ceiling. The cell door stands ajar; it has a plain handle and no lock. In the doorway stands Ruth, a young woman in her twenties in a slate-blue cardigan over a pale grey staff shirt with a lanyard, dark hair in a low ponytail, freckles and sensible grey shoes, carrying a fat cream binder under her arm and a breakfast tray in her hands, looking at him patiently. Flat, even morning light from a white strip light. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under strip lights; no texture, no grain. Simple, chunky shapes with big readable silhouettes. The place takes its colour from its walls, tile, concrete, sky and fog: pale institutional green gloss-paint walls, cream tile and grey-green steel indoors; night blue and white floodlight outdoors. The only hot colour is the Beast's magenta pink (a cool bluish pink, never red, never coral), on his chalk and his things only, never on the ground. No orange, no brown, no red, no yellow-gold, and no black: where it is dark, the dark is a deep green or a deep blue. No text, no letters, no numbers, no signs with writing.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/sheet.beast.png",
+   "sha256": "d448f75d1937b7c887e5f534ce7043f3dd9adf956053b604a206c92b01b9c7d8"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "e67aa190543e1a928d614838988f7ab6c4955b929d1ed431ee00ad412147851c",
+ "generation_id": "4a40fd23-c5e3-4aa7-9cd3-cfc889b2dd45",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-54-38-01a25f97-4577-7863-91d1-de8797f42338.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f97-4577-7863-91d1-de8797f42338/exec-046be553-37f6-4292-b540-2bb739de0aa7.png",
+ "wall_seconds": 48.4,
+ "tool_seconds": 24.4
+}

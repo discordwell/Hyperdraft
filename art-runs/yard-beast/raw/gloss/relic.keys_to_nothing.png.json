@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/relic.keys.png",
+ "prompt": "A square picture of one small object, centred with clear space on every side, in three-quarter view. Transparent background. No ground, no cast shadow, no glow, no text, no letters, no numbers. A ring of keys to nothing: a big round steel key ring holding a dozen old keys of different shapes in pale silver and grey-green steel, with a hot magenta pink paper tag on a string. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "e3b959f9efadff4d4eda7fbca40c72891c29ea3a9d9778c59adeb07a6a980e25",
+ "generation_id": "d363c89a-d092-484a-b2a7-579b80bb34c5",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-40-48-01a25f8a-9b24-78c1-8780-555b100d43b6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f8a-9b24-78c1-8780-555b100d43b6/exec-6dd00713-5ed5-4c61-a129-ebe79b1c098c.png",
+ "wall_seconds": 38.7,
+ "tool_seconds": 24.8
+}

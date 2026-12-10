@@ -1,0 +1,5 @@
+yard check: stage T6 on beast, 2 of 63 registered checks, at e9357f3c7be1
+  fail      band     art.hue-spread                   examined 0: beast has no art run on disk (set YARD_ART_RUNS to its folder) (and 1 more)
+  fail      band     art.vibrancy-and-busyness        examined 0: beast has no art run on disk (set YARD_ART_RUNS to its folder) (and 1 more)
+  wrote $TMPDIR/beast-T6-r1-draft-codex/beast/verdicts/T6.json
+ok

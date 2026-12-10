@@ -1,0 +1,24 @@
+{
+ "made": [
+  "fight_act1.2560x1440.png",
+  "fight_act2.2560x1440.png",
+  "fight_act3.2560x1440.png",
+  "run.2560x1440.png",
+  "home.2560x1440.png",
+  "fight_act1.1024x768.png",
+  "fight_act2.1024x768.png",
+  "fight_act3.1024x768.png",
+  "run.1024x768.png",
+  "home.1024x768.png"
+ ],
+ "sizes": [
+  [
+   2560,
+   1440
+  ],
+  [
+   1024,
+   768
+  ]
+ ]
+}

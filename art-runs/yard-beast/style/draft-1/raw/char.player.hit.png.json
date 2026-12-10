@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.player.hit.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep teal-blue, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, pale aqua, mint, cream, warm white and blue-grey, with deep teal and deep blue for every dark. There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. THE BEAST: a huge, shaggy, round-shouldered monster, far taller and wider than a doorway. Long cream-white shaggy fur in thick locks covers him. His head is one big round mop of fur with no neck; two small round deep-teal eyes peek out, and a very wide grin of many flat, square white teeth splits the fur from side to side. Long arms hang to his knees; enormous hands with four thick fingers and short blunt pale-grey claws; short thick legs and big flat feet. He wears a pale aqua boilersuit far too small for him: the sleeves stop at his elbows, the legs stop at mid-shin, the zip strains, and fur bursts out at every cuff and at the collar. On his chest is a plain rectangular patch painted over in solid deep blue. A fat stick of bright lemon yellow (a cool, greenish lemon, never gold) chalk is tucked into the fur at the side of his head. He is a monster, not a person: no human face, no human skin, no hairstyle, no beard. Pose: hit. Knocked back a step, leaning away, one arm up, eyes squeezed shut, the grin turned to a wince, fur blown back. Keep the same character as in the reference picture: the same face, shape, colours and clothes. Side three-quarter view, the figure facing right. One full figure, whole from head to feet, nothing cut off by the frame, centred with clear space all round, on a plain transparent background. No ground, no floor, no cast shadow, no scenery, no text.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/sheet.player.png",
+   "sha256": "bde7b3e1337f7410dabf52d63e9ca729716bfeaae3ff1d009fc88a5cdc51b5f9"
+  }
+ ],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "d13ca649e52f8e170b934f28e20fc9532c86b4b178ae4a03dddff1c466b6d2a1",
+ "generation_id": "cc59e47a-f907-42f8-b12e-ab24f363c11e",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-38-56-01a25f88-e2a7-7bb1-b558-31cfbf4abad3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f88-e2a7-7bb1-b558-31cfbf4abad3/exec-b228409d-28be-4838-b003-04eb330298d1.png",
+ "wall_seconds": 60.7,
+ "tool_seconds": 42.5
+}

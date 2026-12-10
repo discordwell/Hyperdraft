@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/panel.intro_1.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. A wide story picture, like a single panel from a picture book, 16 by 9. Comic staging: the people are seen from across the room, whole, small enough to show what they are doing. No speech bubbles, no captions, no text. THE DEEP CELLS: the bottom floor of the facility in the morning, the strip lights on. Walls of pale institutional green-cyan glazed tile, cream tile underfoot, grey concrete. The light comes from pale green-white emergency strips along the floor and stuttering white strip lights; between them the dark is a deep green-teal, never black. The scene: the Beast's cell. Its heavy pale aqua door stands ajar and has no lock, only a plain handle. The Beast, the huge cream-white shaggy monster in the too-small pale aqua boilersuit, sits on a narrow bunk far too small for him, holding a stick of bright lemon yellow (a cool, greenish lemon, never gold) chalk and grinning straight up at a small white security camera high in the corner of the ceiling. The tiled wall behind him is covered in rows of bright lemon yellow (a cool, greenish lemon, never gold) chalk tally marks in groups of five. In the doorway stands Ruth, a young clerk in a sea-green cardigan, with a plain tray of breakfast in one hand and a fat cream binder under her arm, looking unimpressed. Keep both characters as in the reference pictures.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/char.player.idle.png",
+   "sha256": "7386f153c0b3e7cfb257ad551b37d54223f2b79f87b2814c1ad2818a1773d06a"
+  },
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/person.keeper.png",
+   "sha256": "f5d75746a967f26e5a3df06fb10531c88d5c5207e59f8064b1404fa75a7f0e08"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "997cbe24061ad2459700164b8b4e50271b8c8576d948d54084fb05dd4dcc46ac",
+ "generation_id": "6b87fbcc-d808-45c8-b811-c0da3e5c52de",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-50-49-01a25f93-c5f7-7582-8f16-d0d7fa90f980.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f93-c5f7-7582-8f16-d0d7fa90f980/exec-8af4770d-e196-499c-a4da-46cc6864d0e4.png",
+ "wall_seconds": 49.6,
+ "tool_seconds": 26.2
+}

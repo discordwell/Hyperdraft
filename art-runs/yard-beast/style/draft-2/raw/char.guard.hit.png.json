@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/char.guard.hit.png",
+ "prompt": "A tall picture of one full figure, from the top of its head to its feet, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no dust, no motion lines, no text, no letters, no numbers. The reference image is this same figure standing still. Draw the same figure exactly as in the reference, with the same proportions, colours and every detail, in the pose below. An office security guard of the Site: a stocky man in a slate-blue uniform jacket and trousers, plain pale grey shoulder flashes with no writing, a round slate-blue helmet with a clear visor pushed up, a pale grey belt and heavy grey boots. A square jaw, a short moustache and a pale face set in a stern frown. He holds a long-handled catch net: a pale grey pole longer than he is tall, ending in a wide round hoop of grey-green mesh. Pose: knocked back toward screen-right, helmet knocked askew, the net pole bent, one hand flung up. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/char.guard.idle.png",
+   "sha256": "fe90351a4e25efdd4dd644a2e876235c2c0efbd3e93bc306bb06c10e32233fcf"
+  }
+ ],
+ "width": 1086,
+ "height": 1448,
+ "mode": "RGBA",
+ "sha256": "50ce446ce3dd89a01b8a35534a5ba9c23cccd54db4480987c81c4cdb24b0520e",
+ "generation_id": "98660dd6-90c0-45b7-91b2-a6af347b269d",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-52-29-01a25f95-4a8d-7bb3-b8ff-de7907dc27b3.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f95-4a8d-7bb3-b8ff-de7907dc27b3/exec-dbda01f3-afc7-42a6-a217-a94e10845e61.png",
+ "wall_seconds": 58.7,
+ "tool_seconds": 35.0
+}

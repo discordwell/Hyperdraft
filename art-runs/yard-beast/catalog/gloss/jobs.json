@@ -1,0 +1,407 @@
+[
+ {
+  "key": "char/fence_walker/idle",
+  "kind": "char",
+  "file": "char.fence_walker.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing tall on its four stilts, its face-plate turned toward screen-left on its long neck; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a fence walker, a stilt-legged creature that walks along the top wire of chain-link fences. Four very long, thin, many-jointed legs like a wading bird's; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat face-plate with two small eye dots and no mouth. It is read by its silhouette: four stilts, a small hunched body, a round flat face on a long neck. Its four stilt legs and its hunched body are a wet slate teal, the torn chain-link mesh draped over it a pale cream-grey, and its round flat face-plate a pale cyan with two small dark teal eye dots and no mouth.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.fence_walker.idle.png"
+ },
+ {
+  "key": "char/fence_walker/attack",
+  "kind": "char",
+  "file": "char.fence_walker.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: one long stilt leg stabbing forward and down toward screen-left, its neck stretched out, its body tipped forward; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a fence walker, a stilt-legged creature that walks along the top wire of chain-link fences. Four very long, thin, many-jointed legs like a wading bird's; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat face-plate with two small eye dots and no mouth. It is read by its silhouette: four stilts, a small hunched body, a round flat face on a long neck. Its four stilt legs and its hunched body are a wet slate teal, the torn chain-link mesh draped over it a pale cream-grey, and its round flat face-plate a pale cyan with two small dark teal eye dots and no mouth.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.fence_walker.attack.png",
+  "refs": [
+   "../../raw/gloss/char.fence_walker.idle.png"
+  ]
+ },
+ {
+  "key": "char/fence_walker/hit",
+  "kind": "char",
+  "file": "char.fence_walker.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: staggering back toward screen-right, two stilts lifted off the ground, its neck whipped back, the mesh flying; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a fence walker, a stilt-legged creature that walks along the top wire of chain-link fences. Four very long, thin, many-jointed legs like a wading bird's; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat face-plate with two small eye dots and no mouth. It is read by its silhouette: four stilts, a small hunched body, a round flat face on a long neck. Its four stilt legs and its hunched body are a wet slate teal, the torn chain-link mesh draped over it a pale cream-grey, and its round flat face-plate a pale cyan with two small dark teal eye dots and no mouth.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.fence_walker.hit.png",
+  "refs": [
+   "../../raw/gloss/char.fence_walker.idle.png"
+  ]
+ },
+ {
+  "key": "char/hall_moth/idle",
+  "kind": "char",
+  "file": "char.hall_moth.idle.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: hovering with its wings spread wide, legs dangling, antennae up; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a hall moth, a moth as big as a dog. A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae. Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.hall_moth.idle.png"
+ },
+ {
+  "key": "char/hall_moth/attack",
+  "kind": "char",
+  "file": "char.hall_moth.attack.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: diving toward screen-left, wings swept back, all six legs thrown forward to grab, antennae flat; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a hall moth, a moth as big as a dog. A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae. Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.hall_moth.attack.png",
+  "refs": [
+   "../../raw/gloss/char.hall_moth.idle.png"
+  ]
+ },
+ {
+  "key": "char/hall_moth/hit",
+  "kind": "char",
+  "file": "char.hall_moth.hit.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: knocked tumbling backward toward screen-right, wings crumpled, legs curled, eyes squeezed shut; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a hall moth, a moth as big as a dog. A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae. Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.hall_moth.hit.png",
+  "refs": [
+   "../../raw/gloss/char.hall_moth.idle.png"
+  ]
+ },
+ {
+  "key": "char/hall_moth/defeat",
+  "kind": "char",
+  "file": "char.hall_moth.defeat.png",
+  "size": [
+   1536,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: caught: sitting hunched on the cage's floor with its wings folded down round it like a cloak and its antennae drooping, sulking, inside a small square cage that fits closely round it. The cage is a flat steel base, a flat steel top and four thick upright bars of pale silver-grey steel across its front, with wide gaps between the bars so the figure shows whole between them, and one thick ink line round every bar and round the base. A hot magenta pink paper tag (a cool bluish pink, never red, never coral) hangs on a string from the top of the cage. The cage is part of this picture and is drawn whole; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a hall moth, a moth as big as a dog. A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae. Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.hall_moth.defeat.png",
+  "refs": [
+   "../../raw/gloss/char.hall_moth.idle.png"
+  ]
+ },
+ {
+  "key": "char/kennel_dog/idle",
+  "kind": "char",
+  "file": "char.kennel_dog.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing up on its back legs, front paws held up, grinning; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a kennel dog of the site, a tracking dog that stands like a man. A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest. Its short smooth coat is pale bone white with slate-grey patches on its back and over one ear. Its eyes are small and pale. Its collar is sage green with a plain round silver tag.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.kennel_dog.idle.png"
+ },
+ {
+  "key": "char/kennel_dog/attack",
+  "kind": "char",
+  "file": "char.kennel_dog.attack.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: lunging forward toward screen-left on its back legs, jaws wide open, front paws reaching; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a kennel dog of the site, a tracking dog that stands like a man. A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest. Its short smooth coat is pale bone white with slate-grey patches on its back and over one ear. Its eyes are small and pale. Its collar is sage green with a plain round silver tag.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.kennel_dog.attack.png",
+  "refs": [
+   "../../raw/gloss/char.kennel_dog.idle.png"
+  ]
+ },
+ {
+  "key": "char/kennel_dog/hit",
+  "kind": "char",
+  "file": "char.kennel_dog.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: recoiling backward toward screen-right, yelping, ears flat back, eyes squeezed shut; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a kennel dog of the site, a tracking dog that stands like a man. A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest. Its short smooth coat is pale bone white with slate-grey patches on its back and over one ear. Its eyes are small and pale. Its collar is sage green with a plain round silver tag.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.kennel_dog.hit.png",
+  "refs": [
+   "../../raw/gloss/char.kennel_dog.idle.png"
+  ]
+ },
+ {
+  "key": "char/office_guard/idle",
+  "kind": "char",
+  "file": "char.office_guard.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing braced, the net held up across his body in both hands, ready to swing; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: an office security guard of the site, a man. A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh. His uniform jacket, trousers and round helmet are slate blue, his shoulder flashes, belt and boots pale grey, with nothing written on them. His face is pale. The pole of his catch net is pale grey and its mesh grey-green.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.office_guard.idle.png"
+ },
+ {
+  "key": "char/office_guard/attack",
+  "kind": "char",
+  "file": "char.office_guard.attack.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: swinging the net down hard toward screen-left with both hands, the hoop at the end of its arc, mouth open in a shout; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: an office security guard of the site, a man. A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh. His uniform jacket, trousers and round helmet are slate blue, his shoulder flashes, belt and boots pale grey, with nothing written on them. His face is pale. The pole of his catch net is pale grey and its mesh grey-green.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.office_guard.attack.png",
+  "refs": [
+   "../../raw/gloss/char.office_guard.idle.png"
+  ]
+ },
+ {
+  "key": "char/office_guard/hit",
+  "kind": "char",
+  "file": "char.office_guard.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: knocked back toward screen-right, helmet knocked askew, the net pole bent, one hand flung up; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: an office security guard of the site, a man. A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh. His uniform jacket, trousers and round helmet are slate blue, his shoulder flashes, belt and boots pale grey, with nothing written on them. His face is pale. The pole of his catch net is pale grey and its mesh grey-green.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.office_guard.hit.png",
+  "refs": [
+   "../../raw/gloss/char.office_guard.idle.png"
+  ]
+ },
+ {
+  "key": "char/player/idle",
+  "kind": "char",
+  "file": "char.player.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing in three-quarter view facing screen-right, stooped a little, arms loose and hands open, grinning eagerly, ready.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Beast, a huge shaggy monster who loves cages. A huge, shaggy, round-shouldered monster, broad as a wardrobe and a head taller than a doorway. His head is one big round mop of fur with no neck: no horns, no ears and no nose show. Two small round eyes peek out from under the fringe, and a very wide, delighted grin of big flat square teeth splits the fur from side to side, with no fangs. Long heavy arms hang to his knees and end in enormous four-fingered hands with short blunt nails; short thick legs and big flat furry feet. He wears a boilersuit far too small for him: its sleeves stop above his elbows, its legs stop at his knees, its front strains across his belly, and fur bursts out at the collar and at every cuff. He is plainly a monster, not a person: no human face, no human skin, no hairstyle, no beard. His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. The pink is his alone.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.player.idle.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/player/attack",
+  "kind": "char",
+  "file": "char.player.attack.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: the moment of contact: lunging to screen-right, both huge arms swung forward and down as if slamming a heavy cage door shut, body leaning in, mouth wide in a shout of delight; three-quarter view facing screen-right.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Beast, a huge shaggy monster who loves cages. A huge, shaggy, round-shouldered monster, broad as a wardrobe and a head taller than a doorway. His head is one big round mop of fur with no neck: no horns, no ears and no nose show. Two small round eyes peek out from under the fringe, and a very wide, delighted grin of big flat square teeth splits the fur from side to side, with no fangs. Long heavy arms hang to his knees and end in enormous four-fingered hands with short blunt nails; short thick legs and big flat furry feet. He wears a boilersuit far too small for him: its sleeves stop above his elbows, its legs stop at his knees, its front strains across his belly, and fur bursts out at the collar and at every cuff. He is plainly a monster, not a person: no human face, no human skin, no hairstyle, no beard. His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. The pink is his alone.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.player.attack.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/player/hit",
+  "kind": "char",
+  "file": "char.player.hit.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: rocked back by a blow that came from screen-right, leaning back on one foot with one arm thrown up, eyes squeezed shut, the grin turned to a wince, fur flung back; still facing screen-right.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Beast, a huge shaggy monster who loves cages. A huge, shaggy, round-shouldered monster, broad as a wardrobe and a head taller than a doorway. His head is one big round mop of fur with no neck: no horns, no ears and no nose show. Two small round eyes peek out from under the fringe, and a very wide, delighted grin of big flat square teeth splits the fur from side to side, with no fangs. Long heavy arms hang to his knees and end in enormous four-fingered hands with short blunt nails; short thick legs and big flat furry feet. He wears a boilersuit far too small for him: its sleeves stop above his elbows, its legs stop at his knees, its front strains across his belly, and fur bursts out at the collar and at every cuff. He is plainly a monster, not a person: no human face, no human skin, no hairstyle, no beard. His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. The pink is his alone.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.player.hit.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/player/defeat",
+  "kind": "char",
+  "file": "char.player.defeat.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: sitting on the floor with his short legs stuck straight out in front of him, arms folded across his chest, head sunk into his shoulders, sulking, the grin gone to a small flat line; three-quarter view facing screen-right, the figure alone with nothing drawn under it.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Beast, a huge shaggy monster who loves cages. A huge, shaggy, round-shouldered monster, broad as a wardrobe and a head taller than a doorway. His head is one big round mop of fur with no neck: no horns, no ears and no nose show. Two small round eyes peek out from under the fringe, and a very wide, delighted grin of big flat square teeth splits the fur from side to side, with no fangs. Long heavy arms hang to his knees and end in enormous four-fingered hands with short blunt nails; short thick legs and big flat furry feet. He wears a boilersuit far too small for him: its sleeves stop above his elbows, its legs stop at his knees, its front strains across his belly, and fur bursts out at the collar and at every cuff. He is plainly a monster, not a person: no human face, no human skin, no hairstyle, no beard. His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. The pink is his alone.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.player.defeat.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "char/trader/idle",
+  "kind": "char",
+  "file": "char.trader.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: seated in the armchair, seen in three-quarter view facing screen-right, the whole armchair in the picture.\nA character from a comic horror game set in a secret site that keeps monsters in cells: Nan, the oldest thing in the site, a tiny old woman. A tiny old woman sitting very upright in a big wing-backed armchair. A cardigan buttoned to the neck over a dress, thick stockings, small slippers that do not reach the floor. Hair in a neat bun, round spectacles, a small sharp nose, a pleasant closed-mouth smile, hands folded on a small handbag in her lap. Something about her is not quite right. Her wing-backed armchair is faded teal velvet. Her cardigan is a soft lavender grey over a sage-green dress, her stockings thick and cream, her slippers small and grey. Her hair is white, in a neat bun. Her eyes are pale, flat and unblinking behind round spectacles.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.trader.idle.png"
+ },
+ {
+  "key": "char/villain/idle",
+  "kind": "char",
+  "file": "char.villain.idle.png",
+  "size": [
+   1024,
+   1536
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one old man from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing very straight, one arm held out at his side as if holding a door open, the other hand folded behind his back, head tilted, smiling politely at the door and not at the viewer; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Porter, a small, neat, very old hall porter, a man. A small, neat, very old man, a head shorter than an ordinary adult, thin and very upright. A long hall porter's coat reaching below his knees, buttoned to the neck with two rows of small round buttons, with a stiff high collar and narrow cuffs; a peaked porter's cap with a short shiny visor and a small plain badge. Neat hair combed flat at the sides, a small clipped moustache, a long thin kindly face and a small, polite, closed-mouth smile; his eyes are half closed. His old hands are bare, thin and long-fingered. Everything about him is clean, pressed and tidy. His long hall porter's coat and his peaked cap are a deep blue-violet, the coat's two rows of small round buttons and the cap's plain badge a pale silver, his narrow cuffs cream. His hair and his small clipped moustache are white. His skin is pale and cool, almost lilac-grey. His shoes are polished slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+  "out": "../../raw/gloss/char.villain.idle.png",
+  "refs": [
+   "../../raw/gloss/sheet.villain.png"
+  ]
+ },
+ {
+  "key": "panel/intro_1",
+  "kind": "panel",
+  "file": "panel.intro_1.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference images show the people in this picture: the first shows the Beast, a huge shaggy monster. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nA cell with pool-tile cyan walls to shoulder height and pale institutional green gloss paint above, covered in rows of hot magenta pink chalk tally marks, with a cream tiled floor and a narrow bunk. The Beast sits grinning on the bunk, far too big for it, a stick of pink chalk in his hand, grinning straight up at a small security camera high in the corner of the ceiling. The cell door stands ajar; it has a plain handle and no lock. In the doorway stands a young woman in her twenties in a slate-blue cardigan over a pale staff shirt with a blank lanyard, dark hair in a low ponytail, a fat cream binder under her arm and a breakfast tray in her hands, looking at him patiently. Flat, even morning light from a white strip light. Seen from across the cell.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/gloss/panel.intro_1.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "card/hundred_days",
+  "kind": "card",
+  "file": "card.hundred_days.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from across a long bright hall of cells, the Beast slams a small square cage of thick pale steel bars down over a hall moth as big as a dog, grinning; a hot magenta pink paper tag hangs from the cage. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors standing open, and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/gloss/card.hundred_days.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "card/enormous_tip",
+  "kind": "card",
+  "file": "card.enormous_tip.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: in a filing room under flat, shadowless white strip lights, the Beast, grinning, holds out an enormous hot magenta pink prize rosette to a small frightened clerk in a grey cardigan who peers out of an open filing-cabinet drawer. Cream walls, a grey-blue carpet, sage-green filing cabinets, loose paper everywhere.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/gloss/card.enormous_tip.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "card/last_to_leave",
+  "kind": "card",
+  "file": "card.last_to_leave.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: at night in the rain on wet concrete at the top of a hill, seen from a distance, the Beast carries a struggling tall thin white dog back in his arms, away from an open chain-link gate striped in pale lemon yellow and slate blue. White floodlights on tall poles, rain falling through their beams, a deep night-blue sky, and far below the small pale lights of a town.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/gloss/card.last_to_leave.png",
+  "refs": [
+   "../../raw/gloss/sheet.player.png"
+  ]
+ },
+ {
+  "key": "card/do_not_hide",
+  "kind": "card",
+  "file": "card.do_not_hide.png",
+  "size": [
+   1536,
+   512
+  ],
+  "transparent": false,
+  "status": "real",
+  "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: close up at the dark end of a block of cells, seen from behind and from the chest up, a huge, stooped, grey-green figure, broad and heavy with rounded shoulders, stands with its face pressed to the wall and its forehead resting on its bent arm, the way a child counts in hide and seek; only its back and shoulders are seen, never its face. The wall is pale green tile with rows of tally marks scratched into it in pale grey. One strip light flickers above it. The dark around it is a deep green. There is no pink anywhere in this picture.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+  "out": "../../raw/gloss/card.do_not_hide.png"
+ },
+ {
+  "key": "relic/runner_up_cup",
+  "kind": "relic",
+  "file": "relic.runner_up_cup.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A small trophy cup for the runner-up: a pale silver cup with two handles on a short stem and a square base of pale grey stone, with a hot magenta pink ribbon tied round its stem in a bow. Plain, with no writing.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/gloss/relic.runner_up_cup.png"
+ },
+ {
+  "key": "relic/keys_to_nothing",
+  "kind": "relic",
+  "file": "relic.keys_to_nothing.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A ring of keys to nothing: a big round steel key ring holding a dozen old keys of different shapes in pale silver and grey-green steel, with a hot magenta pink paper tag on a string.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/gloss/relic.keys_to_nothing.png"
+ },
+ {
+  "key": "relic/night_guards_cap",
+  "kind": "relic",
+  "file": "relic.night_guards_cap.png",
+  "size": [
+   1024,
+   1024
+  ],
+  "transparent": true,
+  "status": "real",
+  "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A guard's peaked cap of slate blue with a plain pale silver badge, with four hot magenta pink chalk tally marks and a fifth struck across them drawn on its crown.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+  "out": "../../raw/gloss/relic.night_guards_cap.png"
+ }
+]

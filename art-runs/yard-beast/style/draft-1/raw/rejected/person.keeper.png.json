@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/person.keeper.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep teal-blue, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, pale aqua, mint, cream, warm white and blue-grey, with deep teal and deep blue for every dark. There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. RUTH: a young woman, a junior clerk of the facility, slight and tired, about twenty-five. A pale blue-grey cardigan over a white blouse, grey trousers, flat shoes, a lanyard with a blank pale card. Dark hair tied back in a short low ponytail, a round face with pale cool-toned skin and a few freckles, a steady, unimpressed look. She hugs a fat cream-coloured ring binder to her chest with both arms. Pose: standing, weight on one leg, hugging the binder. Side three-quarter view, the figure facing right. One full figure, whole from head to feet, nothing cut off by the frame, centred with clear space all round, on a plain transparent background. No ground, no floor, no cast shadow, no scenery, no text.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "cf870aee8e40332c78a58c5a9ffc3fd205b74aeb496e70b824e5f74e8a8d5ec6",
+ "generation_id": "52a65bb7-94f3-4b7f-bba3-c42a5000eb35",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-36-29-01a25f86-a275-7220-89ef-84c0d76f3ae2.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f86-a275-7220-89ef-84c0d76f3ae2/exec-29298532-d5b7-4201-b6f6-f385aa431a13.png",
+ "wall_seconds": 45.5,
+ "tool_seconds": 28.3
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/card.paperwork.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. A small square picture for a playing card: one clear subject, big and simple, readable when small, a few flat shapes behind it. No border, no frame, no text. THE OFFICES: the middle floor. Cream floor tiles, grey-blue carpet, pale cyan-grey steel filing cabinets and desks, paper everywhere. Every strip light is on full: flat, bright, shadowless light, the brightest place in the facility. A little pale smoke in the air. The subject: a desk knocked on its side and a storm of white paper in the air; from the right edge reaches one enormous hand with cream-white shaggy fur and blunt claws, holding a bright lemon yellow (a cool, greenish lemon, never gold) paper tag.",
+ "transparent": false,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGB",
+ "sha256": "92bf24128a0fc29f3325d07bf8af1ab1815ef1405a93466fb9947001b57e60a0",
+ "generation_id": "7d87f6fe-8d31-4301-a643-1b871cdf476e",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-49-28-01a25f92-8971-7fd3-842c-9046a2da2688.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f92-8971-7fd3-842c-9046a2da2688/exec-6cfd4217-ed1d-456a-bb4a-0fc3642a64a1.png",
+ "wall_seconds": 50.2,
+ "tool_seconds": 32.1
+}

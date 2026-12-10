@@ -1,0 +1,97 @@
+model beast
+use palette
+# A broad hunch, scalloped ruff, overlong arms and short rolled trouser cuffs.
+part body pivot 0 29 0
+ball -2 32 0 12 17 16 furMid
+ball -5 42 0 10 10 17 fur
+ball -9 39 0 8 12 14 furDim
+ball 3 27 0 11 12 13 enamel
+box -2 24 -10 12 6 20 enamel
+ball 7 31 2 5 9 10 enamelLight
+box 1 31 12 10 7 2 enamel
+box 2 33 14 7 3 1 redacted
+box -4 20 -12 13 3 24 collar
+part legNear pivot 1 25 7
+ball 1 13 8 6 11 6 enamel
+box -4 7 3 10 3 11 collar
+ball 2 4 9 6 5 6 furDim
+ball 5 2 9 7 2 6 fur
+part legFar like legNear mirror
+part head parent body pivot 0 44 0
+ball 3 48 0 13 12 14 furMid
+ball 4 53 0 10 8 13 fur
+ball -4 50 10 9 10 7 fur
+ball -6 52 -9 9 9 7 furMid
+ball -8 54 7 5 10 5 furMid
+ball -13 57 8 4 8 3 fur
+ball -13 51 13 5 6 3 furMid
+ball -10 48 12 6 7 5 furDim
+ball -2 54 -12 6 6 5 fur
+ball 0 44 12 8 7 5 fur
+ball 10 47 0 11 8 11 furDim
+ball 13 48 1 9 6 10 ink
+ball 16 49 2 6 3 8 tooth
+ball 12 47 8 8 2 5 tooth
+ball 16 49 5 6 1 2 tooth
+ball 11 54 8 4 3 3 furDim
+box 13 54 10 2 2 2 ink
+box 14 55 11 1 1 1 tube
+ball 13 54 -6 3 2 2 ink
+box 16 54 -6 1 1 1 tube
+box -5 54 14 7 2 2 lemon
+part armNear parent body pivot -1 39 14
+ball -2 34 15 7 9 6 enamel
+ball 0 25 17 6 12 6 furMid
+ball 1 18 19 5 8 6 fur
+ball 3 13 19 6 5 6 fur
+ball 7 11 21 3 4 2 pearl
+ball 6 10 17 3 4 2 pearl
+ball -1 19 22 4 7 3 furDim
+part armFar like armNear mirror parent body
+part chalk parent armNear pivot 4 15 20 hidden loose
+box 3 11 21 11 2 2 lemon
+pose idle
+armNear rz 10
+armFar rz -8
+pose windup from idle
+body rz 9
+armNear rz -29
+head rz -9
+legFar rz -9
+pose attack
+body rz -10 dx 3
+head rz 7
+armNear rz 61
+armFar rz 31
+legNear rz 18
+legFar rz -16
+chalk show
+pose contact from attack
+body rz -13 dx 5
+armNear rz 88
+armFar rz 48
+pose hit
+body rz 17 dx -3 dy -2
+head rz 17
+armNear rz -34
+armFar rz -46
+legNear rz -14
+pose recover from idle
+body dy -4 rz -4
+armNear rz 32
+head rz 9
+pose defeat
+body dy -17 rz 16
+head rz -22
+armNear rz 31
+armFar rz -6
+legNear rz 50
+legFar rz -46
+pose bunk
+body dy -12 rz -8
+head rz 36
+armNear rz 56
+armFar rz 62
+legNear rz 64
+legFar rz 69
+chalk show

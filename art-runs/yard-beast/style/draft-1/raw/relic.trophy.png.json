@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/relic.trophy.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. One object alone, centred, whole, with clear space all round, on a plain transparent background. No hands, no table, no text. A small, dented tin trophy cup for second place, plain pale silver-grey pewter with two little handles on a square cream base. Not gold.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "ba3149ba5ddd5722af989afd2b15515958142df0fedc2c3da1932553ad237e3a",
+ "generation_id": "ff58108d-bd56-424a-887f-99405e0422e4",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-50-06-01a25f93-1c5e-7d52-b3ec-f4f06e3e4d2b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f93-1c5e-7d52-b3ec-f4f06e3e4d2b/exec-44c82215-71b3-4804-8e56-eb888c3e174f.png",
+ "wall_seconds": 43.3,
+ "tool_seconds": 30.5
+}

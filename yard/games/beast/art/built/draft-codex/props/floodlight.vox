@@ -1,0 +1,9 @@
+model floodlight
+use palette
+part post
+box -1 0 -1 2 73 2 steel
+box -11 69 -1 22 2 3 zinc
+box -12 67 0 9 7 4 steel
+box 4 67 0 9 7 4 steel
+box -11 68 4 7 5 1 tube
+box 5 68 4 7 5 1 tube

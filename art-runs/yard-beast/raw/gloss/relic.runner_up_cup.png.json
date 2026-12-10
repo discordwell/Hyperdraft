@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/relic.trophy.png",
+ "prompt": "A square picture of one small object, centred with clear space on every side, in three-quarter view. Transparent background. No ground, no cast shadow, no glow, no text, no letters, no numbers. A small trophy cup for the runner-up: a pale silver cup with two handles on a short stem and a square base of pale grey stone, a hot magenta pink ribbon tied round its stem in a bow. Plain, with no writing. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "0afff222397c0d6ef1b4ac856cff8e3f2208706bb46dd0c172f1db36043dd684",
+ "generation_id": "39775af2-c466-4c46-a2ed-79d6cadb6974",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-40-48-01a25f8a-9b24-7353-9fcd-65e00868106f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f8a-9b24-7353-9fcd-65e00868106f/exec-57cdaa33-ba57-41a1-80ab-5ccee3865961.png",
+ "wall_seconds": 45.6,
+ "tool_seconds": 32.3
+}

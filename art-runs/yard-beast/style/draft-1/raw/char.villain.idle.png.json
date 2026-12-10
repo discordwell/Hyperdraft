@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.villain.idle.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep teal-blue, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, pale aqua, mint, cream, warm white and blue-grey, with deep teal and deep blue for every dark. There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. THE PORTER: a small, neat, very old man, a head shorter than an ordinary adult, thin and very upright. A long hall porter's coat in deep violet reaching below his knees, two rows of round silver buttons, a stiff high collar and white cuffs; a matching deep violet peaked cap with a short shiny visor. His old hands are bare, thin and long-fingered. Polished dark blue-grey shoes. A narrow, clean-shaven, kindly wrinkled face with pale cool-toned skin, white eyebrows and a small, polite, closed-mouth smile. He looks at the door beside him, never at the viewer. Pose: he stands very straight beside an unseen door, one hand lifted and open, palm up, as if holding a door and saying 'after you'. Side three-quarter view, the figure facing left. One full figure, whole from head to feet, nothing cut off by the frame, centred with clear space all round, on a plain transparent background. No ground, no floor, no cast shadow, no scenery, no text.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "9bcbef218232ba237f7d856dd4301640f37950a74df6d6b5d170636a951f2a38",
+ "generation_id": "a627ab87-4af2-4920-807d-60fcfc552d93",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-36-29-01a25f86-a275-7bf0-b6fe-dc435c6b917b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f86-a275-7bf0-b6fe-dc435c6b917b/exec-94cb33b7-e731-4b94-9f22-5ce128475294.png",
+ "wall_seconds": 34.6,
+ "tool_seconds": 17.7
+}

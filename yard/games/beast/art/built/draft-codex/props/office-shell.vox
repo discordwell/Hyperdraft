@@ -1,0 +1,15 @@
+model office-shell
+use palette
+part wall
+box -193 0 -73 386 78 2 cream
+box -193 4 -71 386 23 1 pearl
+box -193 26 -70 386 2 1 zinc
+box -193 57 -68 386 19 6 zinc
+box -193 57 -61 386 2 1 tube
+box -193 66 -61 386 1 1 tube
+part floor
+box -192 -2 -70 384 2 340 cream
+box -157 0 -22 314 1 82 slate
+box -157 0 -22 314 1 2 zinc
+box -157 0 60 314 1 2 zinc
+box -192 0 96 384 1 1 zinc

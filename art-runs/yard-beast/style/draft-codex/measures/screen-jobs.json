@@ -1,0 +1,42 @@
+[
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-deep-cells-1024x768.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-deep-cells-1024x768.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-deep-cells-2560x1440.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-deep-cells-2560x1440.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-offices-1024x768.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-offices-1024x768.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-offices-2560x1440.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-offices-2560x1440.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-yard-1024x768.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-yard-1024x768.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/fight-yard-2560x1440.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/fight-yard-2560x1440.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/home-cell-block-1024x768.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/home-cell-block-1024x768.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/home-cell-block-2560x1440.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/home-cell-block-2560x1440.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/run-fire-plan-1024x768.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/run-fire-plan-1024x768.png"
+  },
+  {
+    "path": "art-runs/yard-beast/style/draft-codex/screens/run-fire-plan-2560x1440.png",
+    "mask": "art-runs/yard-beast/style/draft-codex/screens/masks/run-fire-plan-2560x1440.png"
+  }
+]

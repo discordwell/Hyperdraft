@@ -1,0 +1,4 @@
+size 480 480
+camera px 9 turn 24 pitch 15
+origin 0.52 0.58
+object ../props/key.vox keyline creases

@@ -1,0 +1,22 @@
+model deep-cells
+use palette
+part wall
+box -197 1 -71 394 76 3 greenDark
+box -197 24 -68 394 29 1 greenPale
+box -197 4 -68 394 19 1 greenBrick
+box -197 1 -68 394 3 2 moss
+box -197 52 -68 394 2 2 zinc
+box -197 66 -68 394 2 2 moss
+part overhead
+box -191 59 -66 65 3 5 steel
+box -190 59 -60 62 1 1 whiteGreen
+box -65 59 -66 41 3 5 steel
+box -64 59 -60 20 1 1 whiteGreen
+box 48 59 -66 53 3 5 steel
+box 49 59 -60 48 1 1 whiteGreen
+box 133 59 -66 44 3 5 steel
+part piers
+box -163 0 -68 7 77 10 moss
+box -62 0 -68 6 77 10 moss
+box 33 0 -68 6 77 10 moss
+box 127 0 -68 8 77 10 moss

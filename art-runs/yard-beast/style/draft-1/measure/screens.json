@@ -1,0 +1,29 @@
+[
+ {
+  "batch": "screens",
+  "dir": "art-runs/yard-beast/style/draft-1/screens",
+  "verdict": "undecided",
+  "parts": {
+   "screens": {
+    "state": "undecided",
+    "examined": 10,
+    "line": "screens: 10 composed screens; no line: beast's references record no accepted composed screens (record.ts --screens): undecided",
+    "printed": [],
+    "faults": []
+   },
+   "outline": {
+    "state": "undecided",
+    "examined": 21,
+    "line": "outline: 21 figures on 10 screens; no line: beast's references record no outline line (record.ts --outline): undecided",
+    "printed": [],
+    "faults": []
+   }
+  },
+  "cast": null,
+  "pictures": 10,
+  "unreadable": [],
+  "unnamed": [],
+  "refs": "references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)",
+  "stale": null
+ }
+]

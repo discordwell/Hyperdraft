@@ -1,0 +1,5 @@
+size card
+camera px 10.3 turn 25 pitch 33
+origin 0.54 0.58
+sky #91a0bd #daddd3 horizon 0.85
+object ../props/oversize-tip.vox keyline creases

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/card.prize.png",
+ "prompt": "A square picture for a playing card: one subject, clear, filling the middle of the picture. No frame, no border, no text, no letters, no numbers. The reference image is the Beast's model sheet: wherever the Beast appears, draw him exactly as on the sheet, with the same proportions, colours, face and every detail. In a filing room under flat, shadowless white strip lights: the Beast, grinning, holds out an enormous hot magenta pink prize rosette to a small frightened clerk in a grey cardigan who peers out of an open filing-cabinet drawer. Cream floor tiles, grey-blue carpet, pale mint-green walls, grey-green filing cabinets, loose paper everywhere. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under strip lights; no texture, no grain. Simple, chunky shapes with big readable silhouettes. The place takes its colour from its walls, tile, concrete, sky and fog: pale institutional green gloss-paint walls, cream tile and grey-green steel indoors; night blue and white floodlight outdoors. The only hot colour is the Beast's magenta pink (a cool bluish pink, never red, never coral), on his chalk and his things only, never on the ground. No orange, no brown, no red, no yellow-gold, and no black: where it is dark, the dark is a deep green or a deep blue. No text, no letters, no numbers, no signs with writing.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/sheet.beast.png",
+   "sha256": "d448f75d1937b7c887e5f534ce7043f3dd9adf956053b604a206c92b01b9c7d8"
+  }
+ ],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGB",
+ "sha256": "84f604a87dcab3d55eff59fc18200fb4f31c4ea8bb688d09a20cfc96bcafe68b",
+ "generation_id": "1eb26d43-f476-49f5-b90e-aa8264d2b4dd",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-53-28-01a25f96-3107-7f51-860f-c15e1428d41f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f96-3107-7f51-860f-c15e1428d41f/exec-5c28d2b1-ca7c-436e-b6f0-34f8ed5c7762.png",
+ "wall_seconds": 45.7,
+ "tool_seconds": 27.4
+}

@@ -1,0 +1,23 @@
+art check: final (art-runs/yard-beast/style/draft-2/final): UNDECIDED
+  pictures: 28 in the batch
+  references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)
+  the cast: 16 pictures, red plus orange 1.4%, dominant hue magenta
+  hue spread: red plus orange 1.4% of the cast's pixels, against the references' 12.5% (41 references): pass
+    dominant hue: magenta (9.9%); bands over 1%: orange 1.4%, green 2.9%, emerald 8.2%, magenta 9.9%
+    near-black 8.3% of the cast's pixels, the references' 40.3% (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): emerald 8.2% > 6.1%, magenta 9.9% > 5.4%
+  vibrancy: chroma 15.0 (references 8.7 to 26.5), strong colour 23.0% (no floor: beast has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage): undecided
+  busyness: the busiest plate's band 5.7% (bg.offices.fight); no line: beast has no screens the owner accepted recorded yet, which are recorded after a stop: undecided
+  coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
+  consistency: 14 figures, no manifest; 0 faults: pass
+  weather: no manifest in the batch
+  likeness: 2 faces, 1 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1
+    char/guard and char/porter: 0.149
+    no face found in 4: char/beast, char/dog, char/moth, char/nan
+  UNDECIDED vibrancy: the game's references lack its line, so the batch is not passed on it
+  UNDECIDED busyness: the game's references lack its line, so the batch is not passed on it
+
+each style's red plus orange, beside the discarded palettes:
+  final              1.4%  dominant magenta
+  references        12.5%  (41 references)
+UNDECIDED: final

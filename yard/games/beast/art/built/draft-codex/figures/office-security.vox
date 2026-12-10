@@ -1,0 +1,61 @@
+model office-security
+use palette
+# The low wedge is a padded uniform under a single oval hoop.
+part coat pivot 0 19 0
+ball -1 24 0 7 10 9 steel
+box -6 20 -7 13 7 14 enamelLight
+box 4 25 6 3 4 2 pearl
+box -6 17 -8 13 3 16 ink
+part legNear pivot 0 19 5
+box -4 3 2 7 17 6 enamel
+box -4 0 2 11 4 6 ink
+part legFar like legNear mirror
+part head parent coat pivot 0 32 0
+ball 2 36 0 6 6 7 cream
+ball 0 39 0 7 5 8 enamel
+box 3 39 -7 8 2 14 enamel
+box 6 34 -5 3 4 10 ink
+box 7 36 -5 2 1 10 pearl
+part grip parent coat pivot 1 29 7
+ball 3 24 8 4 7 4 enamel
+ball 7 20 8 6 4 4 collar
+ball 11 21 8 3 3 3 cream
+part armFar like grip mirror parent coat
+part hoop parent grip pivot 11 21 8 loose
+box 10 19 7 20 2 2 steel
+ball 31 27 8 5 10 9 zinc
+-ball 32 27 8 6 8 7 zinc
+box 31 23 3 1 9 1 zinc
+box 31 23 11 1 9 1 zinc
+pose idle
+grip rz -2
+armFar rz 6
+hoop rz 8
+pose windup
+coat rz 10
+grip rz -16
+hoop rz 36
+pose attack
+coat rz -16 dx 3
+grip rz 33
+armFar rz 20
+legNear rz 16
+legFar rz -21
+pose contact from attack
+grip rz 49
+hoop rx 16
+pose hit
+coat rz 24 dx -3
+head rz 12
+grip rz -21
+hoop rz 68
+legNear rz -12
+pose recover
+coat dy -3
+grip rz 21
+pose defeat
+coat dy -12 rz 25
+grip rz 36
+legNear rz 48
+legFar rz -32
+hoop rz -18

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/panel.act1close.png",
+ "prompt": "A wide picture for a story panel. No frame, no border, no text, no letters, no numbers, no speech bubbles. The reference image is the Beast's model sheet: wherever the Beast appears, draw him exactly as on the sheet, with the same proportions, colours, face and every detail. At the end of a dim block of cells: inside an open cell, the Counting Man, a huge, stooped, grey-green figure, broad and heavy with rounded shoulders, not thin, standing with its face pressed to the wall and its forehead resting on its bent arm, the way a child counts in hide and seek; its other arm hangs at its side; only its back and shoulders are seen, never its face. In the doorway the Beast chalks one hot magenta pink tally mark on the cell door, grinning. Ruth, a young woman in her twenties in a slate-blue cardigan over a pale grey staff shirt with a lanyard, dark hair in a low ponytail, freckles and sensible grey shoes, carrying a fat cream binder, sits on the floor beside him with the binder open on her knees. Beyond them, at the end of the block, a stair door stands open with pale green light spilling out. Dim green light, emergency strips along the floor; the dark is a deep green, never black. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under strip lights; no texture, no grain. Simple, chunky shapes with big readable silhouettes. The place takes its colour from its walls, tile, concrete, sky and fog: pale institutional green gloss-paint walls, cream tile and grey-green steel indoors; night blue and white floodlight outdoors. The only hot colour is the Beast's magenta pink (a cool bluish pink, never red, never coral), on his chalk and his things only, never on the ground. No orange, no brown, no red, no yellow-gold, and no black: where it is dark, the dark is a deep green or a deep blue. No text, no letters, no numbers, no signs with writing.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/sheet.beast.png",
+   "sha256": "d448f75d1937b7c887e5f534ce7043f3dd9adf956053b604a206c92b01b9c7d8"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "f9054d7d2f8735cce06cd6c62bb689fd683697a6bc69bd88f475d3faad3a307d",
+ "generation_id": "fe0d8756-ac92-4926-8a5e-c271acef721d",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-54-38-01a25f97-4576-7432-9349-fff71a03a7bc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f97-4576-7432-9349-fff71a03a7bc/exec-13e9246b-1128-470b-848c-525c594eeed5.png",
+ "wall_seconds": 58.1,
+ "tool_seconds": 37.6
+}

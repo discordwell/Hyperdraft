@@ -1,0 +1,22 @@
+model yard-gate
+use palette
+part gate
+box -32 0 0 5 57 4 zinc
+box 28 0 0 5 57 4 zinc
+box -32 54 0 65 3 4 steel
+box -32 51 2 65 3 2 zinc
+part leaf pivot 28 0 2
+box -24 2 2 54 3 2 steel
+box -24 45 2 54 3 2 zinc
+box -24 4 2 3 43 2 steel
+box -11 4 2 2 43 2 steel
+box 2 4 2 2 43 2 steel
+box 14 4 2 2 43 2 steel
+box 26 4 2 3 43 2 steel
+box -23 11 3 48 4 2 cream
+box -20 11 5 5 4 1 ink
+box -7 11 5 5 4 1 ink
+box 6 11 5 5 4 1 ink
+box 19 11 5 5 4 1 ink
+pose open
+leaf ry 52

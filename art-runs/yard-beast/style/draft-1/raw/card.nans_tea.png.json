@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/card.nans_tea.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. A small square picture for a playing card: one clear subject, big and simple, readable when small, a few flat shapes behind it. No border, no frame, no text. HOME: the Beast's own block of cells. Pale cyan-green tiled walls, cream tile floor, heavy pale aqua cell doors standing in a row, soft green-white light. The subject: inside an open cell, an old mint-green armchair with a crocheted blanket, a small stool with a pale teapot and two cups; on the tiled wall behind the empty chair falls a huge, wrong shadow in deep teal, far too big for a little old woman, with long thin fingers.",
+ "transparent": false,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGB",
+ "sha256": "d78ef1545f0e5a0d89d75e7e5663268a4be173a2f159d776573152ea5825a07b",
+ "generation_id": "1621d980-ae93-47c6-a7e6-45abb4536195",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-49-41-01a25f92-ba33-7530-8842-1c6c0b797aeb.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f92-ba33-7530-8842-1c6c0b797aeb/exec-ce28c65d-375c-436d-b41c-3aa278aa4daf.png",
+ "wall_seconds": 35.7,
+ "tool_seconds": 20.6
+}

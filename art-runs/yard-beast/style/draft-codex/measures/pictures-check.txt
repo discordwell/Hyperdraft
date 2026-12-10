@@ -1,0 +1,25 @@
+art check: final (art-runs/yard-beast/style/draft-codex/final): UNDECIDED
+  pictures: 46 in the batch
+  references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)
+  the cast: 36 pictures, red plus orange 0.0%, dominant hue blue
+  hue spread: red plus orange 0.0% of the cast's pixels, against the references' 12.5% (41 references): pass
+    dominant hue: blue (53.0%); bands over 1%: azure 23.7%, blue 53.0%
+    near-black 0.2% of the cast's pixels, the references' 40.3% (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): azure 23.7% > 10.4%, blue 53.0% > 6.0%
+  vibrancy: chroma 25.9 (references 8.7 to 26.5), strong colour 77.0% (no floor: beast has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage): undecided
+  busyness: the busiest plate's band 7.6% (bg.offices.shelters); no line: beast has no screens the owner accepted recorded yet, which are recorded after a stop: undecided
+  coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
+  consistency: 34 figures, the manifest; 0 faults: pass
+  weather: rain in 0 of 6 places (0.0%); a census, no share is a target
+  likeness: 0 faces, 0 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 0
+    no face found in 9: bust/beast, bust/porter, char/beast, char/hall-moth, char/kennel-dog, char/nan, char/office-security, char/porter, char/ruth
+  built: 34 figure pictures on their baselines, 27 poses against their idles, 21 pairs of figures; 0 faults: pass
+    the least-moved pose: char.porter.wait, 5.5% of its idle's figure (the line 5.0%)
+    the closest pair: nan and porter, silhouettes 80.4%, colour layout 0.16
+  UNDECIDED vibrancy: the game's references lack its line, so the batch is not passed on it
+  UNDECIDED busyness: the game's references lack its line, so the batch is not passed on it
+
+each style's red plus orange, beside the discarded palettes:
+  final              0.0%  dominant blue
+  references        12.5%  (41 references)
+UNDECIDED: final

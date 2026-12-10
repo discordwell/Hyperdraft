@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/char.porter.idle.png",
+ "prompt": "A tall picture of one full figure, from the top of its head to its feet, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no dust, no motion lines, no text, no letters, no numbers. The reference image is a model sheet of this figure from three sides. Draw the same figure exactly as on the sheet, with the same proportions, colours, face and every detail, in the pose below. The Porter: a small, neat, very old man, short and slight, standing very straight. A long hall porter's coat of pale dove grey reaching below his knees, buttoned to the neck with a double row of small round silver buttons, with a narrow collar and cuffs of slate blue. A peaked porter's cap in the same dove grey with a slate-blue band and a small plain silver badge. Neat white hair combed flat at the sides, a small clipped white moustache, a long thin face, pale clean skin, and a small, polite, closed-mouth smile; his eyes are half closed and look kind. His hands are bare, pale and thin. Polished slate-blue shoes. Everything about him is clean, pressed and tidy. Pose: standing very straight in three-quarter view facing screen-left, one arm held out at his side as if holding a door open, the other hand folded behind his back, head tilted, smiling politely. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-2/raw/sheet.porter.png",
+   "sha256": "55726f8b6af6a3c698e43cdfa0f0a50c3e8349ee6fff4d227b65754399f47184"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "8434fb14dcfbdfa8c6b644cefbb7168c9e55c7d5cac0569fd0d03af7ee2490b2",
+ "generation_id": "35ff28e4-578e-467d-8d32-0477e0794b49",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-51-40-01a25f94-8df4-7ec3-8e3c-294d05eadf4b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f94-8df4-7ec3-8e3c-294d05eadf4b/exec-ddd60e18-3ed2-4700-9d90-291b75d1957b.png",
+ "wall_seconds": 48.1,
+ "tool_seconds": 26.7
+}

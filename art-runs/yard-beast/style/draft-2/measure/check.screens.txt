@@ -1,0 +1,12 @@
+art check: screens (art-runs/yard-beast/style/draft-2/screens): UNDECIDED
+  pictures: 10 in the batch
+  references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)
+  screens: 10 composed screens; no line: beast's references record no accepted composed screens (record.ts --screens): undecided
+  outline: 23 figures on 10 screens; no line: beast's references record no outline line (record.ts --outline): undecided
+  UNDECIDED screens: the game's references lack its line, so the batch is not passed on it
+  UNDECIDED outline: the game's references lack its line, so the batch is not passed on it
+
+each style's red plus orange, beside the discarded palettes:
+  screens          no cast
+  references        12.5%  (41 references)
+UNDECIDED: screens

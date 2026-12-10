@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/char.nan.idle.png",
+ "prompt": "A tall picture of one full figure, from the top of its head to its feet, centred with clear space on every side and nothing cut off by the edge of the canvas. Transparent background. No ground, no cast shadow, no glow, no smoke, no dust, no motion lines, no text, no letters, no numbers. Nan, the oldest thing in the Site: a tiny old woman sitting very upright in a big wing-backed armchair of faded teal velvet. A soft lavender-grey cardigan buttoned to the neck over a sage-green dress, thick cream stockings, small grey slippers that do not reach the floor. White hair in a neat bun, round spectacles, a small sharp nose, a pleasant closed-mouth smile, hands folded on a small handbag in her lap. Something about her is not quite right: her eyes are pale, flat and unblinking behind the spectacles. Pose: seated in the armchair, seen in three-quarter view facing screen-right, the whole armchair in the picture. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [],
+ "width": 1145,
+ "height": 1374,
+ "mode": "RGBA",
+ "sha256": "71f138698581550ab76ec9bd801606c34a862260ba06ab77f784fbb4707d4b95",
+ "generation_id": "673c6578-42d2-45a1-9fb0-7826bc94130b",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-38-09-01a25f88-2b49-7522-b2a2-fab5ef5a7a17.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f88-2b49-7522-b2a2-fab5ef5a7a17/exec-eeb204a1-e985-49b0-9b53-b1ba2dda5ba8.png",
+ "wall_seconds": 41.4,
+ "tool_seconds": 26.3
+}

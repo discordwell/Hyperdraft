@@ -1,0 +1,280 @@
+{
+ "screens": [
+  {
+   "file": "fight.cells.2560x1440.png",
+   "size": "2560x1440",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      240,
+      157,
+      630,
+      733
+     ]
+    },
+    {
+     "id": "char.moth.attack",
+     "box": [
+      1039,
+      373,
+      1521,
+      690
+     ]
+    },
+    {
+     "id": "char.moth.idle",
+     "box": [
+      1634,
+      344,
+      2104,
+      661
+     ]
+    }
+   ]
+  },
+  {
+   "file": "fight.offices.2560x1440.png",
+   "size": "2560x1440",
+   "figures": [
+    {
+     "id": "char.beast.attack",
+     "box": [
+      159,
+      157,
+      711,
+      733
+     ]
+    },
+    {
+     "id": "char.guard.attack",
+     "box": [
+      1136,
+      316,
+      1526,
+      733
+     ]
+    },
+    {
+     "id": "char.guard.idle",
+     "box": [
+      1744,
+      316,
+      2044,
+      733
+     ]
+    }
+   ]
+  },
+  {
+   "file": "fight.yard.2560x1440.png",
+   "size": "2560x1440",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      240,
+      157,
+      630,
+      733
+     ]
+    },
+    {
+     "id": "char.dog.attack",
+     "box": [
+      1129,
+      272,
+      1430,
+      733
+     ]
+    },
+    {
+     "id": "char.porter.idle",
+     "box": [
+      2172,
+      373,
+      2334,
+      733
+     ]
+    }
+   ]
+  },
+  {
+   "file": "run.cells.2560x1440.png",
+   "size": "2560x1440",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      696,
+      648,
+      816,
+      826
+     ]
+    }
+   ]
+  },
+  {
+   "file": "home.2560x1440.png",
+   "size": "2560x1440",
+   "figures": [
+    {
+     "id": "char.nan.idle",
+     "box": [
+      1916,
+      597,
+      2180,
+      942
+     ]
+    },
+    {
+     "id": "char.beast.idle",
+     "box": [
+      1085,
+      366,
+      1474,
+      942
+     ]
+    }
+   ]
+  },
+  {
+   "file": "fight.cells.1024x768.png",
+   "size": "1024x768",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      70,
+      83,
+      278,
+      390
+     ]
+    },
+    {
+     "id": "char.moth.attack",
+     "box": [
+      384,
+      198,
+      640,
+      367
+     ]
+    },
+    {
+     "id": "char.moth.idle",
+     "box": [
+      622,
+      183,
+      872,
+      352
+     ]
+    }
+   ]
+  },
+  {
+   "file": "fight.offices.1024x768.png",
+   "size": "1024x768",
+   "figures": [
+    {
+     "id": "char.beast.attack",
+     "box": [
+      27,
+      83,
+      321,
+      390
+     ]
+    },
+    {
+     "id": "char.guard.attack",
+     "box": [
+      428,
+      168,
+      636,
+      390
+     ]
+    },
+    {
+     "id": "char.guard.idle",
+     "box": [
+      678,
+      168,
+      838,
+      390
+     ]
+    }
+   ]
+  },
+  {
+   "file": "fight.yard.1024x768.png",
+   "size": "1024x768",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      70,
+      83,
+      278,
+      390
+     ]
+    },
+    {
+     "id": "char.dog.attack",
+     "box": [
+      432,
+      144,
+      592,
+      390
+     ]
+    },
+    {
+     "id": "char.porter.idle",
+     "box": [
+      858,
+      198,
+      944,
+      390
+     ]
+    }
+   ]
+  },
+  {
+   "file": "run.cells.1024x768.png",
+   "size": "1024x768",
+   "figures": [
+    {
+     "id": "char.beast.idle",
+     "box": [
+      266,
+      342,
+      332,
+      440
+     ]
+    }
+   ]
+  },
+  {
+   "file": "home.1024x768.png",
+   "size": "1024x768",
+   "figures": [
+    {
+     "id": "char.nan.idle",
+     "box": [
+      748,
+      318,
+      890,
+      502
+     ]
+    },
+    {
+     "id": "char.beast.idle",
+     "box": [
+      408,
+      195,
+      616,
+      502
+     ]
+    }
+   ]
+  }
+ ]
+}

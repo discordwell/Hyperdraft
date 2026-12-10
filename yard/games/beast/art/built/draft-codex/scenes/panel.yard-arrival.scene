@@ -1,0 +1,17 @@
+size 1440 810
+camera px 4.75 turn 6 pitch 10 ss 1
+origin 0.50 0.67
+sky #414b74 #7e92b0 horizon 0.61
+point -103 29 -37 #ffffff 80 strength 0.57
+point 73 31 -38 #f3f9ff 88 strength 0.60
+object ../props/yard-floor.vox
+object ../props/town.vox at -13 21 -125
+object ../props/yard-boundary.vox
+object ../props/yard-gate.vox at 3 0 -57 pose open
+object ../props/floodlight.vox at -105 0 -65
+object ../props/floodlight.vox at 79 0 -64
+object ../figures/porter.vox at 30 0 -43 pose hold scale 0.70 keyline creases ground face left
+object ../figures/hall-moth.vox at -45 0 2 pose attack scale 1.24 keyline creases ground
+object ../figures/kennel-dog.vox at -82 0 20 pose idle keyline creases ground
+object ../figures/kennel-dog.vox at 56 0 11 pose recover scale 0.78 keyline creases ground face left
+object ../props/rain.vox

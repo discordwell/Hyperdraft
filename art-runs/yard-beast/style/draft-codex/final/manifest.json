@@ -1,0 +1,157 @@
+{
+ "style": "draft-codex",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "beast": {
+   "height": 0.42,
+   "canvas": [
+    924,
+    799
+   ],
+   "baseline": 795,
+   "anchor": 488,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "windup",
+    "attack",
+    "contact",
+    "hit",
+    "recover",
+    "defeat",
+    "bunk"
+   ]
+  },
+  "hall-moth": {
+   "height": 0.2305,
+   "canvas": [
+    631,
+    525
+   ],
+   "baseline": 521,
+   "anchor": 286,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "windup",
+    "attack",
+    "contact",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "kennel-dog": {
+   "height": 0.2278,
+   "canvas": [
+    1138,
+    513
+   ],
+   "baseline": 509,
+   "anchor": 561,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "windup",
+    "attack",
+    "contact",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "nan": {
+   "height": 0.249,
+   "canvas": [
+    331,
+    477
+   ],
+   "baseline": 473,
+   "anchor": 182,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "office-security": {
+   "height": 0.2894,
+   "canvas": [
+    615,
+    593
+   ],
+   "baseline": 589,
+   "anchor": 401,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "windup",
+    "attack",
+    "contact",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "porter": {
+   "height": 0.2814,
+   "canvas": [
+    288,
+    539
+   ],
+   "baseline": 535,
+   "anchor": 176,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "hold",
+    "wait"
+   ]
+  },
+  "ruth": {
+   "height": 0.2681,
+   "canvas": [
+    344,
+    513
+   ],
+   "baseline": 509,
+   "anchor": 229,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/case/scaffold_first": {
+   "raining": false
+  },
+  "bg/case/scaffold_last": {
+   "raining": false
+  },
+  "bg/case/scaffold_pair": {
+   "raining": false
+  },
+  "bg/deep-cells/block": {
+   "raining": false
+  },
+  "bg/offices/shelters": {
+   "raining": false
+  },
+  "bg/yard/gate": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}
