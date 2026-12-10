@@ -125,4 +125,30 @@ Act 2 to its fight.
 
 ## Checks at the head
 
-(filled in below as they ran)
+Each failure below was run again at the base (4dace6558, a scratch worktree with the same real art and the same
+frames) and fails there the same way; none is this unit's.
+
+- **Units:** client 88 files, 641 tests; the fast gameplay tests 231 files, 4,063 passed (22 skipped); the words
+  tools 4 files, 72 tests; `pnpm typecheck` 27 projects clean. Content hash unchanged (4135ded9d85afbb4).
+- **Frames re-recorded** (`pnpm game:frames`, 2 workers, key frames-4076ba981adef227): 319 frames. Every id but four is
+  the base's, with the same save and tags; the four gone are the day-1 office's derived frames
+  (`run/expert/regular/1056003/292` and `1056010/160`, `#seam-office` and `#seam-file`). `screen:card` now places the
+  case's name over the fight (`#card`), not a card.
+- **`pnpm gfx`** (port 4917, 2 workers): 357 frames, 756 pictures; facts 1,785 pages, 0 mismatches, 22 of 22 plants.
+  Frames fail 49, all the base's at the same ids: faces, rows, marks and contrast on the fight's stage; the
+  prologue's freeze line (20 words over 14) and Act 2's opening cutscene (18 over 14); 37 words at rest in a fight;
+  `bust/big_sal` and `bust/pour_man` missing from the catalog on the map and the district (a case speaker's face on a
+  pin); the district's 81 over 80; the case file's 116 words over 108 (128 at the base). Drawn: 1 failure, the
+  Ledger's headline (the spec asks for MAYOR HALE DEAD AT 71; `Ledger.tsx` at the base sets ASHWORTH TRUST CLOSES ITS
+  DOORS). Mine, fixed: the case's name counted as a block of six words (`#card`), and the drawn act cards that asked
+  for the act's name.
+- **`pnpm gfx:input`** (port 4917, 2 workers): the resize sweep passes on 13 of 14 screens, the case's name among them;
+  it fails on the scry panel (its labels jump 50 px at 1295 wide), the base's too, which stops the loop before the
+  specs. The input specs run by themselves: 217 passed, 3 skipped, 13 failed, each the base's (band 3, chips 1,
+  choices 2, cutscene's line fit 1, her-mark's loss in Act 2, run-screens' case file at two sizes, scry's tooltips,
+  seams' wiki link, table's inspect panel). The base also fails her-mark's two office carbons, which this unit fixes.
+  Mine, fixed: the resize sweep lost the case's name (its moment ran out while the sweep stepped the clock; the store
+  now ends it, and a placed name holds still), and the cutscene spec waited for the day-1 office.
+- **e2e** (`act1`, `screens`, `run-screens`): 3 failed, the same three at the base (the scry count and its place
+  control in Act 1's first fight, the lost run's ending field, Room 9's two FROM THE TOP), so the whole-run e2e stops
+  in the first fight on both; W3's and W4's flows are held by the unit tests and the input specs above.
