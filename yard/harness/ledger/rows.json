@@ -3870,5 +3870,19 @@
       "id": "content.map-made"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.27-route-matters",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "On a map of branching paths the route a player plans beats a random one on Hard, in runs won or in the health the act's last fight starts with: a map whose choices do not matter makes the plan idle.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.route-gain"
+    },
+    "proposed": []
   }
 ]

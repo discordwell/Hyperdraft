@@ -5,11 +5,14 @@
 //
 // Every other flag is the sim's (src/cli.ts); the reference player of a game with its fitted run policy is
 // `--bot t2 --policy <the game's players/run-policy.json>`, as the ladder's reference rung (harness/jobs/ladder.ts).
+// It writes `runs/<game>/lab/route-gain.json` (or --out): the result the band `content.route-gain` reads, with every
+// run of both arms beside it.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { contentHash } from "@yard/core";
 import { loadGame } from "../src/task.ts";
-import type { RunRow, Task, TaskResult } from "../src/index.ts";
+import type { RouteGainMeasured, RunRow, Task, TaskResult } from "../src/index.ts";
 import { chunk, describeSpec, formatRouteGain, parseFlags, routeGain, runPool, runTask, seedsOf } from "../src/index.ts";
 
 const flags = parseFlags(process.argv.slice(2));
@@ -33,9 +36,8 @@ const g = routeGain(planned, random);
 const label = `${describeSpec(flags)} on ${flags.pool}[${flags.from}..${flags.from + flags.runs})${flags.difficulty === "hard" ? ", hard" : ""}`;
 console.log(formatRouteGain(g, label));
 console.log(`wall ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-if (flags.out !== null) {
-  const out = resolve(flags.out);
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ label, gain: g, planned, random }, null, 1));
-  console.log(`JSON: ${out}`);
-}
+const out = resolve(flags.out ?? join("runs", flags.gameId, "lab", "route-gain.json"));
+const measured: RouteGainMeasured = { tool: "sim:route-gain", game: flags.gameId, contentHash: contentHash(game.content), difficulty: flags.difficulty, player: describeSpec(flags), seeds: `${flags.pool}[${flags.from}..${flags.from + flags.runs})`, gain: g };
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, JSON.stringify({ ...measured, label, planned, random }, null, 1));
+console.log(`JSON: ${out}`);

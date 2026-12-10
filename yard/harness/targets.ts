@@ -215,6 +215,18 @@ export const TARGETS = {
     on: { player: "lab", difficulty: "hard" },
     note: "Measured 2026-12-10 (harness unit HJ-A) in `pnpm discover:routes`'s lab shape (LIMITS `routes.*`): the first game at the trunk's head (8ae48b859), its 15 bosses and elites on Hard, 60 fights an arm read to turn 9 with every enemy's health and the player's times 10, the t2 pilot; 90% intervals by resampling fights. Every fight reached turn 9. The Demon Form control reads 4.19 on its own deck's ratio, where the research's fight model gives the reference game's 4.11. The line is the geometric mean of the higher failing reading and the lower passing one (1.59 and 4.05: 2.54), rounded to a tenth; the gap between their intervals is 1.72 to 3.75. Growth is read against the base's early turns, not the deck's own: a scaler whose count starts again each turn (the cards fired before it) multiplies from the first turn, and a deck's own ratio cancels it. To move it: measure the controls again (`packages/discover/test/routes.soak.test.ts` reads them) after the measure changes, and set the line in the new gap. Never move it for one game's result.",
   },
+  "map.route-gain": {
+    what: "On a map of branching paths, how much a route the player plans beats one taken at random: the same Hard seeds played both ways by the reference player, paired by seed (`pnpm sim:route-gain`)",
+    line: "the paired gain in runs won, or in the health the act's last fight starts with, has its 95% interval above this value",
+    value: 0,
+    unit: "points of runs won, or health",
+    cls: "band",
+    source: "owner",
+    quote: "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    rows: ["B5.27-route-matters"],
+    on: { player: "reference", difficulty: "hard" },
+    note: "The rule's point is that a route can be planned; a plan that wins no more than going at random, and arrives at the last fight no healthier, makes the map's choices idle (harness unit HP-A, 2026-12-10). The line is the least a choice can be worth and still matter, so it carries no free number: shown above nothing. Health counts beside wins because a game whose strong player wins nearly every run on its map, or loses nearly every one, can still show its route in the health it ends on. Measured by HO-C on the map's fixture with fights that hurt (the dummy's Swing at 12, Hard, 100 seeds): 56% against 25%, 31.0 points [20.0, 42.0], 5.8 [3.5, 8.0] more health; on the fixture as it is, whose row before the last fight is all rests, 0: its choices do not matter, which the band fails. Read by `content.route-gain`; its plant is a result whose two arms are the same.",
+  },
   "routes.count": {
     what: "Separate arranged routes that clear the growth line: two that need the same partners, or where one feeds the other, are one",
     line: "more than one",
@@ -872,6 +884,7 @@ export const LIMITS = {
   "routes.least-decks": { what: "Read decks under which no route's share of the strongest player's wins fails a pool", value: 10, unit: "decks", from: "design", proposed: false, section: "5.5", heldBy: "`bold.one-route`.", note: "At 10 of 10 a share's 95% Wilson interval starts at 0.72, above the reference game's median most-held scaling card (61%, `routes.share-reference`); at 6 of 6 it starts at 0.61." },
   // A map of branching paths, made from a game's rules (`content.map-made`; core run/map.ts)
   "map.seeds": { what: "Runs whose act maps `content.map-made` makes and reads, each act of each", value: 500, unit: "runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "A map is made in about a millisecond, so 500 runs of three acts cost about two seconds; at 500 a rule that fails one map in a hundred is seen with near certainty (1 - 0.99^500)." },
+  "map.route-seeds": { what: "Paired seeds the route gain is read on for `content.route-gain`", value: 100, unit: "seeds", from: "design", proposed: false, section: "6.5", heldBy: "`content.route-gain`; `pnpm sim:route-gain --runs`.", note: "HO-C's measure on the map's fixture: at 100 paired seeds a gain of 31 points read [20, 42], and one of 8 read [2.7, 13.3], each shown above nothing." },
   "map.kind-met": { what: "The share of runs whose act maps hold each kind of stop a game names", value: 0.5, unit: "of runs", from: "design", proposed: false, section: "6.5", heldBy: "`content.map-made`.", note: "Most runs: a kind under it is one a player plans a route for and seldom finds on the map. The map's fixture and its settled plan put every kind on 82% to 100% of runs (2026-12-10); a kind of weight 0 with no row of its own, or a pool with no case, stands on none." },
   "lab.pair-fights": { what: "Fights for a pair claim", value: 100, unit: "fights, at least", from: "design", proposed: false, section: "5.5", heldBy: "The lab." },
   "agent.stage-expected": { what: "An agent stage, expected", value: 90, unit: "minutes", from: "estimate", proposed: false, section: "2.5", heldBy: "Not a kill switch. A quiet agent is never stopped for being quiet." },
