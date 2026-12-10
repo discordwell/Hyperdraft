@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
-import { CHASSIS_WORDS, modulesOf } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, modulesOf, ownStatus } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { cairn, echo, fixture } from "../../sim/test/contract/fixture.ts";
 import { wikiFrom } from "../bin/which-game.ts";
@@ -15,6 +15,7 @@ import { buildWiki } from "../src/build.ts";
 import { asCited } from "../src/cases.ts";
 import { noirOwn } from "../src/noir/own.ts";
 import { packBook, packWiki } from "../src/pack.ts";
+import { simulateFights } from "../src/simulate.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { visibleText } from "../src/site/html.ts";
 
@@ -85,5 +86,18 @@ describe("a game's wiki module", () => {
     const md = buildWiki(got.game, { seeds: SEEDS }).files.get("manual.md")!;
     expect(md.split("\n")[0]).toBe(`# ${readManifest("stub").title}: the manual`);
     for (const name of FIRST_GAME_NAMES.filter((n) => n !== "Drunk")) expect(md, name).not.toContain(name);
+  });
+});
+
+describe("the wiki's simulated fights", () => {
+  it("play a game's own statuses: a foe that puts on a status the classic four do not hold", () => {
+    // HO-B: the simulator kept only the game's content and rules, so a status of the game's own table (the second
+    // game's Rise) was not one the simulated game stated, and its wiki did not build.
+    const dummy = Object.values(keep.content.enemies)[0]!;
+    const rise = { op: "applyStatus", status: ownStatus("rise"), stacks: 1, target: { sel: "self" } } as const;
+    const swing = dummy.pattern.actions[0]!;
+    const rising = { ...dummy, pattern: { ...dummy.pattern, actions: [{ ...swing, effect: [...swing.effect, rise] }, ...dummy.pattern.actions.slice(1)] } };
+    const game: Game = { ...keep, statuses: [...CLASSIC_STATUSES, { id: "rise", behaviour: "hitBonus", ticks: "never", name: "Rise" }], content: { ...keep.content, enemies: { ...keep.content.enemies, [dummy.id]: rising } } };
+    expect(() => simulateFights(game, 5)).not.toThrow();
   });
 });
