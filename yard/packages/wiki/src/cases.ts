@@ -207,7 +207,7 @@ function coldText(game: Game, lead: LeadDef): string {
   }
 }
 
-/** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a boss slot. */
+/** Every way to reach a case: its leads (and which closed case brings a follow-up), a cold open, a late case, a boss slot. */
 function reachedBy(game: Game, c: CaseDef): string[] {
   const out: string[] = [];
   const content = game.content;
@@ -229,6 +229,7 @@ function reachedBy(game: Game, c: CaseDef): string[] {
       out.push(`Act ${act.act}'s boss on day 12, ${conds}${earlier.length > 0 ? `, and the boss is not ${earlier.map((x) => content.cases[x.case]?.name ?? x.case).join(" or ")}` : ""}.`);
     }
     if (act.boss.fallback === c.id) out.push(`Act ${act.act}'s boss on day 12 when no other boss variant applies.`);
+    if (act.lateCase === c.id) out.push(`Act ${act.act}'s late case, on day 11 (rule 107).`);
   }
   if (c.street) out.push("Walking the beat, when no lead is open and no off-duty action is left (rule 111), plays a random street case.");
   return out;
