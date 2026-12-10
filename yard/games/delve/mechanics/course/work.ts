@@ -236,8 +236,10 @@ export const work: WorkFn = (c, row, port, r) => {
     // The same for a word that reaches every block to its right, with nothing there; Temper's is the edges to its right
     // (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no line said so).
     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
+    // Its count is the cards to its right, none of them one it changes, so a Temper before a Swing Through and a Drive
+    // Home is not said to have nothing to its right (T5 r6 F3).
     const rightOps = s.data.ops.filter((op) => (op.op === "tier" || op.op === "twice" || op.op === "muffle" || op.op === "edgeTier") && op.at === "right");
-    if (rightOps.length > 0 && rightOps.every((op) => (op.op === "edgeTier" ? !right.some((x) => x.data.kind === "edge") : right.length === 0))) port.emit("alone", 1, { card: s.uid, block: b });
+    if (rightOps.length > 0 && rightOps.every((op) => (op.op === "edgeTier" ? !right.some((x) => x.data.kind === "edge") : right.length === 0))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
   /** One fire of the slot in block `b` at `tier`. */
@@ -359,6 +361,36 @@ export const work: WorkFn = (c, row, port, r) => {
     c.built.sort((x, y) => x.at - y.at);
   }
 };
+
+/**
+ * The tier `card` would fire at, laid alone in its block this Work, with what stands firing as it does: a Cairn to its
+ * left, a Temper's number grown by its own fire. A dry run of the Work on a copy of the course, through a port that
+ * touches nothing, so the answer is the Work's own. Null when it would not fire. T5 r6 (finding F1): the seam line read a
+ * digger's printed tier, and said no card could dig while a Cairn standing to its left made the Pick dig.
+ */
+export function tierAt(c: CourseState, card: LaidCard, r: WorkRules): number | null {
+  let tier: number | null = null;
+  const none = (): void => undefined;
+  const port: WorkPort = {
+    foes: () => [],
+    night: () => false,
+    snaps: () => 0,
+    snap: none,
+    hit: none,
+    guard: none,
+    stone: () => false,
+    built: none,
+    usedUp: none,
+    toppled: none,
+    emit: none,
+    fired: (_at, uid, t, times) => {
+      if (uid === card.uid && times === 1) tier ??= t;
+    },
+    over: () => false,
+  };
+  work(structuredClone(c), [card], port, r);
+  return tier;
+}
 
 /**
  * What fires in each block this Work, by its first block: what stands, and the row laid into the free blocks. Under

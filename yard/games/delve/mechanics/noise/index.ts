@@ -12,7 +12,7 @@ import type { CaseDef, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, Mech
 import { addEnemy, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, NoiseTuning, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
-import { NOISE_TUNING, noiseTuning } from "./tuning.ts";
+import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
 export const RISE = "rise";
@@ -110,6 +110,11 @@ export type ArrivalView = { readonly kind: string; readonly name: string; readon
  */
 export type NoiseView = {
   readonly rings: number;
+  /**
+   * The noise heard toward the next mark, as a person counts it: `rings` with its part of a noise, where a ring makes one
+   * and a half (T5 r6 F4: under ring-and-a-half the count said 1 of 3 after a ring of 1.5).
+   */
+  readonly heard: number;
   readonly of: number;
   readonly level: number;
   /** The level the fight opened at from the act's count: the noise of the act's earlier fights, carried in. */
@@ -295,6 +300,7 @@ export const noise: Mechanic = {
     const spread = t.delay[1]! - t.delay[0]!;
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
+      heard: (n.heard % markUnits(t)) / t.unit,
       of: t.mark,
       level,
       carried: n.level0,
@@ -308,7 +314,7 @@ export const noise: Mechanic = {
     const v = view as unknown as NoiseView;
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
-    const lines = [`Noise: ${v.rings} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
     // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");

@@ -50,7 +50,9 @@ same round corrected three sentences of round 4 that said more than its runs giv
 
 - With walls as its partners Drive Home reads on the line, not over it, and with Hones it reads over the line only
   with the leaf's term (8, 13.13).
-- Act 1 is about a point harder for the strong player on seeds not used to size it, at the Ice Cave (3, 13.13).
+- Act 1 was about a point harder for the strong player on seeds not used to size it, at the Ice Cave (3, 13.13). T5
+  round 6 sized the Thaw at 0.9 of its health on dev seeds and confirmed it on unseen confirm seeds: Act 1 is back
+  inside the noise of as built (13.13).
 - The first minute's order line is under its line with the leaf as built, and holds only with the leaf T4 builds
   (13.13).
 
@@ -360,12 +362,16 @@ lamp-eaters are not. A false dawn stops only night things, only night things go 
 **What the dark never hides (round 3, LN53; rule `light.order`).** The dark hides the move a foe will make next. It
 does not hide the order of the moves a foe repeats: a foe's plate lists its moves in order, lit or not, and a foe
 that repeats its moves opens every fight on the first of them. A foe that picks its move at random says so on its
-plate (the lamp-eater is the pack's one). A foe that loses a move (it shies, or a false dawn stops it) skips that
-move and its order runs on: its next move is the one after the move it lost (the chassis's rule 56), so a counting
-player counts the lost move too. So a first turn in the dark can be answered by a player who looks, and a
-light is what lets the player stop counting. The balance read found the fault this answers: every point the owner
-lost in the last act came from foes he could not read, 189 of 249 of them on a first turn, and nothing on the screen
-said that a foe opens on its first move.
+plate. Six do: the meadow's wolves, risen stones and the Thaw, the caves' eels and crawlers, and the Old Country's
+lamp-eaters (T5 r6 F9: this sentence named the lamp-eater alone). A foe that loses a move (it shies, or a false dawn
+stops it) skips that move and its order runs on: its next move is the one after the move it lost (the chassis's rule
+56), so a counting player counts the lost move too. So a first turn in the dark can be answered by a player who
+looks wherever the foes repeat their moves, and a light is what lets the player stop counting. Where they pick at
+random, as the wolves and risen stones behind the meadow's front foe do, nothing can be counted, and a light or a wall
+is the answer. On a fight's first turn, while a foe whose moves repeat stands in the dark, the course's line under
+the dark says that such a foe starts with the first of its moves (T5 r6 F7). The balance read found the fault this
+answers: every point the owner lost in the last act came from foes he could not read, 189 of 249 of them on a first
+turn, and nothing on the screen then said that a foe opens on its first move.
 
 Round 1's dark on the meadow hid intents and did no more. It cost about one health a fight and nobody laid a light
 against it. What the dark costs now and how often a light is laid are in 13.5.
@@ -495,8 +501,11 @@ first fights: every meadow foe but the boss at its place's health, the four that
 Great Tor at 0.95 of its health, striking 1.25 as hard. On the seeds it was sized on, the strong player clears Act 1
 in 98.2% of 500 confirm runs against 99.4% as built, and in 98.5% against 98.0% on the dev pool. On 1,000 confirm
 seeds not used to size it (500 to 1499) it clears Act 1 in 97.7% against 98.9%: 23 runs lost against 11, 15 of them
-at the Ice Cave against 5 (13.13). So Act 1 is about a point harder for one who knows the game. Sizing the Ice Cave is T5's
-(LN65). Act 1 is easier for the two shipped players, as it was under round 3: they clear it in 63.0% and 69.8% of
+at the Ice Cave against 5 (13.13). **T5 round 6 sized the Ice Cave** (LN65): the Thaw at 0.9 of its health (70), its
+hits as round 4 set them. On dev seeds 0 to 5999 the strong player's losses there fall from 45 to 23 of 6,000 and Act
+1 rises from 98.1% to 98.8%. On confirm seeds 1500 to 5499, which no round has used, they fall from 26 to 15 of 4,000
+(0.38%, against 0.5% as built) and Act 1 rises from 98.1% to 98.7%, 30 seeds gained and 5 lost. Act 1 is inside the
+noise of 98.9% as built. Act 1 is easier for the two shipped players, as it was under round 3: they clear it in 63.0% and 69.8% of
 runs against 54.6% and 58.2%.
 
 ## 4. What is built in a fight, and what is made from what was found
@@ -1703,8 +1712,10 @@ with the leaf's term, the rows before them without it):
 
   Paired by seed, Act 1: 7 gained, 19 lost, which the exact sign test puts at 3 in 100; over all 1,500 confirm seeds,
   10 gained and 28 lost, 5 in 1,000. It is the Ice Cave, not the Tor. Act 1 is still a walk for one who knows the
-  game, but not inside the noise (LN43). Sizing the Ice Cave on dev seeds and confirming it on seeds not used to find
-  it is T5's (LN65).
+  game, but not inside the noise (LN43). T5 round 6 sized the Ice Cave on dev seeds and confirmed it on seeds not
+  used to find it (LN65): the Thaw at 0.9 of its health clears Act 1 in 98.7% of 4,000 confirm runs (1500 to 5499)
+  against 98.1%, its losses at the Ice Cave 15 against 26; the first minute's lines read 50.0% and 4.6% after it, 46.2%
+  and 4.6% on Hard (20 dev seeds).
 - **What it costs.** The two shipped players clear Act 1 more often than as built, by 8 and 12 points. With the
   mended leaf they read 66.8% and 66.4%, against 56.4% and 48.0% as built with the same mend: the mend alone takes
   10 points off the shipped expert. A3 sizes the meadow for them; the owner's row is about the one who knows the game.
@@ -1736,8 +1747,9 @@ with the leaf's term, the rows before them without it):
   With the leaf as built the rule reads under the line on the largest pool, 43.7%, and 44.1% over the three pools.
   With the leaf T4 builds it holds on all three, by 1.1 to 2.1 points, 46.2% over the three. The rule costs order
   under either leaf: 3 points with the leaf as built, 4 with the mend. The rule did not buy the margin. The mend did,
-  and T4 built the mend (6.1) before any gate reads this player. T5 reads the line again on confirm seeds 100 to 299
-  with the leaf as T4 built it, and where it is under the line the first foes ask for an order (LN65).
+  and T4 built the mend (6.1) before any gate reads this player. T5 round 6 read the line again on confirm seeds 100
+  to 299 with the leaf as T4 built it (LN65): 49.1% and 5.4% at Regular, 45.9% and 5.3% on Hard, 7,000 fights each.
+  It holds, so the first foes stay as they are.
 - **The first fight got its order back.** With the bare starter its share is 47.0% with the leaf as built, where
   round 3 read 33.7% and as built 45.9%: a wall laid after the hit now costs a snap and the kill (9.1).
 - **A budget turn could stand in for 3.6% to 5.0% of turns** under round 4, and for 3.9% and 5.3% on the third
@@ -2239,7 +2251,7 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 | Drive Home's count rises: 1, 3, 6, 10 times M, never under M | M and M a thing, with the meadow sized for it (the referee's candidate); doubled after the first; M and 2M a thing after the first | 13.13: each reads arranged. M a thing is the card cut down (6.81 with its best partners against 15.50; 7M at six things against 21M), and LN58 and L133 speak against that. Doubling breaks Act 1 further (57.0%) | The patch's `driveShape` and `drivePer` play each |
 | Drive Home is no edge: Temper does not raise it | Keep it an edge | 13.13: as an edge Temper names it as its partner, the measure joins the two, and no arranged route is left. Temper alone reads 8.07 where it read 14.99 | The patch's `driveEdge` true |
 | A spike standing is counted | Leave spikes out of the count | 13.13: no reading moved. One rule for every thing that stands | The patch's `driveSpikes` false |
-| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of the 500 confirm runs the Tor was sized on, against 99.4%; on 1,000 confirm seeds not used to size it, 97.7% against 98.9%, about a point harder, at the Ice Cave (T5's, LN65) | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
+| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of the 500 confirm runs the Tor was sized on, against 99.4%; on 1,000 confirm seeds not used to size it, 97.7% against 98.9%, about a point harder, at the Ice Cave. T5 round 6 (LN65): the Thaw at 0.9 of its health, 98.7% against 98.1% on 4,000 unseen confirm seeds | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
 | The reference player's `value` gets a term for Drive Home's count, at a quarter weight | No term (the pilot finds no partner but Cairns); a half; the whole | 13.13: at a quarter Hones read over the line and walls on it, and the first minute and the shipped players' Act 1 hold; at the whole the expert's Act 1 reads 42.2% | The patch's `driveLeaf`. A2 fits the leaf |
 | The first hand stays at two built things | Every built thing the deck holds, below the meadow | 13.13: it puts the bare starter at 63.0% and a drafted Cairn at 74.0%, and round 3's reason against it is gone. Not taken because LN62 holds the round to the findings and LN45 (2) gives A4 the choice | The patch's `firstHandBy` [2, 9, 9] |
 | "More than one arranged route" is answered as far as Drive Home goes: one route by the tool's count, with partners of three kinds (Cairns over the line; Hones over it only with the leaf's term; walls on it, which the tool reads self-starting) | Change Temper's or another spike's count in this round, so the tool counts two | LN62: nothing else changes. LN44 places the two more routes at A3, and the referee's reading 9 left the spikes there | Send the spikes' counts to this stage |
@@ -2299,14 +2311,14 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
    it.
 4. **The order line's margin is the mended leaf's** (13.13). With the leaf T4 builds it reads 46.2%, 46.9% and 45.9%
    on three pools. With the leaf as built it reads 45.3%, 44.8% and 43.7%, 44.1% over the three, under the line of
-   44.8%. T4 round 3 built the leaf (6.1). T5 reads the line again on confirm seeds 100 to 299 with the leaf as T4
-   built it, and where it is under the line the first foes ask for an order (LN65).
-5. **Act 1 is about a point harder for the strong player on seeds not used to size it**, and 8 and 12 points easier
+   44.8%. T4 round 3 built the leaf (6.1). T5 round 6 read the line on confirm seeds 100 to 299 with the leaf as T4
+   built it (LN65): 45.9% on Hard and 49.1% at Regular. It holds, and the first foes stay as they are.
+5. **Act 1 was about a point harder for the strong player on seeds not used to size it** (T5 round 6 sized the Ice
+   Cave: the Thaw at 0.9 of its health, 98.7% against 98.1% on 4,000 unseen confirm seeds, 13.13), and 8 and 12 points easier
    for the shipped newcomer and expert (63.0% and 69.8% against 54.6% and 58.2%). On the 500 confirm seeds the Tor
    was sized on the strong player clears it in 98.2% against 99.4%. On 1,000 confirm seeds not used (500 to 1499) it
-   clears it in 97.7% against 98.9%, 19 seeds lost and 7 gained, most of the losses at the Ice Cave (13.13). Sizing
-   the Ice Cave on dev seeds and confirming it on unseen seeds is T5's (LN65). A3 sizes the meadow for the shipped
-   players.
+   clears it in 97.7% against 98.9%, 19 seeds lost and 7 gained, most of the losses at the Ice Cave (13.13). A3 sizes
+   the meadow for the shipped players.
 6. **A light in the Old Country is laid and buys nothing measured**, under either leaf (13.12). Whether its dark
    should cost something a light answers is the referee's reading 5.
 7. **`light.order` and the Lampstone beside the row are on no screen and in no line of the text game** (asks

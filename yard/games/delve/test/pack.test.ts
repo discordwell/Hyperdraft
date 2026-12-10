@@ -95,10 +95,11 @@ const SIM_FELL_HIT = 1.25;
 /**
  * 2026-12-10, T3 round 4 (synthesis 16.1 item 7; content/foes.ts FELL_SIZE): the meadow's foes on the real module. Every
  * one but the boss at its place's health, the Great Tor at 0.95; the wolves' bite as it is, the Tor 1.25 as hard, the
- * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.)
+ * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.) 2026-12-10, T5 round 6 (LN65; the run's
+ * results/T5/r6/p1/fixer.md): the Thaw at 0.9 of its health, sized on dev seeds and confirmed on unseen confirm seeds.
  */
 const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw" | "tor", { readonly hp: number; readonly hit: number }>> = {
-  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 1, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
+  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 0.9, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
 };
 /** sim.ts `FOES`: each meadow foe's first hitting move, its name and its hit at draft-1's size. */
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {

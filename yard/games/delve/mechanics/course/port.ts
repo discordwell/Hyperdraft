@@ -7,7 +7,7 @@ import type { About, CourseEvent, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { courseTuning } from "./tuning.ts";
-import { fireText, tellAbout, tiered } from "./words.ts";
+import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
 /** A card by its name, as the Work's lines say it ("Drive Home"). */
 export function cardName(es: EncSim, card: number): string {
@@ -28,6 +28,8 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
       ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
       ...(about.block === undefined ? {} : { block: about.block }),
       ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
+      ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
+      ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
     }),
   );
 }

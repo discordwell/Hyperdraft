@@ -139,13 +139,19 @@ const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, ha
  * Diggers, the bear and the Thaw strike 1.15 as hard; the wolves' bite stays the first fight's; the Great Tor has 0.95
  * of its health and strikes 1.25 as hard, and snaps. Its measures are in synthesis 13.13. T5 round 3's sizes were 1.3
  * health and 1.2 hits, the Tor whole at 1.5 (the run's results/T5/r3/p0/fixer.md).
+ *
+ * 2026-12-10, T5 round 6 (LN65; the T3 round 4 referee's finding 4): the Thaw at 0.9 of its health (70), its hits as
+ * round 4 set them. Round 4 left the strong player losing three times as many runs at the Ice Cave as before it, on
+ * seeds it was not sized on. Sized on dev seeds 0 to 5999 (the Ice Cave's losses 45 to 23 of 6,000, Act 1 98.1% to
+ * 98.8%) and confirmed on confirm seeds 1500 to 5499, which no round has used (26 to 15 of 4,000, Act 1 98.1% to 98.7%;
+ * 30 seeds gained, 5 lost). The run's results/T5/r6/p1/fixer.md.
  */
 export const FELL_SIZE: Readonly<Partial<Record<FoeKey, Scale>>> = {
   wolf: { hp: 1, hit: 1 },
   stone: { hp: 1, hit: 1.15 },
   noonman: { hp: 1, hit: 1.15 },
   bear: { hp: 1, hit: 1.15 },
-  thaw: { hp: 1, hit: 1.15 },
+  thaw: { hp: 0.9, hit: 1.15 },
   tor: { hp: 0.95, hit: 1.25 },
 };
 

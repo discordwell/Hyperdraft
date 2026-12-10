@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyId, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, hesitate, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseRun, CourseState, CourseTuning, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
@@ -19,8 +19,8 @@ import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, oreText, tell, tierName } from "./words.ts";
-import { faceOf, freeBlocks, lit, work } from "./work.ts";
+import { cardText, courseLines, fixedNumbers, oreText, tell, tierName } from "./words.ts";
+import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
 
@@ -32,6 +32,19 @@ function lightStands(es: EncSim, c: CourseState): boolean {
 /** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) the front foe stands in the light of Wren's lamp. */
 function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
   return lit(c, dataFn(es.game)) || (c.place === "fell" && foe === frontOf(es));
+}
+
+/** Whether a foe's intent is hidden now (2.11; the contract's `intentHidden`): never while every foe is lit. */
+function hidden(es: EncSim, c: CourseState, enemy: EnemyUid): boolean {
+  if (lit(c, dataFn(es.game))) return false;
+  if (c.place === "hall") return true;
+  return c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es);
+}
+
+/** Whether a foe's moves repeat in an order (rule light.order): a cycle, or an opener before its moves. */
+function repeats(es: EncSim, enemy: EnemyId): boolean {
+  const p = es.game.content.enemies[enemy]?.pattern;
+  return p !== undefined && (p.then.kind === "cycle" || p.opener.length > 0);
 }
 
 /**
@@ -195,6 +208,17 @@ function observe(es: EncSim, s: Json): Json {
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
   const name = (card: string) => es.game.content.cards[card as never]?.name ?? card;
+  // The hand's diggers against the face (T5 r6, findings F1 and F2): a digger fits where the blocks from its first to the
+  // face are free, and digs where the tier it would fire at there reaches the seam, with what stands to its left raising
+  // it as the Work does (`tierAt`). One that does not fit is said to need its blocks, never to be too low a tier.
+  const open = face !== null && free[face] === true;
+  const diggers = handOf(es, r.t).filter((h) => h.digs > 0);
+  const firstOf = (h: { readonly width: number }) => (face ?? 0) - h.width + 1;
+  const fits = (h: { readonly width: number }) => firstOf(h) >= 0 && free.slice(firstOf(h), (face ?? 0) + 1).every((f) => f);
+  const digsThere = (h: (typeof diggers)[number]) => {
+    const laid = laidCards(es, [{ uid: h.uid, at: firstOf(h) }], r.t)[0]!;
+    return reachesSeam(r.t, tierAt(c, laid, r) ?? h.tier, c.seam.metal);
+  };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike" },
@@ -213,15 +237,14 @@ function observe(es: EncSim, s: Json): Json {
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
-    reach:
-      face === null || free[face] !== true
-        ? []
-        : handOf(es, r.t)
-            .filter((h) => h.digs > 0 && reachesSeam(r.t, h.tier, c.seam.metal))
-            .map((h) => ({ uid: h.uid, name: name(h.card), at: face - h.width + 1 }))
-            .filter((h) => h.at >= 0 && free.slice(h.at, face + 1).every((f) => f)),
-    diggers: handOf(es, r.t).filter((h) => h.digs > 0).length,
+    reach: open ? diggers.filter((h) => fits(h) && digsThere(h)).map((h) => ({ uid: h.uid, name: name(h.card), at: firstOf(h) })) : [],
+    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: name(h.card), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
+    // The hand's cards, then what stands on the course, each named once.
+    fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map(name))],
+    diggers: diggers.length,
     lit: lit(c, r.data),
+    // Rule light.order on the first turn, where a hidden foe whose moves repeat makes the first of them (T5 r6 F7).
+    opens: es.enc.turn === 1 && es.enc.enemies.some((e) => hidden(es, c, e.uid) && repeats(es, e.enemy)),
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
       name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,
@@ -346,12 +369,7 @@ export const course: Mechanic = {
     const t = courseTuning(es.game);
     return (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw);
   },
-  intentHidden: (es, s, enemy) => {
-    const c = st(s);
-    if (lit(c, dataFn(es.game))) return false;
-    if (c.place === "hall") return true;
-    return c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es);
-  },
+  intentHidden: (es, s, enemy) => hidden(es, st(s), enemy),
   progress: (_es, s) => {
     const c = st(s);
     return c.seam.start === 0 ? 0 : Math.min(1, c.dug / c.seam.start);
