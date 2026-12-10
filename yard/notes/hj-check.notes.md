@@ -52,3 +52,18 @@ Progress log (append; continue from here if it exists).
       fails 0 of 2; bold.spike-proved passes (no self-starting scaler, and the pool has scalers). Right.
 - 02:45 delve's Topple: its hit is the health of the walls to its left, which mend at every Work: a scaler the stand-in
   does not state. Measuring it alone (break/topple.ts, the stand-in plus one line, the bin's shape).
+- 03:05 Topple read (the stand-in plus its line): dead (alone 1.00, filler 2.41, no partner found). Fresh delve facts
+  (scratch build 68fc81e83283, 52 frames x 5 sizes): screen.harder-way fails harder-unseen (5 pages offer ways, the elite
+  on none). A6 had gone 18 words over its page with my edit: cut back, briefs 74 pass. Merged origin/yard-trunk
+  (12e746944: beast T1, HK, delve-balance notes) clean; ledger ok; typecheck 31 clean.
+- The balance read (trunk notes/delve-balance/solved.md) agrees with play: starter + forged DH wins 64% of Hard for a
+  strong player taking no card; one Temper drops it to 11%, Light the Room 7.5%, Struck Lode 3.5%. The routes measure
+  calls those three self-starting on 9-turn x10 fights: it over-reads slow turn counters.
+- 03:40 my mechanic.scales test read delve: live-games.test.ts failed it in pnpm game; test reads four-dollars and the
+  fixture only now (95fe81547, pushed). pnpm game --game four-dollars --workers 2: ok in 243 s, 38 of 38. core's diff
+  against the trunk: one optional type member. Trace soak running, then the routes soak.
+- 04:15 trace project at 2 workers: trace.soak passed; behaviour-digest.soak timed out at its own 1,200 s (load 9, both
+  files at once, 4 threads). Rerunning it alone at 1 worker. Routes soak (the line's controls, planted Demon Form):
+  2 passed. Reports drafted: harness-HJ-check.md, harness-HJ.md.
+- 04:40 behaviour-digest.soak alone: timed out at 1,200 s again (load 7); her-mark-4a and L2 met the same under load.
+  Reports final; commit and push; fetch the trunk once more.
