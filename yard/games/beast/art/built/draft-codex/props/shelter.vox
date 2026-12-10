@@ -1,8 +1,0 @@
-model shelter
-use palette
-part bulkhead
-box -18 0 -2 37 43 6 zinc
-box -15 1 4 30 39 3 steel
-box -13 2 7 26 37 1 slate
-box 6 16 8 4 3 2 pearl
-box -5 29 8 10 5 1 enamel

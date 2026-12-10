@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.every_warning.attack.png",
+ "prompt": "The reference image is a full-length figure of this creature. Paint the same creature, matching its shape, face, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: swaying forward toward screen-left, all seven mouths stretched wide open on one loud note, its long sleeves flung wide; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the thing behind every warning, an old thing that sings like a whole choir. A tall narrow figure in a long robe that falls straight to the floor and hides its feet, like a choir singer's robe, with long wide sleeves and no hands showing. Where a head should be, seven small round faces sit close together in a tight cluster, like a choir crowded on a step, each with two small eyes and a round open mouth. It is read by its silhouette: a tall robe with a cluster of round faces on top. Its long robe is a bright pool-tile cyan with a broad cream collar and cream cuffs. Its seven faces are pale lilac-grey, with small deep slate-blue eyes, and the insides of their round mouths are pale mauve-grey.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nOne flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey. It is an old, grand, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes, its mouths and how it holds its body, never in marks, symbols or lines drawn beside it.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/char.every_warning.idle.png",
+   "sha256": "f5eea9899162c1caf7659460ed72ffbb7e580a783a1c9492b4bbcdf5e1de46f1"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "23866be4ba94da4a69193844d11ab3650443eba1a026ec79e9e6823927e95b7b",
+ "generation_id": "02b82c3a-497e-4f75-842a-156a87892981",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-21-21-01a2608b-7240-7043-82a2-6edd3ffda686.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2608b-7240-7043-82a2-6edd3ffda686/exec-e2e6311e-2d1f-4a14-97e3-05d4d5c3d607.png",
+ "wall_seconds": 57.8,
+ "tool_seconds": 34.1
+}

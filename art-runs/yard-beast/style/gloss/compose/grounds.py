@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import *  # noqa: E402,F403
+from frame import PLUM, play_triangle  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FINAL = HERE.parents[2] / "final" / "gloss"
@@ -91,8 +92,28 @@ def cells(W, H):
     return im
 
 
+def on_screen(d, box, u=2):
+    """A small monitor showing his video (story 5.2 and 5.4: tonight his camera is the only picture the Site has): a
+    bezel, a pale screen, him in it waving, and a play triangle under him. The video inside the video is a flat plum
+    mop with a grin on a teal body, the size of a thumbnail: it reads as him and adds almost no edge."""
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=mix(DOOR_D, INK, .3), outline=INK, width=3 * u)
+    sx0, sy0, sx1, sy1 = x0 + 6 * u, y0 + 6 * u, x1 - 6 * u, y1 - 6 * u
+    d.rectangle((sx0, sy0, sx1, sy1), fill=mix(TILE, PAPER, .45))
+    w, h = sx1 - sx0, sy1 - sy0
+    cx = sx0 + w * .5
+    d.rectangle((cx - w * .2, sy0 + h * .55, cx + w * .2, sy1), fill=TEAL)  # his boilersuit
+    d.ellipse((cx - w * .24, sy0 + h * .12, cx + w * .24, sy0 + h * .7), fill=PLUM)  # his mop of plum fur
+    d.chord((cx - w * .13, sy0 + h * .36, cx + w * .13, sy0 + h * .58), 0, 180, fill=PAPER)  # his grin
+    d.rectangle((cx - w * .06, sy0 + h * .05, cx - w * .02, sy0 + h * .2), fill=PINK)  # his chalk
+    d.ellipse((cx + w * .24, sy0 + h * .2, cx + w * .36, sy0 + h * .38), fill=LILAC_D)  # a waving hand
+    play_triangle(d, sx0 + w * .1, sy1 - h * .12, h * .16, PAPER)
+    d.line((sx0 + w * .2, sy1 - h * .12, sx1 - w * .06, sy1 - h * .12), fill=PAPER, width=2 * u)
+
+
 def offices(W, H):
-    """Act 2, the Offices: cream paint over a tiled dado, sage cabinets, a grey-blue carpet; every light on."""
+    """Act 2, the Offices: cream paint over a tiled dado, sage cabinets, a grey-blue carpet; every light on, and every
+    monitor on his video."""
     im = Image.new("RGB", (W, H), CREAM)
     d = ImageDraw.Draw(im)
     fy = H * WALL_FOOT
@@ -102,14 +123,22 @@ def offices(W, H):
     floor(im, W, H, fy, FLOOR_L, CARPET)
     d = ImageDraw.Draw(im)
     # filing cabinets, a notice board, a shelter door shut and chalked
-    for x in (.02, .095, .17, .76, .835, .91):
-        d.rectangle((W * x, H * .27, W * (x + .068), fy), fill=SAGE)  # flat blocks: a ground carries no ink line where figures stand
-        d.line((W * x + 8, H * .36, W * (x + .07) - 8, H * .36), fill=mix(SAGE, INK, .18), width=3)
+    for x0 in (.02, .76):  # two banks of three: one flat block each, its joints a few steps of luma off the sage, so a
+        # bank adds no edge where figures stand (six cabinets apart cost the Offices fight most of a point of its band)
+        d.rectangle((W * x0, H * .27, W * (x0 + .218), fy), fill=SAGE)
+        for k in range(3):
+            x = x0 + .075 * k
+            if k:
+                d.line((W * x - 3, H * .27, W * x - 3, fy), fill=mix(SAGE, INK, .08), width=3)
+            d.line((W * x + 8, H * .36, W * (x + .07) - 8, H * .36), fill=mix(SAGE, INK, .18), width=3)
     d.rectangle((W * .29, H * .11, W * .47, H * .33), fill=WALL_D, outline=INK, width=6)
     for i in range(6):
         px, py = W * (.305 + .026 * i), H * (.14 + .08 * (i % 2))
         d.rectangle((px, py, px + W * .018, py + H * .05), fill=PAPER)
     door(d, W * .575, H * .2, fy, W * .085, DOOR, "shut", 2)
+    on_screen(d, (W * .675, H * .23, W * .735, H * .315))  # the shelter door's small screen, beside it on the wall
+    for x in (.035, .11, .775, .85):  # the office's monitors, on the wall above the cabinets
+        on_screen(d, (W * x, H * .12, W * (x + .06), H * .205))
     rnd = random.Random(3)
     for i in range(7):  # paper on the carpet, kept below where figures stand
         px, py = W * rnd.uniform(.05, .95), H * rnd.uniform(.87, .97)
@@ -219,7 +248,20 @@ def block(W, H):
     return im
 
 
-PLATES = {"bg.cells.hall": cells, "bg.offices.filing": offices, "bg.yard.gate": yard, "bg.block.home": block}
+def post(W, H):
+    """The guard post's wall at the foot of the stair, where the floor's plan hangs (story 6.1), in the Deep Cells' own
+    paint: a cream frieze, green gloss, a pool-tile dado, the blue-grey concrete floor."""
+    im = Image.new("RGB", (W, H), WALL)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, W, H * .07), fill=CEIL)
+    d.rectangle((0, H * .07, W, H * .3), fill=CREAM)
+    strips(d, W, H, (True, True, True))
+    tiles(d, (0, H * .62, W, H * .86), H * .04, TILE, mix(TILE, PAPER, .22))
+    floor(im, W, H, H * .86, FLOOR_L, FLOOR, .14)
+    return im
+
+
+PLATES = {"bg.cells.hall": cells, "bg.cells.post": post, "bg.offices.filing": offices, "bg.yard.gate": yard, "bg.block.home": block}
 
 
 def draw(name):

@@ -1,8 +1,8 @@
 {
-  "painted": ["idle", "attack", "hit"],
+  "painted": ["idle", "attack", "hit", "defeat"],
   "roles": {
-    "boss": ["windup"]
+    "boss": ["contact"]
   },
   "enemies": {},
-  "code": ["bob", "lean", "knock", "flash", "recover", "caged", "sink"]
+  "code": ["walk", "lunge", "knock", "shake", "flinch", "bob", "recover"]
 }

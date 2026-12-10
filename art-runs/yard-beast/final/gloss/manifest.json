@@ -13,6 +13,22 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
+  "boss_1": {
+   "height": 0.4704,
+   "canvas": [
+    1023,
+    893
+   ],
+   "baseline": 889,
+   "anchor": 637,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+   ]
+  },
   "fence_walker": {
    "height": 0.441,
    "canvas": [
@@ -42,6 +58,19 @@
     "attack",
     "hit",
     "defeat"
+   ]
+  },
+  "keeper": {
+   "height": 0.2772,
+   "canvas": [
+    164,
+    530
+   ],
+   "baseline": 526,
+   "anchor": 81,
+   "facing": "right",
+   "poses": [
+    "idle"
    ]
   },
   "kennel_dog": {
@@ -75,14 +104,34 @@
    ]
   },
   "player": {
-   "height": 0.42,
+   "height": 0.4662,
    "canvas": [
-    861,
-    798
+    986,
+    925
    ],
-   "baseline": 794,
-   "anchor": 306,
+   "baseline": 921,
+   "anchor": 379,
    "facing": "right",
+   "poses": [
+    "idle",
+    "host",
+    "attack",
+    "hit",
+    "defeat",
+    "camidle",
+    "camattack",
+    "camhit"
+   ]
+  },
+  "runner": {
+   "height": 0.2604,
+   "canvas": [
+    1107,
+    528
+   ],
+   "baseline": 524,
+   "anchor": 592,
+   "facing": "left",
    "poses": [
     "idle",
     "attack",

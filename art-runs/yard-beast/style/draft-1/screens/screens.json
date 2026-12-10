@@ -1,24 +1,15 @@
 {
- "made": [
-  "fight_act1.2560x1440.png",
-  "fight_act2.2560x1440.png",
-  "fight_act3.2560x1440.png",
-  "run.2560x1440.png",
-  "home.2560x1440.png",
-  "fight_act1.1024x768.png",
-  "fight_act2.1024x768.png",
-  "fight_act3.1024x768.png",
-  "run.1024x768.png",
-  "home.1024x768.png"
- ],
- "sizes": [
-  [
-   2560,
-   1440
-  ],
-  [
-   1024,
-   768
-  ]
+ "by": "art-runs/yard-beast/style/draft-1/compose/screens.py",
+ "screens": [
+  "1-the-Deep-Cells-fight.2560x1440.png",
+  "1-the-Deep-Cells-fight.1024x768.png",
+  "2-the-Offices-fight.2560x1440.png",
+  "2-the-Offices-fight.1024x768.png",
+  "3-the-Yard-fight.2560x1440.png",
+  "3-the-Yard-fight.1024x768.png",
+  "4-the-run.2560x1440.png",
+  "4-the-run.1024x768.png",
+  "5-the-home.2560x1440.png",
+  "5-the-home.1024x768.png"
  ]
 }

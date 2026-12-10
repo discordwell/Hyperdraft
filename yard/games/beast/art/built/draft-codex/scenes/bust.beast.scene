@@ -1,4 +1,0 @@
-size 560 560
-camera px 10.5 turn 37 pitch 5
-origin 0.49 1.32
-object ../figures/beast.vox pose idle keyline creases

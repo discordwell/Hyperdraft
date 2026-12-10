@@ -13,143 +13,114 @@
   "spritePxPerUnit": 1882
  },
  "characters": {
-  "beast": {
+  "fence_walker": {
+   "height": 0.4413,
+   "canvas": [
+    1530,
+    855
+   ],
+   "baseline": 851,
+   "anchor": 523,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "contact",
+    "recover",
+    "defeat"
+   ]
+  },
+  "hall_moth": {
+   "height": 0.2605,
+   "canvas": [
+    746,
+    670
+   ],
+   "baseline": 666,
+   "anchor": 269,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat",
+    "contact",
+    "recover"
+   ]
+  },
+  "office_guard": {
+   "height": 0.303,
+   "canvas": [
+    448,
+    620
+   ],
+   "baseline": 616,
+   "anchor": 223,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "contact",
+    "recover",
+    "defeat"
+   ]
+  },
+  "player": {
    "height": 0.42,
    "canvas": [
-    924,
-    799
+    972,
+    798
    ],
-   "baseline": 795,
-   "anchor": 488,
+   "baseline": 794,
+   "anchor": 506,
    "facing": "right",
    "poses": [
     "idle",
-    "windup",
     "attack",
-    "contact",
     "hit",
-    "recover",
     "defeat",
-    "bunk"
-   ]
-  },
-  "hall-moth": {
-   "height": 0.2305,
-   "canvas": [
-    631,
-    525
-   ],
-   "baseline": 521,
-   "anchor": 286,
-   "facing": "left",
-   "poses": [
-    "idle",
-    "windup",
-    "attack",
     "contact",
-    "hit",
     "recover",
-    "defeat"
+    "intro"
    ]
   },
-  "kennel-dog": {
-   "height": 0.2278,
+  "trader": {
+   "height": 0.21,
    "canvas": [
-    1138,
-    513
+    316,
+    403
    ],
-   "baseline": 509,
-   "anchor": 561,
-   "facing": "left",
-   "poses": [
-    "idle",
-    "windup",
-    "attack",
-    "contact",
-    "hit",
-    "recover",
-    "defeat"
-   ]
-  },
-  "nan": {
-   "height": 0.249,
-   "canvas": [
-    331,
-    477
-   ],
-   "baseline": 473,
-   "anchor": 182,
-   "facing": "left",
+   "baseline": 399,
+   "anchor": 105,
+   "facing": "right",
    "poses": [
     "idle"
    ]
   },
-  "office-security": {
-   "height": 0.2894,
+  "villain": {
+   "height": 0.2605,
    "canvas": [
-    615,
-    593
+    296,
+    501
    ],
-   "baseline": 589,
-   "anchor": 401,
+   "baseline": 497,
+   "anchor": 157,
    "facing": "left",
    "poses": [
     "idle",
-    "windup",
     "attack",
     "contact",
     "hit",
     "recover",
     "defeat"
-   ]
-  },
-  "porter": {
-   "height": 0.2814,
-   "canvas": [
-    288,
-    539
-   ],
-   "baseline": 535,
-   "anchor": 176,
-   "facing": "left",
-   "poses": [
-    "idle",
-    "hold",
-    "wait"
-   ]
-  },
-  "ruth": {
-   "height": 0.2681,
-   "canvas": [
-    344,
-    513
-   ],
-   "baseline": 509,
-   "anchor": 229,
-   "facing": "left",
-   "poses": [
-    "idle"
    ]
   }
  },
  "people": {},
  "backgrounds": {
-  "bg/case/scaffold_first": {
-   "raining": false
-  },
-  "bg/case/scaffold_last": {
-   "raining": false
-  },
-  "bg/case/scaffold_pair": {
-   "raining": false
-  },
-  "bg/deep-cells/block": {
-   "raining": false
-  },
-  "bg/offices/shelters": {
-   "raining": false
-  },
-  "bg/yard/gate": {
+  "bg/cells/hall": {
    "raining": false
   }
  },

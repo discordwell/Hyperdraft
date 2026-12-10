@@ -1,315 +1,432 @@
-# Everybody Back In, style draft-1: Tiled
+# Everybody Back In: style draft-1, *On Air*
 
-Stage T6 (style), round 1, draft-1, written 2026-12-10. Direction A of `docs/yard/beast/research/look.md` (studio
-cyan), taken by this seat as the first of the research's five: no late note assigns the seats, so seat 1 took the
-first. The places are the story's own (`docs/yard/beast/story/synthesis.md` 5.2 and 12). Everything is under
-`art-runs/yard-beast/style/draft-1/`.
+Stage T6 (style) of `beast`, round 2, seat draft-1, 2026-12-10. One treatment, painted. It answers the owner's send-back
+(LN17 to LN25): the screen is the Beast's video as it is watched, the run is travelled on the Site's own floor plan, and
+the old things are afraid of him in their faces.
 
-The treatment is **painted**, through `yard/tools/art/codex_image.py` alone, with the grounds, plan, icons, frames,
-tokens and chips drawn in code. The scripts are in `art-runs/yard-beast/style/draft-1/scripts/`.
+## On one page
 
-## 1. The look in one paragraph
+- **The look is the kept one.** The owner did not fault `gloss`, so this draft carries its line, paint and palette word
+  for word: a flat cartoon with one even bottle-green ink line, a bright, cold, washable Site (pool-tile cyan, green
+  gloss, cream, slate blue), a plum Beast in the Site's teal, and a hot magenta pink that is his alone. What this round
+  changes is what his words name.
+- **The screen is his video (LN18, LN17, LN24, LN25).** Every screen sits in a player frame on a made-up video site's
+  paper page. The top bar is the video's own: his face as the host, the run's counts, and the dress (his own furry
+  thumbs-up, the Site's alarm bell by his name, "212 watching from the shelters"). Under it the Route bar is his chalk
+  line in three parts. The end-turn control is a pink chalk play triangle on a paper disc that says End turn, with
+  "and subscribe!" chalked over it.
+- **The run is the floor's plan (LN21, LN22, LN23, B5.27).** The plan off the guard post's wall: printed in slate blue
+  on cream, every room and corridor seen from above, every room marked by the guards in grease pencil, a key of the
+  story's seven plain words, the boss's page pinned beside the stair. His way taken is solid chalk; the ways open are
+  lit; the ways shut are washed grey and barred in chalk; his plotted course is chalk in dashes; a Hard fight left
+  behind gets a chalk arrow up the sheet.
+- **The old things are afraid of him (LN19).** Three old things are painted for this round, one an act, and each
+  shows fear in its body: the thing with a thousand eyes shuts every eye, the thing behind every warning cringes away
+  with seven worried faces, and the tall thing stands stiff as a lamp post hoping not to be seen. A card has an old
+  thing in a corner hiding from his prize, and the Act 1 close has the Thing from the Bottom jammed in the stairwell.
+- **He carries his camera.** His model sheet and every pose now hold the small Site camera off his cell's bracket
+  (story 5.4), with one pink light beside its lens.
+- **Painted, not built (LN16).** Built cubes would make the video frame easy and lose what this round is about: a
+  frightened face. Seven worried faces, a lamp post sweating, a thousand shut eyelids and a host's grin all live in a
+  flat line, not in blocks.
+- **Where things are.** Pictures: `art-runs/yard-beast/style/draft-1/final/`. Screens:
+  `art-runs/yard-beast/style/draft-1/screens/`. Scripts: `art-runs/yard-beast/style/draft-1/compose/`. Pose plan:
+  `art-runs/yard-beast/style/draft-1/poses.json`.
 
-The Site is a tiled building: walls, floors, doors and cabinets are washable surfaces in pool-tile cyan, aqua-green,
-mint and cream, the kind of tile a place puts up where it hoses the floor down. That one surface is the joke and the
-horror at once. Under the Beast's eye it is a swimming-pool studio; under anybody else's it is a morgue. Every
-picture is flat gouache: crisp chunky shapes, one flat fill a colour with one shade step and one small highlight, a
-faint dry-brush grain, and one thick, even keyline in deep green-teal round every figure and thing. The light is the
-tube light of an institution: flat and even, shadows small and straight underneath. So nothing hides in shadow:
-the horror is what stands in plain light, and the dread is in close shots of things seen clearly. There is no black:
-the darkest dark is the deep green of the bottom floor at night. The cast is cool and pale (cream fur, aqua and
-grey-teal cloth) so each figure keeps its keyline on any ground. Two colours belong to two people only. The Beast's is
-a cool lemon, on his chalk, his tags, his marks and his rare cards, never on a ground. The Porter's is a deep violet,
-his coat and cap. The one red on any screen is the lamp over a worse door.
+## 1. The look, carried
 
-## 2. Painted, not built (LN16)
+One ink line of deep bottle green, the same weight round every shape. No black: the darkest tone is a deep green or a
+deep night blue. Flat colour with one soft step of shade, light from straight above, bright and cool. Chunky shapes,
+big silhouettes, big faces. The core block, the closings and the background lines are `gloss`'s word for word, with
+one addition, the fear closing (section 4).
 
-Painted. This game is not made of blocks: it is a facility and a grin. Its comedy lives in faces: the Beast's grin
-splitting his fur, the Porter's polite little smile at a door, Ruth's flat look over her binder, a guard's blank face
-behind a visor. Cubes give a toy's face, and a toy in a horror place reads as a toy, not as a joke against horror.
-Flat gouache keeps faces readable at fight size and keeps the place clean enough that the thing in it is the only
-wrong shape. The image plan is spent on the cast, cards, keepsakes and story pictures; every ground is drawn in code
-(section 7), so the plan buys no place picture.
+- **The Site's colours** are its own ground (story 5.2): pool-tile cyan, green gloss, cream, slate blue, blue-grey
+  concrete, night blue. Hazard yellow is the Site's, on the gate and nowhere large.
+- **His colour** is hot magenta pink: his chalk, the tag on a cage he fills, his route on the plan, the Route bar, the
+  play triangle he presses, his camera's light. No other figure wears it, and the test holds that (section 12).
+- **The guards' red** is one small thing on screen: the ring round a Keter's cross on the plan (story 6.1). It is a
+  scarlet, far from his cool pink, and it is drawn as a ring, never as a line.
+- **Comic shots far, dread close** (story 5.2). The prize card is seen across a cell; the Counting Man's card fills
+  its frame.
 
-## 3. Places: ground, dark, light
+## 2. The video frame
 
-Each place takes its colour from the story's ground, sky, water, fog and stone (story 5.2, 12). Hues are the art
-check's bands, read on the code-drawn plates by `scripts/bands.py` (measure.py's own functions).
+LN18 and LN17 are the owner's examples, built first as given, with a dated comment at the head of
+`compose/frame.py`: "You could make it look like a video and your protagonist is the beast of [the video site]", "You
+could make the next turn button look like a [video site] play, with references to like and subscribe." The site is a
+made-up one with no name (story 5.4; LN24), and its dress is anyone's (LN24) or his.
 
-| Place | Ground | Its dark | Its light | Air, water, stone | Measured on its plate |
-|---|---|---|---|---|---|
-| Act 1, *The Deep Cells* | institutional green glazed tile `#488e76`, cream tile dimmed green, cell doors in aqua | deep green `#124638`, never black | pale green-white floor strips `#d6ffe2`; white tubes, one stuttering | concrete underfoot | emerald 34%, cyan 13%; near-black 0%; band edges 3.6% |
-| Act 2, *The Offices* | cream walls, pale cyan-grey partitions and cabinets, grey-blue carpet `#7892ac`, paper | none: every tube on | flat, shadowless, the brightest act | pale smoke where the burn team has been | chroma 11.8; cyan 6.5%; near-black 0%; band edges 4.9% |
-| Act 3, *The Yard* | wet concrete `#3a5e7c` with floodlight pools in it; a barrier wall; the gate in white and deep-blue stripes | the night sky's deep blue `#1a3468`, L* above 20 | white floodlights on poles, rain only inside their beams; the town's lights far down the hill | rain; chain-link mesh, kept above where figures stand | azure 87% (the sky and wet concrete); band edges 3.1% |
-| Home, his own block | the same green tile, cells in a row with his chalk on each door, Nan's Cell One at the end | none | tube light | | emerald 33%, cyan 18%; band edges 5.1% |
-| The run between fights | the floor's fire plan on cream paper on the tiled wall by the stair | | | | emerald 21%; band edges 4.9% |
-
-Act 1 is green and Act 3 is blue because the story says so; the cyan the treatment is led by is the Site's own tile
-and the cast's cloth, and it carries across all three floors (doors, cabinets, the shine on wet concrete).
-
-## 4. The cast, by silhouette
-
-| Figure | File | Silhouette and inks |
+| Part | How it is drawn | What it does |
 |---|---|---|
-| The Beast (`player`) | `char.player.{idle,attack,hit}`, `sheet.player` | the widest shape on any screen: a round mop of cream-white shaggy fur with no neck, two small dot eyes, a grin of flat square teeth from side to side; long arms to the knees, huge four-fingered hands; a pale aqua boilersuit far too small (sleeves at the elbow, legs at mid-shin, fur bursting at every cuff); a plain patch over his number, painted out in deep teal; a lemon chalk stick in the fur at the side of his head |
-| The Porter (`villain`) | `char.villain.idle` | the smallest grown figure: thin, very upright, a head shorter than an adult; a long deep violet porter's coat with two rows of silver buttons, stiff collar, white cuffs; a violet peaked cap; bare old hands; a polite closed-mouth smile at the door beside him, never at the viewer; one palm up, "after you" |
-| Ruth (`keeper`), the bystander | `person.keeper` | slight, round-faced, freckled, dark hair in a low ponytail; a sea-green cardigan, grey-green trousers, a blank lanyard card; a fat cream binder hugged to her chest |
-| Hall moth (Act 1) | `char.moth.{idle,attack,hit}` | a dog-sized moth: a fat lilac-grey barrel body, two wide mint-grey wings with one big teal eye-spot each, fern antennae, six thin dangling legs, glassy pale eyes |
-| Office security (Act 2) | `char.security.{idle,attack,hit}` | stocky, a peaked cap and a clear face visor, a grey-teal uniform and dark teal padded vest, a capture net on a long pole |
-| Fence walker (Act 3) | `char.fence_walker.{idle,attack,hit}` | four very long jointed stilts, a small hunched body like a folded umbrella draped with torn chain-link, a long neck ending in a round flat pale-cyan face-plate with two dot eyes and no mouth |
+| The player frame | The picture sits in a rounded window with a thin ink line, on the site's paper page; a margin of the page shows round it | Nothing. It says "this is a video" without covering a figure, an intent, a number or a card |
+| The video's own bar | Paper, along the top: his face in a pink ring as the host, "The Beast", the Site's alarm bell by his name, then health, prize money, trophies, the hard fights loose ahead (the guards' ringed cross with his chalk arrow and a count), the act and place, then his furry thumbs-up with a count, "212 watching from the shelters", the deck, the plan, the menu | Health, money, trophies, the loose count, the deck and the plan are the game's. The thumbs-up, the bell and the view count are dress: never a resource, never a control (story 9) |
+| The Route bar | Under the top bar: "ROUTE", then a track in three parts, one an act, a tick a row of the plan, his chalk along it to where he is | Fires nothing. No knob, no time, no red, and it cannot be dragged (story 5.4) |
+| The play disc | Bottom right: a paper disc with a thick ink ring and a pink chalk play triangle, a paper label "End turn" under it, and "and subscribe!" in his chalk over it | Ends the turn, and says so in its label (LN24). The aside is the joke the screen is in on (LN25) |
+| Energy | Bottom left: a paper disc with his chalk tallies, one an energy, the spent ones grey, and the count under them | Energy, drawn in the game's own character (L61) |
+| Captions | Who speaks in teal, then the line, on a paper chip over the picture's top or foot | Used by scenes (the home, the cutscenes), never over a fight |
 
-Held by eye against the story's looks (story section 10): the Porter is small, neat, smiling, uniformed and bright,
-nothing rotten or dark, and no wall-walker. No figure is a tall grey thing with its hands over its face. The Beast has
-no human face, build, hair or clothes that could be the real channel host's (belongs `format-2`); he is a monster in
-the Site's issue, his number painted out (story 4).
+**How it stays clear of the real site (LN24, `format-20`, `format-22`).** No red anywhere in the frame. No rounded
+red box: the play control is a disc. The progress line is at the top, in chalk, with no scrubber. The thumbs-up is a
+furry fist and has no thumbs-down beside it. The bell is a wall alarm, not a button's bell, and no subscribe button
+exists. The count says who is watching, not views and an age. No title line sits under the picture. The type is the
+shell's own.
 
-## 5. The prompt blocks
+**Why the frame is light.** It is the site's paper page round the picture, so the fight keeps its bright Site and no
+dark panel comes back (the kept style dropped one in round 1).
 
-Every prompt is the style block, one subject block, and one framing block; `scripts/jobs.py` holds them and prints
-each stage's jobs for `codex_image.py batch`. The blocks below are the ones the kept pictures were made with.
+## 3. The run between fights: the floor's plan
 
-**Style (every prompt).**
+`compose/plan.py` draws it; the fourth screen is Act 1's.
 
-> Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has
-> one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill
-> with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a
-> faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit
-> straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale
-> grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no
-> brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos.
+- **The paper.** The Site's own drawing of one floor, printed in slate blue on cream with a faint grid, taped to the
+  guard post's tiled wall. A title block in its corner: the floor, "KEEP ON THE WALL", the sheet's number of three.
+- **The rooms and corridors** (story 6.3): row 0 the guard post at the foot of the sheet; row 1 the cold open; rows 2
+  to 5 and 7 to 9 branching; row 6 the middle room every way crosses; row 10 the last guard post; row 11 the Rest row;
+  row 12 the stair at the top. Corridors are a pale lane between two printed walls. Each room's door is on its
+  corridor.
+- **The guards' marks** (story 6.1), in deep night-blue grease pencil, quick and a little wobbly: a cross for a Fight,
+  the cross ringed in red for a Hard fight, a question mark for Unknown, a crate for Stores, two bunks for Rest, the
+  tray lift's hatch for the Shop, the stair for the Boss.
+- **The key** in plain words, on its own sheet pinned to the wall: Fight, Hard fight, Unknown, Stores, Rest, Shop,
+  Boss, each beside its mark. They are the bible's `plan/key/*` strings, and the test holds that.
+- **The boss's page**, out of the book, pinned over the sheet's edge beside the stair: the picture, the name, the rule
+  ("Do not hide from it.").
+- **His chalk** (B5.27: where he is and what is being chosen, at a glance):
+  - the way taken: a solid chalk line from the guard post up through every room he entered, a tally on each;
+  - where he is: his own face, pinned on the room;
+  - the ways open: the corridors out of his room, lit pale cyan, and the rooms they reach;
+  - the ways shut: every room and corridor below him that he did not take, washed grey, its mark faint, and each door
+    he passed barred with a stroke of chalk, because he shuts every door behind him (story 6.1);
+  - his plotted course: chalk in dashes from his room to the stair (LN22: "plot your way out");
+  - a Hard fight left behind: its mark stays, and a chalk arrow points up the sheet; the top bar counts them (6.2).
+- **The host beside it.** The Beast stands at the sheet's left with his camera, as a host stands by the board.
 
-**The Beast.**
+Which room holds what is a stand-in; A1 deals the plan, and the run layer is the harness's (`T2-site-plan`).
 
-> THE BEAST: a huge, shaggy, round-shouldered monster, far taller and wider than a doorway. Long cream-white shaggy
-> fur in thick locks covers him. His head is one big round mop of fur with no neck; two small round deep-teal eyes
-> peek out, and a very wide grin of many flat, square white teeth splits the fur from side to side. Long arms hang to
-> his knees; enormous hands with four thick fingers and short blunt pale-grey claws; short thick legs and big flat
-> feet. He wears a pale aqua boilersuit far too small for him: the sleeves stop at his elbows, the legs stop at
-> mid-shin, the zip strains, and fur bursts out at every cuff and at the collar. On his chest is a plain rectangular
-> patch painted over in solid deep teal. A fat stick of bright lemon yellow (a cool, greenish lemon, never gold) chalk
-> is tucked into the fur at the side of his head. He is a monster, not a person: no human face, no human skin, no
-> hairstyle, no beard.
+## 4. Who is afraid of him
 
-**The Porter.**
+The story's rule (5.5): an old thing tries its worst on him, it does nothing, and its next words show the fear. The
+pictures show the fear in the body, and a fear closing in each old thing's prompt keeps it there and out of drawn marks.
 
-> THE PORTER: a small, neat, very old man, a head shorter than an ordinary adult, thin and very upright. A long hall
-> porter's coat in deep violet reaching below his knees, two rows of round silver buttons, a stiff high collar and
-> white cuffs; a matching deep violet peaked cap with a short shiny visor. His old hands are bare, thin and
-> long-fingered. Polished dark blue-grey shoes. A narrow, clean-shaven, kindly wrinkled face with pale cool-toned skin,
-> white eyebrows and a small, polite, closed-mouth smile. He looks at the door beside him, never at the viewer.
+| Old thing | Act | Idle (afraid) | Attack | Hit |
+|---|---|---|---|---|
+| The thing with a thousand eyes (*A Thousand Eyes*) | 1 | huddled low, every eye shut tight: "If I can't see him, he isn't there." | every eye snaps open in one glare | squashed flat, every eye screwed shut |
+| The thing behind every warning (*Every Warning*) | 2 | leaning away, seven worried faces, sleeves drawn up | all seven mouths open on one note | sleeves thrown over its faces |
+| The tall thing (*Very Still*) | 3 | stiff as a lamp post, arms flat, eyes sideways: "No, you can't [see me]." | folds down in a zigzag, long fingers out | buckles at every joint like a dropped folding ruler |
 
-**Framing.** A figure: "One full figure, whole from head to feet, nothing cut off by the frame, centred with clear
-space all round, on a plain transparent background. No ground, no floor, no cast shadow, no scenery, no text," with
-"Side three-quarter view, the figure facing right" for the hero and "facing left" for enemies. A pose names its
-moment ("attack, the contact frame", "hit"), and a later pose takes the idle as its reference with "Keep the same
-character as in the reference picture: the same face, shape, colours and clothes." A card: "A small square picture
-for a playing card: one clear subject, big and simple, readable when small, a few flat shapes behind it. No border,
-no frame, no text," plus its place's block. A story picture: "A wide story picture, like a single panel from a
-picture book, 16 by 9. Comic staging: the people are seen from across the room, whole, small enough to show what they
-are doing," plus its place's block and the cast's pictures as references.
+- **The prize card**: the Beast holds out a silver cup with a pink bow; an old thing of many arms has squeezed into the
+  cell's far corner, every arm over its face.
+- **The Act 1 close** (*Ninety-Nine to Go*): he chalks the Counting Man's door with his camera set on top of it; Ruth
+  sits with the book; at the end of the hall the Thing from the Bottom is jammed in the stairwell, every eye on him.
+  The sixth screen frames it as a scene of his video with its two lines.
+- **Fear on the plate.** On a fight, an old thing wears a sweat-drop chip, the fight's status glyph for fright. What it
+  does is T3's.
 
-The other subject and place blocks (Ruth, the hall moth, office security, the fence walker, the Deep Cells, the
-Offices, the Yard, home) are in `scripts/jobs.py` as written.
+## 5. The places
 
-## 6. What belongs to the games this look draws on
+Each place is one plate drawn in code (`compose/grounds.py`), carried from `gloss` with two additions for the frame:
 
-A kind of look is anyone's: flat gouache, a keyline, pool tile, tube light, a cool palette. What one game owns is not.
-From the research (`docs/yard/beast/research/belongs/look.json`, `format.json`, `comedy.json`, `genre.json`), the rows
-this treatment is nearest, and how each prompt and drawing keeps off them:
-
-| Belongs to | What it owns | Held off by |
+| Place | Plate | What this draft adds |
 |---|---|---|
-| Fall Guys (`look-1`, `look-2`) | jelly-bean contestants on inflatable rainbow courses | no bean figure, no inflatable; the bright colour is tile and cloth, not a course |
-| Crab Game (`look-3`) | numbered tracksuits under a black countdown panel | no tracksuit, no number on anyone (the Beast's patch is painted out), no countdown |
-| Content Warning (`look-4`) | a recording frame over the view | no screen has a viewfinder, corner marks or a record dot (story 9) |
-| Portal (`look-17`) | white panel test chambers, a one-eyed core | the tile is glazed and coloured, never white panels; no core |
-| Lobotomy Corporation (`look-16`) | a cut-away facility in neon on black, hazard-striped panels, a DAY counter | no cut-away, no black, no neon frames; the gate's stripes are white and deep blue, not hazard yellow |
-| Five Nights at Freddy's (`look-9`, `look-10`, `comedy-7`) | animatronic mascots, a checkered pizzeria floor, the night clock, the camera tablet | no mascot animal, no checker, no clock, no camera feed |
-| Cuphead (`look-6`) | rubber-hose cel animation, watercolour, film grain | flat gouache with straight construction, no pie-cut eyes, no grain filter |
-| Slay the Spire's Merchant (`comedy-41`) | a masked blue-skinned merchant on a rug | Nan is never painted in this round; she sits in her armchair, her shadow too big |
-| Vault Boy (`comedy-10`) | a smiling cartoon man in a blue jumpsuit giving a thumbs up | the Beast is a monster with no human face; his suit is aqua and too small; no pose has a thumbs up |
-| Monsters, Inc. (`comedy-29`) | its monsters and cast | the Beast's fur is cream-white, never blue with spots |
-| The real channel host (`format-2`, `format-17`, `format-20` to `format-22`) | his face, build, hair, clothes; his thumbnails; the platform's logo, plaques and player | no human face; no thumbnail framing; no play triangle, plaque or progress bar on anything |
-| The SCP Wiki's entries (`licence-1`, `licence-2`, `licence-7`) | the first statue entry and its sculpture; the Foundation's emblem | no statue is drawn; no emblem; the Counting Man and the Porter held by eye (section 4) |
+| Act 1, the Deep Cells | `bg.cells.hall` | nothing |
+| Act 2, the Offices | `bg.offices.filing` | a small screen by the shelter door showing his video: his plum mop and grin, a pink play triangle (story 5.2: every monitor shows him) |
+| Act 3, the Yard | `bg.yard.gate` | two speaker horns on the left floodlight pole: "don't forget to subscribe" is said on them |
+| Home, his block | `bg.block.home` | nothing |
 
-`scripts/jobs.py --check` fails on any of 36 words that pull one of these looks or a real person (among them bean,
-rubber hose, 1930s, sepia, animatronic, pixel, voxel, thumbnail, tracksuit, thumbs up, yeti, scp-). It found one in my
-own first draft ("thumbnail", in the card block) and the word was cut.
+A ground carries no ink line where figures stand; a wall meets its floor by a change of hue (gloss, carried).
 
-## 7. Drawn in code, not generated
+## 6. The cast
 
-`scripts/drawn.py` draws, in the palette's tokens only:
+Painted this round (`raw/`, finished into `final/` by `compose/finish.py`):
 
-- **Grounds:** the Deep Cells (wall tile, cell doors open and shut with his chalk on some, tubes with one stuttering,
-  the floor strip and its glow); the Offices (partitions, shelter doors shut, filing cabinets, the window strip, a
-  ceiling of tubes all on, carpet, paper kept in front of the figures' feet, smoke); the Yard (two sky bands, the
-  town's lights, the fence mesh on a barrier wall above the figure band, the striped gate standing open, floodlights
-  with beams and rain inside them, wet concrete with the lights in it); home (his block, his chalk on each door, Cell
-  One's open door and a shadow too big); the run's fire plan. Each is saved as a place picture,
-  `final/bg.<act>.<place>.png`, so the art check reads its busyness.
-- **The run between fights:** the floor's fire plan (story 6.1): halls from above, the stair down and the stair up,
-  the doors in reach lit, each showing what is behind it through wired glass (eyes, a person, a crate), a red lamp
-  over a worse door with what it pays, a shut door with his chalk mark, an empty doorway where he walked past, the far
-  end of the floor faded, and his own lemon mark where he stands.
-- **Item icons:** health, prize money (an envelope with a star), deck, plan, door, card, chalk, bunk, book, cup, cage.
-- **Frames:** a card is a cream face with a deep-teal keyline in a frame whose colour is its rarity (steel, cyan, his
-  lemon), and its rarity is also marked as chalk tallies on the frame's top right (one, two, three), so it reads
-  without colour. The cost is a round aqua token on the corner.
-- **Intent tokens:** a white rounded token over an enemy's head, a symbol and a number: claws (attack), a net (cage
-  the hero), a shield (block), chevrons (grow).
-- **Status chips:** a round-ended aqua chip under its owner, a symbol and a number, under a health bar.
-- **The cage** (story 12): a frame and four thick bars dropped over what was beaten, his lemon tag on a string, his
-  chalk marks above it. It is the treatment's defeat (section 10).
-- **The top bar:** health, prize money, keepsakes (the relic pictures), the act and the place, a row of doors for how
-  far along the floor, the deck, the plan.
+| Figure | Key | Pictures | One face |
+|---|---|---|---|
+| The Beast | `player` | a model sheet with his camera; idle (talking into the camera held out at arm's length, waving), attack (the contact frame: a door slammed with his flat hand, the camera swung up to keep it on the action), hit (curled round the camera to keep it safe) | The sheet is painted from `gloss`'s sheet, and every pose from this sheet |
+| Ruth | `keeper` | idle, the binder hugged to her chest | Painted from `gloss`'s intro picture, where she stands in his doorway |
+| The thing with a thousand eyes | `thousand_eyes` | idle, attack, hit | attack and hit from its idle |
+| The thing behind every warning | `every_warning` | idle, attack, hit | the same |
+| The tall thing | `tall_thing` | idle, attack, hit | the same |
 
-The type in the screens is a stand-in, the system's DIN Condensed and DIN Alternate: a signage face, the Site's flat
-voice. The skin stage picks the game's own.
+Carried from `gloss` as they are (`art-runs/yard-beast/final/gloss/`), because nothing in the owner's words names
+them: the Porter's idle, Nan, the hall moth (and in its cage), the office guard, the kennel dog, the intro's first
+picture and three trophies.
 
-## 8. Composed screens
+Ids are this draft's (`thousand_eyes`, `every_warning`, `tall_thing`, `keeper`); the pool names its own.
 
-`scripts/compose.py` builds every screen from `final/` and `drawn.py` at the size grid's largest and smallest sizes,
-2560 x 1440 and 1024 x 768 (`SIZE_GRID` in `yard/harness/targets.ts`), into `screens/`, with each screen's figure
-mask in `screens/masks/` (the figures over 127, for the art check's outline reading).
+## 7. Drawn in code
 
-| Screen | Files (`screens/`) | What it shows |
+Nothing here is generated.
+
+- `compose/kit.py`: the tokens, the glyphs, the plate under a figure, the intent over its head, the status chip and
+  the card with its punched rarity tag, all `gloss`'s; plus this draft's tokens (his fur for the thumbs-up, the
+  guards' grease and red, the plan's print and paper).
+- `compose/frame.py`: the video's own bar, the Route bar, the player frame, the play disc, energy, captions, his
+  thumbs-up, the alarm bell, the guards' ringed cross, his chalk stroke and the guards' grease stroke.
+- `compose/plan.py`: the floor's plan, the key, the boss's page.
+- `compose/grounds.py`: the four plates.
+
+## 8. The cage
+
+As `gloss`: a flat steel base and top, four thick bars, one ink line round every part, his pink tag. A caged figure
+is one picture, its `defeat` pose painted in its cage, so the stage shows it with nothing new from the shell. The
+hall moth in its cage stands on the Deep Cells fight. The three old things' cages are not painted this round.
+
+**A caged figure stands at 0.8 of its size** (`CAGED` in `compose/screens.py`): it huddles in its cage. This keeps
+the Deep Cells fight under the busy line. The cage carried about 3 points of that fight's figure band, the most of
+any part of it (section 11).
+
+## 9. Motion: the pose plan
+
+`art-runs/yard-beast/style/draft-1/poses.json`, in the art check's shape, `gloss`'s carried:
+
+- **Painted for every enemy:** idle, attack (its contact frame), hit, defeat (in its cage).
+- **A boss adds** a contact frame of its own.
+- **Made in code:** walk, lunge, knock, shake, flinch, bob, recover.
+- **For an old thing**, `shake` on its idle is its fear when he comes near; it costs no picture.
+
+## 10. The screens
+
+`compose/screens.py` writes each at 2560 x 1440 and 1024 x 768, with its figure mask in `masks/`. Every picture on a
+screen is a final, this draft's or `gloss`'s.
+
+| Screen | What it shows |
+|---|---|
+| `screens/1-the-Deep-Cells-fight` | The Beast talking into his camera and waving; the thing with a thousand eyes, every eye shut, a sweat-drop chip on its plate and an intent of an eye and a 9; a hall moth in its cage with his tag. The Route bar a quarter along Act 1 |
+| `screens/2-the-Offices-fight` | The Beast slamming a door shut, his camera up; the thing behind every warning with its sleeves over its faces; an office guard ready with a net; the shelter door with his video on the screen beside it. One hard fight loose ahead |
+| `screens/3-the-Yard-fight` | The Beast hit, curled round his camera; the tall thing folding down at him; a kennel dog; the Porter at the gate; the speakers on the floodlight pole. The Route bar full |
+| `screens/4-the-run` | Act 1's plan on the guard post's wall, with the key, the Counting Man's page by the stair, and the Beast beside it with his camera (section 3) |
+| `screens/5-the-home` | His block after the first fight: the Beast, Ruth with the book, Nan by Cell One, her caption, and her three things to take one of |
+| `scenes/1-the-Act-1-close` | The Act 1 close in the frame, with the Thing from the Bottom's line and his answer as captions, and the play disc labelled Next |
+
+Every fight has the same furniture: the hand of five (cost, name, picture, a glyph and a number, the punched rarity
+tag), energy as chalk tallies, the play disc, the piles. Card names, numbers, intents and statuses are stand-ins for
+T3 and A3.
+
+**The scene is apart from the screens.** It is a painted story picture filling the frame, and a painted picture holds
+far more edges than a fight's stage: it reads 22.8% in the figure band at 2560 wide and 19.5% at 1024, where the fights'
+line is 10.7% and 12.1%. Its panel is measured with the pictures, as a panel. It shows the frame on a scene: whose
+lines, the play disc as Next. It is in `scenes/` so the screens' lines read the five screens the stage asks for.
+
+## 11. Measured
+
+By the art check (`pnpm yard art check <folder> --game beast`) against `docs/yard/beast/style/references.json`. Its
+outputs are in this seat's scratch folder.
+
+**The pictures** (`final/`, 25: the cast's 14, four cards, two trophies, the panel, the four plates): pass.
+
+| Line | Reading | Held to |
 |---|---|---|
-| A fight in Act 1 | `fight_act1.2560x1440.png`, `fight_act1.1024x768.png` | the Deep Cells; the Beast at idle, left, with a rim of the floor strip's light; two hall moths (idle, attack) with intents claws 6 and grow 2; a third moth already caged at the right (frame, four bars, lemon tag, one chalk mark); health bars and chips under each; the hand of five, each frame marked with its rarity; energy, end turn, the piles |
-| A fight in Act 2 | `fight_act2.*` | the Offices, every tube on; the Beast in his attack's contact frame; two office security (idle, hit) with intents net 2 and claws 8 |
-| A fight in Act 3 | `fight_act3.*` | the Yard in the rain; the Beast hit; the fence walker striking (claws 12) and a gate guard (net 3), all rimmed with floodlight |
-| The run between fights | `run.*` | the floor's fire plan: the doors in reach lit, a red lamp over a worse door with its pay, a shut door with his chalk, an empty doorway walked past, the far end faded, his lemon mark |
-| Home | `home.*` | his block: his own cell open behind him with its wall of chalk, the shut doors with their marks, Ruth with the book, Cell One with Nan's armchair and her shadow too big; the three services, each costing a door |
+| Red plus orange, the cast | 0.0% | at most the references' 12.5% |
+| Dominant hue, the cast | cyan 21.4%, then magenta 11.5%, emerald 4.7%, azure 1.5% | printed |
+| Near-black, the cast | 10.9% (the ink line) | printed; the references hold 40.3% |
+| Chroma, the cast | 19.8 | inside the references' 8.7 to 26.5 |
+| Strong colour, the cast | 41.2% | the kept style's floor, 27.2% |
+| The busiest plate's figure band | 3.8% | at most 6.6% |
+| Consistency | 13 figures, 0 faults | |
 
-The intents and chips are symbols with numbers, never words; the only words on a fight are the card names and rules,
-the place, and END TURN. Card text at 1024 x 768 is too small to read at a 107 px card: the client sets its card
-face at its own size, and these frames only show where the parts go.
+**The screens** (`screens/`, 10): pass.
 
-## 9. The measures
+| Screen | Hues, 2560 / 1024 (at least 3.83) | Figure band, 2560 (at most 10.7%) | Figure band, 1024 (at most 12.1%) |
+|---|---|---|---|
+| The Deep Cells fight | 5.07 / 4.67 | 10.4% | 11.6% |
+| The Offices fight | 4.86 / 4.62 | 8.7% | 9.6% |
+| The Yard fight | 5.36 / 4.97 | 9.2% | 10.0% |
+| The run | 4.44 / 4.90 | 8.7% | 11.2% |
+| The home | 5.56 / 4.80 | 9.6% | 10.0% |
 
-Every number below is the art check's own: `pnpm yard art check <folder> --game beast` for the verdicts
-(`measure/final.txt`, `measure/screens.txt`), and measure.py's and screen.py's functions, unchanged, for each picture
-and screen (`measure/pictures.txt`, `measure/screens-measure.jsonl`). The references are beast's 41
-(`yard/tools/art/check/references/beast.json`), read by the harness's fallback because no style is picked yet.
+28 figures keep their outline. The weakest has a median of 20.7, with 0.0% of its edge under 10; the line is 17.7 and
+12.9%.
 
-**The cast** (15 pictures: the sheet, every figure, Ruth).
+**What the first reading found, and what changed.** The first run of the screens failed four ways. Each part was
+probed on its own (with the parts taken out one at a time) before anything changed.
 
-| Measure | This treatment | The references |
+- The Deep Cells fight read 11.9% and 12.8%. The caged moth carried about 3 points. The cage now stands at 0.8, the
+  thousand eyes at 0.33 units, the hand 6 units lower, and on a wide screen the chalk aside sits right of the disc.
+- The run read 2.93 hues and 12.5%. The key's words carried 1.8 points and the host 2.3. The key now hangs high on the
+  wall, the page sits beside the stair on no room, the host stands at 0.85, the corridors are flat tint with no wall
+  lines, and the wall has its cream band, a door and the Site's caution stripe.
+- Ruth lost her outline on the open doorway's deep green (37.3% of her edge under 10). She stands on the tiled wall now.
+- The scene read 22.8%. It moved to `scenes/`, as said above.
+
+## 12. The route, the tools and the test
+
+Every picture is made with the art tools in `yard/tools/art`, and no other pipeline is written.
+
+- `compose/jobs.py` writes `jobs/a.json` and `jobs/b.json`. It builds each prompt from this document's blocks and
+  colours and from the shapes it holds, and it refuses a prompt that holds a word on the belongs list.
+- `python3 yard/tools/art/codex_image.py batch jobs/<a|b>.json` painted them, three at a time, one batch at a time, under
+  the machine's image lock.
+- `compose/finish.py` mattes each figure with `codex_image.py matte`, crops it, and scales each figure by one constant
+  taken from its idle. It pads every pose to one canvas with one baseline and one anchor, and writes `final/manifest.json`
+  in the finals' shape. `pnpm art:finals` does this for the rows the art tables name; this draft's figures are not
+  rows there yet. It also writes the provenance files' paths from the repository's root (ask `T6-sidecar-paths`).
+- `compose/grounds.py` and `compose/screens.py` draw the plates and compose the screens with Pillow.
+- `compose/test_style.py` holds what the art check does not:
+  - every final has the catalog's name;
+  - no figure but the Beast wears his pink, and he keeps it;
+  - five screens at two sizes with masks, and the scene beside them;
+  - the pose plan's shape;
+  - the plan's key and the End turn label say the bible's words;
+  - no prompt holds a belongs word;
+  - no text file holds an account's path. Shown failing on a planted absolute path, then passing.
+- `belongs.py check` and `entries.py check` (in `yard/tools/research/`) exit 0 on this document, the scripts and the
+  jobs.
+
+## 13. Cost, and what the image tool did badly
+
+- **This round:** 22 sessions of the image tool, three at once, each 34 to 68 seconds. 21 pictures kept. One was set
+  aside: the tall thing's first idle came back as a stick figure too thin to read, and its shape was written again (a
+  big round head, limbs as thick as an arm). It is in `rejected/`. No usage limit was met. Batch B waited about eight
+  minutes on the image lock behind another seat's batches.
+- **At the full count** (an estimate until `pnpm art:plan --game beast` counts the pool): `gloss`'s estimate of about
+  250 pictures holds, near 75 minutes of the image tool at three at once, before the redo allowance. This draft adds
+  nothing per picture. Its frame, plan, key, trophies' frames and every ground are code, and cost nothing from the
+  image plan.
+- **What the tool did badly:**
+  - It drew five tally marks where the Act 1 close asks for one, and Ruth's hair loose where the intro ties it back.
+  - The Thing from the Bottom is small at the end of the hall, and its fright reads more in the caption than in the
+    picture.
+  - The Counting Man's close card gave him an open, toothed mouth and a big ear. That is nearer the wiki's shy entry
+    than the story's look line wants (the hands are off the face, as it asks).
+  - The thousand eyes' shut lids read as balls until its open-eyed attack is seen beside them.
+
+## Belongs to one work
+
+What this draft's look and frame draw near, and how each is held off. The research's lists are
+`docs/yard/beast/research/belongs/`; `compose/jobs.py` refuses a prompt that holds any of their match strings (its `banned`), and
+`compose/test_style.py` holds that.
+
+| Near | Row | Held off by |
 |---|---|---|
-| Red plus orange | 0.2% of the cast's pixels: **pass** | 12.5% (the line) |
-| Dominant hue | **cyan** 24.4%; then azure 8.0%, emerald 3.3%, violet 3.2% (the Porter) | orange; cyan 1.8% |
-| Near-black | 1.0% | 40.3% |
-| Chroma | 18.6, inside 8.7 to 26.5 | mean 16.9 |
-| Strong colour | 42.6% | 29.4% |
-| Bands over the references' mean plus 5 points (advisory) | cyan 24.4% over 6.8%: the treatment's own lead | |
+| The real video site's logo: a red rounded box with a white triangle | `format-20`, LN24 | The play control is a paper disc with a pink chalk triangle and an ink ring. No red is in the frame |
+| The real site's player and channel page: a red progress bar and scrubber, a subscribe button with a bell, like and dislike thumbs, a views-and-age line under the title | `format-22`, LN24 | The Route bar is chalk on a grey track at the top, with no knob. No subscribe button. The bell is the Site's wall alarm by his name. One thumb, his own furry one. "212 watching from the shelters", with no age. No title line under the picture |
+| The creator awards' plaques | `format-21` | No plaque anywhere. The trophies are a cup, a grease pencil and a pair of many-lensed spectacles |
+| The real man's face, clothes and channel look, his thumbnails | `format-2`, `format-17` | The Beast has no human face, skin, hair or beard, no mark on his clothes, his number scrubbed out. No thumbnail is drawn |
+| A camera's view: a recording dot, a battery, frame corners, a tablet of camera feeds | `look-4`, `comedy-7` | The screen is a video watched, in a player frame. His camera is a thing in his hand, seen, never looked through |
+| Monsters, Inc.'s furry monster | `comedy-29` | Carried from `gloss`: no horns, no nose, no spots, no tail; plum and teal |
+| Lobotomy Corporation's cut-away facility | `look-16` | The plan is one floor on paper seen from above, light on light: no cut-away, no neon frames, no hazard panels |
+| The S-Nav map device: a handheld map of square rooms | `genre-16` | A sheet of paper off a wall, read whole, with grease and chalk on it |
+| The reference's map and its drawn icons, and its Merchant | the reference (story 9's Map mark), `comedy-41` | The map's affordances are kept on purpose (story 9). Its marks here are the guards' grease (a cross, a crate, two bunks, a hatch), not the reference's icons; it is a building's plan, not a tower of nodes. The shop is the tray lift's hatch, with Nan at the bottom |
+| The wiki's shy entry (a pale figure with its hands over its face) | story 10, entry 096 | The Counting Man's card shows his forehead on his arm against the wall and one hand on the tiles, not on his face. Section 13 says what is close |
+| The wiki's statue | story 10, entry 173 | The tall thing is a folding-ruler figure with a big round head and two eyes, not concrete, and it moves when it is watched |
+| The wiki's large reptile | story 10, entry 682 | The Thing from the Bottom is a heap of blue-grey hide and eyes, with no jaws, scales or lizard's shape |
 
-Vibrancy and busyness read **undecided**, as for any draft: beast has no picked style or accepted screen recorded, so
-there is no floor and no line yet. The verdict on `final/` is undecided, on nothing that failed.
+## Decided here
 
-**The places** (the code-drawn plates, edges where figures stand, rows 430 to 880 of 1920 x 1080):
-Deep Cells 3.6%, Offices 4.9%, Yard 3.1%, home 5.1%, the fire plan 4.9%. The references' figure band runs 4.2% to
-21.8% (p10 to p90); the first game's accepted plates were 6.55% at most. The Offices first read 7.3% and home 6.6%;
-I took the drawer handles off the cabinets, moved the paper below where figures stand and softened home's tile lines.
+Each choice the owner might have been asked, with how to overrule it.
 
-**The composed screens** (screen.py, the whole screen; the outline reads each figure's mask).
+1. **The look is `gloss`, carried, and this round's work is his words.** No direction was given to this seat; the
+   owner faulted no part of the look. Other choice: a new look. To overrule: a style draft with its own core block;
+   this draft's frame and plan are code and take any palette's tokens.
+2. **The frame is light: the site's paper page round the picture.** Other choice: a dark player, as video sites often
+   are. Evidence: the kept style dropped its dark panel in round 1, and the Site's brightness is where its horror lives.
+   To overrule: `PAPER` in `frame.player_frame` and the bar.
+3. **The Route bar is at the top, in his chalk.** Other choice: the foot of the picture, where real players keep it.
+   Evidence: story 9 puts it in the top bar; the foot of the picture is the hand's; LN24 forbids copying a real
+   layout. To overrule: `videobar` in `frame.py`.
+4. **The play triangle is his pink.** Other choice: ink or teal. Evidence: it is the control touched most (L61), it is
+   his video, and pink is his. To overrule: `play_disc` in `frame.py`.
+5. **"and subscribe!" is chalked over the play disc; the bell is the Site's alarm; the count is "watching from the
+   shelters".** These are the dress's jokes LN25 allows. The label still says End turn. To overrule: the `aside` in
+   `screens.furniture`, `bell` and `videobar` in `frame.py`.
+6. **The guards' grease is night blue, and only the Hard fight's ring is red.** Other choice: all the guards' marks in
+   red. Evidence: red marks all over the sheet would fight his pink route. To overrule: `GREASE` in `kit.py`.
+7. **The three old things are this round's enemies, one an act**, in place of the kept style's moth, guard and dog,
+   which stay on the screens beside them. Evidence: LN19 asks for the fear to be shown; these three each have an
+   exchange in the story's pool (7.1 to 7.3). To overrule: the fights in `compose/screens.py`.
+8. **He carries his camera in every pose.** Evidence: story 5.4 and 1: "a small camera in his fist". To overrule: his
+   colour line and `BEAST` in `jobs.py`, then four pictures.
+9. **Carried as they are: the Porter, Nan, the moth, the guard, the dog, the intro's first picture, three trophies.**
+   To overrule: name them in `compose/jobs.py` and paint them again.
+10. **I deleted round 1's draft-1 files from `art-runs/yard-beast/style/draft-1/`** so that this folder holds one
+    treatment. They are at HEAD in git (`git checkout HEAD -- art-runs/yard-beast/style/draft-1` brings them back).
+11. **A caged figure stands at 0.8 of its size.** Other choice: full size, over the Deep Cells fight's busy line
+    (11.9%). Evidence: section 11's probe. To overrule: `CAGED` in `compose/screens.py`.
+12. **The home is a scene, not a menu.** Nan's caption and her three things replace `gloss`'s four service buttons,
+    because the story moved rest and the shop onto the plan (6.4). To overrule: `home` in `compose/screens.py`.
+13. **The cutscene is in `scenes/`, apart from the screens.** Evidence: a painted panel reads twice a fight's figure
+    band, and the screens' lines are the fights'. To overrule: move it into `SCREENS` in `compose/screens.py` and
+    record a scene line with `record.ts --screens`.
+14. **This draft's pose plan is in its own folder**, `art-runs/yard-beast/style/draft-1/poses.json`, the same as the
+    game's `yard/games/beast/style/poses.json`. A draft writes only its own paths. The synthesis moves it.
 
-| Screen | Lead hue | Red + orange | Near-black | Chroma | Mean L* | Edges in the figure band | Each figure's outline: median difference, share under 10 |
-|---|---|---|---|---|---|---|---|
-| Act 1, 2560 | emerald | 0.0% | 0.0% | 18.6 | 51 | 17.3% | 34.8/2%, 36.0/0%, 36.9/2%, cage 33.6/5% |
-| Act 1, 1024 | emerald | 0.0% | 0.0% | 18.1 | 51 | 20.8% | 22.3/7%, 21.8/6%, cage 29.2/0% |
-| Act 2, 2560 | cyan | 0.0% | 0.0% | 12.9 | 72 | 14.3% | 44.7/0%, 45.4/2%, 46.6/0% |
-| Act 2, 1024 | cyan | 0.0% | 0.3% | 13.2 | 70 | 16.9% | 21.2/14%, 26.0/3%, 25.7/4% |
-| Act 3, 2560 | azure | 0.0% | 0.0% | 23.3 | 45 | 16.0% | 44.0/2%, 46.6/0% (the fence walker and guard touch, read as one) |
-| Act 3, 1024 | azure | 0.0% | 0.1% | 22.4 | 46 | 19.0% | 33.1/5%, 35.7/1% |
-| Home, 2560 | emerald | 0.0% | 0.0% | 18.3 | 74 | 8.4% | 43.5/0%, 47.1/0% |
-| Home, 1024 | emerald | 0.0% | 0.1% | 17.7 | 74 | 10.8% | 33.8/0%, 39.0/12% |
-| Run, 2560 | emerald | 0.1% | 0.0% | 11.2 | 82 | 5.2% | no figures |
-| Run, 1024 | emerald | 0.1% | 0.1% | 11.1 | 79 | 8.2% | no figures |
+## The blocks the jobs read
 
-No screen is led by orange or near-black; none holds more than 0.3% near-black. The outline has no line for beast
-yet; beside the art check's own control (`art.outline` in `yard/harness/targets.ts`: a pass at a median of 19.9 with
-7% under, a fail at 10.0 with half under), the weakest figure here is the Beast in Act 2 at 1024 x 768, 21.2 with 14%
-under: cream fur on a cream wall. Two faults were found and fixed while composing. The Act 1 figures stand on a deep
-green the keyline nearly matches, so a rim of the floor strip's light (2 to 3 px) goes round each figure on a dark
-ground, and Act 3 takes a floodlight rim the same way. The caged moth read 14.1 with 32% under until the cage
-itself was read as the figure (its frame and base, with a keyline as thick as the frame's).
+`art-runs/yard-beast/style/draft-1/compose/jobs.py` reads each block from the first fence under its `###` heading,
+the same format the art tool's packets use (`yard/tools/art/packets.ts`).
 
-The screens' figure band is busier than the plates (14% to 21%) because the figures and their health bars stand in
-it; the hand sits below it.
+### Core block
 
-## 10. The pose plan
+Carried word for word from the kept style `gloss`: the owner did not fault the look.
 
-Painted for every enemy and the hero: **idle**, **attack** (painted as its contact frame: the moment the hand, net,
-neck or claws land) and **hit**. Everything else is code, on those three:
+```
+Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.
+```
 
-| Beat | How | Frames at 60 per second |
-|---|---|---|
-| idle | the painted idle, a slow bob of 2% of its height (a moth's wings breathe instead) | loop, 90 |
-| attack | wind-up in code (lean back 4%, squash), then the painted contact frame held, then ease back | 8 + 6 held + 10 |
-| hit | the painted hit, knocked back 3% of the width, a 2-frame flash of the place's light on its keyline | 4 + 12 |
-| recover | code: ease from hit back to idle with a small overshoot | 12 |
-| defeat | code: **caged**. The cage frame drops from above over the hit pose, four bars slide in one by one, the lemon tag swings, one chalk mark is written above it. Nothing dies (LN12 (3)) | 20 + 4 x 4 + 10 |
-| the hero's defeat | code: the hit pose sinks, the fight fades to the loss picture (his cell with a lock on it) | 30 |
+### Figure closing (sprites, model sheets)
 
-`poses.json` in the treatment's folder says it as the art check reads a plan: painted `idle`, `attack`, `hit`; a boss
-role adds a painted `windup` (the Counting Man turning round at a hundred, the Director raising her key); the rest is
-code.
+```
+One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.
+```
 
-## 11. One face, one person
+### Fear closing (the old things)
 
-The art check's likeness finds faces in three pictures (the Porter, Ruth, the guard) and calls every pair different
-people (nearest pair the guard and the Porter, 0.275). It finds no face in the Beast, the moth or the fence walker,
-so they are held by eye, on `contact/cast.png`, `contact/enemies.png` and the story pictures:
+The old things are grand and frightened of him (story 5.3, 5.5; LN19). The fear is in the face and the body, never
+in a mark drawn beside them.
 
-- **The Beast** is one figure in seven pictures: the sheet's three views, idle, attack, hit, the intro, and his
-  hand on *Paperwork*: cream locks, the dot eyes, the square-toothed grin, the aqua suit too small, the painted-out
-  patch, the lemon chalk at the side of his head. The poses were made with the sheet as their reference.
-- **The Porter** is the same small man in violet with silver buttons and the same smile in his idle and in the Act 3
-  picture, where he was given as the reference.
-- **Ruth** keeps her low ponytail, freckles, sea-green cardigan and cream binder from her own picture into the intro.
-- Each enemy's attack and hit took its idle as reference and kept its shape and inks (`contact/enemies.png`).
+```
+It is an old, grand, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes, its mouths and how it holds its body, never in marks, symbols or lines drawn beside it.
+```
 
-## 12. What it costs, and what the image tool did badly
+### Card closing (card pictures, story panels)
 
-**This draft spent** 32 image sessions: 25 pictures kept, 4 made again in cyan (`raw/rejected/`), and 3 stopped in
-flight (below). Each took 35 to 60 s of wall time, three at once, so about 17 s of the image lock a picture. No usage
-limit was met. Nothing else spent from the plan: every ground, the plan, the icons, frames, tokens and chips are code.
+```
+A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.
+```
 
-**At the full count**, from the story's kinds (section 12 of the story: about eight enemies an act, elites and bosses
-among them) and the reference game's sizes: 24 enemies at three poses (72), three boss wind-ups, the hero's four,
-four people besides (Nan, Gus, the Director's portrait, the Porter's extra poses), about 75 card pictures, about 30
-keepsakes, and about 16 story pictures (three intro, four seams, eight ending, one loss): **about 200 pictures**, and
-with a quarter made again about 250 sessions, near 75 minutes of the lock alone. No place picture is in that count.
+### Object closing (trophies)
 
-**What the image tool did badly.**
+```
+One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.
+```
 
-- **Colour words drift toward blue.** "Pale blue-grey" cloth and a "deep teal-blue" keyline came back azure, and the
-  first cast was led by azure (the guard 51%, Ruth 24%), next to the second game's kept print. Green-leaning words
-  (sea-green, grey-teal, deep green-teal) fixed it in one round. The same words still give the Beast's suit cyan in
-  one pose (idle 46% cyan) and azure in another (attack 19% azure).
-- **A figure not given as a reference is redrawn.** In the Act 3 picture the fence walkers came back as jellyfish on
-  stilts and the guards in another uniform; only the Porter, given as the reference, held. Every recurring figure in a
-  story picture must go in as a reference.
-- **Transparent figures carry a faint dark halo** under alpha 16, which `codex_image.py matte` drops cleanly.
-- **Facing is loose:** the guard faces left but holds his net on the right, away from the hero.
-- **A stopped batch leaves its sessions running.** I stopped my own batch to change the cast's colours; its three
-  sessions in flight ran on outside the lock with no parent, beside another draft's three, and I stopped them by
-  hand. Ask `T6-batch-orphans` to the harness.
+### Frame line for trophies
 
-## 13. What is done and what is open
+```
+A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view.
+```
 
-**Done.** One treatment, painted: 25 pictures through `codex_image.py` (the hero's sheet and three poses, the Porter,
-Ruth, three enemies at three poses, five cards, three keepsakes, the intro's first picture, the Act 3 opening);
-everything else drawn in code; ten composed screens at 2560 x 1440 and 1024 x 768 with their masks; the measures of
-every picture and screen beside beast's references; the pose plan (`poses.json`); the list of what belongs to the
-games it draws on, held by `scripts/jobs.py --check`.
+### Background line for sprites
 
-**Open.**
+```
+Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.
+```
 
-- The gate (`pnpm yard check --stage T6 --game beast`) fails both checks with "beast has no art run on disk": the
-  manifest names no art run or kept style until the synthesis writes them. The art check on this folder reads hue
-  pass, vibrancy and busyness undecided.
-- Card text on the frames is unreadable at 1024 x 768; the skin stage sets the card face.
-- The Act 3 picture's fence walkers and guards do not match their figures (section 12); a kept style makes it again
-  with them as references.
-- Nan, Gus, the Director and the Counting Man are not painted in this round; the Counting Man is to be drawn from the
-  story's own description (big, stooped, face to the wall, forehead on its arm, hands off its face).
+### Background line for objects
+
+```
+Background: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.
+```
+
+### Background line for model sheets
+
+```
+Background: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.
+```
+
+### No-text line for pictures
+
+```
+The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no screens with writing, no signature.
+```
+
+## Character colours
+
+Each line is how this style paints a figure. `jobs.py` adds it to the figure's shape. The Beast and Ruth face right;
+every other figure faces left.
+
+- **The Beast**: His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. His camera is a small pale grey box with a round lens of pale cyan glass, a stub of slate-blue wall bracket on top, and one small hot magenta pink light beside the lens. The pink is his alone.
+- **Ruth**: Her cardigan is slate blue over a pale cream staff shirt, her trousers slate grey, her flat shoes pale grey, and the lanyard round her neck holds a blank pale card. Her dark hair is a very deep night blue, tied in a low ponytail. Her skin is pale. Her fat ring binder is cream.
+- **The thing with a thousand eyes**: Its small round body and its many thin stalks are a pale lilac-grey, each eyelid a soft pale lilac, and every open eye white with a big round deep slate-blue iris.
+- **The thing behind every warning**: Its long robe is a bright pool-tile cyan with a broad cream collar and cream cuffs. Its seven faces are pale lilac-grey, with small deep slate-blue eyes, and the insides of their round mouths are pale mauve-grey.
+- **The tall thing**: Its long jointed limbs, its narrow body and its small round head are a pale bone white with a cool lavender-grey shade, its many joints are small rings of slate blue, and its two small dot eyes are deep slate blue.

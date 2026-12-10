@@ -1,4 +1,0 @@
-size 560 560
-camera px 15 turn 34 pitch 4
-origin 0.53 1.42
-object ../figures/porter.vox pose wait keyline creases

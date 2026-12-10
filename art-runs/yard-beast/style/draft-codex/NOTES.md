@@ -1,10 +1,8 @@
-Chose Cold Porcelain after reading the story, late notes, art research and tool sources. Next: build a shared look and distinct silhouettes.
-Wrote seven cast models, the three stages, picture scenes and reusable props. Next: render the first pass.
-Inspected all 46 first renders. Reframed the cropped tin and identity proofs, spread the intro tallies, raised the Beast’s gaze, added Yard rain and separated the idle net from the attack. Next: re-render, then compose.
-Composed three fights, the fire plan and the block at both SIZE_GRID extremes. Wrote figure masks and contact sheets. Next: inspect and measure.
-Inspected all finals and ten screens. Extended the concrete under the fighters, added reflected spill, darkened the Offices labels and gave the plan a clearly different person, threat and crate. Next: final render and reads.
-Rendered the six changed pictures and rebuilt the ten screens. Started the picture check, screen check and stage gate.
-The first art check put cast chroma at 28.7 above its reference band and read azure as the lead. Muted the broad fur and cloth colours toward cobalt. Next: recheck the recoloured set.
-The recolour brought cast chroma inside the reference band. Moved more of the residual azure toward blue and gave the Yard’s distant Porter a light apron behind his outline. Next: rerender and record the final readings.
-Inspected all kept pictures and both screen sizes. The Yard light brought the Porter’s full-size outline median from 11.9 to 34.9. Linked the finals and measurements, ran the name check, and verified the documented paths. Open: no kept style lines and no detected likeness.
-Names returned exit 0 with no matches. The expanded status accidentally listed sibling filenames. No sibling files were opened. Rechecked the lane with sibling pathspecs excluded.
+Read the current run and kept synthesis. Removed round 1 files from the three seat paths. Next, inspect the kept pictures and block out the models.
+Wrote the low-white-light look, six hinged figures and eight scene files. Next, render with the built tool.
+First build rendered 40 pictures. The sprite camera hid faces and the three card props sat too far back. Turned the camera, brought the card shots in and added the seam book and figure pass.
+Wrote the twelve-screen composition, including the branching paper plan and the stair exchange. Next, render revised pictures and read both grids.
+First check found eight screens below the hue floor, both stair sizes above the edge cap, three screens with weak outlines, and two recover poses too close to idle. Widened the materials by place, fixed the boss insert, moved the home captions and made both recover hinges distinct.
+Second check cleared the walker recover and Nan outline. Revised the Porter recover again, gave the yard and plan distinct material colours, and used the seam cast pass over a quieter ground with the camera, book and cage.
+Final pictures passed with all model poses distinct enough. All 26 screen outlines passed. The plan and Yard were still short on hue spread, so the key stock, dusk and wet concrete get the last colour pass.
+Reviewed all final pictures and both sizes. The picture and screen checks pass, the kept-style gate passes, both name checks exit zero, and document links and the twelve figure masks resolve.

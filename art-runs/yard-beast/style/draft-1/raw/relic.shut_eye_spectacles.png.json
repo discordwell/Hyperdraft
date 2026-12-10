@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/relic.shut_eye_spectacles.png",
+ "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A pair of spectacles with a round slate-blue frame holding a whole cluster of small round lenses, about a dozen on each side, like a bunch of grapes made of glass, each lens pale cyan. A trophy from a room of a thing with many eyes. Plain, with no writing.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nOne flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "cf00670d578b61c5f97a93b0914a1d78469f9089b8250fd8256ffaa4cb81268e",
+ "generation_id": "003c2ece-e3b6-415a-bda4-d0e9f4175ed0",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-12-37-01a26083-730c-7ff3-9034-117e07c5f2bc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26083-730c-7ff3-9034-117e07c5f2bc/exec-76d318e3-5f2d-4eb3-b548-47eaffbd9238.png",
+ "wall_seconds": 33.7,
+ "tool_seconds": 18.5
+}

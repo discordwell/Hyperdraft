@@ -1,23 +1,27 @@
-art check: final (art-runs/yard-beast/style/draft-2/final): UNDECIDED
-  pictures: 28 in the batch
-  references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)
-  the cast: 16 pictures, red plus orange 1.4%, dominant hue magenta
-  hue spread: red plus orange 1.4% of the cast's pixels, against the references' 12.5% (41 references): pass
-    dominant hue: magenta (9.9%); bands over 1%: orange 1.4%, green 2.9%, emerald 8.2%, magenta 9.9%
-    near-black 8.3% of the cast's pixels, the references' 40.3% (printed, deciding nothing)
-    every band against the references' mean plus 5 points† (advisory): emerald 8.2% > 6.1%, magenta 9.9% > 5.4%
-  vibrancy: chroma 15.0 (references 8.7 to 26.5), strong colour 23.0% (no floor: beast has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage): undecided
-  busyness: the busiest plate's band 5.7% (bg.offices.fight); no line: beast has no screens the owner accepted recorded yet, which are recorded after a stop: undecided
+art check: final (art-runs/yard-beast/style/draft-2/final): PASS
+  pictures: 46 in the batch
+  references: docs/yard/beast/style/references.json (the game's, named by its manifest's art)
+  the cast: 28 pictures, red plus orange 0.0%, dominant hue cyan
+  hue spread: red plus orange 0.0% of the cast's pixels, against the references' 12.5% (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table)): pass
+    dominant hue: cyan (10.5%); bands over 1%: yellow 3.9%, emerald 4.9%, cyan 10.5%, azure 1.7%, blue 1.7%, magenta 5.9%, rose 1.0%
+    near-black 8.7% of the cast's pixels, the references' 40.3% (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): cyan 10.5% > 6.8%, magenta 5.9% > 5.4%
+    red plus orange 0.0%, beside the discarded palettes: B-orange 62.3%, C 24.1%, draft-1 (Tiled) 0.2%, draft-codex (Cold Porcelain) 0.0%
+  vibrancy: chroma 16.0 (references 8.7 to 26.5), strong colour 31.5% (floor 27.2%, style gloss): pass
+  busyness: the busiest plate's band 3.8% (bg.block.home), against the accepted screens' 6.6%; 0 of 5 over: pass
   coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
-  consistency: 14 figures, no manifest; 0 faults: pass
-  weather: no manifest in the batch
-  likeness: 2 faces, 1 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1
-    char/guard and char/porter: 0.149
-    no face found in 4: char/beast, char/dog, char/moth, char/nan
-  UNDECIDED vibrancy: the game's references lack its line, so the batch is not passed on it
-  UNDECIDED busyness: the game's references lack its line, so the batch is not passed on it
+  consistency: 28 figures, the manifest; 0 faults: pass
+    in several pieces, listed: 2 (char.runner.attack (3), char.runner.idle (2))
+  weather: rain in 0 of 0 places (none); a census, no share is a target
+  likeness: 3 faces, 3 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1
+    char/kennel_dog and char/office_guard: 0.174
+    no face found in 6: char/boss_1, char/fence_walker, char/hall_moth, char/player, char/runner, char/villain
 
 each style's red plus orange, beside the discarded palettes:
-  final              1.4%  dominant magenta
-  references        12.5%  (41 references)
-UNDECIDED: final
+  final              0.0%  dominant cyan
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  draft-1 (Tiled) (discarded)   0.2%  dominant cyan: set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one family of hue, cyan cloth on cyan tile, the hero the colour of his wall (two judges of three)
+  draft-codex (Cold Porcelain) (discarded)   0.0%  dominant blue: set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one hue for cast and ground, 77% of the cast in two neighbouring blues (three judges of three)
+  references        12.5%  (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table))
+ok

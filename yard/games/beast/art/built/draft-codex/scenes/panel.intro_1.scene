@@ -1,0 +1,9 @@
+size plate
+camera px 16 turn 19 pitch 4 ss 2
+origin 0.48 0.88
+sky #8091b8 #c9cccb horizon 0.6
+point -1 7 15 #eef4fb 38 strength 0.58
+object ../props/cell.vox at 0 0 0
+object ../figures/player.vox pose intro at 11 6 -4 scale 1.03 keyline
+object ../props/ruth.vox at -14 0 -8 keyline
+object ../props/camera.vox at 40 42 -15 scale 0.86 keyline

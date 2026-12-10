@@ -1,37 +1,25 @@
-colour enamel #5766a9
-colour enamelLight #7d88b4
-colour ultramarine #48559a
-colour collar #757fa6
-colour ink #293759 glow 0.24
-colour redacted #202731
-colour fur #aeb2c8
-colour furMid #969bb9
-colour furDim #7a7e9e
-colour pearl #dee7eb
-colour tooth #f4f6e9 glow 0.45
-colour lemon #f2f752 glow 0.87
-colour moss #597c6d
-colour greenDark #456b60
-colour greenPale #aec6ad
-colour greenBrick #91af98
-colour whiteGreen #e3ffec glow 0.88
-colour zinc #adb8c1
-colour slate #798398
-colour steel #50667e
-colour paper #f6f3df glow 0.26
-colour cream #e3e4d4
-colour salt #e1eafa glow 0.44
-colour tube #faffff glow 1
-colour lavender #a6a5ca
-colour skin #c6a5a3
-colour hair #ccd4d9
-colour brass #b6b18a
-colour violetGrey #77768f
-colour wet #7b81a0
-colour puddle #8291b1
-colour reflection #95abc1 glow 0.32
-colour skyDeep #394c7b glow 0.40
-colour mist #9aacc9 glow 0.66
-colour lampRed #d75160 glow 0.55
-colour town #f2ecd9 glow 0.85
-colour cardboard #a69e94
+colour ink #323857
+colour slate #536593
+colour blue #879bc9
+colour mist #b9c4e0
+colour tile #c7cfcc
+colour cream #eee8d0
+colour white #f6f2de glow 0.35
+colour frost #dfe9fb glow 0.48
+colour green #4d7463
+colour fur #62936d
+colour tuft #83ac7c
+colour hand #a3be94
+colour suit #77709d
+colour seam #aaa0c0
+colour chalk #ec57b0 glow 0.38
+colour brass #ac9f69
+colour wax #dbdba5
+colour wing #b8c876
+colour deep #413853
+colour plum #785781
+colour rosewood #906580
+colour hide #81899b
+colour grey #a5adb8
+colour skin #c4aab0
+colour steel #7688a1

@@ -1,280 +1,238 @@
-# Cold Porcelain
-**Dominant hue** Cobalt blue. **Light** White light reflected sideways off tile, fog and wet concrete.
+# Night Wash
+**Dominant hue: night blue. Light: low white strips and wide, grazing floodlights with a cool return off tile and wet concrete.**
 
-## 1. The look and the models
+## 1. The style and the look
 
-The Site has the surfaces of a place that gets scrubbed every night. A door is a slab of blue enamel with a steel edge. White light strikes the floor and comes back up the legs of whoever is standing in it. The figures look rough beside the slabs. The Beast wears a short cuff and a ridiculous grin through all three floors. He means every chalk mark. Under him there is still an open doorway that should have been shut.
+*Everybody Back In* looks like a late-night challenge video shot in a working containment Site. The Beast is a moss-green mop in a lilac issue suit, with a grin wide enough to read across a concrete hall. The monsters have weight and small ridges where curved surfaces turn. The building has broad, quiet surfaces, a few deep door recesses, and white light that picks out the floor. In a wide shot a little cage fits under a huge hand. Up close, the eyes in a slab of hide are as big as that hand. The same materials hold when the thing starts to beg.
 
-Keep the planes broad and the edges firm. Break up fur at the hump and forearms. Leave the walls open enough to see a door swing and a hand reach across the gap. Put the Beast’s work in a wide shot so a creature twice a guard’s width can fuss over a cage tag. Move close to a tooth, hand or hinge for dread. Keep the Porter small across the room until the ending. The two busts are identity proofs for production.
+The built recipe lives in [look.json](../../../../yard/games/beast/art/built/draft-codex/look.json), [palette.vox](../../../../yard/games/beast/art/built/draft-codex/palette.vox), and the [models and scenes](../../../../yard/games/beast/art/built/draft-codex/). Each near figure gets a deep slate contour. Use rounded masses and a few angular hinges. Shape, pivot, vest, and outline carry identity. Use the low white key from the front side, weak blue bounce and a cool rim. Actual white fixtures have the lightest values. The moss fur, lilac suit, yellow-green wings and wine coat carry the cast. Only his fingers, chalk stick, tags and marks carry his hot pink.
 
-| Place | Ground and dark | Light |
-| --- | --- | --- |
-| The Deep Cells | Grey concrete and cream tile. Pale institutional green walls over deep green recesses. | Green-white floor strips, reflected across the concrete. A tube goes out partway down the block. |
-| The Offices | Cream tile, grey-blue carpet, steel shelter doors and loose paper. | Full, flat strip light, the brightest floor. Smoke softens the returns at the far wall. |
-| The Yard | Wet concrete under night blue. The gate has light-and-dark hazard stripes. | White floodlights in the rain. A few distant town lights. At first light the ending uses pale, cool fog. |
+| Place | Ground | Light and dark |
+|---|---|---|
+| Deep Cells | Washable sage-grey tile and grey concrete over cream floor tile. Door recesses in slate, cool violet and old green steel. | Floor strips throw white along the skirting. One tube has gone out. Cream tile picks up the light where feet stand. |
+| Offices | Grey-blue carpet, cream paint and tile, cabinet steel and loose paper. A monitor beside each shelter door plays his picture. | White ceiling strips are all on. This is the brightest, flattest place. Smoke thins across the far wall. |
+| Yard | Slick concrete, chain-link up behind the figures, and a stone gate against the sky. | Two white floodlights rake the rain. Cool reflections carry the wet ground. At first light lift the steel, concrete and far sky to pale grey-blue and let the lamps lose their pools. |
+| Home | The tier below the offices in the same washable kit. Nan's Cell One and the camera bracket stay where the Beast left them. | The floor strips stay on. Deep slate holds the shape of the doors. Cell One's disproportionate shadow fits the full height of the bars. |
 
-The only saturated lemon is `#F2F752` on the Beast’s chalk, cage tag, tin and the band he wraps around his absurd tip. Even a small tag stays lemon in shade. Steel and concrete carry the rooms. Muted brass stays on the Porter’s coat buttons. The fire plan’s one red lamp is a warning from the Site.
+The ordinary proportions and spare hardware come from the prison cells in R31 and the cages in R26–R27. The white-on-cool bounce is read against the practical fixtures in the television studio photo set R16. The story supplies the floor strips and floodlights. The clear figures and few internal lines on the ground follow the research split between hard-to-read horror screenshots and legible show staging. [Measured examples](../research/look.md) · [Source list](../research/references/sources.json)
 
-| Direction in the research | What distinguishes Cold Porcelain |
-| --- | --- |
-| A. Studio cyan | A floods a set with even cyan. Here the blue belongs to enamel and night, and light pools low across real floors. |
-| B. Institutional green | B builds the whole run around green and tubes overhead. Green belongs to the Deep Cells here, with light coming back off the floor. |
-| C. Prize yellow | C puts yellow and spotlights on the stage. Lemon fits on the Beast’s objects, against a shared floor lit from the side. |
-| D. Show rose | D colours the air with stage washes. Here the lamps are white, and the saturation comes from materials. |
-| E. The Beast’s own camera | E lights the room with a lime night view. Here every view is a room or a fire plan. The security camera is a small object on the cell wall. |
-| Four Dollars | Four Dollars has orange-red painted pulp covers and warm upper-left light. Here cold enamel, hard silhouettes and reflected light carry the scenes. |
-| Delve | Delve builds turf, soil and fractured stone out of readable blocks, with light from minerals and ore. Here the models use finer voxels to join curved silhouettes. The broad planes read as finished factory surfaces, and white electrical light reflects off them. |
-
-[Look research](../research/look.md) · [Story, sections 4–5 and 12](../story/synthesis.md) · [Four Dollars](../../noir/style/packet-B.md) · [Delve](../../delve/style/packet-voxel.md)
-
-The model directory holds a shared `look.json` and `palette.vox`, seven jointed figure files, the props and the scene files. The look uses a shallow orthographic view, a high white key, a low fill from the opposite side, and a blue-violet outer line. The figure turn is 28° and pitch 10°. The scene can widen its turn for a close object or add a local white source. Each pose keeps the same palette, surface details, pivots and scale. [Look and models](../../../../yard/games/beast/art/built/draft-codex/)
+| Neighbour | Where Night Wash goes |
+|---|---|
+| Gloss | Night-blue air, side and floor light, moss fur and solid silhouettes with depth. Gloss uses overhead flat light and cyan tile around a plum ink-drawn Beast. |
+| A, studio cyan | Practical strips and floods leave dark doors and broad floor reflections. Studio cyan lights everything like a set. |
+| B, institutional green | Green belongs to the fur and some tile. Night-blue air and white grazing light set the Site's overall colour. |
+| C, prize yellow | Cream floor tile reflects real fixtures. Prize yellow builds a spotlight reveal around the captive. |
+| D, show rose | Pink comes from the Beast's chalk. Side light is white. The dusk tint belongs to the air. |
+| E, lime camera | The lens has no light of its own. Lamp bloom sits at its source and the audience sees the outside of a player. |
+| Four Dollars, packet B | Pale floor reflections, cool blue air and solid volumes. Its city is painted in warm orange and red. |
+| Delve, voxel | Smooth planes in the Site and rounded figures with stepped edges. Its tunnels, ground and cast share a block grid, lit by luminous stones and ore. |
 
 ## 2. The pictures
 
-**46 finals.** Opened and looked through all of them on the two contact sheets. The pose set contains 34 figures, including all four combat rigs in idle, windup, attack, contact, hit, recover and defeat. The 12 other finals are two busts, three plates, three card illustrations, two keepsakes and two story panels.
+There are 40 pictures and one auxiliary figure pass. Every model, pose, palette and camera is in the built folder. [Pictures at a glance](../../../../art-runs/yard-beast/style/draft-codex/pictures.png)
 
-| Figure | Silhouette and identity |
-| --- | --- |
-| The Beast | A high shaggy hunch, broad rectangular grin, short legs and hands hanging toward the floor. A lemon stick sits behind one ear. The short cobalt Site jumpsuit has one blacked-out number panel. |
-| The Porter | A long narrow coat tapering down to his boots, a low peaked cap, silver hair and bare hands. The same small side-smile is aimed at the door. |
-| Hall moth | The body hangs between swept wings. Pale bands run over the tips. Two feelers lead and thin legs trail under the body. |
-| Office security | A lean upright figure with padded shoulders, a rail of a visor and a long net with a wide oval hoop. |
-| Kennel dog | A low double-backed body, blade ears, a long saw of a jaw and pale paws. The jaw hinges separately from the head. |
-| Ruth | Hair in a low bun. A tray projects ahead of her, with the fat book laid on it. |
-| Nan | A small head and folded shoulders above a broad armchair. At home her shadow reaches across the cell. |
-
-The Beast also has a bunk pose. The Porter appears in idle, hold and wait. His coat, cap and hand keep their shapes at the gate and in the bust. Ruth and Nan each have a standing or seated figure on the block. [Cast and poses](../../../../art-runs/yard-beast/style/draft-codex/contact-cast.png)
-
-| Picture | What is in it |
-| --- | --- |
-| Hundred Days, Deep Cells | One broad cage with a lemon day tag. |
-| Enormous Tip, Offices | A stack of unbranded notes bound with the Beast’s lemon strip. |
-| Last to Leave, Yard | The open gate with its hazard-stripe rail. |
-| Chalk tin | A blue tin with three sticks and a bent lid, proposed for the Counting Man’s room. |
-| Shelter key | The Director’s zinc key with a blue tag and a blank paper slip. |
-| Intro picture 1 | The Beast on the bunk, grinning up at the Site camera. Nineteen sets of five chalk strokes and a final four. Ruth at the door with the tray and book. The ajar leaf has a handle. |
-| Act 3 opening | White floodlights in rain. The stragglers cross the concrete. The Porter holds the gate, with the town beyond. |
-
-[Places, cards, keepsakes and panels](../../../../art-runs/yard-beast/style/draft-codex/contact-pictures.png) · [Raw renders](../../../../art-runs/yard-beast/style/draft-codex/raw/) · [Finals](../../../../art-runs/yard-beast/style/draft-codex/final/)
+| Subject | Shape and distinguishing detail | Picture |
+|---|---|---|
+| The Beast | A broad shaggy head drops straight into his shoulders. Tiny eyes, a square grin and big hands. The suit patch is blacked out. Pink chalk behind one ear and on one hand. | [Idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.idle.webp) · [Attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.attack.webp) · [Hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.hit.webp) |
+| The Porter | Short, neat, old, with a long wine coat and a peaked cap. Small brass buttons and bare hands. His head turns to the door he's holding. | [Idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.idle.webp) · [Holding a door](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.contact.webp) |
+| Hall moth | A wax-white body with two wings shaped like big leaves, lime and cream with eye spots. It dips headfirst toward the light. | [Idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.idle.webp) · [Attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.attack.webp) · [Hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.hit.webp) |
+| Office guard | A small blue-grey person with a narrow cap and a long catch net. The net makes the read from a distance. | [Idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.idle.webp) · [Attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.attack.webp) · [Hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.hit.webp) |
+| Fence walker | A low face plate hangs from a four-legged silhouette. A scrap of fence rides the shoulders. | [Idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.idle.webp) · [Attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.attack.webp) · [Hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.hit.webp) |
+| Nan | A tiny woman in round spectacles who nearly disappears into her purple wingback chair. The chair and the shadow give two different scales. | [Nan](../../../../art-runs/yard-beast/style/draft-codex/final/char.trader.idle.webp) |
+| Cards | The challenge in one object. A tagged cage under a strip, an oversized cup in filing, and the Porter waiting at the floodlit gate. | [Hundred Days](../../../../art-runs/yard-beast/style/draft-codex/final/card.hundred_days.webp) · [Enormous Tip](../../../../art-runs/yard-beast/style/draft-codex/final/card.enormous_tip.webp) · [Last to Leave](../../../../art-runs/yard-beast/style/draft-codex/final/card.last_to_leave.webp) |
+| Trophies | A ring of dead keys from the Porter's room and a cup from the Counting Man's hide-and-seek room. They are things the host could take home and set on his shelf. | [Keys to Nothing](../../../../art-runs/yard-beast/style/draft-codex/final/relic.keys_to_nothing.webp) · [Runner-up Cup](../../../../art-runs/yard-beast/style/draft-codex/final/relic.runner_up_cup.webp) |
+| Intro one | The Beast on his bunk grins up at the bracket. Ruth comes in with the book. Chalk on the tile. The cell door has a handle. | [Day ninety-nine](../../../../art-runs/yard-beast/style/draft-codex/final/panel.intro_1.webp) |
+| Act One close | The Counting Man stoops to face the cell wall. The Beast reaches out across Ruth's book as a heap of hide and eyes tries to squeeze away into the stair. The two lines are typed on the stair screen. | [Close](../../../../art-runs/yard-beast/style/draft-codex/final/panel.stair.webp) · [Exchange](../../../../art-runs/yard-beast/style/draft-codex/screens/stair.2560x1440.png) |
 
 ## 3. Drawn in code
 
-The three plate models supply terrain, ground, floor strips and door leaves. The cage is a rectangle of steel with a few thick bars at its edges. Keep the centre clear wherever a figure stands. `compose.py` draws the fire plan, the block’s room fronts and bunk, Nan’s shadow using her alpha, the sparse rain and light spill on the fight, the item icons, the enamel rail, the card frames, the intent symbols and the status chips. It places the finals and saves figure masks on the same canvas. It uses Pillow for drawing and layout.
+[compose.py](../../../../art-runs/yard-beast/style/draft-codex/compose.py) lays out the built pictures with Pillow. It draws the terrain, floor light and fog, the cage, hand frames, rarity punches, item and intent icons, health strips, status chips, paper plan and player frame. The [built Deep Cells plate](../../../../art-runs/yard-beast/style/draft-codex/final/bg.cells.hall.webp) establishes the architecture used for the story and card shots. The composed fights draw their wide rooms as simple planes. The camera is propped on a shelf in each room. A live moth has one attack symbol and number. The other moth can still be seen through its cage.
 
-[Composing script](../../../../art-runs/yard-beast/style/draft-codex/compose.py) · [Figure masks](../../../../art-runs/yard-beast/style/draft-codex/screens/masks/)
+Dated LN17 and LN18 comments sit on the play triangle and the frame. The play key reads **End turn**, the energy bank reads **Energy**, and their flat split plates share the player's own slate colour and type. The top bar names Health, Prize money, Trophies, Deck, Plan, Hard fights ahead and Route. Route divides into three acts. It advances by rooms and acts, with no clock, handle or action. Below the picture, the eye, thumbs-up and bell read as static dress. “Like & shut the door” and “Subscribe” sit there with the view count. They stay out of the fight. Words are type throughout. The labels and two spoken exchanges fit the plain-word rules. Sample amounts and card glyph results show the layout for T3 and T7.
+
+From `yard/`, the existing built tools render the models into the seat's folders. Then the compositor lays out screens and contact sheets. This is the whole art route.
+
+```sh
+export TMPDIR="$YARD_SEAT_SCRATCH" PYTHONDONTWRITEBYTECODE=1
+art=../art-runs/yard-beast/style/draft-codex
+pnpm art:build --game beast draft-codex --raw "$art/raw" --out "$art/final"
+python3 "$art/compose.py"
+```
 
 ## 4. Composed screens
 
-Each fight puts the Beast on the left and a different act’s opponent on the right. The active intent is a symbol with a number. The status labels sit at the feet so intent and status can be read separately. One, two or three diamonds on the top edge give each frame a rarity mark. The numbers and status names are samples. The stage, card images and furniture work before the turn is designed.
+Each screen has a same-size figure mask under [screens/masks](../../../../art-runs/yard-beast/style/draft-codex/screens/masks/). Both sizes have a full set of play-area and frame elements. The plan's mask has no figures. [Wide contact sheet](../../../../art-runs/yard-beast/style/draft-codex/screens-2560.png) · [Compact contact sheet](../../../../art-runs/yard-beast/style/draft-codex/screens-1024.png)
 
-The plan shows the doors in reach: a person, a threat under a red lamp, and a crate. The lamp door says what it pays. Shut doors carry chalk. The walked-past door is an empty gap in the hall wall. The block shows the Beast’s bunk, Ruth with the book, Nan behind her bars, and one catch behind a marked door. The choice buttons say what they do. There is one sentence about the visit using up a door. The panels carry the other story beats through the figures and props.
+| Screen | 2560 × 1440 | 1024 × 768 |
+|---|---|---|
+| Deep Cells. A dive and a prisoner under a floor strip. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/deep-cells.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/deep-cells.1024x768.png) |
+| Offices. An empty cage at the Beast's hands and two guards with nets. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/offices.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/offices.1024x768.png) |
+| Yard. The walker towers while the Porter holds his ground at the gate. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/yard.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/yard.1024x768.png) |
+| Floor plan. Chalk shows the way taken and the next two doors. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/floor-plan.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/floor-plan.1024x768.png) |
+| Home. Cell One, its shadow, Nan and the quiet block in Act Three. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/home.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/home.1024x768.png) |
+| Stairwell. The old thing asks to be spared the host's attention. He has a prize for it. | [Wide](../../../../art-runs/yard-beast/style/draft-codex/screens/stair.2560x1440.png) | [Compact](../../../../art-runs/yard-beast/style/draft-codex/screens/stair.1024x768.png) |
 
-The two sizes are the first and last entries of `SIZE_GRID` in `yard/harness/targets.ts`. [1024 × 768 contact sheet](../../../../art-runs/yard-beast/style/draft-codex/contact-screens-1024x768.png) · [2560 × 1440 contact sheet](../../../../art-runs/yard-beast/style/draft-codex/contact-screens-2560x1440.png) · [WORDS](../../harness/WORDS.md)
+**Read the plan from the guard post up.** The sheet is off its wall, with its perimeter, corridors and pencil key intact. Rest is the double bunk below the stair, with the boss's page pinned to its right. The corridors meet at the midpoint, row 6, and the last guard post, row 10. All seven kinds are marked ahead. Dark green door marks pick out the Fight and Hard fight that can be chosen now. Pink chalk joins the visited rooms, puts a tick on cleared rooms, and points up beside the Hard fight left behind. Closed doors get a shut latch. The pale future rooms still show their kinds. At home the closed doors keep their chalk, and the Counting Man's two lines with Nan take the place of a choice.
 
-## 5. Measures and gate
+## 5. Measures
 
-Ran `pnpm yard art check <folder> --game beast` on `final` and `screens`. Both read `yard/tools/art/check/references/beast.json`, the fallback while the manifest has no style. The picture report reads the cast and plates. The screen report reads complete screens and their masks. The rows below also use the same stock `measure.py` and `screen.py` with the recorded job lists to print per-file values. Figure and object rows show picture edges. Plate and screen rows show edges in the band where figures stand. Colour percentages are shares of all measured pixels. Outline readings are CIE76 median and percent of the edge under the tool’s diagnostic difference of 10. This is the diagnostic default, with the acceptance line still to be recorded.
+`pnpm yard art check` ran on the finals and screens with `--game beast --workers 2 --json`. Both passed. The game manifest picked [its kept style references](references.json), 41 references with red plus orange at 12.5%, near-black at 40.3% and chroma from 8.7 to 26.5. The raw per-picture columns below are from the check's own `measure.py` and `screen.py` readers. Scratch holds the check JSON. The 32 figure cutouts average 6.7% near-black, 0.0% red plus orange, 25.9 chroma and 67.1% strong colour. The dominant cast band is blue at 18.5%, followed by azure at 17.2%. The accepted strong colour floor is 27.2%. The Deep Cells plate's 0.9% edges are inside the 6.6% plate limit.
 
-The comparable research set is 41 references, covering 184 store screens and 59 photographs. Its mean is 12.5% red plus orange, 40.3% near-black, and chroma 16.9. The reference chroma band is 8.7–26.5. Figure-band edges average 13.8%, with p10–p90 at 4.2–21.8%. The first game’s research set is 34% red plus orange, and delve’s is 16%. Those are comparison populations. [Measured references](../research/references/references.json) · [Population and source list](../research/references/sources.json) · [Targets](../../../../yard/harness/targets.ts)
+The hue-margin advisory is **5 points** in [targets.ts](../../../../yard/harness/targets.ts). The cast exceeds it in lime, green, emerald, azure, blue and violet. Against the reference widths every screen holds at least 3.83 effective hues and stays under its edge cap, 10.7% at 2560 and 12.1% at 1024. The outline checks use a difference line of 10, median floor 17.7 and maximum 12.9% below the difference line, all from the game's references. All 26 figures passed. The smallest Deep Cells screen's caged moth is weakest by both measures, at 20.9 median and 10.7% below 10.
 
-The cast reads **blue 53.0%**, with azure at 23.7%. It has **0.0% red plus orange**, **0.2% near-black**, **chroma 25.9**, and **77.0% strong colour**. Red plus orange passes. The advisory comparison from `art.hue-margin` is the reference mean plus **5 points†**. The report lists both blue and azure over that line. Chroma falls in the reference band. Vibrancy and busyness are undecided pending a picked floor and accepted screens. The busiest plate is the Offices at 7.6% in the figure band. Built and consistency checks pass with zero faults. Both batch commands exit 1 for undecided lines. [Picture report](../../../../art-runs/yard-beast/style/draft-codex/measures/pictures-check.txt) · [Screen report](../../../../art-runs/yard-beast/style/draft-codex/measures/screens-check.txt)
+| Screen | Red + orange | Near-black | Dominant | Chroma | Hues held | Figure-band edges | Weakest edge median | Most edge below 10 |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| [deep-cells.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/deep-cells.1024x768.png) | 0.00% | 0.03% | yellow 6.94% | 13.80 | 5.67 | 7.3% | 20.9 | 10.7% |
+| [deep-cells.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/deep-cells.2560x1440.png) | 0.00% | 0.00% | yellow 6.23% | 13.23 | 5.67 | 8.9% | 43.3 | 4.4% |
+| [floor-plan.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/floor-plan.1024x768.png) | 0.02% | 0.01% | violet 11.18% | 12.94 | 4.55 | 8.5% | — | — |
+| [floor-plan.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/floor-plan.2560x1440.png) | 0.03% | 0.00% | violet 10.54% | 12.68 | 4.76 | 9.8% | — | — |
+| [home.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/home.1024x768.png) | 0.00% | 0.02% | emerald 1.03% | 12.52 | 5.70 | 4.4% | 42.7 | 0.0% |
+| [home.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/home.2560x1440.png) | 0.00% | 0.00% | emerald 1.39% | 12.16 | 5.49 | 4.8% | 58.1 | 1.7% |
+| [offices.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/offices.1024x768.png) | 0.00% | 0.03% | blue 3.00% | 10.51 | 4.21 | 7.5% | 35.2 | 0.0% |
+| [offices.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/offices.2560x1440.png) | 0.00% | 0.01% | blue 3.43% | 10.05 | 4.02 | 9.2% | 47.7 | 0.0% |
+| [stair.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/stair.1024x768.png) | 0.00% | 0.54% | yellow 7.09% | 13.55 | 5.01 | 11.2% | 56.1 | 0.4% |
+| [stair.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/stair.2560x1440.png) | 0.00% | 0.01% | yellow 7.05% | 12.58 | 4.57 | 8.6% | 57.6 | 5.9% |
+| [yard.1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/yard.1024x768.png) | 0.00% | 0.21% | blue 12.75% | 19.05 | 5.41 | 7.8% | 33.3 | 0.0% |
+| [yard.2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/yard.2560x1440.png) | 0.00% | 0.07% | blue 11.42% | 17.43 | 5.46 | 8.9% | 44.3 | 0.0% |
 
-### Screens
+Picture edges are the measured figure or plate band, or the whole picture for cards, trophies and panels. The auxiliary opaque preview includes the black fill around its subjects. Its raw alpha is the pass the compositor uses.
 
-The smallest outline median is 20.7, on the Beast in the large Yard fight. Across all 20 masked figures, at most 1.2% of any edge falls under the diagnostic difference. The gate light behind the Porter brought his large-screen outline from 11.9 to 34.9.
+| Picture | Red + orange | Near-black | Dominant | Chroma | Edges |
+|---|---:|---:|---|---:|---:|
+| [bg.cells.hall](../../../../art-runs/yard-beast/style/draft-codex/final/bg.cells.hall.webp) | 0.00% | 0.00% | azure 13.04% | 11.61 | 0.9% |
+| [card.enormous_tip](../../../../art-runs/yard-beast/style/draft-codex/final/card.enormous_tip.webp) | 0.00% | 1.60% | blue 29.17% | 23.95 | 18.2% |
+| [card.hundred_days](../../../../art-runs/yard-beast/style/draft-codex/final/card.hundred_days.webp) | 0.00% | 3.10% | azure 29.78% | 16.13 | 18.1% |
+| [card.last_to_leave](../../../../art-runs/yard-beast/style/draft-codex/final/card.last_to_leave.webp) | 0.00% | 0.92% | blue 49.35% | 30.72 | 19.7% |
+| [char.fence_walker.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.attack.webp) | 0.00% | 8.73% | azure 30.76% | 20.53 | 14.4% |
+| [char.fence_walker.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.contact.webp) | 0.00% | 9.07% | azure 31.68% | 20.61 | 14.7% |
+| [char.fence_walker.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.defeat.webp) | 0.00% | 7.47% | azure 36.27% | 20.97 | 13.5% |
+| [char.fence_walker.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.hit.webp) | 0.00% | 9.49% | azure 34.81% | 20.47 | 15.8% |
+| [char.fence_walker.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.idle.webp) | 0.00% | 8.01% | azure 34.64% | 20.69 | 14.2% |
+| [char.fence_walker.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.fence_walker.recover.webp) | 0.00% | 9.23% | azure 33.53% | 20.70 | 14.2% |
+| [char.hall_moth.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.attack.webp) | 0.00% | 6.29% | lime 40.65% | 24.98 | 21.1% |
+| [char.hall_moth.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.contact.webp) | 0.00% | 6.88% | lime 40.40% | 24.28 | 10.7% |
+| [char.hall_moth.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.defeat.webp) | 0.00% | 6.28% | lime 45.57% | 28.36 | 16.1% |
+| [char.hall_moth.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.hit.webp) | 0.00% | 7.06% | lime 53.24% | 28.36 | 14.1% |
+| [char.hall_moth.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.idle.webp) | 0.00% | 6.55% | lime 41.08% | 26.77 | 18.4% |
+| [char.hall_moth.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall_moth.recover.webp) | 0.00% | 6.21% | lime 40.61% | 26.48 | 19.6% |
+| [char.office_guard.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.attack.webp) | 0.00% | 8.02% | azure 60.15% | 28.86 | 15.6% |
+| [char.office_guard.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.contact.webp) | 0.00% | 8.45% | azure 55.85% | 28.67 | 15.5% |
+| [char.office_guard.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.defeat.webp) | 0.00% | 6.80% | azure 47.19% | 31.47 | 11.8% |
+| [char.office_guard.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.hit.webp) | 0.00% | 8.41% | azure 52.35% | 28.45 | 19.3% |
+| [char.office_guard.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.idle.webp) | 0.00% | 7.86% | azure 56.70% | 29.06 | 17.2% |
+| [char.office_guard.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.office_guard.recover.webp) | 0.00% | 8.07% | azure 59.23% | 29.21 | 16.3% |
+| [char.player.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.attack.webp) | 0.00% | 3.37% | emerald 31.49% | 26.63 | 11.7% |
+| [char.player.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.contact.webp) | 0.00% | 3.38% | emerald 24.26% | 27.30 | 11.4% |
+| [char.player.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.defeat.webp) | 0.00% | 3.35% | emerald 36.62% | 25.44 | 12.2% |
+| [char.player.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.hit.webp) | 0.00% | 3.60% | blue 28.32% | 27.49 | 13.5% |
+| [char.player.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.idle.webp) | 0.00% | 3.32% | emerald 28.54% | 26.51 | 10.5% |
+| [char.player.intro](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.intro.webp) | 0.00% | 3.89% | emerald 29.99% | 26.14 | 18.6% |
+| [char.player.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.player.recover.webp) | 0.00% | 3.32% | emerald 31.07% | 26.15 | 10.6% |
+| [char.trader.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.trader.idle.webp) | 0.00% | 4.84% | violet 27.37% | 25.82 | 11.3% |
+| [char.villain.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.attack.webp) | 0.00% | 8.32% | blue 44.40% | 25.82 | 9.7% |
+| [char.villain.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.contact.webp) | 0.00% | 8.35% | blue 44.73% | 25.93 | 9.4% |
+| [char.villain.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.defeat.webp) | 0.00% | 7.74% | blue 45.15% | 26.33 | 9.3% |
+| [char.villain.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.hit.webp) | 0.00% | 7.84% | violet 37.74% | 26.74 | 11.5% |
+| [char.villain.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.idle.webp) | 0.00% | 8.09% | blue 40.56% | 26.54 | 10.6% |
+| [char.villain.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.villain.recover.webp) | 0.00% | 7.45% | violet 38.03% | 26.45 | 11.1% |
+| [panel.intro_1](../../../../art-runs/yard-beast/style/draft-codex/final/panel.intro_1.webp) | 0.00% | 0.65% | azure 24.56% | 20.73 | 20.3% |
+| [panel.stair](../../../../art-runs/yard-beast/style/draft-codex/final/panel.stair.webp) | 0.00% | 0.90% | azure 23.14% | 16.83 | 19.5% |
+| [panel.stair_figures](../../../../art-runs/yard-beast/style/draft-codex/final/panel.stair_figures.webp) | 0.00% | 77.48% | blue 2.67% | 4.83 | 9.7% |
+| [relic.keys_to_nothing](../../../../art-runs/yard-beast/style/draft-codex/final/relic.keys_to_nothing.webp) | 0.00% | 13.75% | azure 57.85% | 23.29 | 8.8% |
+| [relic.runner_up_cup](../../../../art-runs/yard-beast/style/draft-codex/final/relic.runner_up_cup.webp) | 0.00% | 9.72% | azure 54.42% | 27.43 | 11.3% |
 
-| Screen | R + O | Near-black | Lead hue | C* | Band edges | Outline median / under 10, left to right |
-| --- | ---: | ---: | --- | ---: | ---: | --- |
-| [fight-deep-cells-1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-deep-cells-1024x768.png) | 0.0% | 0.0% | azure | 17.23 | 11.3% | 34.3 / 0.0% · 25.0 / 0.0% |
-| [fight-deep-cells-2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-deep-cells-2560x1440.png) | 0.0% | 0.0% | azure | 16.96 | 10.2% | 38.4 / 0.0% · 28.3 / 0.0% |
-| [fight-offices-1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-offices-1024x768.png) | 0.0% | 0.0% | azure | 13.08 | 13.0% | 45.6 / 1.2% · 49.5 / 0.0% |
-| [fight-offices-2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-offices-2560x1440.png) | 0.0% | 0.0% | azure | 13.37 | 11.0% | 55.4 / 0.0% · 39.1 / 0.0% |
-| [fight-yard-1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-yard-1024x768.png) | 0.0% | 0.0% | blue | 22.27 | 9.7% | 24.4 / 0.7% · 35.0 / 1.2% · 27.0 / 0.0% |
-| [fight-yard-2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/fight-yard-2560x1440.png) | 0.0% | 0.0% | blue | 21.81 | 9.3% | 20.7 / 0.1% · 34.9 / 0.0% · 26.7 / 0.0% |
-| [home-cell-block-1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/home-cell-block-1024x768.png) | 0.0% | 0.0% | blue | 13.19 | 9.7% | 47.6 / 0.0% · 49.5 / 0.0% · 36.9 / 0.0% |
-| [home-cell-block-2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/home-cell-block-2560x1440.png) | 0.0% | 0.0% | blue | 12.06 | 8.8% | 48.5 / 0.0% · 49.3 / 0.0% · 36.9 / 0.0% |
-| [run-fire-plan-1024x768](../../../../art-runs/yard-beast/style/draft-codex/screens/run-fire-plan-1024x768.png) | 0.0% | 0.0% | azure | 4.28 | 10.0% | — |
-| [run-fire-plan-2560x1440](../../../../art-runs/yard-beast/style/draft-codex/screens/run-fire-plan-2560x1440.png) | 0.0% | 0.0% | azure | 4.63 | 7.0% | — |
-
-### Pictures
-
-| Picture | R + O | Near-black | Lead hue | C* | Edges |
-| --- | ---: | ---: | --- | ---: | ---: |
-| [bg.deep-cells.block](../../../../art-runs/yard-beast/style/draft-codex/final/bg.deep-cells.block.webp) | 0.0% | 0.0% | azure | 17.06 | 5.8% |
-| [bg.offices.shelters](../../../../art-runs/yard-beast/style/draft-codex/final/bg.offices.shelters.webp) | 0.0% | 0.0% | azure | 9.82 | 7.6% |
-| [bg.yard.gate](../../../../art-runs/yard-beast/style/draft-codex/final/bg.yard.gate.webp) | 0.0% | 0.0% | blue | 23.45 | 4.3% |
-| [bust.beast](../../../../art-runs/yard-beast/style/draft-codex/final/bust.beast.webp) | 0.0% | 0.6% | blue | 26.76 | 25.7% |
-| [bust.porter](../../../../art-runs/yard-beast/style/draft-codex/final/bust.porter.webp) | 0.0% | 0.1% | blue | 31.54 | 15.8% |
-| [card.enormous-tip](../../../../art-runs/yard-beast/style/draft-codex/final/card.enormous-tip.webp) | 0.0% | 0.0% | yellow | 11.76 | 7.2% |
-| [card.hundred-days](../../../../art-runs/yard-beast/style/draft-codex/final/card.hundred-days.webp) | 0.0% | 0.0% | azure | 15.49 | 11.5% |
-| [card.last-to-leave](../../../../art-runs/yard-beast/style/draft-codex/final/card.last-to-leave.webp) | 0.0% | 0.0% | blue | 21.67 | 13.5% |
-| [char.beast.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.attack.webp) | 0.0% | 0.1% | blue | 25.33 | 34.0% |
-| [char.beast.bunk](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.bunk.webp) | 0.0% | 0.0% | blue | 25.08 | 34.2% |
-| [char.beast.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.contact.webp) | 0.0% | 0.1% | blue | 25.86 | 33.0% |
-| [char.beast.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.defeat.webp) | 0.0% | 0.1% | blue | 24.22 | 31.2% |
-| [char.beast.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.hit.webp) | 0.0% | 0.9% | blue | 28.00 | 31.2% |
-| [char.beast.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.idle.webp) | 0.0% | 0.6% | blue | 25.74 | 28.1% |
-| [char.beast.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.recover.webp) | 0.0% | 0.1% | blue | 25.12 | 29.8% |
-| [char.beast.windup](../../../../art-runs/yard-beast/style/draft-codex/final/char.beast.windup.webp) | 0.0% | 0.8% | blue | 27.05 | 27.4% |
-| [char.hall-moth.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.attack.webp) | 0.0% | 0.0% | blue | 22.36 | 35.5% |
-| [char.hall-moth.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.contact.webp) | 0.0% | 0.2% | blue | 22.18 | 39.3% |
-| [char.hall-moth.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.defeat.webp) | 0.0% | 0.0% | blue | 22.28 | 31.4% |
-| [char.hall-moth.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.hit.webp) | 0.0% | 0.0% | blue | 22.34 | 31.4% |
-| [char.hall-moth.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.idle.webp) | 0.0% | 0.0% | blue | 22.58 | 22.0% |
-| [char.hall-moth.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.recover.webp) | 0.0% | 0.0% | blue | 22.76 | 22.0% |
-| [char.hall-moth.windup](../../../../art-runs/yard-beast/style/draft-codex/final/char.hall-moth.windup.webp) | 0.0% | 0.0% | blue | 22.45 | 24.1% |
-| [char.kennel-dog.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.attack.webp) | 0.0% | 0.0% | blue | 23.64 | 19.9% |
-| [char.kennel-dog.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.contact.webp) | 0.0% | 0.0% | blue | 23.62 | 18.5% |
-| [char.kennel-dog.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.defeat.webp) | 0.0% | 0.0% | blue | 23.91 | 15.7% |
-| [char.kennel-dog.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.hit.webp) | 0.0% | 0.0% | blue | 23.44 | 22.5% |
-| [char.kennel-dog.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.idle.webp) | 0.0% | 0.0% | blue | 23.55 | 18.1% |
-| [char.kennel-dog.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.recover.webp) | 0.0% | 0.0% | blue | 23.62 | 17.8% |
-| [char.kennel-dog.windup](../../../../art-runs/yard-beast/style/draft-codex/final/char.kennel-dog.windup.webp) | 0.0% | 0.0% | blue | 23.63 | 20.6% |
-| [char.nan.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.nan.idle.webp) | 0.0% | 0.0% | blue | 30.75 | 12.0% |
-| [char.office-security.attack](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.attack.webp) | 0.0% | 0.4% | blue | 28.29 | 24.0% |
-| [char.office-security.contact](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.contact.webp) | 0.0% | 1.0% | blue | 27.66 | 25.8% |
-| [char.office-security.defeat](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.defeat.webp) | 0.0% | 1.6% | blue | 24.88 | 28.3% |
-| [char.office-security.hit](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.hit.webp) | 0.0% | 0.0% | blue | 27.46 | 25.1% |
-| [char.office-security.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.idle.webp) | 0.0% | 0.0% | blue | 27.97 | 20.6% |
-| [char.office-security.recover](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.recover.webp) | 0.0% | 0.0% | blue | 27.96 | 22.7% |
-| [char.office-security.windup](../../../../art-runs/yard-beast/style/draft-codex/final/char.office-security.windup.webp) | 0.0% | 0.0% | blue | 27.81 | 25.1% |
-| [char.porter.hold](../../../../art-runs/yard-beast/style/draft-codex/final/char.porter.hold.webp) | 0.0% | 0.0% | blue | 32.69 | 15.6% |
-| [char.porter.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.porter.idle.webp) | 0.0% | 0.0% | blue | 32.88 | 15.7% |
-| [char.porter.wait](../../../../art-runs/yard-beast/style/draft-codex/final/char.porter.wait.webp) | 0.0% | 0.0% | blue | 33.37 | 15.5% |
-| [char.ruth.idle](../../../../art-runs/yard-beast/style/draft-codex/final/char.ruth.idle.webp) | 0.0% | 0.4% | blue | 23.80 | 15.7% |
-| [panel.intro-one](../../../../art-runs/yard-beast/style/draft-codex/final/panel.intro-one.webp) | 0.0% | 0.0% | azure | 18.76 | 25.0% |
-| [panel.yard-arrival](../../../../art-runs/yard-beast/style/draft-codex/final/panel.yard-arrival.webp) | 0.0% | 0.0% | blue | 23.81 | 16.9% |
-| [relic.chalk-tin](../../../../art-runs/yard-beast/style/draft-codex/final/relic.chalk-tin.webp) | 0.0% | 0.5% | blue | 38.80 | 8.9% |
-| [relic.shelter-key](../../../../art-runs/yard-beast/style/draft-codex/final/relic.shelter-key.webp) | 0.0% | 0.5% | blue | 19.17 | 9.7% |
-
-[Per-picture jobs and readings](../../../../art-runs/yard-beast/style/draft-codex/measures/pictures.jsonl) · [Per-screen jobs and readings](../../../../art-runs/yard-beast/style/draft-codex/measures/screens.jsonl)
-
-### Stage gate
-
-Ran the T6 check with the seat scratch folder as `--runs`. It examined zero pictures on both band rows. The manifest has no `art` block, so these rows could not read this treatment. The command returned exit 0 and printed `ok` for the stage while its two band verdicts said `fail`. The second fault on each row is `verdict.under-least`. The path below is displayed relative to `$TMPDIR`.
+The T6 gate was run once with `--runs "$YARD_SEAT_SCRATCH"`. It read the manifest's **kept gloss** batch.
 
 ```text
-yard check: stage T6 on beast, 2 of 63 registered checks, at e9357f3c7be1
-  fail      band     art.hue-spread                   examined 0: beast has no art run on disk (set YARD_ART_RUNS to its folder) (and 1 more)
-  fail      band     art.vibrancy-and-busyness        examined 0: beast has no art run on disk (set YARD_ART_RUNS to its folder) (and 1 more)
-  wrote $TMPDIR/beast-T6-r1-draft-codex/beast/verdicts/T6.json
+yard check: stage T6 on beast, 2 of 74 registered checks
+  pass      band     art.hue-spread                   examined 19
+  pass      band     art.vibrancy-and-busyness        examined 23
 ok
 ```
 
 ## 6. One face, one person
 
-The Beast keeps the uneven fur ridge, wide tooth line, black rectangle on the chest and chalk behind the same ear from idle to hit and into the bunk picture. The Porter keeps his peak, the silver strip over his ear, his coat and his bare hands in the idle, the held door, and his bust. Both busts cut at the lower torso on purpose. The close Porter is a model proof. The playable view shows him across the room.
+The figure model holds the geometry through every sprite pose. The Beast's grin, tiny eyes, big fur silhouette, blacked-out patch and chalk sit on the same parts in the intro and combat. The Porter's cap, coat cut, bare hands and brass buttons sit on the same pivots at the gate and in the card picture. The card is the intimate look at his profile. The story's looks are held in the models. The Counting Man faces away with its face to the wall. The Thing from the Bottom is a low soft mass with eyes and no jaw.
 
-The likeness part ran on both busts, both idle figures and the other five idle figures. It printed the following.
+The unchanged art check printed **0 faces, 0 pairs of different people**, with no face found for `char/player` or `char/villain`. Running its likeness reader directly on the seven Beast and six Porter cutouts gave 13 null faces and zero pairs. This reader looks for a skin-coloured patch. Identity was checked by eye across the contact sheet and by inspecting the common geometry. The built check measured 32 anchored sprites, 26 poses against their idles and 15 figure pairs, with zero faults. The nearest silhouettes were the Beast and Porter at 77.6% with a colour layout score of 0.13. The least-changed pose was the Porter's attack at 5.4% (floor 5.0%).
 
-```text
-likeness: 0 faces, 0 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 0
-  no face found in 9: bust/beast, bust/porter, char/beast, char/hall-moth, char/kennel-dog, char/nan, char/office-security, char/porter, char/ruth
-```
+## 7. Pose plan for motion
 
-The check looks for skin-coloured pixels. The Beast has no human face and the Porter’s small planes did not register. The identity evidence here is the same geometry rendered in multiple poses and inspected on the pictures. [Cast sheet](../../../../art-runs/yard-beast/style/draft-codex/contact-cast.png) · [Picture report](../../../../art-runs/yard-beast/style/draft-codex/measures/pictures-check.txt)
+| Pose | How it stays on model | Read |
+|---|---|---|
+| Idle | Base geometry, fixed camera and footing. | Weight before the next move. The moth carries its wings apart. The Porter gives the door his attention. |
+| Attack | Hinge the shoulders or nearest legs. Keep the head and prop attached to the same model points. | The Beast brings a tagged hand forward. The guard raises the catch net. The Porter reaches for a latch. |
+| Contact | The same attack with its final changes in angle, held for one distinct frame. | Cage door at the Beast's palms, catch net at full reach, held door for the Porter. No splatter or weapon effect. |
+| Hit | Rotate or translate the active parts. Keep clothing, footprints, scale and face. | The Beast leans back and opens his mouth. A guard recoils. The walker yanks its face plate clear. |
+| Recover | Give each kind a midpoint between the impact and idle. A pivoted coat and swapped hand position distinguish the Porter's recover. | Brief release before idle. The walker unfolds from the forelegs. |
+| Defeat | Settle the hinge angles into a held pose. Place that pose inside the same few upright cage bars, anchored by its final's baseline. | The caged moth is on the fight screen. Closing goes with an intact occupant and a chalk tag. The Porter is held by the door of the Beast's cell in the ending. The Beast's loss puts him behind the Site's new lock. |
 
-## 7. The pose plan for motion
-
-Render each pose from its own figure model. Hinge the parts at the joints. Keep the same source blocks for the face, clothes and tool, and the same foot anchor across finals. Use the attack’s contact pose for the instant the hand, mouth or net reaches. Hold that pose long enough to see what touched. Return via recover. Defeat settles into a low, living pose that can be placed behind the cage’s open centre. The Porter’s action is a held door and a small shift of weight. He can wait upright at the end.
-
-| Rig | Idle and windup | Attack and contact | Hit, recover and defeat |
-| --- | --- | --- | --- |
-| Beast | Low hands, then one shoulder draws back. | Steps in. His hand with chalk reaches furthest at contact. | Head rocks up, shoulders come back over the feet, then he sits and draws his arms in. |
-| Hall moth | Broad wings at rest, then folds them toward the body. | Springs forward, curls the two wings in and lowers its feelers. | Rolls off axis, opens its wings again, then folds them low. |
-| Office security | Net low at the side. Lifts it behind the shoulder. | Steps forward, hoop first. The rim tips down at contact. | The hoop rises as the guard recoils. The guard lowers it and sits. |
-| Kennel dog | Wide low stance, then a crouch and raised ears. | Leaps and opens its hinged jaw, stretching its front paws out. | Rears back, finds its footing, then lies low with its legs tucked out. |
-
-The build report checks the 34 baselines and compares 27 poses against their idles, with zero faults. It also compares 21 pairs of figures, with zero faults. The smallest change was the Porter’s wait at 5.5% of idle. Before choosing the speed of a turn, the next stage can decide how long to hold the model poses and how a cage arrives.
+Walk, slide, flinch and hold can use these canvases and foot anchors in the client. For a new kind, make the silhouette and prop first, then lock the camera and downstage heading through the pose family. A sampled card or panel poses the same model. No image is repainted between frames.
 
 ## 8. Cost
 
-The first 46 renders took 33.3 seconds. Four rerenders made 42, 6, 46 and 46 pictures and took 37.2, 26.2, 37.5 and 40.6 seconds. That is 140 rerenders and about 2 minutes 55 seconds of build time across five commands. A shared palette edit rerenders the whole set. The first pass cropped both identity proofs and the tin, gave the card art the wrong aspect, crowded the tally marks and produced a net idle too close to attack. The first measured cast was above the reference chroma range. The last pose, crop and palette are the ones on the sheets. Zero render jobs failed. The prototype from first model source to the last rendered set took about nine minutes of elapsed seat time, including inspection and rework before the final screen-only light adjustment.
+The four builds took 41.3, 34.3, 30.1 and 21.3 seconds. They rendered 40, 41, 18 and 11 outputs respectively, or 110 render events for 41 retained files. There were 69 rerenders and no failed render. The first two panels were the wrong aspect ratio for the catalog and were reframed. The first camera angle hid both leads' faces, three card objects sat too far back, and two recover poses were too close to idle. The look, crops and hinges were corrected. The tool reapplies heights from the kept cast table and therefore enlarges the walker's voxel size to 1.40 of the cast's. Nan's voxel size is 0.65. This makes screen scale easier to hold and model grain harder to keep even. The colour and edge check took several layout passes. No painted images or image sessions were used. The `slots.image-jobs` value is 3 jobs in targets.ts for painting.
 
-| Production count | Basis |
-| --- | --- |
-| 182 combat pose pictures | 26 rigs × 7 poses. Seven people including four combat roles. Sixteen regular silhouettes across the three floors if the coat rack and chairs get separate rigs, plus six elites. The Porter is counted once. |
-| 10 cast pictures | Three noncombat figures and seven busts. |
-| 19 plates and story panels | Three shared floor plates. Three intro pictures, four seam panels, eight ending panels and one loss. |
-| C card pictures | One per card face with its own picture. The story supplies six action formats and leaves A3 to decide how many cards to make. The raised frame can reuse the base picture. |
-| K keepsakes | One per keepsake. The story gives six elite rooms and three boss rooms as sources. The size of Nan’s stock and the opening three belong to the mechanic. |
-| **211 + C + K pictures** | Baseline with shared plates. Add plates for additional rooms and separate art for any raised face that needs it. |
+| Full run count from the story | Pictures before redos |
+|---|---:|
+| Deep Cells, 10 kinds, counting coat rack and chair separately | 50 |
+| Offices, 9 kinds | 45 |
+| Yard, 10 kinds | 50 |
+| Three boss contacts beyond those base five poses | 3 |
+| The Beast's five poses and his contact | 6 |
+| Seven other distinct portraits or stills after deduplication | 7 |
+| Intro 3, seam openings and closes 4, ending 8, loss 1, end card 1 | 17 |
+| Three combat plates and the home plate | 4 |
+| Cards and trophies | One per distinct card and trophy |
+| Event pictures outside the spine | One per art-bearing event when A4 fixes those slots |
 
-For a scale example, `content.counts` in `yard/harness/targets.ts` says “about 100 reward cards, 50 to 60 relics” for a game. On that population the estimate is **361–371 pictures**, with starters added if distinct from the reward pool. That is a planning example, since the story gives formats and places rather than a final inventory. [Story, sections 4, 8 and 12](../story/synthesis.md) · [Content counts](../../../../yard/harness/targets.ts)
-
-**Built.** Zero image-plan jobs. At the measured mix it takes roughly five to six minutes to render a cold batch that big. Complex plates can push that up. Budget about 24–46 hours of authoring and review for the full example, using 20–35 minutes per combat rig, 10–18 per noncombat rig, 2–5 per bust, 15–25 per panel, 15–30 per plate and 4–8 per card or keepsake. Those intervals are estimates for the full game. Build jobs give repeatable silhouettes and hang onto the pivots. Reframing a bust and getting the fine fur to read involved eye work, and caps and net hoops still read angular up close.
-
-**Painted.** Zero requests made. A one-picture-per-job paint treatment at the same count would need 361–371 first requests, plus redos. `slots.image-jobs` in `targets.ts` allows **3** jobs at once. This seat has no paint timing or redo rate to apply.
+The count assumes five poses per fight kind, with the Porter, Counting Man and Director counted as bosses once. The eight principal people and eight one-scene voices overlap the kinds. Ruth, Nan, Gus and the runner add four stills. The wish thing, old-wing thing and wrong copy add three, allowing different geometry for the copy. For an example pool of 80 cards and 18 trophies the count is 280 before event pictures. Authoring is the larger job. At the first build's rate, 280 outputs represent roughly five minutes of render and placement. A 20% estimate for revised outputs makes it roughly six minutes, plus review and modelling. Painted cost is zero for this treatment. The kept round's reported 35–68 seconds per picture would put a painted 280-picture batch at about 54–106 minutes with three jobs continuously occupied, before redos or lock waits.
 
 ## Painted or built
 
-Built figures make the Beast’s bent knee and solemn reach for a tag look deliberate. The same hard corners on a shutter or a shelter door make the Site feel heavy. A cream surface can catch light without taking on the Beast’s accent, and his grin holds across the same poses. The built route made the pictures and terrain. Pillow drew the screens and furniture listed in section 3. There is no painted work in this treatment.
+**Built.** A ridiculous oversized hand can move through a credible physical space on the same hinge every time. The camera can stay low and give the floor real weight while the Beast grins across it. That is where the comedy sits. The kept round chose paint for stronger face acting and a flatter shared finish. This Beast gives up some facial range in exchange for a readable silhouette with repeatable framing, geometry and contact. Head tilt and posture carry most of the acting. The quiet architectural planes and paper affordances are drawn in code. The built figures, ground, card objects, trophies and scene photographs use the same light and palette within the built route.
 
-Run from `yard`:
+## Carried and dropped
 
-```sh
-pnpm art:build --game beast draft-codex \
-  --raw ../art-runs/yard-beast/style/draft-codex/raw \
-  --out ../art-runs/yard-beast/style/draft-codex/final
-```
-
-Run the supplied `compose.py` from the repository root with Pillow installed. The route is the existing `yard/tools/art/built/{model,look,build}.ts` and finals. The unused painted route is `yard/tools/art/codex_image.py`. The measures use `yard/harness/cmd/art.ts` and `yard/tools/art/check/{measure,screen}.py`. No new renderer or game code is required.
+1. **The owner's examples.** Both appeared as given in the first composition. The triangle still says End turn on its face and the frame still wraps a watched video. Their positions and meanings carried through the later colour and mask passes.
+2. **Carried from gloss.** The big head without horns, teal-adjacent room materials, personal pink chalk, restrained floor markings, broad cage opening, separate intent and health above and below the actors, shape-readable rarity, and the split between far comedy and close dread.
+3. **Changed on the send-back.** The open-door layout gives way to the complete branching floor with its keys and choke points. The neutral HUD gives way to an unnamed video player's own paper-and-slate strips. Home is a picture with two lines of talk. The relics take the current story's word, trophies.
+4. **Dropped for this treatment.** Flat cyan ceiling light, painted plum fur and sea-green suit, the paint-and-ink rendering, three keepsakes and the extra sample enemy. Low practical white light fits the doors and the rain. The moss and lilac lead separates from the slate air. Two trophies and three pose families suffice to show the treatment.
 
 ## Belongs to one work
 
-The neighbouring references’ own expression sits outside this treatment. The closest crossings were checked on the actual renders, including the coat, net, cap, silhouettes, card rail, fire plan and intro framing.
+| Research rows | What belongs to that work | How the treatment is held |
+|---|---|---|
+| format-1–18, format-23–26 | The real host's names and handles, face and body, beard, clothes and hair, voice and words offered as his, the cat-head mark, thumbnails, prize brands, products, companies, cohosts, charity projects and named shows and sets. | An original anomaly wears a scrubbed Site suit. The quotations are fictional characters speaking the story's lines. The channel is unnamed. The prize shelf has room objects. |
+| format-19–22 | YouTube and Shorts names, the red rounded-box mark, creator plaques, and its page layout and type. | A paper-and-slate instrument frame groups playable state on the top and dress on the bottom. Plain triangle in slate, generic words, and no platform plaque. |
+| format-27, look-3 | Squid Game's numbered green contestants, pink symbol-masked guards, and its elimination set. Crab Game's own matching contestants, countdown panel and courses. | The guard has an open face, blue workwear and a catch net. The Beast's issue patch is a blank. |
+| look-2, look-6, look-7, look-8 | Fall Guys' bean contestants and inflatable runs, Cuphead's cast and rubber-hose cel finish, Bendy's sepia ink studio, Don't Starve's hatched cutouts. | Round volume with hinged limbs on working concrete, tile and wet steel. The material and light references are ordinary objects and places. |
+| look-4, look-9–10, comedy-7 | Content Warning's recording HUD, Five Nights at Freddy's mascots, feeds and clock. | The clip has playable furniture outside the picture. The figures belong to this Site and the current run. |
+| look-16, look-17, genre-3, genre-16, genre-21 | Lobotomy Corporation's cutaway control view, Portal's panel chambers and apertures, Control's Board and handheld map, the machine announcer plots. | A paper floor plan with room walls and pencil. Practical hinged steel doors, one human Site Director on the speakers and a monster hosting his own clip. |
+| comedy-28–29, comedy-41 | The Cabin in the Woods' glass-cell lift, the Monsters, Inc. cast and scare floor, and Slay the Spire's Merchant and particular interface. | Solid framed cages, a narrow food hatch, the unique cast's shapes, and a wide shot building. Genre-level paths and turn furniture carry the risk and choice. |
+| genre and licence lists | The statue photograph and the named Wiki entries, their own bodies, text and identifiers. The Counting Man, Porter, and Thing from the Bottom must be recognizable as the story's own shapes. | The Counting Man is a hunched shoulder against a wall, the Porter a short uniformed man, and the runner a broad many-eyed heap. Original models, scenes and marks. |
 
-| Work or owner | What is theirs |
-| --- | --- |
-| Earlier YARD games | The first game’s characters, painted plates and city signs. The second game’s lampstone, ore, miners, models and cutaway of its ground. The materials and models here are new. |
-| SCP Wiki and SCP games | The Wiki’s entries, numbers, logos and setting terms have their own attribution and likeness rules. The games’ orange subjects, particular creatures, scope or scanner art and monitor rooms stay with those games. The statue’s original sculpture photo is excluded. The Porter opens physical doors in a neat coat. His look uses neither the Wiki’s decaying wall-walker nor the tall, grey, face-covering figure. |
-| Portal and Lobotomy Corporation | The matched portal ovals and blue-eye core belong to Portal. The neon department cutaway, anime portraits, striped management furniture and DAY display belong to Lobotomy Corporation. This plan is a piece of the building with a wall gap and a chalk mark. |
-| Lethal Company and Content Warning | The helmet scanner, body readout, orange suits, viewfinder corners and camera readouts are their own designs. The lighting and UI here come from the Site. |
-| Five Nights at Freddy’s, Bendy and the Ink Machine, and Poppy Playtime | Their animatronics, pizzeria, night clock and feed layout, the sepia studio and dripping ink mascot, and the two coloured first-person grabber hands stay with those works. |
-| Fall Guys, Crab Game, Party Animals and Cuphead | The beans and inflatable courses, matching tracksuits and scoreboard, plush animal cast, and rubber-hose figures, pie-cut eyes and period title cards stay with their makers. |
-| Card and game-show references | Slay the Spire’s cast, cards, art and progression map belong to it. Balatro’s blotter, playing-card treatments and score layout, Cultist Simulator’s tabletop and timers, Dicey Dungeons’ living dice and equipment grid, and Jackbox’s game names and boards stay with those games. |
-| The real channel host and his ventures | MrBeast, his legal and stage names, handles, face, body, hair, voice, words, logos, channels, thumbnail layouts and likenesses of collaborators. Beast Games, numbered contestants, branded sets, events, prize brands, companies, food products, toys and fundraisers. Creator plaques, the player, progress graphics, subscription furniture and channel controls belong to the platform. `format-42` through `format-51` cover real events and people that are out of bounds for jokes. |
-| Related shows, films and productions | The masks, numbered green uniforms, doll and candy contest of Squid Game, the named props, formats and catchphrases in `format-29` through `format-41`, and the celebrity or event branding in `format-11` through `format-18`. |
-
-The models use the story’s original figures. The three card pictures take generic formats: spending a hundred days somewhere, giving someone an odd prize, and being last to leave. There are no copied textures, music or image inputs. The SCP setting vocabulary is from the Wiki. W1’s Credits page and the client’s Credits drawer are the publication points for a Wiki credit and the CC BY-SA 3.0 notice. Publish the setting-derived story, game text and pictures in the repository under that licence. An entry taken later would need its title, authors and link, and confirmation that its picture is covered. This treatment takes no entry.
-
-[Research copy checks](../research/research.md#belongs-to-one-work) · [Look ownership rows](../research/belongs/look.json) · [Format ownership rows](../research/belongs/format.json)
-
-The name checker covered the proposed names in this document, every model and scene, the composition source and the two measurement job files. It printed no matches and returned exit 0. There were no image prompts or image jobs. [Name check output](../../../../art-runs/yard-beast/style/draft-codex/measures/names-check.txt)
+The existing names tools ran on this document, model and scene files, compositor, and measurement job inputs. `belongs.py check` and `entries.py check` each printed no hits and exited 0. The scene has no borrowed entry image or entry number. The Site and Foundation language credit the SCP Wiki and its authors. Derived setting text and art are shared under CC BY-SA 3.0. Publication puts the attribution and licence in the client's Credits drawer and the game's wiki credits page, as the research specifies. No entry-specific credit is used for these invented creatures. [Licence and credits plan](../research/licence.md)
 
 ## Decided in your seat
 
-| Choice | Alternative | Why this one and how to overrule |
-| --- | --- | --- |
-| Cold cobalt and reflected white light | Use overhead institutional green across all three floors. | The rise through the Site reads by ground and light. Retune `palette.vox` and the shared fill in `look.json`. Adjust each scene’s light and preserve the story’s three grounds. |
-| Lemon on the Beast’s things | A pink chalk and tag. | Lemon stays distinct from the red lamp and has room against the blue coat and green walls. Edit the `lemon` swatch in the model palette and composer. |
-| Built models | Painted cutouts and keyed bases. | The coat, chalk and jaw keep the same shape from frame to frame. A painted swap would need the same silhouette and material constraints and a new full set of cuts. |
-| Hall moth, office security, kennel dog | Drain hands, lab rats, fence walkers. | Wing, net and jaw ask different things of the outline. Swap the model IDs and interaction symbols in the composer for another set. |
-| Ruth and Nan on the block | Show Gus as the bystander. | Both point to an actual home choice, and Nan’s shadow gets a useful surface. Gus can occupy another cell when his pose is built. |
-| Yard opening as the seam | Use the close of Act 1 with the counted cell and binder. | The top floor changes distance and weather. The alternate uses the Deep Cells plate, a new Counting Man model and the book as drawn text. |
-| Paper fire plan and three sample offers | A fuller floor with every distant room lit. | A person, threat and crate show three different choices in reach. Reposition the room geometry and preview cards in `compose.py` for a different floor sample. |
-| Combat nameplates below and intent above | Put every readout in a shared rail. | It keeps the intended target attached to the number while the wall is clear. Move the chip and intent anchors in the composer if the client picks a tighter layout. |
-| Three sample cards and two room keepsakes | Use named card effects and named relic rewards. | The images show format and scale ahead of mechanic decisions. Replace the sample labels or scenes when the card and keepsake inventory is written. |
-
-| Late note | Disposition |
-| --- | --- |
-| LN6 | Taken. The shaggy anomaly wears a blacked-out suit number. Cages and chalk are his kit. |
-| LN7 | Taken. The first panel carries 99 tally strokes and the card carries a tagged cage. |
-| LN8 | Taken. Open breach doors, held staff doors and a catch on the block. The run goes up to contain what gets through. |
-| LN9 | Taken. Video-format gestures sit in a secure facility with its own rules and cast. |
-| LN10 | Taken. Hundred Days, Enormous Tip and Last to Leave make the formats visible ahead of A3. |
-| LN11 | Taken. The Beast grins at his own count. The unlit doors, bright shelters and rain stay straight. |
-| LN12 | Taken. Generic formats, original creatures and no entry likeness. A fight ends held. The setting credit and share-alike follow the story. |
-| LN13 | Not mine. The mechanic draft’s arranged routes. |
-| LN14 | Not mine. The mechanic module’s scales member. |
-| LN15 | Not mine. The prior T2 referee round and its harness fix. |
-| LN16 | Taken. One seat scratch folder, gate verdict inside it, zero image jobs and no persistent process. |
+| Choice | Alternative considered and reason | To overrule |
+|---|---|---|
+| Night-blue air with low white fixtures | Broad even light gave the same face value to every door. Raking white makes a place you can move through and leaves the Offices their all-on exception. | Set the light in look.json and each place's fixture in the compositor. |
+| Keep the single hot pink | A safety lime chalk merged with the paper key, the moth or the hallway tile. Pink carries the same person from a room to the plan. | Change `chalk` and `CHALK` together and rerender the corresponding objects. |
+| Built models and code planes | Painting can show more in a little face. The same models carry profile, recoil and close shot without a redraw. | Choose a painted treatment and its model-sheet pose family. |
+| Hall moth, guard and walker | Bigger or more numerous enemies would spend the screen's edge budget. These three shapes separate wing, person and stilt with one sample per floor. | Exchange the role, keep its distinct outline, and rerun both size checks. |
+| A paper plan and a separate key, Act One at row 7 | Starting at the guard post hides the consequences that a plate must show. Row 7 shows cleared and shut doors, two options and a skipped Hard fight. | Change the sample path and checkpoint in the compositor's map data. |
+| Home in Act Three and the first seam exchange | An opening home shot would show the unfilled block. Later home and the first seam each stage a different old thing asking for distance. | Swap the captions and door states and use the new story seam's scene. |
+| A cup, keys and three literal challenge cards | More show props put the joke in the Site's architecture. A small shelf of objects and a compact hand put it in his choices. | Replace the corresponding models and the sample hand. |
+| Static view count and two tiny signs of the audience | Making them clickable would imply game state. A static count and a familiar joke do the framing work. | Change the footer wording or marks while keeping them passive. |
 
 ## Open
 
-1. T6 recorded two band failures with zero examined. `pnpm yard check --stage T6 --game beast --runs "$TMPDIR/beast-T6-r1-draft-codex"` reaches the manifest lookup before the draft folder. Its suggested `YARD_ART_RUNS` override is ineffective for this state because `artRuns()` returns early when `GAME_ART[gameId]` is absent. A shared-tool fix would need a regression case with a game lacking an art block and an explicit draft folder, asserting that the folder is read or the missing style is named accurately. The direct picture and screen checks are the evidence for this seat.
-2. The fallback has no picked strong-colour floor, accepted screen band or accepted outline line. The direct reports remain undecided on those rows. The built and consistency checks pass, and the direct hue row passes.
-3. The skin detector found neither identity. The same-model busts, poses and scene pictures carry that check by eye. The full set’s other fighters, card and keepsake counts, late panels and dawn plate remain production work.
-4. The fight views are intentionally wide. The close shot of the Porter and stronger close dread belong to the ending and later panels. The test busts show how much finer face detail the built route can carry at close range.
+1. **Likeness evidence.** The reader found no faces even when run directly on both leads. The model locks identity and the contact sheet is the verification here. The voxel profile and the Porter's small face have less expression range than the painted examples.
+2. **Runtime motion and sound.** The final pose is an intact occupant to be staged inside the cage. The prototype shows one example, with an accessory cage drawn in code. T7 must check capture timing, cage persistence, accessible controls, and placement on the live hand and map. The mechanics, content count and caption timing are outside the seat. Capture should have a regression check through the live entry point.
+3. **Coverage in context.** The unchanged art check printed zero wanted content keys, and the builder reported 15 missing keys from the manifest's kept table (scaffold, kennel dog, fourth card and third relic). Those are outside the pilot. This is coverage of the listed sample, not a full-game coverage test.
+4. **Hue and grain.** The hue-margin exceedances are advisory. The built view yields stronger cast colour than the reference floor and the walker's authored volume is scaled up by the kept heights. Review the material and scale in a live stage before committing a whole cast to it.
+5. **Tool limits and credits.** An opaque panel final fills an auxiliary pass's alpha with black. The composer uses the raw pass and no tool changes were needed. The runtime Credits drawer and wiki line belong to publication.
 
-Finished 46 pictures, ten composed screens and masks, reproducible models, contact sheets and measurement evidence. [Progress notes](../../../../art-runs/yard-beast/style/draft-codex/NOTES.md)
+Made and checked the built figures and pictures, twelve screens and masks, paper plan, player kit and contact sheets. Full roster, production animation and publication credit remain open.

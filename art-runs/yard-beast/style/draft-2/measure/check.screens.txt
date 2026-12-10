@@ -1,12 +1,26 @@
-art check: screens (art-runs/yard-beast/style/draft-2/screens): UNDECIDED
-  pictures: 10 in the batch
-  references: yard/tools/art/check/references/beast.json (the harness's fallback: the game's manifest names no references, so no style is picked)
-  screens: 10 composed screens; no line: beast's references record no accepted composed screens (record.ts --screens): undecided
-  outline: 23 figures on 10 screens; no line: beast's references record no outline line (record.ts --outline): undecided
-  UNDECIDED screens: the game's references lack its line, so the batch is not passed on it
-  UNDECIDED outline: the game's references lack its line, so the batch is not passed on it
+art check: screens (art-runs/yard-beast/style/draft-2/screens): PASS
+  pictures: 12 in the batch
+  references: docs/yard/beast/style/references.json (the game's, named by its manifest's art)
+  screens: 12 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1024 wide 12.1%); 0 of 12 out: pass
+    1-the-Deep-Cells-fight.1024x768.png: 4.82 hues, figure band 10.1% at 1024 wide (line 12.1%)
+    1-the-Deep-Cells-fight.2560x1440.png: 5.34 hues, figure band 9.8% at 2560 wide (line 10.7%)
+    2-the-Offices-fight.1024x768.png: 4.51 hues, figure band 10.7% at 1024 wide (line 12.1%)
+    2-the-Offices-fight.2560x1440.png: 4.90 hues, figure band 9.6% at 2560 wide (line 10.7%)
+    3-the-Yard-fight.1024x768.png: 4.91 hues, figure band 8.8% at 1024 wide (line 12.1%)
+    3-the-Yard-fight.2560x1440.png: 5.30 hues, figure band 10.1% at 2560 wide (line 10.7%)
+    4-the-run.1024x768.png: 4.30 hues, figure band 10.4% at 1024 wide (line 12.1%)
+    4-the-run.2560x1440.png: 4.63 hues, figure band 9.4% at 2560 wide (line 10.7%)
+    5-the-home.1024x768.png: 4.52 hues, figure band 7.2% at 1024 wide (line 12.1%)
+    5-the-home.2560x1440.png: 5.23 hues, figure band 8.9% at 2560 wide (line 10.7%)
+    6-the-cover.1024x768.png: 4.48 hues, figure band 10.4% at 1024 wide (line 12.1%)
+    6-the-cover.2560x1440.png: 5.07 hues, figure band 9.6% at 2560 wide (line 10.7%)
+  outline: 30 figures on 12 screens, each with a median difference across its edge of at least 17.7 and at most 12.9% of its edge under 10 (the figures the references record); the weakest 17.7, 6.0% under; 0 out: pass
 
 each style's red plus orange, beside the discarded palettes:
   screens          no cast
-  references        12.5%  (41 references)
-UNDECIDED: screens
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  draft-1 (Tiled) (discarded)   0.2%  dominant cyan: set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one family of hue, cyan cloth on cyan tile, the hero the colour of his wall (two judges of three)
+  draft-codex (Cold Porcelain) (discarded)   0.0%  dominant blue: set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one hue for cast and ground, 77% of the cast in two neighbouring blues (three judges of three)
+  references        12.5%  (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table))
+ok

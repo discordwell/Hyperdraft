@@ -25,8 +25,8 @@ def check(ok, what):
         faults.append(what)
 
 
-def pink(path):
-    """The share of a figure's pixels that are his hot pink (a hue of 295 to 345 degrees, strong and light)."""
+def hue_share(path, lo, hi, sat, light):
+    """The share of a picture's opaque pixels whose hue is between lo and hi degrees, at least `sat` strong and `light` light."""
     import numpy as np
 
     im = np.asarray(Image.open(path).convert("RGBA")).astype(float)
@@ -36,14 +36,24 @@ def pink(path):
     mx, mn = rgb.max(-1), rgb.min(-1)
     d = np.maximum(mx - mn, 1e-9)
     h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60 % 360
-    hot = a & (h > 295) & (h < 345) & (d / np.maximum(mx, 1e-9) > 0.55) & (mx > 0.6)
+    inside = ((h > lo) & (h < hi)) if lo < hi else ((h > lo) | (h < hi))
+    hot = a & inside & (d / np.maximum(mx, 1e-9) > sat) & (mx > light)
     return hot.sum() / max(1, a.sum())
+
+
+def pink(path):
+    """The share of a figure's pixels that are his hot pink (a hue of 295 to 345 degrees, strong and light)."""
+    return hue_share(path, 295, 345, 0.55, 0.6)
+
+
+def kept(name):
+    return next(FINAL / f"{name}.{e}" for e in ("webp", "png") if (FINAL / f"{name}.{e}").exists())
 
 
 # 1. Every kept final has a name the catalog uses, and every figure the manifest lists has its idle.
 names = sorted(p.stem for p in FINAL.iterdir() if p.suffix in (".png", ".webp"))
 for n in names:
-    check(re.match(r"^(char\.[a-z_]+\.[a-z0-9]+|bg\.[a-z]+\.[a-z_]+|card\.[a-z_]+|relic\.[a-z_]+|panel\.[a-z0-9_]+)$", n), f"final/gloss/{n}: not a name the catalog uses")
+    check(re.match(r"^(char\.[a-z0-9_]+\.[a-z0-9]+|bg\.[a-z]+\.[a-z_]+|card\.[a-z_]+|relic\.[a-z_]+|panel\.[a-z0-9_]+)$", n), f"final/gloss/{n}: not a name the catalog uses")
 manifest = json.loads((FINAL / "manifest.json").read_text())
 for cid, c in manifest["characters"].items():
     for pose in c["poses"]:
@@ -52,14 +62,15 @@ for cid, c in manifest["characters"].items():
 # 2. The pink is his alone: no other figure wears it, but for the tag on a cage he has filled (a `defeat` pose).
 for n in names:
     if n.startswith("char.") and not n.startswith("char.player.") and not n.endswith(".defeat"):
-        f = next(FINAL / f"{n}.{e}" for e in ("webp", "png") if (FINAL / f"{n}.{e}").exists())
-        share = pink(f)
+        share = pink(kept(n))
         check(share < 0.002, f"{n}: {share * 100:.2f}% of it is the Beast's pink; paint it again from its prompt")
-check(pink(next(FINAL / f"char.player.idle.{e}" for e in ("webp", "png") if (FINAL / f"char.player.idle.{e}").exists())) > 0.002, "char.player.idle: his pink is gone from him")
+for pose in ("idle", "host", "attack", "hit", "camidle", "camattack", "camhit"):
+    check(pink(kept(f"char.player.{pose}")) > 0.002, f"char.player.{pose}: his pink is gone from him")
 
 # 3. Every composed screen has a mask of its own size beside it, and the record lists what is on disk.
 shots = sorted(p.name for p in SCREENS.glob("*.png"))
-check(len(shots) == 10, f"{len(shots)} composed screens, not the five at two sizes")
+check(len(shots) == 16, f"{len(shots)} composed screens, not the eight at two sizes")
+check(len(list((HERE.parent / "scenes").glob("*.png"))) == 2, "scenes/: the Act 1 close is not there at two sizes")
 check(json.loads((SCREENS / "screens.json").read_text())["screens"] == [s for n in sorted({x.split(".")[0] for x in shots}) for s in (f"{n}.2560x1440.png", f"{n}.1024x768.png")], "screens.json does not list the screens on disk")
 for s in shots:
     m = SCREENS / "masks" / s
@@ -77,7 +88,36 @@ refs = json.loads((REPO / art["references"]).read_text())
 check(refs["picked"] is not None and refs["picked"]["style"] == "gloss", "the references record no picked style gloss")
 check(refs["accepted"] is not None and "screens" in refs["accepted"] and "outline" in refs["accepted"], "the references lack the screens' anchors or the outline line")
 
-# 6. The repository is public: no text file of the art run or the style's documents names an account's folder.
+# 6. The old things keep the one strong cold colour each was given (the second round: a pale thing is the bet, a
+#    colourless one is not), in every pose, so a later repaint cannot wash them out and drop the cast under its floor.
+for pose in ("idle", "attack", "hit", "defeat"):
+    share = hue_share(kept(f"char.boss_1.{pose}"), 215, 250, 0.5, 0.3)
+    check(share > 0.04, f"char.boss_1.{pose}: {share * 100:.1f}% of it is its ink blue; its hands, forearms and feet are painted in it")
+for pose in ("idle", "hit", "defeat"):  # its attack is painted with every eye shut
+    share = hue_share(kept(f"char.runner.{pose}"), 170, 200, 0.4, 0.5)
+    check(share > 0.01, f"char.runner.{pose}: {share * 100:.1f}% of it is its eyes' pool cyan; every iris is painted in it")
+
+# 7. The plan's key and the end-turn label say the bible's words (story 6.1, 5.4; LN22, LN24).
+sys.path.insert(0, str(HERE))
+import frame as frame_  # noqa: E402
+
+bible = (REPO / "yard/games/beast/bible/story.ts").read_text()
+strings = dict(re.findall(r'path: "([^"]+)", text: "([^"]+)"', bible))
+check([frame_.KIND_WORD[k] for k in frame_.KINDS] == [strings[f"plan/key/{k}"] for k in ("fight", "hard-fight", "unknown", "stores", "rest", "shop", "boss")], "the plan's key does not say the bible's seven words")
+check('def play_disc(im, cx, cy, r, u, label="End turn"' in (HERE / "frame.py").read_text() and strings["fight/end-turn"] == "End turn", "the play disc's label is not the bible's End turn")
+
+# 8. The owner's two examples are built first as given, each marked with its date where it is drawn (LN17, LN18).
+ftext = (HERE / "frame.py").read_text()
+for row in ("LN17", "LN18"):
+    check(re.search(row + r" \(the owner, 2026-12-10", ftext), f"frame.py: no dated comment for {row}")
+
+# 9. Nobody's site (LN24): no red on a fight's frame. The play disc is slate-blue steel and his chalk, the Route bar is
+#    steel and his chalk; a red box or a red bar would show here. (A plan's red ring is the guards' own mark.)
+for s in ("1-the-Deep-Cells-fight.2560x1440.png", "7-one-beyond-the-fight.2560x1440.png"):
+    red = hue_share(SCREENS / s, 345, 15, 0.6, 0.5)
+    check(red < 0.0005, f"screens/{s}: {red * 100:.2f}% of it is red; the frame holds no red (LN24)")
+
+# 10. The repository is public: no text file of the art run or the style's documents names an account's folder.
 for base in (RUN, REPO / "docs/yard/beast/style", REPO / "yard/games/beast/art", REPO / "yard/games/beast/style"):
     for p in base.rglob("*"):
         if p.is_file() and p.suffix in (".json", ".jsonl", ".md", ".txt", ".py", ".ts", ".mts", ".tsv"):

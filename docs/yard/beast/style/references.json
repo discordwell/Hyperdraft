@@ -8930,15 +8930,15 @@
  },
  "picked": {
   "style": "gloss",
-  "batch": "final/gloss, the cast: every figure in every pose (pnpm art:finals --game beast gloss), as the style stage's first round kept it",
-  "n": 19,
+  "batch": "final/gloss, the cast: every figure in every pose (pnpm art:finals --game beast gloss), as the style stage's second round kept it",
+  "n": 32,
   "saturated": {
-   "mean": 0.3977,
-   "se": 0.0628,
-   "floor": 0.2721
+   "mean": 0.364,
+   "se": 0.0452,
+   "floor": 0.2737
   },
-  "chroma": 18.2126,
-  "redOrange": 0.0001
+  "chroma": 17.6475,
+  "redOrange": 0
  },
  "accepted": {
   "what": "the first game's, carried until the owner accepts a screen of beast's: the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
@@ -9530,154 +9530,154 @@
    }
   },
   "outline": {
-   "what": "the kept style's figures on its own composed screens (the style stage's first round, art-runs/yard-beast/style/gloss/screens, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of beast's",
+   "what": "the kept style's figures on its own composed screens (the style stage's second round, art-runs/yard-beast/style/gloss/screens, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of beast's",
    "method": "07185bdac267",
    "dE": 10,
    "median": 17.7,
-   "under": 0.129,
+   "under": 0.119,
    "figures": [
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.1024x768.png",
      "box": [
-      137,
-      257,
-      278,
+      128,
+      235,
+      337,
       456
      ],
-     "median": 43.4,
+     "median": 42.7,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.1024x768.png",
      "box": [
-      488,
-      314,
-      661,
-      418
+      473,
+      233,
+      640,
+      456
      ],
-     "median": 36.2,
+     "median": 31.3,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.1024x768.png",
      "box": [
-      777,
+      818,
       342,
-      904,
+      945,
       457
      ],
-     "median": 24.5,
-     "under": 0.019
+     "median": 27.6,
+     "under": 0.024
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.2560x1440.png",
      "box": [
-      342,
-      509,
-      695,
+      320,
+      454,
+      843,
+      1006
+     ],
+     "median": 54.8,
+     "under": 0.008
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.2560x1440.png",
+     "box": [
+      1183,
+      449,
+      1600,
       1007
      ],
-     "median": 56,
-     "under": 0
+     "median": 54.1,
+     "under": 0.119
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.2560x1440.png",
      "box": [
-      1219,
-      673,
-      1652,
-      935
-     ],
-     "median": 44.2,
-     "under": 0.02
-    },
-    {
-     "screen": "art-runs/yard-beast/style/gloss/screens/1-the-Deep-Cells-fight.2560x1440.png",
-     "box": [
-      1943,
+      2045,
       720,
-      2261,
+      2363,
       1007
      ],
-     "median": 40.1,
-     "under": 0
+     "median": 42,
+     "under": 0.013
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.1024x768.png",
      "box": [
-      149,
-      299,
-      365,
+      142,
+      284,
+      378,
       456
      ],
-     "median": 39.9,
+     "median": 40.6,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.1024x768.png",
      "box": [
-      527,
-      342,
-      659,
-      457
-     ],
-     "median": 31.9,
-     "under": 0
-    },
-    {
-     "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.1024x768.png",
-     "box": [
-      780,
+      616,
       313,
-      893,
+      729,
       457
      ],
-     "median": 28.6,
-     "under": 0
+     "median": 31.2,
+     "under": 0.014
     },
     {
-     "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.2560x1440.png",
+     "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.1024x768.png",
      "box": [
-      373,
-      612,
-      911,
-      1007
+      695,
+      333,
+      948,
+      457
      ],
-     "median": 51.9,
+     "median": 28.3,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.2560x1440.png",
      "box": [
-      1320,
-      719,
-      1649,
-      1007
+      355,
+      575,
+      944,
+      1006
      ],
-     "median": 45.3,
+     "median": 53,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.2560x1440.png",
      "box": [
-      1951,
+      1542,
       648,
-      2233,
+      1823,
       1007
      ],
-     "median": 43.4,
+     "median": 47.9,
+     "under": 0.009
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/2-the-Offices-fight.2560x1440.png",
+     "box": [
+      1739,
+      698,
+      2371,
+      1007
+     ],
+     "median": 45.9,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/3-the-Yard-fight.1024x768.png",
      "box": [
-      119,
-      272,
-      295,
+      112,
+      254,
+      304,
       456
      ],
-     "median": 35,
-     "under": 0
+     "median": 35.6,
+     "under": 0.001
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/3-the-Yard-fight.1024x768.png",
@@ -9715,12 +9715,12 @@
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/3-the-Yard-fight.2560x1440.png",
      "box": [
-      298,
-      544,
-      737,
+      280,
+      500,
+      760,
       1007
      ],
-     "median": 44.5,
+     "median": 47.6,
      "under": 0
     },
     {
@@ -9759,67 +9759,177 @@
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/4-the-run.1024x768.png",
      "box": [
-      377,
-      315,
-      469,
-      443
+      878,
+      619,
+      992,
+      757
      ],
-     "median": 46.5,
-     "under": 0.005
+     "median": 28.7,
+     "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/4-the-run.2560x1440.png",
      "box": [
-      980,
-      590,
-      1152,
-      832
+      2050,
+      918,
+      2462,
+      1419
      ],
-     "median": 54.8,
-     "under": 0.002
+     "median": 52.9,
+     "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/5-the-home.1024x768.png",
      "box": [
-      448,
-      253,
-      624,
+      520,
+      235,
+      739,
       501
      ],
-     "median": 50.5,
-     "under": 0.058
+     "median": 42.2,
+     "under": 0.011
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/5-the-home.1024x768.png",
      "box": [
-      774,
-      378,
-      873,
+      838,
+      383,
+      933,
       502
      ],
-     "median": 43.9,
+     "median": 41.4,
      "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/5-the-home.2560x1440.png",
      "box": [
-      1068,
-      496,
-      1509,
+      1350,
+      452,
+      1900,
       1119
      ],
-     "median": 57.3,
-     "under": 0.129
+     "median": 56.8,
+     "under": 0
     },
     {
      "screen": "art-runs/yard-beast/style/gloss/screens/5-the-home.2560x1440.png",
      "box": [
-      1859,
-      808,
-      2107,
+      2068,
+      821,
+      2307,
+      1120
+     ],
+     "median": 50.8,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/6-the-cover.1024x768.png",
+     "box": [
+      539,
+      225,
+      801,
+      501
+     ],
+     "median": 43.2,
+     "under": 0.001
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/6-the-cover.2560x1440.png",
+     "box": [
+      1297,
+      428,
+      1951,
       1119
      ],
-     "median": 51.8,
+     "median": 55.4,
+     "under": 0.08
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.1024x768.png",
+     "box": [
+      115,
+      229,
+      308,
+      456
+     ],
+     "median": 41.3,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.1024x768.png",
+     "box": [
+      473,
+      233,
+      640,
+      456
+     ],
+     "median": 31.3,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.1024x768.png",
+     "box": [
+      818,
+      342,
+      945,
+      457
+     ],
+     "median": 27.6,
+     "under": 0.017
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.2560x1440.png",
+     "box": [
+      288,
+      437,
+      771,
+      1007
+     ],
+     "median": 54.2,
+     "under": 0.002
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.2560x1440.png",
+     "box": [
+      1183,
+      449,
+      1600,
+      1007
+     ],
+     "median": 54.1,
+     "under": 0.119
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/7-one-beyond-the-fight.2560x1440.png",
+     "box": [
+      2045,
+      720,
+      2363,
+      1007
+     ],
+     "median": 42.2,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/8-one-beyond-the-run.1024x768.png",
+     "box": [
+      878,
+      619,
+      992,
+      757
+     ],
+     "median": 28.7,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-beast/style/gloss/screens/8-one-beyond-the-run.2560x1440.png",
+     "box": [
+      2050,
+      918,
+      2462,
+      1419
+     ],
+     "median": 52.9,
      "under": 0
     }
    ]
@@ -9851,6 +9961,13 @@
    "style": "draft-codex (Cold Porcelain)",
    "why": "set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one hue for cast and ground, 77% of the cast in two neighbouring blues (three judges of three)",
    "n": 36,
+   "redOrange": 0,
+   "top": "blue"
+  },
+  {
+   "style": "draft-codex r2 (Night Wash)",
+   "why": "set aside by the style stage (T6 r2, 2026-12-10), not by the owner: a strong cast on near-neutral rooms, so its composed screens hold a third of the kept style's colour, and built figures with no face for the fear the owner asked for (three judges of three)",
+   "n": 32,
    "redOrange": 0,
    "top": "blue"
   }

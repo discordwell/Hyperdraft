@@ -1,6 +1,0 @@
-size card
-camera px 10.8 turn 25 pitch 22
-origin 0.52 0.77
-sky #668479 #b3c7aa horizon 0.94
-point 9 9 14 #f0fff1 54 strength 0.30
-object ../props/cage.vox keyline creases

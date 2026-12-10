@@ -12,8 +12,10 @@
 //                    accepted plates and composed screens (tools/art/check/references/four-dollars.json). The outline
 //                    line is beast's own, read by record.ts's recordOutline on the kept style's composed screens and
 //                    their masks (style/gloss/screens): the weakest figure there is the line.
-//   discarded        the first game's two palettes, the owner's verdict on orange, and the two palettes this stage
-//                    set aside, each measured on its cast as every style is.
+//   discarded        the first game's two palettes, the owner's verdict on orange; the two palettes this stage set
+//                    aside in its first round, as that round measured them (their pictures are in the repository's
+//                    history, no longer on disk); and the one it set aside in its second round, measured here on
+//                    its cast as every style is. The second round's two painted drafts are the kept palette itself.
 //
 //   node art-runs/yard-beast/style/gloss/compose/refs.mts [--out FILE] [--workers N] [--check]
 
@@ -34,10 +36,15 @@ const GAME = join(REPO, "docs/yard/beast/style/references.json");
 const RUN = join(REPO, "art-runs/yard-beast");
 const KEPT = join(RUN, "final/gloss");
 
-/** The palettes this stage set aside, each a draft's finals. */
+/** The palettes this stage set aside in its first round, as that round's run of this script measured them. */
+const ROUND_1 = [
+  { style: "draft-1 (Tiled)", why: "set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one family of hue, cyan cloth on cyan tile, the hero the colour of his wall (two judges of three)", n: 15, redOrange: 0.0017, top: "cyan" },
+  { style: "draft-codex (Cold Porcelain)", why: "set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one hue for cast and ground, 77% of the cast in two neighbouring blues (three judges of three)", n: 36, redOrange: 0, top: "blue" },
+] as const;
+
+/** The palettes this stage set aside in its second round, each a draft's finals, measured here. */
 const SET_ASIDE = [
-  { style: "draft-1 (Tiled)", dir: "style/draft-1/final", why: "set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one family of hue, cyan cloth on cyan tile, the hero the colour of his wall (two judges of three)" },
-  { style: "draft-codex (Cold Porcelain)", dir: "style/draft-codex/final", why: "set aside by the style stage (T6 r1, 2026-12-10), not by the owner: one hue for cast and ground, 77% of the cast in two neighbouring blues (three judges of three)" },
+  { style: "draft-codex r2 (Night Wash)", dir: "style/draft-codex/final", why: "set aside by the style stage (T6 r2, 2026-12-10), not by the owner: a strong cast on near-neutral rooms, so its composed screens hold a third of the kept style's colour, and built figures with no face for the fear the owner asked for (three judges of three)" },
 ] as const;
 
 const r4 = (x: number): number => Math.round(x * 10000) / 10000;
@@ -71,7 +78,7 @@ export function recordBeast(workers: number): References {
   });
   const outline = recordOutline(
     join(RUN, "style/gloss/screens"),
-    "the kept style's figures on its own composed screens (the style stage's first round, art-runs/yard-beast/style/gloss/screens, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of beast's",
+    "the kept style's figures on its own composed screens (the style stage's second round, art-runs/yard-beast/style/gloss/screens, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of beast's",
     workers,
   );
   return {
@@ -85,7 +92,7 @@ export function recordBeast(workers: number): References {
     summary: research.summary,
     picked: {
       style: "gloss",
-      batch: "final/gloss, the cast: every figure in every pose (pnpm art:finals --game beast gloss), as the style stage's first round kept it",
+      batch: "final/gloss, the cast: every figure in every pose (pnpm art:finals --game beast gloss), as the style stage's second round kept it",
       n: picked.length,
       saturated: { mean: r4(m), se: r4(se), floor: r4(m - 2 * se) },
       chroma: r4(mean(picked.map((c) => c.chroma))),
@@ -98,7 +105,7 @@ export function recordBeast(workers: number): References {
       ...(first.accepted.screens === undefined ? {} : { screens: { ...first.accepted.screens, what: `the first game's, carried until the owner accepts a composed screen of beast's: ${first.accepted.screens.what}` } }),
       outline,
     },
-    discarded: [...first.discarded.map((d) => ({ ...d, why: `the first game's: ${d.why}` })), ...aside],
+    discarded: [...first.discarded.map((d) => ({ ...d, why: `the first game's: ${d.why}` })), ...ROUND_1, ...aside],
   };
 }
 

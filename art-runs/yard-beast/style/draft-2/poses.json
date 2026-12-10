@@ -1,19 +1,24 @@
 {
- "style": "draft-2 (Gloss Paint and Chalk)",
- "about": "The pose plan for motion, from the start. 'painted' poses are pictures from the image tool, drawn from the figure's sheet or idle as the reference; 'code' poses are the client's: a move, a squash, a tint or a held frame of a painted pose. Every figure faces the other side: the Beast screen-right, every foe screen-left.",
- "beats": {
-  "idle": "the figure at rest; the client breathes it (a 2% squash on a slow loop)",
-  "attack": "the wind-up is the idle leaned back 4 degrees in code; the painted attack is the contact frame, held 120 ms",
-  "hit": "the painted hit, held 160 ms, with a short shove away from the blow in code",
-  "recover": "code: ease from the hit back to the idle over 240 ms",
-  "defeat": "for a foe, the cage: the code-drawn cage drops over the idle and its tag is chalked (no one dies, LN12 (3)); for the Beast, a painted defeat pose"
- },
- "figures": {
-  "beast": {"painted": ["idle", "attack", "hit"], "to_paint": ["defeat: sat on the floor, arms folded, sulking at a cage door that is shut on him"], "code": ["wind-up", "recover", "the chalk mark on a caught foe's cage"]},
-  "porter": {"painted": ["idle"], "to_paint": ["hold: one arm out holding a door, eyes closed, smiling (his 'attack': he opens a door and something comes through)", "hit: a small step back, a hand to his cap, still smiling", "defeat: stepping into a cell, holding its door from the inside"], "code": ["recover"]},
-  "moth": {"painted": ["idle", "attack", "hit"], "to_paint": [], "code": ["hover bob", "recover", "caged"]},
-  "guard": {"painted": ["idle", "attack", "hit"], "to_paint": [], "code": ["recover", "caged"]},
-  "dog": {"painted": ["idle", "attack", "hit"], "to_paint": [], "code": ["recover", "caged"]},
-  "nan": {"painted": ["idle"], "to_paint": [], "code": ["her shadow on the wall moves a beat after she does"]}
- }
+  "painted": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+  ],
+  "roles": {
+    "boss": [
+      "contact"
+    ]
+  },
+  "enemies": {},
+  "code": [
+    "walk",
+    "lunge",
+    "knock",
+    "shake",
+    "flinch",
+    "bob",
+    "recover",
+    "cower"
+  ]
 }
