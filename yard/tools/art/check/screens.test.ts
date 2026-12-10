@@ -61,8 +61,8 @@ describe("the rules", () => {
   // built screens read 20.4% to 63.3% strong colour, its kept style's 71.0% to 90.0%; both passed on hues and the band.
   it("holds each screen's strong colour to the picked style's own floor, the least of its kept screens", () => {
     const at = (file: string, strong: number) => ({ file, width: 1024, hues: 4.3, edgeBand: 0.1, strong });
-    const delve: References = { ...REFS, picked: { ...REFS.picked!, style: "voxel", screens: { ...STRONG, strong: 0.71 } } };
-    const r = screens([at("built-4-run.png", 0.204), at("built-1-meadow-fight.png", 0.633), at("kept-run.png", 0.71)], delve);
+    const voxel: References = { ...REFS, picked: { ...REFS.picked!, style: "voxel", screens: { ...STRONG, strong: 0.71 } } };
+    const r = screens([at("built-4-run.png", 0.204), at("built-1-meadow-fight.png", 0.633), at("kept-run.png", 0.71)], voxel);
     expect(r.state).toBe("fail");
     expect(r.faults.map((f) => f.path)).toEqual(["built-4-run.png", "built-1-meadow-fight.png"]);
     expect(r.faults[0]!.message).toBe("strong colour 20.4% of the screen, under 71.0%, the least of the picked style's own kept screens (voxel)");
