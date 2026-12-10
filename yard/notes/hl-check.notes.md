@@ -52,3 +52,12 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
 - B's line for the checker (screen.text-size with Names on): not built here; a facts-walker feature, not a small fix.
   names.spec holds the floor wherever gfx:input runs (the head jobs at J1, F4, F6; G4's brief).
 - Item 8 started in the background (text digest head and trunk archive, trace gate, wiki both, pnpm game).
+- Item 7, the first game (no model change to its route): its calibration lines at the trunk (archive) and the head:
+  the same owner's line, workshop words and 88-word speech and four known-good lines; the head adds the clipped line
+  "Ida gave. Key Dot's. Room landlady." (run key c241100c1a162df3 to ae8314881300c56d, so it is calibrated once more).
+  Model readers on a scratch root (the scratch words lane, --panel 3 --sample 1, 24 calibration calls + 3): seated
+  claude-opus, codex, claude-sonnet, none replaced; each failed the clipped line as "nobody says it this way" and
+  passed every known-good line, as the old plants. Seating: the pool's first three, as before.
+- Delve's client tests (games/delve/client/vitest.config.ts, run by delve's pnpm gfx) at the merged head: 7 files,
+  268 tests pass, so the shell's changes break none of delve's client tests.
+- Reports drafted: harness-HL.md (asks, commands) and harness-HL-check.md (items 1 to 5 written; 6 to 8 to fill).
