@@ -128,8 +128,9 @@ export function countWords(doc: Document = document, root: Element = doc.body): 
     // A card's or relic's rules text may name a turn ("if it is turn 1"): a rule, not a count of turns.
     if (kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data))) clock.push(`"${node.data.trim()}"`);
     // A step's name is the case's own text, as a card's is (screen look 5, 2026-12-05: "Off at the car barn" is the
-    // step's name, not the screen's sentence); it counts, and is no block.
-    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name") === null) {
+    // step's name, not the screen's sentence); so is the case's name over its first frame (W3: "Last Call at the Gilded
+    // Bell"). Each counts, and is no block.
+    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name, .case-name") === null) {
       const b = blockOf(node.parentElement);
       blocks.set(b, [...(blocks.get(b) ?? []), ...t]);
     }

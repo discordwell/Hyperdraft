@@ -532,7 +532,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const tokens = node.data.split(/\s+/).filter((w) => /\p{L}/u.test(w));
     const kind = kindOf(el);
     let block: number | null = null;
-    if (tokens.length > 0 && (kind === "screen" || kind === "cards") && el.closest(".enc-tile-name") === null) {
+    if (tokens.length > 0 && (kind === "screen" || kind === "cards") && el.closest(".enc-tile-name, .case-name") === null) {
       const b = blockOf(el);
       block = blockIds.get(b) ?? blockIds.size;
       blockIds.set(b, block);
