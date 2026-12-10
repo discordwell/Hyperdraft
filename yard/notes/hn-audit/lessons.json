@@ -1,0 +1,5135 @@
+[
+  {
+    "id": "map-shows-ahead",
+    "lesson": "Where the run branches, the player sees each way on and the kind of every stop ahead (a fight, a harder fight, a shop, a rest) before choosing, so a route through the act can be planned.",
+    "quotes": [
+      {
+        "text": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. ... so you can basically plot your way out through the act.",
+        "source": "BRIEF 5.27"
+      },
+      {
+        "text": "on the map everything shows whether it's an elite, a primarily investigative, or a primarily combat-based / you get an idea of what it might require through text",
+        "source": "BRIEF 1.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN22",
+        "scope": "every-game",
+        "holder": "pending harness: check:band:design.map-shows-ahead",
+        "binding": "kept"
+      },
+      {
+        "id": "L20",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.lead-kind-and-hint",
+        "binding": "kept"
+      },
+      {
+        "id": "LN21",
+        "scope": "game:beast",
+        "holder": "pending harness: check:advisory:content.branching-map-census",
+        "binding": "kept"
+      }
+    ],
+    "today": "Nothing. screen.harder-way (gate T7 G2 G4 J1 F1 F6) holds only that the harder way is marked with its pay. T2.draft.md says the run between fights is \"not another game's map or board under new words\", which steers a draft away from the genre's branching map. Delve and beast both marked the parity Map line `changed`, \"Never shown whole\".",
+    "gap": "pending",
+    "hold": "check:screen.map-shows-ahead + brief:T2 (T2.draft reworded)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "T2",
+      "T7",
+      "G2",
+      "G4",
+      "J1",
+      "F1",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 1,
+    "list": "A+B",
+    "checked": "grep 'ahead|branching|kind of every stop' over stages/, head.md, checks/: no holder; read checks/screen/harder-way.check.ts header (marks the harder way only); read T2.draft.md line 10.",
+    "found": "FG 6; PR 89; BL 82; SL 78; TN LN22 and gap 1"
+  },
+  {
+    "id": "run-page-in-world",
+    "lesson": "The run page between fights is drawn as a thing of the game's world (an in-universe map of the place, the walls that are shut), so a glance says where the player is, what is being chosen and what is closed.",
+    "quotes": [
+      {
+        "text": "this can use a visual pass, like the fact that you can only select from the three options ... Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing.",
+        "source": "BRIEF 5.24"
+      },
+      {
+        "text": "This should look like an in-universe map of the SCP facility that you're plotting your course out on.",
+        "source": "BRIEF 5.27 (the request relayed to this workflow)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN23",
+        "scope": "game:beast",
+        "holder": "pending harness: check:advisory:screen.map-in-universe-census",
+        "binding": "kept"
+      },
+      {
+        "id": "delve LN46",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md (maintainer, by hand)",
+        "binding": null
+      }
+    ],
+    "today": "T2.draft asks that the run between fights be \"this game's own\"; T6.draft composes \"the run between fights\" as a screen. Nothing asks that it be drawn as an object of the world or read at a glance; screen.first-look reads only pages with a pending choice.",
+    "gap": "scoped",
+    "hold": "brief:T6,T7,G2,G4 (new every-game row) + judge:the G4 and J1 lookers; later check:screen.run-page-read",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T6",
+      "T7",
+      "G2",
+      "G4",
+      "J1"
+    ],
+    "tier": 1,
+    "rank": 2,
+    "list": "A",
+    "checked": "grep 'in-universe|of the world|a thing of' over stages/ and checks/: none; read T2.draft.md, T6.draft.md, checks/screen/first-look.check.ts registration (G4 J1 F1 F6, pending-choice pages).",
+    "found": "BL 66; SG 28; SL 78 (half); TN LN22 note"
+  },
+  {
+    "id": "intro-pictured",
+    "lesson": "A run opens on two or three pictured screens with few words, so the player knows who he is and what he is doing before the first fight.",
+    "quotes": [
+      {
+        "text": "Give me an actual intro, a little bit of story (or maybe not story), or a couple of screens for cutscenes.",
+        "source": "BRIEF 5.24"
+      },
+      {
+        "text": "it needs some transition and it needs an introduction / The game needs an intro",
+        "source": "BRIEF 5.7 (L109)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L109",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:a run opens with an introduction, with its example; a first-look reader says who they are and what they are doing",
+        "binding": "kept"
+      },
+      {
+        "id": "delve LN47",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md",
+        "binding": null
+      },
+      {
+        "id": "ask T2-intro-pictures",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "open on delve and beast (runs/*/asks.jsonl, read by SG)",
+        "binding": null
+      }
+    ],
+    "today": "screen.intro-read (gate G4 J1 F1 F6) holds that an intro page exists and that readers can say who the player is; it reads text. G4.wire writes `intro.ts` lines only; T6.draft paints \"the intro's first picture\". The shell's Intro holds lines only.",
+    "gap": "missing",
+    "hold": "check:screen.intro-pictured + brief:T2 (T2.draft) + default:the shell's pictured Intro (packages/shell)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "T2",
+      "T6",
+      "G1",
+      "G4",
+      "J1",
+      "F1",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 3,
+    "list": "A+B",
+    "checked": "read checks/screen/intro-read.check.ts header (text intro, two readers); grep 'intro' over stages/: T6.draft one picture, G4.wire lines; no row has the 5.24 words.",
+    "found": "BL 68; SG 29; SL 79"
+  },
+  {
+    "id": "theme-of-its-kind",
+    "lesson": "When the theme names a game or a genre, the new game is unmistakably of that kind in its verbs, its run and its look, while taking nothing that is that game's own.",
+    "quotes": [
+      {
+        "text": "Also I kind of thought this would be more like Minecraft ... I just expected more Minecraft reference and less like, 'Oh you're underground and chasing down the sun.'",
+        "source": "BRIEF 5.25"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN4",
+        "scope": "game:delve",
+        "holder": "brief line",
+        "binding": "kept"
+      },
+      {
+        "id": "delve LN48",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md (the run went back to its story and style)",
+        "binding": null
+      }
+    ],
+    "today": "Only the \"nothing of theirs\" half reaches a new game: T1.architect's belongs list, research.names (gate F6), T6.draft \"A kind of look is anyone's\". T1.architect asks for \"a reader brief on what the theme's genre does\", and no later stage is asked to take its verbs up. LN4's line is delve's.",
+    "gap": "scoped",
+    "hold": "brief:T1,T2,T3,T6 (new every-game row) + judge:T2 judges (T2.judge)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "T2",
+      "T3",
+      "T6"
+    ],
+    "tier": 1,
+    "rank": 4,
+    "list": "A",
+    "checked": "grep 'of its kind|unmistakabl|genre does|verbs' over stages/: T1.architect line 9 only; read T2.judge.md (no such lens).",
+    "found": "BL 69; SG 30"
+  },
+  {
+    "id": "owner-numbers-as-given",
+    "lesson": "An owner's numbers or worked example are built first exactly as given, pinned by a test with a dated comment, and move only on evidence with a cause row.",
+    "quotes": [
+      {
+        "text": "At 3 drinks it's just a 20% chance to miss ... At 5 drinks it's a 40/20 / You refuse to drink any more once you've hit ten.",
+        "source": "BRIEF 5.3 (the drinking table, built twice before it was built as given)"
+      },
+      {
+        "text": "It's your game. You can change things ... I was simply spitballing.",
+        "source": "BRIEF 5.5 (L81: numbers move on evidence, with the reason)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "P8",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:content.owner-numbers",
+        "binding": "kept"
+      },
+      {
+        "id": "L72",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: brief:The owner's table is built first exactly as given, with a dated comment; its steps may move with a cause table.",
+        "binding": "loose"
+      },
+      {
+        "id": "L72-ten",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.owner-numbers",
+        "binding": "kept"
+      },
+      {
+        "id": "LN7",
+        "scope": "game:beast",
+        "holder": "brief line",
+        "binding": "loose"
+      },
+      {
+        "id": "LN17",
+        "scope": "game:beast",
+        "holder": "brief line",
+        "binding": "loose"
+      },
+      {
+        "id": "LN18",
+        "scope": "game:beast",
+        "holder": "brief line",
+        "binding": "loose"
+      }
+    ],
+    "today": "head.md says only \"An owner's detail keeps its dated comment\". \"Built first exactly as given\" lives in the first game's L72 line and the beast's LN7, LN17 and LN18 lines, each written again by hand for its own game. P8 waits on content.owner-numbers, which does not exist.",
+    "gap": "pending",
+    "hold": "brief:every via head.md + check:content.owner-numbers",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A1",
+      "A3",
+      "A4",
+      "A6",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 5,
+    "list": "A+B",
+    "checked": "grep 'as given|dated comment' over stages/, head.md, checks/: head.md:39 only; jq rows L72, LN7, LN17, LN18 (same line, three games' scopes).",
+    "found": "FG 31; PR 75; SL 63; TN P8"
+  },
+  {
+    "id": "act1-curve",
+    "lesson": "On Hard a blind first run loses and Act 1 is easy for a player who knows the game; an expert's easy Act 1 is no finding, and no stage hardens Act 1 for it.",
+    "quotes": [
+      {
+        "text": "I think Act One being a pushover when you know what you're doing. The first, I literally jumped right in ... I kind of got my shit kicked in, which is as it should be. I think the balance there, at least, is fine.",
+        "source": "BRIEF 5.23"
+      }
+    ],
+    "rows": [
+      {
+        "id": "delve LN43",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md",
+        "binding": null
+      },
+      {
+        "id": "memory first_run_loses_expert_walks_act1",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "saved lesson",
+        "binding": null
+      }
+    ],
+    "today": "Only a comment in checks/fights/first-turn.check.ts. A6.md's \"Power meets power\" grows enemies against a build too strong for its band, and fights.spread is read on the reference (targets.ts), so a new game's A6 would harden an Act 1 the owner approved.",
+    "gap": "missing",
+    "hold": "brief:A6,F3,A7,G4 (new every-game row, carried) + A6.md wording",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A6",
+      "A7",
+      "G4",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 7,
+    "list": "A",
+    "checked": "grep 'walkover|pushover|blind first|first run' over stages/, checks/: first-turn.check.ts:11 comment only; read A6.md (power meets power), targets.ts fights.spread (on REFERENCE).",
+    "found": "BL 56; SG 17; SL 20"
+  },
+  {
+    "id": "lone-card-trim",
+    "lesson": "A card strong by itself or far over its rarity's spread is trimmed toward that spread while the game's level stays, and enemies that punish a build short of defence stay as they are.",
+    "quotes": [
+      {
+        "text": "some cards are a little bit over-tuned by themselves ... when I didn't have enough block, I kind of got my ass kicked so upgrades shouldn't necessarily be so big. ... find the cards that are over-tuned by themselves and make them a little bit less so. ... use the extra overtuned as a base and then dial it slightly down",
+        "source": "BRIEF 5.19"
+      }
+    ],
+    "rows": [],
+    "today": "A6.md's proposal gate refuses any player-side cut unless the win rate is over its band after enemy growth was tried and failed; F3.md repeats it. So the trim the owner asked for on 5.19 cannot be made by a new game's tuning stage. F3's \"Tune down from strong\" holds the base, not the trim.",
+    "gap": "missing",
+    "hold": "brief:A6,F3 (A6.md's gate gains the exemption) + check:balance.proposal-gate reads it",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A6",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 8,
+    "list": "A",
+    "checked": "read A6.md (the gate's first bullet) and F3.md (Over the band, enemies grow first); no row quotes 5.19's trim.",
+    "found": "BL 41; SL 14"
+  },
+  {
+    "id": "hidden-intent-answer",
+    "lesson": "Hidden enemy intent stays only where the player has a visible answer he chooses, and how much is hidden and how often the answer is used are measured.",
+    "quotes": [
+      {
+        "text": "Blocking out enemy intent is really annoying. Maybe that's kind of the point.",
+        "source": "BRIEF 5.23"
+      }
+    ],
+    "rows": [
+      {
+        "id": "delve LN43, LN53",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md; notes/delve-balance/hidden.md: 249 of the owner's last-act health lost to hidden intents",
+        "binding": null
+      }
+    ],
+    "today": "Nothing. The mechanic contract lists `intentHidden` as a module member; screen.truth holds only that a hidden intent is drawn as unread.",
+    "gap": "missing",
+    "hold": "brief:T3 (T3.draft) + brief:A4 (new every-game row, carried); later check:fights.hidden-answered",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A4",
+      "A6"
+    ],
+    "tier": 1,
+    "rank": 10,
+    "list": "A",
+    "checked": "grep 'hidden|hide' over stages/, checks/: contract.check.ts intentHidden, truth.ts unread only.",
+    "found": "BL 59; SG 20; SL 22"
+  },
+  {
+    "id": "iterations-carried",
+    "lesson": "Every instruction and correction given on one game is carried by the harness to the next, so none is said twice, and the ledger shows which are not yet held.",
+    "quotes": [
+      {
+        "text": "I want you to take all of the iterations that I've done on both this and her mark and use that because ultimately what I want to do is be able to one-shot these roguelikes.",
+        "source": "BRIEF 5.27"
+      },
+      {
+        "text": "take all of this instruction that I've given ... especially the corrections that I've had to make over time ... and use that",
+        "source": "BRIEF 5.11 (L136)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN20",
+        "scope": "every-game",
+        "holder": "pending harness: check:advisory:content.iterations-carried-census",
+        "binding": "kept"
+      },
+      {
+        "id": "L136",
+        "scope": "every-game",
+        "holder": "default harness/ledger/check.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "`pnpm yard ledger check` passes with 113 rows pending (57 every-game) and 82 lessons scoped to the first game; a pending check row reaches no brief. This audit is the census, by hand.",
+    "gap": "pending",
+    "hold": "check:content.iterations-carried-census",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T0",
+      "F8"
+    ],
+    "tier": 1,
+    "rank": 12,
+    "list": "A+B",
+    "checked": "ran `pnpm yard ledger check` here: ok, pending 113; read ledger/check.ts holder rules (a pending row is listed, never failed).",
+    "found": "PR 66; BL 80; SL 55; TN LN20 and gap 2"
+  },
+  {
+    "id": "summons-counted",
+    "lesson": "Summons are counted per enemy action and per room so no enemy calls two at once and no room's head count runs away; no summon is sized against its caller, and a weak caller who brings a strong foe is a good fight.",
+    "quotes": [
+      {
+        "text": "enemies spawning their equal-power-level enemies feels a little bit broken",
+        "source": "BRIEF 5.10"
+      },
+      {
+        "text": "Okay it doesn't have to be a test-enforced rule. ... Honestly being able to call in one guy is fine. ... one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand.",
+        "source": "BRIEF 5.13"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L126",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.summons-census",
+        "binding": "loose"
+      },
+      {
+        "id": "B5.13-summons",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.summons-census",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.13-weak-caller",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: brief:One call for one person is fine, and a weak caller who brings a hard person is a good fight; no summon is sized against its summoner.",
+        "binding": "loose"
+      }
+    ],
+    "today": "Nothing for a new game: all three rows are the first game's, and B5.13-weak-caller's carried line is dropped by generate.ts inScope. targets.ts keeps summons.strength only as a withdrawn note. No stage text names summons.",
+    "gap": "scoped",
+    "hold": "brief:A3,A4,A6,F1,F3 (rescope B5.13-weak-caller) + check:content.summons-census (advisory, as he asked)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "F1"
+    ],
+    "tier": 1,
+    "rank": 11,
+    "list": "A+B",
+    "checked": "grep 'summon' over stages/, checks/, head.md: only targets.ts:671-681 (withdrawn); carry.json B5.13-weak-caller; generate.ts:91 inScope.",
+    "found": "FG 53, 54; BL 1, 2"
+  },
+  {
+    "id": "rare-pity",
+    "lesson": "A boss offers only rares, and the chance of a rare rises until one is seen, in every game.",
+    "quotes": [
+      {
+        "text": "every boss always drops only rare cards, and just the mechanic of increasing rarity until you see a rare (so you're not getting draw screwed). I think that's good enough that we could just make that, or something like that, part of all the games.",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-rarity-boss",
+        "scope": "every-game",
+        "holder": "pending Y1: default:a boss offers only rares, and the chance of a rare rises until one is seen, with its example",
+        "binding": "loose"
+      }
+    ],
+    "today": "A4.md: \"a boss offers only rares\". The pity half: the core supports `rarePity`, the scaffold writes it off (`{ start: 0, perCommon: 0 }`), and delve's screens.json claims it while its content turns it off.",
+    "gap": "pending",
+    "hold": "default:harness/scaffold/content/index.ts (pity on) + check:content.rare-pity (advisory: the row is loose)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A3",
+      "A4",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 15,
+    "list": "B",
+    "checked": "grep 'pity|rarePity' over stages/, checks/, scaffold/: scaffold/content/index.ts:93 only, set to 0; A4.md rewards line.",
+    "found": "PR 84; BL 24; TN B5.14-rarity-boss (said none: wrong, the field is required and set off)"
+  },
+  {
+    "id": "services-at-home",
+    "lesson": "Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, at one home that is the same place in every act.",
+    "quotes": [
+      {
+        "text": "a fixed number of ... non-encounter actions. Maybe every act they get four or so. They can either upgrade a card, regain some health, or shop. and they can choose when",
+        "source": "BRIEF 1.4 (L24)"
+      },
+      {
+        "text": "both the study and the rest should be in your office because you're going to the office. / We should just have it consistently be there.",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L24",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:four days off an act, spent on an upgrade, a heal or the shop, when the player picks",
+        "binding": "loose"
+      },
+      {
+        "id": "B5.14-office",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:upgrade and rest are at the home in every act, with its example",
+        "binding": "kept"
+      }
+    ],
+    "today": "T2.draft asks \"what the home is\". Scarcity is held only by the days chassis (scaffold `offDutyPerAct: 2`), which delve and beast each replaced with their own run layer; nothing says every act keeps the services at one place.",
+    "gap": "scoped",
+    "hold": "brief:T2,T3,A4 (L24 and B5.14-office rescoped, rewritten as one carried line); later check:content.services-at-home",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T3",
+      "A4"
+    ],
+    "tier": 1,
+    "rank": 16,
+    "list": "A",
+    "checked": "grep 'home|scarce|offDuty' over stages/, scaffold/: T2.draft line 10, T3.draft (scarce in a turn), scaffold offDutyPerAct.",
+    "found": "FG 10, 40; BL 20"
+  },
+  {
+    "id": "styled-controls",
+    "lesson": "The controls a player touches most (end turn, energy) are drawn in the style's or the theme's own character and keep their plain meaning, while panels stay flat.",
+    "quotes": [
+      {
+        "text": "I like the more stylised End Turn banner and 3/3",
+        "source": "BRIEF 5.1 (L61)"
+      },
+      {
+        "text": "You could make the next turn button look like a YouTube play, with references to like and subscribe.",
+        "source": "BRIEF 5.27 (LN17)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L61",
+        "scope": "game:four-dollars",
+        "holder": "pending X5: brief:The end-turn control and the energy counter are drawn in the style; panels stay flat.",
+        "binding": "kept"
+      },
+      {
+        "id": "LN17",
+        "scope": "game:beast",
+        "holder": "brief line",
+        "binding": "loose"
+      },
+      {
+        "id": "LN24",
+        "scope": "game:beast",
+        "holder": "none (a judge, no check: the stop-1 reader and T6's referee)",
+        "binding": "kept"
+      }
+    ],
+    "today": "Nothing for a new game: L61's carried line (T6 T7 G2 G4) is the first game's and inScope drops it; LN17 and LN24 are the beast's. T7's \"a tooltip on everything\" holds the plain meaning.",
+    "gap": "scoped",
+    "hold": "brief:T6,T7,G2,G4 (rescope L61); later check:screen.styled-controls",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T6",
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "tier": 1,
+    "rank": 17,
+    "list": "A",
+    "checked": "grep 'end.?turn|energy' over stages/: nothing about the look; carry.json L61.",
+    "found": "FG 28; BL 78"
+  },
+  {
+    "id": "send-up-marks",
+    "lesson": "A send-up of a real person, company or product uses none of their names, face, voice, logos or trade dress and puts no words in their mouth, held to the research's belongs list.",
+    "quotes": [
+      {
+        "text": "The premise is that you are the Beast, a reference to Mr. Beast.",
+        "source": "BRIEF 5.26"
+      },
+      {
+        "text": "You could make it look like a video and your protagonist is the beast of YouTube.",
+        "source": "BRIEF 5.27 (LN24's made-up site)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN12-send-up",
+        "scope": "game:beast",
+        "holder": "check research.names",
+        "binding": "kept"
+      },
+      {
+        "id": "LN24",
+        "scope": "game:beast",
+        "holder": "none (a judge, no check: the stop-1 reader and T6's referee)",
+        "binding": "kept"
+      }
+    ],
+    "today": "research.names (gate F6) reads any game's belongs list, but T1.architect asks for \"what belongs to one existing game\" only, so a person's or a company's marks are listed only when a run thinks of it (the beast's LN12 by hand).",
+    "gap": "scoped",
+    "hold": "brief:T1 (T1.architect) + brief:T2,T6,T7 (new every-game row, carried); research.names then gates it",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "T2",
+      "T6",
+      "T7",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 18,
+    "list": "A",
+    "checked": "read T1.architect.md (belongs list: one existing game); grep 'send-up|real person|company|brand' over stages/: none.",
+    "found": "BL 73; SG beast LN12 (1), LN24"
+  },
+  {
+    "id": "story-shown-to-owner",
+    "lesson": "The owner is shown the story plainly and every line in play order with who says it, so he can edit it, and a line he rewords stays his.",
+    "quotes": [
+      {
+        "text": "Tell me the story; tell me the words you're using so I can iterate on it",
+        "source": "BRIEF 5.22"
+      }
+    ],
+    "rows": [],
+    "today": "stop/story.ts opens the theme stop on title, hook, villain, the one page and the screens; no stop shows every line. WORDS.md rule 10 keeps his reworded lines (bible/owner-words.json). Her Mark's line list was made by hand (tools/words/census.ts).",
+    "gap": "missing",
+    "hold": "default:harness/stop/story.ts (the theme stop prints the cold read's route line by line with speakers)",
+    "new_check": false,
+    "cost": "medium",
+    "stages": [
+      "T8",
+      "J2",
+      "F8"
+    ],
+    "tier": 1,
+    "rank": 21,
+    "list": "pending",
+    "checked": "read stop/story.ts header (title, hook, villain, page, screens).",
+    "found": "BL 52"
+  },
+  {
+    "id": "balance-read-after-owner",
+    "lesson": "After the owner plays, the next stop page reports a balance read from his runs and the players': what ends runs, where the game is solved, what is never taken, and what would change.",
+    "quotes": [
+      {
+        "text": "I'm curious to see what you find from the balance. I'll play one more game now that I have a strategy that I think I figured out.",
+        "source": "BRIEF 5.23"
+      },
+      {
+        "text": "do you have any idea of which cards are good and which cards are bad? Does your test harness have any code for this?",
+        "source": "owner-ledger L106"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L106",
+        "scope": "every-game",
+        "holder": "stop Spoilers",
+        "binding": "loose"
+      },
+      {
+        "id": "B5.13-beat",
+        "scope": "game:four-dollars",
+        "holder": "default harness/cmd/owner-runs.ts",
+        "binding": "loose"
+      },
+      {
+        "id": "yard/notes/delve-balance/READ.md",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "made by hand for delve; maintainer notes LN51 to LN56",
+        "binding": null
+      }
+    ],
+    "today": "`yard owner-runs` prints his runs against the search; players.c0 (advisory) lists runs where a person got further. The stop page's Spoilers part exists and nothing writes `stops/<n>/spoilers/`.",
+    "gap": "by-hand",
+    "hold": "default:harness/stop/page.ts (the Spoilers part written from the sim, the lab and his runs)",
+    "new_check": false,
+    "cost": "medium",
+    "stages": [
+      "T8",
+      "J2",
+      "F8"
+    ],
+    "tier": 1,
+    "rank": 22,
+    "list": "pending",
+    "checked": "grep 'balance read|READ.md|spoilers' in cmd/owner-runs.ts, stop/page.ts: nothing writes the part.",
+    "found": "BL 58; SG 19; SL 80 (said none); PR 55"
+  },
+  {
+    "id": "seat-scratch-folders",
+    "lesson": "Each seat keeps its scratch files in a folder of its own, trusts a finished marker only from its own process, and starts no process that outlives it.",
+    "quotes": [
+      {
+        "text": "(no owner words: two runs' maintainers filed it by hand after shared scratch files and a stale verdict file failed a round)",
+        "source": "delve LN60; beast LN16"
+      }
+    ],
+    "rows": [
+      {
+        "id": "delve LN60",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md",
+        "binding": null
+      },
+      {
+        "id": "beast LN16",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/beast/late-notes.md; ask T2-lane-verdict",
+        "binding": null
+      }
+    ],
+    "today": "head.md says nothing of scratch files; stage end refuses a lane with a live process (L83). Both later runs learned it by hand.",
+    "gap": "by-hand",
+    "hold": "brief:every via head.md",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T3",
+      "T6",
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 24,
+    "list": "A",
+    "checked": "grep -i scratch over brief/generate.ts, head.md, brief/roles.ts: none.",
+    "found": "SG beast LN16"
+  },
+  {
+    "id": "turn-teased",
+    "lesson": "A turn in the story's genre or tone is teased by hints that rise act by act, each with a plain cover, never sprung.",
+    "quotes": [
+      {
+        "text": "If we're going to do this sudden switch into the occult, I think it's kind of good to tease it a little bit.",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-tease",
+        "scope": "game:four-dollars",
+        "holder": "check story.turn-teased",
+        "binding": "loose"
+      }
+    ],
+    "today": "story.turn-teased (advisory, T2 A4 F1) runs on every game, but its row is the first game's, so no brief names it and a new game's bible may drop the default with no departure. No stage text says it.",
+    "gap": "scoped",
+    "hold": "brief:T2,A4,F1 (rescope B5.14-tease: a check-held every-game row prints in the briefs of its check's stages)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "tier": 1,
+    "rank": 23,
+    "list": "A",
+    "checked": "grep 'tease' over stages/, checks/: turn-teased.check.ts only; generate.ts ownerRows prints check-held rows in scope.",
+    "found": "FG 66; BL 12; SL 40"
+  },
+  {
+    "id": "elite-pay-ceiling",
+    "lesson": "An elite pays more than a plain fight by one stronger reward or a wider choice, never so much that taking it stops being a choice.",
+    "quotes": [
+      {
+        "text": "Also consistent double card rewards for elites. We can have a strong reward or maybe a larger pool of cards but having two makes elites really good.",
+        "source": "BRIEF 5.19"
+      }
+    ],
+    "rows": [],
+    "today": "fights.harder-pays (gate A4 F1) holds the floor only; the band elites.by-choice is read by no check.",
+    "gap": "missing",
+    "hold": "check:fights.harder-pays with a measured ceiling (pending)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "F1",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 25,
+    "list": "pending",
+    "checked": "read checks/fights/harder-pays.check.ts registration (floor); targets.ts elites.by-choice (band, unread).",
+    "found": "BL 43"
+  },
+  {
+    "id": "staged-cards-kept",
+    "lesson": "Opening a choice never moves or undoes what the player has staged.",
+    "quotes": [
+      {
+        "text": "it shouldn't move cards that I've placed in the ... symbol box back into the main deck",
+        "source": "BRIEF 5.12"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L143",
+        "scope": "game:four-dollars",
+        "holder": "pending S2: check:gate:screen.input",
+        "binding": "kept"
+      }
+    ],
+    "today": "Nothing: G2.md lists every other input affordance (peek, back out, one panel) but this one, and G2.md is at its 500 words.",
+    "gap": "scoped",
+    "hold": "check:screen.input (pending S2: open each choice, close it, staging unchanged)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "G2",
+      "G4"
+    ],
+    "tier": 1,
+    "rank": 26,
+    "list": "pending",
+    "checked": "grep 'staged|undoes' over stages/, checks/: none for staging.",
+    "found": "FG 58"
+  },
+  {
+    "id": "dark-material-lightly",
+    "lesson": "A story touches its darkest material lightly and does not dwell on it, and a comedy or send-up mocks nothing real for what it is.",
+    "quotes": [
+      {
+        "text": "We don't have to go hard on the child abuse themes but that's kind of how they're tied in together.",
+        "source": "BRIEF 5.14"
+      },
+      {
+        "text": "It's like comedy meets horror so play with the sort of tonal dissonance of it.",
+        "source": "BRIEF 5.26 (LN12-tone)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-tone",
+        "scope": "game:four-dollars",
+        "holder": "brief line",
+        "binding": "loose"
+      },
+      {
+        "id": "LN12-tone",
+        "scope": "game:beast",
+        "holder": "none (a judge, no check: the story's judges and referee (T2) and t)",
+        "binding": "kept"
+      }
+    ],
+    "today": "B5.14-tone's line names the Ragman's children and is the first game's; LN12-tone is the beast's judge. No stage text says it.",
+    "gap": "scoped",
+    "hold": "brief:T2,A4,F1 (B5.14-tone rescoped, its line rewritten) + judge:T2 referee",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "tier": 1,
+    "rank": 28,
+    "list": "A",
+    "checked": "grep 'tone|dwell|mock' over stages/: T2.draft (stakes fit the tone) only.",
+    "found": "FG 71; BL 17; SG beast LN12 (4)"
+  },
+  {
+    "id": "look-direction-two-steps",
+    "lesson": "A direction the owner gives the look is built as the asked step and one step beyond, both shown.",
+    "quotes": [
+      {
+        "text": "I want you to additionally go and make it extra loose. And let me play both",
+        "source": "BRIEF 5.11 (L138)"
+      },
+      {
+        "text": "Maybe we should have the characters look like the visual voxel style.",
+        "source": "BRIEF 5.25"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L138",
+        "scope": "every-game",
+        "holder": "default harness/cmd/direction.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "delve LN48",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "applied to the look by hand",
+        "binding": null
+      }
+    ],
+    "today": "cmd/direction.ts builds two variants on the tuning axes (swing, difficulty, pace) at F4; a send-back to the style stage carries no such rule.",
+    "gap": "by-hand",
+    "hold": "brief:T6 (T6.synthesis)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6"
+    ],
+    "tier": 1,
+    "rank": 29,
+    "list": "A",
+    "checked": "read cmd/direction.ts axes (swing, difficulty, pace, other).",
+    "found": "SG 33"
+  },
+  {
+    "id": "rarity-guidelines",
+    "lesson": "Rarity rules are guidelines: a rare that is simply always welcome, not build-defining, is a good rare.",
+    "quotes": [
+      {
+        "text": "The rules are guidelines, they're not 100%. Slay the Spire has adrenaline, which is always a good card but it's not like a build-defining card.",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-rarity-guidelines",
+        "scope": "every-game",
+        "holder": "pending D1: check:advisory:content.rarity-identity",
+        "binding": "loose"
+      }
+    ],
+    "today": "Nothing; A3.draft's \"A rare has a shape of its own, never a common's shape with larger numbers\" reads as a rule.",
+    "gap": "pending",
+    "hold": "brief:A3 (carried line)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 30,
+    "list": "A",
+    "checked": "read A3.draft.md; grep 'guideline' over stages/: none.",
+    "found": "PR 86; BL 26; TN B5.14-rarity-guidelines"
+  },
+  {
+    "id": "healthy-run-survives",
+    "lesson": "Health carries between fights, and one unlucky ordinary fight does not end a healthy run.",
+    "quotes": [
+      {
+        "text": "one bad encounter doesn't ruin your whole run ... if you get truly unlucky you can face-tank for a few rounds and survive",
+        "source": "owner-ledger L7"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L7",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.healthy-run-death",
+        "binding": "kept"
+      }
+    ],
+    "today": "Nothing tells it: A6's band list leaves it out, and F3 reaches its target fights.healthy-run-death only through the `fights.` key prefix. No check reads it.",
+    "gap": "pending",
+    "hold": "brief:A4,A6,F3 (L7 as a carried line); later check:balance.healthy-run-death",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "A6",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 27,
+    "list": "A",
+    "checked": "grep 'healthy' over stages/: none; targets.ts:378 (advisory, ledger dagger).",
+    "found": "PR 4; TN L7"
+  },
+  {
+    "id": "constraint-breakers",
+    "lesson": "The defining mechanic asks for breadth, and some relics remove that constraint so a player can go all in.",
+    "quotes": [
+      {
+        "text": "even if you're building sort of a theme deck, you have to have symbol balance. maybe you have an artifact that lets you turn a brain into any other symbol",
+        "source": "BRIEF 1.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L21",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: brief:Some relics remove a constraint of the defining mechanic, so a player can go all in.",
+        "binding": "loose"
+      }
+    ],
+    "today": "L21's carried line (T3 A3) is the first game's; no stage text says it.",
+    "gap": "scoped",
+    "hold": "brief:T3,A3 (rescope L21)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 34,
+    "list": "A",
+    "checked": "grep 'breadth|constraint|all in' over stages/: none.",
+    "found": "FG 7"
+  },
+  {
+    "id": "pays-for-variety",
+    "lesson": "Something in the pool pays for variety, because relics push one status.",
+    "quotes": [
+      {
+        "text": "mechanisms that explicitly reward you for going with a variety",
+        "source": "BRIEF 1.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L28",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.pays-for-variety",
+        "binding": "loose"
+      }
+    ],
+    "today": "Nothing; L28 is the first game's and waits on an unbuilt advisory.",
+    "gap": "scoped",
+    "hold": "brief:A3 (rescope L28 as a carried line); later check:content.pays-for-variety",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 35,
+    "list": "A",
+    "checked": "grep 'variety' over stages/, checks/: none.",
+    "found": "FG 14"
+  },
+  {
+    "id": "risk-relics",
+    "lesson": "Relics raise a risk resource's upside and soften its cost, so a player who finds them leans in.",
+    "quotes": [
+      {
+        "text": "Relics boost the upside of being drunk and soften the downside, so a player who finds them wants more booze.",
+        "source": "BRIEF 1.4, the first message (as the owner-ledger's L29 first held it)"
+      }
+    ],
+    "rows": [],
+    "today": "Nothing: L29's rule kept only the above-the-curve half.",
+    "gap": "missing",
+    "hold": "brief:T3,A3 (new every-game row, carried)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 36,
+    "list": "A",
+    "checked": "jq rows L29, L73 (above the curve only); read A3.draft.md (Power with a price).",
+    "found": "FG 16"
+  },
+  {
+    "id": "lopsided-route",
+    "lesson": "The route lets a lopsided deck pick the fights that suit it.",
+    "quotes": [
+      {
+        "text": "this allows you to have a less balanced deck because you can intentionally choose",
+        "source": "BRIEF 1.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L23",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:advisory:balance.lopsided-route",
+        "binding": "loose"
+      }
+    ],
+    "today": "Nothing for a new game; targets.ts has `route.lopsided-deck`, which no check reads.",
+    "gap": "scoped",
+    "hold": "brief:T2,A4,A6 (rescope L23 as a carried line); later check:balance.lopsided-route",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "A6"
+    ],
+    "tier": 1,
+    "rank": 37,
+    "list": "A",
+    "checked": "grep 'lopsided' over stages/, checks/: targets.ts:469 only.",
+    "found": "FG 9"
+  },
+  {
+    "id": "status-variety",
+    "lesson": "A pool holds a variety of buffs and debuffs, each with cards that use it.",
+    "quotes": [
+      {
+        "text": "some cards that benefit from adjacency in your hand. a variety of buffs and debuffs.",
+        "source": "BRIEF 1.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L27",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: brief:Position in the hand and several statuses are in the pool.",
+        "binding": "loose"
+      }
+    ],
+    "today": "A3.contract asks that each status has a card; L27's carried line (T3 A3) is the first game's and names hand position, its own idea.",
+    "gap": "scoped",
+    "hold": "brief:T3,A3 (L27 rescoped, its line rewritten to the status half)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3"
+    ],
+    "tier": 1,
+    "rank": 38,
+    "list": "A",
+    "checked": "grep 'buff|debuff' over stages/: A6/F3 'buff the rivals' only.",
+    "found": "FG 13"
+  },
+  {
+    "id": "optional-reward-menu",
+    "lesson": "An optional step's reward is small and may be random: a little gold, a card pick, a tip to a harder fight taken next or lost, a little healing.",
+    "quotes": [
+      {
+        "text": "they drop a little bit more coin, or you get an extra card pick, or maybe it triggers an elite to spawn ... or you get a little bit of healing at the end. It can be randomized.",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-optional-list",
+        "scope": "game:four-dollars",
+        "holder": "brief line",
+        "binding": "loose"
+      }
+    ],
+    "today": "A4.md \"Every optional step gives a reward\"; the menu is the first game's carried line (T2 A4 F1).",
+    "gap": "scoped",
+    "hold": "brief:T2,A4,F1 (rescope B5.14-optional-list)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "tier": 1,
+    "rank": 39,
+    "list": "A",
+    "checked": "carry.json B5.14-optional-list; A4.md Objectives that pay.",
+    "found": "FG 74; BL 23"
+  },
+  {
+    "id": "undo-by-lift",
+    "lesson": "A play that can be lifted until the turn is committed is undo enough; an Undo button left unused is no defect.",
+    "quotes": [
+      {
+        "text": "As long as you can undo that turn, I think not needing an undo button is fine because of clicking it: being able to click something and pull it back up until you commit.",
+        "source": "BRIEF 5.23"
+      }
+    ],
+    "rows": [
+      {
+        "id": "delve LN43",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "yard/runs/delve/late-notes.md",
+        "binding": null
+      }
+    ],
+    "today": "Nothing; the scaffold draws an UndoButton, and lookers may file one as missing or unused.",
+    "gap": "missing",
+    "hold": "brief:G2,G4,A7 (new every-game row, carried)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G2",
+      "G4",
+      "A7"
+    ],
+    "tier": 1,
+    "rank": 40,
+    "list": "A",
+    "checked": "grep 'undo' over stages/: none; scaffold/client/fight.tsx UndoButton.",
+    "found": "BL 57; SG 18; SL 21"
+  },
+  {
+    "id": "nerf-the-card",
+    "lesson": "An over-strong card is changed itself, never kept in check by fewer offers or a copy limit.",
+    "quotes": [
+      {
+        "text": "nerf the CARDS, not the deck composition",
+        "source": "saved lesson deck_design_pinnacles"
+      }
+    ],
+    "rows": [],
+    "today": "Nothing; F3's \"An always-pick is answered by buffing its rivals\" is near it.",
+    "gap": "missing",
+    "hold": "brief:A6,F3 (new every-game row, carried)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A6",
+      "F3"
+    ],
+    "tier": 1,
+    "rank": 41,
+    "list": "A",
+    "checked": "read A6.md, F3.md: no rule on offer weights or copy limits.",
+    "found": "SL 82"
+  },
+  {
+    "id": "licensed-credits",
+    "lesson": "Material taken under a share-alike licence is credited by entry in the game and its wiki, and shared alike.",
+    "quotes": [
+      {
+        "text": "You are an SCP.",
+        "source": "BRIEF 5.26 (LN12-licence)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN12-licence",
+        "scope": "game:beast",
+        "holder": "check research.entries",
+        "binding": "kept"
+      }
+    ],
+    "today": "research.entries (gate F6) holds that only usable entries are named, for every game that keeps an entries file (T1.architect). No row or check holds the credits; G5's credits are audio beds only; asks T1-credits and T1-notice are open on the beast.",
+    "gap": "missing",
+    "hold": "check:research.credits (pending)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "G1",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 51,
+    "list": "pending",
+    "checked": "grep 'credit' over stages/, checks/: G5.md (audio beds) only.",
+    "found": "SG beast LN12 (2)"
+  },
+  {
+    "id": "hook-swept",
+    "lesson": "When a story's hook or title changes, every place it lives changes with it: title, intro, props, refrains, wiki and pictures.",
+    "quotes": [
+      {
+        "text": "So when the story is updated, make cracking fixes because there's still the $4.",
+        "source": "BRIEF 5.17"
+      }
+    ],
+    "rows": [],
+    "today": "T2.revise keeps the synthesis, bible and manifest together; nothing reads content, client or wiki for the old hook. Settling the story first (T2) makes it rarer.",
+    "gap": "missing",
+    "hold": "check:story.hook-swept (pending)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "F1",
+      "F5"
+    ],
+    "tier": 1,
+    "rank": 52,
+    "list": "pending",
+    "checked": "grep 'hook' over checks/: hook-object.check.ts (traces one object).",
+    "found": "BL 37"
+  },
+  {
+    "id": "pile-view-marks",
+    "lesson": "A pile view marks no difference that no longer matters to play (cards that came in after a shuffle carry no mark).",
+    "quotes": [
+      {
+        "text": "Cards that came in after the shuffle don't need to be specifically marked. You can just shuffle.",
+        "source": "BRIEF 5.15"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.15-shuffle-marks",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:after a shuffle the cards in a scry are not marked as newer, with its example",
+        "binding": "kept"
+      }
+    ],
+    "today": "The first game's default only; G2's \"Few words at rest\" is near it.",
+    "gap": "scoped",
+    "hold": "brief:G2 (B5.15-shuffle-marks rescoped as a carried line, rewritten)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G2"
+    ],
+    "tier": 1,
+    "rank": 53,
+    "list": "A",
+    "checked": "jq row B5.15-shuffle-marks (game:four-dollars, pending default).",
+    "found": "BL 29"
+  },
+  {
+    "id": "second-family-player",
+    "lesson": "Another model family both drafts and plays, so the players who certify balance are not one family.",
+    "quotes": [
+      {
+        "text": "I have a lot of unused chatGPT tokens so you can lean on that as a playtesting model and to do more of the UI design",
+        "source": "owner-ledger L46"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L46",
+        "scope": "every-game",
+        "holder": "pending Q6: default:one seat in each panel is another model family; Codex runs are counted against the plan",
+        "binding": "kept"
+      }
+    ],
+    "today": "brief/cast.ts gives every draft panel a `draft-codex` seat; no player seat of T5, A7 or F6 is another family.",
+    "gap": "pending",
+    "hold": "default:harness/brief/cast.ts (a player seat of another family at T5 and A7)",
+    "new_check": false,
+    "cost": "medium",
+    "stages": [
+      "T5",
+      "A7",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 49,
+    "list": "pending",
+    "checked": "grep codex in brief/cast.ts: drafts(n) only (line 61).",
+    "found": "PR 17 (said none); SL 48; TN L46"
+  },
+  {
+    "id": "eval-cost-noise",
+    "lesson": "An eval's cost and noise are measured before its output is trusted.",
+    "quotes": [
+      {
+        "text": "why is refitting the test players' cost so much?",
+        "source": "owner-ledger L89"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L89",
+        "scope": "every-game",
+        "holder": "pending N4b: check:gate:run.job-bill",
+        "binding": "kept"
+      }
+    ],
+    "today": "`yard job` prints its bill before it runs; A2 and A5 ask for split-half and a second seed in prose. No gate reads a job's bill or spread.",
+    "gap": "pending",
+    "hold": "check:run.job-bill (pending N4b)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A2",
+      "A5",
+      "J1",
+      "F2",
+      "F6"
+    ],
+    "tier": 1,
+    "rank": 50,
+    "list": "pending",
+    "checked": "grep 'job-bill|split-half' over checks/: none.",
+    "found": "PR 43 (said none); SL 72; TN L89"
+  },
+  {
+    "id": "proposal-gate",
+    "lesson": "Tuning reads the strongest player; an easy or hard reading gets its cause before any number moves; answers and enemy growth come before a cut; a difference counts only on paired seeds with its interval; and options are not evened out.",
+    "quotes": [
+      {
+        "text": "you should always be playing as the expert. You should always be baselining it against the most skilled version of yourself.",
+        "source": "BRIEF 5.2"
+      },
+      {
+        "text": "Buff answers before nerfing threats.",
+        "source": "saved lesson (P2)"
+      },
+      {
+        "text": "Rest is something that you do when you have to. you should assume that players are playing somewhat optimally",
+        "source": "BRIEF 5.11"
+      },
+      {
+        "text": "it's much easier to finish the cases than it is to fight. Which is fine.",
+        "source": "BRIEF 5.8 (L115)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L64",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L66",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L128",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "P2",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "P4",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "P9",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L70",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L115",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L135",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: check:advisory:balance.easing-ledger",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A6.md's proposal gate and F3.md. No check reads run/changes.tsv (only stop/read.ts shows it). The first game's five passes of wrong tuning are its trap.",
+    "gap": "pending",
+    "hold": "check:balance.proposal-gate",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A6",
+      "F3",
+      "A7"
+    ],
+    "tier": 2,
+    "rank": 6,
+    "list": "B",
+    "checked": "grep changes.tsv over harness/*.ts: stop/read.ts, intake only; no check.",
+    "found": "FG 30, 44, 56; PR 24, 28, 61, 70, 72, 76; SL 1, 2, 17, 83; TN gap 5"
+  },
+  {
+    "id": "human-line-baseline",
+    "lesson": "No balance number is trusted until the harness's own player reaches as far as a strong human's recorded runs of that build.",
+    "quotes": [
+      {
+        "text": "Mostly this is going to involve self-evals. The problem is that self-evals have to get to make a good game. You have to get good at playing the game.",
+        "source": "BRIEF 5.11 (L129)"
+      },
+      {
+        "text": "I finally beat a run. Can you see what I did?",
+        "source": "BRIEF 5.13"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L129",
+        "scope": "every-game",
+        "holder": "pending Q4b: check:gate:players.go-line",
+        "binding": "kept"
+      },
+      {
+        "id": "L120",
+        "scope": "game:four-dollars",
+        "holder": "pending Q4b: check:gate:players.go-line",
+        "binding": "kept"
+      },
+      {
+        "id": "L130",
+        "scope": "game:four-dollars",
+        "holder": "pending Q4b: check:gate:players.go-line",
+        "binding": "kept"
+      },
+      {
+        "id": "delve LN42, LN56, LN59",
+        "scope": "late note or saved lesson (no ledger row)",
+        "holder": "by hand: the shipped players won 0 of 500 Hard runs while the owner won 2 of 5",
+        "binding": null
+      }
+    ],
+    "today": "players.ladder (gate A5 F2) certifies a reference against weaker rungs; players.c0 (advisory T8 A5 J2 F2 F8) lists runs where a person got further. Nothing fails a reference that people outplay.",
+    "gap": "pending",
+    "hold": "check:players.go-line",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A5",
+      "F2"
+    ],
+    "tier": 2,
+    "rank": 9,
+    "list": "B",
+    "checked": "read registry: players.ladder rows L129, players.c0 advisory; players.go-line not registered.",
+    "found": "FG 50, 55; SG 37; SL 19"
+  },
+  {
+    "id": "fire-census",
+    "lesson": "A card, relic or status is done when a player fires it in play, not when its effect is correct.",
+    "quotes": [
+      {
+        "text": "(no owner words: a repository rule after the SCP inert-bomb retrospective)",
+        "source": "CLAUDE.md; P6"
+      }
+    ],
+    "rows": [
+      {
+        "id": "P6",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:content.fire-census",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A3's gate words name the fire census (`pnpm sim:coverage`), A5 \"Nothing is dead to the reference\". A3 registers no gate, and no check runs the census.",
+    "gap": "pending",
+    "hold": "check:content.fire-census",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A3",
+      "A5",
+      "F1"
+    ],
+    "tier": 2,
+    "rank": 14,
+    "list": "B",
+    "checked": "grep 'coverage' over checks/, run/: art coverage only; graph.ts A3 gate words.",
+    "found": "PR 74; TN P6 and gap 3"
+  },
+  {
+    "id": "hard-beatable",
+    "lesson": "Tune on Hard, and play at its best, an AI's included, wins about a quarter of Hard runs.",
+    "quotes": [
+      {
+        "text": "Hard difficulty should be: you're able to win at about 25% of the time with Optimize strategy with full notes",
+        "source": "owner-ledger L53"
+      },
+      {
+        "text": "you should be tuning on hard ... Even an AI player should be able to beat hard.",
+        "source": "BRIEF 5.11"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L53",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.hard-beatable",
+        "binding": "kept"
+      },
+      {
+        "id": "L131",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.hard-beatable",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A6.md and F3.md name hard.beatable, a core band scorecard.ts says decides the grade; no check computes it, so the grade's deciding band is read by hand.",
+    "gap": "pending",
+    "hold": "check:balance.hard-beatable",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A6",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 19,
+    "list": "B",
+    "checked": "targets.ts:79 (band, owner, on REFERENCE); registry has no balance.* check.",
+    "found": "PR 23; SL 15; TN gap 4"
+  },
+  {
+    "id": "every-game-wiki",
+    "lesson": "Every game ships a manual and a hosted wiki generated from its data: pictures first, one page of every card, every keyword linked with a tooltip to its glossary page, exact where it says always or first, no strategy.",
+    "quotes": [
+      {
+        "text": "each game to come with a manual ... a wiki. Ideally that's hosted / ... You don't need strategy",
+        "source": "BRIEF 1.7 (L51)"
+      },
+      {
+        "text": "wiki should show a lot more pictures with the cards",
+        "source": "owner-ledger L101"
+      },
+      {
+        "text": "pages in the wiki should be linked ... hovering over should give a tooltip",
+        "source": "owner-ledger L103"
+      },
+      {
+        "text": "I want to be able to see at a glance what all the cards do",
+        "source": "owner-ledger L104"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L51",
+        "scope": "every-game",
+        "holder": "pending X5: check:gate:wiki.pages",
+        "binding": "kept"
+      },
+      {
+        "id": "L101",
+        "scope": "every-game",
+        "holder": "pending X5: check:gate:wiki.pages",
+        "binding": "kept"
+      },
+      {
+        "id": "L103",
+        "scope": "every-game",
+        "holder": "pending X5: check:gate:wiki.links",
+        "binding": "kept"
+      },
+      {
+        "id": "L104",
+        "scope": "every-game",
+        "holder": "pending X5: check:gate:wiki.pages",
+        "binding": "kept"
+      },
+      {
+        "id": "L54",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:engine.fixed-order-examples",
+        "binding": "kept"
+      },
+      {
+        "id": "L84",
+        "scope": "game:four-dollars",
+        "holder": "pending X5: check:advisory:wiki.forms-say-what-selects",
+        "binding": "loose"
+      },
+      {
+        "id": "L112",
+        "scope": "game:four-dollars",
+        "holder": "pending X5: check:advisory:wiki.starter-deck-page",
+        "binding": "loose"
+      },
+      {
+        "id": "B5.15-patterns",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:content.affordance-census",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: W1.md and F5.md. W1 and F5 register no gate; `pnpm game` runs `wiki:check` only when game.json names a wiki, and only four-dollars does; packages/wiki/src/manual.ts:155 hard-codes the first game's hero.",
+    "gap": "pending",
+    "hold": "check:wiki.pages (and a generic manual)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "W1",
+      "F5"
+    ],
+    "tier": 2,
+    "rank": 13,
+    "list": "B",
+    "checked": "read loops/game.ts:10-11, 67-69 (wiki step only with a manifest wiki); grep wiki games/*/game.json: four-dollars only; manual.ts:155.",
+    "found": "PR 21, 25, 50, 52, 53, 87; SL 28-32; TN gap 9; FG 36, 42"
+  },
+  {
+    "id": "player-text-true-now",
+    "lesson": "Player text says what is true now, precisely and concisely, never how it came to be, and nothing from the workshop (draft, measured, a rule or stage id) reaches the player.",
+    "quotes": [
+      {
+        "text": "when you're writing something you don't include the process of achieving it. You only write about the end result ... both precise and concise",
+        "source": "owner-ledger L102"
+      },
+      {
+        "text": "Excess 'unmeasured'",
+        "source": "BRIEF 5.21"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L102",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:engine.player-text-words",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: WORDS.md rule 7, A1, T7, G2, W1, F5. words.cold-read gates only at F6 (a model reader); delve's rule id lived on screen to A1.",
+    "gap": "pending",
+    "hold": "check:engine.player-text-words",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A1",
+      "A3",
+      "A4",
+      "F5"
+    ],
+    "tier": 2,
+    "rank": 20,
+    "list": "B",
+    "checked": "registry: words.cold-read gate F6 only; grep 'unmeasured|changed from' over checks/: readers/words.ts plant only.",
+    "found": "PR 51; BL 50; SG 12; SL 27, 34; TN gap 10"
+  },
+  {
+    "id": "no-cap-for-safety",
+    "lesson": "No cap or condition exists only to keep a card safe; a true infinite is the one thing a cap answers.",
+    "quotes": [
+      {
+        "text": "even the design of Mean Drunk: you put in a limit that said, 'as long as your grit is no more than 3.' Why? ... games are meant to feel like you're breaking the game a little bit",
+        "source": "BRIEF 5.10"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L125",
+        "scope": "every-game",
+        "holder": "pending E3: default:a cap on a scaling effect is removed by default; `cap.census` finds every spelling, and the page prints caps removed and kept",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A3's gate words, A3.draft, judge, referee, A6 and F3 refuse a cap put back. The row's census does not exist.",
+    "gap": "pending",
+    "hold": "check:content.cap-census (pending E3)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A3",
+      "A6",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 31,
+    "list": "pending",
+    "checked": "graph.ts A3 gate words; registry: no content.* check.",
+    "found": "PR 59; SL 8; TN gap 6"
+  },
+  {
+    "id": "fight-bands",
+    "lesson": "Ordinary fights cost a spread and take a few turns, the risky route leaves a better build, enemies grow by act on the reference's curve against a bold build, and an act is judged by the build that leaves it.",
+    "quotes": [
+      {
+        "text": "Ordinary hallway fights should cost health and often can cost a lot of health.",
+        "source": "BRIEF 5.2"
+      },
+      {
+        "text": "because elites drop better gear ... you want to be playing a more risky Act 1 intentionally",
+        "source": "BRIEF 5.2"
+      },
+      {
+        "text": "enemies gain significantly in health over each act",
+        "source": "BRIEF 5.10"
+      },
+      {
+        "text": "Look up the general average number of rounds and see if we're way the fuck off.",
+        "source": "BRIEF 5.2"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L65",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.fight-spread",
+        "binding": "kept"
+      },
+      {
+        "id": "L67",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.leaving-build",
+        "binding": "kept"
+      },
+      {
+        "id": "L68",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.pace",
+        "binding": "kept"
+      },
+      {
+        "id": "L69",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.risky-route-pays",
+        "binding": "kept"
+      },
+      {
+        "id": "L77",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.pace",
+        "binding": "loose"
+      },
+      {
+        "id": "L123",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.enemies-grow-by-act",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A6.md names fights.spread, pace.median-turns, elites.by-choice; A4 and F1 the growth by act. No check reads any of them, so A6 can end on the bold bands alone.",
+    "gap": "pending",
+    "hold": "check:balance.fight-spread, balance.pace, balance.risky-route-pays, balance.enemies-grow-by-act, balance.leaving-build (pending Z2)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A4",
+      "A6",
+      "F1",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 32,
+    "list": "pending",
+    "checked": "read A6.md band list; registry: A6 has bold.* and fights.first-turn only.",
+    "found": "PR 27, 29, 30, 31, 33, 58; SL 3-6, 10; TN gap 7"
+  },
+  {
+    "id": "luck-greed-picks",
+    "lesson": "Greed is a real judgment and sometimes punished, luck does not gate a win, few cards are always picked, and skill pays: a stronger player wins more and can streak.",
+    "quotes": [
+      {
+        "text": "as greedy as you can get away with ... sometimes that combo just never shows up and it's a dead card",
+        "source": "BRIEF 5.3"
+      },
+      {
+        "text": "what you want to avoid is a scenario where Only the luckiest runs get through",
+        "source": "BRIEF 5.11"
+      },
+      {
+        "text": "some imbalance is fine as long as there aren't a lot of cards that you're like, 'This is always pick'",
+        "source": "owner-ledger L34"
+      },
+      {
+        "text": "if you're able to win 1 in 4 times then I should be able to streak",
+        "source": "owner-ledger L49"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L71",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.greed",
+        "binding": "kept"
+      },
+      {
+        "id": "L134",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.greed-after-luck",
+        "binding": "kept"
+      },
+      {
+        "id": "L34",
+        "scope": "every-game",
+        "holder": "pending Z2: check:advisory:balance.always-picks",
+        "binding": "kept"
+      },
+      {
+        "id": "L49",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.skill-pays",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: F3's Luck and greed (luck.poor-start, luck.greed-after-luck), A6/F3 buff an always-pick's rivals, F3 skill.ladder; players.ladder fails a rung worse than the one below. No check reads the luck, greed, picks or skill bands.",
+    "gap": "pending",
+    "hold": "check:balance.greed-after-luck, balance.always-picks, balance.skill-pays (pending Z2)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A6",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 42,
+    "list": "pending",
+    "checked": "read F3.md; registry: no balance.* check.",
+    "found": "PR 11, 19, 32, 65; SL 18, 52, 62; TN L34 L49 L71 L134"
+  },
+  {
+    "id": "regular-generated",
+    "lesson": "Regular is generated from Hard by one small step, never tuned by hand.",
+    "quotes": [
+      {
+        "text": "Look at how closely, in terms of total damage numbers, the Slay the Spire on Max Ascension and on Normal are.",
+        "source": "BRIEF 5.11"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L132",
+        "scope": "every-game",
+        "holder": "pending Z1: check:gate:balance.regular-generated",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: F3.md \"generated ... by one step (regular.step), never by hand\".",
+    "gap": "pending",
+    "hold": "check:balance.regular-generated (pending Z1)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 47,
+    "list": "pending",
+    "checked": "read F3.md; registry: none.",
+    "found": "PR 63; SL 16; TN L132"
+  },
+  {
+    "id": "status-worth-using",
+    "lesson": "Every status is worth building around, and damage grows through several systems that multiply, with a damage-over-time status strong enough to carry a build.",
+    "quotes": [
+      {
+        "text": "the giving one, Expose, that ends after the turn ends, is fairly weak.",
+        "source": "BRIEF 5.8"
+      },
+      {
+        "text": "it's more like there are multiple systems combining ... there's just not enough bleed.",
+        "source": "BRIEF 5.10"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L116",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:band:balance.no-dead-status",
+        "binding": "kept"
+      },
+      {
+        "id": "L122",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:advisory:bold.systems-multiply",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A6.md names status.not-dead and bold.systems-multiply; T3.draft and A3.draft say \"multiply\". bold.routes (band A3 A6) lists L122 and counts routes, not multiplication. Both rows are the first game's.",
+    "gap": "scoped",
+    "hold": "check:balance.no-dead-status, bold.systems-multiply (pending Z2)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A3",
+      "A6",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 46,
+    "list": "pending",
+    "checked": "registry: bold.routes rows include L122; no check reads status.not-dead.",
+    "found": "FG 45, 52; SL 9"
+  },
+  {
+    "id": "newcomer-curve",
+    "lesson": "A competent first-timer wins about one run in four on Regular, read after Hard and never used as the dial.",
+    "quotes": [
+      {
+        "text": "About one in four",
+        "source": "BRIEF 5 (L43)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L43",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:advisory:balance.newcomer-on-regular",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: F3 reports the newcomer rung; target regular.newcomer is advisory and uncalibrated; the row is the first game's.",
+    "gap": "scoped",
+    "hold": "check:balance.newcomer-on-regular (advisory, pending Z2)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 48,
+    "list": "pending",
+    "checked": "targets.ts regular.newcomer (advisory); F3.md.",
+    "found": "FG 19; SL 51"
+  },
+  {
+    "id": "encounter-data-rules",
+    "lesson": "Encounters come in more than one shape, a run offers more than it can take, every multi-step encounter says in order or together, and nothing counts down or fires on an announced turn.",
+    "quotes": [
+      {
+        "text": "every encounter can have a different mechanism",
+        "source": "BRIEF 1.4"
+      },
+      {
+        "text": "They can't chase everything. They have to decide.",
+        "source": "BRIEF 1.4"
+      },
+      {
+        "text": "I don't want a timer.",
+        "source": "BRIEF 5.4"
+      },
+      {
+        "text": "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel.",
+        "source": "BRIEF 5.4"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L19",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.encounter-shapes",
+        "binding": "loose"
+      },
+      {
+        "id": "L22",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.offers-exceed-takes",
+        "binding": "kept"
+      },
+      {
+        "id": "L75",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.no-clock",
+        "binding": "kept"
+      },
+      {
+        "id": "L79",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.steps",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A4.md (shapes, offers exceed, in order or together, no clock) and A3.draft; the rows are the first game's and wait on unbuilt content checks.",
+    "gap": "scoped",
+    "hold": "check:content.encounter-shapes, content.offers-exceed-takes, content.steps, content.no-clock (pending D1)",
+    "new_check": true,
+    "cost": "small",
+    "stages": [
+      "A4"
+    ],
+    "tier": 2,
+    "rank": 43,
+    "list": "pending",
+    "checked": "read A4.md; registry: no content.* check.",
+    "found": "FG 5, 8, 32, 35; SL 25"
+  },
+  {
+    "id": "input-affordances",
+    "lesson": "Any card anywhere shows its upgraded face, a scarce action can be opened and left unspent, a choice over several cards is one panel, every enemy's hover shows its pattern, and every card face carries its rarity.",
+    "quotes": [
+      {
+        "text": "when I right-click on a card, I should be able to see the upgraded version",
+        "source": "BRIEF 5.9"
+      },
+      {
+        "text": "I should be able to back out if I want to check the study",
+        "source": "BRIEF 5.9"
+      },
+      {
+        "text": "it should show you all the cards at once",
+        "source": "BRIEF 5.12"
+      },
+      {
+        "text": "only some enemies have the Wiki and the mouseover showing their attack patterns",
+        "source": "BRIEF 5.15"
+      },
+      {
+        "text": "card rarity should have a visual indication",
+        "source": "BRIEF 5.14"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L118",
+        "scope": "game:four-dollars",
+        "holder": "pending S2: check:gate:screen.input",
+        "binding": "kept"
+      },
+      {
+        "id": "L119",
+        "scope": "game:four-dollars",
+        "holder": "pending S2: check:gate:screen.input",
+        "binding": "kept"
+      },
+      {
+        "id": "L141",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:engine.one-panel-choice",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.15-patterns",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:content.affordance-census",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.14-rarity-shown",
+        "scope": "game:four-dollars",
+        "holder": "pending S2: check:gate:screen.affordances",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: G2.md's Standing affordances line holds all five; screen.pending-choice holds the hand uncovered. No check reads the peek, the back-out, the one panel, the hover pattern or the rarity mark.",
+    "gap": "pending",
+    "hold": "check:screen.input, screen.affordances, content.affordance-census (pending S2, D1)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "G2",
+      "G4"
+    ],
+    "tier": 2,
+    "rank": 33,
+    "list": "pending",
+    "checked": "read G2.md; registry: no screen.input or screen.affordances.",
+    "found": "FG 47, 48, 57, 75; PR 87; BL 27, 30"
+  },
+  {
+    "id": "engine-promises",
+    "lesson": "What the text says is what the game does: text is rendered from effects, and a mechanic that claims to stack is better used twice than once.",
+    "quotes": [
+      {
+        "text": "a lot of the mechanics, when built, simply didn't work as promised",
+        "source": "owner-ledger L52"
+      },
+      {
+        "text": "if I scry 3 ... and then I scry 3 again, then I should actually see 5 cards",
+        "source": "BRIEF 5.12"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L52",
+        "scope": "every-game",
+        "holder": "pending D1: check:gate:engine.text-from-data",
+        "binding": "kept"
+      },
+      {
+        "id": "L26",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:engine.promise-examples",
+        "binding": "kept"
+      },
+      {
+        "id": "L142",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:engine.scry-property",
+        "binding": "kept"
+      }
+    ],
+    "today": "Told in prose: A1.md (rendered from effects; play each stacking promise twice), A3.contract's test that no card carries a text field; core engine/scry.ts. The engine checks are unbuilt.",
+    "gap": "pending",
+    "hold": "check:engine.text-from-data, engine.promise-examples (pending D1)",
+    "new_check": true,
+    "cost": "medium",
+    "stages": [
+      "A1",
+      "A3"
+    ],
+    "tier": 2,
+    "rank": 44,
+    "list": "pending",
+    "checked": "read A1.md; registry: no engine.* check.",
+    "found": "FG 12; PR 22; SL 31; TN L52"
+  },
+  {
+    "id": "first-turn-answerable",
+    "lesson": "A first turn's hit can be answered from the opening hand, and fights that hit a hand with no answer are measured.",
+    "quotes": [
+      {
+        "text": "if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough",
+        "source": "BRIEF 5.24"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.24-first-turn",
+        "scope": "every-game",
+        "holder": "check fights.first-turn",
+        "binding": "kept"
+      }
+    ],
+    "today": "fights.first-turn (advisory A4 A6 F1 F3) lists such fights and never blocks; A4.md says it.",
+    "gap": "pending",
+    "hold": "check:fights.first-turn as a gate once its probe reads the hand whole (its own header)",
+    "new_check": false,
+    "cost": "medium",
+    "stages": [
+      "A4",
+      "A6",
+      "F1",
+      "F3"
+    ],
+    "tier": 2,
+    "rank": 45,
+    "list": "pending",
+    "checked": "read first-turn.check.ts header (advisory until the probe reads the hand whole).",
+    "found": "BL 61; SG 25; SL 75"
+  },
+  {
+    "id": "asks-first",
+    "lesson": "A run writes its asks down and settles its workflow before it builds.",
+    "quotes": [
+      {
+        "text": "first write down my asks and then figure out the best workflow to turn those into reality before executing. It will probably be some form of research, plan, build, validate.",
+        "source": "ledger L1 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L1",
+        "scope": "every-game",
+        "holder": "edge T0>T1",
+        "binding": "kept"
+      }
+    ],
+    "today": "edge T0>T1.",
+    "gap": "none",
+    "hold": "default:harness/graph.ts (edge T0>T1)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T0",
+      "T1"
+    ],
+    "found": "TN L1"
+  },
+  {
+    "id": "codebase-as-should-be",
+    "lesson": "Build for the codebase as it should be; nothing old binds.",
+    "quotes": [
+      {
+        "text": "write for the codebase that it should be and not necessarily as a continuation of what is",
+        "source": "ledger L2 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L2",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried line at T4 A1 A2 A3 A4 F1.",
+    "gap": "none",
+    "hold": "brief:T4,A1,A2,A3,A4,F1",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T4",
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "F1"
+    ],
+    "found": "TN L2"
+  },
+  {
+    "id": "quality-over-tokens",
+    "lesson": "Quality comes first; token cost never skips a stage or ends a run.",
+    "quotes": [
+      {
+        "text": "I am fine with spending a fuck ton of tokens to have a product that works and is fun to play on the first try.",
+        "source": "ledger L3 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L3",
+        "scope": "every-game",
+        "holder": "default harness/run/bill.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/bill.ts; head.md never stop for token cost.",
+    "gap": "none",
+    "hold": "default:harness/run/bill.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 1; SL 49; TN L3"
+  },
+  {
+    "id": "harness-is-product",
+    "lesson": "The product is the harness; a game is data plus a theme.",
+    "quotes": [
+      {
+        "text": "the same type of broad-spectrum harness for making roguelike deck builders",
+        "source": "ledger L4 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L4",
+        "scope": "every-game",
+        "holder": "default harness/scaffold/scaffold.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "scaffold.ts.",
+    "gap": "none",
+    "hold": "default:harness/scaffold/scaffold.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T0"
+    ],
+    "found": "PR 2; TN L4"
+  },
+  {
+    "id": "read-reference-games",
+    "lesson": "Read the reference game first and the deckbuilders nearest the theme; one card pool is enough.",
+    "quotes": [
+      {
+        "text": "obviously a reference is going to be Slay the Spire. You don't necessarily need multiple classes. / You should use other deck builders as a reference though.",
+        "source": "ledger L5 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L5",
+        "scope": "every-game",
+        "holder": "pending R1: brief:Read the reference game first and other deckbuilders too; one card pool is enough.",
+        "binding": "kept"
+      }
+    ],
+    "today": "parity.screen-list (gate T2 G2) lists L5; T1.architect.",
+    "gap": "none",
+    "hold": "check:parity.screen-list",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "T2",
+      "G2"
+    ],
+    "ledger_fix": "rebind L5 to check:parity.screen-list",
+    "found": "PR 3; TN L5"
+  },
+  {
+    "id": "reference-for-reasons",
+    "lesson": "A reference game is read for why its makers chose, and a remembered figure is only a direction.",
+    "quotes": [
+      {
+        "text": "I'm just using Slay the Spire as this is a product that somebody has made ... to a very polished sheen. It's a good source of 'why did they do the things they did?'",
+        "source": "ledger L80 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L80",
+        "scope": "every-game",
+        "holder": "pending R1: brief:A reference game is read for its reasons; a brief cites the reason and not the number.",
+        "binding": "kept"
+      }
+    ],
+    "today": "research.tags (gate T1), parity.screen-list; carried at T1 T3 A6 F3.",
+    "gap": "none",
+    "hold": "check:research.tags",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "T3",
+      "A6",
+      "F3"
+    ],
+    "ledger_fix": "rebind L80 to check:research.tags; drop T1 from its carry (printed twice)",
+    "found": "PR 34; TN L80"
+  },
+  {
+    "id": "evals-decide",
+    "lesson": "Design choices are settled by measured play, so players are part of the harness.",
+    "quotes": [
+      {
+        "text": "I want to do a very evals-based system ... That's fundamental because I'm not going to have the time to do a lot of playtesting.",
+        "source": "ledger L10 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L10",
+        "scope": "every-game",
+        "holder": "default harness/run/state.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/state.ts merges only after yard check.",
+    "gap": "none",
+    "hold": "default:harness/run/state.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 7; TN L10"
+  },
+  {
+    "id": "stage-order",
+    "lesson": "Research comes before design, the story and the style before the mechanic, the mechanic before content that depends on it, competing drafts before the build, the whole run rough before fine tuning, and art and balance side by side once mechanics are pinned.",
+    "quotes": [
+      {
+        "text": "do some web research on best practices for training agents",
+        "source": "ledger L32 (2026-12-02)"
+      },
+      {
+        "text": "The story and overall aesthetics come first.",
+        "source": "ledger L13-story (2026-12-02)"
+      },
+      {
+        "text": "The story and overall aesthetics come first. / These will be fully illustrated and animated games.",
+        "source": "ledger L13-style (2026-12-02)"
+      },
+      {
+        "text": "if you're doing what I call a defining mechanic, then that is going to be tied into everything else in the game. so you want to have that kind of created first.",
+        "source": "ledger L17 (2026-12-02)"
+      },
+      {
+        "text": "it's worth thinking deeply about some of the design choices before writing a bunch of code",
+        "source": "ledger L11 (2026-12-02)"
+      },
+      {
+        "text": "start building the next two acts just so I can see how they all fit together",
+        "source": "ledger L92 (2026-12-06)"
+      },
+      {
+        "text": "mechanic balance and art tuning are parallel",
+        "source": "ledger L36 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L32",
+        "scope": "every-game",
+        "holder": "edge T1>T2",
+        "binding": "kept"
+      },
+      {
+        "id": "L13-story",
+        "scope": "every-game",
+        "holder": "edge T2>T3",
+        "binding": "kept"
+      },
+      {
+        "id": "L13-style",
+        "scope": "every-game",
+        "holder": "edge T6>T3",
+        "binding": "kept"
+      },
+      {
+        "id": "L17",
+        "scope": "every-game",
+        "holder": "edge T3>T4",
+        "binding": "kept"
+      },
+      {
+        "id": "L11",
+        "scope": "every-game",
+        "holder": "edge T5>A1",
+        "binding": "kept"
+      },
+      {
+        "id": "L92",
+        "scope": "every-game",
+        "holder": "edge A4>A6",
+        "binding": "kept"
+      },
+      {
+        "id": "L36",
+        "scope": "every-game",
+        "holder": "edge A4>G3",
+        "binding": "kept"
+      }
+    ],
+    "today": "edges of graph.ts.",
+    "gap": "none",
+    "hold": "default:harness/graph.ts (edges)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "T2",
+      "T6",
+      "T3",
+      "T4",
+      "T5",
+      "A1",
+      "A4",
+      "A6",
+      "G3"
+    ],
+    "found": "TN; SL 70"
+  },
+  {
+    "id": "one-game-then-motion",
+    "lesson": "One game is made first, and its making becomes the repeatable motion; every game is three acts built by the harness's own stages, and a stage a harness gap blocks is unblocked by fixing the harness.",
+    "quotes": [
+      {
+        "text": "make a single roguelike deck builder and then we're going to turn it into a repeatable automatable motion",
+        "source": "ledger L12 (2026-12-02)"
+      },
+      {
+        "text": "I want to go ahead and make another roguelike three-act structure using the harness tools that you have.",
+        "source": "ledger LN1 (2026-12-08)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L12",
+        "scope": "every-game",
+        "holder": "default harness/cmd/new.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "LN1",
+        "scope": "game:delve",
+        "holder": "none (a judge, no check: the mechanic's referee (T3) held the plan)",
+        "binding": "kept"
+      }
+    ],
+    "today": "cmd/new.ts; graph.ts; head.md asks to the harness.",
+    "gap": "none",
+    "hold": "default:harness/cmd/new.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T0"
+    ],
+    "ledger_fix": "write an every-game row for LN1's half (optional)",
+    "found": "PR 8; BL 33; SG 1, 9"
+  },
+  {
+    "id": "story-decided-first",
+    "lesson": "The hook, title and villain are settled at the story stage before anything is built, shown first at the theme stop, and no identifier carries the title or the hook.",
+    "quotes": [
+      {
+        "text": "The story and overall aesthetics come first.",
+        "source": "ledger L13-story (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L13-story",
+        "scope": "every-game",
+        "holder": "edge T2>T3",
+        "binding": "kept"
+      }
+    ],
+    "today": "T2.draft and T2.synthesis; stop/story.ts opens on title, hook, villain.",
+    "gap": "none",
+    "hold": "brief:T2 (T2.draft) + default:harness/stop/story.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T8"
+    ],
+    "ledger_fix": "write an every-game row for 5.17 (optional); later check:story.no-title-ids",
+    "found": "BL 38; SG 7"
+  },
+  {
+    "id": "hook-fits-tone",
+    "lesson": "A hook's stakes fit the story's tone and carry the whole run.",
+    "quotes": [
+      {
+        "text": "I think the $4 is the problem: it's totally inconsistent. It would make sense if it were a little bit of a parody but this seems to be played completely straight otherwise. It's kind of weird. It's not a bad story hook. ...",
+        "source": "ledger B5.14-hook (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-hook",
+        "scope": "game:four-dollars",
+        "holder": "check story.hook-object",
+        "binding": "kept"
+      }
+    ],
+    "today": "T2.draft, T2.judge; story.hook-object advisory.",
+    "gap": "none",
+    "hold": "judge:T2 judges",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2"
+    ],
+    "ledger_fix": "rescope B5.14-hook (its rule names the four dollars: write a new every-game row)",
+    "found": "FG 76; BL 28; SG 8"
+  },
+  {
+    "id": "few-story-beats",
+    "lesson": "Few essential story beats; encounters carry the texture and some link.",
+    "quotes": [
+      {
+        "text": "go very light on essential story beats / It's usually nice to have some of those linked together.",
+        "source": "ledger L14 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L14",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried T2 A4 F1.",
+    "gap": "none",
+    "hold": "brief:T2,A4,F1",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "found": "TN L14"
+  },
+  {
+    "id": "authored-spine",
+    "lesson": "Each act has an authored spine with a pool of one-off pieces around it.",
+    "quotes": [
+      {
+        "text": "Let's cheat a little bit ... you can go ahead and have the story beats be all preprogrammed.",
+        "source": "ledger L15 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L15",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried T2 A4 F1.",
+    "gap": "none",
+    "hold": "brief:T2,A4,F1",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "found": "TN L15"
+  },
+  {
+    "id": "pieces-read-as-intended",
+    "lesson": "Whatever pieces a run shows read as intended, every encounter has an opening, and a passage joins it to the next.",
+    "quotes": [
+      {
+        "text": "During any given run you only get to piece together kind of what you see from the parts, the cases that you specifically took. / this is how you can make a cohesive story from sort of a chaotic roguelike. You make it so ...",
+        "source": "ledger B5.14-pieces (2026-12-06)"
+      },
+      {
+        "text": "each case needs to have some text ... a story transition as to why we're going from these scenarios to each other / each scenario has a 'how' and then the 'what' is random?",
+        "source": "ledger L111 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-pieces",
+        "scope": "every-game",
+        "holder": "check story.pieces-read-as-intended",
+        "binding": "kept"
+      },
+      {
+        "id": "L111",
+        "scope": "game:four-dollars",
+        "holder": "check story.pieces-read-as-intended",
+        "binding": "kept"
+      }
+    ],
+    "today": "story.pieces-read-as-intended (gate T2 A4 F1).",
+    "gap": "none",
+    "hold": "check:story.pieces-read-as-intended",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope L111",
+    "found": "FG 41; BL 10; SL 39"
+  },
+  {
+    "id": "cast-with-wants",
+    "lesson": "The story is written from an outline with a recurring cast who have wants, a fear and a voice.",
+    "quotes": [
+      {
+        "text": "This is where actually writing a story with an intended outline and characters (recurring characters) is important: characters that have motivation and personality.",
+        "source": "ledger B5.14-outline (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-outline",
+        "scope": "game:four-dollars",
+        "holder": "check story.cast-wants",
+        "binding": "kept"
+      }
+    ],
+    "today": "T2.draft; story.cast-wants advisory.",
+    "gap": "none",
+    "hold": "brief:T2 (T2.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope B5.14-outline",
+    "found": "FG 63; BL 8; SL 37"
+  },
+  {
+    "id": "one-villain",
+    "lesson": "One villain, met in Act 1, stands behind every act's boss.",
+    "quotes": [
+      {
+        "text": "Ultimately the big bad is responsible for all of the disturbances going on and you can write the story that is about how each act's big bad is masterminding their city / Basically he's been bankrolling the other two.",
+        "source": "ledger B5.14-villain (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-villain",
+        "scope": "game:four-dollars",
+        "holder": "check story.villain-graph",
+        "binding": "loose"
+      }
+    ],
+    "today": "T2.draft, A4.md; story.villain-graph advisory.",
+    "gap": "none",
+    "hold": "brief:T2,A4 (stage texts)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope B5.14-villain (its rule says bankroll; reword)",
+    "found": "FG 65; BL 11"
+  },
+  {
+    "id": "boss-reason",
+    "lesson": "Each act shows why its boss must fall before the fight.",
+    "quotes": [
+      {
+        "text": "For each act we also need to make it clear: why do we care about taking down the boss.",
+        "source": "ledger B5.14-boss-reason (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-boss-reason",
+        "scope": "game:four-dollars",
+        "holder": "check story.spine-must",
+        "binding": "kept"
+      }
+    ],
+    "today": "story.spine-must (gate T2 A4 F1).",
+    "gap": "none",
+    "hold": "check:story.spine-must",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope B5.14-boss-reason",
+    "found": "FG 64; BL 9; SL 38"
+  },
+  {
+    "id": "act-seams",
+    "lesson": "Each seam has a closing and an opening scene, a full or near-full heal, and no forced fight after a boss.",
+    "quotes": [
+      {
+        "text": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act. instead of going from a force battle to a force battle, you heal and you should just heal fully or ...",
+        "source": "ledger B5.14-seams (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-seams",
+        "scope": "game:four-dollars",
+        "holder": "check story.seams",
+        "binding": "kept"
+      }
+    ],
+    "today": "A4.md Between acts; T2.draft; story.seams advisory; scaffold bossHealMissing 0.",
+    "gap": "none",
+    "hold": "brief:T2,A4 (stage texts)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope B5.14-seams",
+    "found": "FG 62; BL 6, 7; SL 41"
+  },
+  {
+    "id": "optional-pays",
+    "lesson": "Every optional step pays something, and no text says a step has no effect.",
+    "quotes": [
+      {
+        "text": "if it is an objective, something should happen because of it. / if you just leave it for the player and they can do it or not, that's an aesthetic choice. / I'd like it if you had a small benefit from all of them.",
+        "source": "ledger B5.14-optional-pays (2026-12-06)"
+      },
+      {
+        "text": "I think that the optional things, the fact that they have no impact AND that you say they have no impact is truly, worst of all possible worlds. / But spelling it out, again, loses both the mystery and the potential.",
+        "source": "ledger B5.14-optional-words (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-optional-pays",
+        "scope": "game:four-dollars",
+        "holder": "check story.optional-step-pays",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.14-optional-words",
+        "scope": "every-game",
+        "holder": "check story.no-text-says-no-effect",
+        "binding": "kept"
+      }
+    ],
+    "today": "A4.md Objectives that pay; story.no-text-says-no-effect (gate A4 F1).",
+    "gap": "none",
+    "hold": "check:story.no-text-says-no-effect",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "F1"
+    ],
+    "ledger_fix": "rescope B5.14-optional-pays",
+    "found": "FG 73; BL 21, 22; SL 42"
+  },
+  {
+    "id": "collectible-finale",
+    "lesson": "The last confrontation may be built from what the run collected, so the path taken is the one the ending needs.",
+    "quotes": [
+      {
+        "text": "Every other encounter you find a ritual component. Maybe it's a bell, candle, part of a chant, or a book. / Elites are more likely to have things. / sometimes you have more components, sometimes you have fewer ...",
+        "source": "ledger B5.14-ritual (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-ritual",
+        "scope": "game:four-dollars",
+        "holder": "check story.collectible",
+        "binding": "loose"
+      }
+    ],
+    "today": "story.collectible (advisory, a story method default T2 A4 F1); the ritual itself is the first game's.",
+    "gap": "none",
+    "hold": "check:story.collectible (advisory default)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "A4"
+    ],
+    "found": "FG 72; BL 18"
+  },
+  {
+    "id": "one-face-one-person",
+    "lesson": "Every enemy and person has a picture of their own.",
+    "quotes": [
+      {
+        "text": "One I notice that you're reusing a lot of assets, which is somewhat confusing when you have the same chick that you've seen in three different acts / Every new monster needs a new skin.",
+        "source": "ledger B5.14-skin (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-skin",
+        "scope": "every-game",
+        "holder": "check story.one-face-one-person",
+        "binding": "kept"
+      }
+    ],
+    "today": "story.one-face-one-person (gate G1 G3 F1), art.built, screen.wired.",
+    "gap": "none",
+    "hold": "check:story.one-face-one-person",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G1",
+      "G3",
+      "F1"
+    ],
+    "found": "BL 19; SL 43"
+  },
+  {
+    "id": "intro-exists",
+    "lesson": "A run opens with an introduction that says who the player is and why he is here.",
+    "quotes": [
+      {
+        "text": "it needs some transition and it needs an introduction. The player needs to understand / The game needs an intro",
+        "source": "ledger L109 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L109",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:a run opens with an introduction, with its example; a first-look reader says who they are and what they are doing",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.intro-read (gate G4 J1 F1 F6) lists L109.",
+    "gap": "none",
+    "hold": "check:screen.intro-read",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G4",
+      "J1",
+      "F1",
+      "F6"
+    ],
+    "ledger_fix": "rescope L109 and rebind it to check:screen.intro-read",
+    "found": "FG 38"
+  },
+  {
+    "id": "places-between-fights",
+    "lesson": "Between fights the player is in a place: a home, a map with character, services as places, a shop scene.",
+    "quotes": [
+      {
+        "text": "you go back to your office between cases and then you see a map of the city ... The town should have some character ... click on specific buildings for the upgrade, rest, and shop options. And then a shop screen ...",
+        "source": "ledger L110 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L110",
+        "scope": "game:four-dollars",
+        "holder": "check art.coverage",
+        "binding": "kept"
+      }
+    ],
+    "today": "art.coverage (gate G3 J1 F1); T2.draft; J1 pilot plays the home and a shop.",
+    "gap": "none",
+    "hold": "check:art.coverage",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "G3",
+      "J1"
+    ],
+    "ledger_fix": "rescope L110",
+    "found": "FG 39; SL 69"
+  },
+  {
+    "id": "words-said-aloud",
+    "lesson": "Every line is one a person would say aloud in that moment and a newcomer understands, judged cold, and a game's period and trade talk stays in its people's mouths.",
+    "quotes": [
+      {
+        "text": "\"read me this carbon. bring dot home\" my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+        "source": "ledger B5.21-words (2026-12-09)"
+      },
+      {
+        "text": "Period talk is fine, BTW.",
+        "source": "ledger B5.22-period-talk (2026-12-09)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.21-words",
+        "scope": "every-game",
+        "holder": "check words.cold-read",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.22-period-talk",
+        "scope": "every-game",
+        "holder": "check words.cold-read",
+        "binding": "kept"
+      }
+    ],
+    "today": "words.cold-read (gate F6), words.cold-read-list (advisory T7 A4 G4 J1 F1 F5); WORDS.md.",
+    "gap": "none",
+    "hold": "check:words.cold-read",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T7",
+      "A4",
+      "G4",
+      "F5",
+      "F6"
+    ],
+    "found": "BL 48, 53; SG 11, 14; SL 33"
+  },
+  {
+    "id": "few-words-at-rest",
+    "lesson": "Words say only what the picture and the numbers cannot; the accepted fight screen's word budget holds on every screen; no label names what the picture shows.",
+    "quotes": [
+      {
+        "text": "It doesn't need to say 'The CASE' in capital letters.",
+        "source": "ledger L60 (2026-12-03)"
+      },
+      {
+        "text": "I know that I mentioned removing slop text and the battle screens did follow my instructions well. Nicely done there.",
+        "source": "ledger L108 (2026-12-06)"
+      },
+      {
+        "text": "there are way too many words ... I want the combat to be visual. I don't want to read a bunch of language if I don't have to. / a bullet symbol and then 2x10 / Street Fighter style ... under your character / a slight ...",
+        "source": "ledger L74 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L60",
+        "scope": "game:four-dollars",
+        "holder": "check screen.words-at-rest",
+        "binding": "kept"
+      },
+      {
+        "id": "L108",
+        "scope": "game:four-dollars",
+        "holder": "check screen.words-at-rest-fight",
+        "binding": "kept"
+      },
+      {
+        "id": "L74",
+        "scope": "every-game",
+        "holder": "check screen.glyphs",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.words-at-rest-fight (gate T7 G2 G4 J1 F1 F6); screen.glyphs; G2 traps.",
+    "gap": "none",
+    "hold": "check:screen.words-at-rest-fight",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "ledger_fix": "rescope L60, L108",
+    "found": "FG 27, 37; BL 49; SL 24"
+  },
+  {
+    "id": "no-one-choice-page",
+    "lesson": "No page with one choice: with one way to play, the game opens straight into it.",
+    "quotes": [],
+    "rows": [],
+    "today": "WORDS.md rule 8; T7, G2; screen.harder-way fails a page with one way on; screen.one-tuning; the play server opens a game straight in.",
+    "gap": "none",
+    "hold": "check:screen.harder-way + check:screen.one-tuning",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "ledger_fix": "later check:screen.one-choice",
+    "found": "BL 51; SG 13; SL 35"
+  },
+  {
+    "id": "one-tuning",
+    "lesson": "A game shows one tuning, with Regular and Hard the only choice.",
+    "quotes": [
+      {
+        "text": "All right we shouldn't have two selectors for \"sort of more powerful\" and \"even more powerful.\" / I like the regular and hard selections",
+        "source": "ledger B5.19-one-tuning (2026-12-08)"
+      },
+      {
+        "text": "you can always do ascension-type behaviors (even if it's Just like two difficulty settings: regular and hard.)",
+        "source": "ledger L50 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.19-one-tuning",
+        "scope": "every-game",
+        "holder": "check screen.one-tuning",
+        "binding": "kept"
+      },
+      {
+        "id": "L50",
+        "scope": "every-game",
+        "holder": "pending Y1: default:two difficulty tables, Regular and Hard",
+        "binding": "loose"
+      }
+    ],
+    "today": "screen.one-tuning (gate G2 G4 J1 F1 F6); core Tuning.",
+    "gap": "none",
+    "hold": "check:screen.one-tuning",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G2",
+      "F4"
+    ],
+    "ledger_fix": "rebind L50 to default:harness/scaffold/content/index.ts",
+    "found": "BL 39; SL 13, 53; PR 20"
+  },
+  {
+    "id": "combat-by-eye",
+    "lesson": "Combat reads by eye: intents as symbol and number, statuses under their owner, sentences behind a hover.",
+    "quotes": [
+      {
+        "text": "there are way too many words ... I want the combat to be visual. I don't want to read a bunch of language if I don't have to. / a bullet symbol and then 2x10 / Street Fighter style ... under your character / a slight ...",
+        "source": "ledger L74 (2026-12-04)"
+      },
+      {
+        "text": "Do they play cards against you and have their own decks? ... simply choose from a set of actions.",
+        "source": "ledger L8 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L74",
+        "scope": "every-game",
+        "holder": "check screen.glyphs",
+        "binding": "kept"
+      },
+      {
+        "id": "L8",
+        "scope": "every-game",
+        "holder": "pending Y1: default:telegraphed intents; a theme may propose enemy decks in its bible, with its reason",
+        "binding": "loose"
+      }
+    ],
+    "today": "screen.glyphs, screen.truth (gates); A4 readable patterns.",
+    "gap": "none",
+    "hold": "check:screen.glyphs",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "ledger_fix": "rebind L8 to a default under packages/core (enemy patterns)",
+    "found": "SL 24; PR 5"
+  },
+  {
+    "id": "pending-choice-visible",
+    "lesson": "A pending choice never hides the hand or looks like the turn's end.",
+    "quotes": [
+      {
+        "text": "when I play two cards why does my turn end? ... One energy cost and then my turn is over.",
+        "source": "ledger L100 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L100",
+        "scope": "every-game",
+        "holder": "check screen.pending-choice",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.pending-choice, screen.hand-veiled, screen.first-look (gates).",
+    "gap": "none",
+    "hold": "check:screen.pending-choice",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "found": "SL 66"
+  },
+  {
+    "id": "no-clipping",
+    "lesson": "No control is ever clipped.",
+    "quotes": [
+      {
+        "text": "The side button to move on sometimes was clipped.",
+        "source": "ledger L140 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L140",
+        "scope": "every-game",
+        "holder": "check screen.clipping",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.clipping (gate).",
+    "gap": "none",
+    "hold": "check:screen.clipping",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "found": "TN L140"
+  },
+  {
+    "id": "graceful-resize",
+    "lesson": "Resizing never pops, jumps or blanks the screen.",
+    "quotes": [
+      {
+        "text": "Also it'd be nice to handle resizing much more gracefully because right now it just kind of awkwardly pops in.",
+        "source": "ledger B5.13-resize (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.13-resize",
+        "scope": "every-game",
+        "holder": "check screen.resize-sweep",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.resize-sweep (gate).",
+    "gap": "none",
+    "hold": "check:screen.resize-sweep",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "G2",
+      "G4"
+    ],
+    "found": "BL 3"
+  },
+  {
+    "id": "runs-recorded",
+    "lesson": "Every run is recorded as its start and actions, replayable, in one format for people, bots and models, and read back.",
+    "quotes": [
+      {
+        "text": "Are you tracking analytics for the game, tracking to see what players do? Because that would be good to do. / It can just be the game state: what's played, what happens on each turn, and what cards they choose. Basically ...",
+        "source": "ledger B5.13-record (2026-12-06)"
+      },
+      {
+        "text": "I finally beat a run. Can you see what I did?",
+        "source": "ledger B5.13-beat (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.13-record",
+        "scope": "every-game",
+        "holder": "check screen.recording-replays",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.13-beat",
+        "scope": "game:four-dollars",
+        "holder": "default harness/cmd/owner-runs.ts",
+        "binding": "loose"
+      }
+    ],
+    "today": "screen.recording-replays (gate J1 F6); cmd/owner-runs.ts; players.c0.",
+    "gap": "none",
+    "hold": "check:screen.recording-replays",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T7",
+      "J1",
+      "F6"
+    ],
+    "ledger_fix": "rescope B5.13-beat",
+    "found": "BL 4, 5; FG 61"
+  },
+  {
+    "id": "figures-alive",
+    "lesson": "Figures idle, react when hit and move to attack, from a pose plan made at the style stage, as paper dolls with a few poses each.",
+    "quotes": [
+      {
+        "text": "I'd like better animations for the detective game that I have: some light idle animations and reaction animations for when they're being hit. Make it feel a little bit more alive, and the same for attacking.",
+        "source": "ledger LN5 (2026-12-08)"
+      },
+      {
+        "text": "a simple paper doll-style animation ... Each sprite only has a few things that it'll do.",
+        "source": "ledger L39 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN5",
+        "scope": "game:four-dollars",
+        "holder": "default harness/cmd/direction.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "L39",
+        "scope": "every-game",
+        "holder": "default tools/art/people.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "T6.draft pose plan; T7, G2, G4 Alive; tools/art/people.ts; the shell's motion in gfx:input.",
+    "gap": "none",
+    "hold": "default:tools/art/people.ts + brief:T6,T7,G2",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6",
+      "T7",
+      "G2"
+    ],
+    "ledger_fix": "rescope LN5 (its rule names Four Dollars: write a new every-game row)",
+    "found": "FG 78; BL 32; SG 6; PR 15"
+  },
+  {
+    "id": "style-picked-side-by-side",
+    "lesson": "The art direction is picked from candidates shown side by side on composed game screens, vibrant and not busy.",
+    "quotes": [
+      {
+        "text": "decisions: C",
+        "source": "ledger L56 (2026-12-03)"
+      },
+      {
+        "text": "actually I take that back. I love the vibrancy of B I just wish it weren't so busy",
+        "source": "ledger L57 (2026-12-03)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L56",
+        "scope": "game:four-dollars",
+        "holder": "stop Look",
+        "binding": "loose"
+      },
+      {
+        "id": "L57",
+        "scope": "game:four-dollars",
+        "holder": "check art.vibrancy-and-busyness",
+        "binding": "kept"
+      }
+    ],
+    "today": "T6 panel and judge; art.vibrancy-and-busyness, art.screens (bands).",
+    "gap": "none",
+    "hold": "check:art.vibrancy-and-busyness",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6",
+      "G1"
+    ],
+    "ledger_fix": "rescope L57",
+    "found": "FG 23, 24; SG 34"
+  },
+  {
+    "id": "not-orange-on-black",
+    "lesson": "A named style matches real examples of it, and no look drifts to orange on black.",
+    "quotes": [
+      {
+        "text": "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black. Go for authentic pupl novel cover",
+        "source": "ledger L58 (2026-12-03)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L58",
+        "scope": "game:four-dollars",
+        "holder": "check art.hue-spread",
+        "binding": "kept"
+      }
+    ],
+    "today": "art.hue-spread (band T6 G1 G3 F1); T6.draft.",
+    "gap": "none",
+    "hold": "check:art.hue-spread",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6",
+      "G1",
+      "G3"
+    ],
+    "ledger_fix": "rescope L58",
+    "found": "FG 25; SL 36; SG 34"
+  },
+  {
+    "id": "weather-where-it-belongs",
+    "lesson": "Weather belongs to the scenes that have it, never every screen.",
+    "quotes": [
+      {
+        "text": "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want rain all the time! Occasionally is good!",
+        "source": "ledger L59 (2026-12-03)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L59",
+        "scope": "game:four-dollars",
+        "holder": "check art.weather",
+        "binding": "kept"
+      }
+    ],
+    "today": "art.weather (advisory G3 F1); G3.md.",
+    "gap": "none",
+    "hold": "brief:G3 (G3.md)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G3",
+      "F1"
+    ],
+    "ledger_fix": "rescope L59",
+    "found": "FG 26"
+  },
+  {
+    "id": "art-chatgpt-plan",
+    "lesson": "Pictures are made on the owner's ChatGPT plan through Codex, never through a paid image API.",
+    "quotes": [
+      {
+        "text": "take advantage of ChatGPT image generation",
+        "source": "ledger L37 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L37",
+        "scope": "every-game",
+        "holder": "default tools/art/codex_image.py",
+        "binding": "kept"
+      },
+      {
+        "id": "P14",
+        "scope": "every-game",
+        "holder": "default tools/art/codex_image.py",
+        "binding": "kept"
+      }
+    ],
+    "today": "tools/art/codex_image.py; head.md never-list.",
+    "gap": "none",
+    "hold": "default:tools/art/codex_image.py",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6",
+      "G1",
+      "G3"
+    ],
+    "found": "PR 13; SL 60"
+  },
+  {
+    "id": "art-procedural-mix",
+    "lesson": "Art mixes generated pictures with parts drawn in code.",
+    "quotes": [
+      {
+        "text": "a mix of image generation and more of the procedural components",
+        "source": "ledger L38 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L38",
+        "scope": "every-game",
+        "holder": "default tools/art/jobs.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "tools/art/jobs.ts; T6.draft.",
+    "gap": "none",
+    "hold": "default:tools/art/jobs.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6"
+    ],
+    "found": "PR 14"
+  },
+  {
+    "id": "kind-of-look-anyones",
+    "lesson": "A kind of look (voxel, pixel, print) is anyone's and may be built from models; only one work's own property is barred.",
+    "quotes": [],
+    "rows": [],
+    "today": "T6.draft (built treatments; a kind of look is anyone's); tools/art/built. T6.draft offers building only where the theme's game is made of blocks.",
+    "gap": "none",
+    "hold": "brief:T6 (T6.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T6"
+    ],
+    "ledger_fix": "widen T6.draft's built line to any look made of models (optional)",
+    "found": "BL 70; SG 31"
+  },
+  {
+    "id": "sound",
+    "lesson": "Sound effects are synthesized and music is CC0.",
+    "quotes": [
+      {
+        "text": "Synth SFX + CC0 music",
+        "source": "ledger L47 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L47",
+        "scope": "game:four-dollars",
+        "holder": "check audio.report",
+        "binding": "kept"
+      }
+    ],
+    "today": "audio.report (gate G5 J1).",
+    "gap": "none",
+    "hold": "check:audio.report",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "G5"
+    ],
+    "ledger_fix": "rescope L47",
+    "found": "FG 22; SL 61"
+  },
+  {
+    "id": "not-a-clone",
+    "lesson": "A new game's turn plays unlike the reference game's and unlike every earlier game's defining mechanic.",
+    "quotes": [
+      {
+        "text": "This one should play differently from both SCS and the... It shouldn't just be a basic clone",
+        "source": "ledger LN2 (2026-12-08)"
+      },
+      {
+        "text": "it shouldn't have the same symbol mechanic as the detective one",
+        "source": "ledger LN3 (2026-12-08)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "LN2",
+        "scope": "game:delve",
+        "holder": "none (a judge, no check: the mechanic's judges and referee (T3) re)",
+        "binding": "kept"
+      },
+      {
+        "id": "LN3",
+        "scope": "game:delve",
+        "holder": "none (a judge, no check: the mechanic's referee (T3) held the plan)",
+        "binding": "kept"
+      }
+    ],
+    "today": "T3.draft and T3.judge (a copy ranks last).",
+    "gap": "none",
+    "hold": "brief:T3 (T3.draft) + judge:T3 judges",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3"
+    ],
+    "ledger_fix": "write an every-game row (optional)",
+    "found": "BL 34; SG 2, 3"
+  },
+  {
+    "id": "growth-systems",
+    "lesson": "A game gives several complementary ways to grow in power.",
+    "quotes": [
+      {
+        "text": "A major fun factor of roguelikes is upgrading your power. Usually there are a couple of complementary systems.",
+        "source": "ledger L9 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L9",
+        "scope": "every-game",
+        "holder": "pending D1: check:advisory:content.growth-systems",
+        "binding": "kept"
+      }
+    ],
+    "today": "mechanic.contract (gate T4) reads the plan's growth systems; T3.draft.",
+    "gap": "none",
+    "hold": "check:mechanic.contract",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "T4"
+    ],
+    "ledger_fix": "rebind L9 to check:mechanic.contract",
+    "found": "PR 6; TN L9"
+  },
+  {
+    "id": "risk-not-progress",
+    "lesson": "A drawback is paid on a later turn and never takes progress already made on the defining mechanic.",
+    "quotes": [
+      {
+        "text": "drinking can have multiple costs, accumulating ... it affects you on the next turn ... a 'play now pay later' ... Costing you accumulated progress isn't great",
+        "source": "ledger L62 (2026-12-03)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L62",
+        "scope": "game:four-dollars",
+        "holder": "default packages/core/src/mechanic.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "mechanic.contract (gate T4) lists L62; T3 gate words.",
+    "gap": "none",
+    "hold": "check:mechanic.contract",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "T4"
+    ],
+    "ledger_fix": "rescope L62",
+    "found": "FG 29"
+  },
+  {
+    "id": "risk-above-curve",
+    "lesson": "A risk resource's cards sit above the curve by about what their bill costs.",
+    "quotes": [
+      {
+        "text": "they can then be more powerful than a typical energy-granting card (because they're balanced around the fact that you can only use so many of them)",
+        "source": "ledger L29 (2026-12-02)"
+      },
+      {
+        "text": "they're cards that don't always give you energy. They often do ... drink cards can be more powerful than otherwise would be because of the drawback",
+        "source": "ledger L73 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L29",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.risk-cards-above-curve",
+        "binding": "kept"
+      },
+      {
+        "id": "L73",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.risk-cards-above-curve",
+        "binding": "kept"
+      }
+    ],
+    "today": "A3.draft Power with a price.",
+    "gap": "none",
+    "hold": "brief:A3 (A3.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "ledger_fix": "rescope L29; later check:content.risk-cards-above-curve",
+    "found": "FG 15; SL 62"
+  },
+  {
+    "id": "spike-and-routes",
+    "lesson": "Each archetype has a route that breaks the game a little once arranged, more than one route exists, and no scaler reaches its height alone or beside any cards.",
+    "quotes": [
+      {
+        "text": "this is all built very conservatively ... there's nothing that feels like it's going to absolutely pop off and make your power level really spike. Like a demon form",
+        "source": "ledger L124 (2026-12-06)"
+      },
+      {
+        "text": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just ...",
+        "source": "ledger B5.24-routes (2026-12-10)"
+      },
+      {
+        "text": "damage feels low and more to the point, it feels like there are not a lot of options for scaling damage ... what would be my option for doing a big chunk of damage very quickly?",
+        "source": "ledger L114 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L124",
+        "scope": "every-game",
+        "holder": "check bold.spike-proved",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.24-routes",
+        "scope": "every-game",
+        "holder": "check bold.routes",
+        "binding": "kept"
+      },
+      {
+        "id": "L114",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:band:bold.goes-off",
+        "binding": "kept"
+      }
+    ],
+    "today": "bold.spike-proved, bold.routes, bold.one-route (bands A3 A6 F3); mechanic.scales (gate T4); T3.draft, A3.draft.",
+    "gap": "none",
+    "hold": "check:bold.spike-proved + check:mechanic.scales",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "T4",
+      "A3",
+      "A6",
+      "F3"
+    ],
+    "ledger_fix": "rescope L114; later check:mechanic.routes at T5",
+    "found": "BL 60, 63, 64; SG 21, 22, 35; SL 7, 74; FG 43"
+  },
+  {
+    "id": "power-with-price",
+    "lesson": "A compounding payoff keeps a large upside and a steep cost of its own.",
+    "quotes": [
+      {
+        "text": "lean into the asymmetry, don't flatten it",
+        "source": "ledger P1 (2026-05-09)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "P1",
+        "scope": "every-game",
+        "holder": "pending D1: brief:A compounding payoff keeps a large upside and a steep cost of its own; it is not averaged down.",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried T3 A3 A6 F3; A3.draft.",
+    "gap": "none",
+    "hold": "brief:T3,A3,A6,F3",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3",
+      "A6",
+      "F3"
+    ],
+    "ledger_fix": "bind P1 (pending brief to brief)",
+    "found": "PR 69; SL 84"
+  },
+  {
+    "id": "snowball-is-genre",
+    "lesson": "The best runs snowball, and that is the genre.",
+    "quotes": [
+      {
+        "text": "Best runs are likely to simply just go off ... they tend to have a snowball effect / (and you can decide whether to correct this or not)",
+        "source": "ledger L133 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L133",
+        "scope": "every-game",
+        "holder": "pending Z2: brief:Snowballing is the genre and stays.",
+        "binding": "loose"
+      }
+    ],
+    "today": "carried T3 A3 A6 F3.",
+    "gap": "none",
+    "hold": "brief:T3,A3,A6,F3",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3",
+      "A6",
+      "F3"
+    ],
+    "ledger_fix": "bind L133",
+    "found": "PR 64; SL 18"
+  },
+  {
+    "id": "archetypes-at-strongest",
+    "lesson": "A pool holds a few archetypes, each built at its strongest, and no weak archetype ships.",
+    "quotes": [
+      {
+        "text": "it's probably good for a deck to have a few archetypes that it is built around",
+        "source": "ledger L25 (2026-12-02)"
+      },
+      {
+        "text": "build the fucking deck how you like. Put all the good cards in! Mix up archetypes!",
+        "source": "ledger P3 (2026-05-30)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L25",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: brief:The pool is built around a few archetypes.",
+        "binding": "loose"
+      },
+      {
+        "id": "P3",
+        "scope": "every-game",
+        "holder": "pending Z2: check:band:balance.archetypes-worth-building",
+        "binding": "kept"
+      }
+    ],
+    "today": "A3.draft Each archetype at its strongest; A6 names archetypes.worth-building.",
+    "gap": "none",
+    "hold": "brief:A3 (A3.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T3",
+      "A3",
+      "A6"
+    ],
+    "ledger_fix": "rescope L25; later check:balance.archetypes-worth-building",
+    "found": "FG 11; PR 71; SL 81"
+  },
+  {
+    "id": "cards-differ",
+    "lesson": "Cards differ in what they do, and a mechanic is served by cards that work with it without naming it.",
+    "quotes": [
+      {
+        "text": "a lot of the cards were too samey and not game-changing enough. using a mechanic doesn't mean just having a keyword",
+        "source": "ledger L35 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L35",
+        "scope": "every-game",
+        "holder": "pending D1: check:advisory:content.sameness",
+        "binding": "kept"
+      }
+    ],
+    "today": "A3.draft; A3's sameness judge and referee.",
+    "gap": "none",
+    "hold": "judge:A3 judge-sameness",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "ledger_fix": "later check:content.sameness",
+    "found": "PR 12; TN L35"
+  },
+  {
+    "id": "rarity-identity",
+    "lesson": "Rares are the swingiest and generally strongest cards with a shape of their own; uncommons sit between.",
+    "quotes": [
+      {
+        "text": "Again rarity kind of ties in with the swinginess because sometimes it is better to pick up a common than a rare. It is not a strict power comparison but generally the rare cards are the best, the most powerful, they'll ...",
+        "source": "ledger B5.14-rarity (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.14-rarity",
+        "scope": "every-game",
+        "holder": "pending D1: check:advisory:content.rarity-identity",
+        "binding": "loose"
+      }
+    ],
+    "today": "A3.draft's rare line.",
+    "gap": "none",
+    "hold": "brief:A3 (A3.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "ledger_fix": "later check:content.rarity-identity",
+    "found": "PR 85; BL 25"
+  },
+  {
+    "id": "answers-cheap",
+    "lesson": "Counterplay to one strategy is cheap, general removal dearer, a sweeper dearest.",
+    "quotes": [],
+    "rows": [],
+    "today": "A3.draft Answers priced low.",
+    "gap": "none",
+    "hold": "brief:A3 (A3.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "found": "SL 83"
+  },
+  {
+    "id": "boss-acts",
+    "lesson": "A boss's and an elite's turns ask something of the player.",
+    "quotes": [
+      {
+        "text": "The final boss just kind of sits around and does nothing.",
+        "source": "ledger B5.24-boss-acts (2026-12-10)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.24-boss-acts",
+        "scope": "every-game",
+        "holder": "check fights.boss-acts",
+        "binding": "kept"
+      }
+    ],
+    "today": "fights.boss-acts (gate A4 F1 F3).",
+    "gap": "none",
+    "hold": "check:fights.boss-acts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "F1",
+      "F3"
+    ],
+    "found": "BL 62; SG 23; SL 76"
+  },
+  {
+    "id": "harder-way-shown-and-pays",
+    "lesson": "A harder fight is marked with its pay drawn before it is chosen, and pays more than every plain fight of its act.",
+    "quotes": [
+      {
+        "text": "I don't know what the hard fight is.",
+        "source": "ledger B5.24-harder-shown (2026-12-10)"
+      },
+      {
+        "text": "It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.",
+        "source": "ledger B5.24-harder-pays (2026-12-10)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "B5.24-harder-shown",
+        "scope": "every-game",
+        "holder": "check screen.harder-way",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.24-harder-pays",
+        "scope": "every-game",
+        "holder": "check fights.harder-pays",
+        "binding": "kept"
+      }
+    ],
+    "today": "screen.harder-way, fights.harder-pays (gates).",
+    "gap": "none",
+    "hold": "check:screen.harder-way + check:fights.harder-pays",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "T7",
+      "G2"
+    ],
+    "found": "BL 65, 67; SG 26, 27; SL 77"
+  },
+  {
+    "id": "arrivals-wait",
+    "lesson": "An enemy that arrives during the player's turn shows its intent first and acts a turn later.",
+    "quotes": [
+      {
+        "text": "when you defeat the current enemy and new enemies come in, they should not attack right away",
+        "source": "ledger L117 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L117",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:engine.arrivals-wait",
+        "binding": "kept"
+      }
+    ],
+    "today": "core rule 54 (packages/core engine/enemy-turn.ts) for every game on the core.",
+    "gap": "none",
+    "hold": "default:packages/core (rule 54)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A1"
+    ],
+    "ledger_fix": "rescope L117 and rebind to its core path",
+    "found": "FG 46"
+  },
+  {
+    "id": "pile-edge-shuffle",
+    "lesson": "An effect that reads more cards than the draw pile holds shuffles the discard in, as a draw does.",
+    "quotes": [
+      {
+        "text": "when my draw pile is too small, scrying should force a shuffle",
+        "source": "ledger L144 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L144",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:engine.scry-property",
+        "binding": "kept"
+      }
+    ],
+    "today": "core engine/scry.ts; A1.md pile edge.",
+    "gap": "none",
+    "hold": "default:packages/core (engine/scry.ts)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A1"
+    ],
+    "ledger_fix": "rescope L144 and rebind to its core path",
+    "found": "FG 59"
+  },
+  {
+    "id": "lingering-earns-nothing",
+    "lesson": "Lingering in a fight earns nothing, and fighting everyone is a full way through with no bonus.",
+    "quotes": [
+      {
+        "text": "You gain nothing by continuing to fight enemies ... If you beat them you don't get anything extra but you can pass just by fighting.",
+        "source": "ledger L76 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L76",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.ways-through",
+        "binding": "kept"
+      }
+    ],
+    "today": "core rule 182 (engine/waves.ts); A4.md; A5 ablation.",
+    "gap": "none",
+    "hold": "default:packages/core (rule 182)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A4"
+    ],
+    "ledger_fix": "rescope L76",
+    "found": "FG 33; SL 64"
+  },
+  {
+    "id": "staging-makes-sense",
+    "lesson": "People stand where the action puts them, bystanders are in the picture and plainly not targets, and no step happens where it would not.",
+    "quotes": [
+      {
+        "text": "the characters will need to change their positions relative to what they're doing ... slight animation ... not interactable ... it should still make sense. often this might mean changing the background",
+        "source": "ledger L78 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L78",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.steps",
+        "binding": "kept"
+      }
+    ],
+    "today": "A4.md actor, subject and bystanders; G4.md; screen.staging (reader advisory).",
+    "gap": "none",
+    "hold": "judge:G4 and J1 lookers + screen.staging",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A4",
+      "G4"
+    ],
+    "ledger_fix": "rescope L78",
+    "found": "FG 34; SL 26"
+  },
+  {
+    "id": "death-restarts",
+    "lesson": "Death restarts the whole run.",
+    "quotes": [
+      {
+        "text": "Restart the whole run",
+        "source": "ledger L42 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L42",
+        "scope": "game:four-dollars",
+        "holder": "pending Y1: default:death restarts the run; the core has no checkpoints",
+        "binding": "kept"
+      }
+    ],
+    "today": "the core keeps no checkpoint.",
+    "gap": "none",
+    "hold": "default:packages/core",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A1"
+    ],
+    "ledger_fix": "rescope L42 and rebind to a core path",
+    "found": "FG 18; SL 58"
+  },
+  {
+    "id": "reward-size",
+    "lesson": "A card reward offers three or four cards.",
+    "quotes": [
+      {
+        "text": "you get a choice of cards as a reward. Default should be 3 to 4.",
+        "source": "ledger L6 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L6",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:gate:content.owner-numbers",
+        "binding": "kept"
+      }
+    ],
+    "today": "scaffold offerSize 3; target owner.reward-size.",
+    "gap": "none",
+    "hold": "default:harness/scaffold/content/index.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "ledger_fix": "rescope L6 and rebind to the scaffold default",
+    "found": "FG 1"
+  },
+  {
+    "id": "standard-size",
+    "lesson": "A game is standard roguelike size, and its card and relic pools may be larger.",
+    "quotes": [
+      {
+        "text": "Standard / one correction: standard but a larger card and artifact pool is fine",
+        "source": "ledger L44 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L44",
+        "scope": "game:four-dollars",
+        "holder": "pending D1: check:advisory:content.counts",
+        "binding": "kept"
+      }
+    ],
+    "today": "A3.draft counts (content.counts advisory target).",
+    "gap": "none",
+    "hold": "brief:A3 (A3.draft)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3"
+    ],
+    "ledger_fix": "rescope L44",
+    "found": "FG 20; SL 59"
+  },
+  {
+    "id": "complexity-by-play",
+    "lesson": "Whether a mechanic is too complex is found by play, not argued.",
+    "quotes": [
+      {
+        "text": "this runs the risk of being a little bit overcomplex, but we'll see as we go",
+        "source": "ledger L30 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L30",
+        "scope": "game:four-dollars",
+        "holder": "pending Q6: check:advisory:players.first-timer-surprises",
+        "binding": "loose"
+      }
+    ],
+    "today": "T5 first-timer seats; A7 and W1 count surprises.",
+    "gap": "none",
+    "hold": "judge:T5 and A7 first-timers",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T5",
+      "A7"
+    ],
+    "ledger_fix": "rescope L30",
+    "found": "FG 17"
+  },
+  {
+    "id": "front-page-teaches",
+    "lesson": "The wiki's front page teaches the main mechanics and how the game differs from the genre, in minutes.",
+    "quotes": [
+      {
+        "text": "you should just describe the primary mechanics and the way that it's different from a standard roguelike deck builder ... streak never-seen-before games without having to spend forever",
+        "source": "ledger L105 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L105",
+        "scope": "every-game",
+        "holder": "pending Q6: check:advisory:players.front-page-surprises",
+        "binding": "kept"
+      }
+    ],
+    "today": "W1.md front page; A7 first-timers read only it.",
+    "gap": "none",
+    "hold": "judge:A7 first-timer",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "W1",
+      "A7"
+    ],
+    "found": "PR 54; SL 67"
+  },
+  {
+    "id": "keywords-shared",
+    "lesson": "Behaviours shared across games share one set of keywords, mapped to the genre's word.",
+    "quotes": [
+      {
+        "text": "what behaviors are going to be consistent enough across games that we can actually use keywords for them?",
+        "source": "ledger L107 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L107",
+        "scope": "every-game",
+        "holder": "pending X5: default:one glossary of genre terms in the wiki package; each game maps its words onto it",
+        "binding": "loose"
+      }
+    ],
+    "today": "core CHASSIS_WORDS and CLASSIC_STATUSES; W1.md glossary.",
+    "gap": "none",
+    "hold": "default:packages/core",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "W1"
+    ],
+    "ledger_fix": "rebind L107 to a core default",
+    "found": "PR 56; SL 67"
+  },
+  {
+    "id": "cards-ranked",
+    "lesson": "Which cards are good and which are bad is a standing output, and the harness finds what each upgrade is worth.",
+    "quotes": [
+      {
+        "text": "do you have any idea of which cards are good and which cards are bad? Does your test harness have any code for this?",
+        "source": "ledger L106 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L106",
+        "scope": "every-game",
+        "holder": "stop Spoilers",
+        "binding": "loose"
+      }
+    ],
+    "today": "A5's lab values cards by use and copy, upgrades and relics; stop part Spoilers.",
+    "gap": "none",
+    "hold": "brief:A5 (A5.md)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A5",
+      "F2"
+    ],
+    "found": "PR 55; FG 79 (said missing: A5's lab values upgrades)"
+  },
+  {
+    "id": "strategy-layers",
+    "lesson": "A player's strategy has a run layer, a turn layer and a note on each enemy, and the harness has players at several levels.",
+    "quotes": [
+      {
+        "text": "a deck-specific strategy, ... a hand and position specific strategy, and then ... an enemy-specific strategy",
+        "source": "ledger L33 (2026-12-02)"
+      },
+      {
+        "text": "you probably want to build a whole playing harness for it / run a set of decks against it and develop an encounter-specific strategy",
+        "source": "ledger L31 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L33",
+        "scope": "every-game",
+        "holder": "pending Q4b: brief:A player's strategy has a run layer, a turn layer and notes on each enemy.",
+        "binding": "loose"
+      },
+      {
+        "id": "L31",
+        "scope": "every-game",
+        "holder": "pending Q6: default:packages/discover and packages/players: search at volume, model players, and study of one encounter",
+        "binding": "kept"
+      }
+    ],
+    "today": "A5 and F2 strategy file; packages/discover, packages/players.",
+    "gap": "none",
+    "hold": "brief:A5,F2",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A5",
+      "F2"
+    ],
+    "ledger_fix": "bind L33; rebind L31 to default:packages/discover",
+    "found": "PR 9, 10; TN L31 L33"
+  },
+  {
+    "id": "tune-down-from-strong",
+    "lesson": "Tuning starts from the overtuned build and steps slightly down, never up from cautious.",
+    "quotes": [],
+    "rows": [],
+    "today": "F3.md Tune down from strong; A3.draft err high; F4 the bold build.",
+    "gap": "none",
+    "hold": "brief:F3 (F3.md)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A3",
+      "F3",
+      "F4"
+    ],
+    "ledger_fix": "write an every-game row (optional)",
+    "found": "BL 40; SL 12"
+  },
+  {
+    "id": "hard-centre-carried",
+    "lesson": "A person's verdict that Hard is right becomes the centre tuning keeps, and a new game starts from the carried one.",
+    "quotes": [
+      {
+        "text": "I feel like the overall difficulty is well-tuned for hard mode.",
+        "source": "ledger L121 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L121",
+        "scope": "game:four-dollars",
+        "holder": "pending Z2: check:band:balance.hard-centre",
+        "binding": "kept"
+      }
+    ],
+    "today": "F3.md \"carried from another game until a person gives a verdict\".",
+    "gap": "none",
+    "hold": "brief:F3 (F3.md)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "F3"
+    ],
+    "found": "FG 51"
+  },
+  {
+    "id": "strong-on-purpose",
+    "lesson": "A strong tool the player times is strong on purpose, a weak option is fixed by making it stronger, and no tuning step evens options out.",
+    "quotes": [
+      {
+        "text": "the fact that you can rest when exactly you need to is definitely going to help the player out significantly",
+        "source": "ledger L70 (2026-12-04)"
+      },
+      {
+        "text": "Yeah heal after a case was strong because the rest power was kind of weak in comparison.",
+        "source": "ledger L135 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L70",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: check:gate:balance.proposal-gate",
+        "binding": "kept"
+      },
+      {
+        "id": "L135",
+        "scope": "game:four-dollars",
+        "holder": "pending Z1: check:advisory:balance.easing-ledger",
+        "binding": "kept"
+      }
+    ],
+    "today": "F3.md Unequal on purpose; A6 buff the rivals.",
+    "gap": "none",
+    "hold": "brief:A6,F3",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A6",
+      "F3"
+    ],
+    "ledger_fix": "see proposal-gate",
+    "found": "FG 30, 56"
+  },
+  {
+    "id": "players-report-numbers",
+    "lesson": "The harness says in numbers how each of its players does on the shipped tuning, on Regular and on Hard, and which builds it finds.",
+    "quotes": [],
+    "rows": [],
+    "today": "players.ladder (gate A5 F2); F3 reports the reference and the newcomer rung.",
+    "gap": "none",
+    "hold": "check:players.ladder",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "A5",
+      "F2",
+      "F3"
+    ],
+    "found": "BL 44"
+  },
+  {
+    "id": "public-shelf",
+    "lesson": "Every finished game is on a public shelf a visitor picks from, and each run played there is recorded without a name and read back as numbers.",
+    "quotes": [
+      {
+        "text": "I would like visitors to be able to see yard ... play Our detective game. We're going to make more games too ... play draft or roguelike. At the beginning",
+        "source": "ledger L97 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L97",
+        "scope": "every-game",
+        "holder": "default harness/run/pin.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/pin.ts; run/site-runs.ts; F7.",
+    "gap": "none",
+    "hold": "default:harness/run/pin.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "F7"
+    ],
+    "found": "PR 48; BL 46; SL 56"
+  },
+  {
+    "id": "questions-once",
+    "lesson": "Questions wait for the first stop, after the asks and workflow are written down.",
+    "quotes": [
+      {
+        "text": "write this all down, figure out the workflow, and then ask me questions because I know that there's a lot that I have left undescribed",
+        "source": "ledger L40 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L40",
+        "scope": "every-game",
+        "holder": "stop Questions",
+        "binding": "kept"
+      }
+    ],
+    "today": "stop part Questions.",
+    "gap": "none",
+    "hold": "default:harness/stop/page.ts (Questions)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T8"
+    ],
+    "found": "PR 16"
+  },
+  {
+    "id": "three-stops",
+    "lesson": "A game has three default stops and a mode with none, and a choice that waited on the owner is made, reported and reversible.",
+    "quotes": [
+      {
+        "text": "by default ... 'create the theme, stop, create act one, stop, finish the game,' is good ... I want to see sort of how good a game you can make by going into completely autonomous mode.",
+        "source": "ledger L137 (2026-12-06)"
+      },
+      {
+        "text": "Three stops",
+        "source": "ledger L45 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L137",
+        "scope": "every-game",
+        "holder": "default harness/cmd/new.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "L45",
+        "scope": "game:four-dollars",
+        "holder": "stop Play",
+        "binding": "kept"
+      },
+      {
+        "id": "L63",
+        "scope": "every-game",
+        "holder": "default harness/cmd/go.ts",
+        "binding": "loose"
+      }
+    ],
+    "today": "cmd/new.ts; cmd/go.ts; stop page decisions.",
+    "gap": "none",
+    "hold": "default:harness/cmd/new.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T8",
+      "J2",
+      "F8"
+    ],
+    "ledger_fix": "rescope L45 (a stop part: already every game's in effect)",
+    "found": "PR 26, 67; BL 47; SG 10; SL 50; FG 21"
+  },
+  {
+    "id": "direction-two-steps",
+    "lesson": "A direction is built as the asked step and one beyond, both playable.",
+    "quotes": [
+      {
+        "text": "If I say, 'The game feels tight and I want you to make it loose,' and then I want you to additionally go and make it extra loose. And let me play both",
+        "source": "ledger L138 (2026-12-06)"
+      },
+      {
+        "text": "So when you retune, kind of based around being swingier. I want you to make a mode where you take that and then you go a bit further.",
+        "source": "ledger B5.11-swingier (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L138",
+        "scope": "every-game",
+        "holder": "default harness/cmd/direction.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "B5.11-swingier",
+        "scope": "game:four-dollars",
+        "holder": "pending V1: default:the variants loose and extra loose, both served and recorded",
+        "binding": "kept"
+      }
+    ],
+    "today": "cmd/direction.ts; F4.",
+    "gap": "none",
+    "hold": "default:harness/cmd/direction.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "F4"
+    ],
+    "found": "FG 60; PR 68; SL 11"
+  },
+  {
+    "id": "example-numbers-move",
+    "lesson": "An example's numbers move when play says so, reported with the reason, never asked about; an unclear instruction is decided, said and carried on.",
+    "quotes": [
+      {
+        "text": "Yes this is exactly the kind of thing that I want you to do. It's your game. You can change things ... I was simply spitballing.",
+        "source": "ledger L81 (2026-12-04)"
+      },
+      {
+        "text": "Normally when I provide an instruction, there is some reason to follow it",
+        "source": "ledger L82 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L81",
+        "scope": "every-game",
+        "holder": "stop Changes",
+        "binding": "kept"
+      },
+      {
+        "id": "L82",
+        "scope": "every-game",
+        "holder": "stop Read as",
+        "binding": "kept"
+      }
+    ],
+    "today": "stop parts Changes and Read as; head.md.",
+    "gap": "none",
+    "hold": "default:harness/stop/page.ts (Changes, Read as)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T8",
+      "J2",
+      "F8"
+    ],
+    "found": "PR 35, 36; SL 23"
+  },
+  {
+    "id": "power-cut-shown",
+    "lesson": "A change that removes player power is shown with its reason before the owner asks.",
+    "quotes": [
+      {
+        "text": "What happened with cutting, healing, and study? Explain the tuning.",
+        "source": "ledger L127 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L127",
+        "scope": "every-game",
+        "holder": "stop Changes",
+        "binding": "loose"
+      }
+    ],
+    "today": "stop part Changes; A6 changes.tsv.",
+    "gap": "none",
+    "hold": "default:harness/stop/page.ts (Changes)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "J2",
+      "F8"
+    ],
+    "found": "PR 60"
+  },
+  {
+    "id": "go-ahead",
+    "lesson": "Agents launch without asking; deploys and irreversible acts wait for the owner's yes.",
+    "quotes": [
+      {
+        "text": "Standing go-ahead",
+        "source": "ledger L48 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L48",
+        "scope": "every-game",
+        "holder": "default harness/head.md",
+        "binding": "kept"
+      },
+      {
+        "id": "L98",
+        "scope": "every-game",
+        "holder": "default harness/run/guard.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "head.md never-list; run/guard.ts.",
+    "gap": "none",
+    "hold": "default:harness/head.md",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 18, 49; SL 47"
+  },
+  {
+    "id": "process-hygiene",
+    "lesson": "A stage closes every process it started, browsers close after use, and waiting can be told from stuck.",
+    "quotes": [
+      {
+        "text": "check the waiting on shell",
+        "source": "ledger L83 (2026-12-04)"
+      },
+      {
+        "text": "What's the best way to prevent excessive browser usage? We definitely need to be closing. / Just run it every hour.",
+        "source": "ledger L90 (2026-12-05)"
+      },
+      {
+        "text": "is the agent waiting on the shell stuck or not?",
+        "source": "ledger L91 (2026-12-06)"
+      },
+      {
+        "text": "What's the status?",
+        "source": "ledger L96 (2026-12-06)"
+      },
+      {
+        "text": "there's one subagent that's stuck / when can I get a playable build?",
+        "source": "ledger L85 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L83",
+        "scope": "every-game",
+        "holder": "default harness/run/stage.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "L90",
+        "scope": "every-game",
+        "holder": "pending N4b: check:gate:run.browser-hygiene",
+        "binding": "kept"
+      },
+      {
+        "id": "L91",
+        "scope": "every-game",
+        "holder": "default harness/cmd/advance.ts",
+        "binding": "loose"
+      },
+      {
+        "id": "L96",
+        "scope": "every-game",
+        "holder": "default harness/cmd/advance.ts",
+        "binding": "loose"
+      },
+      {
+        "id": "L85",
+        "scope": "every-game",
+        "holder": "pending N4b: default:the play copy serves the latest build after every merge, and STATUS.md shows each stage's last progress",
+        "binding": "loose"
+      }
+    ],
+    "today": "run/stage.ts refuses a live process; head.md Browsers and slots; cmd/advance.ts STATUS.md.",
+    "gap": "none",
+    "hold": "default:harness/run/stage.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "ledger_fix": "rebind L90 to default:harness/head.md; rebind L85's status half",
+    "found": "PR 37, 38, 44; SL 71, 73; BL 77"
+  },
+  {
+    "id": "playable-head",
+    "lesson": "A playable build of the current head always exists.",
+    "quotes": [
+      {
+        "text": "I would like to play the whole thing. Spin me up",
+        "source": "ledger L99 (2026-12-06)"
+      },
+      {
+        "text": "there's one subagent that's stuck / when can I get a playable build?",
+        "source": "ledger L85 (2026-12-04)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L99",
+        "scope": "every-game",
+        "holder": "pending N4b: default:the served play copy is the whole run as it stands",
+        "binding": "kept"
+      },
+      {
+        "id": "L85",
+        "scope": "every-game",
+        "holder": "pending N4b: default:the play copy serves the latest build after every merge, and STATUS.md shows each stage's last progress",
+        "binding": "loose"
+      }
+    ],
+    "today": "run/stage.ts step 4 rebuilds the play copy at every stage end; J1 and F6 leave a build served.",
+    "gap": "none",
+    "hold": "default:harness/run/stage.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "ledger_fix": "rebind L85, L99 to default:harness/run/stage.ts",
+    "found": "PR 39 (right); SL 71 and TN L85, L99 (said pending: wrong, read run/stage.ts:17, 888-914)"
+  },
+  {
+    "id": "headless-two-loops",
+    "lesson": "The game plays headless, gameplay and graphics each have one fast loop, and the whole game in a browser is tested once at the end.",
+    "quotes": [
+      {
+        "text": "first make it so that the game can be played headlessly so we can test the graphics and gameplay separately. I want a super efficient setup: just a gameplay loop and a graphics loop.",
+        "source": "ledger L86 (2026-12-05)"
+      },
+      {
+        "text": "We'll do the full integration test once at the very end.",
+        "source": "ledger L87 (2026-12-05)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L86",
+        "scope": "every-game",
+        "holder": "default harness/run/lanes.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "L87",
+        "scope": "every-game",
+        "holder": "default harness/graph.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/lanes.ts; graph.ts J1 F6; jobs.one-head.",
+    "gap": "none",
+    "hold": "default:harness/run/lanes.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 40, 41; SL 44, 45"
+  },
+  {
+    "id": "fix-without-asking",
+    "lesson": "A defect the harness finds is fixed without asking, and every real defect gets a regression test.",
+    "quotes": [
+      {
+        "text": "And yes you can go ahead and fix these things.",
+        "source": "ledger L88 (2026-12-05)"
+      },
+      {
+        "text": "Every real bug requires a regression test",
+        "source": "ledger P7 (undated)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L88",
+        "scope": "every-game",
+        "holder": "default harness/shapes/look-fix.js",
+        "binding": "kept"
+      },
+      {
+        "id": "P7",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "shapes/look-fix.js; head.md Defects.",
+    "gap": "none",
+    "hold": "default:harness/shapes/look-fix.js",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "ledger_fix": "drop P7's carry 'every' (head.md says it: printed twice in every brief)",
+    "found": "PR 42; TN P7"
+  },
+  {
+    "id": "work-to-main",
+    "lesson": "Work goes to the main branch and is pushed, and no gate depends on hosted CI.",
+    "quotes": [
+      {
+        "text": "When did you last commit to HYPERDRAFT? / yard work should go to main because the point is I want people to see what we're doing, and in case this hard drive dies",
+        "source": "ledger L93 (2026-12-06)"
+      },
+      {
+        "text": "I'm already out of Actions minutes. We're not going to use those. We need to be using either self-hosted or not running CI/CD on GitHub.",
+        "source": "ledger L94 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L93",
+        "scope": "every-game",
+        "holder": "default harness/run/push.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "L94",
+        "scope": "every-game",
+        "holder": "pending U0: default:.github/workflows/yard.yml is manual start, and no gate depends on a hosted workflow",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/push.ts; head.md never-list hosted CI.",
+    "gap": "none",
+    "hold": "default:harness/run/push.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "ledger_fix": "rebind L94 to default:harness/head.md",
+    "found": "PR 45, 46; SL 46, 54"
+  },
+  {
+    "id": "on-disk",
+    "lesson": "What matters is on disk at all times, and long agents keep a notes file they read first.",
+    "quotes": [
+      {
+        "text": "I'm about to compact. Write down what's important.",
+        "source": "ledger L113 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L113",
+        "scope": "every-game",
+        "holder": "default harness/run/state.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "P15",
+        "scope": "every-game",
+        "holder": "default harness/brief/generate.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "run/state.ts; brief/generate.ts; head.md Notes.",
+    "gap": "none",
+    "hold": "default:harness/run/state.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 57, 80"
+  },
+  {
+    "id": "method-defaults",
+    "lesson": "Each run works in its own worktree and commits at milestones, never replaces source with a loader, compares a change with the game before it, fans out repeated work, revives dead agents from transcripts, names what ran when it claims green, and names existing tools in its briefs.",
+    "quotes": [
+      {
+        "text": "tests pass",
+        "source": "ledger P10 (2026-05-24)"
+      },
+      {
+        "text": "deploy multiple agents, one for each cycle",
+        "source": "ledger P16 (2026-05-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "P5",
+        "scope": "every-game",
+        "holder": "default packages/discover/src/lab.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "P10",
+        "scope": "every-game",
+        "holder": "default harness/run/verdict.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "P11",
+        "scope": "every-game",
+        "holder": "default harness/run/guard.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "P12",
+        "scope": "every-game",
+        "holder": "default harness/run/stage.ts",
+        "binding": "kept"
+      },
+      {
+        "id": "P13",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      },
+      {
+        "id": "P16",
+        "scope": "every-game",
+        "holder": "default harness/shapes/several.js",
+        "binding": "kept"
+      },
+      {
+        "id": "P18",
+        "scope": "every-game",
+        "holder": "default harness/brief/shapes.ts",
+        "binding": "kept"
+      }
+    ],
+    "today": "lab.ts, verdict.ts, guard.ts, stage.ts, several.js, shapes.ts; P13 carried.",
+    "gap": "none",
+    "hold": "default:harness/run/stage.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "PR 73, 77-82; SL 85, 87"
+  },
+  {
+    "id": "report-no-offer",
+    "lesson": "A report ends with what was done and what is open, never an offer of automation.",
+    "quotes": [
+      {
+        "text": "you really want to schedule but I'm not feeling it",
+        "source": "ledger P17 (2026-05-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "P17",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried to every stage.",
+    "gap": "none",
+    "hold": "brief:every",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "found": "SL 86"
+  },
+  {
+    "id": "parallel-and-judgment",
+    "lesson": "Many asks run as parallel workflows, and judgment runs on the strongest model.",
+    "quotes": [
+      {
+        "text": "There are a A lot of asks here so you can spin up workflows for all of them. I set you to Fable specifically ... for the sort of self-redesign. Fully autonomous building.",
+        "source": "ledger L139 (2026-12-06)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L139",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "brief/cast.ts JUDGMENT; carried T2 T3 T6 A3.",
+    "gap": "none",
+    "hold": "default:harness/brief/cast.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T3",
+      "T6",
+      "A3"
+    ],
+    "ledger_fix": "rebind L139 to default:harness/brief/cast.ts and drop its carry (the code holds it)",
+    "found": "TN L139"
+  },
+  {
+    "id": "fetch-fallback",
+    "lesson": "When a page cannot be fetched, try the site's API, then the browser.",
+    "quotes": [
+      {
+        "text": "try monster train with chrome",
+        "source": "ledger L55 (2026-12-02)"
+      }
+    ],
+    "rows": [
+      {
+        "id": "L55",
+        "scope": "every-game",
+        "holder": "brief line",
+        "binding": "kept"
+      }
+    ],
+    "today": "carried T1.",
+    "gap": "none",
+    "hold": "brief:T1",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1"
+    ],
+    "found": "TN L55"
+  },
+  {
+    "id": "licensed-entries",
+    "lesson": "A game names only the entries of licensed material its research marks usable.",
+    "quotes": [],
+    "rows": [
+      {
+        "id": "LN12-licence",
+        "scope": "game:beast",
+        "holder": "check research.entries",
+        "binding": "kept"
+      }
+    ],
+    "today": "research.entries (gate F6, gameRows) for every game that keeps an entries file; T1.architect asks for one.",
+    "gap": "none",
+    "hold": "check:research.entries",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T1",
+      "F6"
+    ],
+    "found": "BL 74; SG beast LN12 (2)"
+  },
+  {
+    "id": "push-guard-secrets",
+    "lesson": "The guard before a merge refuses only keys and tokens, never a name, an address or a file name.",
+    "quotes": [],
+    "rows": [],
+    "today": "run/guard.ts scans secrets only since 2026-12-08.",
+    "gap": "none",
+    "hold": "default:harness/run/guard.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "every"
+    ],
+    "ledger_fix": "write a row (optional)",
+    "found": "BL 36"
+  },
+  {
+    "id": "owner-sends-back",
+    "lesson": "The owner's word at a stop sends a run back to named stages, and what he did not fault is kept.",
+    "quotes": [],
+    "rows": [],
+    "today": "cmd/back.ts (`yard back --to <stage> --stands`).",
+    "gap": "none",
+    "hold": "default:harness/cmd/back.ts",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T8",
+      "J2"
+    ],
+    "ledger_fix": "write a row (optional)",
+    "found": "BL 71"
+  },
+  {
+    "id": "panel-revise-findings",
+    "lesson": "A panel's revise round takes only the referee's findings, and each draft names its routes and what each scaler grows with.",
+    "quotes": [],
+    "rows": [],
+    "today": "T2/T3/T6.revise; T3.draft; mechanic.scales.",
+    "gap": "none",
+    "hold": "brief:T2,T3,T6 (revise texts)",
+    "new_check": false,
+    "cost": "small",
+    "stages": [
+      "T2",
+      "T3",
+      "T6",
+      "T4"
+    ],
+    "found": "SG beast LN13-LN15"
+  }
+]
