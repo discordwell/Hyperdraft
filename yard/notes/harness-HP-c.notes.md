@@ -42,3 +42,18 @@ Set aside:
 - The first game's runs (the chassis's reader, `yard owner-runs`): the balance read reads games the shell draws.
 - What lifting a hidden intent costs: needs the game's own knowledge of its light; the read names what was in play.
 - A per-card share that credits a scaler's feeders: the share is what each card's own hits dealt.
+
+## Item 1 done (balance read), item 2 done (speakers)
+
+- `pnpm yard balance --game delve --from <big-fluffy>/yard/playtests/runlogs` reads the five runs (37 s wall, 15 s CPU):
+  run 1 lost in Act 1 at The Great Tor, run 2 in Act 2 at Watch on the Shelf, run 3 in Act 3 at Two Cage-Tenders, runs 4
+  and 5 won. Drive Home 48% of all his damage, 63% in run 1 (60% in run 5). Moves hidden at 93 of 244 turn ends (38%),
+  most in Two Cage-Tenders, The Heat-Hungry, The Kept Rooms (100%); 21 shown again by a step of his, 20 as a foe fell;
+  Lampstone offered 20 times, never taken. The reference (search, prior policy) lost all five starts; he went further on
+  three. Departures: first foe turn over a tenth in 26 of 65 fights; 51% clean ordinary fights (15 to 40%); one healthy
+  ordinary fight lost; the reference 0 of 5 on Hard.
+- Stop page: "Your play" after "Play"; "For the maintainer" folded shut at the end. B5.23-balance-read rebound to
+  stop:Your play (yard note --bind from a scratch copy of runs/delve), its carry entry dropped (a stop part is not carried).
+- Speakers: the first game's 34 "Someone" lines (HO counted 36 before its empty-line fix) now 0: 26 speakers, 15 by the
+  game's words (line's own, scene's, game's name), 11 by where they first speak. Red before: speakers.test.ts failed
+  with 34 Someone lines; green after.
