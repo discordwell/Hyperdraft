@@ -8,7 +8,9 @@
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
-import { INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { introScreens } from "../../../packages/shell/src/game.ts";
+import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -131,9 +133,10 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
-  // The run's introduction over its first page, as a new run opens it (page.ts INTRO_TAG; the intro question).
+  // The run's introduction over its first page, as a new run opens it, one frame of each of its screens in order (page.ts
+  // INTRO_TAG and INTRO_SCREEN_TAG; the intro question reads the last).
   const first = firstState(variant);
-  out.push({ id: "intro", tags: [kindTag(observe(g, first)), INTRO_TAG], save: first });
+  introScreens(INTRO).forEach((_, i) => out.push({ id: i === 0 ? "intro" : `intro-${i + 1}`, tags: [kindTag(observe(g, first)), INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`], save: first }));
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
   const seen = new Set<string>();

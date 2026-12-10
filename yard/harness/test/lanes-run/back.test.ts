@@ -1,5 +1,5 @@
 // The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard new` starts the game in
-// a scratch repository with a bare remote and its four lanes, its runs folder in that repository; `advance` runs every
+// a scratch repository with a bare remote and the game's own lanes, its runs folder in that repository; `advance` runs every
 // stage in its lane; each workflow is the real shape script in the stub runtime (brief/test/runtime.ts), with stub agents
 // that do what a brief says about the lane and the late notes; the checks are the dry run's scripted registry. No agent
 // and no model call runs. From intake through the first stop; then the owner's words go in (`yard note apply`), which
@@ -185,7 +185,6 @@ beforeAll(async () => {
     workers: 1,
     skipLoop: true,
     volume: testVolume(root, 100 * GiB),
-    install: () => ({ ok: true, out: "" }),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },

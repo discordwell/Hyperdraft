@@ -1,16 +1,17 @@
-// A pictured intro whose pictures were never painted: two pages, each drawing the stand-in the art table draws in code
-// for a key it has no picture of. `screen.intro-pictured` must fail it.
+// An introduction of three screens whose second picture is drawn as its stand-in (asks T2-intro-pictures, 2026-12-10:
+// the art table draws a stand-in under a key with no picture, and the page's facts say so). The intro gate must fail
+// it, naming the screen and the picture's key.
 
 import type { Plant } from "../../checks/types.ts";
 import { plantRoot } from "./base.ts";
-import { picturedIntroFrames } from "./intro-base.ts";
+import { introScreenFrames } from "./intro-base.ts";
 
 const plant: Plant = {
   id: "screen.intro-stand-in",
-  rows: ["B5.24-intro-pictured"],
-  what: "a run's introduction of two pages, each drawing a stand-in where its picture should be",
+  rows: ["L109"],
+  what: "an introduction of three screens whose second picture, panel/town, is drawn as its stand-in",
   async make(game, ctx) {
-    return { game, ctx: plantRoot(ctx, plant.id, picturedIntroFrames(false)) };
+    return { game, ctx: plantRoot(ctx, plant.id, introScreenFrames([1])) };
   },
 };
 

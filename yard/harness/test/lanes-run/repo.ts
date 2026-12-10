@@ -41,9 +41,10 @@ export function adoptLaneRepo(d: LaneData): LaneRepo {
 }
 
 /**
- * `sparse`: the lanes are made as `yard new` makes them on a machine with none (scaffold/lanes.ts `ensureLanes`): each
- * holds only the yard and its documents, and the graphics lane the game's art run too. The dry run walks those (the HC
- * check: a stage of several lanes threw on sparse lanes once the trunk held the art run, and full lanes hid it).
+ * `sparse`: the lanes are set up as `yard new` sets them up on a machine with none (scaffold/lanes.ts `ensureLanes`):
+ * the config alone, and each of the game's lanes made when its first stage starts, holding only the yard and its
+ * documents, and the graphics lane the game's art run too. The dry run walks those (the HC check: a stage of several
+ * lanes threw on sparse lanes once the trunk held the art run, and full lanes hid it).
  */
 export function laneRepo(o: { readonly sparse?: string } = {}): LaneRepo {
   const game = o.sparse;
@@ -52,9 +53,10 @@ export function laneRepo(o: { readonly sparse?: string } = {}): LaneRepo {
       ? {}
       : {
           lanes: (repo, folder) => {
-            const r = ensureLanes(repo, { folder, trunk: "main", id: game, volume: { what: "the test's volume", free: () => 2 ** 50 }, install: () => ({ ok: true, out: "" }) });
+            const r = ensureLanes(repo, { folder, trunk: "main", id: game });
             if (!r.ok) throw new Error(r.lines.join("\n"));
           },
+          lanesOf: game,
         },
   );
   // A push that carries pictures renews the art store's write token first (stage.ts pushWithRenewal); the stub's art

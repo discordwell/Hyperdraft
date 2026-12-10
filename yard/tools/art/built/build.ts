@@ -39,7 +39,7 @@ import type { Facing } from "../people.ts";
 import { alphaBox } from "./image.ts";
 import type { Look, SceneSpec } from "./look.ts";
 import type { BuiltRecord } from "./record.ts";
-import { RECORD } from "./record.ts";
+import { RECORD, sourceHash } from "./record.ts";
 import { LOOK, mirrorLight, readLook, readScene, renderScene, sceneModels } from "./look.ts";
 import type { Model } from "./model.ts";
 import { PALETTE, loadModel, posesOf } from "./model.ts";
@@ -74,6 +74,13 @@ export type Stamp = {
   readonly height: number;
 };
 
+/**
+ * A file of the style's folder that the build did not render, and why (ask T6-built-skip, the second game's style stage,
+ * 2026-12-10: `scenes/map.house.scene` was dropped with no line in the build's output). `planned`: the style's own finals
+ * table lists the picture the file is named for, so the folder and the table disagree and the build exits non-zero.
+ */
+export type Skipped = { readonly file: string; readonly why: string; readonly planned: boolean };
+
 export type BuildReport = {
   readonly rendered: readonly string[];
   readonly unchanged: readonly string[];
@@ -81,6 +88,8 @@ export type BuildReport = {
   readonly dropped: readonly string[];
   /** Pictures the catalog plans that the folder does not model, with why. */
   readonly unmodelled: readonly string[];
+  /** Every model and scene of the folder that made no picture, with why. */
+  readonly skipped: readonly Skipped[];
   readonly px: number;
   /** Figures whose stated height made their voxels another size than the cast's. */
   readonly scale: readonly string[];
@@ -155,6 +164,12 @@ function rowOfFile(file: string, facing: Facing): FinalsRow | null {
 
 const listFiles = (dir: string, ext: string): string[] => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort() : []);
 
+/** The files of a folder of the style that are not of its kind (`figures/` holds `.vox`, `scenes/` holds `.scene`). */
+const otherFiles = (dir: string, ext: string): string[] => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && !e.name.endsWith(ext) && !e.name.startsWith(".")).map((e) => e.name).sort() : []);
+
+/** How a picture of its own is named, so the finals place it: what a skipped scene's line tells the modeller. */
+const PLACED_NAMES = "char.<id>.<pose>, person.<id>, bust.<id>, relic.<id>, card.<id>, bg.<place>.<name> or panel.<id>";
+
 function readStamps(file: string): Record<string, Stamp> {
   if (!existsSync(file)) return {};
   const data = JSON.parse(readFileSync(file, "utf8")) as { readonly pictures?: Record<string, Stamp> };
@@ -225,15 +240,27 @@ export async function buildStyle(o: {
       const file = `char.${id}.${pose}`;
       if (!byKey.has(`char/${id}/${pose}`) && !rows.some((r) => r.file === file)) extra.push({ key: `char/${id}/${pose}`, kind: "char", contentId: id, pose, file, parent: null, facing: facingOf(id) });
     }
+  // A scene the table does not plan is placed by its name's kind; one whose kind the finals make nothing of is skipped,
+  // and said so.
+  const skipped: Skipped[] = [];
   for (const file of sceneFiles) {
     if (rows.some((r) => r.file === file)) continue;
     const r = rowOfFile(file, "right");
     if (r !== null) extra.push(r);
+    else skipped.push({ file: `${SCENES}/${file}.scene`, why: `"${file}" names a ${parseName(file).kind} picture, which the finals make nothing of: a picture of its own is named ${PLACED_NAMES}, as the catalog names it`, planned: false });
   }
   const extraKeys = new Set(extra.map((r) => r.key));
   const finishOf = (r: FinalsRow): ReturnType<typeof finishOfKind> => (extraKeys.has(r.key) ? finishOfKind(r.kind) : table.finish(r, style));
   // Every picture of its own the finals make: a row shown with another's picture (a parent) is made from that one.
   const all = [...rows, ...extra].filter((r) => r.parent === null && finishOf(r) !== null);
+  // A scene the table plans and makes nothing of here: shown with another's picture, or finished as none in this style.
+  for (const file of sceneFiles) {
+    const r = rows.find((x) => x.file === file);
+    if (r === undefined || all.includes(r)) continue;
+    skipped.push({ file: `${SCENES}/${file}.scene`, why: r.parent !== null ? `the style's table shows ${r.key} with ${r.parent}'s picture, so nothing is made from this scene` : `the style's table plans ${r.key} and makes nothing of it in style ${style}`, planned: true });
+  }
+  for (const f of otherFiles(join(dir, FIGURES), ".vox")) skipped.push({ file: `${FIGURES}/${f}`, why: "not a model: a figure is figures/<id>.vox", planned: false });
+  for (const f of otherFiles(join(dir, SCENES), ".scene")) skipped.push({ file: `${SCENES}/${f}`, why: "not a scene: a scene is scenes/<picture file>.scene", planned: false });
   const unmodelled: string[] = [];
 
   // The scale: the hero's idle, keyline and all, stands at its height on the stage with no resampling.
@@ -317,6 +344,15 @@ export async function buildStyle(o: {
       rendered.push(r.file);
     }
   }
+  // A model that made no picture: no pose but its rest, or none the table plans that it has.
+  const made = new Set([...rendered, ...unchanged]);
+  for (const id of figureIds) {
+    if ((figureRows.get(id) ?? []).some((r) => made.has(r.file))) continue;
+    const listed = rows.filter((r) => (r.kind === "char" || r.kind === "person") && r.contentId === id);
+    const planned = listed.some((r) => all.includes(r));
+    const why = posesOf(model(figureFile(id))).length === 0 ? "it has no pose but its rest, so no picture is made of it" : planned ? "it has none of the poses the style's table plans for it (see not modelled)" : `the style's table makes nothing of it in style ${style}`;
+    skipped.push({ file: `${FIGURES}/${id}.vox`, why, planned });
+  }
 
   // Scenes: a place, a card, a relic, a bust, a panel.
   for (const r of all) {
@@ -375,9 +411,11 @@ export async function buildStyle(o: {
         return [f, { from: s.from, pose: s.pose, facing: s.facing, ...(s.below === undefined ? {} : { below: s.below }) }];
       }),
     ),
+    // What each picture is made from, as its text was: the art check reads a batch whose models moved on as stale.
+    sources: Object.fromEntries([...new Set([...madeHere].map((f) => stamps[f]!.from))].sort().map((from) => [from, sourceHash(readFileSync(join(dir, from), "utf8"))])),
   };
   writeFileSync(join(outDir, RECORD), `${JSON.stringify(record, null, 1)}\n`);
-  return { rendered, unchanged, dropped, unmodelled, px, scale: scaleNotes, finals, record, seconds: (Date.now() - started) / 1000 };
+  return { rendered, unchanged, dropped, unmodelled, skipped, px, scale: scaleNotes, finals, record, seconds: (Date.now() - started) / 1000 };
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -411,7 +449,21 @@ async function main(argv: readonly string[]): Promise<number> {
   const hanging = Object.entries(r.record.pictures).filter(([, p]) => (p.below ?? 0) > 2);
   for (const [f, p] of hanging) console.log(`  warning: ${f}: a loose part reaches ${p.below!.toFixed(1)} px below the feet, so the figure stands off its baseline (the art check's built part fails it)`);
   if (r.unmodelled.length > 0) console.log(`  not modelled yet: ${r.unmodelled.length}\n${r.unmodelled.map((u) => `    ${u}`).join("\n")}`);
-  return 0;
+  return skippedLines(r.skipped, console.log);
+}
+
+/**
+ * Prints every model and scene the build did not render, with why, and gives the command's exit code: 1 when the
+ * style's own table plans a picture one of them is named for, else 0.
+ */
+export function skippedLines(skipped: readonly Skipped[], print: (line: string) => void): 0 | 1 {
+  if (skipped.length === 0) return 0;
+  print(`  not rendered: ${skipped.length}`);
+  for (const s of skipped) print(`    ${s.file}: ${s.why}${s.planned ? " (the style's table plans it)" : ""}`);
+  const planned = skipped.filter((s) => s.planned).length;
+  if (planned === 0) return 0;
+  print(`FAIL: ${planned} ${planned === 1 ? "file the style's table plans" : "files the style's table plans"} made no picture`);
+  return 1;
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url))

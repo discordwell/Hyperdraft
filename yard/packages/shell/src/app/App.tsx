@@ -7,15 +7,13 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
-import type { DesignBox, GameShape, IntroPage, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
-import { introPages } from "../game.ts";
+import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult } from "../layout/screens.ts";
 import { boxFor } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
-import { Art } from "../ui/Art.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -29,6 +27,7 @@ import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
+import { IntroPanel } from "./Intro.tsx";
 
 /** The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13). */
 function useBox(): BoxResult {
@@ -81,7 +80,7 @@ export function Page(props: { readonly box: DesignBox }) {
 }
 
 /** The stage behind the fight, when the game's model stands one (`views.stage`) and the boot handed the stage in. */
-function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene }) {
+function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene; readonly inert: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
@@ -90,7 +89,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   if (Stage === null) return null;
   const skin = store.skin;
   return (
-    <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)" }}>
+    <div aria-hidden="true" inert={props.inert} style={{ position: "absolute", inset: 0, zIndex: "var(--z-stage)" }}>
       <Stage
         scene={props.scene}
         table={store.game.stage}
@@ -139,40 +138,6 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
     set(ATTR.busy, String(snap.shell.busy));
     set(ATTR.inert, String(snap.shell.inert));
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
-}
-
-/**
- * The run's introduction (game.ts `Intro`): one page of it over the run, its picture over its words, pressed anywhere
- * to go on to the next page or, after the last, into the run. Its words are story words; its one control moves the
- * game on, as a panel's does.
- */
-function IntroPanel(props: { readonly page: IntroPage; readonly box: DesignBox; readonly onGo: () => void }) {
-  const { picture, lines } = props.page;
-  // The picture takes the page's upper part, at the design box's width less the margins (the page's art key).
-  const w = Math.round(props.box.size.w * 0.64);
-  const h = Math.round(props.box.size.h * (lines.length === 0 ? 0.7 : 0.52));
-  return (
-    <div
-      data-region="intro"
-      className="col"
-      onClick={props.onGo}
-      style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
-    >
-      {picture !== null && (
-        <div data-region="intro-picture" style={{ width: w, height: h, flex: "none" }}>
-          <Art artKey={picture} w={w} h={h} />
-        </div>
-      )}
-      {lines.map((l, i) => (
-        <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
-          {l}
-        </p>
-      ))}
-      <button type="button" data-control="intro-continue" data-move-on="intro" onClick={props.onGo}>
-        CONTINUE
-      </button>
-    </div>
-  );
 }
 
 /** No figure stands in its place yet. */
@@ -224,10 +189,12 @@ export function App() {
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
   const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
+  // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys).
+  const under = intro !== null;
   const layers: ReactNode = (
     <>
-      {scene !== null && <StageLayer box={f} scene={scene} />}
-      <div style={{ position: "absolute", inset: 0 }}>
+      {scene !== null && <StageLayer box={f} scene={scene} inert={under} />}
+      <div inert={under} style={{ position: "absolute", inset: 0 }}>
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
@@ -239,13 +206,13 @@ export function App() {
         </div>
       )}
       {Over !== undefined && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={under} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />
         </div>
       )}
       {intro !== null && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <IntroPanel page={introPages(intro)[s.introPage] ?? { picture: null, lines: [] }} box={f} onGo={() => store.introOn()} />
+          <IntroPanel intro={intro} at={s.introAt} box={f} level={levelOf(s.settings.motion)} onGo={() => store.introOn()} onSkip={() => store.closeIntro()} />
         </div>
       )}
       {s.drawer !== null && <DrawerLayer box={f} name={s.drawer} />}

@@ -7,7 +7,7 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, Size, StageProbe } from "./page.ts";
 
 export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, Size, StageProbe };
 
@@ -172,10 +172,10 @@ export type ShellState = {
   readonly revision: number;
   /** Counts the sessions this page has begun: the stage starts afresh with each. */
   readonly session: number;
-  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press goes on through it. */
+  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press closes it. */
   readonly intro: boolean;
-  /** The page of the introduction drawn, from 0 (`introPages`); 0 while it is closed. */
-  readonly introPage: number;
+  /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
+  readonly introAt: number;
 };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -274,7 +274,8 @@ export type RunLayer<P> = {
   /**
    * The act's map, for a run travelled on a map of branching paths (page.ts `MapFacts`): every stop with its kind, every
    * path, and where the player stands. The page's facts carry it, and the run view draws each stop and path with the
-   * page contract's attributes (`ATTR.stop`, `ATTR.stopKind`, `ATTR.path`). Absent for a run with no such map.
+   * page contract's attributes (`ATTR.stop`, `ATTR.stopKind`, `ATTR.path`), as the shell's `RunMap` does. Absent for a
+   * run with no such map.
    */
   readonly map?: MapFacts;
 };
@@ -698,32 +699,70 @@ export type ArtTable = {
 // Words, gestures, frames, facts, audio and hooks.
 
 /**
- * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"): one
- * page the shell draws over the run's first page when a new run starts, pressed to go on. `who` and `doing` are what a
- * newcomer should be able to say after reading it, in the game's own words: the intro question's right answers
- * (harness/readers/intro.ts), never shown. A game's story stage writes it from its story's opening.
+ * A line under an intro screen's picture: the telling's own words, or a person's, said by `by` (the name the screen
+ * shows over the line, as the story names them).
+ */
+export type IntroLine = string | { readonly by: string; readonly text: string };
+
+/**
+ * One screen of a run's introduction (BRIEF 5.24, the owner 2026-12-10: "Give me an actual intro... a couple of screens
+ * for cutscenes"; asks T2-intro-pictures): a picture that carries the screen, and a line or two under it.
+ */
+export type IntroScreen = {
+  /**
+   * The art table's key of its picture (`ArtTable.picture`): a final `panel.<id>` is `panel/<id>`. Until the game has
+   * the picture its stand-in is drawn, and the page's facts say so (page.ts `GamePageFacts.intro`).
+   */
+  readonly picture: string;
+  /** The words under the picture, in order. */
+  readonly lines: readonly IntroLine[];
+};
+
+/**
+ * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"),
+ * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
+ * to go on, or screens drawn one at a time (`screens`), each a picture with its lines under it, with one control to go
+ * on and one to skip the rest. `who` and `doing` are what a newcomer should be able to say after reading it, in the
+ * game's own words: the intro question's right answers (harness/readers/intro.ts), never shown. A game's story stage
+ * writes it from its story's opening.
  */
 export type Intro = {
-  /** The page's words, a short paragraph each: an intro of one page with no picture, as the earlier games wrote it. */
-  readonly lines?: readonly string[];
-  /**
-   * The intro's pages in order, each a picture of the game's own with a line or two under it (BRIEF 5.24, the owner:
-   * "Give me an actual intro ... a couple of screens for cutscenes"). A press goes on to the next; the last goes into
-   * the run. Where a game gives them, its `lines` are not drawn. `screen.intro-pictured` holds two or more, each
-   * pictured.
-   */
-  readonly pages?: readonly IntroPage[];
   /** Who the player is. */
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
-};
+} & (
+  | {
+      /** The page's words, a short paragraph each. */
+      readonly lines: readonly string[];
+      readonly screens?: never;
+    }
+  | {
+      /** The screens, in the order they are drawn. */
+      readonly screens: readonly [IntroScreen, ...IntroScreen[]];
+      readonly lines?: never;
+    }
+);
 
-/** One page of the run's introduction: the art table's key of its picture (null for none), and its words. */
-export type IntroPage = { readonly picture: string | null; readonly lines: readonly string[] };
+/** An intro's screens: its own, or its one page of words as one screen with no picture. */
+export function introScreens(intro: Intro): readonly { readonly picture: string | null; readonly lines: readonly IntroLine[] }[] {
+  return intro.screens ?? [{ picture: null, lines: intro.lines }];
+}
 
-/** The pages an intro draws: its own, or its lines as one page with no picture. */
-export const introPages = (intro: Intro): readonly IntroPage[] => intro.pages ?? [{ picture: null, lines: intro.lines ?? [] }];
+/** A line's words and who says them (null: the telling's own). */
+export const introLine = (l: IntroLine): { readonly by: string | null; readonly text: string } => (typeof l === "string" ? { by: null, text: l } : { by: l.by, text: l.text });
+
+/**
+ * What a page's facts say of the introduction drawn at its screen `at` (page.ts `IntroFacts`): what it says, and for
+ * screens, every screen as declared, the one drawn, and whether its picture is a stand-in (the art table has none
+ * under its key). An intro of one page of words says what it always said.
+ */
+export function introFacts(intro: Intro, at: number, art: Pick<ArtTable, "picture">): IntroFacts {
+  const says = { who: intro.who, doing: intro.doing };
+  if (intro.screens === undefined) return says;
+  const drawn = Math.max(0, Math.min(intro.screens.length - 1, at));
+  return { ...says, screens: intro.screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) })), at: drawn, standIn: art.picture(intro.screens[drawn]!.picture) === null };
+}
 
 export type GameWords = {
   /** The run's introduction, when the game has one. */

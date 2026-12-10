@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, introPages } from "../game.ts";
+import { DEFAULT_SETTINGS, introScreens } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
@@ -14,6 +14,9 @@ import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import { onLook } from "./looks.ts";
+
+/** Why a press behind the run's introduction is refused. */
+export const INTRO_OPEN = "the introduction is drawn over the page";
 
 /** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
@@ -80,7 +83,7 @@ export class Store<G extends GameShape> {
   private shownObs: ObsOf<G> | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
-  /** The run's introduction drawn over the page (ShellState.intro), and its page drawn (ShellState.introPage). */
+  /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
   private introOpen = false;
   private introAt = 0;
   private status: string | null = null;
@@ -193,7 +196,7 @@ export class Store<G extends GameShape> {
       revision: s?.revision ?? 0,
       session: this.sessions,
       intro: this.introOpen,
-      introPage: this.introOpen ? this.introAt : 0,
+      introAt: this.introOpen ? this.introAt : 0,
     };
   }
 
@@ -303,6 +306,8 @@ export class Store<G extends GameShape> {
       return "skipped";
     }
     if (this.isInert()) return "inert";
+    // No action is taken behind the run's introduction: the player acts on the page once they can see it.
+    if (this.introOpen) return INTRO_OPEN;
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.replayer.busy()) this.replayer.finish();
     const r = s.act(key);
@@ -374,6 +379,8 @@ export class Store<G extends GameShape> {
 
   /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
   cancel(): void {
+    // Escape over the run's introduction skips the rest of it, as SKIP does.
+    if (this.introOpen) return this.closeIntro();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
@@ -396,6 +403,8 @@ export class Store<G extends GameShape> {
   }
 
   undo(): boolean {
+    // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
+    if (this.introOpen) return false;
     const s = this.session;
     const key = s?.undoKey() ?? null;
     if (s === null || key === null || !s.undo()) return false;
@@ -541,28 +550,28 @@ export class Store<G extends GameShape> {
   }
 
   /**
-   * Draws the run's introduction over the page at its first page, or the page given (a new run, or a frame tagged
-   * `intro`, `intro-page:<n>`); nothing for a game with none.
+   * Draws the run's introduction over the page (a new run, or a frame tagged `intro`), at its screen `at` (from 0, held
+   * to the screens it has); nothing for a game with none.
    */
-  openIntro(page = 0): void {
+  openIntro(at = 0): void {
     const intro = this.game.words.intro;
     if (intro === undefined || this.screen !== "game") return;
     this.introOpen = true;
-    this.introAt = Math.max(0, Math.min(page, introPages(intro).length - 1));
+    this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
   }
 
-  /** The press that goes on: to the introduction's next page, or, after its last, into the run. */
+  /** The press that goes on: the next screen of the introduction, or past its last into the run. */
   introOn(): void {
     const intro = this.game.words.intro;
     if (!this.introOpen || intro === undefined) return;
-    if (this.introAt + 1 < introPages(intro).length) {
+    if (this.introAt < introScreens(intro).length - 1) {
       this.introAt++;
       this.emit();
     } else this.closeIntro();
   }
 
-  /** Closes the run's introduction, whatever its page. */
+  /** Closes the run's introduction, whatever screen is drawn: the press that skips the rest, and Escape. */
   closeIntro(): void {
     if (!this.introOpen) return;
     this.introOpen = false;

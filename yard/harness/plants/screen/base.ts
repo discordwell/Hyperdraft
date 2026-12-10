@@ -84,33 +84,36 @@ const plantDir = (ctx: Ctx, plant: string): string => join(ctx.root, "loops", ".
 
 /**
  * Writes frames as `ctx.gameId`'s facts folder under a planted root and returns the context with that root. Every
- * frame keeps all five sizes, so a check fails a plant for the planted fault alone.
+ * frame keeps all five sizes, so a check fails a plant for the planted fault alone. A shell page's set (version 2)
+ * records its frames drawn with Names on as the facts step does (FactsIndex.names): `names`, none when not given.
  */
-export function plantRoot(ctx: Ctx, plant: string, frames: readonly BaseFrame<FrameFacts>[]): Ctx {
+export function plantRoot(ctx: Ctx, plant: string, frames: readonly BaseFrame<FrameFacts>[], names: readonly BaseFrame<FrameFacts>[] = []): Ctx {
   const root = plantDir(ctx, plant);
   const dir = join(root, factsSubdir(ctx.gameId));
   rmSync(root, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const version = frames[0]?.pages[GRID_NAMES[0]!]?.version ?? 1;
   const base = version === 2 ? readBaseV2() : readBase();
+  const entry = (f: BaseFrame<FrameFacts>, at: string): FactsIndex["frames"][number] => {
+    const files: Record<string, string> = {};
+    for (const size of GRID_NAMES) {
+      const page = f.pages[size];
+      if (page === undefined) throw new Error(`frame ${f.id} has no page at ${size}`);
+      if (page.version !== version) throw new Error(`frame ${f.id} is facts version ${page.version}; the planted set is version ${version}`);
+      const name = `${at}-${size}.json`;
+      writeFileSync(join(dir, name), JSON.stringify(page));
+      files[size] = name;
+    }
+    return { id: f.id, tags: f.tags, hash: f.hash, files };
+  };
   const index: FactsIndex = {
     version,
     build: `${base.taken.build}+plant:${plant}`,
     walker: base.taken.walker,
     sizes: GRID_NAMES,
     filtered: false,
-    frames: frames.map((f, i) => {
-      const files: Record<string, string> = {};
-      for (const size of GRID_NAMES) {
-        const page = f.pages[size];
-        if (page === undefined) throw new Error(`frame ${f.id} has no page at ${size}`);
-        if (page.version !== version) throw new Error(`frame ${f.id} is facts version ${page.version}; the planted set is version ${version}`);
-        const name = `${i}-${size}.json`;
-        writeFileSync(join(dir, name), JSON.stringify(page));
-        files[size] = name;
-      }
-      return { id: f.id, tags: f.tags, hash: f.hash, files };
-    }),
+    frames: frames.map((f, i) => entry(f, `${i}`)),
+    ...(version === 2 ? { names: names.map((f, i) => entry(f, `names-${i}`)) } : {}),
   };
   writeFileSync(join(dir, "index.json"), `${JSON.stringify(index, null, 1)}\n`);
   return { ...ctx, root, plant };

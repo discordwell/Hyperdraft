@@ -414,7 +414,7 @@ describe("stage start", () => {
       ["lane.dirty", "gameplay:yard/packages/sim/src/stray.ts"],
     ]);
     expect(run(s.repo, ["for-each-ref", "refs/heads/yard/"]).trim()).toBe("");
-    expect(readRecord(s.repo, "gameplay").state).toBe("free");
+    expect(readRecord(s.repo, "demo", "gameplay")?.state).toBe("free");
     const cli = yard(["stage", "start", "A3", "--game", "demo", "--repo", s.repo]);
     expect(cli.code).toBe(1);
     expect(cli.err).toMatch(/lane\.dirty/);
@@ -430,7 +430,7 @@ describe("stage start", () => {
   it("holds every lane of a stage of several, works in the graphics lane when it holds it, and moves them all to the trunk at its end", async () => {
     const s = fresh();
     expect(startStage(at(s, "J1")).ok).toBe(true);
-    for (const l of ["gameplay", "graphics", "words"]) expect(readRecord(s.repo, l as "gameplay")).toMatchObject({ state: "held", stage: "J1", primary: "graphics" });
+    for (const l of ["gameplay", "graphics", "words"]) expect(readRecord(s.repo, "demo", l as "gameplay")).toMatchObject({ state: "held", stage: "J1", primary: "graphics" });
     expect(codes(startStage(at(s, "G4")).faults)).toEqual(["lane.held"]);
     write(s.lanes["gameplay"]!, "yard/packages/client/src/stray.ts", "x\n");
     write(s.lanes["graphics"]!, "yard/packages/client/src/app.ts", "export const app = 2;\n");
@@ -441,7 +441,7 @@ describe("stage start", () => {
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     for (const l of ["gameplay", "graphics", "words"]) {
       expect(sha(s.lanes[l]!, "HEAD")).toBe(r.merged);
-      expect(readRecord(s.repo, l as "gameplay").state).toBe("free");
+      expect(readRecord(s.repo, "demo", l as "gameplay")?.state).toBe("free");
     }
   });
 
@@ -661,7 +661,7 @@ describe("the trunk into a held lane", () => {
     const installed = join(s.lanes["gameplay"]!, "yard/runs/installed.txt");
     const r = startStage(at(s, "A3"));
     expect(r.ok).toBe(true);
-    expect(r.lines.some((l) => /^the gameplay lane's packages were not its lockfile's: \S+ -e .* ran in [\d.]+ s$/.test(l))).toBe(true);
+    expect(r.lines.some((l) => /^the demo gameplay lane's packages were not its lockfile's: \S+ -e .* ran in [\d.]+ s$/.test(l))).toBe(true);
     expect(readFileSync(installed, "utf8")).toBe("x");
     expect(startStage(at(s, "A3")).ok).toBe(true);
     // The trunk gains a workspace package: its lockfile moves, and the lane's next merge installs it.
@@ -690,10 +690,10 @@ describe("the trunk into a held lane", () => {
       console.log = log;
     }
     expect(out.slice(0, 4).map((l) => l.replace(/ran in [\d.]+ s/, "ran"))).toEqual([
-      "gameplay: kept, its packages are its lockfile's",
-      "graphics: kept, its packages are its lockfile's",
-      expect.stringMatching(/^the words lane's packages were not its lockfile's: \S+ -e .* ran$/),
-      "harness: kept, its packages are its lockfile's",
+      "demo gameplay: kept, its packages are its lockfile's",
+      "demo graphics: kept, its packages are its lockfile's",
+      expect.stringMatching(/^the demo words lane's packages were not its lockfile's: \S+ -e .* ran$/),
+      "demo harness: kept, its packages are its lockfile's",
     ]);
     expect(readFileSync(join(s.lanes["words"]!, "yard/runs/installed.txt"), "utf8")).toBe("x");
     expect(existsSync(join(s.lanes["gameplay"]!, "yard/runs/installed.txt"))).toBe(false);
@@ -720,11 +720,11 @@ describe("the trunk into a held lane", () => {
       return out[2]!.replace(/ran in [\d.]+ s/, "ran");
     };
     const installed = join(s.lanes["words"]!, "yard/runs/installed.txt");
-    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    expect(await install()).toMatch(/^the demo words lane's packages were not its lockfile's/);
     // Installed: every package with dependencies has its node_modules; packages/core, with none, needs no folder.
-    expect(await install()).toBe("words: kept, its packages are its lockfile's");
+    expect(await install()).toBe("demo words: kept, its packages are its lockfile's");
     rmSync(join(s.lanes["words"]!, "yard/packages/shell/node_modules"), { recursive: true, force: true });
-    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    expect(await install()).toMatch(/^the demo words lane's packages were not its lockfile's/);
     expect(readFileSync(installed, "utf8")).toBe("xx");
   });
 
@@ -868,7 +868,7 @@ describe("a dropped stage", () => {
     expect(work.files).toEqual(["yard/games/demo/variants/bold-2.ts"]);
     const r = dropStage({ ...at(s, "F4"), now: "2026-12-07T10:00:00.000Z" });
     expect(r.ok, JSON.stringify(r.faults)).toBe(true);
-    expect(readRecord(s.repo, "gameplay").state).toBe("free");
+    expect(readRecord(s.repo, "demo", "gameplay")?.state).toBe("free");
     expect(sha(s.lanes["gameplay"]!, "HEAD")).toBe(sha(s.repo, "main"));
     expect(sha(s.repo, "yard/demo/dropped/F4-20261207100000")).toBe(work.commit);
     expect(run(s.repo, ["cat-file", "-t", "main:yard/games/demo/variants/bold-2.ts"], true)).toBe("");

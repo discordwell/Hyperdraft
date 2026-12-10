@@ -10,7 +10,7 @@ import { readLook } from "../built/look.ts";
 import type { Model } from "../built/model.ts";
 import { PALETTE, loadModel } from "../built/model.ts";
 import type { BuiltRecord } from "../built/record.ts";
-import { RECORD } from "../built/record.ts";
+import { RECORD, recordStale } from "../built/record.ts";
 import { bounds, footing } from "../built/render.ts";
 import { REPO } from "./game.ts";
 import type { BuiltFacts } from "./rules.ts";
@@ -34,6 +34,9 @@ type FinalsManifest = { readonly stage?: { readonly spritePxPerUnit?: number }; 
 export function builtFacts(dir: string, record: BuiltRecord, root: string = REPO): BuiltFacts | { readonly error: string } {
   const models = join(root, record.models);
   if (!existsSync(models)) return { error: `the built style's folder ${record.models} is not in this checkout` };
+  // A record older than its models (a build under way, a model renamed or changed since) is a fault, never a throw.
+  const stale = recordStale(record, root);
+  if (stale !== null) return { error: stale };
   const manFile = join(dir, "manifest.json");
   if (!existsSync(manFile)) return { error: "the batch has no manifest.json (the finals tool writes it)" };
   const man = JSON.parse(readFileSync(manFile, "utf8")) as FinalsManifest;
