@@ -746,3 +746,4 @@
 {"at":"2026-12-10T18:14:01.080Z","key":"note-taken|LN64","event":"note","row":"LN64","state":"taken","by":["T4 r3 p0"]}
 {"at":"2026-12-10T18:14:01.080Z","key":"note-taken|LN67","event":"note","row":"LN67","state":"taken","by":["T4 r3 p0"]}
 {"at":"2026-12-10T18:14:01.080Z","key":"ready|T5|r6|p0","event":"ready","stage":"T5","round":6,"part":0,"work":"job","role":"following"}
+{"at":"2026-12-10T18:17:12.407Z","key":"started|T5|r6|p0|job","event":"started","stage":"T5","round":6,"part":0,"work":"job","run":"job"}
