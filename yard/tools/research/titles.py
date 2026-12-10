@@ -4,6 +4,7 @@
   python3 yard/tools/research/titles.py lint  --dir DIR
   python3 yard/tools/research/titles.py check --dir DIR NAME...
   python3 yard/tools/research/titles.py check --dir DIR --items ITEMS.json --json
+  python3 yard/tools/research/titles.py fill  --dir DIR --list NAME --site SITE --read YYYY-MM-DD PAGE...
 
 DIR is the game's research folder (`docs/yard/<game>/research`). A game whose research says what works it must not
 take keeps their titles there, in titles/<list>.json, one file a list as its research stage read it:
@@ -26,6 +27,15 @@ check  Every name that equals a title. A name and a title are compared with case
        and scene titles, its pack's names and titles, its client's); with --json the hits are one JSON object
        {"titles", "items", "hits": [{"where", "name", "title", "of", "from", "read"}]}. Exits 0 when nothing is
        listed, 1 otherwise, 2 on a bad argument or while lint lists anything.
+
+fill   Makes titles/<NAME>.json from the pages of a list of works, as the research stage read them: each PAGE a copy
+       of one page saved by the stage's own fetch (HTML, or its text), never fetched here. Every list item of a page,
+       and every line of a page saved as text, that reads "<the work> - <its title>" (a hyphen, en dash or em dash
+       with a space each side, the first such) is a title, its work as "of". The file says where it was read (SITE
+       and each page's title, its HTML title, else its file's name) and when (--read, the day the pages were saved),
+       lists the titles in the pages' order with repeats left out, and is linted as lint reads it; a second run on the
+       same pages writes the same file. Prints {"list", "pages", "titles", "file"}. Exits 1 when no page holds a
+       title, 2 on a bad argument or a file that does not lint.
 
 Asked for by the third game's story stage (ask T2-entry-titles, 2026-12-10): a villain named for an entry's title
 passed every names check, since the lists held strings that belong to one work and entry numbers, never titles.
@@ -127,6 +137,58 @@ def load(folder: Path) -> tuple[list[Title], list[str]] | None:
     return titles, problems
 
 
+_ITEM = re.compile(r"<li\b[^>]*>(.*?)</li>", re.I | re.S)
+_TITLE = re.compile(r"<title\b[^>]*>(.*?)</title>", re.I | re.S)
+# A tag inside a word ("Limb<em>o</em>") joins it; any other tag is a space.
+_INLINE = re.compile(r"</?(?:a|abbr|b|big|code|del|em|i|ins|s|small|span|strike|strong|sub|sup|tt|u)\b[^>]*>", re.I)
+_TAG = re.compile(r"<[^>]+>")
+_PAIR = re.compile(r"^(.+?)\s+[-\u2013\u2014]\s+(.+)$")
+
+
+def _plain(fragment: str) -> str:
+    """A fragment of HTML as its text: tags dropped, entities read, every run of white space one space."""
+    import html
+
+    return " ".join(html.unescape(_TAG.sub(" ", _INLINE.sub("", fragment))).split())
+
+
+def page_titles(text: str) -> tuple[str | None, list[tuple[str, str]]]:
+    """A saved page's own title (its HTML title, None for text) and each (work, title) it lists."""
+    is_html = bool(re.search(r"<(html|body|li)\b", text, re.I))
+    lines = [_plain(m.group(1)) for m in _ITEM.finditer(text)] if is_html else [" ".join(l.split()) for l in text.splitlines()]
+    pairs = []
+    for line in lines:
+        m = _PAIR.match(line)
+        if m is None:
+            continue
+        work, title = m.group(1).strip(), m.group(2).strip().strip('"\u201c\u201d').strip()
+        if normalise(title) != "":
+            pairs.append((work, title))
+    head = _TITLE.search(text) if is_html else None
+    return (_plain(head.group(1)) if head is not None else None), pairs
+
+
+def fill(folder: Path, name: str, site: str, read: str, pages: list[Path]) -> dict:
+    """titles/<name>.json from the saved pages, in their order, a title of a work once; what was written."""
+    rows: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    read_from: list[str] = []
+    for page in pages:
+        own, pairs = page_titles(page.read_text(encoding="utf-8", errors="replace"))
+        read_from.append(own or page.stem)
+        for work, title in pairs:
+            key = (normalise(work), normalise(title))
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"title": title, "of": work})
+    data = {"list": name, "from": f"{site}, the pages {', '.join(read_from)}", "read": read, "titles": rows}
+    out = folder / FOLDER / f"{name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"list": name, "pages": len(pages), "titles": len(rows), "file": f"{FOLDER}/{out.name}"}
+
+
 def own_words(folder: Path) -> set[str]:
     """The game's own words (belongs/own.txt's lines, comments and blank lines left out), compared as names are."""
     path = folder / "belongs" / "own.txt"
@@ -148,14 +210,45 @@ def said(name: str, t: Title) -> str:
     return f"{name} is the title \"{t.title}\" ({of}{t.source}, read {t.read})"
 
 
+def fill_command(args: argparse.Namespace) -> int:
+    """`fill`: the list from the saved pages the command line names, linted."""
+    if not args.list or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", args.list):
+        print("titles.py: fill takes --list NAME, lower-case letters, digits and dashes", file=sys.stderr)
+        return 2
+    if not args.site or ADDRESS.search(args.site):
+        print("titles.py: fill takes --site, the site's name, never an address", file=sys.stderr)
+        return 2
+    if not args.read or not DATE.match(args.read):
+        print("titles.py: fill takes --read YYYY-MM-DD, the day the pages were saved", file=sys.stderr)
+        return 2
+    pages = [Path(n) for n in args.names]
+    missing = [str(x) for x in pages if not x.is_file()]
+    if not pages or missing:
+        print(f"titles.py: fill takes the saved pages, each a file{'; not found: ' + ', '.join(missing) if missing else ''}", file=sys.stderr)
+        return 2
+    done = fill(args.dir, args.list, args.site, args.read, pages)
+    got = load(args.dir)
+    problems = [] if got is None else [x for x in got[1] if x.startswith(f"{FOLDER}/{args.list}.json")]
+    print(json.dumps(done))
+    if problems:
+        print(f"titles.py: {done['file']} does not lint: {problems[0]}", file=sys.stderr)
+        return 2
+    return 0 if done["titles"] > 0 else 1
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="titles.py", description=__doc__.split("\n\n")[0])
-    p.add_argument("command", choices=["lint", "check"])
+    p.add_argument("command", choices=["lint", "check", "fill"])
     p.add_argument("names", nargs="*")
     p.add_argument("--dir", type=Path, required=True)
     p.add_argument("--items", type=Path)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--list", help="fill: the list's name, its file titles/<list>.json")
+    p.add_argument("--site", help="fill: the site the pages were read on, by its name, never an address")
+    p.add_argument("--read", help="fill: the day the pages were saved, YYYY-MM-DD")
     args = p.parse_args(argv)
+    if args.command == "fill":
+        return fill_command(args)
     got = load(args.dir)
     if got is None:
         if args.json:

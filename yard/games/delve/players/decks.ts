@@ -1,7 +1,7 @@
 // The forks' decks (bible/forks.json), ported from docs/yard/delve/mechanic/synthesis/sim.ts's specs (`starterSpec`,
 // `BASE`, `ADDS`, `baseOf`, `deckFor`) into the probe pack's card kinds (mechanics/course/kinds.ts). The simulation's
 // ids differ from the kinds' in four places: its `whet`, `clear`, `glare` and `ring` are Hone, Set a Prop, Dazzle and
-// Burst the Vein, here `hone`, `prop`, `dazzle` and `burst`. A tier is the instance tier of types.ts (1 slate to 4
+// Burst the Vein, here `hone`, `prop`, `dazzle` and `burst`. A tier is the instance tier of types.ts (1 stone to 4
 // roots-metal); the simulation lists the same numbers.
 //
 // A deck is a list in a fixed order: a card's place in it is its uid's place in the run, so two decks that differ in
@@ -63,7 +63,7 @@ const ADDS: Readonly<Record<DelveArchetype, Readonly<Record<Place, Spec>>>> = {
 
 const expand = (spec: Spec): DeckCard[] => spec.flatMap(([key, tier, copies]) => Array.from({ length: copies ?? 1 }, () => ({ key, tier })));
 
-/** The starter (kinds.ts `STARTER`) at the starting tier: slate, as X4b's `Tuning.starterTier` 1 has it. */
+/** The starter (kinds.ts `STARTER`) at the starting tier: stone, as X4b's `Tuning.starterTier` 1 has it. */
 export function starterDeck(starterTier: Tier): DeckCard[] {
   return STARTER.map((key) => ({ key, tier: starterTier }));
 }

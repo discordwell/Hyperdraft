@@ -19,9 +19,14 @@
 //
 // A harder way is read on a page that offers it beside a plain one. A game whose content has a harder fight and whose
 // recorded pages never offer one that way has not shown it: that fails too.
+//
+// On a run travelled on a map (core run/map.ts), a way on is a stop of the next row (`travel:<stop>`), harder when its
+// kind is one of the game's harder fights (a fight of the elite tier), and its pay is what the page's declared map says
+// it pays (page.ts `MapStopFacts.pays`). The game's word for that kind marks it, as the elite's word marks a lead.
 
 import type { Game, LeadId } from "../../../packages/core/src/index.ts";
-import { wordsOf as wordsOf$ } from "../../../packages/core/src/index.ts";
+import { harderKinds, wordsOf as wordsOf$ } from "../../../packages/core/src/index.ts";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
@@ -30,10 +35,14 @@ import { screenOf } from "./screen.ts";
 
 const ROW = "B5.24-harder-shown";
 
-/** A way on drawn on a page: its control, its lead (null to walk on), and whether the game marks it harder. */
-export type Way = { readonly control: ControlFact; readonly lead: string | null; readonly harder: boolean };
+/**
+ * A way on drawn on a page: its control, its lead (null to walk on, or for a stop of a map), the map's stop it goes to
+ * (absent off a map), and whether the game marks it harder.
+ */
+export type Way = { readonly control: ControlFact; readonly lead: string | null; readonly stop?: MapFacts["stops"][number]; readonly harder: boolean };
 
-export function waysOn(game: Game, controls: readonly ControlFact[]): Way[] {
+export function waysOn(game: Game, controls: readonly ControlFact[], map?: MapFacts): Way[] {
+  const harderKind = new Set(game.content.map === undefined ? [] : harderKinds(game.content.map));
   const out: Way[] = [];
   const isHarder = (lead: string): boolean => {
     const l = game.content.leads[lead as LeadId];
@@ -48,6 +57,10 @@ export function waysOn(game: Game, controls: readonly ControlFact[]): Way[] {
       const lead = key.split(":")[1]!;
       out.push({ control: c, lead, harder: isHarder(lead) });
     } else if (key === "walkBeat") out.push({ control: c, lead: null, harder: false });
+    else if (key !== undefined && key.startsWith("travel:")) {
+      const stop = map?.stops.find((s) => s.id === key.slice("travel:".length));
+      out.push({ control: c, lead: null, ...(stop === undefined ? {} : { stop }), harder: stop !== undefined && harderKind.has(stop.kind) });
+    }
     else if (key === undefined && pin !== undefined) out.push({ control: c, lead: pin, harder: isHarder(pin) });
   }
   return out;
@@ -100,7 +113,8 @@ function wordsOf(game: Game, w: Way, drawn: readonly Drawn[]): Set<string> {
  * a case grew harder, and a plain way would read as marked.
  */
 function markWords(game: Game): string[][] {
-  return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite"])].map((m) => m.toLowerCase().split(/\s+/));
+  const kinds = game.content.map === undefined ? [] : harderKinds(game.content.map).map((k) => game.content.map!.kinds[k]!.word);
+  return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite", ...kinds])].map((m) => m.toLowerCase().split(/\s+/));
 }
 
 function marked(game: Game, words: Set<string>, drawn: readonly Drawn[]): boolean {
@@ -120,11 +134,15 @@ const check: Check = {
   async run(game, ctx): Promise<Verdict> {
     const got = await openFacts(ctx);
     if (!("set" in got)) return noFacts(check.id, ctx, got);
-    const { fightPays, payWords, seen } = await import("../../../packages/sim/src/index.ts");
+    const { fightPays, goldSpendable, payWords, seen } = await import("../../../packages/sim/src/index.ts");
     const pays = fightPays(game);
-    const payOf = (lead: string | null) => {
-      const t = lead === null ? undefined : game.content.leads[lead as LeadId]?.target;
-      return t?.kind === "case" ? pays.find((p) => p.case === t.case) : undefined;
+    const spendable = goldSpendable(game);
+    const payOf = (w: Way) => {
+      // A stop of a map pays what the map says it pays.
+      const p = w.stop?.pays;
+      if (p !== undefined) return { case: w.stop!.id, pay: { gold: p.gold, goldSpent: spendable, relics: p.relic ? 1 : 0, cards: p.card ? 1 : 0, takes: p.takes.length, things: [], rares: 0 } };
+      const t = w.lead === null ? undefined : game.content.leads[w.lead as LeadId]?.target;
+      return t?.kind === "case" ? pays.find((x) => x.case === t.case) : undefined;
     };
     const hasHarder = pays.some((p) => p.tier === "elite");
     const faults: Fault[] = [];
@@ -132,7 +150,7 @@ const check: Check = {
     let harderShown = 0;
     for (const page of got.set.pages() as Iterable<Page>) {
       const s = screenOf(page.facts);
-      const ways = waysOn(game, s.controls);
+      const ways = waysOn(game, s.controls, "game" in page.facts ? (page.facts.game as { readonly map?: MapFacts } | null)?.map : undefined);
       if (ways.length === 0) continue;
       choicePages++;
       // A shell page lists what is legal on it; the first game's own client does not, and its case file shows one lead's
@@ -152,9 +170,9 @@ const check: Check = {
         const words = wordsOf(game, w, mine);
         if (!marked(game, words, mine) || plainMarked)
           faults.push(pageFault("screen.harder-unmarked", page, `the harder way ${name} draws no word or mark saying it is harder (${markWords(game).map((m) => `"${m.join(" ")}"`).join(", ")})${plainMarked ? ", or a plain way draws one too" : ""}`, ROW, "mark the harder way where a glance sees it, in words its label or tooltip title says as well"));
-        const pay = payOf(w.lead);
+        const pay = payOf(w);
         if (pay === undefined) continue;
-        const plainPays = plain.map((p) => payOf(p.lead)).filter((p) => p !== undefined);
+        const plainPays = plain.map((p) => payOf(p)).filter((p) => p !== undefined);
         // The words of what it pays beyond the plain ways on the page.
         const beyond = payWords(game, pay.pay).filter((t) => !plainPays.some((p) => payWords(game, p.pay).includes(t)));
         if (beyond.length === 0) {

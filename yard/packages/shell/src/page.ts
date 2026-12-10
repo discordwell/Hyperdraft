@@ -178,13 +178,41 @@ export type GamePageFacts = {
  */
 export type MapFacts = {
   /** Every stop of the act's map, each by its id and the game's id for its kind ("fight", "elite", "shop"). */
-  readonly stops: readonly { readonly id: string; readonly kind: string }[];
+  readonly stops: readonly MapStopFacts[];
   /** Every path, from a stop to the next, by the stops' ids. */
   readonly paths: readonly (readonly [string, string])[];
   /** The game's word for each kind of stop, as a player reads it in the stop's label or tooltip ("Elite fight"). */
   readonly kinds: Readonly<Record<string, string>>;
   /** The stop the player stands at, or null before the act's first: everything reached from it is ahead. */
   readonly at: string | null;
+  /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
+  readonly next?: readonly string[];
+};
+
+/**
+ * The kind a stop hidden on purpose shows until it is reached (core content.ts `UNKNOWN_STOP`): the one kind a map may
+ * show in place of a stop's own, which `screen.map-shows-ahead` counts and holds the game to hiding on purpose.
+ */
+export const UNKNOWN_KIND = "unknown";
+
+/**
+ * A stop of the act's map. The core's own map (core run/map.ts `MapView`) is one of these as it stands, so a run layer
+ * hands it over with no adapter; the parts past `kind` are what the shell's `RunMap` draws where a game gives them.
+ */
+export type MapStopFacts = {
+  readonly id: string;
+  readonly kind: string;
+  /** Its row from the act's first (0), and its place in the row from the left; absent, it is laid out by its paths. */
+  readonly row?: number;
+  readonly col?: number;
+  /** Taken: the player stood on it. Passed: walked past, its row behind the player. Absent: ahead. */
+  readonly been?: "taken" | "passed";
+  /** What is behind it, by name, where the game names it. */
+  readonly name?: string;
+  /** What it holds and pays, in the game's words: its tooltip says it with its kind. */
+  readonly says?: string;
+  /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */
+  readonly pays?: { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly unknown[] };
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */

@@ -212,3 +212,15 @@
 {"at":"2026-12-10T16:31:50.420Z","key":"model-runs|T6|r2|p0","event":"model-runs","stage":"T6","round":2,"runs":16}
 {"at":"2026-12-10T16:31:50.420Z","key":"ready|T6|r2|p1","event":"ready","stage":"T6","round":2,"part":1,"work":"job","role":"again"}
 {"at":"2026-12-10T16:31:50.420Z","key":"note-taken|LN25","event":"note","row":"LN25","state":"taken","by":["T6 r2 p0"]}
+{"at":"2026-12-10T16:32:03.276Z","key":"started|T6|r2|p1|job","event":"started","stage":"T6","round":2,"part":1,"work":"job","run":"job"}
+{"at":"2026-12-10T16:32:03.276Z","key":"result|T6|r2|p1","event":"result","stage":"T6","round":2,"part":1,"work":"job","result":"results/T6/r2/p1.json"}
+{"at":"2026-12-10T16:32:03.276Z","key":"hours|T6|r2|p1","event":"agent-hours","stage":"T6","round":2,"hours":0,"from":"no agents"}
+{"at":"2026-12-10T16:32:03.276Z","key":"trunk|T6|r2|gate","event":"trunk","stage":"T6","round":2,"when":"gate","from":"534fff48e0781d57869ad12bd50ac70901ddc627","to":"e8cc347121a4bd3a90c55291e9f635e387fad548"}
+{"at":"2026-12-10T16:32:03.276Z","key":"load|T6|r2","event":"load","stage":"T6","round":2,"load":6.24}
+{"at":"2026-12-10T16:32:03.276Z","key":"cell|T6|r2|art.hue-spread","event":"cell","stage":"T6","round":2,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T16:32:03.276Z","key":"cell|T6|r2|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":2,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T16:32:03.276Z","key":"gate|T6|r2","event":"gate","stage":"T6","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-10T16:32:03.276Z","key":"merge|T6|r2","event":"merge","stage":"T6","round":2,"commit":"e8cc347121a4bd3a90c55291e9f635e387fad548","outcome":"passed"}
+{"at":"2026-12-10T16:32:03.276Z","key":"sent-back-done|back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24|T6|r2","event":"listed","stage":"T6","round":2,"what":"every stage the owner's send-back moved is done: its words leave the briefs"}
+{"at":"2026-12-10T16:32:03.276Z","key":"ready|T3|r1|p0","event":"ready","stage":"T3","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-10T16:32:27.876Z","key":"started|T3|r1|p0|wf_d86262dd-04a","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_d86262dd-04a"}

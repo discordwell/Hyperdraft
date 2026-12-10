@@ -4,7 +4,7 @@
 // or a guide of values the tool found, which replaces the reference's own draft.
 
 import type { Action, Difficulty, Game, GameState, Observation } from "@yard/core";
-import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
+import { UNKNOWN_STOP, legalAction, mapView, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
 import { botOptions, flat, hpAfterFight, makeBot, publicModel, runChoice } from "@yard/sim";
 import { loadGame } from "./game.ts";
@@ -111,6 +111,8 @@ function tablesOf(game: Game): Table[] {
  * names, that entry's own `kind` or `tier`. And the content id it is about (a card or relic), if any.
  */
 export function kindOf(game: Game, state: GameState, action: Action): { kind: string; item: string | null } {
+  // A way on a map is named by the kind of stop it leads to, as the player sees it: a stop's place is one map's alone.
+  if (action.t === "travel") return { kind: `travel:${mapView(game, state.run)?.stops.find((s) => s.id === action.stop)?.kind ?? UNKNOWN_STOP}`, item: null };
   const tables = tablesOf(game);
   let kind: string = action.t;
   let item: string | null = null;

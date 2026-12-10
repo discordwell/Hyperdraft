@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""A stand-in for `codex local exec` in the image tool's tests: no image model is called.
+
+It reads the image call's arguments from the instruction, sleeps FAKE_CODEX_SLEEP seconds (0 by default), writes a
+1x1 PNG where the image tool saves one and a session rollout that records the call under CODEX_HOME, and exits. Each
+session writes its pid into FAKE_CODEX_PIDS (a folder) as it starts, so a test can see which are running.
+"""
+import base64
+import hashlib
+import json
+import os
+import struct
+import sys
+import time
+import uuid
+import zlib
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+def png():
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b"")
+
+
+args = sys.argv[1:]
+work = args[args.index("-C") + 1]
+instruction = args[-1]
+call = json.loads(instruction[instruction.index("{"):instruction.rindex("}") + 1])
+pids = os.environ.get("FAKE_CODEX_PIDS")
+if pids:
+    Path(pids, str(os.getpid())).write_text(work)
+time.sleep(float(os.environ.get("FAKE_CODEX_SLEEP", "0")))
+
+home = Path(os.environ["CODEX_HOME"])
+sid = str(uuid.uuid4())
+image = png()
+saved = home / "generated_images" / sid / f"exec-{uuid.uuid4()}.png"
+saved.parent.mkdir(parents=True, exist_ok=True)
+saved.write_bytes(image)
+day = home / "sessions" / "2026" / "12" / "10"
+day.mkdir(parents=True, exist_ok=True)
+now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+refs = [{"path": p, "sha256": hashlib.sha256(Path(p).read_bytes()).hexdigest()} for p in call.get("referenced_image_paths", [])]
+records = [
+    {"timestamp": now, "payload": {"cwd": work}},
+    {"timestamp": now, "payload": {"type": "tools", "names": ["image_gen__imagegen()"]}},
+    {"timestamp": now, "payload": {"type": "custom_tool_call", "input": "imagegen"}},
+    {"timestamp": now, "payload": {"item": {"kind": "image_gen.generation", "id": "g1", "status": "completed", "inputImages": refs,
+                                            "transparentBackground": call["transparent_background"], "revisedPrompt": call["prompt"],
+                                            "savedPath": str(saved), "result": base64.b64encode(image).decode(), "generationId": sid}}},
+    {"timestamp": now, "payload": {"type": "task_complete", "last_agent_message": "DONE"}},
+]
+(day / f"rollout-{now[:19].replace(':', '-')}-{sid}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+print("DONE")

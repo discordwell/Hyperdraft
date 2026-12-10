@@ -17,7 +17,7 @@ import { asksFile, readAsks } from "../run/asks.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal } from "../run/journal.ts";
 import { type Carry, briefHeld, readCarry, writeCarry } from "./carry.ts";
-import { EXAMPLE_LINE, bindingOf, forbidden, isGate } from "./rules.ts";
+import { EXAMPLE_LINE, TELLS, bindingOf, forbidden, isGate } from "./rules.ts";
 import type { IntakeResult, Message } from "./types.ts";
 
 /** The repository's root: the inbox may not be inside it. */
@@ -97,32 +97,64 @@ function nextIds(n: number, taken: Iterable<string>): string[] {
   return Array.from({ length: n }, (_, i) => `LN${top + 1 + i}`);
 }
 
-export type Applied = { readonly rows: readonly LedgerRow[]; readonly fixes: readonly string[]; readonly carry: Carry };
+export type Applied = {
+  readonly rows: readonly LedgerRow[];
+  readonly fixes: readonly string[];
+  readonly carry: Carry;
+  /** The remarks written, in the order of `rows`. */
+  readonly bound: IntakeResult["bound"];
+  /** The remarks a row holds already, in the same words: not written again. */
+  readonly already: readonly { readonly id: string; readonly rule: string }[];
+};
+
+const said = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The row that holds a remark already: the same words, the same rule, for the same game or every game; or null. A
+ * remark filed twice (a message given to intake again, a note written again) was a second row, and every seat of every
+ * later game read the rule twice in its brief.
+ */
+export function filedAs(rows: readonly LedgerRow[], r: Pick<LedgerRow, "quote" | "rule" | "scope">): LedgerRow | null {
+  return rows.find((x) => x.scope === r.scope && said(x.quote) === said(r.quote) && said(x.rule) === said(r.rule)) ?? null;
+}
+
+/** The rows of a ledger file. */
+export function ledgerRows(file: string): readonly LedgerRow[] {
+  return readLedger(file).rows;
+}
 
 /** Step 5: writes the rows, their stage binding, the late notes, the record, and a decision for each conflict. */
 export function applyIntake(result: IntakeResult, m: Message, p: Places): Applied {
   for (const b of result.bound) {
     const wrong = forbidden(b.row);
     if (wrong.length > 0) throw new Error(`refused "${b.row.rule}": ${wrong.join("; ")}`);
+    // A line carried to no stage is told to nobody (judge.ts refuses such a reading; this holds whoever bound it).
+    if (briefHeld({ id: "", ...b.row }) && (b.carry === null || b.carry.length === 0)) throw new Error(`refused "${b.row.rule}": it names no stage whose briefs carry it`);
   }
-  const { raw } = readLedger(p.ledger);
+  const { raw, rows: held } = readLedger(p.ledger);
+  const already = result.bound.flatMap((b) => {
+    const x = filedAs(held, b.row);
+    return x === null ? [] : [{ id: x.id, rule: b.row.rule }];
+  });
+  const bound = result.bound.filter((b) => filedAs(held, b.row) === null);
+  if (bound.length === 0 && already.length > 0) return { rows: [], fixes: [], carry: {}, bound, already };
   const late = readLateNotes(p.dir);
-  const ids = nextIds(result.bound.length + result.bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id)]);
-  const rows: LedgerRow[] = result.bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
+  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id)]);
+  const rows: LedgerRow[] = bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
   const check = parseRows([...raw, ...rows]);
   if (check.faults.length > 0) throw new Error(`the new rows do not read: ${check.faults.join("; ")}`);
   writeLedger(p.ledger, [...raw, ...rows]);
 
   const carry: Record<string, readonly string[] | "every"> = {};
-  result.bound.forEach((b, i) => {
-    if (b.carry !== null && briefHeld(rows[i]!)) carry[rows[i]!.id] = b.carry.length ? b.carry : "every";
+  bound.forEach((b, i) => {
+    if (b.carry !== null && briefHeld(rows[i]!)) carry[rows[i]!.id] = b.carry;
   });
   if (Object.keys(carry).length) writeCarry(carry, p.carry);
 
   const game = m.game;
   const fixes: string[] = [];
-  let next = result.bound.length;
-  result.bound.forEach((b, i) => {
+  let next = bound.length;
+  bound.forEach((b, i) => {
     const row = rows[i]!;
     const place = b.remark.stages[0] ?? (row.holder.kind === "pending" ? row.holder.unit : null);
     appendLateNote(p.dir, game, { id: row.id, at: m.at, by: "owner", rule: row.rule, quote: row.quote, mark: row.mark, binding: row.binding, placed: place });
@@ -150,7 +182,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
   const entry: IntakeEntry = { at: m.at, kind: "message", judge: result.judge, restate: result.restate, rows: rows.map((r) => r.id), fixes, conflicts: result.conflicts };
   appendFileSync(intakeLog(p.dir), `${JSON.stringify(entry)}\n`);
   appendJournal(p.dir, [{ at: m.at, key: `intake|${m.at}`, event: "note", what: "intake", rows: entry.rows, fixes }]);
-  return { rows, fixes, carry };
+  return { rows, fixes, carry, bound, already };
 }
 
 // ---- one word changes a reading (1.3) ------------------------------------------------------------------------------
@@ -264,7 +296,11 @@ export type BindInput = {
   readonly mark?: Mark;
   /** Its rule, one sentence; a new row of a whole note takes the note's. */
   readonly rule?: string;
-  /** The stages whose briefs carry a row held by a brief line; by default the stage its note is placed at, else every. */
+  /**
+   * The stages whose briefs carry a row held by a brief line, or told while it waits; by default the stages it is carried
+   * to already, then the stage its note is placed at. A brief line with none is carried by every stage; a told line with
+   * none is refused, with what to give.
+   */
   readonly carry?: readonly string[];
   /**
    * Why the row is this game's alone. Given, the row is scoped to the game with it; not given, a new row is every game's
@@ -305,6 +341,32 @@ export function holderRefusal(row: LedgerRow, registry: Registry): string | null
  * game's rows. A brief line's stages are written to carry.json. Journaled, and recorded in intake.jsonl for the stop
  * page's "Read as". Run twice with the same words, the second changes nothing.
  */
+/**
+ * What a bound row is told while it waits (BRIEF 5.27): a new row of a remark that tells, held pending on a check or a
+ * default, is told its rule at once; a row rebound keeps the line it was told; a `told:` given in `--held` is kept as
+ * given. A row that waits to be a brief line is told by that line.
+ */
+export function toldWhileWaiting(held: Holder, mark: Mark, rule: string, before: LedgerRow | null): Holder {
+  if (held.kind !== "pending" || held.told !== undefined || held.then.startsWith("brief:") || !TELLS(mark)) return held;
+  const was = before?.holder.kind === "pending" ? before.holder.told : undefined;
+  if (before !== null && was === undefined) return held;
+  return { ...held, told: was ?? rule };
+}
+
+/**
+ * The stages whose briefs carry a row's line: those given, those it is carried to already, the stage its note is placed
+ * at; a brief line with none is carried by every stage, as before, and a told line with none is refused.
+ */
+export function carryOf(row: LedgerRow, given: readonly string[] | undefined, carry: Carry, placed: string | null): readonly string[] | "every" {
+  if (given !== undefined && given.length > 0) return given;
+  const had = carry[row.id];
+  if (had !== undefined) return had;
+  if (placed !== null && STAGES.some((s) => s.id === placed)) return [placed];
+  if (row.holder.kind === "pending" && row.holder.told !== undefined)
+    throw new Error(`${row.id} is told to the briefs of the stages it bears on until its check is built: give --carry <stage>,<stage> (${STAGES.map((s) => s.id).join(", ")}), or --placed <stage>`);
+  return "every";
+}
+
 export function bindRow(input: BindInput, p: Places, registry: Registry): BindOut {
   const { raw, rows } = readLedger(p.ledger);
   const notes = readLateNotes(p.dir);
@@ -329,7 +391,7 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
     mark,
     binding: mark === before?.mark ? before.binding : bindingOf(mark),
     ...scope,
-    holder: input.held,
+    holder: toldWhileWaiting(input.held, mark, rule, before),
     proposed: before?.proposed ?? [],
     // A new holder settles what holds the row, not how it is read: only the owner's one-word change settles a reading.
     ...(before?.otherReading === undefined ? {} : { otherReading: before.otherReading }),
@@ -340,9 +402,9 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
   if (refused !== null) throw new Error(refused);
   const same = before !== null && JSON.stringify(before) === JSON.stringify(row);
   let carry: readonly string[] | "every" | null = null;
-  if (row.holder.kind === "brief") {
+  if (briefHeld(row)) {
     // A row rebound with no stages named keeps the stages it is carried to (an every-game row has no note to place it).
-    carry = input.carry !== undefined && input.carry.length > 0 ? input.carry : (readCarry(p.carry)[row.id] ?? (note?.placed && STAGES.some((s) => s.id === note.placed) ? [note.placed] : "every"));
+    carry = carryOf(row, input.carry, readCarry(p.carry), note?.placed ?? null);
     writeCarry({ [row.id]: carry }, p.carry);
   }
   if (!same) {

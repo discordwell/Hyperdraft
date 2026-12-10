@@ -1523,7 +1523,29 @@
    "floor": 0.3314
   },
   "chroma": 20.8302,
-  "redOrange": 0.2632
+  "redOrange": 0.2632,
+  "screens": {
+   "what": "the first game's picked style B's own kept composed screens: B cleared's three fights, the screens the owner accepted (\"that's fine\", 2026-12-03), each measured whole by screen.py",
+   "method": "07185bdac267",
+   "files": [
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared.jpg",
+     "sha256": "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c",
+     "strong": 0.4173
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_office.jpg",
+     "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
+     "strong": 0.4544
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_rooftop.jpg",
+     "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
+     "strong": 0.3912
+    }
+   ],
+   "strong": 0.3912
+  }
  },
  "accepted": {
   "what": "the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",

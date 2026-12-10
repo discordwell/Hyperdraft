@@ -266,5 +266,7 @@ function keyText(a: Action): string {
       return `${a.t}:${a.card}`;
     case "mech":
       return `mech:${a.id}:${a.payload}`;
+    case "travel":
+      return `travel:${a.stop}`;
   }
 }

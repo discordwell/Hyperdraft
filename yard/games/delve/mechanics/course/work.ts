@@ -7,14 +7,16 @@
 //   - a prop's new blocks come at the end of the Work, so the face moves for the next one (sim.ts `work`, `grow`);
 //   - Fold's mend is read by every wall as it fires, at the Fold's number then (sim.ts `s.fold`), and Topple throws
 //     down only drystone walls, not the Fold (sim.ts `fire`, "topple");
-//   - the Fell's front foe is lit by the splinter's light, for Dazzle and for `litTier` (sim.ts `lit`);
+//   - on the meadow (key `fell`) the front foe is lit by the light of Wren's lamp, for Dazzle and for `litTier`
+//     (sim.ts `lit`);
 //   - a card laid over a flat wall under `wallFlat` "open" sends the wall to the discard pile before the Work fires
 //     (sim.ts `wallOpen`).
 // Where it does not follow sim.ts: Temper raises the edges to its right only (`edgeTier` at "right", kinds.ts; no
 // card changes a card to its left, 2.4), and the Work stops the moment the fight ends (`port.over()`), so nothing to
-// the right of the killing blow fires or digs.
+// the right of the killing blow fires or digs. sim.ts has no Drive Home: its count is T3 round 4's (standing.ts).
 
 import type { Built, CourseCardData, CourseState, FoeRef, LaidCard, Tier, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
+import { risingTimes, standingCount } from "./standing.ts";
 import { digAt, reachesSeam, sizeAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
@@ -106,8 +108,6 @@ export const work: WorkFn = (c, row, port, r) => {
   const quiet = new Array<boolean>(len).fill(false);
   let widen = 0;
   const builtNow: Built[] = [];
-  /** Fires made so far this Work, every block's and every fire of a card fired twice (what Drive Home reads). */
-  let fires = 0;
 
   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
   const foesOf = (who: Who): FoeRef[] => {
@@ -262,9 +262,11 @@ export const work: WorkFn = (c, row, port, r) => {
         case "hit":
           strike(s.uid, foesOf(op.who), sized(tier, op.size));
           break;
-        case "follow": {
+        case "hitStanding": {
+          // Drive Home (promise 25; T3 round 4): the things standing as it fires, read now, so a thing built to its
+          // left this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count.
           const each = sized(tier, op.size);
-          const times = 1 + fires;
+          const times = risingTimes(standingCount(c));
           strike(s.uid, foesOf(op.who), (f) => times * each(f));
           break;
         }
@@ -333,7 +335,6 @@ export const work: WorkFn = (c, row, port, r) => {
       const tier = s.tier + gain[b]! + (s.data.kind === "edge" ? edgeTiers(b) : 0);
       port.fired(b, s.uid, tier, k);
       fire(s, b, tier);
-      fires++;
     }
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
   }
@@ -345,8 +346,9 @@ export const work: WorkFn = (c, row, port, r) => {
     c.len += gained;
     port.emit("widened", gained);
   }
-  // On the Fell under `lampFree`, a Lampstone built this Work stands beside the course from the next turn: it still lights.
-  if (r.place === "fell" && t.lampFree) {
+  // Under `lampFree`, a Lampstone built this Work stands beside the course from the next turn, in every place: it still
+  // lights (promise 5; T3 round 3, LN53, made the meadow's rule every place's, so it asks no place).
+  if (t.lampFree) {
     for (const b of builtNow) {
       const d = r.data(b.card);
       if (d.kind === "stands" && d.wall === undefined && d.ops.some((op) => op.op === "light")) {

@@ -1,0 +1,146 @@
+diff -u -r yard/games/delve/mechanics/course/index.ts yard/games/delve/mechanics/course/index.ts
+--- yard/games/delve/mechanics/course/index.ts	2026-12-10 00:15:09
++++ yard/games/delve/mechanics/course/index.ts	2026-12-10 05:03:03
+@@ -143,10 +143,13 @@
+   // The first hand (2.12): up to `firstHand` of the cards that stand go to the top of the pile, in the shuffle's order.
+   // The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps its order.
+   const pile = es.enc.piles.unseen;
+-  const first = pile.filter((u) => {
++  const stands = pile.filter((u) => {
+     const k = cardData(es.game, es.run.deck[u]?.card ?? "")?.kind;
+     return k === "stands" || k === "spike";
+-  }).slice(0, Math.max(0, t.firstHand));
++  });
++  const wallAt = pi >= (t.firstWallFrom as number) ? stands.findIndex((u) => cardData(es.game, es.run.deck[u]?.card ?? "")?.wall !== undefined) : -1;
++  const ordered = wallAt > 0 ? [stands[wallAt]!, ...stands.filter((_, i) => i !== wallAt)] : stands;
++  const first = ordered.slice(0, Math.max(0, t.firstHandBy[pi] ?? t.firstHand));
+   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
+   const c: CourseState = {
+     place,
+diff -u -r yard/games/delve/mechanics/course/tuning.ts yard/games/delve/mechanics/course/tuning.ts
+--- yard/games/delve/mechanics/course/tuning.ts	2026-12-09 02:57:53
++++ yard/games/delve/mechanics/course/tuning.ts	2026-12-10 05:03:03
+@@ -17,6 +17,23 @@
+   drawOver: 2,
+   drawFixed: 5,
+   firstHand: 2,
++  // T3 r3 probe: built things in the first hand by place (empty: `firstHand` everywhere).
++  firstHandBy: [],
++  // T3 r3 probe: by place, the first hand's built things hold a wall first when the deck has one.
++  firstWallFrom: 9,
++  // T3 r3 probe: what Drive Home counts: "fires" (as built), "edges", "built" (things standing to its left), "builtAll".
++  driveCounts: "fires",
++  drivePer: 1,
++  driveBase: 1,
++  driveLeaf: 1,
++  // T3 r3 probe: "builtAll" also counts a thing standing beside the course (a Lampstone that left its block).
++  driveBeside: false,
++  // T3 r3 probe (the player, not the rules): what stands is worth at most this share of the foes' health at the leaf's
++  // price, so a row that hits harder never lowers the leaf (the balance read's finding 9: the player stalled behind a
++  // strong wall). 0: no cap, as built.
++  standCap: 0,
++  // T3 r3 probe: a Lampstone leaves its block after its Work in every place, not on the Fell alone.
++  lampFreeAll: false,
+   // T5 r1 closed fork fell-turn on its arm flat-wall-leaves (bible/forks.json; results/T5/r1/p1/triage.md): a drystone
+   // wall at no health goes to the discard pile; a spike that is a wall still keeps its block.
+   wallFlat: "leaves",
+diff -u -r yard/games/delve/mechanics/course/value.ts yard/games/delve/mechanics/course/value.ts
+--- yard/games/delve/mechanics/course/value.ts	2026-12-09 04:14:00
++++ yard/games/delve/mechanics/course/value.ts	2026-12-10 04:49:38
+@@ -156,7 +156,18 @@
+   const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+   const whole = Math.floor(horizon);
+   const part = horizon - whole;
++  // T3 r3 probe: under `driveCounts` "built", each thing standing on the course adds `drivePer` x M to every fire of a
++  // Drive Home laid to its right: priced at the share of turns the deck draws one (its copies over the cards that cycle).
++  let driveShare = 0;
++  if (t.driveCounts === "built" || t.driveCounts === "builtAll") {
++    const deck = Object.values(es.run.deck);
++    const drives = deck.filter((d) => cardData(es.game, d.card)?.ops.some((o) => o.op === "follow") === true).length;
++    const cycle = Math.max(1, deck.length - c.built.length);
++    const hand = t.draw === "over" ? c.len + t.drawOver : t.drawFixed;
++    driveShare = Math.min(1, (drives * hand) / cycle);
++  }
+   let lightCounted = c.litAlways;
++  const before = v;
+   for (const thing of c.built) {
+     const data = cardData(es.game, thing.card);
+     const grows = data?.spike?.grows ?? 0;
+@@ -164,8 +175,10 @@
+     for (let k = 1; k <= whole + 1; k++) {
+       const share = k <= whole ? 1 : part;
+       if (share > 0) v += share * workYield(es, c, t, b, thing, thing.n + k * grows, lightCounted);
++      if (share > 0 && driveShare > 0 && (thing.at >= 0 || t.driveBeside) && !thing.flat) v += share * t.driveLeaf * driveShare * FOE_HP * t.drivePer * b.m;
+     }
+     if (data?.ops.some((o) => o.op === "light") === true) lightCounted = true;
+   }
++  if (t.standCap > 0) v = before + Math.min(v - before, t.standCap * FOE_HP * foeHp);
+   return v;
+ }
+diff -u -r yard/games/delve/mechanics/course/work.ts yard/games/delve/mechanics/course/work.ts
+--- yard/games/delve/mechanics/course/work.ts	2026-12-09 06:55:01
++++ yard/games/delve/mechanics/course/work.ts	2026-12-10 04:48:16
+@@ -108,6 +108,8 @@
+   const builtNow: Built[] = [];
+   /** Fires made so far this Work, every block's and every fire of a card fired twice (what Drive Home reads). */
+   let fires = 0;
++  /** Fires of edges so far this Work (the probe's `driveCounts` "edges"). */
++  let edgeFires = 0;
+ 
+   const litFoe = (foe: FoeRef, all: readonly FoeRef[]): boolean => lit(c, r.data) || (r.place === "fell" && all[0] === foe);
+   const foesOf = (who: Who): FoeRef[] => {
+@@ -264,7 +266,20 @@
+           break;
+         case "follow": {
+           const each = sized(tier, op.size);
+-          const times = 1 + fires;
++          const standing = (all: boolean): number => c.built.filter((x) => !x.flat && x !== self && (x.at >= 0 ? all || x.at + x.width <= b : t.driveBeside)).length;
++          const raisers = (): number => {
++            // Cards and things to its left that raise it this Work: each counts once, whatever tiers it gives.
++            let n = 0;
++            for (let x = 0; x < b; x++) {
++              const o = slots[x];
++              if (o === null || o === undefined) continue;
++              const e = x + o.width - 1;
++              if (o.data.ops.some((q) => (q.op === "tier" && reach(q.at, e, len).includes(b)) || (q.op === "edgeTier" && o.built !== null && reach(q.at, e, len).includes(b)))) n++;
++            }
++            return n;
++          };
++          const count = t.driveCounts === "edges" ? edgeFires : t.driveCounts === "built" ? standing(false) : t.driveCounts === "builtAll" ? standing(true) : t.driveCounts === "tiers" ? tier - s.tier : t.driveCounts === "raisers" ? raisers() : fires;
++          const times = t.driveBase + t.drivePer * count;
+           strike(s.uid, foesOf(op.who), (f) => times * each(f));
+           break;
+         }
+@@ -334,6 +349,7 @@
+       port.fired(b, s.uid, tier, k);
+       fire(s, b, tier);
+       fires++;
++      if (s.data.kind === "edge") edgeFires++;
+     }
+     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
+   }
+@@ -346,7 +362,7 @@
+     port.emit("widened", gained);
+   }
+   // On the Fell under `lampFree`, a Lampstone built this Work stands beside the course from the next turn: it still lights.
+-  if (r.place === "fell" && t.lampFree) {
++  if ((r.place === "fell" || t.lampFreeAll) && t.lampFree) {
+     for (const b of builtNow) {
+       const d = r.data(b.card);
+       if (d.kind === "stands" && d.wall === undefined && d.ops.some((op) => op.op === "light")) {
+diff -u -r yard/games/delve/mechanics/types.ts yard/games/delve/mechanics/types.ts
+--- yard/games/delve/mechanics/types.ts	2026-12-09 06:55:01
++++ yard/games/delve/mechanics/types.ts	2026-12-10 04:42:22
+@@ -381,6 +381,12 @@
+   readonly drawFixed: number;
+   /** Built things drawn first into a fight's first hand, in the shuffle's order (2.12; LN23 (1), F7). */
+   readonly firstHand: number;
++  readonly firstHandBy: readonly number[];
++  readonly driveCounts: "fires" | "edges" | "built" | "builtAll";
++  readonly drivePer: number;
++  readonly driveBeside: boolean;
++  readonly standCap: number;
++  readonly lampFreeAll: boolean;
+   /** A flat wall "keeps" its block, "leaves" the course (round 1), or keeps it "open" to be laid over (LN23 (1), F9). */
+   readonly wallFlat: "keeps" | "leaves" | "open";
+   /** Hits on Wren strike walls before Guard; false: Guard first (F2). */

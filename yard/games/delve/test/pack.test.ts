@@ -88,11 +88,23 @@ const SIM_HP: Readonly<Record<FoeKey, number>> = {
   wolf: 12, stone: 28, noonman: 18, bear: 36, thaw: 60, tor: 100, eel: 40, shell: 80, crawler: 30, watch: 52, serpent: 180, maren: 300,
   household: 75, tender: 200, tender2: 230, hungry: 110, stowe: 600,
 };
-/** sim.ts `CFG`: the Fell's foes on four blocks take 1.3 of their health (fellFoeHp), the Salt's and the Hall's on five and six 1.25 (wideFoeHp). */
+/** sim.ts `CFG`: the meadow's foes on four blocks take 1.3 of their health (fellFoeHp), the caves' and the Old Country's on five and six 1.25 (wideFoeHp). */
 const SIM_SIZE: Readonly<Record<Place, number>> = { fell: 1.3, salt: 1.25, hall: 1.25 };
-/** T5 r3 (LN32 (1)): the Fell's foes but its boss take 1.3 of their health on the real module (content/foes.ts FELL_SIZE). */
-const T5_R3_HP: Partial<Readonly<Record<FoeKey, number>>> = { wolf: 1.3, stone: 1.3, noonman: 1.3, bear: 1.3, thaw: 1.3 };
-/** 2.11: what the dark woke. Stowe's people, his tenders and the heat-hungry are not. */
+/** sim.ts `foeScale`: the meadow's hits on four blocks, 1.25 as hard. */
+const SIM_FELL_HIT = 1.25;
+/**
+ * 2026-12-10, T3 round 4 (synthesis 16.1 item 7; content/foes.ts FELL_SIZE): the meadow's foes on the real module. Every
+ * one but the boss at its place's health, the Great Tor at 0.95; the wolves' bite as it is, the Tor 1.25 as hard, the
+ * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.)
+ */
+const T3_R4_SIZE: Readonly<Record<"wolf" | "stone" | "noonman" | "bear" | "thaw" | "tor", { readonly hp: number; readonly hit: number }>> = {
+  wolf: { hp: 1, hit: 1 }, stone: { hp: 1, hit: 1.15 }, noonman: { hp: 1, hit: 1.15 }, bear: { hp: 1, hit: 1.15 }, thaw: { hp: 1, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
+};
+/** sim.ts `FOES`: each meadow foe's first hitting move, its name and its hit at draft-1's size. */
+const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
+  wolf: ["Bite", 6], stone: ["Crush", 11], noonman: ["Strike", 7], bear: ["Maul", 12], thaw: ["Crush", 16], tor: ["Slam", 14],
+};
+/** 2.11: what the dark woke. The King, his folk, his menders and the lamp-eaters are not. */
 const NIGHT: readonly FoeKey[] = ["wolf", "stone", "bear", "thaw", "tor", "eel", "shell", "crawler", "serpent"];
 /** 6.2: what each place's noise sends. */
 const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
@@ -115,11 +127,21 @@ describe("the probe pack ports the simulation", () => {
     expect(FOE_KEYS.filter((k) => isNight(game, foeId(k)))).toEqual(NIGHT);
   });
 
-  it("each foe at the simulation's health, sized for its place's course as decided, and the Fell's as T5 r3 sized them", () => {
+  it("each foe at the simulation's health, sized for its place's course as decided, and the meadow's as T3 round 4 sized them", () => {
     for (const k of FOE_KEYS) {
       const place = SIM_FIGHTS.find(([, foes]) => foes.split(" ").includes(k))?.[0];
       if (place === undefined) throw new Error(`${k} is in no fight`);
-      expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * SIM_SIZE[place] * (T5_R3_HP[k] ?? 1))]);
+      const own = (T3_R4_SIZE as Partial<Record<FoeKey, { readonly hp: number }>>)[k]?.hp ?? 1;
+      // The place's size and the foe's own multiply first, as foes.ts and round 4's probe did: the Tor is 123, not 124.
+      expect([k, game.content.enemies[foeId(k)]!.hp]).toEqual([k, Math.round(SIM_HP[k] * (SIM_SIZE[place] * own))]);
+    }
+  });
+
+  it("the meadow's foes strike as T3 round 4 sized them: the wolves' bite as it is, the Tor 1.25 as hard, the rest 1.15", () => {
+    for (const [k, [move, n]] of Object.entries(SIM_FELL_HITS) as [keyof typeof T3_R4_SIZE, readonly [string, number]][]) {
+      const action = game.content.enemies[foeId(k)]!.pattern.actions.find((a) => a.name === move)!;
+      const attack = action.effect.find((op) => op.op === "attack");
+      expect([k, move, attack !== undefined && "amount" in attack ? attack.amount : null]).toEqual([k, move, Math.round(n * SIM_FELL_HIT * T3_R4_SIZE[k].hit)]);
     }
   });
 
@@ -142,6 +164,65 @@ describe("the probe pack ports the simulation", () => {
   });
 });
 
+// T4 round 3 (synthesis 16.1 item 1; story section 12, "The foes, kind for kind"; LN48, LN50): the pack's names are
+// this world's, and its keys keep the last story's words (LN12). Written out here, so a name that drifts fails.
+const STORY_FOES: Readonly<Record<FoeKey, string>> = {
+  wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
+  eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
+  household: "King's Folk", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
+};
+const STORY_FIGHTS: readonly string[] = [
+  "Wolves at the Door", "Walking Rocks", "Under the Floor", "Bear in the Hill", "Three Wolves", "The Ice Cave", "The Great Tor",
+  "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
+  "His Folk", "A Mender at the Wall", "Lamp-eaters", "The Menders' Yard", "The Shield-bearer", "The King",
+];
+/** Words of the last story the owner's send-back dropped (story section 11, "Dropped"; the names table of synthesis "What round 3 changed"). */
+const DROPPED = /\b(Fell|Salt|Noon|Stowe|Household|Cage-Tender|Heat-Hungry|Noonman|Maren|Sea Serpent|Road-Crawler|morning|glare|slate|salt-iron|Pail|Daylight|splinter|sun|Hanging House|Kept Rooms|Bread Store)\b/i;
+
+/** Every string of the pack's own content a player reads: names, moves, leads, the kit, the statuses, the noise's rules and tells. */
+function packWords(): readonly (readonly [string, string])[] {
+  const c = game.content;
+  const noise = game.rules.mechanics.risk!;
+  const tellOf = (ev: string, n: number) => noise.tell?.({ by: "noise", ev, n } as never, {} as never) ?? null;
+  return [
+    ...Object.values(c.cards).map((d) => [d.id, d.name] as const),
+    ...Object.values(c.enemies).flatMap((e) => [[e.id, e.name] as const, ...e.pattern.actions.map((a) => [`${e.id}.${a.id}`, a.name] as const)]),
+    ...Object.values(c.cases).flatMap((k) => [[k.id, k.name] as const, [`${k.id}.scene`, k.scene.name] as const]),
+    ...Object.values(c.leads).flatMap((l) => [[l.id, l.title] as const, [`${l.id}.text`, l.text ?? ""] as const]),
+    ...Object.values(c.flags).flatMap((f) => [[f.id, f.name ?? ""] as const, [`${f.id}.meaning`, f.meaning] as const]),
+    ...game.statuses!.map((st) => [String(st.id), `${st.name} ${st.note ?? ""}`] as const),
+    ...c.acts.map((a) => [`act ${a.act}`, a.name] as const),
+    ...noise.rules.map((r) => [r.id, r.text] as const),
+    ...(["marked", "told", "arrived", "neverCame"] as const).flatMap((ev) => [1, 2].map((n) => [`noise.${ev}.${n}`, tellOf(ev, n) ?? ""] as const)),
+  ];
+}
+
+describe("the pack's names (T4 round 3: the new world's)", () => {
+  it("each foe and each fight has the story's name", () => {
+    expect(Object.fromEntries(FOE_KEYS.map((k) => [k, game.content.enemies[foeId(k)]!.name]))).toEqual(STORY_FOES);
+    expect(FIGHTS.map((f) => game.content.cases[fightId(f.n)]!.name)).toEqual(STORY_FIGHTS);
+  });
+
+  it("the fight that names a keeper's thing gives it: the Menders' Yard the menders' bucket, the Shield-bearer the shield", () => {
+    const gives = (name: string) => FIGHTS.find((f) => f.name === name)?.gives;
+    expect([gives("The Menders' Yard"), gives("The Shield-bearer")]).toEqual(["dew", "warmth"]);
+  });
+
+  /** The strings that carry a dropped word. */
+  const dropped = (words: readonly (readonly [string, string])[]) => words.filter(([, text]) => DROPPED.test(text));
+
+  it("no string of the pack a player reads carries a word the story dropped", () => {
+    const words = packWords();
+    expect(words.length).toBeGreaterThan(100);
+    expect(dropped(words)).toEqual([]);
+  });
+
+  it("break: a pack that kept the last story's King, his move and his hall, caught by the dropped-words test", () => {
+    const planted = [...packWords(), ["delve_stowe", "Aldous Stowe"], ["delve_stowe.stowe_2", "Stand in the Glare"], ["act 3", "The Noon Hall"]] as const;
+    expect(dropped(planted).map(([id]) => id)).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
+  });
+});
+
 describe("the probe pack", () => {
   it("is delve's own: named delve-probe, every key of its tables delve's, with no scaffold mark left", () => {
     expect(game.content.name).toBe("delve-probe");
@@ -160,7 +241,7 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.cases)).toHaveLength(FIGHTS.length);
     expect(FIGHTS.map((f) => f.n)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
-    expect(game.content.acts.map((a) => a.name)).toEqual(["The Fell", "The Salt", "The Noon Hall"]);
+    expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
   });
 
   // Regression (T4 r2's gate, mechanic.contract's card-words): the course's words for its cards were never on the
@@ -172,7 +253,8 @@ describe("the probe pack", () => {
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
       // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
-      const edges = "Pick, Mattock, Sledge, Chisel or Drive Home";
+      // Drive Home is a move from T3 round 4, so Temper names four edges (synthesis 16.1 item 2).
+      const edges = "Pick, Mattock, Sledge or Chisel";
       for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `Width ${KINDS[k].width}. ${courseText(KINDS[k].course, tier, t, edges)}`]);
     }
   });

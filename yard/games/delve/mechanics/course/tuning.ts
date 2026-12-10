@@ -31,11 +31,12 @@ export const COURSE_TUNING: CourseTuning = {
   lodeHeard: true,
   fellDark: "strike",
   fellShy: true,
-  // T5 r1 closed fork fell-light on its arm lamp-free: on the Fell a Lampstone holds its block only for the Work it is
-  // laid, then stands beside the course and still lights.
+  // T5 r1 closed fork fell-light on its arm lamp-free: a Lampstone holds its block only for the Work it is laid, then
+  // stands beside the course and still lights. It was the meadow's rule; T3 round 3 (LN53) made it every place's, so the
+  // switch asks no place (synthesis 2.5, promise 5).
   lampFree: true,
   litTier: 0,
-  // The simulation's Ravenous: each hit of an unlit night thing in the Salt deals 3 more (sim.ts `foesTurn`).
+  // The simulation's Ravenous: each hit of an unlit night thing in the caves deals 3 more (sim.ts `foesTurn`).
   ravenous: 3,
   // T5 r1 closed fork dig-price on its arm forge-cheaper: a tier costs 3, 4 or 6 ore of the place's metal.
   forgeOre: [3, 4, 6],

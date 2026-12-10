@@ -14,6 +14,7 @@ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, fro
 import { forge, forgePrice, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
+import { courseScales } from "./scales.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
@@ -23,19 +24,19 @@ import { faceOf, freeBlocks, lit, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
 
-/** A light set down on the course stands (a Lampstone, Light the Room): not the splinter's own light, nor the kit's colour. */
+/** A light set down on the course stands (a Lampstone, Light the Room): not Wren's own lamp, nor the kit's sack. */
 function lightStands(es: EncSim, c: CourseState): boolean {
   return c.built.some((b) => cardData(es.game, b.card)?.ops.some((o) => o.op === "light") === true);
 }
 
-/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the Fell the front foe stands in the splinter's light. */
+/** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) the front foe stands in the light of Wren's lamp. */
 function foeLit(es: EncSim, c: CourseState, foe: EnemyUid): boolean {
   return lit(c, dataFn(es.game)) || (c.place === "fell" && foe === frontOf(es));
 }
 
 /**
- * The Fell's light (2.11, sim.ts `shy`): a set-down light falls on each foe once. A night thing behind the front then
- * shies and loses its next move; the front foe and Stowe's people do not, and none shies again. So a second light shies
+ * The meadow's light (2.11, sim.ts `shy`): a set-down light falls on each foe once. A night thing behind the front then
+ * shies and loses its next move; the front foe and the King's people do not, and none shies again. So a second light shies
  * nothing, and a foe that comes in to a standing light shies as it comes. `shied` holds every foe the light has fallen
  * on.
  */
@@ -49,7 +50,7 @@ function shy(es: EncSim, c: CourseState, t: CourseTuning): void {
   }
 }
 
-/** The Salt's dark (2.11): each unlit night thing is Ravenous with the tuning's stacks; a lit one is not. */
+/** The caves' dark (2.11): each unlit night thing is Ravenous with the tuning's stacks; a lit one settles and is not. */
 function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
   if (c.place !== "salt" || !statusTableOf(es.game).some((d) => d.id === RAVENOUS)) return;
   const all = lit(c, dataFn(es.game));
@@ -113,7 +114,7 @@ function hitWords(game: Game, flag: string): string | null {
 }
 
 /**
- * Ask 1 (2.8, 2.11): rime is left; Guard takes the hit before the walls, unless `wallsFirst` is on; out of the Fell's dark
+ * Ask 1 (2.8, 2.11): rime is left; Guard takes the hit before the walls, unless `wallsFirst` is on; out of the meadow's dark
  * it passes Guard. A snap meets Guard wherever its foe stands, and no wall stands when one comes (rule course.snaps).
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
@@ -241,8 +242,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left." },
   { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
-  // guard-first, fell-light's lamp-free.
-  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. On the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights." },
+  // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53).
+  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights." },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
@@ -253,12 +254,18 @@ const RULES: readonly MechRule[] = [
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
   { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand, in the shuffle's order." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
-  { id: "light.fell", text: "On the Fell the front foe stands in the splinter's light. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
-  // T5 r2 (LN27): the Fell's first foes ask for an order.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard even from the dark; its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or turns to stone does not snap, and neither does one struck by a thing that stood before this Work." },
-  { id: "light.fell-shy", text: "On the Fell a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
-  { id: "light.salt", text: "In the Salt every unlit night thing is Ravenous: each of its hits deals more. A light puts it back to sleep." },
-  { id: "light.hall", text: "In the Noon Hall the glare hides every foe's intent until a light stands." },
+  // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
+  // T5 r2 (LN27): the meadow's first foes ask for an order.
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard even from the dark; its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work." },
+  { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
+  // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
+  { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
+  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands." },
+  // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
+  // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
+  // that lists it on the fight screen is ask T3-moves-order.
+  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after." },
 ];
 
 export const course: Mechanic = {
@@ -351,7 +358,9 @@ export const course: Mechanic = {
   },
   value: (es, s) => courseValue(es, st(s)),
   cardText,
-  // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (slate)".
+  // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
+  scales: courseScales,
+  // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (stone)".
   tierWord: tierName,
   hub: forge,
   enemyOp: {

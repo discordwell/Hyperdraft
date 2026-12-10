@@ -1,0 +1,181 @@
+// The act's map of branching paths (src/run/map.ts): what its generator promises, each held over many seeds, and each
+// promise's check shown failing on a map planted to break it.
+
+import { describe, expect, it } from "vitest";
+import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
+import { LAST_STOP } from "../../src/content.ts";
+import { mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf } from "../../src/run/map.ts";
+import { initialRun } from "../../src/run/new-run.ts";
+import { seed } from "../../src/ids.ts";
+import { mkCase, world } from "./world.ts";
+
+const KINDS: MapRules["kinds"] = {
+  fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
+  elite: { does: { does: "fight", tier: "elite" }, word: "Elite fight", weight: 2 },
+  rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
+  shop: { does: { does: "fence" }, word: "Shop", weight: 1 },
+  study: { does: { does: "study" }, word: "Study", weight: 1 },
+};
+
+const RULES: MapRules = { kinds: KINDS, last: { word: "Last fight" }, rows: 6, width: [2, 4] };
+
+/** The test world with a map, and a few more plain fights so a pool deals more than one. */
+function mapGame(rules: MapRules): Game {
+  const g = world({ cases: [mkCase("n1"), mkCase("n2"), mkCase("n3")] });
+  return { ...g, content: { ...g.content, map: rules } };
+}
+
+const mapOf = (game: Game, s: number): MapState => makeMap(game, initialRun(game, { seed: seed(s), difficulty: "regular" }));
+
+/** The rule sets the properties are held under: the defaults, a long and wide act, a narrow one with a spine stop, a game's own spacing. */
+const SETS: readonly (readonly [string, MapRules])[] = [
+  ["defaults", RULES],
+  ["long and wide", { ...RULES, rows: 12, width: [2, 5] }],
+  ["narrow, with a stop every path runs through", { ...RULES, rows: 8, width: [2, 3], spacing: { through: { 4: "rest" } } }],
+  ["the game's own spacing", { ...RULES, rows: 7, spacing: { first: ["fight", "shop"], notTwice: ["elite"], from: { elite: 1 } } }],
+];
+
+const SEEDS = Array.from({ length: 300 }, (_, i) => i * 7919 + 1);
+
+/** Where a drawing puts a stop (the shell's RunMap): its place along its row, its row down the page. */
+function drawnAt(map: MapState, s: MapStop): { readonly x: number; readonly y: number } {
+  const row = rowOf(map, s.row);
+  return { x: (row.indexOf(s) + 1) / (row.length + 1), y: s.row };
+}
+
+/** Whether two segments cross at a point inside both (sharing an end is not a crossing). */
+function cross(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, d: { x: number; y: number }): boolean {
+  const side = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  const same = (p: { x: number; y: number }, q: { x: number; y: number }) => p.x === q.x && p.y === q.y;
+  if (same(a, c) || same(a, d) || same(b, c) || same(b, d)) return false;
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+describe("the generator's promises, over many seeds", () => {
+  for (const [name, rules] of SETS) {
+    describe(name, () => {
+      const game = mapGame(rules);
+      const maps = SEEDS.map((s) => mapOf(game, s));
+
+      it("keeps every promise and the game's spacing (mapFaults finds nothing)", () => {
+        const broken = maps.flatMap((m, i) => mapFaults(game, m).map((f) => `seed ${SEEDS[i]}: ${f}`));
+        expect(broken).toEqual([]);
+      });
+
+      it("is the same map for the same seed, and not one map for every seed", () => {
+        expect(SEEDS.slice(0, 20).map((s) => mapOf(game, s))).toEqual(maps.slice(0, 20));
+        expect(new Set(maps.map((m) => JSON.stringify(m.stops))).size).toBeGreaterThan(SEEDS.length / 2);
+      });
+
+      it("reaches every stop from the start, and every stop reaches the last fight (walked independently)", () => {
+        for (const m of maps) {
+          const byId = new Map(m.stops.map((s) => [s.id, s]));
+          const seen = new Set<string>();
+          const todo = nextStops({ stops: m.stops, at: null }).map((s) => s.id);
+          while (todo.length > 0) {
+            const id = todo.pop()!;
+            if (seen.has(id)) continue;
+            seen.add(id);
+            todo.push(...byId.get(id)!.to);
+          }
+          expect(seen.size).toBe(m.stops.length);
+          const last = m.stops.filter((s) => s.kind === LAST_STOP);
+          expect(last).toHaveLength(1);
+          for (const s of m.stops) {
+            let at: MapStop = s;
+            while (at.to.length > 0) at = byId.get(at.to[0]!)!;
+            expect(at.id).toBe(last[0]!.id);
+          }
+        }
+      });
+
+      it("draws with no two paths crossing, stops placed along their rows as the shell's map places them", () => {
+        for (const m of maps) {
+          const byId = new Map(m.stops.map((s) => [s.id, s]));
+          const segs = m.stops.flatMap((s) => s.to.map((t) => [drawnAt(m, s), drawnAt(m, byId.get(t)!)] as const));
+          for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) expect(cross(segs[i]![0], segs[i]![1], segs[j]![0], segs[j]![1])).toBe(false);
+        }
+      });
+
+      it("offers real choices: every route meets a fork every three rows and a fork between kinds", () => {
+        for (const m of maps) {
+          const r = routeMeasure(m);
+          expect(r.forks).toBeGreaterThanOrEqual(minForks(rules.rows));
+          expect(r.kindForks).toBeGreaterThanOrEqual(1);
+          expect(r.routes).toBeGreaterThanOrEqual(2);
+        }
+      });
+
+      it("holds the spacing along every path (walked independently)", () => {
+        const sp = spacingOf(rules);
+        for (const m of maps) {
+          const byId = new Map(m.stops.map((s) => [s.id, s]));
+          for (const s of m.stops) {
+            if (s.kind === LAST_STOP) continue;
+            for (const t of s.to) if (sp.notTwice.includes(s.kind)) expect(byId.get(t)!.kind, `${s.id}>${t}`).not.toBe(s.kind);
+            expect(sp.from[s.kind] ?? 0).toBeLessThanOrEqual(s.row);
+          }
+          const through = sp.through;
+          for (const [row, kind] of Object.entries(through)) expect(rowOf(m, Number(row)).map((s) => s.kind)).toEqual([kind]);
+          if (through[0] === undefined) for (const s of rowOf(m, 0)) expect(sp.first).toContain(s.kind);
+          if (through[rules.rows - 1] === undefined && sp.beforeLast.length > 0) for (const s of rowOf(m, rules.rows - 1)) expect(sp.beforeLast).toContain(s.kind);
+        }
+      });
+    });
+  }
+
+  it("deals each fight a case of its own tier, every case of a pool before one comes again", () => {
+    const game = mapGame(RULES);
+    for (const s of SEEDS.slice(0, 50)) {
+      const m = mapOf(game, s);
+      const fights = m.stops.filter((x) => x.kind === "fight").map((x) => x.case!);
+      for (const c of fights) expect(game.content.cases[c]!.tier).toBe("normal");
+      for (const x of m.stops.filter((y) => y.kind === "elite")) expect(game.content.cases[x.case!]!.tier).toBe("elite");
+      const pool = Object.values(game.content.cases).filter((c) => c.tier === "normal" && c.act === 1).length;
+      expect(new Set(fights.slice(0, pool)).size).toBe(Math.min(pool, fights.length));
+    }
+  });
+});
+
+describe("each promise's check fails a map planted to break it", () => {
+  const game = mapGame(RULES);
+  const base = mapOf(game, 1);
+  const edit = (f: (stops: MapStop[]) => MapStop[]): MapState => ({ ...base, stops: f(base.stops.map((s) => ({ ...s, to: [...s.to] }))) });
+
+  it("a stop no path reaches", () => {
+    const row1 = rowOf(base, 1);
+    const cut = row1[row1.length - 1]!.id;
+    const planted = edit((stops) => stops.map((s) => (s.row === 0 ? { ...s, to: s.to.filter((t) => t !== cut).length > 0 ? s.to.filter((t) => t !== cut) : [row1[0]!.id] } : s)));
+    expect(mapFaults(game, planted)).toContain(`${cut} cannot be reached`);
+  });
+
+  it("two paths that cross", () => {
+    const row0 = rowOf(base, 0);
+    const row1 = rowOf(base, 1);
+    const planted = edit((stops) => stops.map((s) => (s.id === row0[0]!.id ? { ...s, to: [row1[row1.length - 1]!.id] } : s.id === row0[row0.length - 1]!.id ? { ...s, to: [row1[0]!.id] } : s)));
+    expect(mapFaults(game, planted).some((f) => f.includes("cross"))).toBe(true);
+  });
+
+  it("two harder fights in a row", () => {
+    const row2 = rowOf(base, 2);
+    const s = row2[0]!;
+    const planted = edit((stops) => stops.map((x) => (x.id === s.id || x.id === s.to[0] ? { ...x, kind: "elite" } : x)));
+    expect(mapFaults(game, planted).some((f) => f.includes("two in a row"))).toBe(true);
+  });
+
+  it("a map that is one line", () => {
+    const line: MapStop[] = [];
+    for (let r = 0; r < RULES.rows; r++) line.push({ id: `${r + 1}a`, row: r, col: 0, kind: r === RULES.rows - 1 ? "rest" : "fight", case: r === RULES.rows - 1 ? null : base.stops.find((s) => s.kind === "fight")!.case, to: [r + 1 < RULES.rows ? `${r + 2}a` : `${RULES.rows + 1}a`] });
+    line.push({ id: `${RULES.rows + 1}a`, row: RULES.rows, col: 0, kind: LAST_STOP, case: null, to: [] });
+    const faults = mapFaults(game, { ...base, stops: line });
+    expect(faults.some((f) => f.includes("forks, fewer than"))).toBe(true);
+    expect(faults).toContain("a route meets no fork whose ways on differ in kind");
+  });
+
+  it("a first row that is not plain fights, and no rest before the last fight", () => {
+    const planted = edit((stops) => stops.map((s) => (s.row === 0 ? { ...s, kind: "shop", case: null } : s.row === RULES.rows - 1 ? { ...s, kind: "fight", case: base.stops.find((x) => x.kind === "fight")!.case } : s)));
+    const faults = mapFaults(game, planted);
+    expect(faults.some((f) => f.includes("in the first row"))).toBe(true);
+    expect(faults.some((f) => f.includes("before the last fight"))).toBe(true);
+  });
+});

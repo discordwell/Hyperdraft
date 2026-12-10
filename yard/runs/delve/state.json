@@ -157,7 +157,7 @@
       }
     },
     "T3": {
-      "status": "running",
+      "status": "done",
       "round": 4,
       "part": 0,
       "role": "revise",
@@ -167,9 +167,9 @@
       ],
       "run": "wf_c50f3a7e-dda",
       "started": "2026-12-10T12:27:09.047Z",
-      "progress": "2026-12-10T12:27:09.047Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-10T17:01:10.548Z",
+      "merged": "b357c55c0f83e579e019b0e0ffe41e432a3e209d",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -195,7 +195,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "done",
       "round": 3,
       "part": 0,
       "role": "following",
@@ -203,15 +203,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_97f2d026-605",
+      "started": "2026-12-10T17:03:19.709Z",
+      "progress": "2026-12-10T18:14:01.080Z",
+      "merged": "507ba8764f555edb3265735a40304f2d4b351505",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -222,7 +222,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T17:03:19.709Z",
         "cost": null
       },
       "listed": {
@@ -233,24 +233,24 @@
       }
     },
     "T5": {
-      "status": "pending",
+      "status": "running",
       "round": 6,
-      "part": 0,
+      "part": 1,
       "role": "following",
       "why": "follows T2, T6, which the owner sent back (LN48)",
       "work": [
         "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "run": "wf_f3d70bd0-85b",
+      "started": "2026-12-10T18:17:12.407Z",
+      "progress": "2026-12-10T18:34:15.984Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1276,5 +1276,84 @@
   "halt": null,
   "messages": [],
   "outbox": [],
-  "finished": null
+  "finished": null,
+  "sentBack": [
+    {
+      "id": "T2",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T3",
+      "how": "following",
+      "kept": true,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T4",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T5",
+      "how": "following",
+      "kept": false,
+      "from": 5,
+      "round": 6,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T7",
+      "how": "following",
+      "kept": false,
+      "from": 7,
+      "round": 8,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T8",
+      "how": "following",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    }
+  ]
 }

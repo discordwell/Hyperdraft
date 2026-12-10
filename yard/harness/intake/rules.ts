@@ -2,6 +2,9 @@
 // from the mark; the judge never sets them. So no reading turns an example into a kept rule, a loose row never gets a
 // gate, and a gate needs a kept row and one of the six kinds.
 //
+// A remark held by a check not built yet is told meanwhile: its rule is the line the briefs of the stages its reading
+// names carry (`told`, schema.ts), in this game and every later one, until a check is bound to it (BRIEF 5.27).
+//
 // The "told by" words are hints for the judge, never the rule (1.5). The code uses one of them for one thing only: a
 // kept remark whose own words carry a hedge gets the example's reading written beside it (`otherReading`), so the
 // marks page lists it first and the owner settles it in one word. The judge's mark stands.
@@ -68,6 +71,9 @@ const GATE_GROUP: Readonly<Record<GateKind, string>> = { 1: "content", 2: "engin
 export const EXAMPLE_LINE = "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.";
 const EXAMPLE_SEEN = "changes.tsv rows on its paths, which head the change list";
 
+/** Marks whose row a brief carries (a brief line, or a line told until its check is built): all but a direction and a question. */
+export const TELLS = (m: Mark): boolean => m !== "direction" && m !== "question";
+
 /** Binds one remark. `date` is the message's day. */
 export function bind(r: Remark, game: string, date: string): Bound {
   const binding = BINDING[r.mark];
@@ -75,7 +81,9 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const unit = r.stages[0] ?? "T0";
   // A check is written by the harness, never by the game's stage the remark bears on (T1-census-holders, 2026-12-10):
   // a row waiting on a check waits on the harness, which intake asks (apply.ts fileCheckAsks).
-  const pending = (then: string): Holder => ({ kind: "pending", unit: then.startsWith("check:") ? HARNESS_UNIT : unit, then });
+  // Told meanwhile (BRIEF 5.27): the lesson's sentence, carried to the briefs of the stages the reading names, so the next
+  // game hears it at once and not once the check is built (the HN check, 2026-12-10).
+  const pending = (then: string): Holder => ({ kind: "pending", unit: then.startsWith("check:") ? HARNESS_UNIT : unit, then, told: r.rule });
   let holder: Holder;
   let held: string;
   let carry: readonly string[] | null = null;
@@ -136,6 +144,7 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const hedges = hedgesIn(r.quote);
   if (binding === "kept" && hedges.length > 0)
     flags.push(`Or an example: "${hedges.join('", "')}" is in the words. Read so, it is loose, built first as given, with no check.`);
+  if (holder.kind === "pending") carry = r.stages;
   return {
     row: {
       date,

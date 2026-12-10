@@ -12,6 +12,8 @@ import { economyValue } from "./economy.ts";
 
 /** Rule 109: an off-duty action is used, on this day (ruling 22's afterLead reads it). */
 export function spendOffDuty(run: RunState): void {
+  // A stop of a map is a place on the way, not a day off: its Rest, Study and Fence spend none (run/map.ts).
+  if (run.map !== undefined) return;
   if (run.offDutyLeft <= 0) throw new Error("no off-duty action left");
   run.offDutyLeft -= 1;
   run.actLog.lastOffDuty = run.day;

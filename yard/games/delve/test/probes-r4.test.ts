@@ -17,7 +17,7 @@ import { ARCHETYPES, deckFor } from "../players/decks.ts";
 import { fightStart } from "../players/record.ts";
 import { deckOf, edit, fightOf, fixture, inHand, raise, work } from "./helpers/course-fixture.ts";
 
-/** Wolves at the Fold on Hard with these cards at these tiers, and Hard's Rubble: all drawn on turn 1. */
+/** Wolves at the Door on Hard with these cards at these tiers, and Hard's Rubble: all drawn on turn 1. */
 const fold = (deck: readonly (readonly [KindKey, number])[], difficulty: "regular" | "hard" = "hard"): GameState =>
   fightStart(game, { caseId: fightId(1), deck: deck.map(([k, tier]) => ({ card: kindId(k), tier })), hp: 70, maxHp: 70, mech: null, seed: 1000411, difficulty });
 
@@ -44,7 +44,7 @@ describe("looker-first-timer F1: after a forge, a row typed as the actions name 
     expect(actionNames(obs).some((n) => n.name.includes(`Drive Home (bluesilver) #${drive}`))).toBe(true);
     // Two cards, so the list (one-card rows) does not hold the row as a name of its own: the looker's row.
     const pick = held(s, "pick");
-    const r = parseCommand(`Work: Pick (slate) #${pick} on 1, Drive Home (bluesilver) #${drive} on 2`, actionNames(obs), obs, game);
+    const r = parseCommand(`Work: Pick (stone) #${pick} on 1, Drive Home (bluesilver) #${drive} on 2`, actionNames(obs), obs, game);
     expect(r.ok ? r.legal.key : r.error).toBe(`endTurn:${pick}@0,${drive}@1`);
     // The "+" forms the list used before still read the same row.
     const old = parseCommand(`Work: Pick+ #${pick} on 1, Drive Home++ #${drive} on 2`, actionNames(obs), obs, game);
@@ -53,7 +53,7 @@ describe("looker-first-timer F1: after a forge, a row typed as the actions name 
 });
 
 describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F5, F7: refused rows say why, by name, in act and in the forecast", () => {
-  /** Turn 2 of Wolves at the Fold on Hard, a Cairn standing on block 2, the Mattock, Drive Home, a Pick and the Rubble in hand. */
+  /** Turn 2 of Wolves at the Door on Hard, a Cairn standing on block 2, the Mattock, Drive Home, a Pick and the Rubble in hand. */
   const turnTwo = (): GameState => {
     const s = fold([["cairn", 1], ["mattock", 1], ["drive", 1], ["pick", 1]]);
     const next = act(s, `endTurn:${held(s, "cairn")}@1`);
@@ -88,14 +88,14 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
 
 describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card it finds is no weaker than the starter's", () => {
   // Regression (R1): the starter's ten kinds were rarity "starter", which no reward offers: no run could take a second
-  // wall, a Swing Through or a Read the Grain, or any Brace, and the forks' Fell decks hold them.
+  // wall, a Swing Through or a Read the Grain, or any Brace, and the forks' meadow decks hold them.
   it("R1: every card of every archetype's deck, at every place, is one a reward can offer", () => {
     const offered = new Set<string>(rewardCards(game).map((c) => c.id));
     for (const a of ARCHETYPES) for (const p of PLACES) for (const c of deckFor(a, p, 1)) expect([a, p, c.key, offered.has(kindId(c.key))]).toEqual([a, p, c.key, true]);
     for (const k of Object.keys(KINDS) as KindKey[]) expect([k, offered.has(kindId(k))]).toEqual([k, true]);
   });
 
-  // Regression (R2): every offer was tier 0, bare, a tier below the starter's slate, and nothing said so.
+  // Regression (R2): every offer was tier 0, wood, a tier below the starter's stone, and nothing said so.
   it("R2: a card offered after a fight comes at the starter's tier", () => {
     const run = cloneState(newSession(game, "delve", 1000411, "regular").state).run;
     for (const tier of ["normal", "elite", "boss", "rare"] as const) {
@@ -160,7 +160,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const lines = narrate(events, observe(fixture, s), observe(fixture, state));
     expect(lines).toContain("Block 1: Cairn fires.");
     expect(lines).toContain("Block 2: Pick fires a tier up, at bluesilver.");
-    expect(renderObservation(observe(fixture, s))).toMatch(/Tiers, low to high: bare, slate, bluesilver, salt-iron, roots-metal\./);
+    expect(renderObservation(observe(fixture, s))).toMatch(/Tiers, low to high: wood, stone, bluesilver, lake-iron, roots-metal\./);
   });
 
   // Regression (R7, S29, F3): "Noise: o..; the next mark wakes Starving Wolf at noise level 1", "its tell".
@@ -190,10 +190,10 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   });
 
   // Regression (S30, S31, R8, F6): card words a person would not say.
-  it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises", () => {
+  it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises, Drive Home no longer among them", () => {
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|\bedge\b|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
-    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/every Pick, Mattock, Sledge, Chisel or Drive Home to its right fires that many tiers higher/);
+    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/every Pick, Mattock, Sledge or Chisel to its right fires that many tiers higher/);
     expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("Width 1. Stays on its block as a wall with 10 health. At each later Work it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
   });
 
@@ -203,7 +203,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const text = screen(s);
     expect(text).toMatch(/Foes, front first: Starving Wolf \d+ \(front, lit, night thing\); Starving Wolf \d+ \(in the dark, night thing\); Starving Wolf \d+ \(in the dark, night thing\)\./);
     expect(text.match(/snaps back/g)).toHaveLength(1);
-    expect(text).toMatch(/Each Starving Wolf snaps back \d+ when a card you lay hits it and no wall stands, unless that hit fells it or turns it to stone\./);
+    expect(text).toMatch(/Each Starving Wolf snaps back \d+ when a card you lay hits it and no wall stands, unless that hit fells it or stops it still\./);
     expect(text).not.toMatch(/unread/);
   });
 });

@@ -1,0 +1,22 @@
+# T4 r3 p0 verifier notes
+
+- start 2026-12-10. Read worker.md, brief, late-notes (LN1..LN66). Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T4/r3/p0/verifier.
+- T4-placed rows: LN23, LN24, LN26, LN57, LN64. Send-back row LN48 (names, starter); LN50 (mechanic keeps rules, renames, changes starter scaler per LN44).
+- Lane at 73975ee62, clean. Clone at scratch/lane (cp -c of yard/ and docs/yard). Baseline in clone: tsc clean; delve fast 21 files 376 pass; gate pass (contract 7, scales 22) in lane and clone.
+- Read: architect, integrator reports; synthesis head, 2.x, 3, 6.1, 16.1-16.3. Next: read tests for promises 5/25/27, value, scales; design breaks.
+- Late notes re-read: LN1..LN66, no new rows.
+- Breaks: 48 in tools/breaks.ts (scratch), runner tools/run-breaks.ts (plant, tsc, delve fast tests, gate where asked, restore + sha check). Record logs/breaks1.jsonl.
+- Missed by fast tests: B05 (risingAdds: no caller), W06 (light.order text clauses), W07 (course.stands text says meadow only), V01 (term counts beside/flat), V02 (driveShare 1), V03 (term horizon 6), V06/V07 (DRIVE_TERM 1/0.5). Soak (SOAK=1) also misses all of them (logs/soak1.jsonl).
+- Gate mechanic.scales passes S01/S03/S04/S05 (wrong statements); delve's scales.test catches each. PL01 passes the gate; promises.test catches. PL02 caught by mechanic.contract.
+- Client (graphics lane) fails tsc on case "follow" (ask T4-drive-op): confirmed.
+- Late notes re-read: LN1..LN66, no new rows.
+- Scratch demo (tools/zz-verifier.test.ts, run in clone then removed; logs/zz-verifier.json): V01 lays a Lampstone where the real leaf lays two Chisels; V02 (deck 18), V03, V06, V07 each change the row on the term's position at some Tor health. So the term's count, share, horizon and weight are held by no test.
+- First minute on the clone (fork runner, 20 dev seeds, 1 slot): Hard 46.16% / 4.6%, Regular 49.96% / 4.52%: matches integrator.
+- Routes measure on the clone (--runs 0, tool seed): see logs/routes.log.
+- Late notes re-read: LN67 (T4: content sets movesShown, HO), LN68 (T7), LN69 (G1) added 17:52. HO (264ce843b) is in the trunk, not in the lane; lane content has no movesShown. T3-text-moves closed by HO.
+- Routes on the clone (--runs 0, tool seed, 2 workers via the pool's lease): Drive Home 2.12 / 2.20 / 16.81 (Cairn, Cairn, Set a Prop), arranged; 1 separate arranged route; Topple 1.43 read. Matches integrator and 13.13.
+- Words scan (tools/zz-words.test.ts, run in clone then removed): 2712 lines (20 fights x 2 difficulties rendered, every card at tiers 0-5, both modules' rules, foes, moves, cases, content strings): no dropped-story word.
+- Lane untouched (status clean, head 73975ee62); clone delve and docs == lane after every run.
+- Findings decided: F1 LN67 movesShown not set, lane lacks HO (worst 3); F2 the leaf's term held only by on/off and deck (V01 V02 V03 V06 V07, each changes the row on the term's position; worst 2); F3 rule texts light.order and course.stands held in part (worst 1); F4 risingAdds no caller (worst 1); F5 value.ts comment on half/whole weights (worst 1). Open beside: client tsc (ask T4-drive-op), client names (T4-tier-names, T4-pack-names).
+- Late notes re-read: LN1..LN69 (570 lines). Next: write the report.
+- Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouched.

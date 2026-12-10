@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, observe, opsIn, withVoice } from "@yard/core";
+import { LAST_WAVE_AGAIN, actionText, andList, capitalize, caseHint, caseSlots, caseSteps, clauses, conditionText, enemyCount, healthWord, observe, opsIn, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -52,6 +52,17 @@ export type FlagFacts = { readonly id: FlagId; readonly slug: string; readonly m
 const you = (game: Game) => withVoice({ game, combat: null }, "you");
 const it = (game: Game) => withVoice({ game, combat: null }, "it");
 const noDot = (s: string) => s.replace(/[.\s]+$/, "");
+
+/**
+ * A sentence of the wiki's as a game names rules: the first game's players read its numbered rules, so its sentences
+ * cite them; another game's words name none (core Words.ruleNumbers), and the citations, numbers of the first game's
+ * rules, are left out (" (rule 178)", " (rules 96 and 100)", " (rules 21-29)", ", rule 176)").
+ */
+export function asCited(game: Game, text: string): string {
+  if (wordsOf(game).ruleNumbers) return text;
+  const n = String.raw`rules? \d+(?:(?:, | and | to |-|–)\d+)*`;
+  return text.replace(new RegExp(String.raw` \(${n}\)`, "g"), "").replace(new RegExp(`, ${n}\\)`, "g"), ")");
+}
 
 /** A condition on a flag as a clause: "if Augie pocketed the cufflink", "unless the butler burned the papers". */
 function flagClause(game: Game, flag: FlagId, set: boolean): string {
@@ -163,7 +174,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
     const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
-    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times (rule 182).`;
+    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is passed (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
@@ -278,8 +289,8 @@ export function caseFacts(game: Game): CaseFacts[] {
     );
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);
-      const cast = slot.cast === null ? null : slot.cast.cast === "fixed" ? `shown as ${slot.cast.name}` : `shown under a name chosen from the cases you have closed (rule 146), or as ${slot.cast.fallback}`;
-      const flag = slot.ifFlag === undefined ? null : slotWhen(game, slot.ifFlag);
+      const cast = slot.cast === null ? null : slot.cast.cast === "fixed" ? `shown as ${slot.cast.name}` : asCited(game, `shown under a name chosen from the ${wordsOf(game).fight}s you have ${wordsOf(game).passed} (rule 146), or as ${slot.cast.fallback}`);
+      const flag = slot.ifFlag === undefined ? null : asCited(game, slotWhen(game, slot.ifFlag));
       const note = [cast, flag].filter((x): x is string => x !== null).join("; ");
       return { enemy: slot.enemy, name, note: note === "" ? null : note };
     });
@@ -290,7 +301,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       hint: caseHint(c),
       steps,
       enemies,
-      waves: describeWaves(game, c),
+      waves: describeWaves(game, c).map((w) => asCited(game, w)),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern) },
       optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.goals.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
@@ -303,9 +314,9 @@ export function caseFacts(game: Game): CaseFacts[] {
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),
-      pays: paysText(game, c),
+      pays: asCited(game, paysText(game, c)),
       followUps: c.followUps.map((id) => content.leads[id]?.title ?? id),
-      reachedBy: reachedBy(game, c),
+      reachedBy: reachedBy(game, c).map((r) => asCited(game, r)),
     };
   });
 }
@@ -403,7 +414,7 @@ export function flagFacts(game: Game): FlagFacts[] {
         acts.add(act.act);
       }
     }
-    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, setBy, changes, acts: [...acts].sort() };
+    return { id: f.id, slug: slugOf(f.id), meaning: f.meaning, setBy: setBy.map((x) => asCited(game, x)), changes: changes.map((x) => asCited(game, x)), acts: [...acts].sort() };
   });
 }
 
@@ -417,12 +428,13 @@ export function paysText(game: Game, c: CaseDef): string {
   const lastAct = Math.max(...game.content.acts.map((a) => a.act));
   if (c.tier === "boss" && c.act === lastAct) return "Nothing: closing it wins the run (rule 102)";
   const pct = (bps: number) => `${bps / 100}%`;
-  const heal = `heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})`;
+  const hp = healthWord(wordsOf(game));
+  const heal = `heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`;
   const n = eco.offerSize;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
     // Rule 186 (Her Mark 4a, R1): the heal of missing HP comes after the rewards, between the acts.
-    return `${eco.gold.boss} gold; ${heal}; 1 of ${n} boss relics; 1 of ${n} rare cards; then ${pct(missing.regular)} of your missing HP between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+    return `${eco.gold.boss} gold; ${heal}; 1 of ${n} boss relics; 1 of ${n} rare cards; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
   }
   const relics = c.tier === "elite" ? `; a choice of ${eco.eliteRelicOffer} relics` : "";
   // Rule 100's take (teeth, 2026-12-07): a card reward the case's own close adds, of rares or a power first. On an elite
@@ -438,9 +450,9 @@ export function paysText(game: Game, c: CaseDef): string {
   return `${eco.gold[c.tier]} gold; ${heal}${relics}; 1 of ${n} cards, or skip${take} (rules 96 and 100)`;
 }
 
-/** The tier as a word for the case list. */
-export function tierText(tier: CaseTier, street: boolean): string {
-  return street ? "Street case" : tier === "normal" ? "Case" : tier === "elite" ? "Elite case" : "Boss case";
+/** The tier as a word for the case list, a fight by the game's word for it (the first game's "case"). */
+export function tierText(tier: CaseTier, street: boolean, fight = "case"): string {
+  return street ? `Street ${fight}` : tier === "normal" ? capitalize(fight) : tier === "elite" ? `Elite ${fight}` : `Boss ${fight}`;
 }
 
 export type { CaseId };
