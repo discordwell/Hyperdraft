@@ -32,3 +32,4 @@
 - Trunk moved (90611f7e9: LN71 + delve T5 r6 records) -> merged 0a84f17c7.
 - My own slip: map-words.test.ts read kinds.stores (index signature) -> typecheck failed stub-map; mended 0b58624a7.
 - Final runs (logs/final/results.txt): typecheck only delve client; ledger ok 265 rows 80 checks 140 plants; harness 380, brief 84, story 50+1, intake 118, screen 215, shell 313, art check 68+14 skipped, art 74, map/protocol/discover 274; pnpm game four-dollars ok 457 s (4,259 passed); text digest the same. Trace waiting on the machine's worker lock (8 of 8 slots held by other sessions' labs), not hung.
+- Final runs done: trace 101 items 0 differ identical (2,670 s, mostly queued on the worker lock under load 60-160); pnpm game stub-map ok 332 s, stub ok 324 s; dryrun 31 passed (496 s). Trunk unchanged at 90611f7e9 at the last fetch. Reports complete.
