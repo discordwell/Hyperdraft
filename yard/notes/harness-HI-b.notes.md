@@ -70,3 +70,7 @@ yard/packages/core, yard/packages/protocol.
   0.9 shown (1, , , , )"). The facts step's registration (loops/facts.ts, not mine; 12 lines in scratch
   facts-fan.patch, tried and put back): with it the stub's facts step shows 26 of 26 plants in 63 s, and with the old
   rule "plant cards in reach in overlapping wrappers NOT SHOWN" at 1440 and 1024, facts FAILED.
+- the first game's text digest (notes/x4c-check-tools/text-shard.ts, two shards, 1063010 skipped on both), base = archive of the trunk 8ebb1e85b with its own install, head f5d0eb304: 101 of 101 lines the same.
+- trace gate (trace-shard.ts, two shards) at the head against the game's record: 101 played, 0 differ. pnpm typecheck 27 clean; protocol + contract + scaffold tests 39 files 325.
+- pnpm game --game four-dollars --workers 2: first run 1 of 38 FAILED, the art check's screens test reading LFS pointer files (art-runs/yard-noir/review/b-quiet/img/screen_*, not pulled in this worktree); pulled those alone (git lfs pull --include), again: ok, 38 of 38 in 260.5 s (fast tests 4068, 22 skipped; harness 251; screen 174; briefs 74; story 42; wiki 360 pages; art check 47).
+- pnpm gfx --game stub green 16.8 s (facts 24 of 24, 31 cached: the id held across commits); pnpm gfx:input --game stub green 210.1 s (21 specs, sweep ok); shell 47/281; trunk 8ebb1e85b already in. Report written.
