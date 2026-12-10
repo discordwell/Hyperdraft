@@ -36,3 +36,13 @@ Branch yard-wb-3, cut from yard-words-build at 4dace6558. Units: W7 (the board),
 - Grit contrast: reproduced 2.39:1 for "9" at 1024x768 (a fight state with grit 9). Cause: the status chip (27u) was
   shorter than its number's box (League Gothic's content area), so the yellow rim rows stood inside the digit's box and
   the check read them as behind it. The chip is 30u (Sym.tsx STATUS_CHIP_H): no run under 2.5 in the page's own check.
+- Looked at in a real browser (built with the real art from yard-words-art's final/B, served on 4871), 1440x900 and
+  1024x768: the new-run screen (start facts grouped over REGULAR), the first fight's showing and its notes (new
+  profile), the map's first visit and a second visit on the same profile (names under the pointer only), the boot sign
+  and OFFICE under the pointer, Room 9 (the read-back's last page; Strand's face beside his line, the corner label, no
+  heading), the summary lost (struck tile, "You died here.") and won on a new profile (no Strand line) and on a profile
+  that has lost (Strand squaring the statement beside his line, no name).
+- Defects found looking and fixed: the boot sign drawn round read as a pin (now a square sign); the map's first note
+  stood over the pawnshop's sign and the boot (KEEP_CLEAR now holds the map's signs and the names it shows).
+- Not mine, seen: the black line "Start with what I signed." still plays before the intro (W3/seams); the red-ringed
+  pin of Big Sal's lead has a blank face (bust/big_sal is W5/W6's portrait to wire).

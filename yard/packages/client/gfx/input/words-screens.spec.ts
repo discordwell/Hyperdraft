@@ -76,6 +76,14 @@ test("the map names its districts on a profile's first visit, and after that onl
   for (const n of await names.all()) await expect(n).toHaveCSS("opacity", /^(1|0\.75)$/);
   await expect(page.locator('.day-strip [data-glow="true"]')).toHaveCount(1);
   expect(await page.locator('[data-pin][data-lift="true"]').count()).toBeGreaterThan(0);
+  // The first note stands over no sign: the office's boot and the day-off signs are read with it.
+  const noteBox = await page.locator(note).first().boundingBox();
+  if (noteBox !== null)
+    for (const sg of await page.locator(".building .sign").all()) {
+      const b = (await sg.boundingBox())!;
+      const apart = noteBox.x + noteBox.width <= b.x || b.x + b.width <= noteBox.x || noteBox.y + noteBox.height <= b.y || b.y + b.height <= noteBox.y;
+      expect(apart, "the note stands over a sign").toBe(true);
+    }
   // The office is its boot sign; its word shows under the pointer.
   const sign = page.locator("[data-control=home] .sign-word");
   await expect(sign).toBeHidden();
@@ -85,8 +93,11 @@ test("the map names its districts on a profile's first visit, and after that onl
   await page.reload();
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
+  await page.locator("[data-control=continue]").click();
+  await hooks(page, (y) => y.settle());
   await hooks(page, (y) => y.place(["screen:map"]));
   await hooks(page, (y) => y.settle());
+  await expect(page.locator("[data-region=map]")).toBeVisible();
   const first = names.first();
   await expect(first).toHaveAttribute("data-quiet", "true");
   await expect(first).toHaveCSS("opacity", "0");
