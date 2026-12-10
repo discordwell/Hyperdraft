@@ -269,17 +269,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 6,
+      "status": "ready",
+      "round": 7,
       "part": 0,
-      "role": "look-fix",
-      "why": "2 defects still open: art.screens (band) is out on 14 of 20 composed screens, and 12 of 65 figures lose their outline. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest. HH's presence change on the trunk answers it.",
+      "role": "band",
+      "why": "bands open: art.screens 15 out",
       "work": [
         "look-fix"
       ],
-      "run": "wf_d17ef1dd-2ac",
-      "started": "2026-12-10T00:22:56.913Z",
-      "progress": "2026-12-10T00:22:56.913Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T01:38:53.337Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -292,7 +292,7 @@
         "look": 3,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
@@ -302,14 +302,23 @@
       "listed": {
         "bands": [],
         "defects": [
-          "The cold read asks no line: one reader is seated of the two that must decide, so words.cold-read-list examines 0. (waits on ask T7-cold-read-seat)",
-          "At Lively a hard knock can still carry Wren past the window's edge. The director does not hold a knocked figure inside its stage. (waits on ask T7-knock-edge)",
-          "With Names on, the shell's unread stamp prints no name. (waits on ask T7-unread-name)",
-          "The Pick's and Mattock's hand text says they dig with no tier condition, and the Lampstone names the Fell before any page shows it. The client corrects the card once it is laid. (waits on ask T7-dig-words, T7-lamp-place)",
-          "Struck Lode's face is five glyph groups. Each group is a rule of the card, and the card's words belong to the gameplay lane. (waits on ask T7-spike-words)"
+          "art.screens (band) is out on 15 of 20 composed screens, and 12 of 65 figures lose their outline: the band round's work, not a gate.",
+          "A tooltip opens by itself when a page changes under a still pointer: about 50 words over the act and boss openings at half the fight starts at 1024 (looker-screen 1). (waits on ask T7-tip-on-open)",
+          "The cold read seats no reader: all four pass the 66-word speech plant, so words.cold-read-list examines 0. (waits on ask T7-cold-read-seat)",
+          "The foes that walked show no plate or intent for 0.15 to 0.22 s after the page reports rest (looker-screen 2). (waits on ask T7-rest-walk)",
+          "A laid card two or three blocks wide draws its words smallest on the screen (looker-screen 3, first-timer F7). (waits on ask T7-wide-card-words)",
+          "With Names on, card glyph names are 6.82 px, under the text-size floor, and the gate reads Names off (first-timer F6). (waits on ask T7-names-card-size)",
+          "art.screens can measure composed screens of another tree (looker-screen 4); recomposed this round. (waits on ask T7-screens-build)",
+          "The forge raises two cards in one visit, against synthesis 4.2 (looker-rules 4). (waits on ask T7-forge-one-piece)",
+          "With Names on, the unread stamp prints no name (looker-screen 5). (waits on ask T7-unread-name)",
+          "At Lively a hard knock can carry Wren past the stage's edge. (waits on ask T7-knock-edge)",
+          "The hand card's words say a too-soft Pick digs, and the Lampstone names the Fell before it is shown. (waits on ask T7-dig-words, T7-lamp-place)",
+          "Struck Lode's face is five glyph groups. (waits on ask T7-spike-words)"
         ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "words.cold-read-list"
+        ]
       }
     },
     "T8": {
