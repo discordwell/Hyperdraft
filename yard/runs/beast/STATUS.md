@@ -7,13 +7,13 @@ Bill: 3.5 of 250 agent-hours planned; 0 model runs (not planned); most: T1 3.5 o
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 7 rows; 7 taken, 0 placed, 0 open, 0 red.
-Lanes: gameplay held by delve T2, graphics free, words held by T1, harness free.
+Lanes: gameplay held by delve T2, graphics free, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | gating | 2 | gap-briefs | 0.7 h | the session's judgment of its gate (no check is registered) | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
-| T2 | pending | 1 | first |  | needs T1 |  |
+| T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
+| T2 | ready | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |

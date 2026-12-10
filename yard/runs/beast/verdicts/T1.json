@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T1"
   },
-  "at": "2026-12-10T06:37:06.051Z",
+  "at": "2026-12-10T06:37:25.708Z",
   "machine": {
     "mechanicsHash": "a141c4ea3990cf01",
     "contentHash": "1d26f8d31dd0692f",
     "commit": "ef6366744660",
-    "load": 8.19
+    "load": 8.77
   },
   "plan": {
     "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
@@ -24,8 +24,27 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "a141c4ea3990cf01",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "ef6366744660",
+        "load": 8.77
+      },
+      "evidence": "judged by the session, by hand: At the lane's head ef6366744 I ran tags.py with beast's map over research.md and the eight readers (exit 0), belongs.py lint (7 files, 263 rows), the tools' and the entries' tests (pass); references.json holds 41 references, 0 failed. Round 2's verifier found five more faults (an unsettled entry passed by the entries check with no test, the untagged-tail rule's reach, one untagged claim, one name cited to sources that do not name it, small rules with no test) and its fixer's report answers each. Round 1's stage end failed on the lane's missing packages, not on the research; they are installed now."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
