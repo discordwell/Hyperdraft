@@ -118,7 +118,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
 
   pilot: {
-    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art`, then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
+    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art` (a built style renders them from its models with `pnpm art:build`), then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
     finds: true,
   },
   "amend-packet": {
@@ -126,15 +126,15 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     finds: true,
   },
   batch: {
-    does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once. Put the number of pictures made in `redo.batch`.",
+    does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once; a built style renders it with `pnpm art:build` and runs no image job. Put the number of pictures made in `redo.batch`.",
     fills: ["redo"],
   },
   redo: {
-    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt, so the prompt of record is the one that worked. Put the number of pictures made in `redo.batch`.",
+    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt (a built picture: their change made to its model), so the prompt or model of record is the one that worked. Put the number of pictures made in `redo.batch`.",
     fills: ["redo"],
   },
   "art-looker": {
-    does: `Look at every new picture through your lens. ${LOOK} For each picture you reject, give its key in \`redo.keys\` and, in your report, the sentence to add to or change in its prompt so the next attempt comes out right.`,
+    does: `Look at every new picture through your lens. ${LOOK} For each picture you reject, give its key in \`redo.keys\` and, in your report, the sentence to add to or change in its prompt (a built picture: the change to its model) so the next attempt comes out right.`,
     fills: ["redo"],
   },
   finals: {

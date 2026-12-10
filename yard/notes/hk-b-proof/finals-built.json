@@ -1,0 +1,117 @@
+{
+ "style": "cubes",
+ "models": "yard/games/cubeproof/art/built/cubes",
+ "hero": "miner",
+ "px": 27.8539,
+ "renderer": "59596648024d",
+ "pictures": {
+  "bg.case.scaffold_first": {
+   "from": "scenes/bg.case.scaffold_first.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.case.scaffold_last": {
+   "from": "scenes/bg.case.scaffold_last.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.case.scaffold_pair": {
+   "from": "scenes/bg.case.scaffold_pair.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.hillside.night": {
+   "from": "scenes/bg.hillside.night.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.pick_bite": {
+   "from": "scenes/card.pick_bite.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.scaffold_strike": {
+   "from": "scenes/card.scaffold_strike.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "char.boss.attack": {
+   "from": "figures/boss.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.boss.hit": {
+   "from": "figures/boss.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.boss.idle": {
+   "from": "figures/boss.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.miner.attack": {
+   "from": "figures/miner.vox",
+   "pose": "attack",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.hit": {
+   "from": "figures/miner.vox",
+   "pose": "hit",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.idle": {
+   "from": "figures/miner.vox",
+   "pose": "idle",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.walk1": {
+   "from": "figures/miner.vox",
+   "pose": "walk1",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.walk2": {
+   "from": "figures/miner.vox",
+   "pose": "walk2",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.walk3": {
+   "from": "figures/miner.vox",
+   "pose": "walk3",
+   "facing": "right",
+   "below": 0
+  },
+  "char.miner.walk4": {
+   "from": "figures/miner.vox",
+   "pose": "walk4",
+   "facing": "right",
+   "below": 0
+  },
+  "char.scaffold_dummy.attack": {
+   "from": "figures/scaffold_dummy.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.scaffold_dummy.hit": {
+   "from": "figures/scaffold_dummy.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.scaffold_dummy.idle": {
+   "from": "figures/scaffold_dummy.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  }
+ }
+}

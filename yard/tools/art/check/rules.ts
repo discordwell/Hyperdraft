@@ -498,12 +498,77 @@ export function likenessList(lk: Likeness, personOf: (id: string) => string, acc
   };
 }
 
+// ---- what a model route can get wrong -----------------------------------------------------------------------------
+
+/** What the built part reads of a built batch (built.ts, built.py). */
+export type BuiltFacts = {
+  /** The characters the manifest holds. */
+  readonly figures: number;
+  /** Each figure picture's lowest cube below its feet, in final pixels, from its model; NaN when its model lacks the pose. */
+  readonly baseline: readonly { readonly file: string; readonly below: number }[];
+  /** Each pose against its idle on one canvas: the share of the idle's figure pixels that differ (null, with why, when it cannot be read). */
+  readonly poses: readonly { readonly id: string; readonly pose: string; readonly changed: number | null; readonly why?: string }[];
+  /** Each pair of figures' idles: their silhouettes' overlap, their boxes' shapes, and how far they share one layout of colours. */
+  readonly twins: readonly { readonly a: string; readonly b: string; readonly iou: number; readonly nmi: number; readonly aspect: number }[];
+};
+
+/**
+ * A pose that changes less than this share of its idle's figure pixels is the idle again. Measured on the example
+ * style's renders (tools/art/built/example): the least-moved real pose, a walk's passing frame, changes 13%; a copied
+ * idle changes nothing.
+ */
+export const POSE_LINE = 0.05;
+/**
+ * Two figures are one model with its colours swapped when their silhouettes overlap at least this much, their boxes'
+ * shapes agree within TWIN_ASPECT, and their colours share one layout at least TWIN_NMI. Measured on the example: a
+ * recoloured prowler against the prowler overlaps 1.0 with a layout of 0.85 to 0.96; figures built apart overlap at most
+ * 0.68 with a layout of at most 0.07.
+ */
+export const TWIN_IOU = 0.9;
+export const TWIN_NMI = 0.5;
+export const TWIN_ASPECT = 1.1;
+
+/**
+ * Built (the built route, DESIGN 7.3): what a model route can get wrong and a painting cannot. A figure stands off its
+ * baseline when a loose part (a tool, a tail) reaches more than the alpha threshold's rows below its feet: the finals
+ * stand the lowest pixel on the baseline, so the figure floats by that much. A pose that changes under POSE_LINE of its
+ * idle's figure is the idle again. Two figures whose silhouettes and colour layouts are one are one model with its
+ * colours swapped: "every enemy has a picture of its own".
+ */
+export function built(f: BuiltFacts): Reading {
+  if (f.figures === 0) return notRead("built: no figures in the batch's manifest");
+  const faults: { path: string; message: string }[] = [];
+  for (const b of f.baseline) {
+    if (Number.isNaN(b.below)) faults.push({ path: b.file, message: "its model has no such pose: the picture is not the model's" });
+    else if (b.below > BASELINE_SLACK) faults.push({ path: b.file, message: `a loose part reaches ${b.below.toFixed(1)} px below its feet, so the figure stands that far off its baseline: lift the part or ground it` });
+  }
+  for (const p of f.poses) {
+    if (p.changed === null) faults.push({ path: `char.${p.id}.${p.pose}`, message: `could not be held against its idle: ${p.why ?? "unreadable"}` });
+    else if (p.changed < POSE_LINE) faults.push({ path: `char.${p.id}.${p.pose}`, message: `changes ${pct(p.changed)} of its idle's figure, under ${pct(POSE_LINE)}: it is the idle again` });
+  }
+  const twins = f.twins.filter((t) => t.iou >= TWIN_IOU && t.nmi >= TWIN_NMI && t.aspect <= TWIN_ASPECT);
+  for (const t of twins) faults.push({ path: `${t.a}+${t.b}`, message: `one model with its colours swapped: their silhouettes overlap ${pct(t.iou)} and their colours keep one layout (${t.nmi.toFixed(2)}): every enemy has a picture of its own` });
+  const closest = f.twins.reduce<BuiltFacts["twins"][number] | null>((w, t) => (w === null || t.iou > w.iou ? t : w), null);
+  const least = f.poses.reduce<BuiltFacts["poses"][number] | null>((w, p) => (p.changed !== null && (w === null || p.changed < (w.changed ?? 1)) ? p : w), null);
+  const state: ReadingState = faults.length === 0 ? "pass" : "fail";
+  return {
+    state,
+    examined: f.baseline.length + f.poses.length + f.twins.length,
+    line: `built: ${f.baseline.length} figure pictures on their baselines, ${f.poses.length} poses against their idles, ${f.twins.length} pairs of figures; ${faults.length} faults: ${state}`,
+    printed: [
+      ...(least === null ? [] : [`the least-moved pose: char.${least.id}.${least.pose}, ${pct(least.changed ?? 0)} of its idle's figure (the line ${pct(POSE_LINE)})`]),
+      ...(closest === null ? [] : [`the closest pair: ${closest.a} and ${closest.b}, silhouettes ${pct(closest.iou)}, colour layout ${closest.nmi.toFixed(2)}`]),
+    ],
+    faults,
+  };
+}
+
 // ---- one verdict for a batch ------------------------------------------------------------------------------------
 
-export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness" | "screens" | "outline";
+export type Part = "hue" | "vibrancy" | "busyness" | "coverage" | "consistency" | "weather" | "likeness" | "screens" | "outline" | "built";
 
 /** Which parts decide the batch's verdict. Weather and likeness are lists: they never fail it. */
-export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false, screens: true, outline: true };
+export const DECIDES: Readonly<Record<Part, boolean>> = { hue: true, vibrancy: true, busyness: true, coverage: true, consistency: true, weather: false, likeness: false, screens: true, outline: true, built: true };
 
 export type BatchVerdict = "pass" | "fail" | "undecided";
 

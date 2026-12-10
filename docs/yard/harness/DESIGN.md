@@ -1681,15 +1681,56 @@ Why a gate at F6 alone, and a list before it:
 | | Made for each game | Reused |
 |---|---|---|
 | Art, generated | The style packet; the cast, one picture a pose, one face a person; card and relic pictures; backgrounds; the home, the map and its districts, the shop; intro and cutscene panels; the shelf cover | `yard/tools/art/codex_image.py`, matting, finals, review sheets, the catalog builder |
+| Art, built | A built style's look and models, `yard/games/<id>/art/built/<style>/`: figures with parts and poses, grounds, a card's or relic's small scene | The renderer and `pnpm art:build` (`yard/tools/art/built`), the finals, the art check |
 | Art, drawn in code | The game's glyphs, status chips, the rarity mark, the skin's values | Frames, icons, effects, the interface, the skin mechanism |
 | Client | The mechanic's panel and its gesture table, the hub's layout data, skin values, cast and plate tables generated from the manifest, the cue table | The shell: session, run log, timeline, stage, layout, shared UI, the fight screen, generic run scenes, test hooks, the frames runner |
 | Audio | Patches chosen from the shared library, a CC0 shortlist, credits | The synth, the downloader with its licence check, the loudness report |
 
-Images come only through the image tool on the owner's ChatGPT plan, three at
-a time (L37, P14). Art briefs name the existing tools and forbid new pipelines
-(P13). `yard new` adds the game's art folder to the ignore and LFS rules, and
-T0 checks a test picture is an LFS pointer (L93). Real references are kept as
-a source list and their measures. The images are not committed.
+A painted picture comes only through the image tool on the owner's ChatGPT
+plan, three at a time (L37, P14). Art briefs name the existing tools and forbid
+new pipelines (P13). `yard new` adds the game's art folder to the ignore and LFS
+rules, and T0 checks a test picture is an LFS pointer (L93). Real references are
+kept as a source list and their measures. The images are not committed.
+
+**The built route** (B 5.25). A style is built when its folder in the game's art
+folder, `yard/games/<id>/art/built/<style>/`, holds a look (`look.json`): its
+pictures are rendered from models, not painted, and none is spent from the image
+plan. The folder is data, written by hand and read by the tool:
+
+| File | Is |
+|---|---|
+| `look.json` | The style's one look: the hero whose idle sets the scale, the camera's turn and pitch, the light, the keyline in voxels |
+| `palette.vox` | The style's colours, each `#rrggbb` with an optional glow and jitter |
+| `figures/<id>.vox` | A figure: parts of boxes and balls of voxels on pivots, and poses named as the pose plan names them (idle, attack, hit, ...) |
+| `scenes/<file>.scene` | Any other picture by its final's name (`bg.<place>.<name>`, `card.<id>`, `relic.<id>`): its size, camera, sky and lights, and the models standing in it |
+
+The formats head `yard/tools/art/built/model.ts` and `look.ts`. `pnpm art:build
+--game <id> [<style>]` renders every picture the game's catalog plans, and every
+one more the folder models, into the art run's `raw/<style>`, a cut-out's render
+written as its matte too; then the finals tool lays them out by the game's own
+table. So what comes out is what painting gives: the same keys and poses, one
+canvas a character with the feet on its baseline and anchor, the manifest, the
+finals folder the client reads and a freeze copies. A figure is rendered at the
+size its idle has on the stage, so the finals do not resample it; its height is
+its model's beside the hero's unless the art tables state one, and then it is
+rendered at that height, its voxels another size, which the command prints; the
+middle of its feet comes from the model. A figure faces +x in its model, and one
+shown facing left is rendered mirrored with its light, so its face stays lit.
+Each raw picture carries the hash of what made it in `raw/<style>/built.json`,
+and a run renders only what changed. `final/<style>/built.json` marks the batch
+built, for the art check. The renderer is Node alone (no browser, no Blender, no
+GPU): the same inputs give the same bytes.
+
+The style stage may make a treatment built (two or three models rendered with
+`--raw` and `--out` into its folder) and says what is built and what is drawn in
+code. The cast stage and the art batch model and render, look at every picture
+and redo by rule, a looker's sentence becoming a change to the model. The
+catalog writes no image job for a built style, and the top-up renders it.
+
+**A kind of look is anyone's.** One game's own creatures, characters, textures,
+interface, music and names are not. The style stage lists, from its research,
+what belongs to the game a look is of, holds every model to the list, and the
+packet carries it; the art lookers ask it of every picture (the lens `own`).
 
 ### 7.2 Order and budget
 
@@ -1699,6 +1740,9 @@ after staging says who stands where: the pool and Act 1's people and places,
 about 300 (G3). One top-up at the join. Batch 2 for Acts 2 and 3 and the
 cutscenes, about 180. One top-up. A redo allowance. Art is never on the
 critical path.
+
+A built style's pictures are counted the same way and cost no image plan: the
+count is what is modelled and rendered, and a render takes seconds.
 
 The count comes from the content, not from a cap. "Every new monster needs a
 new skin." At A4 the art plan is counted from the game's tables: one picture
@@ -1722,6 +1766,7 @@ or a person is not: a stand-in there fails coverage.
 | Coverage | Every content key has a picture. Every place and panel the game's bible lists is present (L110). A stand-in drawn in code for an enemy or a person fails. | gate |
 | Consistency | Facing, scale drift, matte faults, within the finals tool's limits | gate |
 | Weather | Ambient effects are set by flag, and the share of places that have one is printed. No share is a target: "we just don't want rain all the time! Occasionally is good!" | advisory |
+| Built | On a built style's finals, what a model route can get wrong: a figure off its baseline (a loose tool or tail reaching below its feet, read from the model, which the finals would stand on the baseline), a pose that is its idle again (it changes under a twentieth of its idle's figure), and two figures that are one model with its colours swapped (one silhouette and one layout of colours: "every enemy has a picture of its own", B 5.14) | gate (`art.built`); a painted style's finals are passed with nothing read |
 | The pick | Among treatments that pass, a blind panel holding the references ranks them. Never "the best measures". | reader |
 
 A game's references are the game's: the file its manifest's art names, which
@@ -1755,6 +1800,17 @@ and the line are in the references' accepted block (`record.ts --screens`,
 `--outline`). `art.screens` (T7, G1, G3, F1) and `art.outline` (G1, G3, F1)
 read `<art run>/final/<style>/screens/`, where each art stage composes its
 fights with the pictures it keeps; a stage that composed none fails.
+
+On a built picture the measures read as follows, measured on the three
+prototypes' pictures and the example style's (yard/notes/harness-HK-b.md). Hue
+spread and vibrancy read the palette as they read a painting's. Busyness reads
+a built ground's figure band, but a block world's edges are regular, so its line
+is a built screen the owner accepts, never a painted one. Consistency's matte
+faults cannot happen to a render, and its baseline always holds, since the
+finals stand the lowest pixel there; the built part reads the feet from the
+model instead. Likeness finds a face only in skin-coloured blocks and none in a
+beast or a stone figure, so for a built cast the built part's pairs of
+silhouettes and colour layouts stand in for it.
 
 The finals tool names no game. A game's art table says what it shows and how
 each picture is finished: its own `games/<id>/art/finals.ts`, or for a game

@@ -1,0 +1,131 @@
+# The young miner: knitted cap and scarf, a pick. Faces +x.
+model miner
+use palette
+
+part hips pivot 0 6 0
+  box -2 5 -3  4 2 6  belt
+  box -2 7 -3  4 5 6  coat
+  box -2 5 -3  1 2 6  coatdeep
+  box  1 8 -1  1 3 2  coatdeep      # a pocket on the front
+  box -2 11 -3 4 1 6  coatdeep
+
+part head parent hips pivot 0 13 0
+  box -4 12 -4  8 8 8  skin
+  box -4 14 -4  2 5 8  hair         # back of the head
+  box -2 15 3   2 3 1  hair         # near sideburn
+  box -2 15 -4  2 3 1  hair
+  box  3 13 -1  1 1 2  skindeep     # mouth
+  box  3 14 2   1 1 1  cheek
+  box  3 14 -3  1 1 1  cheek
+
+part eyes parent head pivot 0 13 0
+  box 3 15 1   1 2 1  eye
+  box 3 15 -2  1 2 1  eye
+
+part squint parent head pivot 0 13 0 hidden
+  box 3 16 1   1 1 2  eye
+  box 3 16 -3  1 1 2  eye
+  box 3 14 -1  1 1 2  eye           # mouth open in a wince
+
+part cap parent head pivot 0 19 0
+  ball 0 19 0  5 5.2 5  knit       # the crown, a dome
+  -box -6 12 -6  12 7 12             # keep the dome's top half
+  box -5 18 -5  10 2 10  knitdeep   # the folded cuff
+  paint -6 21 -6  12 1 12  cream    # a stripe round the crown
+  ball -0.5 25 0  2.2 2.2 2.2  cream    # bobble
+
+part scarf parent hips pivot 0 12 0
+  box -3 11 -4  6 2 8  knit
+  box -3 11 -4  1 2 8  cream
+  box  1 11 -4  1 2 8  cream
+
+part tail parent scarf pivot -3 12 2 loose
+  box -6 8 2  3 4 2  knit           # wider and flatter than an arm
+  box -6 9 2  3 1 2  cream
+part tail2 parent tail pivot -4.5 8 3
+  box -6 5 2  3 3 2  knit
+  box -6 6 2  3 1 2  cream
+  box -6 4 2  1 1 2  cream          # fringe
+  box -4 4 2  1 1 2  cream
+  box -5 3 2  1 1 2  cream
+
+part legNear parent hips pivot 0 6 1.5
+  box -1 2 0  3 4 3  trouser
+  box -1 0 0  4 2 3  boot
+
+part legFar like legNear mirror
+  paint -1 2 -3  3 4 3  belt         # shaded far leg reads behind
+
+part armNear parent hips pivot 0 11 4
+  box -1 7 3  2 5 2  coat
+  box -1 11 3 2 1 2  coatdeep
+  box -1 5 3  2 2 2  mitten
+
+part armFar like armNear mirror
+  paint -1 7 -5  2 5 2  coatdeep
+
+part pick parent armNear pivot 0 6 4 loose
+  box -2 5 4  12 1 1  wood
+  box -2 5 4  2 1 1  wooddeep
+  box 9 4 4   2 4 1  irondeep       # the socket round the handle
+  box 9 8 4   1 3 1  iron           # upper blade
+  box 8 11 4  1 1 1  iron           # curving back to a point
+  box 9 1 4   1 3 1  iron           # lower blade
+  box 8 0 4   1 1 1  iron
+
+# Poses: a part name, then rotations (rx ry rz, degrees) and shifts (dx dy dz, voxels).
+pose idle
+  hips     rz -3
+  head     rz 4
+  armNear  rz 14
+  pick     rz -56
+  armFar   rz -8
+  tail     rz -34
+  tail2    rz -26
+
+pose swing
+  hips     rz -24 dx 1
+  head     rz 16
+  armNear  rz 80
+  armFar   rz 72
+  pick     rz -72
+  legNear  rz 38
+  legFar   rz -30
+  tail     rz -62
+  tail2    rz -30
+  cap      rz -8
+
+pose hit
+  hips     rz 18 dx -2
+  head     rz 16
+  eyes     hide
+  squint   show
+  armNear  rz -50 rx 10
+  armFar   rz 70
+  pick     rz 150
+  legNear  rz 28
+  legFar   rz -6
+  tail     rz 40
+  tail2    rz 35
+  cap      rz 14 dx -1
+
+pose walk1 from idle
+  legNear  rz 34
+  legFar   rz -34
+  armNear  rz -14
+  armFar   rz 34
+  tail2    rz -32
+pose walk2 from idle
+  legFar   rz 6 dy 1.6
+  hips     rz -6
+  tail2    rz -6
+pose walk3 from idle
+  legNear  rz -34
+  legFar   rz 34
+  armNear  rz 38
+  armFar   rz -24
+  tail2    rz -34
+pose walk4 from idle
+  legNear  rz 6 dy 1.6
+  hips     rz -6
+  tail2    rz -8
