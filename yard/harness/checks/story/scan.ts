@@ -5,8 +5,15 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
-/** The literals and JSX text of one source file, each with its line. Template literals keep their `${...}` as written. */
-export function literals(src: string): readonly { readonly line: number; readonly text: string }[] {
+/** Words a player reads: two words or more. The story's rules read sentences, not ids or single labels. */
+const SENTENCE = (text: string): boolean => /[A-Za-z]{2,}\s+[A-Za-z]/.test(text);
+
+/**
+ * The literals and JSX text of one source file, each with its line. Template literals keep their `${...}` as written.
+ * `keep` says which are kept: by default those of two words or more; the research checks keep any with a letter, since
+ * a name on a card is one word (checks/research/words.ts).
+ */
+export function literals(src: string, keep: (text: string) => boolean = SENTENCE): readonly { readonly line: number; readonly text: string }[] {
   const out: { line: number; text: string }[] = [];
   let i = 0;
   let line = 1;
@@ -38,14 +45,14 @@ export function literals(src: string): readonly { readonly line: number; readonl
       }
       const text = src.slice(i + 1, j);
       line += lines(text);
-      if (/[A-Za-z]{2,}\s+[A-Za-z]/.test(text)) out.push({ line: start, text });
+      if (keep(text)) out.push({ line: start, text });
       i = j + 1;
       continue;
     }
     // JSX text: after a tag's ">" (not an arrow or a comparison), up to the next tag or expression.
     if (c === ">" && src[i - 1] !== "=" && src[i - 1] !== "-" && src[i - 1] !== " ") {
       const m = /^>([^<>{}();=]*)[<{]/.exec(src.slice(i, i + 400));
-      if (m !== null && /[A-Za-z]{2,}\s+[A-Za-z]/.test(m[1]!)) out.push({ line, text: m[1]!.trim() });
+      if (m !== null && keep(m[1]!.trim())) out.push({ line, text: m[1]!.trim() });
     }
     i++;
   }

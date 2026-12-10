@@ -21,14 +21,22 @@ export const facts: FactsTable<Shape> = {
 
 function scripted() {
   const out = templateFrames.scripted().map((f) => (f.save === null ? f : { ...f, save: { inner: f.save, bench: EMPTY } }));
-  // A fight with a card on the bench, and a wide one beside it.
+  // A fight with a card on the bench, and a wide one beside it: a card of the hand made the content's first of cost 2
+  // when the hand holds none (the starter deck has none, so the frame stood no wide card until HL, 2026-12-10).
   const first = templateFrames.scripted().find((f) => f.id === "fight");
   if (first !== undefined) {
-    const inner = first.save as GameState;
-    const o = observe(game, inner);
+    let inner = first.save as GameState;
+    let o = observe(game, inner);
     if (o.screen.view === "encounter") {
       const one = o.screen.hand.find((h) => widthOf(h.cost) === 1);
-      const two = o.screen.hand.find((h) => widthOf(h.cost) === 2);
+      const wide = Object.values(game.content.cards).find((c) => c.type !== "junk" && widthOf(c.base.cost) === 2);
+      const other = o.screen.hand.find((h) => h.uid !== one?.uid);
+      if (!o.screen.hand.some((h) => widthOf(h.cost) === 2) && wide !== undefined && other !== undefined) {
+        const was = inner.run.deck[other.uid]!;
+        inner = { ...inner, run: { ...inner.run, deck: { ...inner.run.deck, [other.uid]: { ...was, card: wide.id } } } };
+        o = observe(game, inner);
+      }
+      const two = o.screen.view === "encounter" ? o.screen.hand.find((h) => widthOf(h.cost) === 2) : undefined;
       out.push({ id: "fight-bench", tags: ["page:fight"], save: { inner, bench: [one?.uid ?? null, two?.uid ?? null, two?.uid ?? null] } });
     }
   }

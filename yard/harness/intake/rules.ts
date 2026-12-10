@@ -7,7 +7,7 @@
 // marks page lists it first and the owner settles it in one word. The judge's mark stands.
 
 import { stageOf } from "../graph.ts";
-import type { Holder, Mark } from "../ledger/schema.ts";
+import { HARNESS_UNIT, type Holder, type Mark } from "../ledger/schema.ts";
 import type { Bound, GateKind, Remark } from "./types.ts";
 
 /** The words that tell each mark (1.5's middle column), given to the judge. A hint, never the rule. */
@@ -69,7 +69,9 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const binding = BINDING[r.mark];
   const name = slug(r.name);
   const unit = r.stages[0] ?? "T0";
-  const pending = (then: string): Holder => ({ kind: "pending", unit, then });
+  // A check is written by the harness, never by the game's stage the remark bears on (T1-census-holders, 2026-12-10):
+  // a row waiting on a check waits on the harness, which intake asks (apply.ts fileCheckAsks).
+  const pending = (then: string): Holder => ({ kind: "pending", unit: then.startsWith("check:") ? HARNESS_UNIT : unit, then });
   let holder: Holder;
   let held: string;
   let carry: readonly string[] | null = null;

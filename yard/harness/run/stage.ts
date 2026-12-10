@@ -268,12 +268,20 @@ export function startStage(a: StageArgs): StartOut {
   }
   const base = onBranch || resumes ? mergeBase(a.repo, trunk, branch) : trunk;
   for (const l of lanes) if (l !== primary) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
+  // A lane moved to the trunk takes the trunk's packages: a free lane may have sat at an older commit since its last stage
+  // ended (T1-lane-deps, 2026-12-10). A failed install holds the stage back; the next start tries again.
+  const installed: string[] = [];
+  for (const l of lanes) {
+    const r = L.installIfStale(c, c.worktrees[l], l);
+    if (r.fault !== null) return { ok: false, faults: [r.fault], lines: [`${a.stage} does not start: its lane's packages did not install`], worktree: null, branch: null };
+    if (r.line !== null) installed.push(r.line);
+  }
   for (const l of lanes) L.writeRecord(a.repo, { state: "held", lane: l, stage: a.stage, game: a.game, primary, branch, base, started: now, since: Date.now() });
   L.clearEnded(a.repo, a.game, a.stage);
   return {
     ok: true,
     faults: [],
-    lines: [`${a.stage} holds the ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}: it works in the ${primary} lane on ${branch}, ${resumes ? `resuming its earlier work (it met the trunk at ${base.slice(0, 12)})` : `from the trunk at ${trunk.slice(0, 12)}`}`, `worktree: ${wt}`],
+    lines: [`${a.stage} holds the ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}: it works in the ${primary} lane on ${branch}, ${resumes ? `resuming its earlier work (it met the trunk at ${base.slice(0, 12)})` : `from the trunk at ${trunk.slice(0, 12)}`}`, ...installed, `worktree: ${wt}`],
     worktree: wt,
     branch,
   };
@@ -721,8 +729,10 @@ export function packagesMoved(wt: string, from: string, to: string): boolean {
  */
 async function installAfterMerge(c: L.LaneConfig, wt: string, before: string | null, lines: string[]): Promise<Fault | null> {
   const after = L.sha(wt, "HEAD");
-  const cmd = c.install === undefined ? ["pnpm", "install", "--frozen-lockfile"] : c.install;
-  if (cmd === null || before === null || after === null || before === after || !packagesMoved(wt, before, after)) return null;
+  const cmd = L.installCommand(c);
+  // A lane whose installed packages are not its lockfile's is installed too, merge or none (T1-lane-deps, 2026-12-10).
+  const moved = before !== null && after !== null && before !== after && packagesMoved(wt, before, after);
+  if (cmd === null || (!moved && !L.packagesStale(wt))) return null;
   const r = await runTimed(cmd[0]!, cmd.slice(1), join(wt, "yard"), 15 * 60_000);
   if (r.hung || r.code !== 0) return { code: "lane.install", path: cmd.join(" "), message: `the merge moved the lane's package files and ${cmd.join(" ")} ${r.hung ? "ran past 15 min" : `failed (exit ${r.code})`}: ${tail(r.err || r.out)}` };
   lines.push(`the merge moved the lane's package files: ${cmd.join(" ")} ran in ${Math.round(r.ms / 100) / 10} s`);
