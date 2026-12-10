@@ -5,7 +5,8 @@
   graphics loop's own parts are proved: the facts walker (gfx/test/facts.test.ts), the frames pass and the facts step
   (`node loops/facts.ts --contract`), the resize sweep (`node loops/resize.ts --contract`), and the screen plants' v2
   base (harness/plants/screen/make-base.ts). It names no game. Its frames: the title as the page opens, a fight at rest,
-  the same fight with a choice pending, and a page between fights.
+  the same fight with a choice pending, a page between fights, and the run page of a run travelled on a map of branching
+  paths (page.ts MapFacts), every stop and path ahead drawn with its kind.
 -->
 <html lang="en">
   <head>
@@ -25,6 +26,8 @@
       button:disabled { opacity: 0.6; }
       .prompt { position: absolute; left: 30%; top: 66%; width: 40%; text-align: center; font-size: 22px; }
       .title { position: absolute; left: 0; right: 0; top: 33%; text-align: center; font-size: 64px; }
+      .stop { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: #f2ecd9; border: 3px solid #12202a; }
+      [data-region="map"] svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     </style>
   </head>
   <body>
@@ -32,8 +35,8 @@
     <script>
       (() => {
         const app = document.querySelector("[data-region=app]");
-        const KINDS = { title: "title", fight: "fight", choice: "fight", between: "reward" };
-        const BUDGETS = { title: 12, reward: 20 };
+        const KINDS = { title: "title", fight: "fight", choice: "fight", between: "reward", map: "run" };
+        const BUDGETS = { title: 12, reward: 20, run: 20 };
         let current = null;
         const errors = [];
         addEventListener("error", (e) => errors.push(`page: ${e.message}`));
@@ -112,6 +115,25 @@
           <div class="row" style="left: 30%; top: 30%" data-zone="reward">${card(11, "reward", "Cleave", 2)}${card(12, "reward", "Brace", 1)}${card(13, "reward", "Dash", 0)}</div>
           <button style="position: absolute; left: 45%; top: 66%" data-move-on="skip" data-action-key="skip">SKIP</button>`;
         const title = () => `<div class="title">CONTRACT</div><button style="position: absolute; left: 44%; top: 52%" data-control="new-run">NEW RUN</button>`;
+        // The act's map: four rows to the boss, each stop drawn where (x, y) in hundredths of the page puts it, with the
+        // picture of its kind and its kind's word as its label and tooltip; the first row's stops are the ways on.
+        const MAP = {
+          kinds: { fight: "Fight", elite: "Elite fight", shop: "Shop", rest: "Rest", boss: "Boss" },
+          stops: [["a", "fight", 35, 85], ["b", "fight", 65, 85], ["c", "elite", 25, 63], ["d", "shop", 50, 63], ["e", "fight", 75, 63], ["f", "rest", 38, 41], ["g", "fight", 62, 41], ["boss", "boss", 50, 17]],
+          paths: [["a", "c"], ["a", "d"], ["b", "d"], ["b", "e"], ["c", "f"], ["d", "f"], ["d", "g"], ["e", "g"], ["f", "boss"], ["g", "boss"]],
+        };
+        const mapFacts = () => ({ stops: MAP.stops.map(([id, kind]) => ({ id, kind })), paths: MAP.paths, kinds: MAP.kinds, at: null });
+        const map = () => {
+          const at = Object.fromEntries(MAP.stops.map(([id, , x, y]) => [id, [x, y]]));
+          const lines = MAP.paths.map(([a, b]) => `<line data-path="${a}>${b}" x1="${at[a][0]}" y1="${at[a][1]}" x2="${at[b][0]}" y2="${at[b][1]}" stroke="#8fb3c7" stroke-width="0.6" />`).join("");
+          const stops = MAP.stops.map(([id, kind, x, y]) => {
+            const word = MAP.kinds[kind];
+            const first = y === 85;
+            const tag = first ? "button" : "div";
+            return `<${tag} class="stop" style="left: ${x}%; top: ${y}%" data-stop="${id}" data-stop-kind="${kind}" aria-label="${word}" data-tip="${word}"${first ? ` data-action-key="go:${id}"` : ""}>${glyph}</${tag}>`;
+          }).join("");
+          return `<div data-region="map" style="position: absolute; left: 10%; top: 4%; width: 80%; height: 90%"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${stops}</div>`;
+        };
 
         const render = (save) => {
           current = save === null ? "title" : save.page;
@@ -119,7 +141,7 @@
           document.body.setAttribute("data-page-kind", kind);
           if (current === "choice") document.body.setAttribute("data-pending", "discard");
           else document.body.removeAttribute("data-pending");
-          app.innerHTML = current === "title" ? title() : current === "between" ? between() : fight(current === "choice");
+          app.innerHTML = current === "title" ? title() : current === "between" ? between() : current === "map" ? map() : fight(current === "choice");
           fit();
         };
 
@@ -128,6 +150,7 @@
           { id: "contract/fight", tags: ["page:fight"], save: { page: "fight" } },
           { id: "contract/choice", tags: ["page:fight", "choice:discard"], save: { page: "choice" } },
           { id: "contract/between", tags: ["page:reward"], save: { page: "between" } },
+          { id: "contract/map", tags: ["page:run"], save: { page: "map" } },
         ];
         const frameDone = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         addEventListener("resize", fit);
@@ -153,8 +176,9 @@
             ...(current === "fight" || current === "choice"
               ? { figures: [{ figure: "e1", statuses: { weak: 2 }, intent: { unread: false, chips: [{ glyph: "attack", n: 6, times: 2 }] } }, { figure: "hero", statuses: { guard: 5 }, intent: null }] }
               : {}),
+            ...(current === "map" ? { map: mapFacts() } : {}),
           }),
-          legal: () => (current === "fight" ? [{ key: "end", name: "End the turn" }] : current === "choice" ? [{ key: "discard:1", name: "Discard Strike" }] : current === "between" ? [{ key: "skip", name: "Skip" }] : []),
+          legal: () => (current === "fight" ? [{ key: "end", name: "End the turn" }] : current === "choice" ? [{ key: "discard:1", name: "Discard Strike" }] : current === "between" ? [{ key: "skip", name: "Skip" }] : current === "map" ? [{ key: "go:a", name: "Fight" }, { key: "go:b", name: "Fight" }] : []),
           act: async () => ({ ok: false, reason: "the contract page takes no action" }),
           idle: () => true,
           settle: async () => {},

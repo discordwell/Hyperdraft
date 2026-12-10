@@ -3,9 +3,10 @@
 // clicks the page's data attributes. Every hook returns public data only: no hook hands out the game's state or the
 // presented view, because both may hold what a player cannot see. The game's own hooks are apart, under `game`.
 
-import type { GameShape, TestClock } from "../game.ts";
+import type { FrameRecord, GameShape, Intro, TestClock } from "../game.ts";
+import { introPages } from "../game.ts";
 import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
-import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STRUCK_POSES, isPageKind } from "../page.ts";
+import { ATTR, INTRO_PAGE_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STRUCK_POSES, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -25,6 +26,16 @@ type ErrorMark = { readonly console: number; readonly store: number; readonly re
 
 /** A tag's value (`page:newRun` → "newRun"), or undefined. */
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
+
+/**
+ * A game's frames, with a frame of each later page of its intro: every frame tagged `intro` is copied once a page past
+ * the first, tagged `intro-page:<n>`, so the graphics loop records the whole intro whatever frames the game scripts.
+ */
+export function withIntroPages(frames: readonly FrameRecord[], intro: Intro | undefined): readonly FrameRecord[] {
+  const n = intro === undefined ? 0 : introPages(intro).length;
+  if (n < 2) return frames;
+  return frames.flatMap((f) => (f.tags.includes(INTRO_TAG) && tagValue(f.tags, INTRO_PAGE_TAG) === undefined ? [f, ...Array.from({ length: n - 1 }, (_, i) => ({ ...f, id: `${f.id}#intro-${i + 2}`, tags: [...f.tags, `${INTRO_PAGE_TAG}:${i + 2}`] }))] : [f]));
+}
 
 export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>): ShellHooks {
   const origError = console.error.bind(console);
@@ -94,7 +105,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     version: 2,
     gameId: game.id,
     ready: () => ready.then(untilIdle),
-    frames: () => game.frames.scripted(store.pageVariantName()),
+    frames: () => withIntroPages(game.frames.scripted(store.pageVariantName()), game.words.intro),
     loadSave: async (save) => {
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
       if (store.getSnapshot().shell.settings.motion !== openedMotion) store.setSettings({ motion: openedMotion });
@@ -109,8 +120,8 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");
       if (drawer !== undefined) store.openDrawer(drawer);
-      // A frame of the run's introduction, drawn over the page as a new run opens it.
-      if (tags.includes(INTRO_TAG)) store.openIntro();
+      // A frame of the run's introduction, drawn over the page as a new run opens it, at its page n of `intro-page:n`.
+      if (tags.includes(INTRO_TAG)) store.openIntro(Number(tagValue(tags, INTRO_PAGE_TAG) ?? 1) - 1);
       const level = tagValue(tags, MOTION_TAG);
       if (level !== undefined) {
         const setting = SETTING_OF[level];
@@ -139,9 +150,15 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const drawer = store.getSnapshot().shell.drawer !== null;
       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
       const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
+      const at = store.getSnapshot().shell.introPage;
+      const introPage = intro === undefined ? undefined : introPages(intro)[at];
+      const picture = introPage?.picture ?? null;
       const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
       const figures = obs === null || kind !== "fight" ? undefined : game.facts.figures?.(obs);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }) };
+      // The act's map, on the run page of a run travelled on one: what the run view draws, from the one place it reads.
+      const snap = store.getSnapshot();
+      const map = kind === "run" && snap.shell.screen === "game" && snap.model !== null ? game.views.layer(snap.model).map : undefined;
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing, page: at + 1, pages: introPages(intro).length, picture, pictured: picture !== null && game.art.picture(picture) !== null } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

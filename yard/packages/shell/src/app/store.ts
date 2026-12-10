@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS } from "../game.ts";
+import { DEFAULT_SETTINGS, introPages } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
@@ -80,8 +80,9 @@ export class Store<G extends GameShape> {
   private shownObs: ObsOf<G> | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
-  /** The run's introduction drawn over the page (ShellState.intro). */
+  /** The run's introduction drawn over the page (ShellState.intro), and its page drawn (ShellState.introPage). */
   private introOpen = false;
+  private introAt = 0;
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
@@ -192,6 +193,7 @@ export class Store<G extends GameShape> {
       revision: s?.revision ?? 0,
       session: this.sessions,
       intro: this.introOpen,
+      introPage: this.introOpen ? this.introAt : 0,
     };
   }
 
@@ -538,17 +540,33 @@ export class Store<G extends GameShape> {
     if (run && this.game.words.intro !== undefined) this.openIntro();
   }
 
-  /** Draws the run's introduction over the page (a new run, or a frame tagged `intro`); nothing for a game with none. */
-  openIntro(): void {
-    if (this.game.words.intro === undefined || this.screen !== "game") return;
+  /**
+   * Draws the run's introduction over the page at its first page, or the page given (a new run, or a frame tagged
+   * `intro`, `intro-page:<n>`); nothing for a game with none.
+   */
+  openIntro(page = 0): void {
+    const intro = this.game.words.intro;
+    if (intro === undefined || this.screen !== "game") return;
     this.introOpen = true;
+    this.introAt = Math.max(0, Math.min(page, introPages(intro).length - 1));
     this.emit();
   }
 
-  /** Closes the run's introduction: the press that goes on. */
+  /** The press that goes on: to the introduction's next page, or, after its last, into the run. */
+  introOn(): void {
+    const intro = this.game.words.intro;
+    if (!this.introOpen || intro === undefined) return;
+    if (this.introAt + 1 < introPages(intro).length) {
+      this.introAt++;
+      this.emit();
+    } else this.closeIntro();
+  }
+
+  /** Closes the run's introduction, whatever its page. */
   closeIntro(): void {
     if (!this.introOpen) return;
     this.introOpen = false;
+    this.introAt = 0;
     this.emit();
   }
 
@@ -605,6 +623,7 @@ export class Store<G extends GameShape> {
   private clearUi(): void {
     this.drawer = null;
     this.introOpen = false;
+    this.introAt = 0;
     this.status = null;
     this.announce = [];
     this.inertUntil = 0;

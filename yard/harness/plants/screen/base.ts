@@ -6,8 +6,8 @@
 //   scry choice, Study's scrolled grid, the case file with a lead's FOLLOW disabled, and a wave that stands a figure
 //   mostly past the edge.
 // - `base-v2.json.gz` (version 2): pages drawn on the shell's page contract (packages/shell/src/page.ts) and read by the
-//   shell's walker, `make-base.ts --version 2`: a fight at rest, a fight with a pending choice, and a page between
-//   fights.
+//   shell's walker, `make-base.ts --version 2`: a fight at rest, a fight with a pending choice, a page between
+//   fights, and a run page drawing a map of branching paths.
 //
 // A plant writes its pages into `<root>/loops/.cache/plants/<plant>/loops/.cache/<game>/facts/` with an index, and
 // returns the context with that folder as its root. The check reads facts from `ctx.root`, so it reads the planted
@@ -43,6 +43,7 @@ export const BASE_V2_IDS = {
   fight: "contract/fight",
   choice: "contract/choice",
   between: "contract/between",
+  map: "contract/map",
 } as const;
 
 export type BaseName = keyof typeof BASE_IDS;

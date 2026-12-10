@@ -68,6 +68,11 @@ export const ATTR = {
   tip: "data-tip",
   /** Never written: a turn number on screen is a clock (the owner, BRIEF 5.4). The checks fail any element that has it. */
   turn: "data-turn",
+  /** A stop of the run's map (`MapFacts`), by its id, on the element that draws it; its kind, by the game's id for it. */
+  stop: "data-stop",
+  stopKind: "data-stop-kind",
+  /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
+  path: "data-path",
 } as const;
 
 /** A CSS selector for an attribute with a value, the value quoted. */
@@ -109,6 +114,12 @@ export const encounterTag = (id: string): string => `case:${id}`;
 export const INTRO_TAG = "intro";
 
 /**
+ * `intro-page:<n>`, beside `intro`: the introduction drawn at its page n, from 1. The shell records a frame of each page
+ * of a game's pictured intro, copied from the game's own frame tagged `intro` (hooks.ts `frames`).
+ */
+export const INTRO_PAGE_TAG = "intro-page";
+
+/**
  * A figure as the state holds it, by the id its plate, status chips and intent row carry: every status by its glyph id
  * (`data-status`) with its count (0 is not held), and its intent's chips (glyph, number, times), or `unread` when the
  * intent is hidden. The screen truth check holds what the page draws to it.
@@ -128,12 +139,37 @@ export type GamePageFacts = {
   readonly budget: number | null;
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
-  /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
-  readonly intro?: { readonly who: string; readonly doing: string };
+  /**
+   * While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`), the page drawn
+   * (from 1) of how many, the art table's key of its picture (null for none), and whether the table has that picture
+   * (false: its stand-in is drawn). A file recorded before pictured intros holds `who` and `doing` alone.
+   */
+  readonly intro?: { readonly who: string; readonly doing: string; readonly page?: number; readonly pages?: number; readonly picture?: string | null; readonly pictured?: boolean };
   /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
   /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (`FigureFacts`). */
   readonly figures?: readonly FigureFacts[];
+  /** On the run page of a game whose run is travelled on a map of branching paths: the act's map (`MapFacts`). */
+  readonly map?: MapFacts;
+};
+
+/**
+ * The act's map, where a run is travelled on a map of branching paths, as the game's run layer holds it (game.ts
+ * `RunLayer.map`). The owner's golden rule for such a map (BRIEF 5.27): "you can see roughly what's ahead ... normal
+ * encounter, elite encounter, shop?, whatever your encounter types are ... and you can see the paths in advance so you
+ * can basically plot your way out through the act". The run page draws every stop (`ATTR.stop`, its kind in
+ * `ATTR.stopKind`) and every path (`ATTR.path`); `screen.map-shows-ahead` holds that each one ahead is drawn, seen, and
+ * says its kind.
+ */
+export type MapFacts = {
+  /** Every stop of the act's map, each by its id and the game's id for its kind ("fight", "elite", "shop"). */
+  readonly stops: readonly { readonly id: string; readonly kind: string }[];
+  /** Every path, from a stop to the next, by the stops' ids. */
+  readonly paths: readonly (readonly [string, string])[];
+  /** The game's word for each kind of stop, as a player reads it in the stop's label or tooltip ("Elite fight"). */
+  readonly kinds: Readonly<Record<string, string>>;
+  /** The stop the player stands at, or null before the act's first: everything reached from it is ahead. */
+  readonly at: string | null;
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
