@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 267 / 1262 | 34 / 398 | 301 / 1660 | 80 | 0 |
 | [act3](act3.keys.json) | 258 / 1380 | 44 / 450 | 302 / 1830 | 80 | 0 |
 | [seams](seams.keys.json) | 37 / 202 | 6 / 89 | 43 / 291 | 12 | 10 |
-| [chrome](chrome.keys.json) | 1152 / 5302 | 0 / 0 | 1152 / 5302 | 140 | 92 |
-| **All five** | **2079 / 10378** | **97 / 1151** | **2176 / 11529** | **402** | **192** |
+| [chrome](chrome.keys.json) | 1154 / 5308 | 0 / 0 | 1154 / 5308 | 140 | 92 |
+| **All five** | **2081 / 10384** | **97 / 1151** | **2178 / 11535** | **402** | **192** |
 | Rules and glossary, in none | | | 732 / 10669 | | |
 
 ## How a row is placed
@@ -351,9 +351,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 309–312 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
 | After the run | 317 | the summary of a won run | 2 | 8 | 30 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 962 | 4727 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 964 | 4733 |
 
-Not met on the walk, by what each row is part of (1012 rows):
+Not met on the walk, by what each row is part of (1014 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -441,6 +441,6 @@ Not met on the walk, by what each row is part of (1012 rows):
 | Card names | Anywhere, not on the walk | 46 | 104 |
 | Relic names | Anywhere, not on the walk | 36 | 67 |
 | Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 10 |
-| The log's words | Anywhere, not on the walk | 24 | 43 |
+| The log's words | Anywhere, not on the walk | 26 | 49 |
 | The map's names and tags | Anywhere, not on the walk | 4 | 9 |
 | The wiki | Anywhere, not on the walk | 38 | 821 |

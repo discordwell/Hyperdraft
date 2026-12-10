@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1373,
+  "kept": 1375,
   "rewritten": 699,
   "cut": 104,
   "added": 39,
-  "before": 11529,
-  "after": 10577
+  "before": 11535,
+  "after": 10583
  },
  "entries": [
   {
@@ -5106,56 +5106,56 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:565",
+   "key": "yard/packages/core/src/observe.ts:570",
    "old": "Plays this turn: {played} of {limit}",
    "new": "Plays this turn: {played} of {limit}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:756",
+   "key": "yard/packages/core/src/observe.ts:761",
    "old": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "new": "{cleared.text}, which sets {flags.map((f) => `*${f}* (${meaning(f)})`).join(\" and \")}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:761",
+   "key": "yard/packages/core/src/observe.ts:766",
    "old": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "new": "{cleared.text}{firsts.map((i) => onInText(es, i)).join(\"\")}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:776",
+   "key": "yard/packages/core/src/observe.ts:781",
    "old": "the {w.fight} is {w.passed}",
    "new": "the {w.fight} is {w.passed}",
    "why": "as Reward.tsx:32. The trunk's X4c reads the game's word for passed here (noirWords.passed, which the table words «closed»), so the line shows «the case is closed» as decided, and core keeps its own words for the other games",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:776:2",
+   "key": "yard/packages/core/src/observe.ts:781:2",
    "old": "the {w.fight} is cracked",
    "new": "the {w.fight} is closed",
    "why": "one name for one outcome: the game says a case is closed everywhere else (rule 5); the trunk's X4c wrote {w.fight} for {fight}",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:787",
+   "key": "yard/packages/core/src/observe.ts:792",
    "old": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "new": "{comeInText({ game }, comes)}{again ? \" again\" : \"\"}",
    "why": "passes: a plain label for what it marks (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:831",
+   "key": "yard/packages/core/src/observe.ts:836",
    "old": "Each Attack card you draw as your turn starts has a {percent(c.miss)} chance to miss{dead}. Cards you draw later in the turn come clean.",
    "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
    "why": "cold read r2: a long rule; the same shape as Drunk's tooltip (symbols.ts:193)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/core/src/observe.ts:927",
+   "key": "yard/packages/core/src/observe.ts:932",
    "old": "When it fills, {clauses(tc, all)}.",
    "new": "When it fills, {clauses(tc, all)}.",
    "why": "passes: a plain label for what it marks (rule 7)",
@@ -12078,308 +12078,308 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:132",
+   "key": "yard/packages/protocol/src/narrate.ts:142",
    "old": "More come in.",
    "new": "More come in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:133",
+   "key": "yard/packages/protocol/src/narrate.ts:143",
    "old": "More are called in.",
    "new": "More are called in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:134",
+   "key": "yard/packages/protocol/src/narrate.ts:144",
    "old": "The room is cleared: more come in.",
    "new": "The room is cleared: more come in.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:135",
+   "key": "yard/packages/protocol/src/narrate.ts:145",
    "old": "The room is cleared: they come back.",
    "new": "The room is cleared: they come back.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:167",
+   "key": "yard/packages/protocol/src/narrate.ts:177",
    "old": "{what} lost: no step could take {n === 1 ? \"it\" : \"them\"}.",
    "new": "No step could take {what}, so {n === 1 ? \"it is\" : \"they are\"} lost.",
    "why": "cold read r2: ««what» lost:» opened on a fragment; a whole sentence in ordinary order",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:240",
+   "key": "yard/packages/protocol/src/narrate.ts:270",
    "old": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, the rest of the text happens.",
    "new": "{names(misses)} {each(misses, \"misses\", \"miss\")} this turn: no damage, but the rest of the card still happens.",
    "why": "\"the rest of the text happens\" said of the card",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:241",
+   "key": "yard/packages/protocol/src/narrate.ts:271",
    "old": "{names(paid)} {each(paid, \"is\", \"are\")} marked to miss: {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
    "new": "{names(paid)} would miss this turn, so {each(paid, \"it costs\", \"they cost\")} {screen.drinking.relief.missPaid} more energy to play, and {each(paid, \"it hits\", \"they hit\")}.",
    "why": "cold read r1: «marked to miss» was a machine's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:244",
+   "key": "yard/packages/protocol/src/narrate.ts:274",
    "old": "{names(dead)} {each(dead, \"has\", \"have\")} dead symbols this turn: {spend}.",
    "new": "{names(dead)} {each(dead, \"has\", \"have\")} no symbols this turn: {spend}.",
    "why": "cold read r1: «dead symbols» is the workshop's; the stamp says «No symbols this turn»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:279",
+   "key": "yard/packages/protocol/src/narrate.ts:309",
    "old": "You draw {drawn.join(\", \")}.",
    "new": "You draw {drawn.join(\", \")}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:326",
+   "key": "yard/packages/protocol/src/narrate.ts:357",
    "old": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "new": "Your deck is shuffled into a draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:326:2",
+   "key": "yard/packages/protocol/src/narrate.ts:357:2",
    "old": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "new": "The discard pile is shuffled into a new draw pile of {e.order.length}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:334",
+   "key": "yard/packages/protocol/src/narrate.ts:365",
    "old": "{n.card(e.card)} gets its symbols back.",
    "new": "{n.card(e.card)} gets its symbols back.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:337",
+   "key": "yard/packages/protocol/src/narrate.ts:368",
    "old": "Your hand is full.",
    "new": "Your hand is full.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:342",
+   "key": "yard/packages/protocol/src/narrate.ts:373",
    "old": "(not an attack)",
    "new": "(not an attack)",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:351",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} HP.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} HP.",
-   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines)",
+   "key": "yard/packages/protocol/src/narrate.ts:382",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} nothing of {e.amount}{kind}: {parts}, 0 off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a hit Block took whole; a line every game shares, kept (apply.ts does not write shared lines) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:352",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} HP.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
-   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line",
+   "key": "yard/packages/protocol/src/narrate.ts:383",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
+   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:355",
-   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no HP lost.",
-   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No HP lost.",
-   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw})",
+   "key": "yard/packages/protocol/src/narrate.ts:386",
+   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no {healthWord(w)} lost.",
+   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No {healthWord(w)} lost.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:356",
-   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} HP.",
-   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
-   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw})",
+   "key": "yard/packages/protocol/src/narrate.ts:387",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} {healthWord(w)}.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} {healthWord(w)}.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw}) The merge with the trunk: the trunk names health by the game's word ({healthWord(w)}, \"HP\" in Her Mark), so the decided text reads it too.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:361",
+   "key": "yard/packages/protocol/src/narrate.ts:392",
    "old": "You heal {e.delta}, to {e.after}.",
    "new": "You heal {e.delta} and have {e.after} HP.",
    "why": "cold read r2: «, to «after»» read as a template's tail",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:373",
+   "key": "yard/packages/protocol/src/narrate.ts:404",
    "old": "Drunk {e.after}.",
    "new": "Your Drunk is {e.after}.",
    "why": "cold read r2: «Drunk 3.» is a label, not a log's sentence; the card text's own words («Your Drunk becomes 0»)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:376",
+   "key": "yard/packages/protocol/src/narrate.ts:407",
    "old": "Spend limit {e.delta > 0 ? \"+\" : \"\"}{e.delta} this {e.lasts}.",
    "new": "You can spend {Math.abs(e.delta)} {e.delta > 0 ? \"more\" : \"fewer\"} {Math.abs(e.delta) === 1 ? \"card\" : \"cards\"} this {e.lasts}.",
    "why": "cold read r1: «Spend limit +«delta»» was a receipt",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:403",
+   "key": "yard/packages/protocol/src/narrate.ts:434",
    "old": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "new": "Spent {e.cards.map(n.card).join(\" + \")}: {e.symbols.length === 0 ? \"no symbols\" : e.symbols.join(\", \")}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:407",
+   "key": "yard/packages/protocol/src/narrate.ts:438",
    "old": "Hunch: {e.wilds} wild.",
    "new": "Hunch: {e.wilds} wild.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:411",
+   "key": "yard/packages/protocol/src/narrate.ts:442",
    "old": "The Floor: {e.wilds} wild.",
    "new": "Bad hand: {e.wilds} wild.",
    "why": "as SpendClip.tsx:333, the log's line beside «Hunch: 1 wild.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:423",
+   "key": "yard/packages/protocol/src/narrate.ts:454",
    "old": "{e.added} held for a later step ({heldText(e.symbols, e.wilds)} in all).",
    "new": "{e.added} saved for the next steps.",
    "why": "cold read r2: «(«…» in all)» read as generated; the spend's «Saved for the next steps» chip shows what is held, so the log says what was added",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:430",
+   "key": "yard/packages/protocol/src/narrate.ts:461",
    "old": "{n.step(e.step)} is Rewritten to {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "new": "{n.step(e.step)} turns into {e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.",
    "why": "cold read r1: «is Rewritten to» was a machine's; the words of symbols.ts:325",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:433",
+   "key": "yard/packages/protocol/src/narrate.ts:464",
    "old": "The rival's meter: {e.after}.",
    "new": "The red track is at {e.after}.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:436",
+   "key": "yard/packages/protocol/src/narrate.ts:467",
    "old": "The rival's meter is full.",
    "new": "The red track is full.",
    "why": "cold read r1: «rival» and «boxes» were never shown; the track is drawn red with the runner's face on it (first-run.new.md 22), so it is the red track",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:442",
+   "key": "yard/packages/protocol/src/narrate.ts:473",
    "old": "Turn {e.turn}.",
    "new": "Turn {e.turn}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:447",
+   "key": "yard/packages/protocol/src/narrate.ts:478",
    "old": "You go down{when}.",
    "new": "You go down{when}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:451",
+   "key": "yard/packages/protocol/src/narrate.ts:482",
    "old": "{e.delta >= 0 ? \"+\" : \"\"}{e.delta} gold, {e.after} in all.",
    "new": "{e.delta >= 0 ? \"You get\" : \"You pay\"} {Math.abs(e.delta)} gold and have {e.after}.",
    "why": "cold read r2: «, «after» in all» read as generated; a sentence, the way the heal's now reads",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:464",
+   "key": "yard/packages/protocol/src/narrate.ts:495",
    "old": "Relic, drawn at random: {n.relic(e.relic)}.",
    "new": "Relic, drawn at random: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:464:2",
+   "key": "yard/packages/protocol/src/narrate.ts:495:2",
    "old": "Relic: {n.relic(e.relic)}.",
    "new": "Relic: {n.relic(e.relic)}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:467",
+   "key": "yard/packages/protocol/src/narrate.ts:498",
    "old": "(it leaves at the end of the {e.lifetime})",
    "new": "(it leaves at the end of the {e.lifetime})",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:469",
+   "key": "yard/packages/protocol/src/narrate.ts:500",
    "old": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "new": "{by}{n.card(e.card)} joins your deck{leaves}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:473",
+   "key": "yard/packages/protocol/src/narrate.ts:504",
    "old": "Act {e.act}, day {e.day}.",
    "new": "Act {e.act}, day {e.day}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:479",
+   "key": "yard/packages/protocol/src/narrate.ts:510",
    "old": "The run is won.",
    "new": "The run is won.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:479:2",
+   "key": "yard/packages/protocol/src/narrate.ts:510:2",
    "old": "The run is over.",
    "new": "The run is over.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:491",
+   "key": "yard/packages/protocol/src/narrate.ts:522",
    "old": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}: {e.name.toUpperCase()}.",
    "new": "ACT {[\"ONE\", \"TWO\", \"THREE\"][e.act - 1] ?? e.act}{w.actNames === false ? \"\" : `: ${e.name.toUpperCase()}`}.",
    "why": "Words build (2026-12-09), a string stage 4a added: the act card in the log (rule 186); a line every game shares, kept. It reads the act's name, which the table cuts (content.acts[*].name): W3, which takes the name off the act card, takes it off this line too. the fixer (2026-12-09), the words build's lookers: the log printed the cut name, «ACT TWO: BLACK WATER.»; a game whose words say `actNames: false` (Her Mark's) prints the act's number alone, as its act card does",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:499",
+   "key": "yard/packages/protocol/src/narrate.ts:530",
    "old": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "new": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
    "why": "Words build (2026-12-09): a line every game shares; HG put the total's form in the game's words (Words.totals), so the cold read's fix (no brackets) is noirWords.totals «to»: «you gain 3 Block, to 8.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:502",
+   "key": "yard/packages/protocol/src/narrate.ts:533",
    "old": "You gain {e.delta} energy ({e.after}).",
    "new": "You gain {e.delta} energy and have {e.after}.",
    "why": "as narrate.ts:465",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:526",
+   "key": "yard/packages/protocol/src/narrate.ts:557",
    "old": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "new": "New lead: {n.lead(e.lead)}{e.soured ? \" (soured)\" : \"\"}, open until day {e.lastDay}.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:529",
+   "key": "yard/packages/protocol/src/narrate.ts:560",
    "old": "{n.card(e.card)} leaves your deck.",
    "new": "{n.card(e.card)} leaves your deck.",
    "why": "passes: a plain line in the log, which a player opens to check what happened",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/protocol/src/narrate.ts:535",
+   "key": "yard/packages/protocol/src/narrate.ts:566",
    "old": "{raised.name} is raised to {raised.tierMark.word}.",
    "new": "{raised.name} is raised to {raised.tierMark.word}.",
    "why": "Words build (2026-12-09), a string stage 4a added: HG's line for a card raised to a tier the game names; a line every game shares, kept",
@@ -15102,6 +15102,13 @@
    "section": "chrome"
   },
   {
+   "key": "noirWords.foeNumbers",
+   "old": "twins",
+   "new": "twins",
+   "why": "The merge with the trunk (2026-12-10): not a word on screen: which foes the log and the text game's fight screen number (the trunk's Words.foeNumbers, which took the words build's own switch for the log). Only a foe beside another of its name, as the plates number them: the lookers (2026-12-09) read «The Ragman 5» as a serial number",
+   "section": "chrome"
+  },
+  {
    "key": "noirWords.dayOffAction.rest",
    "old": "rest",
    "new": "rest",
@@ -15169,6 +15176,13 @@
    "old": "brackets",
    "new": "to",
    "why": "Words build (2026-12-09), a string stage 4a added: not a word on screen: the form of a total in the log (HG's Words.totals). Cold read r2 found the total in brackets read as a template's part (narrate.ts:488's entry), so the game says it «, to 8»: «you gain 3 Block, to 8.»",
+   "section": "chrome"
+  },
+  {
+   "key": "noirWords.storyStarts",
+   "old": "when the first case closes",
+   "new": "when the first case closes",
+   "why": "The merge with the trunk (2026-12-10): the trunk's words for the text game's «story» before any passage, «No story yet: it starts when the first case closes.»; plain, understood cold, kept",
    "section": "chrome"
   },
   {
