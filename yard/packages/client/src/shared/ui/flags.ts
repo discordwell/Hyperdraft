@@ -34,11 +34,16 @@ export function flagParts(text: string, meanings: Readonly<Record<string, string
  * cutscene's picture line ("[panel.a1.book] Ten years of names.", the text game's) reads its words alone. Regression
  * (Her Mark 4a's look, finding 11): the live region and the LOG read every cutscene line with its art key before it.
  */
+/** A sentence with its stop. */
+const stop = (x: string): string => (/[.!?]$/.test(x.trim()) ? x : `${x.trim()}.`);
+
 export function plainLine(line: string, meanings: Readonly<Record<string, string>>): string {
   const panel = /^\[panel[./][^\]]*\]\s*(.*)$/.exec(line);
   if (panel !== null) return plainLine(panel[1]!, meanings);
   const set = /^Flag set: \*([^*]+)\*(?::\s*(.*))?$/.exec(line);
-  if (set !== null) return `In the casebook: ${set[2] ?? `${meaningOf(set[1]!, meanings)}.`}`;
+  // With its stop, so the log's next words do not run on ("In the casebook: Sorkin's pawn tickets You heal 5", the words
+  // build's cold look, 2026-12-09).
+  if (set !== null) return `In the casebook: ${stop(set[2] ?? meaningOf(set[1]!, meanings))}`;
   return flagParts(line, meanings)
     .map((p) => ("text" in p ? p.text : p.meaning))
     .join("");

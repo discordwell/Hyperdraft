@@ -148,6 +148,9 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
  * whole over its own colours. Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in
  * 5 s later, the card half empty between.
  */
+/** How long a day off's wordless picture holds before the office. */
+export const DAY_OFF_MS = 2500;
+
 export function Close(props: { readonly frame: Frame }) {
   const store = useStore();
   const snap = useSnap();
@@ -160,6 +163,12 @@ export function Close(props: { readonly frame: Frame }) {
   const answerAt = how.length === 0 ? 0 : howN + SPEECH_PAUSE;
   const total = answer.length === 0 ? howN : answerAt + typedLength(answer);
   const typing = useTyping(total, scene, reduced);
+  // A day off's close is a picture with no words and nothing to choose (WORDS.md rule 8): it goes on to the office by
+  // itself after a breath, as the intro's wordless panel does; a press still goes at once (the words build's screen look,
+  // 2026-12-09: "the day-off pictures have no words but still wait for a click").
+  useHold(DAY_OFF_MS, () => {
+    if (dayOff && total === 0) store.goHub({ at: "office" });
+  }, dayOff && total === 0 ? scene : null);
   const card = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(0);
   useLayoutEffect(() => {

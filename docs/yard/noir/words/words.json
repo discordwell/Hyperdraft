@@ -2831,21 +2831,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:214",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:223",
    "old": "Go home",
    "new": "To the office",
    "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:303",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:312",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:321",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:330",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
