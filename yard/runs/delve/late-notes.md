@@ -544,3 +544,27 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).
 - mark: instruction, kept
 - placed: A2
+
+## LN67
+
+- at: 2026-12-10T17:52:07.851Z
+- by: maintainer
+- rule: The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).
+- mark: instruction, kept
+- placed: T4
+
+## LN68
+
+- at: 2026-12-10T17:52:08.346Z
+- by: maintainer
+- rule: Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.
+- mark: instruction, kept
+- placed: T7
+
+## LN69
+
+- at: 2026-12-10T17:52:08.840Z
+- by: maintainer
+- rule: Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.
+- mark: instruction, kept
+- placed: G1
