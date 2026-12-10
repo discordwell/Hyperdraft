@@ -90,7 +90,7 @@ describe("every brief of every stage", () => {
     expect(numbersIn(fight.text)).not.toContain(String(TARGETS["screen.words-at-rest-fight"].value));
   });
 
-  // The HN check (2026-12-10): the proposal gate read eleven columns of `run/changes.tsv` that no brief named, and a game
+  // The HN check (2026-12-10): the proposal gate read twelve columns of `run/changes.tsv` that no brief named, and a game
   // that drew its map without the shell's attributes left the golden rule of a branching map unchecked. A check says what
   // it reads of the game's work (`Check.needs`), and every brief of every stage it gates says it.
   it("says what each of its stage's checks reads that the game's work makes", () => {
