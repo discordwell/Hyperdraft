@@ -71,6 +71,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--stage-dark": t.stage.dark,
     "--stage-rim": t.stage.rim,
     "--stage-shade": t.stage.shade,
+    // The frame's inks, for a skin that has them (game.ts `ShellTokens.frame`); a skin without them defines none.
+    ...(t.frame === undefined ? {} : { "--frame-page": t.frame.page, "--frame-line": t.frame.line, "--frame-mark": t.frame.mark, "--frame-trough": t.frame.trough, "--caption": t.frame.caption.fill, "--on-caption": t.frame.caption.text }),
     ...Object.fromEntries(Object.entries(skin.game).map(([k, v]) => [`--game-${named("game token", k)}`, v])),
     "--font-display": skin.fonts.faces.display,
     "--font-body": skin.fonts.faces.body,

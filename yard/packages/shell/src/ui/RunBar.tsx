@@ -2,10 +2,18 @@
 // number with its words in a tooltip: `BarItem`), the variant a run plays when it is not the default, the drawers' and
 // the settings' buttons, and a line when the browser will not keep the save. What the bar shows is the game's view's;
 // the frame is the shell's (screen R4, 2026-12-05: words on the bar were six of every page's words at rest).
+//
+// A game may dress it (game.ts `BarDress`; ask T6-video-bar, the third game's bar as the video's own): a picture at its
+// left, dress items (a glyph, a number and one short word, each its own block of words, never a control and never a
+// tooltip's anchor), a middle (the act as a video's chapter), and a progress line under it that fires nothing. Each
+// dress part carries `data-dress`, which `screen.dress` reads. A bar with no dress is drawn as it always was.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
+import type { BarDress, DressItem, ProgressLine } from "../game.ts";
+import { ATTR } from "../page.ts";
+import { Art } from "./Art.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -59,21 +67,93 @@ function VariantMark(props: { readonly name: string | null }) {
   );
 }
 
+/** The progress line's height under a dressed bar, in design px: a caller adds it to the bar's own. */
+export const PROGRESS_H = 22;
+
+/** The picture at a dressed bar's left (BarDress.face), in a ring of the frame's mark: a picture, never a control. */
+function Face(props: { readonly artKey: string; readonly size: number }) {
+  return (
+    <span {...{ [ATTR.dress]: "face" }} aria-hidden="true" style={{ flex: "none", width: props.size, height: props.size, borderRadius: "50%", overflow: "hidden", boxShadow: "0 0 0 var(--stroke) var(--frame-mark, var(--line))" }}>
+      <Art artKey={props.artKey} w={props.size} h={props.size} fit="cover" />
+    </span>
+  );
+}
+
+/**
+ * A dress item (game.ts `DressItem`): its glyph, its number and its word, all drawn at rest. A block of its own, so its
+ * word never joins the bar's other words into a block of five; no tooltip, no focus, nothing to press.
+ */
+export function DressMark(props: { readonly item: DressItem }) {
+  const { glyph, n, word, valueOf } = props.item;
+  return (
+    <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none" }}>
+      <Glyph name={glyph} size={18} />
+      <span data-value-of={valueOf}>{n}</span>
+      <span>{word}</span>
+    </span>
+  );
+}
+
+const share = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0);
+
+/** The progress line (game.ts `ProgressLine`): its word, then its parts, each filled by its share. Nothing in it is pressed. */
+export function Progress(props: { readonly line: ProgressLine; readonly style?: CSSProperties }) {
+  return (
+    <div {...{ [ATTR.dress]: "progress" }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px", height: PROGRESS_H, ...props.style }}>
+      <span className="small" style={{ flex: "none" }}>
+        {props.line.word}
+      </span>
+      {props.line.parts.map((p, i) => (
+        <span key={i} aria-hidden="true" style={{ flex: 1, height: 6, borderRadius: 3, overflow: "hidden", background: "var(--frame-trough, var(--ground))" }}>
+          <span style={{ display: "block", width: `${share(p) * 100}%`, height: "100%", background: "var(--frame-mark, var(--paper))" }} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The bar: `left` and `right` are the game's items; `variant` the run's variant (null: the default or none). The
- * settings' button is always the last thing on it.
+ * settings' button is always the last thing on it. `dress` (with `middle`) dresses it, and its progress line stands
+ * under it, inside the height the caller gives the bar.
  */
-export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties }) {
+export function RunBar(props: { readonly left?: ReactNode; readonly right?: ReactNode; readonly variant?: string | null; readonly style?: CSSProperties; readonly dress?: BarDress; readonly middle?: ReactNode }) {
   const store = useStore();
   const snap = useSnap();
-  return (
-    <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style }}>
+  const dress = props.dress;
+  if (dress === undefined && props.middle === undefined)
+    return (
+      <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style }}>
+        {props.left}
+        <VariantMark name={props.variant ?? null} />
+        <span style={{ flex: 1 }} />
+        {props.right}
+        <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
+        {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+      </div>
+    );
+  const items = dress?.items ?? [];
+  const row = (
+    <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", flex: 1, minHeight: 0 }}>
+      {dress?.face !== undefined && <Face artKey={dress.face} size={28} />}
       {props.left}
       <VariantMark name={props.variant ?? null} />
       <span style={{ flex: 1 }} />
+      {props.middle}
+      {props.middle !== undefined && <span style={{ flex: 1 }} />}
+      {items.map((it, i) => (
+        <DressMark key={i} item={it} />
+      ))}
+      {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
       {props.right}
       <SettingsButton onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} />
       {snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+    </div>
+  );
+  return (
+    <div data-region="run-bar" className="ink display" style={{ display: "flex", flexDirection: "column", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style }}>
+      {row}
+      {dress?.progress !== undefined && <Progress line={dress.progress} />}
     </div>
   );
 }

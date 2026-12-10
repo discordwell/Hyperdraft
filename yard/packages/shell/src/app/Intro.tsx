@@ -3,12 +3,15 @@
 // "Give me an actual intro... a couple of screens for cutscenes"): the picture carries the screen, its lines stand under
 // it, CONTINUE goes on and SKIP leaves the rest. A press anywhere on a screen goes on, Escape skips (keys.ts), and the
 // go-on control takes focus as each screen is drawn, so Enter and Space go on as on the shell's other pages. The page
-// under it is inert (App.tsx): nothing of the game is reached through it.
+// under it is inert (App.tsx): nothing of the game is reached through it. A game with a frame (game.ts `Frame`) has each
+// screen drawn in its window, the picture over its lines as captions, the page's own bar round it (ask T6-video-bar).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DesignBox, Intro, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
+import type { WindowAt } from "../ui/Frame.tsx";
+import { SceneWindow } from "../ui/Frame.tsx";
 
 /** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
 const PICTURE_ASPECT = 1672 / 941;
@@ -37,7 +40,7 @@ const IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, livel
 
 const KEYFRAMES = "@keyframes yard-intro-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }";
 
-export function IntroPanel(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip: () => void }) {
+export function IntroPanel(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly onSkip: () => void; readonly frame?: WindowAt | null }) {
   const go = useRef<HTMLButtonElement>(null);
   const lines = useRef<HTMLDivElement>(null);
   // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
@@ -71,6 +74,32 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
     );
   const at = Math.max(0, Math.min(screens.length - 1, props.at));
   const screen = screens[at]!;
+  const controls = (
+    <>
+      <button type="button" data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
+        SKIP
+      </button>
+      <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+        {screens.map((_, i) => (
+          <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+        ))}
+      </div>
+      <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+        CONTINUE
+      </button>
+    </>
+  );
+  if (props.frame !== undefined && props.frame !== null)
+    return (
+      <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
+        {props.level !== "off" && <style>{KEYFRAMES}</style>}
+        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} words="story" pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
+          <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+            {controls}
+          </div>
+        </SceneWindow>
+      </div>
+    );
   const { w, h } = props.box.size;
   const pw = Math.round(Math.min(w - 2 * MARGIN, (h - 2 * MARGIN - GAP - CONTROLS - linesH) * PICTURE_ASPECT));
   const ph = Math.round(pw / PICTURE_ASPECT);
@@ -105,17 +134,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
         </div>
       </div>
       <div className="row" style={{ width: Math.max(pw, lw), marginTop: "auto", flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
-        <button type="button" data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
-          SKIP
-        </button>
-        <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-          {screens.map((_, i) => (
-            <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
-          ))}
-        </div>
-        <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
-          CONTINUE
-        </button>
+        {controls}
       </div>
     </div>
   );

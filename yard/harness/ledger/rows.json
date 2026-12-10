@@ -3856,5 +3856,19 @@
       "proxy": "a judge, no check: the stage's referee and the session at its gate"
     },
     "proposed": []
+  },
+  {
+    "id": "L61-dress",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Dress round a screen (a picture, counts, a progress line, the lines said over the stage, the window it stands in) never passes for a control, never makes the fight harder to read, and leaves the control that ends the turn its plain words.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.dress"
+    },
+    "proposed": []
   }
 ]

@@ -660,6 +660,12 @@ export type ShellTokens = {
     readonly rim: string;
     readonly shade: string;
   };
+  /**
+   * The frame's inks (`Frame`, `BarDress`, `Caption`), for a game with a frame or dress: the page round the window, the
+   * window's line, the mark (the face's ring, the progress line's fill), the progress line's trough, and a caption's
+   * fill and text. Absent: a game drawn as before.
+   */
+  readonly frame?: { readonly page: string; readonly line: string; readonly mark: string; readonly trough: string; readonly caption: Fill };
 };
 
 export type FontSet = {
@@ -865,6 +871,55 @@ export type GameClient<G extends GameShape> = {
   readonly facts: FactsTable<G>;
   readonly audio: AudioTable | null;
   readonly hooks: GameHooks<G> | null;
+  /** The window its pages stand in (`Frame`); absent for a game drawn on the page's ground. */
+  readonly frame?: Frame;
+};
+
+// ---------------------------------------------------------------------------
+// The frame (ask T6-video-bar; the third game's screen dressed as a video its hero hosts). One rule says which part is
+// whose: what a screen check must read (a number, a word at rest, a control, a line said over the fight, the window a
+// stage or a scene stands in) is the shell's part or is declared to it here; pure dress (a picture, a colour, a shape,
+// a line, a control's own drawing) is the skin's and the client's to draw as they like.
+
+/**
+ * One item of dress on the run bar (ui/RunBar.tsx `DressBar`): a glyph, a number and one short word ("214 watching"),
+ * neither a resource nor a control. Its word is drawn at rest and counts toward the page's words at rest. Its number is
+ * the engine's where it counts something in the run's state (`valueOf`, page.ts `data-value-of`, held to `truth`), and
+ * a joke's own where it counts nothing.
+ */
+export type DressItem = {
+  readonly glyph: string;
+  readonly n: number;
+  readonly word: string;
+  readonly valueOf?: string;
+};
+
+/**
+ * A line of parts under the run bar, each filled by its share of the run done, 0 to 1 (the third game's Route: one part
+ * an act), with one word before it. It fires nothing: no part of it is pressed, dragged or focused.
+ */
+export type ProgressLine = { readonly word: string; readonly parts: readonly number[] };
+
+/** What a game dresses its run bar with: a picture at its left (an art key: the host's face), dress items, a progress line under it. */
+export type BarDress = {
+  readonly face?: string;
+  readonly items: readonly DressItem[];
+  readonly progress?: ProgressLine;
+};
+
+/** A line said over the stage, as a video's caption (ui/Caption.tsx): who says it, and the line, at most `CAPTION_WORDS` words. */
+export type Caption = { readonly by: string; readonly text: string };
+
+/**
+ * The window a fight's stage and a scene's picture stand in, on a page round it (the third game's player window). The
+ * shell draws the page and the window's line in the skin's frame inks (`ShellTokens.frame`), clips the stage to the
+ * window and draws the run's introduction in it; a game lays its pages out inside it. Absent: no frame, as before.
+ */
+export type Frame = {
+  /** The window in the design box at its size. */
+  window(box: DesignBox): Rect;
+  /** The radius of its corners, in design px. */
+  readonly radius: number;
 };
 
 /** A game's index writes `export default defineGame<MyShape>({ ... })`: the shape is checked where it is written. */
