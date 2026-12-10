@@ -35,3 +35,9 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
   recorded runs of the second game (read only, --from the owner's runlogs): first screen 9 lines, 149 words (552 words
   were printed at once before); "and Struck Lode as often" in the rest. Tests: harness/stop/test/balance-glance.test.ts,
   balance.test.ts updated. The skill's "He says he played" row gives him the first screen.
+- Item 4: L26 told while it waits on the band `stack.second-use` (pending harness), carried to T3, T4 and A1, by
+  `pnpm yard note --bind L26 --held "pending:harness | then:check:band:stack.second-use | told:..." --carry T3,T4,A1` on a
+  scratch run. engine.promise-examples holds a row of its own now, L52-examples (L52's quote, by the note tool). The
+  beast's T4 brief from a scratch copy of its run says L26 "told until the check stack.second-use is built".
+  Why told: no check reads that a second use of a game's deck manipulation adds to the first; a module's manipulation
+  is the module's data, and the lab band that measures twice against once is not built.

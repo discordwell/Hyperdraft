@@ -412,8 +412,10 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "engine.promise-examples"
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:stack.second-use",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -4056,6 +4058,20 @@
     "holder": {
       "kind": "check",
       "id": "mechanic.scales-said"
+    },
+    "proposed": []
+  },
+  {
+    "id": "L52-examples",
+    "date": "2026-12-10",
+    "quote": "a lot of the mechanics, when built, simply didn't work as promised ... pick something so that mechanics are likely to work as described",
+    "rule": "Every promise a game's plan makes has an example among its tests that plays it and names it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   }
