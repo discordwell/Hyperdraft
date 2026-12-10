@@ -127,8 +127,12 @@ frame of each screen, tagged `intro` and `intro-screen:<n>`, from `introScreens(
   ```
 
   The keys are the panels G1 makes. The voxel style already models `panel.intro_meadow`.
-- `client/facts.tsx`: in place of `push("intro", s, [INTRO_TAG])`, write
-  `introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : \`intro-${i + 1}\`, s, [INTRO_TAG, \`${INTRO_SCREEN_TAG}:${i + 1}\`]))`.
+- `client/facts.tsx`: in place of `push("intro", s, [INTRO_TAG])`, write one frame of each screen, in order:
+
+  ```ts
+  introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, s, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
+  ```
+
   The imports are `INTRO_SCREEN_TAG` from `page.ts`, `introScreens` from `game.ts` and `INTRO` from `./intro.ts`.
 - `client/art.tsx`: a `FINALS` entry for each panel, so that `picture("panel/intro_meadow")` returns the final's URL.
   Until then the stand-in is drawn, and `screen.intro-read` fails it at G4.
