@@ -38,6 +38,8 @@ export type RunMapProps = {
   readonly backdrop?: string;
   /** The word the stop the player stands on is marked with ("You"). */
   readonly here?: string;
+  /** How much of the skin's ink veils the picture under the map, from 0 (none) to 1; absent, 0.35. */
+  readonly veil?: number;
   readonly style?: CSSProperties;
 };
 
@@ -92,15 +94,16 @@ function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => 
 }
 const NONE: readonly string[] = [];
 
-/** The key's strip under the map, in design pixels. */
-const KEY_H = 40;
+/** The key's strip under the map, in design pixels: one line on a wide map, two on a narrow one (a drawer's column). */
+const keyHeight = (w: number): number => (w >= 640 ? 40 : 72);
 
 export function RunMap(props: RunMapProps) {
   const { map, w, h } = props;
   const at = mapLayout(map);
   const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
   const widest = Math.max(1, ...[...at.values()].map((p) => [...at.values()].filter((q) => q.row === p.row).length));
-  const mapH = h - KEY_H;
+  const keyH = keyHeight(w);
+  const mapH = h - keyH;
   // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
   const stop = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
   const pad = stop * 0.75;
@@ -120,6 +123,8 @@ export function RunMap(props: RunMapProps) {
       {props.backdrop !== undefined && (
         <div style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, borderRadius: "var(--radius)", overflow: "hidden" }}>
           <Art artKey={props.backdrop} w={w} h={mapH} />
+          {/* A veil of the skin's ink over the picture, so the paths and the stops read over any place. */}
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: props.veil ?? 0.35 }} />
         </div>
       )}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -148,7 +153,7 @@ export function RunMap(props: RunMapProps) {
         const p = px(s.id);
         return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} />;
       })}
-      <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: KEY_H, alignItems: "center", justifyContent: "center", gap: 16, flexWrap: "nowrap" }}>
+      <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 16, rowGap: 4, flexWrap: "wrap" }}>
         {kinds.map((k) => (
           <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
         ))}
@@ -206,8 +211,10 @@ function Stop(props: {
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
   const glyph = <Glyph name={props.glyph} size={Math.round(props.size * 0.54)} title={word} />;
+  // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
+  const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = props.here ? (
-    <span className="display small" aria-hidden="true" style={{ position: "absolute", left: props.x - 40, width: 80, top: props.y - size / 2 - 22, textAlign: "center", color: "var(--focus)", pointerEvents: "none" }}>
+    <span className="display small" aria-hidden="true" style={{ position: "absolute", left: leftOf ? props.x - size / 2 - 84 : props.x + size / 2 + 8, width: 76, top: props.y - 10, textAlign: leftOf ? "right" : "left", color: "var(--focus)", pointerEvents: "none" }}>
       {props.hereWord}
     </span>
   ) : null;

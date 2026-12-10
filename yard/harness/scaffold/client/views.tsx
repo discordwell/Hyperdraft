@@ -147,7 +147,8 @@ function Layer(props: Props) {
 function MapDrawer(props: Props) {
   const map = props.model.obs?.run.map;
   if (map === undefined) return null;
-  return <RunMap map={map} open={{}} w={Math.min(900, props.box.size.w - 120)} h={Math.min(620, props.box.size.h - 160)} glyphs={mapGlyphs()} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
+  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the map is drawn to its width.
+  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
