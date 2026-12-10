@@ -3640,9 +3640,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/story.ts shows the theme stop the story plainly and every line in play order with its speaker"
+      "kind": "default",
+      "path": "harness/stop/story.ts",
+      "example": "every stop's page tells the story as a run plays it, the hook, each act's way in, every line with who says it and each ending, as plain text he writes over, his worded lines marked his (stop/test/told.test.ts, on a planted bible)"
     },
     "proposed": []
   },

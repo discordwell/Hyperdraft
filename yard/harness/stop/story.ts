@@ -9,12 +9,23 @@
 //   the villain    the bible (`yard/games/<id>/bible/story.ts`): `spine.villain`, a person of `cast` (name, want, a line)
 //   the one page   `<docs>/story/synthesis.md`, its section headed "On one page" (the story stage's synthesis)
 //   the screens    `<art run>/style/<kept style>/screens/`: the picked style's composed screens (the style stage's)
+//   the telling    the bible's scenes, seams and cast, with the lines the owner worded (`bible/owner-words.json`)
 // A part a game does not have yet is said in its place, with where it would come from; it is never left out.
+//
+// The telling (BRIEF 5.22, the owner: "Tell me the story; tell me the words you're using so I can iterate on it"; row
+// B5.22-story-shown) is the story as a run tells it, on every stop's page: the hook, each act's way in, every line in
+// play order with who says it, and each ending, as plain text he can write over. It is in the game's own words: its
+// people's names, its scenes' titles, its act cards. No key, slot or workshop word is in it; a line whose speaker the
+// cast does not name is said apart, outside the text. The first game's was written by hand once
+// (docs/yard/noir/words/owner-lines.md).
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "../../packages/core/src/manifest.ts";
+import { linesOf } from "../../packages/lint/src/story/runs.ts";
+import type { Bible, Line, Scene } from "../../packages/lint/src/story/types.ts";
+import { isSpine } from "../../packages/lint/src/story/types.ts";
 import type { StopNo } from "../run/state.ts";
 
 /** A part of the head: its text, or why it is missing. */
@@ -24,6 +35,12 @@ export type Villain = { readonly name: string; readonly want: string | null; rea
 
 export type Screen = { readonly file: string; readonly caption: string; readonly uri: string | null };
 
+/**
+ * The story as a run tells it, as plain text the owner writes over, with how many lines it holds and the lines whose
+ * speaker the cast does not name (said apart, never inside the text); or why there is none yet.
+ */
+export type Told = { readonly text: string; readonly lines: number; readonly unnamed: readonly string[]; readonly from: string } | { readonly missing: string };
+
 export type StoryHead = {
   readonly title: Said;
   readonly hook: Said;
@@ -32,6 +49,8 @@ export type StoryHead = {
   readonly onePage: { readonly lines: readonly string[]; readonly from: string } | { readonly missing: string } | null;
   /** The theme stop only (null at the others): the picked style's composed screens, or why there are none. */
   readonly screens: { readonly pictures: readonly Screen[]; readonly from: string } | { readonly missing: string } | null;
+  /** Every stop: the story told plainly (BRIEF 5.22). */
+  readonly told: Told;
 };
 
 export const ONE_PAGE = "On one page";
@@ -50,19 +69,25 @@ export function sectionOf(markdown: string, title: string): readonly string[] | 
   return body;
 }
 
-type BibleLike = { readonly spine?: { readonly villain?: string | null }; readonly cast?: readonly { readonly id: string; readonly name: string; readonly want?: string; readonly voice?: readonly string[] }[] };
+/** A bible as far as a page reads it: any part may be missing in an early one. */
+type BibleLike = Partial<Pick<Bible, "scenes" | "seams">> & { readonly spine?: { readonly villain?: string | null }; readonly cast?: readonly { readonly id: string; readonly name: string; readonly want?: string; readonly voice?: readonly string[] }[] };
 
-async function villainOf(m: Manifest): Promise<StoryHead["villain"]> {
+/** The game's bible, as every game declares it (`yard/games/<id>/bible/story.ts`, export `story`), or why it is not read. */
+async function bibleOf(m: Manifest): Promise<{ readonly bible: BibleLike; readonly shown: string } | { readonly missing: string; readonly why: "none" | "unread" }> {
   const shown = `yard/games/${m.id}/bible/story.ts`;
   const file = join(m.root, shown);
-  if (!existsSync(file)) return { missing: `no villain yet: ${shown} does not exist (the story stage writes it)` };
-  let bible: BibleLike | undefined;
+  if (!existsSync(file)) return { missing: `${shown} does not exist (the story stage writes it)`, why: "none" };
   try {
-    bible = ((await import(pathToFileURL(file).href)) as { readonly story?: BibleLike }).story;
+    const bible = ((await import(pathToFileURL(file).href)) as { readonly story?: BibleLike }).story;
+    return bible === undefined ? { missing: `${shown} exports no \`story\``, why: "unread" } : { bible, shown };
   } catch (e) {
-    return { missing: `no villain read: ${shown} did not load (${e instanceof Error ? e.message.split("\n")[0] : String(e)})` };
+    return { missing: `${shown} did not load (${e instanceof Error ? e.message.split("\n")[0] : String(e)})`, why: "unread" };
   }
-  if (bible === undefined) return { missing: `no villain read: ${shown} exports no \`story\`` };
+}
+
+function villainOf(read: Awaited<ReturnType<typeof bibleOf>>): StoryHead["villain"] {
+  if ("missing" in read) return { missing: read.why === "none" ? `no villain yet: ${read.missing}` : `no villain read: ${read.missing}` };
+  const { bible, shown } = read;
   const id = bible.spine?.villain ?? null;
   if (id === null) return { missing: `no villain: the bible's spine names none (${shown})` };
   const p = (bible.cast ?? []).find((x) => x.id === id);
@@ -102,17 +127,92 @@ function screensOf(m: Manifest, budget: number): { readonly head: NonNullable<St
 export async function storyHeadOf(m: Manifest | null, game: string, n: StopNo, budget: number): Promise<{ readonly head: StoryHead; readonly used: number }> {
   if (m === null) {
     const missing = `no manifest: yard/games/${game}/game.json does not exist`;
-    return { head: { title: { missing }, hook: { missing }, villain: { missing }, onePage: n === 1 ? { missing } : null, screens: n === 1 ? { missing } : null }, used: 0 };
+    return { head: { title: { missing }, hook: { missing }, villain: { missing }, onePage: n === 1 ? { missing } : null, screens: n === 1 ? { missing } : null, told: { missing: NO_LINES } }, used: 0 };
   }
   const screens = n === 1 ? screensOf(m, budget) : null;
+  const read = await bibleOf(m);
   return {
     head: {
       title: { text: m.title },
       hook: m.hook === undefined ? { missing: `no hook yet: yard/games/${m.id}/game.json names none (the story stage settles it, beside the title)` } : { text: m.hook },
-      villain: await villainOf(m),
+      villain: villainOf(read),
+      told: "missing" in read ? { missing: read.why === "none" ? NO_LINES : `The story's lines were not read: ${read.missing}.` } : toldOf(m, read.bible, ownerWordsOf(m), read.shown),
       onePage: n === 1 ? onePageOf(m) : null,
       screens: screens?.head ?? null,
     },
     used: screens?.used ?? 0,
   };
+}
+
+// ---- the story told plainly (BRIEF 5.22) -----------------------------------------------------------------------------
+
+/** What a game with no lines yet says, in one sentence. */
+export const NO_LINES = "No one speaks in this game yet: its lines come with its story.";
+
+/** What the owner is told above the text, as the first game's page told him (owner-lines.md). */
+export const WRITE_OVER = "Write over any line you want worded another way. A line you word is yours, and it stays.";
+
+const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const plainWhen = (w: string): string => w.replace(/[*_`]/g, "").trim();
+const key = (s: string): string => s.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+
+/** The lines the owner worded (docs/yard/harness/WORDS.md rule 10): `bible/owner-words.json`, `[{ "text", "said" }]`. */
+function ownerWordsOf(m: Manifest): ReadonlyMap<string, string> {
+  const file = join(m.root, "yard", "games", m.id, "bible", "owner-words.json");
+  if (!existsSync(file)) return new Map();
+  try {
+    const raw = JSON.parse(readFileSync(file, "utf8")) as readonly { readonly text?: unknown; readonly said?: unknown }[];
+    return new Map(raw.flatMap((w) => (typeof w.text === "string" ? [[key(w.text), typeof w.said === "string" ? w.said : ""] as const] : [])));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Within an act: by day, a scene every run sees before one the player may take, then as the bible writes them. */
+const inOrder = (scenes: readonly Scene[]): readonly Scene[] =>
+  scenes.map((s, i) => ({ s, i })).sort((a, b) => a.s.day - b.s.day || Number(!isSpine(a.s.slot)) - Number(!isSpine(b.s.slot)) || a.i - b.i).map((x) => x.s);
+
+/**
+ * The story as a run tells it, as plain text (BRIEF 5.22): the title and the hook, then each act under its own card's
+ * words with every scene in play order and every line with who says it, then how it ends. A scene a run may not see
+ * says so in plain words: one of several, if the player takes it, on Hard. Exported for its test.
+ */
+export function toldOf(m: Pick<Manifest, "title" | "hook">, bible: BibleLike, owner: ReadonlyMap<string, string>, from: string): Told {
+  const names = new Map((bible.cast ?? []).map((p) => [p.id, p.name]));
+  const scenes = bible.scenes ?? [];
+  const unnamed: string[] = [];
+  let lines = 0;
+  const titleOf = new Map(scenes.map((s) => [s.key, s.title]));
+  const line = (l: Line): string => {
+    lines++;
+    const mine = owner.has(key(l.text)) ? " (your words)" : "";
+    if (l.by === "narrator") return `  ${l.text}${mine}`;
+    const who = names.get(l.by);
+    if (who === undefined) unnamed.push(`"${l.text}" is said by "${l.by}", whom the cast does not name`);
+    const when = l.when === undefined ? "" : `, ${plainWhen(l.when)}`;
+    const name = who ?? "Someone";
+    return `  ${name.charAt(0).toUpperCase()}${name.slice(1)}${when}: ${l.text}${mine}`;
+  };
+  const scene = (s: Scene, also: string | null): string[] => {
+    const notes = [also, s.hard === true ? "on Hard" : null, !isSpine(s.slot) ? "if you take it" : null, s.follows !== undefined && titleOf.has(s.follows) ? `after ${titleOf.get(s.follows)}` : null].filter((x): x is string => x !== null);
+    const said = linesOf(s);
+    return ["", `${s.title}${notes.length ? ` (${notes.join("; ")})` : ""}`, ...(said.length ? said.map(line) : ["  No line: its pictures tell it."])];
+  };
+  const acts = [...new Set(scenes.map((s) => s.act))].sort((a, b) => a - b);
+  const endings = scenes.filter((s) => s.slot === "ending");
+  const out: string[] = [m.title, ...(m.hook === undefined ? [] : ["", m.hook]), "", WRITE_OVER];
+  for (const act of acts) {
+    const card = (bible.seams ?? []).find((x) => x.to === act)?.steps.find((st) => st.kind === "act-card");
+    out.push("", "", card !== undefined && card.kind === "act-card" ? card.words : `Act ${NUMBER_WORDS[act] ?? act}`);
+    const here = inOrder(scenes.filter((s) => s.act === act && s.slot !== "ending"));
+    const groups = new Map<string, number>();
+    for (const s of here) if (s.group !== undefined) groups.set(s.group, (groups.get(s.group) ?? 0) + 1);
+    for (const s of here) out.push(...scene(s, s.group !== undefined && (groups.get(s.group) ?? 0) > 1 ? `one of ${NUMBER_WORDS[groups.get(s.group)!]?.toLowerCase() ?? groups.get(s.group)} a run sees` : null));
+  }
+  if (endings.length > 0) {
+    out.push("", "", endings.length === 1 ? "How it ends" : "How it can end");
+    for (const s of inOrder(endings)) out.push(...scene(s, null));
+  }
+  if (lines === 0) return { missing: "The story has no line yet: its scenes hold none." };
+  return { text: `${out.join("\n").trim()}\n`, lines, unnamed, from };
 }

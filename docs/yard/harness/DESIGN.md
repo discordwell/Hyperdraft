@@ -230,7 +230,14 @@ and published by the session. Every page opens on the game's title, its hook
 sentence and its villain (the manifest's `title` and `hook`, the bible's
 `spine.villain`), and at the theme on the story's one page and the picked
 style's composed screens, before anything else (BRIEF 5.17: the story is
-decided before anything is built on it; `harness/stop/story.ts`). A part a game
+decided before anything is built on it; `harness/stop/story.ts`). Then, on
+every page, the story as it is told (BRIEF 5.22: "Tell me the story; tell me
+the words you're using so I can iterate on it"): the hook, each act under its
+card's words, every line in the order a run plays it with who says it, and
+each ending, as plain text he writes over, read from the game's bible and the
+lines he worded (`bible/owner-words.json`), in the game's own words and with
+nothing of the workshop; a line whose speaker the cast does not name is said
+under it. A game with no lines yet says so in one sentence. A part a game
 lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |

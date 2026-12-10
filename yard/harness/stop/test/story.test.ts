@@ -37,7 +37,7 @@ describe("a game's theme page", () => {
     const f = at(1, "lamp");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
     expect(html).toContain("<h1>The Lamp</h1>");
-    expect(sections(html).slice(0, 4)).toEqual(["story", "one-page", "screens", "play"]);
+    expect(sections(html).slice(0, 5)).toEqual(["story", "one-page", "screens", "told", "play"]);
     const story = part(html, "story");
     expect(story).toContain('<p class="hook">A lamp goes out, and you must light it.</p>');
     expect(story).toMatch(/The villain:<\/span> <b>Vera Holt<\/b>\. Wants the dark kept/);
@@ -58,7 +58,7 @@ describe("a game's theme page", () => {
     writeFileSync(join(screens, "fight-act1-1440.png"), PNG);
     const f = at(1, "lamp-lit");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS, manifest: fixtureManifest("lamp-lit", copy.root) })).file, "utf8");
-    expect(sections(html).slice(0, 4)).toEqual(["story", "one-page", "screens", "play"]);
+    expect(sections(html).slice(0, 5)).toEqual(["story", "one-page", "screens", "told", "play"]);
     expect(part(html, "screens")).toContain("art-runs/yard-lamp-lit/style/print/screens");
     expect(part(html, "screens")).toContain('<img src="data:image/png;base64,');
     expect(part(html, "screens")).not.toContain("No composed screens");
@@ -67,7 +67,7 @@ describe("a game's theme page", () => {
   it("keeps the title, the hook and the villain first at Act 1's stop, with the grade under the title", async () => {
     const f = at(2, "lamp");
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest: fixtureManifest("lamp") })).file, "utf8");
-    expect(sections(html).slice(0, 2)).toEqual(["story", "play"]);
+    expect(sections(html).slice(0, 3)).toEqual(["story", "told", "play"]);
     expect(html.indexOf("<h1>The Lamp</h1>")).toBeLessThan(html.indexOf("Grade so far:"));
     expect(html.indexOf("Grade so far:")).toBeLessThan(html.indexOf('<section id="story">'));
   });

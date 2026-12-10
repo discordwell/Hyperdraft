@@ -63,6 +63,7 @@ footer{color:var(--muted);font-size:12px;padding-bottom:28px}
 .hook{font-size:20px;line-height:1.35;font-weight:600;margin:4px 0 10px}
 .villain q{font-style:italic;color:var(--muted)}
 .missing{color:var(--warn)}
+textarea.told{width:100%;min-height:12em;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 .grade-line{margin:2px 0 4px}
 @media (max-width:600px){header h1{font-size:22px}.tile b{font-size:22px}}
 `;
@@ -253,6 +254,22 @@ function onePage(d: StopData): string {
   return section("one-page", "On one page", "missing" in p ? missingP(p.missing) : `${markdown(p.lines)}<p class="muted">From <code>${esc(p.from)}</code>.</p>`);
 }
 
+/**
+ * The story as a run tells it, every line with who says it, as plain text the owner writes over (BRIEF 5.22). A line
+ * whose speaker the cast does not name is said under it, never inside it.
+ */
+function told(d: StopData): string {
+  const t = d.story.told;
+  if ("missing" in t) return section("told", "The story, as it is told", `<p class="muted">${esc(t.missing)}</p>`);
+  const rows = Math.min(40, t.text.split("\n").length + 1);
+  const unnamed = t.unnamed.length ? `<p class="missing">Not shown with a name: ${esc(t.unnamed.join("; "))}.</p>` : "";
+  return section(
+    "told",
+    "The story, as it is told",
+    `<p class="muted">Every line in the order a run plays it, ${t.lines} in all.</p><textarea class="told" rows="${rows}" spellcheck="false" aria-label="The story, every line in order">${esc(t.text)}</textarea>${unnamed}<p class="muted">From <code>${esc(t.from)}</code>.</p>`,
+  );
+}
+
 /** The advisory lists the stages hold open, each line as its check wrote it; drawn only when a stage holds one. */
 function listed(d: StopData): string {
   if (d.listed.length === 0) return "";
@@ -282,6 +299,7 @@ export function renderStopPage(d: StopData): string {
     onePage(d),
     screens(d),
     d.marks ? marks(d.marks) : "",
+    told(d),
     tiles(d),
     strip(d),
     play(d),
