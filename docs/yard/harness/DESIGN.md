@@ -905,6 +905,7 @@ type Check = {
   bill?: { arms: number; seeds: number; interval: number };
   plants: readonly PlantId[];    // at least one
   least?: (plan: Plan) => number;  // the fewest things it must examine
+  needs?: string;                // what a stage it gates makes for it to read; every brief of that stage prints it
   run(game: Game, ctx: Ctx): Promise<Verdict>;
 };
 type Verdict = {
@@ -924,6 +925,13 @@ A table without its stamps is not a result. Every comparison is on paired
 seeds with an interval (P4), against the game before the change (P5). Three
 seed pools: dev to work, confirm to confirm, frozen read once a stop. A second
 frozen read fails.
+
+A check that reads something a stage makes (a file, its columns, a field the game
+declares) says so in `needs`, in a sentence with no number, and the gate section of
+every brief of every stage it gates prints it. Without it the seat learns the input
+only from the gate's first failure, and a rule that asks nothing of a game lacking
+the thing (a map, a wiki) passes a game that built it its own way (the HN check,
+2026-12-10).
 
 ### 3.2 Gate, band, advisory
 
