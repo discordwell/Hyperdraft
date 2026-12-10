@@ -13,3 +13,8 @@
 {"at":"2026-12-10T11:48:05.880Z","kind":"message","judge":"session","restate":["The map screen is drawn as a thing of the game's world: the Site's own map, with the player's course plotted on it."],"rows":["LN23"],"fixes":[],"conflicts":[]}
 {"at":"2026-12-10T11:48:25.835Z","kind":"bind","rows":["LN24"],"before":"no row","after":"a judge, no check: the stop-1 reader and T6's referee"}
 {"at":"2026-12-10T15:02:18.637Z","kind":"bind","rows":["LN25"],"before":"no row","after":"a judge, no check: T6's referee and the stop-1 reader"}
+{"at":"2026-12-10T16:32:59.180Z","kind":"bind","rows":["LN26"],"before":"no row","after":"a judge, no check: T7's cold reader and the stop-1 reader"}
+{"at":"2026-12-10T16:33:07.803Z","kind":"bind","rows":["LN27"],"before":"no row","after":"a judge, no check: T7's cold reader and the stop-1 reader"}
+{"at":"2026-12-10T16:33:08.316Z","kind":"bind","rows":["LN28"],"before":"no row","after":"a judge, no check: T7's cold reader and the stop-1 reader"}
+{"at":"2026-12-10T17:52:06.840Z","kind":"bind","rows":["LN29"],"before":"no row","after":"a judge, no check: the stage's verifier and the session at its gate"}
+{"at":"2026-12-10T17:52:07.339Z","kind":"bind","rows":["LN30"],"before":"no row","after":"a judge, no check: the stage's verifier and the session at its gate"}

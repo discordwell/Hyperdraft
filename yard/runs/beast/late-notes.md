@@ -176,3 +176,43 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The story's sentence that like-and-subscribe is in the Beast's mouth only (story 5.4) does not bind the style: by LN17 the screen's own dress may joke too (the thumbs-up, the bell, the view count, the play button's label), while every control still says plainly what it does (LN24).
 - mark: instruction, kept
 - placed: T6
+
+## LN26
+
+- at: 2026-12-10T16:32:59.180Z
+- by: maintainer
+- rule: A fight screen reads at a glance as a video being watched (LN18), louder than a thin line and one bar, in the made-up site's dress and without costing a control its plain meaning or the fight its reading (LN24).
+- mark: instruction, kept
+- placed: T7
+
+## LN27
+
+- at: 2026-12-10T16:33:07.803Z
+- by: maintainer
+- rule: A like-and-subscribe joke stands by the end-turn play control itself, in his chalk, because LN17 puts the references with the button and the style round left them on the cover and in the counts alone.
+- mark: instruction, kept
+- placed: T7
+
+## LN28
+
+- at: 2026-12-10T16:33:08.316Z
+- by: maintainer
+- rule: Each old thing's attack is painted as its worst and dreadful while its idle and its hit stay afraid of him, because a horror that never looks like one halves the joke of LN19.
+- mark: instruction, kept
+- placed: T7
+
+## LN29
+
+- at: 2026-12-10T17:52:06.840Z
+- by: maintainer
+- rule: Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens on the kept style's screens into docs/yard/beast/style/references.json, as yard/notes/harness-HO.md gives the command, since art.screens reads undecided without it.
+- mark: instruction, kept
+- placed: T7
+
+## LN30
+
+- at: 2026-12-10T17:52:07.339Z
+- by: maintainer
+- rule: Before the pool's names are checked, the seat fills the game's titles list with python3 yard/tools/research/titles.py fill as yard/notes/harness-HO.md gives the command, reading the saved pages again through the research tools where the story seat's scratch is gone, and runs its lint.
+- mark: instruction, kept
+- placed: A3

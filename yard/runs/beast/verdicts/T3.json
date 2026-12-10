@@ -1,0 +1,31 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T3"
+  },
+  "at": "2026-12-10T19:07:58.649Z",
+  "machine": {
+    "mechanicsHash": "f8e1078e7a51778f",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "57d0a2d53fb7",
+    "load": 20.7
+  },
+  "plan": {
+    "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {},
+  "verdicts": [],
+  "refused": [],
+  "blocking": []
+}
