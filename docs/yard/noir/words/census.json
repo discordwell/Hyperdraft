@@ -5270,7 +5270,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:281",
    "text": "OFFICE",
    "words": 1,
    "kind": "button",
@@ -5282,7 +5282,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:281:2",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -5294,7 +5294,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:3",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:281:3",
    "text": "Home, over the shoe repair.",
    "words": 5,
    "kind": "tooltip",
@@ -5306,7 +5306,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:308",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:310",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -5318,7 +5318,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:334",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:336",
    "text": "Put the lead back",
    "words": 4,
    "kind": "screen reader",
