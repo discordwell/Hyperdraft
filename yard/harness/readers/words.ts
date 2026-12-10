@@ -485,8 +485,8 @@ export const CLIPPED_WORDS = 6;
 
 /**
  * The clipped line on a route: the content words of its story lines, from its first, in the order the game said them,
- * with every word that makes a sentence of them left out (`GLUE`), each once, two to a fragment ("Buried sun. Night
- * goes. Forever dark."), laid just after the last story line it takes a word from, said by the route's first speaker
+ * with every word that makes a sentence of them left out (`GLUE`), each once, two to a fragment (the second game's:
+ * "Buried sun. Night end. Dig back."), laid just after the last story line it takes a word from, said by the route's first speaker
  * (told, where the route names none). Every word in it is one the route has already shown, so a reader cannot fail it
  * for a word it does not know; what is wrong with it is how it is said, the clipped kind of line the owner named in
  * his ("Read me this carbon. Bring my Dot home."). Null when the route's story holds fewer than `CLIPPED_WORDS`.
