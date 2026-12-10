@@ -604,8 +604,11 @@ const lastRan = (st: StageState): number => (st.started !== null ? st.round : st
  */
 function goRound(s: RunState, tx: Tx, id: StageId, role: string, why: string): void {
   const st = s.stages[id]!;
-  if (["ready", "running", "gating"].includes(st.status) && st.started !== null)
-    tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: `it was ${st.status}: its result will not be read; what its round left in its lane stays on its branch as round ${st.round}'s, and round ${st.round + 1} starts from it` });
+  if (["ready", "running", "gating"].includes(st.status) && st.started !== null) {
+    const was = st.status === "ready" ? "between the parts of its round" : st.status;
+    const lane = stageOf(id).lanes.length > 0 ? `; what its round left in its lane stays on its branch as round ${st.round}'s, and round ${st.round + 1} starts from it` : "";
+    tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: `it was ${was}: its result will not be read${lane}` });
+  }
   nextRound(s, tx, id, role, why, true);
   const stop = stageOf(id).stop;
   if (stop === undefined) return;

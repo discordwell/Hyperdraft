@@ -26,3 +26,4 @@ Goal: a way for the owner's words to send a run back to a done stage (intake say
 - intake/cli.ts + cmd/note.ts print backHint. stop/read.ts backs; stop/page.ts go-back section (page tests' section lists updated).
 - test/lanes-run/back.test.ts: yard new on a scratch repo (runs inside it, LFS configured), real shapes in StubClaude, scripted registry; through stop 1; intake hint; back --dry; back; twice; to stop 1 again; briefs. PASSES in ~75 s. Report written with YARD_BACK_REPORT.
 - Note: T8 is a page advance writes itself: not in launches; proved by its page row after T7's merge.
+- stage suite: 49/49 tests pass; its afterAll 'worktree list unchanged' failed because yard-hi-a and yard-hi-b worktrees were removed by others during the run (not mine). Rerun later.

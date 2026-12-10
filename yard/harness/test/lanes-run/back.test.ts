@@ -274,6 +274,9 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     expect(after.filter((l) => l.stage === "T3").map((l) => l.role)).toEqual(["following"]);
     const s = readState(dir);
     expect(s.stops["1"].visits).toBe(2);
+    // The stop's page, written again, says the run was sent back and how a "go back" is taken.
+    const html = readFileSync(join(dir, "stops", "1", "index.html"), "utf8");
+    expect(html).toContain(`back to <b>T2, T6</b> on your words (<code>${rows.join(", ")}</code>), keeping T3. They were done again; T3, T4, T5, T7, T8 followed on what changed.`);
     report.push("## After yard back, to the first stop again", "", ...after.map((l) => `    ${l.stage} r${l.round} p${l.part} ${l.work} (${l.role})${l.seats.length ? `: ${l.seats.join(", ")}` : ""}`), "");
   });
 
