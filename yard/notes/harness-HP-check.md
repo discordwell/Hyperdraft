@@ -162,7 +162,17 @@ What is not held: a window that shrinks the stage's figures while every word, ca
 reads a figure's height on the stage (at 40% the figures stood a few pixels tall, and only the rest of the page's
 faults stopped it).
 
-**Every existing game's loops.** PENDING-LOOPS
+**Every existing game's loops.** At the head with the walker fix, one browser at a time: the stub's
+`pnpm gfx` green (33 frames, 0 failing, 26 of 26 plants) and `pnpm gfx:input` 37 passed, 6 skipped (the dress specs:
+no frame); the map fixture's the same, green and 37 passed, 6 skipped, and T7's checks on its facts all pass
+(`screen.map-shows-ahead` 40 pages, `screen.harder-way` 35, as HO left them). HO and HP-B read the same counts. B
+compared the markup of every scripted frame at the base and at its branch for the stub, the map fixture, the bench and
+the second game, none differing; I read the code paths instead: a bar with no dress returns the old markup, and the
+app draws no page, line or clip without a frame. The second game's loop is red at the trunk itself: its client does not
+typecheck (`table.tsx` still draws the course's op `follow`), and two fight frames throw "Cannot read properties of
+undefined (reading 'replaceAll')"; its own fight tests fail the same three at a scratch copy of the trunk (d1fa4c423).
+Its facts were written all the same, and `screen.dress` passes them (260 pages). The stub fails `screen.harder-way` on
+its lead board ("a page with one choice"), as at the trunk; not HP's.
 
 ## 5. Scenes
 
@@ -234,7 +244,7 @@ scratch):
 | `engine.promise-examples` | blind | blind | blind | blind | pass, 27 promises | blind (no plan yet) |
 | `engine.text-from-data` | pass, 208 | pass, 7 | pass, 7 | pass, 7 | pass, 40 | pass, 7 |
 | `content.route-gain` | pass, no map | pass, no map | fail, no result | pass, no map | pass, no map | pass, no map yet |
-| `screen.dress` | PENDING | PENDING | PENDING | pass, 165 pages | PENDING | no client yet |
+| `screen.dress` | its own client: no frame facts, not read | pass, 165 pages | pass, 165 pages | pass, 165 pages | pass, 260 pages | no client yet |
 
 A blind gate blocks. `engine.promise-examples` reads blind on a game with no plan (`bible/plan.ts`), which the first
 game, the fixtures and the beast (before T4 writes one) are; none of them runs T4, A1 or A3 again.
