@@ -1565,7 +1565,8 @@ export class Director {
         continue;
       }
       if (!r.slot.still(t) || Math.abs(r.slot.at(t) - r.slot.final()) >= 0.5) return false;
-      if (!r.lunge.still(t) || t < r.homing || !r.alpha.still(t)) return false;
+      // Home from a blow within half a pixel: the walk home's last ease is not waited for.
+      if (Math.abs(r.lunge.at(t) - r.lunge.final()) >= 0.5 || !r.alpha.still(t)) return false;
       if (t < Math.max(r.slot.endsAt(), r.alpha.endsAt()) + ARRIVE_FADE_MS) return false;
     }
     return true;
