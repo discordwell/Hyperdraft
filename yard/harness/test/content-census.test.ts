@@ -15,6 +15,8 @@ import twoAtOnce from "../plants/content/two-called-at-once.plant.ts";
 import carried from "../checks/content/iterations-carried-census.check.ts";
 import keptToOne, { KEPT_TO_ONE, ledgerRoot } from "../plants/content/lesson-kept-to-one-game.plant.ts";
 import { YARD } from "./toy.ts";
+import rarePity from "../checks/content/rare-pity.check.ts";
+import pityOff, { withPity } from "../plants/content/pity-off.plant.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -67,5 +69,19 @@ describe("content.iterations-carried-census", () => {
     const v = await carried.run(stub, { ...ctxOf(), root: YARD });
     expect(v.evidence).toMatch(/^\d+ rows: \d+ for every game wait on a holder; \d+ of one game's are held by a check that runs on every game; \d+ of one game's are told in that game's briefs alone$/);
     expect(v.entries!.some((e) => e.path.startsWith("LN20 (every game): waits on"))).toBe(true);
+  });
+});
+
+describe("content.rare-pity", () => {
+  it("lists its plant: an economy whose chance of a rare never rises", async () => {
+    const made = await pityOff.make(stub, ctxOf());
+    const v = await rarePity.run(made.game, made.ctx);
+    expect(v.entries!.map((e) => e.path)).toEqual(["economy.rarePity: the chance of a rare never rises (perCommon 0, start 0)"]);
+  });
+
+  it("lists nothing with the first game's pity, the boss's offer drawn from rares", async () => {
+    const v = await rarePity.run(withPity(stub, -500, 100), ctxOf());
+    expect([v.state, v.entries]).toEqual(["pass", []]);
+    expect(v.evidence).toMatch(/^rare pity: start -500, \+100 a common offered; 1 boss encounters/);
   });
 });
