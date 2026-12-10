@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -7,7 +7,7 @@ Bill: 5.6 of 250 agent-hours planned; 0 model runs (not planned); most: T1 3.5 o
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 10 rows; 8 taken, 2 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by delve T6, words free, harness free.
+Lanes: gameplay held by delve T3, graphics held by T6, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
