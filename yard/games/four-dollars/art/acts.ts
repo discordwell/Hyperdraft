@@ -453,16 +453,19 @@ const P = (id: string): string => `bg/case/${id}`;
 export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   // Act 2 (act2-staged §4 to §8)
   last_call_at_the_gilded_bell: { act: 2, plate: P("last_call_at_the_gilded_bell"), enemies: ["bouncer", "precinct_dick", "flatfoot", "torpedo"], people: [{ id: "dot", x: 0.12 }, { id: "benny", x: 0.96, lift: 0.1, enemy: true }] },
-  union_hall_thursday_night: { act: 2, plate: P("union_hall_thursday_night"), enemies: ["picket_captain", "sandhog", "torpedo", "goon"], people: [{ id: "chairman", x: 0.9, lift: 0.18 }, { id: "dunne", x: 0.58 }] },
+  // Words-art 2 (2026-12-09; act2/act3.pictures.md): Gorski in his chair and Dot at the clerk's table on the dais, a figure of its own.
+  union_hall_thursday_night: { act: 2, plate: P("union_hall_thursday_night"), enemies: ["picket_captain", "sandhog", "torpedo", "goon"], people: [{ id: "chairman", x: 0.9, lift: 0.18 }, { id: "dunne", x: 0.58 }, { id: "chairman_seated", x: 0.08, lift: 0.18 }, { id: "dot_clerk", x: 0.1 }] },
   sluice_gate_nine: { act: 2, plate: P("sluice_gate_nine"), enemies: ["dunne", "sandhog", "torpedo"], people: [] },
   crates_off_the_molly_b: { act: 2, plate: "bg/district/narrows", enemies: ["bootlegger", "precinct_dick", "torpedo", "goon"], people: [] },
   the_steward_in_the_footing: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "sandhog", "goon", "torpedo", "flatfoot"], people: [] },
   // Top-up 4 (2026-12-07): content's Coffee on the Picket Line (yard-join act2/street.ts), the old sandhog at his drum at 0.07.
-  picket_coffee: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "precinct_dick", "flatfoot", "goon", "sandhog", "bootlegger", "torpedo"], people: [{ id: "old_sandhog", x: 0.07 }, { id: "old_miner", x: 0.07 }] },
+  // Words-art 2 (2026-12-09; act2.pictures.md): the strikers' urn up on the strikebreakers' wagon, a thing of its own.
+  picket_coffee: { act: 2, plate: "bg/district/cut", enemies: ["picket_captain", "precinct_dick", "flatfoot", "goon", "sandhog", "bootlegger", "torpedo"], people: [{ id: "old_sandhog", x: 0.07 }, { id: "old_miner", x: 0.07 }, { id: "coffee_wagon", x: 0.8 }] },
   rosa_hears_things: { act: 2, plate: P("rosa_hears_things"), enemies: ["bouncer", "bookkeeper", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [{ id: "rosa", x: 0.06 }] },
   the_hill_account: { act: 2, plate: P("the_hill_account"), enemies: ["bouncer", "precinct_dick", "torpedo", "bootlegger", "flatfoot"], people: [] },
   glass_plates: { act: 2, plate: P("glass_plates"), enemies: ["precinct_dick", "picket_captain", "bootlegger", "torpedo", "sandhog", "goon"], people: [{ id: "inspector", x: 0.04 }] },
-  section_four: { act: 2, plate: P("section_four"), enemies: [], people: [{ id: "trapped_sandhog", x: 0.72 }] },
+  // Words-art 2 (2026-12-09; act2/act3.pictures.md): the company guard and Strand at the gate at the left, a figure of its own.
+  section_four: { act: 2, plate: P("section_four"), enemies: [], people: [{ id: "trapped_sandhog", x: 0.72 }, { id: "company_guard", x: 0.04 }, { id: "strand", x: 0.11 }] },
   the_deacons_furnace: { act: 2, plate: P("the_deacons_furnace"), enemies: ["bootlegger", "bookkeeper", "precinct_dick", "coyle", "torpedo"], people: [] },
   pour_night: { act: 2, plate: P("pour_night"), enemies: ["gus", "sandhog", "precinct_dick", "picket_captain", "torpedo"], people: [{ id: "men_in_the_forms", x: 0.1, lift: 0.04 }] },
   bennys_envelope: { act: 2, plate: P("last_call_at_the_gilded_bell"), enemies: ["flatfoot", "precinct_dick", "benny"], people: [] },
@@ -474,14 +477,18 @@ export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   black_water: { act: 2, plate: P("sluice_gate_nine"), enemies: ["hale", "diver", "deep_shift", "torpedo"], people: [{ id: "strikers", x: 0.9, lift: 0.1 }] },
   a_truck_off_pier_nine_act3: { act: 3, plate: "bg/case/a_truck_off_pier_nine_act1", enemies: ["hollow_man", "usher", "lamplighter"], people: [{ id: "laundry_driver", x: 0.14 }] },
   // Act 3 (act3-staged §3)
-  the_civic_improvement_ball: { act: 3, plate: P("the_civic_improvement_ball"), enemies: ["usher", "lamplighter", "masked_guest", "guest_from_below"], people: [{ id: "hale", x: 0.5, lift: 0.08 }, { id: "ashworth", x: 0.5, lift: 0.08 }] },
-  the_reading_room: { act: 3, plate: P("the_reading_room"), enemies: ["usher", "lamplighter", "guest_from_below"], people: [{ id: "dot", x: 0.08 }] },
+  // Words-art 2 (2026-12-09; act2/act3.pictures.md): Ashworth at a lectern before the gilt mirror, a figure of its own.
+  the_civic_improvement_ball: { act: 3, plate: P("the_civic_improvement_ball"), enemies: ["usher", "lamplighter", "masked_guest", "guest_from_below"], people: [{ id: "hale", x: 0.5, lift: 0.08 }, { id: "ashworth", x: 0.5, lift: 0.08 }, { id: "ashworth_lectern", x: 0.84, lift: 0.08 }, { id: "hale_crepe", x: 0.72, lift: 0.08 }] },
+  // Words-art 2 (2026-12-09; act2/act3.pictures.md): Dot at the long table with the ledgers, a figure of its own.
+  the_reading_room: { act: 3, plate: P("the_reading_room"), enemies: ["usher", "lamplighter", "guest_from_below"], people: [{ id: "dot", x: 0.08 }, { id: "dot_ledgers", x: 0.08 }] },
   the_man_in_the_rain: { act: 3, plate: "bg/case/the_jungle_under_the_viaduct", enemies: ["hollow_man", "usher", "lamplighter", "guest_from_below"], people: [{ id: "tuesday", x: 0.03 }] },
   the_lamplighters_round: { act: 3, plate: "bg/case/chalk_on_the_water_tower", enemies: ["lamplighter", "masked_guest", "guest_from_below"], people: [] },
   stop_press: { act: 3, plate: P("stop_press"), enemies: ["usher", "lamplighter", "guest_from_below"], people: [{ id: "foreman", x: 0.05 }] },
   ashworths_mirrors: { act: 3, plate: "bg/case/ashworth_study", enemies: ["lamplighter", "masked_guest", "ashworth", "guest_from_below"], people: [] },
-  the_athenaeum_choir: { act: 3, plate: P("the_athenaeum_choir"), enemies: ["vail", "chorister", "guest_from_below"], people: [] },
-  every_death_in_harrow: { act: 3, plate: P("every_death_in_harrow"), enemies: ["penhallow", "lamplighter", "guest_from_below"], people: [] },
+  // Words-art 2 (2026-12-09; act2/act3.pictures.md): the forty-first robe at the back of the risers, a figure of its own.
+  the_athenaeum_choir: { act: 3, plate: P("the_athenaeum_choir"), enemies: ["vail", "chorister", "guest_from_below"], people: [{ id: "forty_first", x: 0.9, lift: 0.14 }] },
+  // Words-art 2 (2026-12-09; act3.pictures.md): the black candle the Recorder writes by, a thing of its own.
+  every_death_in_harrow: { act: 3, plate: P("every_death_in_harrow"), enemies: ["penhallow", "lamplighter", "guest_from_below"], people: [{ id: "black_candle", x: 0.62 }] },
   under_crown_hill: { act: 3, plate: P("under_crown_hill"), enemies: ["hale", "hales_shadow", "usher", "pale_crawler", "guest_from_below"], people: [{ id: "dot_league", x: 0.5, lift: 0.1 }] },
 };
 

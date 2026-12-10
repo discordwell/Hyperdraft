@@ -1,0 +1,55 @@
+{
+  "job": {
+    "stage": "T6",
+    "round": 4,
+    "game": "delve",
+    "what": "delve's kept style (art-runs/yard-delve/final/voxel) measured against its references: hue, vibrancy, busyness",
+    "complete": true,
+    "chunks": 1,
+    "bill": {
+      "arms": 1,
+      "fixed": 44,
+      "of": "pictures of the kept style",
+      "estimateThreadHours": 0.024444444444444446,
+      "measuredThreadHours": 0.00005888888888888889,
+      "wallHours": 0.00005888888888888889
+    }
+  },
+  "chunks": [
+    {
+      "id": "style",
+      "file": "../../../jobs/T6/r4/p1/style.json"
+    }
+  ],
+  "measured": [
+    {
+      "batch": "voxel",
+      "verdict": "pass",
+      "pictures": 44,
+      "refs": "references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)",
+      "unnamed": [],
+      "parts": {
+        "hue": {
+          "state": "pass",
+          "examined": 30,
+          "value": 0.03667333333333333,
+          "line": "hue spread: red plus orange 3.7% of the cast's pixels, against the references' 14.8% (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)): pass"
+        },
+        "vibrancy": {
+          "state": "pass",
+          "examined": 30,
+          "value": 30.407999999999998,
+          "line": "vibrancy: chroma 30.4 (references 17.7 to 44.7), strong colour 80.0% (floor 76.3%, style voxel): pass"
+        },
+        "busyness": {
+          "state": "pass",
+          "examined": 5,
+          "value": 0.0242,
+          "line": "busyness: the busiest plate's band 2.4% (bg.oldcountry.hall), against the accepted screens' 6.6%; 0 of 5 over: pass"
+        }
+      }
+    }
+  ],
+  "decisions": [],
+  "sig": "6c92a7c3465f6e2f8410adfc43e7e7dd511071e0a5fcc7764f8e16a0fe84c853"
+}

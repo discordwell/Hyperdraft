@@ -81,3 +81,19 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The mechanic module states what each card it fires grows with (the contract's scales member, docs/yard/harness/X4-contract.md 'What HJ added'), written with the module; mechanic.scales gates it.
 - mark: instruction, kept
 - placed: T4
+
+## LN15
+
+- at: 2026-12-10T09:39:13.960Z
+- by: maintainer
+- rule: T2 round 2's gate failed on a harness test alone (the briefs test asked the first game's briefs for this game's LN12 rows); it is fixed on the trunk at b10507d21 and is not the story's to answer. Round 3's work is the five findings of round 2's referee (run/results/T2/r2/p0/referee.md, 'Findings for the fixer'), and nothing else changes.
+- mark: instruction, kept
+- placed: T2
+
+## LN16
+
+- at: 2026-12-10T10:30:46.322Z
+- by: maintainer
+- rule: Until the harness gives every seat its own scratch folder: keep every scratch file in a folder of your seat's own named beast-T6-r<round>-<seat> (two games' outside-model drafts wrote the same codex-events, codex-last and codex-exit files in one folder; trust a 'finished' marker only with your own process id or thread). Run the gate's check with --runs set to that folder, so no verdict file is left in the lane. Start no process that outlives your seat. A treatment may be painted (the image tool, as the brief says: one batch at a time across all seats, at most 3 at once) or built from models with pnpm art:build (it spends nothing from the image plan; the second game's kept style is built); say which and why it suits a comedy set in a horror place.
+- mark: instruction, kept
+- placed: T6

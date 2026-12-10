@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.wake.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the back room of a dockside bar at night in 1931, a plain pine coffin on trestles against the wall. Two dockworkers sit side by side on an upturned crate by the coffin, a big red-faced one with his arm round a thin grey-haired one, both raising small glasses of whiskey to the dead; they are the focal point. A hanging lamp at the upper left is the one light source, a clear cream, never orange or amber. The ground is the walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "031327459c827c7a82db21c7750374526ee8827c138e2a7a84a9a7568a7ad897",
+ "generation_id": "64a16485-53f8-4519-a47a-684e56841014",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-27-03-01a25bd8-2c71-75b3-b443-c4a97450f7bf.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bd8-2c71-75b3-b443-c4a97450f7bf/exec-e8b41ea0-2e56-4cd3-ad18-e30cfcb32c08.png",
+ "wall_seconds": 49.5,
+ "tool_seconds": 28.1
+}

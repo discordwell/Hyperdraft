@@ -209,7 +209,7 @@ const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chip
  * The engine says the first; the second is the profile's.
  */
 const PROFILE_LINES: readonly { readonly by: string; readonly says: string; readonly act: number; readonly then: string }[] = [
-  { by: "strand", says: "Raid at midnight, Sloane. Be somewhere else.", act: 2, then: "Raid at midnight. And stay out of the Cut." },
+  { by: "strand", says: "This is company business, Mr. Sloane. Go home.", act: 2, then: "This is company business, Mr. Sloane. Go home, and stay out of Number Nine." },
 ];
 export function profileLine(line: { readonly who: Line["who"]; readonly says: string }, deaths: readonly { readonly act: number }[]): string {
   const swap = PROFILE_LINES.find((p) => line.who.by === "person" && line.who.person === p.by && line.says === p.says && deaths.some((d) => d.act === p.act));

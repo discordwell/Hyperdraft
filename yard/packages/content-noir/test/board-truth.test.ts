@@ -43,7 +43,7 @@ const gone = (events: readonly GameEvent[]) => events.flatMap((e) => (e.e === "l
 describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
   it("goes cold and the fire is unanswered: The Fire Bell leaves the board, and Tar Street can no longer be followed", () => {
     const s = board(3, [{ lead: A1_7, lastDay: 3 }, { lead: A1_7B, lastDay: 4 }]);
-    expect(coldShown(s, A1_7)).toBe("The act's midpoint case gains a Goon.");
+    expect(coldShown(s, A1_7)).toBe("The Jungle Under the Viaduct gets one more enemy.");
     const { state, events } = rest(s);
     expect(state.run.flags).toContain(FIRE_UNANSWERED);
     expect(gone(events)).toEqual([`${A1_7}:consequence`, `${A1_7B}:closedRoute`]);
@@ -57,10 +57,10 @@ describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
   it("on day 11, with the midpoint still open, it names the flag: it goes cold on the boss's day, when only Act 3 reads it", () => {
     const s = board(11, [{ lead: A1_7, lastDay: 11 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     expect(coldShown(s, A1_7)).toBe("Nobody answered the fire on Tar Street.");
-    expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("The act's midpoint case gains a Goon.");
+    expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("The Jungle Under the Viaduct gets one more enemy.");
   });
 
-  it("arriving after the midpoint has closed, it names the flag, and it is set: Act 3's Stop Press reads it", () => {
+  it("arriving after the midpoint has closed, it names the flag, and it is set: Act 3's Stop the Presses reads it", () => {
     const s = board(6, [{ lead: A1_7, lastDay: 6 }], { closed: [THE_JUNGLE_UNDER_THE_VIADUCT] });
     expect(coldShown(s, A1_7)).toBe("Nobody answered the fire on Tar Street.");
     const { state, events } = rest(s);

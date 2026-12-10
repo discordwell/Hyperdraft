@@ -1,0 +1,67 @@
+model Crawler
+use palette
+part back pivot 0 7 0
+  ball -4 10 0 7 5 6.8 pink
+  ball 2 10 0 6 5.6 6.5 chalk
+  ball 8 7 0 4.5 4.25 4.8 canvas
+  box 8 7 -5 3 2 2 wine
+  box 8 7 3 3 2 2 wine
+  box 10 7 3 1 1 1 rose
+  box 10 7 -4 1 1 1 rose
+  box 9 4 -2 4 2 4 wine
+  box 10 4 -2 2 1 1 chalk
+  box 10 4 1 2 1 1 chalk
+  box -2 13 -5 3 2 10 pink
+  box -1 15 -3 2 2 6 chalk
+  box -8 12 -5 3 2 10 lilac
+  box -7 14 -3 2 1 6 chalk
+  box -10 10 -2 2 4 4 chalk
+part feeler parent back pivot 9 8 3 loose
+  box 9 8 3 6 1 1 pink
+  box 13 9 4 3 1 1 pink
+  box 15 10 5 2 1 1 chalk
+part farfeeler like feeler mirror parent back
+part front parent back pivot 5 7 5
+  box 4 7 4 3 2 6 chalk
+  box 5 3 8 3 5 2 pink
+  box 6 0 9 4 3 2 lilac
+part farfront like front mirror parent back
+part middle parent back pivot 0 8 5
+  box -2 7 4 3 2 7 chalk
+  box -4 3 9 3 5 2 pink
+  box -4 0 10 4 3 2 lilac
+part farmiddle like middle mirror parent back
+part hind parent back pivot -5 7 4
+  box -8 6 4 4 2 6 canvas
+  box -9 2 8 2 5 2 pink
+  box -10 0 8 3 2 2 lilac
+part farhind like hind mirror parent back
+pose idle
+  back rz 2
+  feeler rz 11
+pose attack
+  back rz -15 dx 4
+  front rz 42
+  farfront rz 29
+  hind rz -18
+  feeler rz -13
+pose hit
+  back rz 22 dx -2 dy -2
+  front rz -42
+  farfront rz -22
+  feeler rz 35
+pose recover
+  back rz -9
+  front rz -13
+  farfront rz -11
+  feeler rz 21
+pose defeat
+  back dy -4 rz -10
+  front rz -34
+  farfront rz -40
+  middle rz 15
+pose contact
+  back rz -22 dx 6 dy -2
+  front rz 23
+  farfront rz 12
+  feeler rz -27

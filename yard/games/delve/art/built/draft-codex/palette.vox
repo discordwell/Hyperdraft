@@ -1,0 +1,52 @@
+# Fernlight. Saturated clay colors with colored shadow.
+colour ink #3d335c
+colour umber #6b4a60
+colour flesh #edb296
+colour cheek #b57783
+colour gold #f3da92 glow 0.28
+colour chalk #e1ece2
+colour canvas #ddcfab
+colour rose #ed649c
+colour wine #843d72
+colour pink #f3adc7
+colour fern #6fc160
+colour leaf #4a9d62
+colour moss #91ca69
+colour pine #3c7467
+colour twig #7a6b75
+colour blade #9bdddf
+colour silver #adc5d7
+colour lake #70bac3
+colour petrol #386f83
+colour salt #b1e4be
+colour mint #bcf6b1 glow 0.63
+colour mosslight #72d7af glow 0.52
+colour navy #425b91
+colour moonstone #7099c4
+colour slate #687ea6
+colour bluefog #4d77a9 glow 0.30
+colour bluefar #668cb8 glow 0.5
+colour indigo #615697
+colour violet #8f6cbb
+colour lilac #b99cd9
+colour orchid #b671c7
+colour star #e3dcf5 glow 0.8
+colour brick #7484a8
+colour plum #534170
+colour peach #eea581
+colour roof #6c78ae
+colour rooflight #8e9ed1
+colour wood #927b76
+colour timber #686179
+colour water #65b2c3 glow 0.48
+colour waterlow #4d8fa9 glow 0.4
+colour lawn #80b963
+colour hills #85b89a glow 0.47
+colour grassfar #a0c7a0 glow 0.63
+colour nightgrass #557c9e
+colour nightleaf #477098
+colour deepteal #437f87
+colour cavefog #458e99 glow 0.37
+colour ridge #6c93a1
+colour oldfar #8a76b5 glow 0.45
+colour oldfog #a48bc5 glow 0.48

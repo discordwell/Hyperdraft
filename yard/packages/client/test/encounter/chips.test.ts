@@ -9,7 +9,9 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { endTurnPlan, observe, parseSpendPayload } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir, wiki } from "@yard/content-noir";
+
+const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceState } from "../../src/shared/hooks/reference.ts";
 import { Session } from "../../src/shared/session/session.ts";
@@ -43,18 +45,29 @@ describe("an intent's chips", () => {
     const swings = chipsOf(e, "The Peacoat");
     expect(swings.map(look)).toEqual([{ family: "harm", sym: "fist", times: 2, n: String(swings[0]!.hit!.perHit), riders: [], byThen: null, faces: [] }]);
     expect(swings[0]!.tip.title).toBe(`Two Swings 2×${swings[0]!.hit!.perHit}`);
-    expect(swings[0]!.tip.line).toMatch(/^2 hits of \d+, \d+ in all, each before your Block\.$/);
-    expect(swings[0]!.tip.math).toMatch(/^Counts its Grit \d+ \(\+\d+ a hit\)/);
+    // The words table's words (2026-12-09).
+    expect(swings[0]!.tip.line).toMatch(/^Hits you 2 times, \d+ damage each, less your Block\.$/);
+    expect(swings[0]!.tip.math).toMatch(/^These numbers count its Grit \d+ \(\+\d+ a hit\)/);
     const grab = chipsOf(e, "Goon", 0);
     const g = String(grab[0]!.hit!.perHit);
     expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: g, riders: ["exposed 2"], byThen: null, faces: [] }]);
-    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, before your Block, then 2 Exposed on you.` });
+    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, less your Block. It also puts 2 Exposed on you.` });
     const punch = chipsOf(e, "Goon", 1);
     // The by-then mark carries the count the status will have by then (screen look 1, defect 10): the Grab's Exposed 2.
     expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", { status: "exposed", stacks: 2 }]]);
     expect(punch[0]!.tip.math).toContain("your Exposed 2 by then (50% more)");
     // A Pickpocket ducking: slate, the shield and its Block, no harm.
     expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
+  });
+
+  // The words build's cold look (2026-12-09): the hit's math said Shaken was "25% less" while Shaken's own tooltip, the
+  // wiki and rule 75 say a third less.
+  it("counts a Shaken hitter's hit as a third less, in Shaken's own words", () => {
+    const e = ref("v2-elite");
+    const x = e.enemies.find((y) => y.name === "The Peacoat")!;
+    const chips = intentChips(x.intent!, { actor: { ...x.statuses, shaken: 2 }, you: e.statuses, meter: e.meter, steps: [] });
+    expect(chips[0]!.tip.math).toContain("its Shaken 2 (a third less)");
+    expect(glossaryShaken).toContain("a third less");
   });
 
   it("draws a Grit gain as slate +n and a Junk card as red 1", () => {
@@ -107,9 +120,10 @@ describe("an intent's chips", () => {
     expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
   });
 
-  // Screen look 2, defect 11: with one Goon left the heart tag's words said "Goon: 7", while the log said "Goon 2"; the
-  // client numbered a name only while another on the board shared it.
-  it("names an enemy in the heart tag's words as the log does, with its number, the last of its kind too", async () => {
+  // Screen look 2, defect 11: with one Goon left the heart tag's words said "Goon: 7", while the log said "Goon 2". The
+  // words build's lookers (2026-12-09) read "THE RAGMAN 5" and "Big Sal 2" as serial numbers: the log and the screen now
+  // number a name only while another foe shares it, so the last Goon is "Goon" in both.
+  it("names an enemy in the heart tag's words as the log does, with no number when none other shares its name", async () => {
     await assets();
     const s = structuredClone(referenceState("v2-sal"));
     if (s.screen.screen !== "encounter") throw new Error("not an encounter");
@@ -120,8 +134,8 @@ describe("an intent's chips", () => {
     t.clock.advance(400);
     const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
     const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName)!;
-    expect(tag.tip.line).toMatch(new RegExp(`^Goon ${goon.uid}: `));
-    expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon ${goon.uid}"`);
+    expect(tag.tip.line).toMatch(/^Goon: /);
+    expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
   });
 
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
@@ -141,7 +155,7 @@ describe("a body's status row", () => {
     const row = statusChips(peacoat.statuses);
     expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
     const grit = row.find((s) => s.status === "grit")!;
-    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `+${grit.n} damage on each hit of its attacks. Lasts the whole fight.` });
+    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.` });
   });
 });
 
@@ -158,32 +172,42 @@ describe("the plates", () => {
       expect(plate, x.name).toMatch(/data-tip="[^"]+"/);
     }
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
-    expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat 3"');
+    expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat"');
     expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
     // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
     expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
     expect(tagsWith(markup, { "data-hp-loss": String(e.incoming.afterBlock) })).toHaveLength(1);
   });
 
-  it("puts a cast enemy's person on its plate as a face, a picture and not a name (rule 146)", async () => {
+  // The words build (BUILD-WORDS W9, 2026-12-09): the person's name shows under the face the first time a profile meets
+  // them, and the plate is the face alone after that. The Debtors carry no names since W7, so the test casts one as
+  // Fritz Haller, who keeps his (the Anchor's Mugger).
+  it("puts a cast enemy's person on its plate as a face, named under it on the first meeting only (rule 146)", async () => {
     await assets();
     const state = referenceState("v2-boss");
     if (state.screen.screen !== "encounter") throw new Error("not an encounter");
-    // The Ledger Cage's Debtor as June Lacey, the person the run met at Night Court (ui-v2-additions section 4).
     const enc = state.screen.enc;
     const debtor = enc.enemies.find((x) => x.enemy === "debtor")!;
-    const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "June Lacey" } : x)) } } };
-    const t = testStore();
-    t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
-    t.clock.advance(400);
-    const markup = render(t.store);
-    const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);
-    const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
-    // The plate's own markup and its chips, up to the next enemy's plate.
-    const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
-    expect(tag).toContain('data-tip="June Lacey 1 · Debtor"');
-    expect(plate).toContain('data-face="june"');
-    expect(plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ")).not.toMatch(/[A-Za-z]{2,}/);
+    const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "Fritz Haller" } : x)) } } };
+    const plateOf = (named: readonly string[]) => {
+      const t = testStore();
+      t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: { ...NEW_CLIENT_PROFILE, named } }));
+      t.clock.advance(400);
+      const markup = render(t.store);
+      const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);
+      const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
+      // The plate's own markup and its chips, up to the next enemy's plate.
+      const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
+      return { tag, plate, words: plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ") };
+    };
+    const first = plateOf([]);
+    expect(first.tag).toContain('data-tip="Fritz Haller · Debtor"');
+    expect(first.plate).toContain('data-face="haller"');
+    expect(first.plate).toContain('data-name-under="haller"');
+    expect(first.words).toContain("Fritz Haller");
+    const again = plateOf(["haller"]);
+    expect(again.plate).toContain('data-face="haller"');
+    expect(again.words).not.toMatch(/[A-Za-z]{2,}/);
   });
 });
 
@@ -221,7 +245,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
-    expect(chips[1]!.tip.line).toContain("It will take 5, where it takes 4 now.");
+    expect(chips[1]!.tip.line).toContain("It will need 5 symbols instead of 4.");
     expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);

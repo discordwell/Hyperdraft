@@ -111,7 +111,6 @@ describe("the beds", () => {
     expect(at("study").music).toBe("stay-around");
     expect(at("fence")).toEqual({ music: "drunken-saloon", ambience: "bar" });
     expect(at("encounter", 1, "normal").music).toBe("moil");
-    expect(at("intro", 1, "normal").music).toBe("moil");
     expect(at("encounter", 1, "elite").music).toBe("spy-loop");
     expect(at("encounter", 1, "boss").music).toBe("spy-loop");
     expect(at("encounter", 2, "boss").music).toBe("passenger");

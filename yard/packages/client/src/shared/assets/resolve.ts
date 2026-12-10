@@ -150,13 +150,22 @@ export function wayOpening(key: string, way: string): Polygon | null {
 }
 
 /**
+ * The manifest's group of strangers' figures for a kind drawn as people: the Debtor's three, painted as "a yard man".
+ * The words build (BUILD-WORDS W7, 2026-12-09) took the Debtors' names off their plates, so a Debtor with no name wears
+ * a stranger's face, each standing one his own.
+ */
+const STRANGERS = "a yard man";
+
+/**
  * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
  * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
- * and whose idle is on disk; null when there is none, and it is drawn as its own kind (the Debtor wears the Mugger's).
+ * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`); null when there is none, and it
+ * is drawn as its own kind.
  */
 export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
-  if (cast === null || manifest === null) return null;
+  if (manifest === null) return null;
   const free = (figs: readonly string[] | undefined) => figs?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  if (cast === null) return free(manifest.casts[enemy]?.[STRANGERS]);
   // One person is one figure whatever enemy shows them (screen look 5, defect 5, 2026-12-05: Stanley Kowalczyk as a
   // Pickpocket and Fritz Haller as a Mugger were the generic figures, though each has his own painting as a Debtor). A
   // name with several figures ("a yard man") is a kind of person, not one, and stays its own enemy's.

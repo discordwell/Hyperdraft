@@ -1,0 +1,7 @@
+01 Read the worker, story and run ledger through LN59. Reviewed the old print and fight. Next build Fernlight figures and places.
+02 Authored six jointed models, three act grounds, house and story scenes, card objects and relics. Next render and inspect.
+03 First build rendered 40 pictures. The build skipped the map-prefixed house and both busts cropped identity details. Renamed the house scene, reframed the busts and raised the pick and the stone’s lilac planes. Next check the cast and both screen strengths.
+04 Composed all 30 screens and checked them. The first fights fell short of the hue floor. Opened the palette across scenery and course, moved the hand out of the figure band, added five contact poses and redrew the river to quiet home.
+05 All 30 screens reached the hue, figure-band and outline lines in screen.py. The built pose check passed after two recover poses were changed. The bare house plate was still over its edge line; softened the far terrain for the final check.
+06 Reviewed every render and screen in contact sheets. Reframed the clipped card and portrait, raised Wren’s pick for attack and shifted the shaft’s crop. LN60 adds scratch isolation. Later scratch uses the run prefix.
+07 Finished 46 pictures and 30 screens. Reviewed both strengths at all three sizes. The screens, outlines, plate busyness and built checks pass. Full-catalog coverage and the King’s skin-based likeness reading are recorded in Open. Re-read the ledger through LN60.

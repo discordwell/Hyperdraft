@@ -53,7 +53,7 @@ export const bossRelics: readonly RelicDef[] = [
   },
   {
     // The owner, 2026-12-08 (BRIEF 5.17): no name or id keeps the old hook. Story v3: The Float, effect as built.
-    id: relicId("float"), name: "The Float", rarity: "boss",
+    id: relicId("float"), name: "Head Start", rarity: "boss",
     passives: {
       triggers: [{ on: "encounterStart", when: null, effect: [fill(2)] }],
       statics: [{ mod: "economy", field: "healAfterCase", set: 0 }],

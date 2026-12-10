@@ -1,0 +1,7 @@
+# A card's picture: a lode struck open. The subject fills the middle, which is what a card's window shows.
+size card
+camera px 14 turn 12 pitch 14 ss 2
+origin 0.19 0.801
+sky #2a4692 #6f9cd8 horizon 0.9 stars
+point 40 12 10 #bfe0ff 40 strength 1.0
+object ../props/card_lode.vox keyline creases fog #4668ae 30 140 0.4

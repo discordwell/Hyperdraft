@@ -1,0 +1,60 @@
+model valley-floor
+use palette
+  colour rivermat #79c5cf glow 0.68
+  colour riveredge #78b8bd glow 0.48
+part stone
+  box -180 -9 -18 368 7 135 lawn
+  box -161 -1 26 9 2 7 moss
+  box -159 0 29 5 2 3 fern
+  box -158 2 29 2 2 2 leaf
+  box -156 2 29 3 1 2 star
+  box -128 -1 -9 9 2 7 moss
+  box -126 0 -6 5 2 3 fern
+  box -125 2 -6 2 2 2 leaf
+  box -111 -1 19 9 2 7 moss
+  box -109 0 22 5 2 3 fern
+  box -108 2 22 2 2 2 leaf
+  box -106 2 22 3 1 2 star
+  box -90 -1 30 9 2 7 moss
+  box -88 0 33 5 2 3 fern
+  box -87 2 33 2 2 2 leaf
+  box 53 -1 32 9 2 7 moss
+  box 55 0 35 5 2 3 fern
+  box 56 2 35 2 2 2 leaf
+  box 58 2 35 3 1 2 star
+  box 111 -1 17 9 2 7 moss
+  box 113 0 20 5 2 3 fern
+  box 114 2 20 2 2 2 leaf
+  box 116 2 20 3 1 2 star
+  box 118 -1 44 9 2 7 moss
+  box 120 0 47 5 2 3 fern
+  box 121 2 47 2 2 2 leaf
+  box 135 -1 32 9 2 7 moss
+  box 137 0 35 5 2 3 fern
+  box 138 2 35 2 2 2 leaf
+  box 140 2 35 3 1 2 star
+  box 148 -1 42 9 2 7 moss
+  box 150 0 45 5 2 3 fern
+  box 151 2 45 2 2 2 leaf
+  box 169 -1 21 9 2 7 moss
+  box 171 0 24 5 2 3 fern
+  box 172 2 24 2 2 2 leaf
+  box 174 2 24 3 1 2 star
+  box -180 -1 36 9 2 7 moss
+  box -178 0 39 5 2 3 fern
+  box -177 2 39 2 2 2 leaf
+  box -181 -2 -24 34 1 18 rivermat
+  box -150 -2 -20 39 1 18 rivermat
+  box -147 -1 -17 31 1 2 riveredge
+  box -114 -2 -14 37 1 17 rivermat
+  box -81 -2 -8 35 1 15 rivermat
+  box -49 -2 0 38 1 14 rivermat
+  box -46 -1 3 30 1 2 riveredge
+  box -14 -2 6 33 1 14 rivermat
+  box 16 -2 12 33 1 15 rivermat
+  box 47 -2 18 37 1 16 rivermat
+  box 50 -1 21 29 1 2 riveredge
+  box 80 -2 25 38 1 15 rivermat
+  box 115 -2 33 37 1 16 rivermat
+  box 149 -2 39 38 1 17 rivermat
+  box 152 -1 42 30 1 2 riveredge

@@ -166,12 +166,12 @@ describe("a save names its variant", () => {
     const { store } = pageStore(storage, "base");
     expect(store.continueRun()).toBe(false);
     const title = render(store);
-    expect(title).toContain("Your saved run is Step.");
+    expect(title).toContain("You have a run saved in Step.");
     expect(tagsWith(title, { "data-control": "open-variant" })[0]).toContain('href="?variant=step"');
     expect(tagsWith(title, { "data-control": "continue" })).toHaveLength(0);
     // The new-run screen says a new run replaces it.
     store.openNewRun();
-    expect(render(store)).toContain("This replaces the run in progress");
+    expect(render(store)).toContain("A new run throws away the one you&#x27;re on");
   });
 
   it("is refused as another build's when its name and its state disagree or name a variant the build lacks", () => {

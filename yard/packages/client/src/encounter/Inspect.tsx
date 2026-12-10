@@ -33,7 +33,7 @@ function Definitions(props: { readonly list: readonly Keyword[] }) {
           <a className="display" href={wiki(k.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
             {k.name}
           </a>{" "}
-          {k.rules.map((r) => `${r.text} (rule ${r.n})`).join(" ")}
+          {k.short}
         </div>
       ))}
     </div>

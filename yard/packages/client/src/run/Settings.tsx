@@ -34,8 +34,8 @@ const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: strin
 ];
 
 const SKIN_CHOICES: readonly { readonly v: SkinId; readonly label: string }[] = [
-  { v: "B", label: "B · PULP COVER" },
-  { v: "A", label: "A · INK AND PAPER" },
+  { v: "B", label: "PULP COVER" },
+  { v: "A", label: "INK AND PAPER" },
 ];
 
 /** Saves the skin and reloads the page without a `?skin=` that would override it; the skin is chosen at start-up. */
@@ -121,10 +121,10 @@ export function Settings() {
         <Group title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once.">
           <Choice name="speed" options={SPEEDS} value={s.speed} onPick={(v) => store.setSettings({ speed: v })} />
         </Group>
-        <Group title="MOTION" note="Reduced keeps every number and stamp, and drops shakes, knockback and slides.">
+        <Group title="MOTION" note="Reduced turns off the shaking and sliding. Every number still shows.">
           <Choice name="motion" options={MOTIONS} value={s.motion} onPick={(v) => store.setSettings({ motion: v })} />
         </Group>
-        <Group title="NAMES" note="Prints each symbol's name under it on the case screen, for a player who wants words. Key N.">
+        <Group title="NAMES" note="Shows each symbol's name under it during a case. Key N.">
           <Choice
             name="labels"
             options={[
@@ -148,17 +148,17 @@ export function Settings() {
             onPick={(v) => store.setSettings({ record: v === "on" })}
           />
         </Group>
-        <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">
+        <Group title="LOOK" note="The page reloads, and your run is kept.">
           <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>
         {snap.obs !== null && (
-          <Group title="THE STORY" note="The run's opening panels again, and the pencil notes that teach each new thing once.">
+          <Group title="THE STORY" note="Watch the opening again, or see the notes that explain each new thing once more.">
             <div className="row" style={{ gap: 6 }}>
               <button type="button" data-control="prologue" onClick={() => store.replayPrologue()}>
                 PROLOGUE
               </button>
               <button type="button" data-control="tips-again" onClick={() => store.clearTaught()}>
-                SHOW TIPS AGAIN
+                SHOW NOTES AGAIN
               </button>
             </div>
           </Group>

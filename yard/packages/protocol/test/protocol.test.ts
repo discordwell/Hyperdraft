@@ -47,7 +47,7 @@ describe("action names", () => {
         leads: [
           {
             lead: leadId("letter"),
-            title: "Her Employer's Letter",
+            title: "Mr. Ashworth's Letter",
             text: "A letter.",
             hints: ["key"],
             routes: ["the docks", "the house"],
@@ -69,10 +69,11 @@ describe("action names", () => {
         { key: key("offDuty:rest"), action: { t: "offDuty", what: "rest" } },
       ],
     };
-    expect(actionNames(board).map((n) => n.name)).toEqual(["follow Her Employer's Letter by the docks", "follow Her Employer's Letter by the house", "rest"]);
+    expect(actionNames(board).map((n) => n.name)).toEqual(["follow Mr. Ashworth's Letter by the docks", "follow Mr. Ashworth's Letter by the house", "rest"]);
     // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
     const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
-    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 off-duty actions left; the days left allow 2):", "  No day off two days running (rule 109)."]);
+    // The words table's name for an off-duty action, "day off" (noirWords.daysOff, 2026-12-09).
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 days off left; the days left allow 2):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       ...NOIR_VOCABULARY,
@@ -91,7 +92,7 @@ describe("action names", () => {
         { key: key("leaveFence"), action: { t: "leaveFence" } },
       ],
     };
-    expect(actionNames(fence).map((n) => n.name)).toEqual(["buy Duck for 50", "buy Matchbook for 150", "remove Jab #1 for 75", "leave the fence"]);
+    expect(actionNames(fence).map((n) => n.name)).toEqual(["buy Duck for 50", "buy Matchbook for 150", "remove Jab #1 for 75", "leave the shop"]);
   });
 });
 
@@ -208,8 +209,9 @@ describe("the Ashworth Study screen", () => {
   const lines = renderObservation(observe(noir, state)).split("\n");
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
-    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
-    expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
+    // The flags' meanings in the words table's words (2026-12-09).
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
+    expect(lines).toContain("  Rival: The butler burns the letter: Rewrite step 2 to 3 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 4");
   });
 
   it("shows the Scene doing nothing on turn 1", () => {

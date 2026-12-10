@@ -1,0 +1,10 @@
+model pick
+use palette
+part stone
+part shaft rz -30
+  box -1 0 -1 2 16 2 canvas
+  box -1 1 -1 2 5 2 wine
+  box -5 14 -2 10 3 4 silver
+  box -7 12 -1 3 4 2 blade
+  box 5 13 -2 3 3 4 moonstone
+  box 8 12 -1 2 2 2 chalk

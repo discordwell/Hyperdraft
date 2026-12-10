@@ -1,0 +1,563 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T2",
+  "round": 2,
+  "part": 0,
+  "role": "revise",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r2/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Kept as round 1 met it: the player is the Beast, an anomaly the Site keeps, who cages everything. The referee's readings on it (no line says \"SCP\"; the cell with no lock) are now listed for the owner in the synthesis's section 13, each with its path to overrule."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept: the dated comment for the owner's example still heads the bible, and T3 builds it first as given. The reading that the run is one night is now listed in section 13."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Kept: the way out is turned down three times and the gate is shut from the inside. Section 5.4 now says why every door opens at once (the owner's premise), and 5.1 says the rule is for staff who do not fight, so guards are caged from the first fight."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Kept as round 1 met it; nothing in this round changes the world."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Kept: section 12's table of formats for A3 is untouched."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The voice page now agrees with the bible on who jokes (finding 7): the Site's own voice never does; the jokes are the Beast's and the narrator's; Nan and Gus are dry."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(2): the Counting Man's look is now its own (face to the wall, not hands over its face), section 10 says how it differs from the wiki's shy entry, and a test bars the old look. (1), (3), (4) kept; belongs.py check and entries.py check exit 0 on the six files and both bite on a planted line."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game: T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member: T4's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Any seat that runs `pnpm yard check` in a lane leaves runs/<game>/verdicts/<stage>.json untracked there, which is the one fault that failed T2 r1's gate (run.stage-end lane.dirty). I moved this round's copy out of the lane after my last gate run, so the lane holds only the five changed story files; the cause is the harness's.",
+          "worst": 2,
+          "ask": [
+            "T2-lane-verdict"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The nine reworded lines and the new order of Act 1's home scenes have been read aloud by this seat only, which has read the plans. The first cold read is T7's.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Names are held to the SCP Wiki's entry titles by hand and looks by eye; no tool holds either. The Counting Man's and the Porter's looks are held against two entries from the writer's own knowledge, not the research's reading.",
+          "worst": 1,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The introduction's three pictures wait on the shell, and LN8 and LN11 have no check of their own, as in round 1.",
+          "worst": 1,
+          "ask": [
+            "T2-intro-pictures",
+            "T2-census-holders"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Nothing is committed: five changed files in the gameplay lane (docs/yard/beast/story/synthesis.md, docs/yard/beast/words/VOICE.md, yard/games/beast/bible/story.ts, yard/games/beast/bible/screens.json, yard/games/beast/test/story.test.ts) wait for the stage's end.",
+        "The whole-game loop (pnpm game --game beast) was not run: it is the integrator's.",
+        "No cold read by seated readers: T7's.",
+        "Findings 1, 3, 4, 6, 7, 8 and 10 have no test: each is a judgment, a name read by eye or a sentence in a document.",
+        "The three planted faults of round 1's section 14 were not planted again.",
+        "No new web search of the title: it did not change."
+      ],
+      "decisions": [
+        {
+          "kind": "structure",
+          "what": "Shut Out (the Director's announcement and Ruth's return) moves to day 3, after the first door, so Cell One is the one home scene between the first fight and the first door. Ruth's line saying who Nan is goes; the narrator introduces Nan.",
+          "alternative": "Keep both home scenes before the first door and trim lines.",
+          "evidence": "Finding 5 (L14 partly met). Trimming took one line and 13 words out of 132; moving takes the stretch from 11 lines and 132 words to 5 lines and 61. The first game's bible already plays home scenes on later days (a1.day9 and its like). The gate passes over 1,000 sampled runs.",
+          "overrule": "In yard/games/beast/bible/story.ts set a1-home's day to 1.8 and a1-shut-out's to 1.5, give Ruth a line that says who Nan is, and change the test 'holds one home scene'."
+        },
+        {
+          "kind": "look",
+          "what": "The Counting Man gets a look of its own: big and stooped, counting with its face to the wall and its forehead on its arm. Three lines reworded and a test bars 'hands over its face'.",
+          "alternative": "Take the wiki's entry 096 with its credit.",
+          "evidence": "Finding 2 (LN12 (2) partly met). entries.json holds that entry as unsettled and not for the game. What the synthesis says of the entry's look is the writer's own knowledge, marked as such.",
+          "overrule": "Once the research settles the entry, credit it and restore round 1's three lines."
+        },
+        {
+          "kind": "run layer",
+          "what": "A use of home (a sleep, a card raised, a visit to Nan) is an outing taken in place of a door in reach, one service a visit; walking down is free. How many an act is A1's.",
+          "alternative": "Drop 'costs nothing' and hand the whole cost to A1 unnamed.",
+          "evidence": "Finding 1 (L80 partly met). packages/core/src/run/off-duty.ts, days.ts and fence.ts: a rest, a raised card and a trade each spend the act's count and end the day, and days send a lead cold.",
+          "overrule": "A1 sets the outings an act allows to as many as it likes; change 6.1's Home bullet and the Rest site mark in screens.json."
+        },
+        {
+          "kind": "line",
+          "what": "The Porter's Act 2 line is the referee's own wording, 'The shutters I leave to you.', and Act 2's opening picture gains a steel shutter over the lift so the word is seen before it is said. The fact boss-2.tie no longer names the key.",
+          "alternative": "A line that names the lockdown, or the cap-on-the-stair picture with no sentence.",
+          "evidence": "Finding 4; WORDS rule 3 (understood cold). The key is still shown in the late scene and at the fight.",
+          "overrule": "Reword the line in the bible and in synthesis sections 3 and 7.2; cut the shutter from section 8's picture."
+        },
+        {
+          "kind": "scope",
+          "what": "Section 10 also holds the Porter against the wiki's old man (entry 106), which the referee did not raise, and section 13 lists the five readings of the referee's that the synthesis had not listed.",
+          "alternative": "Answer only the ten numbered findings.",
+          "evidence": "The referee's table marks those rows 'read another way' for the owner; T6 should know which outline to avoid. Both are text in the synthesis only.",
+          "overrule": "Cut the Porter's bullet in section 10 and the five rows in section 13."
+        },
+        {
+          "kind": "lines",
+          "what": "Two of the four count-count-turn closes are reworded (Two Guards, The Guard Post); the rats' and the dogs' keep their shape.",
+          "alternative": "Reword all four.",
+          "evidence": "Finding 9 asks for two. The kept two sit two acts apart, and the rats' count is the joke the format table cites.",
+          "overrule": "Reword either in the bible and the synthesis together."
+        },
+        {
+          "kind": "lane",
+          "what": "Moved the lane's untracked yard/runs/beast/verdicts/T2.json to the scratch folder t2r2-revise/lane-verdict/ after the last gate run, and filed ask T2-lane-verdict.",
+          "alternative": "Leave it for the stage's end.",
+          "evidence": "It is the only fault in verdicts/T2.json (run.stage-end, lane.dirty); the trunk tracks the same path, so the copy also stops the trunk's merge into the lane. Delve's T7 r2 fixer did the same.",
+          "overrule": "Copy it back from the scratch folder."
+        }
+      ],
+      "tests": [
+        "yard/games/beast/test/story.test.ts: the first boss > is 'it' in every line that names it (finding 9; fails on round 1's bible)",
+        "yard/games/beast/test/story.test.ts: the first boss > is never drawn with its hands over its face (finding 2; fails on round 1's bible)",
+        "yard/games/beast/test/story.test.ts: the stretch between the first fight and the first door > holds one home scene (finding 5; fails on round 1's bible)",
+        "yard/games/beast/test/story.test.ts: the stretch between the first fight and the first door > gives the keeper no line before she comes back (the new order; fails on a planted line)"
+      ],
+      "asks": [
+        "T2-lane-verdict"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T2/r2/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the owner table: answered. Two readings listed for the owner: no line a player reads says SCP or the Foundation (reading 4), and the reference to the video host is a manner and a set of formats, with no camera and no show (reading 10, not yet in the synthesis's section 13)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table: the dated comment heads bible/story.ts and T3 builds the example first as given. Reading 5: the hundred days are his own count and the run is one night."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table: answered. The way out is turned down three times, guards, office staff and the Director are caged, and the gate is shut from the inside. Readings 1, 2, 3 and 9 listed; the shelters' half of reading 2 (two hundred staff held in their shelters under a chalk mark) is not yet in section 13."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Held in the table: answered, with readings 4 and 10."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "T2's part held: section 12 of the synthesis places seven video formats for A3."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held in the table: answered by section 5.3 and the voice page, which now agree with the bible on who jokes."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Its four parts held, though it is placed at T3: all four answered. (2) is met now that the Counting Man has a look of its own, with a test barring the old one. (4) carries reading 11: Nan and Gus are dry in a line each."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes to breaking the game are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The mechanic module's scales member is T4's."
+        }
+      ],
+      "found": [
+        {
+          "what": "B5.14-pieces, partly met by hand: four closes say the optional step was done whether or not the run did it. a1-drains: 'Four hundred and twelve rats, all in one cage, and you counted every one.' (step: Count every one of them). a2-overtime: 'Every one of them gets a cell, and every cell gets a prize.' (step: Give every one of them a prize). a2-white-room: 'You wait with it, and chalk the hundredth mark yourself.' (step: Give it its hundredth day). a2-lab, milder: 'Every one of them has a cell of its own, with a little bed.' (step: Give each of them a nicer cell than the lab did). It reads wrong whichever comes first, the step or the close. Fix: reword each close in bible/story.ts and synthesis section 7 so it is true either way and leaves the step to do, as the second game's closes do.",
+          "worst": 2
+        },
+        {
+          "what": "LN6, LN9: the Beast's camera is gone and nothing says so. Four of five drafts gave him one; no picture or line of the synthesis or bible has a camera, yet synthesis section 1's table says he 'plays to the nearest security camera'. Section 13 lists neither that choice nor three forks the research handed to T2 or to the owner at stop 1: 8.11 (whose voice tells the run: a narrator saying 'you', not the Beast's own show), 8.12 (how often the Beast talks: 34 lines) and 8.19 (the camera as a lens, 'T2's screen list, then T6'; bible/screens.json does not name it). T6 is next and needs 8.19's answer. Fix: say each choice in section 13 with its path to overrule, add the shelters' half of reading 2 there, and either put the camera in a picture or drop the clause in section 1.",
+          "worst": 2
+        },
+        {
+          "what": "Two Act 3 closes put a cell in sight of the gate, against synthesis 5.1's new sentence that every cell he fills is on his own block and a filled cage waits upstairs. a3-mid: 'It goes into a cell with a view of the gate.' a3-gatehouse: 'The guards are in cells. From there they can see who is holding the gate.' Fix: 'cage' for 'cell' in both, in the bible and synthesis 7.3.",
+          "worst": 1
+        },
+        {
+          "what": "A path to overrule asks a line to carry a fact (WORDS rule 2). Synthesis section 13, the row for Shut Out's move: 'give Ruth a line that says who Nan is'; the revise report repeats it. Fix: say that Ruth is in the scene again, and leave what she says to the writer.",
+          "worst": 1
+        },
+        {
+          "what": "'## On one page' says 'a trade' is paid with a door; 6.1, 6.2 and both screen marks say 'a visit to Nan'. On the board as built opening the shop spends the outing whether or not anything is bought (packages/core/src/run/fence.ts). Fix: one word throughout, and say once that a look costs the outing though Nan charges nothing for it.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Four closes claim an optional step the run may not have taken (a1-drains, a2-overtime, a2-white-room, a2-lab).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Beast has no camera and no show, the choice is unsaid, and research forks 8.11, 8.12 and 8.19 are settled by silence; T6 needs 8.19's answer.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Eleven readings that depart from the plain words of an owner row wait for the owner at the theme stop; readings 2 (the shelters) and 10 (the camera) are not in the synthesis's section 13.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Two Act 3 closes say 'cell' in sight of the gate, against 5.1.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Section 13's overrule path for Shut Out asks a line to say who Nan is.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "'A trade' on the one page against 'a visit to Nan' elsewhere.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Names are held to the wiki's entry titles by hand, and looks by eye; no tool holds either.",
+          "worst": 1,
+          "ask": [
+            "T2-entry-titles"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The introduction's three pictures wait on the shell.",
+          "worst": 1,
+          "ask": [
+            "T2-intro-pictures"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No cold read by seated readers; my read-aloud is by one who has read the plans. T7's is the first.",
+        "No new web search of the title: it did not change this round.",
+        "The judges' reports were searched, not read whole again.",
+        "I filed no ask and changed no file but my report and my notes.",
+        "The trunk's new checks research.names and research.entries were not run as checks: the lane is at round 1's checkpoint, behind the trunk. I ran the trunk's shared names tool by hand on the six files (no hit).",
+        "What the Counting Man's and the Porter's looks differ from rests on my own knowledge of two wiki entries and the revise seat's; the research read only their licence records."
+      ],
+      "decisions": [
+        {
+          "kind": "verdict",
+          "what": "I marked B5.14-pieces partly met, not contradicted, over four closes that say an optional step was done.",
+          "alternative": "Contradicted: a run reads a step it did not take.",
+          "evidence": "The gate story.pieces-read-as-intended passes (118 examined); the fault is four closes of 53 cases, listed side by side with their steps by script; the second game's closes set the step up and never claim it.",
+          "overrule": "Hold the row as contradicted; the fix is the same four closes."
+        },
+        {
+          "kind": "verdict",
+          "what": "I listed the missing camera and show as a reading (10) and left LN6 and LN9 answered.",
+          "alternative": "Partly met: the reference to the video host is thin on screen, since he films nothing and has no audience.",
+          "evidence": "LN12 (1) keeps the send-up to formats and section 12 places seven; research rows comedy-34, capture-14 and look-4 make a camera's uses copy checks. Against: four of five drafts gave him a camera, research forks 8.11 and 8.19 left the show and the lens open, and the synthesis never says it dropped them.",
+          "overrule": "The owner says the Beast films: a camera on a tripod in the intro's first picture, he plays to the Site's cameras in his lines, and T6 answers fork 8.19."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked L14 answered.",
+          "alternative": "Partly, as in round 1: Act 1's spine is still the longest first act of the three games (43 lines against 29 and 25).",
+          "evidence": "Round 1 asked for the stretch between the first two fights and it is halved (11 lines and 132 words to 5 and 61); the whole run's spine is 104 lines, between the earlier games' 88 and 103.",
+          "overrule": "Ask for cuts in Act 1's midpoint, its longest scene (9 lines)."
+        },
+        {
+          "kind": "verdict",
+          "what": "I marked LN12 (2) answered on the Counting Man's new look.",
+          "alternative": "Partly, until the research reads the entry's look.",
+          "evidence": "No entry, number or title is taken; the new look (big, stooped, face to the wall, set off by a count and not by being seen) is stated in section 10 and held by a test; what it differs from is my own knowledge of the entry, said as such on the page.",
+          "overrule": "Wait for the research to settle the entry before T6 draws the boss."
+        },
+        {
+          "kind": "verdict",
+          "what": "I kept LN8 answered with readings 1, 2, 3 and 9, as round 1 did, and named the shelters' half of reading 2 as missing from section 13.",
+          "alternative": "Contradicted: two hundred staff are never caged and Ruth ends free.",
+          "evidence": "Guards, office staff and the Director go into cells; every shelter door is chalked; the gate is shut from the inside; the Beast's reason for Ruth is said on the spine.",
+          "overrule": "Ruth takes the cell next to Nan's in the ending, and a shelter is opened and its staff walked down to cells."
+        },
+        {
+          "kind": "process",
+          "what": "I ran the stage's gate with --runs set to my scratch folder, not the brief's bare command.",
+          "alternative": "The bare command, which writes yard/runs/beast/verdicts/T2.json untracked in the lane.",
+          "evidence": "That file is the one fault that failed round 1's gate (run.stage-end, lane.dirty; ask T2-lane-verdict). The lane holds five modified files and nothing untracked after my run.",
+          "overrule": "Run the bare command in the lane and move the file out afterwards."
+        }
+      ],
+      "claims": [
+        "pnpm yard check --stage T2 --game beast passes 14 of 14 in the lane at 519e34befa3a+dirty, the four gates among them, with verdicts written to scratch",
+        "vitest on yard/games/beast/test passes 12 of 12",
+        "three of the four new tests' conditions fail on round 1's bible and pass on the revised one, by script",
+        "belongs.py check and entries.py check find nothing in the six T2 files and find planted names and entries; the trunk's shared belongs.py finds nothing either",
+        "all 317 strings of bible/story.ts are in docs/yard/beast/story/synthesis.md word for word",
+        "bible/screens.json marks 15 of 15 lines of the reference's parity table; the research owes no second table",
+        "all ten findings of round 1's referee are answered in the revised files",
+        "no owner row is contradicted; B5.14-pieces is partly met by hand; L14, L80 and LN12 (2) are met now",
+        "the lane holds five modified files and nothing untracked after this seat"
+      ],
+      "tests": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept as round 1 met it: the player is the Beast, an anomaly the Site keeps, who cages everything. The referee's readings on it (no line says \"SCP\"; the cell with no lock) are now listed for the owner in the synthesis's section 13, each with its path to overrule.)",
+        "referee: taken (Held in the owner table: answered. Two readings listed for the owner: no line a player reads says SCP or the Foundation (reading 4), and the reference to the video host is a manner and a set of formats, with no camera and no show (reading 10, not yet in the synthesis's section 13).)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept: the dated comment for the owner's example still heads the bible, and T3 builds it first as given. The reading that the run is one night is now listed in section 13.)",
+        "referee: taken (Held in the table: the dated comment heads bible/story.ts and T3 builds the example first as given. Reading 5: the hundred days are his own count and the run is one night.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept: the way out is turned down three times and the gate is shut from the inside. Section 5.4 now says why every door opens at once (the owner's premise), and 5.1 says the rule is for staff who do not fight, so guards are caged from the first fight.)",
+        "referee: taken (Held in the table: answered. The way out is turned down three times, guards, office staff and the Director are caged, and the gate is shut from the inside. Readings 1, 2, 3 and 9 listed; the shelters' half of reading 2 (two hundred staff held in their shelters under a chalk mark) is not yet in section 13.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept as round 1 met it; nothing in this round changes the world.)",
+        "referee: taken (Held in the table: answered, with readings 4 and 10.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "revise: taken (Kept: section 12's table of formats for A3 is untouched.)",
+        "referee: taken (T2's part held: section 12 of the synthesis places seven video formats for A3.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "revise: taken (The voice page now agrees with the bible on who jokes (finding 7): the Site's own voice never does; the jokes are the Beast's and the narrator's; Nan and Gus are dry.)",
+        "referee: taken (Held in the table: answered by section 5.3 and the voice page, which now agree with the bible on who jokes.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken ((2): the Counting Man's look is now its own (face to the wall, not hands over its face), section 10 says how it differs from the wiki's shy entry, and a test bars the old look. (1), (3), (4) kept; belongs.py check and entries.py check exit 0 on the six files and both bite on a planted line.)",
+        "referee: taken (Its four parts held, though it is placed at T3: all four answered. (2) is met now that the Counting Man has a look of its own, with a test barring the old one. (4) carries reading 11: Nan and Gus are dry in a line each.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic drafts' routes to breaking the game: T3's.)",
+        "referee: not mine (The mechanic drafts' routes to breaking the game are T3's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic module's scales member: T4's.)",
+        "referee: not mine (The mechanic module's scales member is T4's.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/beast/test/story.test.ts: the first boss > is 'it' in every line that names it (finding 9; fails on round 1's bible)",
+    "yard/games/beast/test/story.test.ts: the first boss > is never drawn with its hands over its face (finding 2; fails on round 1's bible)",
+    "yard/games/beast/test/story.test.ts: the stretch between the first fight and the first door > holds one home scene (finding 5; fails on round 1's bible)",
+    "yard/games/beast/test/story.test.ts: the stretch between the first fight and the first door > gives the keeper no line before she comes back (the new order; fails on a planted line)"
+  ],
+  "left": [
+    "Nothing is committed: five changed files in the gameplay lane (docs/yard/beast/story/synthesis.md, docs/yard/beast/words/VOICE.md, yard/games/beast/bible/story.ts, yard/games/beast/bible/screens.json, yard/games/beast/test/story.test.ts) wait for the stage's end.",
+    "The whole-game loop (pnpm game --game beast) was not run: it is the integrator's.",
+    "No cold read by seated readers: T7's.",
+    "Findings 1, 3, 4, 6, 7, 8 and 10 have no test: each is a judgment, a name read by eye or a sentence in a document.",
+    "The three planted faults of round 1's section 14 were not planted again.",
+    "No new web search of the title: it did not change.",
+    "No cold read by seated readers; my read-aloud is by one who has read the plans. T7's is the first.",
+    "No new web search of the title: it did not change this round.",
+    "The judges' reports were searched, not read whole again.",
+    "I filed no ask and changed no file but my report and my notes.",
+    "The trunk's new checks research.names and research.entries were not run as checks: the lane is at round 1's checkpoint, behind the trunk. I ran the trunk's shared names tool by hand on the six files (no hit).",
+    "What the Counting Man's and the Porter's looks differ from rests on my own knowledge of two wiki entries and the revise seat's; the research read only their licence records."
+  ],
+  "claims": [
+    "pnpm yard check --stage T2 --game beast passes 14 of 14 in the lane at 519e34befa3a+dirty, the four gates among them, with verdicts written to scratch",
+    "vitest on yard/games/beast/test passes 12 of 12",
+    "three of the four new tests' conditions fail on round 1's bible and pass on the revised one, by script",
+    "belongs.py check and entries.py check find nothing in the six T2 files and find planted names and entries; the trunk's shared belongs.py finds nothing either",
+    "all 317 strings of bible/story.ts are in docs/yard/beast/story/synthesis.md word for word",
+    "bible/screens.json marks 15 of 15 lines of the reference's parity table; the research owes no second table",
+    "all ten findings of round 1's referee are answered in the revised files",
+    "no owner row is contradicted; B5.14-pieces is partly met by hand; L14, L80 and LN12 (2) are met now",
+    "the lane holds five modified files and nothing untracked after this seat"
+  ],
+  "asks": [
+    "T2-lane-verdict"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "structure",
+      "what": "Shut Out (the Director's announcement and Ruth's return) moves to day 3, after the first door, so Cell One is the one home scene between the first fight and the first door. Ruth's line saying who Nan is goes; the narrator introduces Nan.",
+      "alternative": "Keep both home scenes before the first door and trim lines.",
+      "evidence": "Finding 5 (L14 partly met). Trimming took one line and 13 words out of 132; moving takes the stretch from 11 lines and 132 words to 5 lines and 61. The first game's bible already plays home scenes on later days (a1.day9 and its like). The gate passes over 1,000 sampled runs.",
+      "overrule": "In yard/games/beast/bible/story.ts set a1-home's day to 1.8 and a1-shut-out's to 1.5, give Ruth a line that says who Nan is, and change the test 'holds one home scene'."
+    },
+    {
+      "kind": "look",
+      "what": "The Counting Man gets a look of its own: big and stooped, counting with its face to the wall and its forehead on its arm. Three lines reworded and a test bars 'hands over its face'.",
+      "alternative": "Take the wiki's entry 096 with its credit.",
+      "evidence": "Finding 2 (LN12 (2) partly met). entries.json holds that entry as unsettled and not for the game. What the synthesis says of the entry's look is the writer's own knowledge, marked as such.",
+      "overrule": "Once the research settles the entry, credit it and restore round 1's three lines."
+    },
+    {
+      "kind": "run layer",
+      "what": "A use of home (a sleep, a card raised, a visit to Nan) is an outing taken in place of a door in reach, one service a visit; walking down is free. How many an act is A1's.",
+      "alternative": "Drop 'costs nothing' and hand the whole cost to A1 unnamed.",
+      "evidence": "Finding 1 (L80 partly met). packages/core/src/run/off-duty.ts, days.ts and fence.ts: a rest, a raised card and a trade each spend the act's count and end the day, and days send a lead cold.",
+      "overrule": "A1 sets the outings an act allows to as many as it likes; change 6.1's Home bullet and the Rest site mark in screens.json."
+    },
+    {
+      "kind": "line",
+      "what": "The Porter's Act 2 line is the referee's own wording, 'The shutters I leave to you.', and Act 2's opening picture gains a steel shutter over the lift so the word is seen before it is said. The fact boss-2.tie no longer names the key.",
+      "alternative": "A line that names the lockdown, or the cap-on-the-stair picture with no sentence.",
+      "evidence": "Finding 4; WORDS rule 3 (understood cold). The key is still shown in the late scene and at the fight.",
+      "overrule": "Reword the line in the bible and in synthesis sections 3 and 7.2; cut the shutter from section 8's picture."
+    },
+    {
+      "kind": "scope",
+      "what": "Section 10 also holds the Porter against the wiki's old man (entry 106), which the referee did not raise, and section 13 lists the five readings of the referee's that the synthesis had not listed.",
+      "alternative": "Answer only the ten numbered findings.",
+      "evidence": "The referee's table marks those rows 'read another way' for the owner; T6 should know which outline to avoid. Both are text in the synthesis only.",
+      "overrule": "Cut the Porter's bullet in section 10 and the five rows in section 13."
+    },
+    {
+      "kind": "lines",
+      "what": "Two of the four count-count-turn closes are reworded (Two Guards, The Guard Post); the rats' and the dogs' keep their shape.",
+      "alternative": "Reword all four.",
+      "evidence": "Finding 9 asks for two. The kept two sit two acts apart, and the rats' count is the joke the format table cites.",
+      "overrule": "Reword either in the bible and the synthesis together."
+    },
+    {
+      "kind": "lane",
+      "what": "Moved the lane's untracked yard/runs/beast/verdicts/T2.json to the scratch folder t2r2-revise/lane-verdict/ after the last gate run, and filed ask T2-lane-verdict.",
+      "alternative": "Leave it for the stage's end.",
+      "evidence": "It is the only fault in verdicts/T2.json (run.stage-end, lane.dirty); the trunk tracks the same path, so the copy also stops the trunk's merge into the lane. Delve's T7 r2 fixer did the same.",
+      "overrule": "Copy it back from the scratch folder."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked B5.14-pieces partly met, not contradicted, over four closes that say an optional step was done.",
+      "alternative": "Contradicted: a run reads a step it did not take.",
+      "evidence": "The gate story.pieces-read-as-intended passes (118 examined); the fault is four closes of 53 cases, listed side by side with their steps by script; the second game's closes set the step up and never claim it.",
+      "overrule": "Hold the row as contradicted; the fix is the same four closes."
+    },
+    {
+      "kind": "verdict",
+      "what": "I listed the missing camera and show as a reading (10) and left LN6 and LN9 answered.",
+      "alternative": "Partly met: the reference to the video host is thin on screen, since he films nothing and has no audience.",
+      "evidence": "LN12 (1) keeps the send-up to formats and section 12 places seven; research rows comedy-34, capture-14 and look-4 make a camera's uses copy checks. Against: four of five drafts gave him a camera, research forks 8.11 and 8.19 left the show and the lens open, and the synthesis never says it dropped them.",
+      "overrule": "The owner says the Beast films: a camera on a tripod in the intro's first picture, he plays to the Site's cameras in his lines, and T6 answers fork 8.19."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked L14 answered.",
+      "alternative": "Partly, as in round 1: Act 1's spine is still the longest first act of the three games (43 lines against 29 and 25).",
+      "evidence": "Round 1 asked for the stretch between the first two fights and it is halved (11 lines and 132 words to 5 and 61); the whole run's spine is 104 lines, between the earlier games' 88 and 103.",
+      "overrule": "Ask for cuts in Act 1's midpoint, its longest scene (9 lines)."
+    },
+    {
+      "kind": "verdict",
+      "what": "I marked LN12 (2) answered on the Counting Man's new look.",
+      "alternative": "Partly, until the research reads the entry's look.",
+      "evidence": "No entry, number or title is taken; the new look (big, stooped, face to the wall, set off by a count and not by being seen) is stated in section 10 and held by a test; what it differs from is my own knowledge of the entry, said as such on the page.",
+      "overrule": "Wait for the research to settle the entry before T6 draws the boss."
+    },
+    {
+      "kind": "verdict",
+      "what": "I kept LN8 answered with readings 1, 2, 3 and 9, as round 1 did, and named the shelters' half of reading 2 as missing from section 13.",
+      "alternative": "Contradicted: two hundred staff are never caged and Ruth ends free.",
+      "evidence": "Guards, office staff and the Director go into cells; every shelter door is chalked; the gate is shut from the inside; the Beast's reason for Ruth is said on the spine.",
+      "overrule": "Ruth takes the cell next to Nan's in the ending, and a shelter is opened and its staff walked down to cells."
+    },
+    {
+      "kind": "process",
+      "what": "I ran the stage's gate with --runs set to my scratch folder, not the brief's bare command.",
+      "alternative": "The bare command, which writes yard/runs/beast/verdicts/T2.json untracked in the lane.",
+      "evidence": "That file is the one fault that failed round 1's gate (run.stage-end, lane.dirty; ask T2-lane-verdict). The lane holds five modified files and nothing untracked after my run.",
+      "overrule": "Run the bare command in the lane and move the file out afterwards."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

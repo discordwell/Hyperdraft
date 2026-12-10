@@ -1,0 +1,5 @@
+# A relic: a horn-blower's horn, a cut-out.
+size square
+camera px 36 turn 10 pitch 18 ss 2
+origin 0.48 0.52
+object ../props/relic_horn.vox keyline creases

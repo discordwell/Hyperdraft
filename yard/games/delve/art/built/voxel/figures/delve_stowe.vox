@@ -1,0 +1,110 @@
+# The King: the largest figure in the game. Broad shoulders under a mantle of moss-green cloth that falls to the
+# ground, a slate-blue stone face under a heavy brow, a white beard to his belt with the valley's roots grown through
+# it, a crown of rough ore. Faces +x.
+model delve_stowe
+use palette
+
+part body pivot 0.5 12 0
+  box -6 0 -7  12 12 14  mantle          # the skirt of the mantle, to the ground
+  paint -6 0 -7  12 1 14  mantledeep
+  box -7 12 -8  13 12 16  mantle         # the chest, broader than the skirt
+  box -8 22 -10  14 5 20  mantle         # the shoulders, broadest of all
+  paint -8 26 -10  14 1 20  mantledeep
+  box -9 4 -6  3 18 12  mantledeep       # the mantle hanging down his back
+  box -6 26 -6  10 2 12  root            # a collar of roots
+  box  6 12 -1  1 12 2  mantledeep       # the robe's seam
+  box  5 11 -7  2 2 14  crowndeep        # a belt of rough gold
+
+part head parent body pivot 0.5 27 0
+  ball 0.5 32.5 0  5 5 4.6  villainskin   # a rounded mass of cubes, never one box with a face drawn on it
+  box -1 34 -5  7 2 10  villaindeep       # the heavy brow
+  box  5 30 -1  2 3 2  villaindeep        # the nose, a crag
+  box -5 29 -3  1 6 6  villaindeep        # the back of the head
+
+part eyes parent head pivot 0.5 27 0
+  box 5 32 1  1 1 2  villaineye
+  box 5 32 -3 1 1 2  villaineye
+
+part shut parent head pivot 0.5 27 0 hidden
+  box 5 32 1  1 1 2  villaindeep
+  box 5 32 -3 1 1 2  villaindeep
+
+part beard parent head pivot 3 29 0
+  box 5 14 -4  3 16 8  beard
+  box 4 26 -5  4 4 10  beard
+  box 7 26 -6  2 2 12  beard             # the moustache, wide
+  box 6 12 -3  2 3 6  beard
+  box 8 11 -1  1 9 1  root               # roots grown through it, hanging past the beard
+  box 8 16 2  1 7 1  root
+  box 7 9 -3  1 6 1  root
+  paint 7 20 -4  1 1 8  root
+
+part crown parent head pivot 0.5 36 0
+  box -4 37 -5  10 2 10  crown
+  paint -4 37 -5  10 1 10  crowndeep
+  box  4 39 -1  2 4 2  crown              # rough points of ore
+  box -3 39 -4  2 3 2  crown
+  box -3 39  2  2 3 2  crown
+  box  1 39  3  2 4 2  crown
+  box  1 39 -5  2 4 2  crown
+  box  5 38 -1  1 2 2  orerose            # set stones, raw
+  box  0 38  4  2 2 1  orewhite
+  box -4 38 -1  1 2 2  orerose
+  box  2 43 3  1 1 1  orewhite
+
+part armNear parent body pivot -1 25 10
+  box -4 14 10  6 11 4  mantle
+  box -4 14 10  6 2 4  mantledeep
+  box -4 8 10  6 6 4  villainskin          # a fist like a boulder
+  paint -4 8 10  6 1 4  villaindeep
+
+part armFar like armNear mirror
+  paint -4 14 -14  6 11 4  mantledeep
+
+# idle: standing tall, the fists at his sides, the head a little bowed to look down at you.
+pose idle
+  head     rz -6
+  armNear  rz 6
+  armFar   rz 2
+
+# attack: he calls: the near arm up over his crown, the far fist drawn back.
+pose attack
+  body     rz 6
+  head     rz 10
+  armNear  rz 170
+  armFar   rz -30
+  beard    rz 6
+
+# contact: the blow: the near fist brought down in front of him, the body bent into it.
+pose contact
+  body     rz -14 dx 3
+  head     rz -10
+  armNear  rz 70
+  armFar   rz 30
+
+# hit: the head thrown back, the eyes shut, the arms out.
+pose hit
+  body     rz 12 dx -2
+  head     rz 16
+  eyes     hide
+  shut     show
+  armNear  rz 50
+  armFar   rz 70
+  crown    rz 8 dx -1
+
+# recover: drawing himself up again.
+pose recover
+  body     rz 5 dx -1
+  head     rz 4
+  armNear  rz 24
+  armFar   rz 20
+
+# defeat: bowed down, the crown slipped, one fist on the ground.
+pose defeat
+  body     rz -28
+  head     rz -20
+  eyes     hide
+  shut     show
+  armNear  rz 60
+  armFar   rz 20
+  crown    rz -14 dx 1

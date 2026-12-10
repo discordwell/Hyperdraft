@@ -129,6 +129,16 @@ export function standingOf(enc: EncounterView): Standing {
 const EDGE: Mark = 0.95;
 
 /**
+ * A bystander painted again for one case as the words build's pictures carry what its words no longer say (BUILD-WORDS
+ * section 4, W13; the art's people.ts `cases`), where content stands the same person in the same place: Dot's room's
+ * landlady in her doorway caught mid-word (first-run.new.md 3). Presentation only: the content and its hash are the same.
+ */
+const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
+
+/** The figure a bystander is drawn as in a case: the one content names, else the case's own painting of them, else theirs. */
+export const figureIn = (caseId: string, p: { readonly who: string; readonly figure?: string }): string => p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who;
+
+/**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
  * smaller as the picture's perspective makes them (layout/stand.ts). Where the art cut a way's opening on the plate
  * (the manifest's `ways`; screen-art-asks item 1), a wave that comes in by that way stands in it, clipped to it, while
@@ -154,7 +164,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
   const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
   const people = stage.people.map((p): StagePerson => {
-    const drawn = PAINTED_IN.includes(p.who) ? null : (p.figure?.replace(/^person\./, "") ?? p.who);
+    const drawn = PAINTED_IN.includes(p.who) ? null : figureIn(caseId, p);
     const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
     return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
@@ -205,7 +215,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
-  return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage) };
+  return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage, people) };
 }
 
 /** About half a painted figure's width, as a share of its height. */
@@ -246,11 +256,14 @@ function insidePicture(layout: EncounterLayout, waiting: readonly StageWaiting[]
  * step upstage and side by side as at its spot, in the free stretch of the picture nearest it; where no stretch is wide
  * enough, it stays. Who the room brings in (`r:`) stands at the room's opening, which the room's own chips mark.
  */
-function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots: ReadonlyMap<string, { readonly at: Mark; readonly share: number }>, upstage: (at: Mark, share: number) => { feet: Point; height: number; clip: null; face: null }): StageWaiting[] {
+function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots: ReadonlyMap<string, { readonly at: Mark; readonly share: number }>, upstage: (at: Mark, share: number) => { feet: Point; height: number; clip: null; face: null }, people: readonly StagePerson[] = []): StageWaiting[] {
   const fighters: (readonly [number, number])[] = layout.enemyFeet.map((f, i) => {
     const half = Math.max((layout.enemySlots[i]?.w ?? 0) / 2, HALF_W * (layout.enemyHeights[i] ?? layout.figureH));
     return [f.x - half, f.x + half] as const;
   });
+  // A group moved off a fighter never lands on a bystander either: a told wave's figure was moved in front of Sorkin while
+  // his line's tail pointed at him (the words build's screen look, 2026-12-09). Only a fighter moves a group.
+  const bystanders: (readonly [number, number])[] = people.map((p) => [p.feet.x - HALF_W * p.height, p.feet.x + HALF_W * p.height] as const);
   // Augie's poses reach out further than a fighter stands: a boot, a jab, a hand held out.
   fighters.push([layout.augie.feet.x - 1.4 * HALF_W * layout.augie.height, layout.augie.feet.x + 1.4 * HALF_W * layout.augie.height]);
   const hidden = (x: number, h: number) => fighters.some(([a, b]) => x + HALF_FACE * h > a && x - HALF_FACE * h < b);
@@ -266,22 +279,27 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
     const tall = Math.max(...stood.map((x) => x.s.height));
     const pad = HALF_W * tall;
     const want = group.reduce((sum, { w }) => sum + w.feet.x, 0) / group.length;
-    // The free stretches between the fighters; in each the group fits half a figure apart, or closer down to a quarter.
-    const edges = [...fighters].sort((a, b) => a[0] - b[0]);
-    const free: [number, number][] = [];
-    let from = left;
-    for (const [a, b] of edges) {
-      if (a > from) free.push([from, a]);
-      from = Math.max(from, b);
-    }
-    if (from < right) free.push([from, right]);
     const gaps = Math.max(1, stood.length - 1);
-    const fits = free.flatMap(([a, b]) => {
-      const spread = stood.length === 1 ? 0 : Math.min(0.36 * tall, (b - a - 2 * pad) / gaps);
-      if (b - a < 2 * pad || (stood.length > 1 && spread < 0.24 * tall)) return [];
-      const half = ((stood.length - 1) * spread) / 2 + pad;
-      return [{ x: Math.max(a + half, Math.min(b - half, want)), spread }];
-    });
+    // The free stretches between what it must stand clear of; in each the group fits half a figure apart, or closer
+    // down to a quarter. Clear of the bystanders too where it can be, else as before, clear of the fighters alone.
+    const fitsAmong = (blocks: readonly (readonly [number, number])[]) => {
+      const edges = [...blocks].sort((a, b) => a[0] - b[0]);
+      const free: [number, number][] = [];
+      let from = left;
+      for (const [a, b] of edges) {
+        if (a > from) free.push([from, a]);
+        from = Math.max(from, b);
+      }
+      if (from < right) free.push([from, right]);
+      return free.flatMap(([a, b]) => {
+        const spread = stood.length === 1 ? 0 : Math.min(0.36 * tall, (b - a - 2 * pad) / gaps);
+        if (b - a < 2 * pad || (stood.length > 1 && spread < 0.24 * tall)) return [];
+        const half = ((stood.length - 1) * spread) / 2 + pad;
+        return [{ x: Math.max(a + half, Math.min(b - half, want)), spread }];
+      });
+    };
+    const clear = fitsAmong([...fighters, ...bystanders]);
+    const fits = clear.length > 0 ? clear : fitsAmong(fighters);
     if (fits.length === 0) continue;
     const at = fits.reduce((best, c) => (Math.abs(c.x - want) < Math.abs(best.x - want) ? c : best));
     const offs = stood.map((_, n) => (n - (stood.length - 1) / 2) * at.spread);

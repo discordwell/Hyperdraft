@@ -1,0 +1,7 @@
+# The intro's first picture: you, alone, with nothing in your hands; the hill with the crag in its hole.
+size plate
+camera px 5.6 turn 0 pitch 12 ss 2
+origin 0.1 0.7
+sky #5fb0e8 #d0eef6 horizon 0.5
+object ../props/intro_meadow.vox creases fog #c8e6f2 80 200 0.5
+object ../figures/player.vox pose idle at 60 0 40 scale 1 keyline

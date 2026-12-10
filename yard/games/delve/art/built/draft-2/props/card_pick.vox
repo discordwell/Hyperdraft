@@ -1,0 +1,18 @@
+# A pick biting a bluesilver vein in blue stone, the meadow at night behind.
+model card_pick
+use palette
+
+part rock
+  box 0 0 -16  64 24 24  stone cell 8
+  box 0 24 -16  64 2 24  grass cell 8
+  -box 22 10 2 20 12 6
+  box 24 10 5  16 3 3  ore
+  box 28 13 5  8 2 3  ore
+  box 18 8 7  2 2 1  ore
+  box 44 16 7  2 2 1  ore
+part pick
+  box 34 14 9  2 22 2  wood
+  box 34 34 9  2 2 2  wooddeep
+  box 24 12 9  22 3 3  bsilver
+  box 22 11 9  3 2 3  bsilverdeep
+  box 45 11 9  3 2 3  bsilverdeep

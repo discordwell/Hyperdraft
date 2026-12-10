@@ -1,10 +1,9 @@
 // The seam between two acts as the client plays it (rule 186; story v3 7; story-v3 BUILD 5, K1 and K2). The engine does
 // the whole seam in the step that answers an Act 1 or 2 boss's last reward choice: the leads going cold, `actEnded`
 // with the act's closing, the heal between acts, `actStarted` with the next act's name and opening, then day 1 and its
-// cold open. The client plays it in that order and holds the cold open behind the next act's office: the boss's close
-// typed in full, the closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then the
-// office with the act's call as its first passage and the cold open as its one pin. No fight shows before the pin is
-// followed. A save on a later act's day 1 before its first action opens on that office again.
+// cold open. The client plays it in that order and holds the cold open behind it: the boss's close typed in full, the
+// closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then the cold open's fight with
+// its name over the first frame. Day 1 has no office (BUILD-WORDS W3; WORDS rule 8: its one choice was the cold open).
 
 import type { EndingPanel, Game, GameEvent, LogEntry, Observation, RunState } from "@yard/core";
 import { panelsOf } from "@yard/core";
@@ -15,8 +14,8 @@ export type CutsceneId = `${number}-${"closing" | "opening"}`;
 /** A cutscene as it plays: its pictures in order and the one on screen (`at`); `act` grades its art. */
 export type Cutscene = { readonly id: CutsceneId; readonly act: number; readonly panels: readonly EndingPanel[]; readonly at: number };
 
-/** The seam's beats, in rule 186's order. */
-export type SeamPhase = "close" | "closing" | "heal" | "act" | "opening" | "office";
+/** The seam's beats, in rule 186's order; the cold open's fight follows the last. */
+export type SeamPhase = "close" | "closing" | "heal" | "act" | "opening";
 
 /** What a seam plays, read from the step's events: each part null when it has nothing to show. */
 export type SeamPlan = {
@@ -25,9 +24,8 @@ export type SeamPlan = {
   readonly closing: Cutscene | null;
   /** The heal between acts as the HP bar shows it; null when nothing was missing. */
   readonly heal: { readonly from: number; readonly to: number; readonly max: number } | null;
-  /** The next act's card: its number and name. */
+  /** The next act's card: its number. */
   readonly act: number;
-  readonly name: string;
   readonly opening: Cutscene | null;
   /** The run as the act ended, for the bar over the heal (the next act's card comes after it). */
   readonly before: Observation | null;
@@ -35,7 +33,7 @@ export type SeamPlan = {
 
 export type Seam = { readonly plan: SeamPlan; readonly phase: SeamPhase };
 
-const ORDER: readonly SeamPhase[] = ["close", "closing", "heal", "act", "opening", "office"];
+const ORDER: readonly SeamPhase[] = ["close", "closing", "heal", "act", "opening"];
 
 /** Whether a plan has a beat to show at `phase`. */
 function shows(plan: SeamPlan, phase: SeamPhase): boolean {
@@ -49,7 +47,6 @@ function shows(plan: SeamPlan, phase: SeamPhase): boolean {
     case "opening":
       return plan.opening !== null && plan.opening.panels.length > 0;
     case "act":
-    case "office":
       return true;
   }
 }
@@ -57,9 +54,9 @@ function shows(plan: SeamPlan, phase: SeamPhase): boolean {
 /** The first beat of a seam that has one to show. */
 export const firstPhase = (plan: SeamPlan): SeamPhase => ORDER.find((p) => shows(plan, p))!;
 
-/** The beat after `phase` that has one to show; the office is the last. */
-export function nextPhase(plan: SeamPlan, phase: SeamPhase): SeamPhase {
-  return ORDER.slice(ORDER.indexOf(phase) + 1).find((p) => shows(plan, p)) ?? "office";
+/** The beat after `phase` that has one to show, or null after the last: the cold open's fight. */
+export function nextPhase(plan: SeamPlan, phase: SeamPhase): SeamPhase | null {
+  return ORDER.slice(ORDER.indexOf(phase) + 1).find((p) => shows(plan, p)) ?? null;
 }
 
 /** A step's events in log order, blocks opened. */
@@ -84,15 +81,9 @@ export function seamPlanOf(entries: readonly LogEntry[], close: boolean, before:
     closing: { id: `${end.act}-closing`, act: end.act, panels: end.panels, at: 0 },
     heal: healed === undefined ? null : { from: healed.after - healed.delta, to: healed.after, max: maxHp },
     act: start.act,
-    name: start.name,
     opening: { id: `${start.act}-opening`, act: start.act, panels: start.panels, at: 0 },
     before,
   };
-}
-
-/** The plan of an office reached again from a save: the office alone (the cutscenes played when the act began). */
-export function officePlan(act: number, name: string): SeamPlan {
-  return { close: false, closing: null, heal: null, act, name, opening: null, before: null };
 }
 
 /**

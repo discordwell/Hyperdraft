@@ -1,0 +1,141 @@
+# draft-1, the built treatment: one palette for the whole world. Cool grounds (meadow green and night blue, cave teal,
+# Old Country violet), a cast in inks its grounds do not hold (Wren's mustard and rose, the King's green mantle and
+# gold), and no flame anywhere. colour <key> #rrggbb [glow 0..1] [jitter 0..1]
+
+# Wren
+colour skin       #efcab0
+colour skindeep   #d9a98f
+colour cheek      #e79ca7
+colour hair       #403c6c
+colour hairdeep   #312d5a
+colour eye        #1d1b3a
+colour coat       #ebd06f
+colour coatdeep   #d1af55
+colour scarf      #ce648b
+colour scarfdeep  #a94d71
+colour trouser    #405081
+colour boot       #3b3f6b
+colour pack       #4a9b87
+colour packdeep   #29806e
+colour strap      #c9b99c
+colour ash        #c9b99c
+colour ashdeep    #a89a80
+
+# tools and metals (the ladder: wood, stone, bluesilver, lake-iron, roots-metal)
+colour stonetool  #8d9fc4
+colour stonedeep  #6f80a8
+colour bluesilver #a9c4f2
+colour lakeiron   #56ac9b
+colour rootsmetal #d283a5
+
+# the King and his folk
+colour kingskin   #7f93c8
+colour kingdeep   #6576a9
+colour mantle     #4c977c
+colour mantledeep #2c7963
+colour beard      #e6e2f2
+colour root       #a99ac0
+colour crown      #ebc76c
+colour crowndeep  #c9a355
+colour orerose    #d47b99 glow 0.3
+colour orewhite   #f4f6ff glow 0.6
+colour kingeye    #fff3b8 glow 1
+colour folkstone  #6e6282 jitter 0.05
+colour folkdeep   #5c5170
+colour folkmask   #d7dcf2
+colour folkeye    #fbe29e glow 1
+
+# beasts
+colour fur        #9a80c8
+colour furdeep    #7a5cb0
+colour furpale    #c8bff0
+colour mane       #6a4ea0
+colour fang       #f4f2ff
+colour gum        #734572
+colour beasteye   #e8fff8 glow 1
+colour rime       #e4f2ff glow 0.15
+colour shell      #e1a7cf
+colour shellpale  #f2d2e6
+colour shelldeep  #b784ad
+colour crawleye   #9af1e0 glow 1
+
+# Keld
+colour dress      #83558f
+colour dressdeep  #684276
+colour apron      #318c7e
+colour aprondeep  #217064
+colour greyhair   #c9c6d8
+colour iron       #9fb0d0
+colour irondeep   #7486ad
+
+# the world: meadow, caves, the Old Country
+colour turf       #3f9f6a jitter 0.05
+colour turfdeep   #2f8458 jitter 0.05
+colour turflit    #5cc07e jitter 0.04
+colour flower     #f2f0ff
+colour flowerrose #e88ab4
+colour slate      #5f78ad jitter 0.05
+colour slatedeep  #4b6197 jitter 0.05
+colour slatepale  #8aa0cf jitter 0.04
+colour hillstone  #6d86b8 jitter 0.05
+colour leaf       #2f8a6a jitter 0.06
+colour leafdeep   #24705a jitter 0.06
+colour trunk      #6a6290
+colour water      #3a86c8 glow 0.1
+colour cave       #2f8a8a jitter 0.05
+colour cavedeep   #22706f jitter 0.05
+colour cavepale   #56aea2 jitter 0.04
+colour moss       #6ff0c8 glow 0.55 jitter 0.08
+colour mossdim    #3fc4a0 glow 0.3 jitter 0.06
+colour lake       #2a7fb8 glow 0.15
+colour stair      #8ab8b0 jitter 0.04
+colour stairdeep  #6a9a94 jitter 0.04
+colour violet     #7a4fc0 jitter 0.05
+colour violetdeep #623e9e jitter 0.05
+colour violetpale #9a7ad8 jitter 0.04
+colour indigo     #6a6478 jitter 0.04
+colour starwhite  #f4f6ff glow 1
+colour stargold   #ffd970 glow 1
+colour starrose   #ff9cc4 glow 1
+colour hangroot   #d4a2c8 jitter 0.06
+colour lampstone  #d8ffe8 glow 0.9
+colour lampglow   #a8f5d0 glow 0.6
+colour forge      #ffd27a glow 1
+colour door       #7c6fb0
+colour doordeep   #5f5496
+colour roofslab   #5c6fa8 jitter 0.04
+colour chest      #4f7fc0
+colour ore        #a9c4f2 glow 0.35
+colour oregold    #f0c64e glow 0.3
+
+# night variants of the meadow (the look's light is one for the whole game; a place's hour is in its colours and fog)
+colour nturf      #2f8f5e jitter 0.05
+colour nturfdeep  #26774f jitter 0.05
+colour nturflit   #46ad74 jitter 0.04
+colour nslate     #4d68a8 jitter 0.05
+colour nslatedeep #3f5794 jitter 0.05
+colour nleaf      #2a6f78 jitter 0.06
+colour nleafdeep  #225e6c jitter 0.06
+colour nhill      #4f6aaa jitter 0.05
+colour ncrag      #7f95cf jitter 0.04
+colour mossrock   #2f9a8a jitter 0.05
+
+# the cut faces and far walls, muted so the cast and the lights carry a screen's colour (the owner: vibrancy, not busy)
+colour mearth     #565a6c jitter 0.04
+colour mearthdeep #4c5062 jitter 0.04
+colour cearth     #3f5c62 jitter 0.04
+colour cearthdeep #364f56 jitter 0.04
+colour hearth     #6c6676 jitter 0.04
+colour hearthdeep #605b6c jitter 0.04
+colour cavewall   #3d6468 jitter 0.04
+colour hallwall   #807890 jitter 0.04
+colour hallwalldeep #706a80 jitter 0.04
+colour homestone  #737485 jitter 0.04
+colour homestonedeep #666779 jitter 0.04
+colour strata1    #5f7ab0 jitter 0.05
+colour strata2    #5a5fb0 jitter 0.05
+colour strata3    #3f8a8c jitter 0.05
+colour tunnel     #5aa89a jitter 0.04
+colour tunnelfloor #7cc4b4 jitter 0.03
+colour blossom    #f0a0c4 jitter 0.06
+colour blossomdeep #d97fac jitter 0.06

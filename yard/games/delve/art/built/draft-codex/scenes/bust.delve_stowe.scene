@@ -1,0 +1,4 @@
+size 680 600
+camera px 19 turn -31 pitch 12 ss 2
+origin 0.47 1.68
+object ../figures/delve_stowe.vox pose idle keyline ground face left

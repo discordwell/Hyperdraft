@@ -7,15 +7,19 @@
 // run's elites, two), each the button that takes it, and no SKIP, because no
 // skip action is legal. The old screen headed "TAKE ONE CARD FOR THE DECK, OR
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
+// BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
+// portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
 import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
-import { useSnap } from "../shared/app/context.tsx";
+import { noirStory } from "@yard/content-noir";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
+import { catalogRow } from "../shared/assets/resolve.ts";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
@@ -23,14 +27,29 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { caseNamed } from "./Calendar.tsx";
+
+/** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
+function useReceiptHead(caseName: string): string | null {
+  const store = useStore();
+  const id = caseNamed(store.game.content, caseName);
+  const head = noirStory.cases.find((c) => c.case === id)?.head ?? null;
+  return head !== null && catalogRow(head) !== null ? head : null;
+}
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
+  const head = useReceiptHead(r.caseName);
   return (
     <div data-region="receipt" className="receipt">
+      {head !== null && (
+        <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
+          <Art assetKey={head} act={props.act} fit="cover" />
+        </span>
+      )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
       <span className="stamp-big" data-way={r.way}>
-        {r.way === "passed" ? "CASE PASSED" : "CASE CLOSED"}
+        {r.way === "passed" ? "CASE CLOSED" : "CASE CLOSED"}
       </span>
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
@@ -38,7 +57,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under The Float). */}
       <div className="receipt-facts">
         <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />
-        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "What the case paid." }} data={{ "paid-gold": r.gold }} />}
+        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
       {r.relics.map((id) => {
@@ -84,7 +103,8 @@ export function rewardFaceScale(boxWidth: number, n: number): number {
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
-  const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
+  // Every card taken goes into the deck, so the tooltip says nothing more (the words build's screen look, 2026-12-09).
+  const tip = useTip({ title: `Take ${props.face.name}`, line: "" });
   return (
     <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip} moveOn="take">
@@ -140,19 +160,11 @@ export function Reward(props: { readonly frame: Frame }) {
   const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
   const faceK = rewardFaceScale(props.frame.size.w, choice.choice === "card" ? choice.options.length : 0);
-  // An elite's take (teeth, gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11), named by its case
-  // (RewardView: "Big Sal's take"): its relic, its card, then the take, a choice of rares (on extra loose a power first).
-  const take = choice.choice === "card" ? choice.take : null;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          {take !== null && (
-            <div className="display" data-region="take" style={{ fontSize: "var(--fs-xl)", letterSpacing: "0.04em" }}>
-              {take.toUpperCase()}
-            </div>
-          )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap", ["--face-k" as string]: faceK }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {

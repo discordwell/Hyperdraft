@@ -1,0 +1,1444 @@
+{
+  "shape": "several",
+  "game": "delve",
+  "stage": "T6",
+  "round": 5,
+  "part": 0,
+  "role": "amend-packet",
+  "agents": [
+    {
+      "role": "synthesis",
+      "name": "revise",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r5/p0/revise.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Everything was made with the harness's tools: pnpm art:build, pnpm yard art check, pnpm yard check."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "The turn is the mechanic's (T3)."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The defining mechanic is T3's."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Craft's place (the forge) stands clear of Wren, and dig's seam is drawn as a vein (F7, F3)."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "The first game's motion."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "The research's (T1)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The seam no longer draws one game's ore block, and the core prompt block names none of its signs (F3, F5)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's (T2)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part held: after the new strata no screen is led by red, orange or near-black (near-black at most 1.9%)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic's (T3)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "The research's (T1)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "The three inks no longer carry a word of the title, and a test holds it (F4)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The story's (T2)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The story's (T2); its light and dark are drawn by the rule under LN53."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Screens measured with the art check's own measure after every change; every changed picture opened and looked at."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Ruling (2): the three places now differ in lead hue (F2); busyness measured on the composed fights again."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "No stage work done by hand outside the harness's tools."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "The stop's screens are composed again in style/voxel/screens; the references are still named by path in game.json."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The mechanic's (T3)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The mechanic's (T3)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each choice in the report names the other way and how to overrule it; nothing waits for the owner."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's; nothing here is painted and nothing is spent from the plan."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's client."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "No new words on a screen; the run's Home chip is now on the page at every size."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's client."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's client."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "No Undo is drawn; the hidden intent is drawn by the dark's rule on all three fights (F1)."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A3's pool."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The King's call and his folk in front of him are kept on the Old Country fight."
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "A1's run layer; the run's built screen did not change."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "G1's pictures; no panel changed."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Both strengths composed again; the asked step's run house and home are drawn as blocks (F6)."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items carry ask and band; the screens tool in the manifest is the slice's."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "T3's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "T3's and A3's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "T3's and A2's."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The dark and its answer are drawn by the rule on all three fights, and dark_faults holds them to it (F1)."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "For round 4's codex draft; this round ran no codex."
+        },
+        {
+          "id": "LN61",
+          "status": "taken",
+          "how": "The round is the referee's seven findings and nothing else; no process outlives this seat; the gate's check ran with --runs set to scratch, so no verdict file was left in the lane."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No check reads a composed screen's strong colour, so a half-dull screen would pass the gate.",
+          "worst": 2,
+          "ask": [
+            "T6-screens-strong"
+          ],
+          "band": ""
+        },
+        {
+          "what": "pnpm art:build drops a scene it cannot place without a line in its output.",
+          "worst": 1,
+          "ask": [
+            "T6-built-skip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Nothing is committed: the changes are in the graphics lane's tree (yard-trunk-lanes/graphics) for the stage's end.",
+        "I did not run pnpm gfx: no file of the client changed, and the stage's end runs it at the merged head.",
+        "On the asked step at 2560 wide the flat strata are four tall rows, so the last stratum does not reach the hand on the meadow and the Old Country; the ink there is the place's own second stratum, shared with no other place.",
+        "yard/games/delve/art/built/draft-1/ still names kingskin, kingdeep and kingeye: it is a draft's record, and F4 named the kept style only.",
+        "The meadow's second wolf carries a rime chip on its plate, where the mechanic keeps rime on the row. Not a finding of round 4; the cards' words and marks are stand-ins until the mechanic stage goes round.",
+        "The King's Stair fight at 1024 wide is 0.4 points inside its busy line (0.1 in round 4); a fourth foe may cross it.",
+        "The referee's ten readings (R1 to R10) are the owner's to overrule; none was changed.",
+        "Thirteen enemy kinds, three people, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's; the slice's client still draws the print."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Fixed F1's fault on the third fight too: the King's Stair had a Lampstone on the row and two Ravenous crawlers, so the two fang chips are gone.",
+          "alternative": "Leave the Stair as the referee left it, or take the Lampstone off its row and mark all three crawlers Ravenous.",
+          "evidence": "Mechanic 2.11 and story 5.3: a light settles the cave's things. dark_faults names the Stair when the fang is planted back.",
+          "overrule": "Edit FIGHTS[\"caves\"] in art-runs/yard-delve/style/voxel/compose/screens.py, then run screens.py and test_screens.py."
+        },
+        {
+          "kind": "design",
+          "what": "The Old Country fight shows the lit state: a Lampstone stands on its row and all three intents are read. Its row holds four cards.",
+          "alternative": "Show the King's two folk unread with no light laid (the referee's other fix).",
+          "evidence": "LN53 asks for an answer a player can see, and the meadow already shows the dark unanswered. With five cards on the row the figure band read 12.4% at 1024 wide, over its line; with four it reads 11.3%.",
+          "overrule": "Edit FIGHTS[\"hall\"] (laid, foes) in compose/screens.py; dark_faults accepts either state drawn by the rule."
+        },
+        {
+          "kind": "design",
+          "what": "Each fight's plate keeps the lampstone on its post beside Wren. It is read as the place's own light; a laid light is a Lampstone on or beside the row. The packet says so.",
+          "alternative": "Plates with no lampstone, so nothing on a stage glows until the player lays a light.",
+          "evidence": "The referee's fix for F1 named only the lampstone beside the meadow's row and counted the plates' lampstone toward LN53; LN61 limits the round to the seven findings.",
+          "overrule": "Drop the lampstone(...) line from meadow_near, caves_near and hall_near in compose/world.py, then world.py, pnpm art:build --game delve, screens.py."
+        },
+        {
+          "kind": "design",
+          "what": "The ink under each hand is the place's own: deep green #2b7d58 under the meadow (three rows of violet soil kept over it; #2f8458 at home), deep teal #107a8c under the Stair, deep violet #5c3a98 under the Old Country. The run's plate still shows blue stone under the soil.",
+          "alternative": "Violet all the way down under the meadow (the referee's other option), two rows of soil, or new strata in the run's layer too.",
+          "evidence": "Built leads now: meadow azure 35% with emerald 32%, Stair cyan 46%, Old Country violet 43%. Violet under the meadow would share the Old Country's lead. Two rows of soil took the home to 3.88 hues, near its line. All 20 screens pass the art check.",
+          "overrule": "Edit GROUND in compose/screens.py, then screens.py, test_screens.py and pnpm yard art check on the screens."
+        },
+        {
+          "kind": "design",
+          "what": "F7 moved the forge nine voxels right with the anvil a step nearer at its corner (bg.home.day rebuilt), not Wren.",
+          "alternative": "Move Wren left in the home's layout and leave the plate.",
+          "evidence": "One step left Wren covers the lampstone by the door or a window; with the forge moved, no figure's mask is over the forge or the anvil at either size. The other 43 finals are byte for byte unchanged.",
+          "overrule": "FORGE_X in compose/world.py and HOME_STANDS in compose/screens.py, then build and compose."
+        },
+        {
+          "kind": "scope",
+          "what": "F3 also redrew the ore faces of the asked step's run, which used the same scattered flecks; the built run's plate is unchanged.",
+          "alternative": "Change only the fight's seam block.",
+          "evidence": "It was the same drawing of ore the referee named as the founder's ore block.",
+          "overrule": "The vein and ore branches of run_screen in compose/screens.py."
+        },
+        {
+          "kind": "scope",
+          "what": "F5 changed only the sentence that named the founder's signs. \"No flame, no orange light, no black\" stays in the core block.",
+          "alternative": "Rewrite every negative in the prompt blocks as a positive.",
+          "evidence": "The finding quotes the square heads, flat faces and square moon; the flame and black line is the owner's colour rule, not a sign of one game. Nothing is painted in this style.",
+          "overrule": "Edit the Core block in docs/yard/delve/style/packet-voxel.md."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the dark (F1: dark_faults() is empty and sees three planted faults)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the grounds (F2: the lowest fifth of each built fight leads in a hue of its own)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the seam (F3: the ore on a block is one piece, wider than tall)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the names (F4: no ink, model or part holds a word of the title)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the prompts (F5: no prompt block names a sign of one game)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the run's Home (F6: the chip is on the page and under the bar at both sizes and strengths)",
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the forge (F7: no figure's mask is over the forge or the anvil on any home screen)"
+      ]
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T6/r5/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "taken",
+          "how": "Held: made and measured with the harness's own tools (pnpm art:build, pnpm yard art check, pnpm yard check)."
+        },
+        {
+          "id": "LN2",
+          "status": "taken",
+          "how": "Held: the screens draw the course and one Work, no energy."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "The mechanic's; the style adds no rule."
+        },
+        {
+          "id": "LN4",
+          "status": "taken",
+          "how": "Held verb by verb: craft answered (F7 fixed), build in a fight partly (reading R15)."
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "The pose plan held: five to seven poses a figure."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "The research's."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Every changed screen held to the list: finding G1 (the ore block on the picked run), the anvil near the line."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The story's."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Its kept part held: no screen led by red, orange or near-black."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "The research's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Identifiers searched again: none carries a word of the title (F4 fixed, with its test)."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The story's."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Its item on each place's dark and light, as the story's 5.3 has it: held on the three fights."
+        },
+        {
+          "id": "LN15",
+          "status": "taken",
+          "how": "Held item by item: readings R10 and R14."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Held ruling by ruling: (2) answered on the pick, finding G2 on the asked step."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "Held: no stage work done by hand outside the tools."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Its four files checked: the stop's screens are composed again in style/voxel/screens."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Each of the revise's six choices checked for its other way; five go on as readings R11 to R15."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "G3's; nothing in the kept style is painted."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T7's; its line on a hit's flags is cited in finding G3."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The screens' labels held to it: no new words this round."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "T5's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "No Undo drawn; the hidden intent held to its rule on all three fights: answered."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "The pool's (A3)."
+        },
+        {
+          "id": "LN45",
+          "status": "taken",
+          "how": "The King's call and his folk in front held on the Old Country fight."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "The run screens held: answered; finding G1 sits in the harder way's ring."
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "Held: the built intro and seam pictures are unchanged, no painted words."
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "Held part by part: answered, with readings R1 and R5."
+        },
+        {
+          "id": "LN49",
+          "status": "taken",
+          "how": "Open items in this result carry ask and band."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "The mechanic's."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "The mechanic's and the pool's."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "The mechanic's and the tuning's."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The dark's answer on the screens held: answered, with readings R11 and R12."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "A4's."
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "A1's."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "T4's."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "A3's."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "A2's."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "For round 4's codex draft only."
+        },
+        {
+          "id": "LN61",
+          "status": "taken",
+          "how": "Held the round to the seven findings (the diff is only what they name); ran the gate with --runs set to scratch, so no verdict is in the lane; no process of mine is running."
+        }
+      ],
+      "found": [
+        {
+          "what": "G1: the picked run screen (1-whole-screen-built-4-the-run, plate bg.run.section) still draws the founder's ore block on the harder way's face. run_layer in art-runs/yard-delve/style/voxel/compose/world.py lays seven loose ore cubes and two eye cubes on a stone face for kind 'vein'. Packet section 7 lists the ore block as the founder's own and says this face is 'one band': true of the asked step only. Fix: build the vein from joined slabs (the composer's VEIN), rebuild bg.run.section, and let the seam's test read the model's ore as one piece.",
+          "worst": 2
+        },
+        {
+          "what": "G2: on the asked step at 2560 wide the deep stratum does not show on the meadow or the Old Country (lowest fifth leads violet and blue; whole screens blue 31 / violet 30 and blue 35 / violet 34). Packet section 4 says the last stratum runs to the screen's foot, and section 7 still says turf lies on 'violet soil, then blue stone'. Fix: cap the flat strata's rows so the last starts above the hand at every size, bring the two packet lines in step, and let the grounds test read both strengths.",
+          "worst": 1
+        },
+        {
+          "what": "G3: the meadow's hidden wolf carries a rime chip on its plate. Rime is a state of Wren's row and a hit's flag is drawn on the intent (LN31); here the intent is a shut eye, so the chip tells part of what the dark hides. Fix: drop the chip from the second wolf in FIGHTS in compose/screens.py.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The picked run screen draws the founder's ore block on the harder way (G1).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The asked step at its largest size does not show the deep stratum on the meadow and the Old Country, and two packet lines disagree with it (G2).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A rime chip on a hidden foe's plate on the meadow fight (G3).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No check reads a composed screen's strong colour.",
+          "worst": 1,
+          "ask": [
+            "T6-screens-strong"
+          ],
+          "band": ""
+        },
+        {
+          "what": "pnpm art:build drops a scene it cannot place without a line.",
+          "worst": 1,
+          "ask": [
+            "T6-built-skip"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "I did not run pnpm gfx: it takes the browser slot and writes records in the lane; the stage's end runs it at the merged head.",
+        "I planted two of the seven faults again in process (the seam's flecks, the forge's old place), not all seven; the dark's three plants are inside the test and ran.",
+        "The Stair fight at 1024 wide is 0.4 points inside its busy line; a fourth foe crosses it.",
+        "yard/games/delve/art/built/draft-1/ still names the old inks: a draft's record.",
+        "Readings R1 to R15 are the owner's to overrule; none was changed.",
+        "Thirteen enemy kinds, three people, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's; the slice's client still draws the print."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I read LN61's 'nothing else changes' as binding the revise, not the referee, and listed three new findings (G1 to G3) beside the seven held.",
+          "alternative": "Hold only the seven findings and report the stage clean.",
+          "evidence": "G1 is F3's own class on the picked run plate (world.py run_layer, kind 'vein'), and the amended packet's section 7 states the opposite of what that screen shows; round 4's referee missed that face.",
+          "overrule": "Drop G1 to G3 from the fixer's list; the seven are all fixed on the pick and the gate passes."
+        },
+        {
+          "kind": "severity",
+          "what": "G1 is rated 2, the same as round 4's F3.",
+          "alternative": "Rate it 1 as the base's problem, since the run plate was not changed this round.",
+          "evidence": "It is on the pick's run screen at both sizes, inside the harder way's ring, and the packet now names the ore block as the founder's own.",
+          "overrule": "Set its worst to 1 and carry it to a later art stage."
+        },
+        {
+          "kind": "reading",
+          "what": "The revise's choice to keep a lampstone on its post in every place's plate, read as the place's own light and not a laid one, is passed as defensible and listed for the owner (R11), not made a finding.",
+          "alternative": "Call it a fault of LN53: a lit lampstone at Wren's feet in an Old Country fight where no intent shows.",
+          "evidence": "The story gives the front foe Wren's lamp on the meadow; dark_faults holds every composed fight to the rule; no composed screen shows the contradiction.",
+          "overrule": "Drop the lampstone(...) lines of *_near in compose/world.py, or draw a laid Lampstone's light on the stage, then build."
+        },
+        {
+          "kind": "reading",
+          "what": "The Old Country fight shown lit (no screen shows its dark) and the meadow's deep green under a fight against blue stone on its run page are passed as readings R12 and R13.",
+          "alternative": "Ask for the Old Country unlit with three shut eyes, and one cut face for the meadow on both pages.",
+          "evidence": "The lit state shows the answer in use and holds the busy line; the deep green makes the meadow's lead differ from the Old Country's by the art check's measure.",
+          "overrule": "Take (0, 'lamp') from the hall's laid in FIGHTS; change GROUND['meadow'] in compose/screens.py or the run layer's STRATA in compose/world.py."
+        },
+        {
+          "kind": "reading",
+          "what": "Round 4's readings R1 to R10 stand as written; none was reopened.",
+          "alternative": "Re-argue each this round.",
+          "evidence": "LN61 limits the round to the seven findings, and nothing in the diff touches a reading.",
+          "overrule": "Each reading names its own way to overrule in run/results/T6/r4/p0/referee.md."
+        }
+      ],
+      "tests": [
+        "art-runs/yard-delve/style/voxel/compose/test_screens.py: the dark (F1), the grounds (F2), the seam (F3), the names (F4), the prompts (F5), the run's Home (F6), the forge (F7); passes in the lane"
+      ],
+      "claims": [
+        "All seven of round 4's findings are fixed on the picked strength, each with a check in test_screens.py.",
+        "The gate's two checks pass in the lane with the verdict written to scratch: art.hue-spread (examined 30), art.vibrancy-and-busyness (examined 35).",
+        "The art check on the 20 composed screens passes and prints the recorded measures line for line.",
+        "No owner row is contradicted this round.",
+        "The lane's tree is unchanged by my runs (37 status lines before and after) and no process of mine is running."
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "taken",
+      "by": [
+        "revise: taken (Everything was made with the harness's tools: pnpm art:build, pnpm yard art check, pnpm yard check.)",
+        "referee: taken (Held: made and measured with the harness's own tools (pnpm art:build, pnpm yard art check, pnpm yard check).)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "taken",
+      "by": [
+        "revise: not mine (The turn is the mechanic's (T3).)",
+        "referee: taken (Held: the screens draw the course and one Work, no energy.)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The defining mechanic is T3's.)",
+        "referee: not mine (The mechanic's; the style adds no rule.)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "taken",
+      "by": [
+        "revise: taken (Craft's place (the forge) stands clear of Wren, and dig's seam is drawn as a vein (F7, F3).)",
+        "referee: taken (Held verb by verb: craft answered (F7 fixed), build in a fight partly (reading R15).)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "taken",
+      "by": [
+        "revise: not mine (The first game's motion.)",
+        "referee: taken (The pose plan held: five to seven poses a figure.)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The research's (T1).)",
+        "referee: not mine (The research's.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "revise: taken (The seam no longer draws one game's ore block, and the core prompt block names none of its signs (F3, F5).)",
+        "referee: taken (Every changed screen held to the list: finding G1 (the ore block on the picked run), the anvil near the line.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The story's (T2).)",
+        "referee: not mine (The story's.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "revise: taken (Its kept part held: after the new strata no screen is led by red, orange or near-black (near-black at most 1.9%).)",
+        "referee: taken (Its kept part held: no screen led by red, orange or near-black.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic's (T3).)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The research's (T1).)",
+        "referee: not mine (The research's.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "revise: taken (The three inks no longer carry a word of the title, and a test holds it (F4).)",
+        "referee: taken (Identifiers searched again: none carries a word of the title (F4 fixed, with its test).)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The story's (T2).)",
+        "referee: not mine (The story's.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "revise: not mine (The story's (T2); its light and dark are drawn by the rule under LN53.)",
+        "referee: taken (Its item on each place's dark and light, as the story's 5.3 has it: held on the three fights.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "taken",
+      "by": [
+        "revise: taken (Screens measured with the art check's own measure after every change; every changed picture opened and looked at.)",
+        "referee: taken (Held item by item: readings R10 and R14.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "revise: taken (Ruling (2): the three places now differ in lead hue (F2); busyness measured on the composed fights again.)",
+        "referee: taken (Held ruling by ruling: (2) answered on the pick, finding G2 on the asked step.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "revise: taken (No stage work done by hand outside the harness's tools.)",
+        "referee: taken (Held: no stage work done by hand outside the tools.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "revise: taken (The stop's screens are composed again in style/voxel/screens; the references are still named by path in game.json.)",
+        "referee: taken (Its four files checked: the stop's screens are composed again in style/voxel/screens.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic's (T3).)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (The mechanic's (T3).)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "revise: taken (Each choice in the report names the other way and how to overrule it; nothing waits for the owner.)",
+        "referee: taken (Each of the revise's six choices checked for its other way; five go on as readings R11 to R15.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (G3's; nothing here is painted and nothing is spent from the plan.)",
+        "referee: not mine (G3's; nothing in the kept style is painted.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's client.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's.)",
+        "referee: not mine (A3's.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's; its line on a hit's flags is cited in finding G3.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "revise: taken (No new words on a screen; the run's Home chip is now on the page at every size.)",
+        "referee: taken (The screens' labels held to it: no new words this round.)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T5's.)",
+        "referee: not mine (T5's.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's client.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T7's client.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "revise: taken (No Undo is drawn; the hidden intent is drawn by the dark's rule on all three fights (F1).)",
+        "referee: taken (No Undo drawn; the hidden intent held to its rule on all three fights: answered.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's pool.)",
+        "referee: not mine (The pool's (A3).)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "taken",
+      "by": [
+        "revise: taken (The King's call and his folk in front of him are kept on the Old Country fight.)",
+        "referee: taken (The King's call and his folk in front held on the Old Country fight.)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "taken",
+      "by": [
+        "revise: not mine (A1's run layer; the run's built screen did not change.)",
+        "referee: taken (The run screens held: answered; finding G1 sits in the harder way's ring.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "taken",
+      "by": [
+        "revise: not mine (G1's pictures; no panel changed.)",
+        "referee: taken (Held: the built intro and seam pictures are unchanged, no painted words.)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "revise: taken (Both strengths composed again; the asked step's run house and home are drawn as blocks (F6).)",
+        "referee: taken (Held part by part: answered, with readings R1 and R5.)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "taken",
+      "by": [
+        "revise: taken (Open items carry ask and band; the screens tool in the manifest is the slice's.)",
+        "referee: taken (Open items in this result carry ask and band.)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's.)",
+        "referee: not mine (The mechanic's.)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's and A3's.)",
+        "referee: not mine (The mechanic's and the pool's.)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T3's and A2's.)",
+        "referee: not mine (The mechanic's and the tuning's.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "revise: taken (The dark and its answer are drawn by the rule on all three fights, and dark_faults holds them to it (F1).)",
+        "referee: taken (The dark's answer on the screens held: answered, with readings R11 and R12.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A4's.)",
+        "referee: not mine (A4's.)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A1's.)",
+        "referee: not mine (A1's.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (T4's.)",
+        "referee: not mine (T4's.)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A3's.)",
+        "referee: not mine (A3's.)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (A2's.)",
+        "referee: not mine (A2's.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "revise: not mine (For round 4's codex draft; this round ran no codex.)",
+        "referee: not mine (For round 4's codex draft only.)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "taken",
+      "by": [
+        "revise: taken (The round is the referee's seven findings and nothing else; no process outlives this seat; the gate's check ran with --runs set to scratch, so no verdict file was left in the lane.)",
+        "referee: taken (Held the round to the seven findings (the diff is only what they name); ran the gate with --runs set to scratch, so no verdict is in the lane; no process of mine is running.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the dark (F1: dark_faults() is empty and sees three planted faults)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the grounds (F2: the lowest fifth of each built fight leads in a hue of its own)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the seam (F3: the ore on a block is one piece, wider than tall)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the names (F4: no ink, model or part holds a word of the title)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the prompts (F5: no prompt block names a sign of one game)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the run's Home (F6: the chip is on the page and under the bar at both sizes and strengths)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the forge (F7: no figure's mask is over the forge or the anvil on any home screen)",
+    "art-runs/yard-delve/style/voxel/compose/test_screens.py: the dark (F1), the grounds (F2), the seam (F3), the names (F4), the prompts (F5), the run's Home (F6), the forge (F7); passes in the lane"
+  ],
+  "left": [
+    "Nothing is committed: the changes are in the graphics lane's tree (yard-trunk-lanes/graphics) for the stage's end.",
+    "I did not run pnpm gfx: no file of the client changed, and the stage's end runs it at the merged head.",
+    "On the asked step at 2560 wide the flat strata are four tall rows, so the last stratum does not reach the hand on the meadow and the Old Country; the ink there is the place's own second stratum, shared with no other place.",
+    "yard/games/delve/art/built/draft-1/ still names kingskin, kingdeep and kingeye: it is a draft's record, and F4 named the kept style only.",
+    "The meadow's second wolf carries a rime chip on its plate, where the mechanic keeps rime on the row. Not a finding of round 4; the cards' words and marks are stand-ins until the mechanic stage goes round.",
+    "The King's Stair fight at 1024 wide is 0.4 points inside its busy line (0.1 in round 4); a fourth foe may cross it.",
+    "The referee's ten readings (R1 to R10) are the owner's to overrule; none was changed.",
+    "Thirteen enemy kinds, three people, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's; the slice's client still draws the print.",
+    "I did not run pnpm gfx: it takes the browser slot and writes records in the lane; the stage's end runs it at the merged head.",
+    "I planted two of the seven faults again in process (the seam's flecks, the forge's old place), not all seven; the dark's three plants are inside the test and ran.",
+    "The Stair fight at 1024 wide is 0.4 points inside its busy line; a fourth foe crosses it.",
+    "yard/games/delve/art/built/draft-1/ still names the old inks: a draft's record.",
+    "Readings R1 to R15 are the owner's to overrule; none was changed.",
+    "Thirteen enemy kinds, three people, the keepers, 18 card pictures and the other intro and seam pictures are a later art stage's; the slice's client still draws the print."
+  ],
+  "claims": [
+    "All seven of round 4's findings are fixed on the picked strength, each with a check in test_screens.py.",
+    "The gate's two checks pass in the lane with the verdict written to scratch: art.hue-spread (examined 30), art.vibrancy-and-busyness (examined 35).",
+    "The art check on the 20 composed screens passes and prints the recorded measures line for line.",
+    "No owner row is contradicted this round.",
+    "The lane's tree is unchanged by my runs (37 status lines before and after) and no process of mine is running."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "Fixed F1's fault on the third fight too: the King's Stair had a Lampstone on the row and two Ravenous crawlers, so the two fang chips are gone.",
+      "alternative": "Leave the Stair as the referee left it, or take the Lampstone off its row and mark all three crawlers Ravenous.",
+      "evidence": "Mechanic 2.11 and story 5.3: a light settles the cave's things. dark_faults names the Stair when the fang is planted back.",
+      "overrule": "Edit FIGHTS[\"caves\"] in art-runs/yard-delve/style/voxel/compose/screens.py, then run screens.py and test_screens.py."
+    },
+    {
+      "kind": "design",
+      "what": "The Old Country fight shows the lit state: a Lampstone stands on its row and all three intents are read. Its row holds four cards.",
+      "alternative": "Show the King's two folk unread with no light laid (the referee's other fix).",
+      "evidence": "LN53 asks for an answer a player can see, and the meadow already shows the dark unanswered. With five cards on the row the figure band read 12.4% at 1024 wide, over its line; with four it reads 11.3%.",
+      "overrule": "Edit FIGHTS[\"hall\"] (laid, foes) in compose/screens.py; dark_faults accepts either state drawn by the rule."
+    },
+    {
+      "kind": "design",
+      "what": "Each fight's plate keeps the lampstone on its post beside Wren. It is read as the place's own light; a laid light is a Lampstone on or beside the row. The packet says so.",
+      "alternative": "Plates with no lampstone, so nothing on a stage glows until the player lays a light.",
+      "evidence": "The referee's fix for F1 named only the lampstone beside the meadow's row and counted the plates' lampstone toward LN53; LN61 limits the round to the seven findings.",
+      "overrule": "Drop the lampstone(...) line from meadow_near, caves_near and hall_near in compose/world.py, then world.py, pnpm art:build --game delve, screens.py."
+    },
+    {
+      "kind": "design",
+      "what": "The ink under each hand is the place's own: deep green #2b7d58 under the meadow (three rows of violet soil kept over it; #2f8458 at home), deep teal #107a8c under the Stair, deep violet #5c3a98 under the Old Country. The run's plate still shows blue stone under the soil.",
+      "alternative": "Violet all the way down under the meadow (the referee's other option), two rows of soil, or new strata in the run's layer too.",
+      "evidence": "Built leads now: meadow azure 35% with emerald 32%, Stair cyan 46%, Old Country violet 43%. Violet under the meadow would share the Old Country's lead. Two rows of soil took the home to 3.88 hues, near its line. All 20 screens pass the art check.",
+      "overrule": "Edit GROUND in compose/screens.py, then screens.py, test_screens.py and pnpm yard art check on the screens."
+    },
+    {
+      "kind": "design",
+      "what": "F7 moved the forge nine voxels right with the anvil a step nearer at its corner (bg.home.day rebuilt), not Wren.",
+      "alternative": "Move Wren left in the home's layout and leave the plate.",
+      "evidence": "One step left Wren covers the lampstone by the door or a window; with the forge moved, no figure's mask is over the forge or the anvil at either size. The other 43 finals are byte for byte unchanged.",
+      "overrule": "FORGE_X in compose/world.py and HOME_STANDS in compose/screens.py, then build and compose."
+    },
+    {
+      "kind": "scope",
+      "what": "F3 also redrew the ore faces of the asked step's run, which used the same scattered flecks; the built run's plate is unchanged.",
+      "alternative": "Change only the fight's seam block.",
+      "evidence": "It was the same drawing of ore the referee named as the founder's ore block.",
+      "overrule": "The vein and ore branches of run_screen in compose/screens.py."
+    },
+    {
+      "kind": "scope",
+      "what": "F5 changed only the sentence that named the founder's signs. \"No flame, no orange light, no black\" stays in the core block.",
+      "alternative": "Rewrite every negative in the prompt blocks as a positive.",
+      "evidence": "The finding quotes the square heads, flat faces and square moon; the flame and black line is the owner's colour rule, not a sign of one game. Nothing is painted in this style.",
+      "overrule": "Edit the Core block in docs/yard/delve/style/packet-voxel.md."
+    },
+    {
+      "kind": "scope",
+      "what": "I read LN61's 'nothing else changes' as binding the revise, not the referee, and listed three new findings (G1 to G3) beside the seven held.",
+      "alternative": "Hold only the seven findings and report the stage clean.",
+      "evidence": "G1 is F3's own class on the picked run plate (world.py run_layer, kind 'vein'), and the amended packet's section 7 states the opposite of what that screen shows; round 4's referee missed that face.",
+      "overrule": "Drop G1 to G3 from the fixer's list; the seven are all fixed on the pick and the gate passes."
+    },
+    {
+      "kind": "severity",
+      "what": "G1 is rated 2, the same as round 4's F3.",
+      "alternative": "Rate it 1 as the base's problem, since the run plate was not changed this round.",
+      "evidence": "It is on the pick's run screen at both sizes, inside the harder way's ring, and the packet now names the ore block as the founder's own.",
+      "overrule": "Set its worst to 1 and carry it to a later art stage."
+    },
+    {
+      "kind": "reading",
+      "what": "The revise's choice to keep a lampstone on its post in every place's plate, read as the place's own light and not a laid one, is passed as defensible and listed for the owner (R11), not made a finding.",
+      "alternative": "Call it a fault of LN53: a lit lampstone at Wren's feet in an Old Country fight where no intent shows.",
+      "evidence": "The story gives the front foe Wren's lamp on the meadow; dark_faults holds every composed fight to the rule; no composed screen shows the contradiction.",
+      "overrule": "Drop the lampstone(...) lines of *_near in compose/world.py, or draw a laid Lampstone's light on the stage, then build."
+    },
+    {
+      "kind": "reading",
+      "what": "The Old Country fight shown lit (no screen shows its dark) and the meadow's deep green under a fight against blue stone on its run page are passed as readings R12 and R13.",
+      "alternative": "Ask for the Old Country unlit with three shut eyes, and one cut face for the meadow on both pages.",
+      "evidence": "The lit state shows the answer in use and holds the busy line; the deep green makes the meadow's lead differ from the Old Country's by the art check's measure.",
+      "overrule": "Take (0, 'lamp') from the hall's laid in FIGHTS; change GROUND['meadow'] in compose/screens.py or the run layer's STRATA in compose/world.py."
+    },
+    {
+      "kind": "reading",
+      "what": "Round 4's readings R1 to R10 stand as written; none was reopened.",
+      "alternative": "Re-argue each this round.",
+      "evidence": "LN61 limits the round to the seven findings, and nothing in the diff touches a reading.",
+      "overrule": "Each reading names its own way to overrule in run/results/T6/r4/p0/referee.md."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

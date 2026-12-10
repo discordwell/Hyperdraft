@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.last_car.png",
+ "prompt": "The reference images show the people in this picture: the first shows the stout motorman in the grey uniform. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a trolley stop at the foot of Crown Hill at night in 1931. A stout motorman in a grey uniform stands on his car's step unscrewing its round brass bell from its bracket; he is the focal point. On the bench of the stop a thin man in a shabby coat sits slumped, a smudge of yellow chalk on his hat band, safe, riding back down. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the car. The ground is the night sky, a strong absinthe seafoam going to bruised plum; the trolley a pallid lilac.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.motorman.png",
+   "sha256": "386cd8e4e8151b5c6bba691ea6a141e638fbec5fa62d06d7fc4546ae1afdf90e"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "6b3631c07b3312ee50f5c03dcbfe850d48e9af5c772a3a2fd784f83ad52a0205",
+ "generation_id": "356965c9-5dad-428b-a7dc-b94b989c79ca",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-38-37-01a25be2-c2bd-70e0-8a08-8b2844d4a51d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be2-c2bd-70e0-8a08-8b2844d4a51d/exec-5acf311f-41b6-4b96-9b54-de48a4fa0962.png",
+ "wall_seconds": 73.9,
+ "tool_seconds": 24.0
+}

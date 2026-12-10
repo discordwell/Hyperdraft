@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.ashworths_mirrors.png",
+ "prompt": "The reference images show the people in this picture: the first shows the old butler in his tailcoat and white gloves. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the grand staircase of a mansion on Crown Hill at night in 1931, after a fight. An old butler in a black tailcoat and white gloves sits on the stairs among pieces of broken mirror glass, beaten and dignified; he is the focal point. In front, on the bottom step, a small brass service bell stands upright. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the glass. The ground is the hall's walls, a strong pallid lilac going to bruised plum; the banister a sickly bile chartreuse.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.graves.png",
+   "sha256": "8fc39b927cd3233b15aa900e1ac940d26925dbfb17253aff3ac690e2236237f5"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "2542fb0757edfdb1420316a1a9d889afbd0dd7266bbf5d7ff275ec9b2196b819",
+ "generation_id": "58a63c0b-d689-49d7-b15a-97be3120e3f5",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-36-42-01a25be1-00bd-72e2-994e-421474464416.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be1-00bd-72e2-994e-421474464416/exec-3f4b5aa1-169e-4dd5-a91e-c4ec35a8c0ff.png",
+ "wall_seconds": 70.5,
+ "tool_seconds": 24.3
+}

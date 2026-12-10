@@ -1,0 +1,23 @@
+# T6 r5 p0: revise (notes)
+
+- Lane: `yard-trunk-lanes/graphics` (from `pnpm yard stage where T6 --game delve`). Lane tree clean at 9d4f57c6a.
+- Late notes read at start: LN1 to LN61. LN61 sets the round: the seven findings F1 to F7 of r4's referee, nothing else. No process may outlive the seat. Gate check with `--runs <scratch>`.
+- No open ask to `graphics` in `asks.jsonl`.
+- Plan: F1 (dark rule on two fights), F2 (deep stratum inks), F3 (seam as a vein), F4 (ink names), F5 (prompt block), F6 (asked-step Home chip and home in blocks), F7 (forge clear of Wren). Then build, screens, measure, tests, gate.
+- F4 done in the lane: `kingskin`, `kingdeep`, `kingeye` are `villainskin`, `villaindeep`, `villaineye` in `palette.vox` and `figures/delve_stowe.vox`. Not yet built.
+- Found while reading F1: the Stair fight has a Lampstone in the course and two of three crawlers Ravenous (the fang chip). By mechanic 2.11 a standing light settles them. Same fault as F1; fix with it (drop the fang chips), say so in decisions.
+- F7 plan: forge 9 voxels right (x 99 to 109), anvil forward (z -14), Wren at 87.5; Keld stays at 121. Forge light moves with it.
+- F6 plan: flat run's layer centred with its hill; Home chip on the hill over the roof; flat home and flat run house as blocks from world.home()'s numbers.
+- F2 plan: deepest strata own inks (meadow deep green, Stair deep teal, Old Country violet); measure hue count (line 3.83) and lead per fight; home needs four hue groups, measure before choosing.
+- Copies of the screens and finals before the round are in the session scratchpad (before/, final-before/).
+- Built once: only `bg.home.day` changed among the 44 finals (the forge moved); the King's renders are byte-identical after the ink rename.
+- F1, F3, F6, F7 are in `screens.py` and `world.py` and composed. The vein is a wandering band of joined slabs (a first try read as a stair).
+- F2 measured with a scratch probe: three rows of soil then deep green under the meadow (two rows drop home to 3.88 hues, near the line); deep teal under the Stair; deep violet under the Old Country. Built leads: meadow azure with emerald next, Stair cyan, Old Country violet, home emerald. Every screen stays over the hue line.
+- Decision kept for the report: the plates keep their own lampstone by Wren (the place's light, the reason the meadow's front foe is read); only a Lampstone on or beside the course is a laid light.
+- Late notes read again at this append: LN1 to LN61, no new row.
+- The Old Country's row with five cards read 12.4% in the figure band at 1024 wide (over its line); held at four cards: lamp, cairn, lode, pick. Now 11.3%.
+- Deep teal set to `#107a8c` (more chroma than the first pick). Art check on the 20 screens: pass. Gate with `--runs` scratch: both checks pass. No verdict file written in the lane.
+- Seven checks added to `compose/test_screens.py`; each fails on its planted fault in a scratch copy (scratch `plant.sh`).
+- Packet amended (sections 3, 4, 6, 7, 8, 11, 12). Measures recorded with the lane's path stripped (the art check prints absolute folders; the repository is public).
+- Report written: `run/results/T6/r5/p0/revise.md`. Late notes at the last read: LN1 to LN61. No process of mine is running. Nothing committed.
+- Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip).

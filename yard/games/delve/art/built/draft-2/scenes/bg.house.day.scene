@@ -1,0 +1,8 @@
+# The home: the house dug into the foot of the hill, by day.
+size 2560 1440
+camera px 13 turn 0 pitch 12 ss 2
+origin 0.02 0.66
+keyline outer 2.4 inner 0.8
+sky #5fb0e8 #c8ecf4 horizon 0.55
+point 112 8 2 #ffc070 30 strength 0.6
+object ../props/house.vox creases

@@ -1,0 +1,197 @@
+{
+ "style": "draft-codex",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "delve_crawler": {
+   "height": 0.3044,
+   "canvas": [
+    1427,
+    658
+   ],
+   "baseline": 654,
+   "anchor": 605,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_hungry": {
+   "height": 0.3633,
+   "canvas": [
+    1250,
+    778
+   ],
+   "baseline": 774,
+   "anchor": 594,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_stone": {
+   "height": 0.4269,
+   "canvas": [
+    1133,
+    960
+   ],
+   "baseline": 956,
+   "anchor": 528,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_stowe": {
+   "height": 0.7933,
+   "canvas": [
+    1036,
+    1501
+   ],
+   "baseline": 1497,
+   "anchor": 633,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "keld": {
+   "height": 0.4237,
+   "canvas": [
+    500,
+    805
+   ],
+   "baseline": 801,
+   "anchor": 252,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "wren": {
+   "height": 0.42,
+   "canvas": [
+    732,
+    801
+   ],
+   "baseline": 797,
+   "anchor": 429,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "arrival",
+    "contact"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/case/delve_fight_1": {
+   "raining": false
+  },
+  "bg/case/delve_fight_10": {
+   "raining": false
+  },
+  "bg/case/delve_fight_11": {
+   "raining": false
+  },
+  "bg/case/delve_fight_12": {
+   "raining": false
+  },
+  "bg/case/delve_fight_13": {
+   "raining": false
+  },
+  "bg/case/delve_fight_14": {
+   "raining": false
+  },
+  "bg/case/delve_fight_15": {
+   "raining": false
+  },
+  "bg/case/delve_fight_16": {
+   "raining": false
+  },
+  "bg/case/delve_fight_17": {
+   "raining": false
+  },
+  "bg/case/delve_fight_18": {
+   "raining": false
+  },
+  "bg/case/delve_fight_19": {
+   "raining": false
+  },
+  "bg/case/delve_fight_2": {
+   "raining": false
+  },
+  "bg/case/delve_fight_20": {
+   "raining": false
+  },
+  "bg/case/delve_fight_3": {
+   "raining": false
+  },
+  "bg/case/delve_fight_4": {
+   "raining": false
+  },
+  "bg/case/delve_fight_5": {
+   "raining": false
+  },
+  "bg/case/delve_fight_6": {
+   "raining": false
+  },
+  "bg/case/delve_fight_7": {
+   "raining": false
+  },
+  "bg/case/delve_fight_8": {
+   "raining": false
+  },
+  "bg/case/delve_fight_9": {
+   "raining": false
+  },
+  "bg/country/ground": {
+   "raining": false
+  },
+  "bg/house/day": {
+   "raining": false
+  },
+  "bg/meadow/ground": {
+   "raining": false
+  },
+  "bg/stair/ground": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}

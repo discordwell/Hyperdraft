@@ -91,11 +91,23 @@ describe("every brief of every stage", () => {
   });
 
   it("names the ledger rows bound to its stage by a check or an edge", () => {
+    // A row of another game is in no brief of this one (the third game's first check-held rows, 2026-12-10: the test
+    // asked the first game's briefs for them, and every stage end's loop failed on it).
+    const mine = (scope: string) => scope === "every-game" || scope === "game:four-dollars";
+    let others = 0;
     for (const r of index.rows) {
       const h = r.holder;
       const stages = h.kind === "edge" ? [h.from, h.to] : h.kind === "check" ? STAGES.filter((g) => (index.checks[g.id] ?? []).some((c) => c.id === h.id)).map((g) => g.id) : [];
-      for (const s of stages) for (const b of briefs.filter((x) => x.where.startsWith(`${s} `))) expect(b.text, `${b.where} ${r.id}`).toContain(`\`${r.id}\``);
+      for (const s of stages)
+        for (const b of briefs.filter((x) => x.where.startsWith(`${s} `))) {
+          if (mine(r.scope)) expect(b.text, `${b.where} ${r.id}`).toContain(`\`${r.id}\``);
+          else {
+            others++;
+            expect(b.text, `${b.where} ${r.id}`).not.toContain(`\`${r.id}\``);
+          }
+        }
     }
+    expect(others, "a check-held row of another game, so the other half is tested").toBeGreaterThan(0);
     const t3 = briefs.find((b) => b.where.startsWith("T3 first"))!;
     expect(t3.text).toContain("`L13-story` (instruction, kept; held by the edge `T2` to `T3`)");
   });

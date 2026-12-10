@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-delve/style/draft-2/built/painted/raw/card.delve_pick.png",
+ "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: a pick with a pale blue metal head biting into a glinting pale blue ore vein in blue stone under a strip of green grass, a night sky with a round moon behind. Close view, wide picture.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "da73cc97c422e02358fa52b5c3327e48ffbec387de2f87870a6fabe250dc3bb1",
+ "generation_id": "6e82eb84-2777-462b-a232-1729e877fdb6",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T02-18-30-01a25f08-4d87-7a83-82c9-a10a2584f081.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f08-4d87-7a83-82c9-a10a2584f081/exec-63f1d90c-0722-45c6-823c-9aa81d0fe4be.png",
+ "wall_seconds": 36.6,
+ "tool_seconds": 21.6
+}

@@ -1,0 +1,10 @@
+model keystone
+use palette
+part stone
+  box -4 0 -3 9 3 7 indigo
+  box -6 3 -3 13 4 7 violet
+  box -8 7 -3 17 6 7 lilac
+  box -6 13 -2 13 2 5 chalk
+  box -3 10 4 7 1 1 gold
+  box -1 6 4 3 4 1 gold
+  box -1 11 4 3 2 1 star

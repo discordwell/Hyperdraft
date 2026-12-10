@@ -1,0 +1,9 @@
+size 1800 900
+camera px 4.8 turn 4 pitch 14 ss 2
+origin 0.5 0.85
+sky #4a8a9c #89c7a7 horizon 0.92 
+object ../props/stair-back.vox
+point 130 47 -63 #81e6bb 70 strength 1.25
+object ../props/stair-ledge.vox
+object ../props/lamp.vox at -76 1 19 scale 0.9
+object ../props/pebbles.vox at 54 0 24 scale 0.8

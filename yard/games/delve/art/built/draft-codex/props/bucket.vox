@@ -1,0 +1,11 @@
+model bucket
+use palette
+part stone
+  box -4 0 -4 9 3 9 slate
+  box -6 3 -5 13 6 11 moonstone
+  box -6 8 -5 13 2 11 silver
+  box -4 9 -3 9 1 7 water
+  box -6 9 -1 2 6 2 gold
+  box 5 9 -1 2 6 2 gold
+  box -4 15 -1 9 2 2 gold
+  box -3 14 -1 7 1 2 gold

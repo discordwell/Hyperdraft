@@ -1,7 +1,7 @@
-// The card between acts (rule 186; story v3 7: "the kicker and the act's name over bg/act/N, with no quoted line"): the
-// act's painting full bleed, Augie standing in it, laid out like the title: a kicker (ACT TWO) and the act's name in
-// display type (BLACK WATER). And a beat's wordless panel (core `beatOpened.panel`, the Ball's rupture), full bleed, no
-// words.
+// The card between acts (rule 186; story v3 7): the act's painting full bleed, Augie standing in it, laid out like the
+// title, and the act's number in display type (ACT TWO). No name: none of the three reads plainly cold, so the words
+// table cuts them (VOICE.md, the act card; BUILD-WORDS W3). And a beat's wordless panel (core `beatOpened.panel`, the
+// Ball's rupture), full bleed, no words.
 
 import type { ActCard as Card, BeatPanel } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -19,10 +19,7 @@ export function ActCard(props: { readonly card: Card }) {
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "26%", background: "linear-gradient(to bottom, transparent, var(--ink))" }} />
       </WholePicture>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "clamp(400px, 40%, 560px)", padding: "72px 48px", gap: 12, justifyContent: "center", background: "linear-gradient(to right, var(--ink) 70%, transparent)" }}>
-        <div className="kicker" style={{ letterSpacing: "0.3em", fontSize: "var(--fs-md)" }}>
-          ACT {ORDINAL[c.act] ?? c.act}
-        </div>
-        <h1 style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0 }}>{c.name.toUpperCase()}</h1>
+        <h1 style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0, letterSpacing: "0.06em" }}>ACT {ORDINAL[c.act] ?? c.act}</h1>
       </div>
     </div>
   );

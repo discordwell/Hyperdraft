@@ -1,0 +1,21 @@
+# T6 r4 p0 draft-2 notes
+
+- 2026-12-10 start. Lane: <graphics lane> (branch yard/delve/T6, clean).
+- Late notes read at start: LN1..LN59. Rows for me: LN48 (voxel-built figures and world; asked step + one beyond), LN7 (nothing Minecraft's own), LN9 partly withdrawn by LN48 (orange/black rule and drawn terrain stay), LN15/LN16 (treatment shape), LN18 (screens folder, plants).
+- Seat direction: briefs for draft-1/2/codex are identical; no seat direction in this round's text.
+- Ran art catalog once; it wrote art-runs/yard-delve/catalog/ (untracked, my side effect); removed it.
+- Read: story synthesis (The King Below; places 5.2/5.3; look 12), r3 revise report, built route (model.ts, look.ts, build.ts), research refs (voxel family measured), Belongs-to-one-game list.
+- Decision: direction = A's heir (sea-glass and stone tabletop) built of cubes; LN48's step beyond (whole screen voxel-built). Every picture built; none painted unless a comparison batch.
+- Decision: outputs in art-runs/yard-delve/style/draft-2/built/ (raw, final, matte, screens...). style/draft-2/raw is plants.json's art.discarded-dull folder; vibrant renders there would let that plant pass. Round 1 files untouched.
+- Figure ids = catalog ids: player (hero, client HERO_ART), delve_stowe (King), delve_stone (Act 1), delve_eel (Act 2), delve_hungry (Act 3), smith (Keld, bystander).
+- Example build: 14 pictures in ~60 s. Fine.
+- Figures written and looked at (scratch contact sheet): player (6 poses), delve_stowe (4), delve_stone, delve_eel, delve_hungry (3 each), smith (idle). Key light moved to the figures' front so faces are lit.
+- Next: props + scenes by a generator script (art-runs/.../draft-2/built/scripts/gen_props.py), world block = 8 voxels, ground px 14.5 at 2560.
+- Built 33 pictures (art:build, ~40 s). Looked at places: run layer reads (house on top, shaft, three lit ways, rest shut). Fixed: far hills placement, cave moss noise, country floor too bright.
+- Another draft in this lane is deleting style/draft-1 round-1 files (git status). Not mine; untouched.
+- Composed 10 screens (compose.py + kit.py). First art check: hues 2.0-3.8 (under 3.83 on most), meadow busy. Fixes: per-place UI ink the ground lacks (plum, magenta-plum, teal), card borders by kind, rose Work button, neutral sky light (the cool light was turning violet stone blue), redder violets, a teal bottom row on the run, rose crystals in the Old Country, fewer tufts, continuous health bars, flatter light (less top/side contrast = fewer interior edges). Now screens part passes; outline failed on the cave arrival (dim on teal): brighter rim.
+- Comparison batch through codex_image.py (3 jobs, -j 3, no other batch running): ok, 37-49 s each. Painted from a built render as reference, the intro holds the look (and fixes the river); Wren from her render gets put on a scenery island (no key) and boxier; a card from words alone invents a cube golem, a blocky moon and pixel clouds (the founder's signatures). Kept in built/painted/ as evidence only.
+- Checks now: screens pass (hues 4.0-6.1, figure band under its width's line, outline pass); finals pass hue, vibrancy (chroma 32.9, strong 78.8%), busyness, consistency, built. Coverage fails by design (6 of 17 figures, 4 of 23 cards).
+- Final: screens art check PASS (hues 4.01-4.83, figure band under line, outline pass); finals PASS (hue, vibrancy, busyness, consistency, likeness, built). test_built.py ok. Saved logs scrubbed of home-folder paths. Laid-card names moved clear of the rarity corner block.
+- Wrote docs/yard/delve/style/draft-2.md (replaces round 1's tabletop doc) and run/results/T6/r4/p0/draft-2.md.
+- Late notes at last read: LN1..LN60 (LN60 is draft-codex's only).

@@ -1,0 +1,28 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/staging/close.anchor.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the dockside tough in the flat cap and red braces, the second shows this place, a dockside bar at closing time: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the hat on the bar becomes a working man's battered dark brown felt hat, turned upside down as before, its crown crushed and dented and its sweat-stained brown band torn open; nothing on it is grey, it has no black ribbon and no curled brim. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a dockside bar at closing time in 1931. In front, on the bar's wet wood, a letter on heavy cream notepaper lies unfolded beside a working man's battered dark brown felt hat turned upside down, its crown crushed and dented, its sweat-stained brown band torn open, nothing on it grey and no black ribbon, and the letter's writing area is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for five short lines; the letter is the focal point. Behind it a broad dockside tough in a flat cap, a white shirt and red braces stands at the bar with his hands flat on it, sullen and caught. A hanging lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.closing_time_at_the_anchor.png",
+   "sha256": "d67ae284e07759bac46fe4f0d268fc5f76e908a0bf80aa83c8dbf6eb13dce11e"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.haller.png",
+   "sha256": "8000bcca65b9ce0826c1a96cb4e1ca6a89ef314a7db6046d0f5729eb248ae81b"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/rejected/B/close.anchor.a1.png",
+   "sha256": "a13899776f1ea070e91dbe2f426b00fdbc3f4d65df035521ff929d54ac9b67de"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "550d7365bbf4d254c3871fcbc867fd9d2532cdd52bf15985160a3777f172a5ac",
+ "generation_id": "20d7a72e-fc3b-416b-9347-31196d0892f9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T12-46-45-01a25c21-1cb2-7613-bdf0-626bfacc4a30.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c21-1cb2-7613-bdf0-626bfacc4a30/exec-946e132f-8c0c-422f-99e7-3fae1c934ed0.png",
+ "wall_seconds": 70.1,
+ "tool_seconds": 30.0
+}

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-delve/style/draft-2/built/painted/raw/char.player.idle.png",
+ "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: the girl from the reference, the same figure, standing at rest facing right, the pick hanging by her side, full body on a flat pale grey-blue ground.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-delve/style/draft-2/built/raw/char.player.idle.png",
+   "sha256": "b51a3dd41c79a79df7d142058f672e2eda9d1611a1a0681ca8f6629081a2ffdf"
+  }
+ ],
+ "width": 1172,
+ "height": 1342,
+ "mode": "RGB",
+ "sha256": "eeb04fd57cd044b1e58f70402b5a1f62e65e26ebb55096da326de1c753895e02",
+ "generation_id": "be2ec87d-2202-4e48-a766-1de50180fe10",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T02-18-30-01a25f08-4d86-7520-845a-50861d97c239.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f08-4d86-7520-845a-50861d97c239/exec-89655e16-03ab-4063-a75b-b99fd059b90f.png",
+ "wall_seconds": 45.4,
+ "tool_seconds": 27.9
+}

@@ -1,0 +1,10 @@
+# Near things of the caves: a mossy boulder, a lampstone the Mason's watch left.
+model caves_near
+use palette
+
+part near
+  box 118 0 -18  9 6 7  mossrock
+  box 120 6 -17  5 1 4  moss
+  box 6 0 -16  2 4 2  slatedeep
+  box 5 4 -17  4 4 4  lampstone
+  box 6 8 -16  2 1 2  slatedeep

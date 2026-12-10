@@ -61,16 +61,16 @@ const BEAT_OF_ACTION: readonly (readonly number[])[] = [[2], [3], [4, 5], [6], [
  * captions the example's checks. Instructions for the script, never strategy.
  */
 const BEAT_LOOK: Readonly<Record<number, string>> = {
-  1: "Symbols you spend fill the lit step of the case.",
-  2: "Drag the card onto the rat, or press it, then the rat.",
-  3: "A card's cost comes out of the burst.",
-  4: "Spend a card you don't play: drag it to a slot.",
-  5: "The heart says what you lose if you end now.",
-  6: "An empty draw pile shuffles in your discards. Neighbours sharing a symbol are Paired.",
-  7: "A Drink gives energy now and raises Drunk.",
-  8: "Block takes a hit first. Shaken makes a hit smaller.",
-  9: "What one step can't take moves on to the next.",
-  10: "The last step closes the case at once.",
+  1: "Fill the steps to close the case.",
+  2: "Drag the card onto the rat, or press the card and then the rat.",
+  3: "A card costs the energy shown in its corner.",
+  4: "Drag a card you won't play into a slot to spend it.",
+  5: "The heart shows the HP you'll lose if you end your turn now.",
+  6: "An empty draw pile is refilled from your discards. Cards side by side that share a symbol are Paired.",
+  7: "A Drink card gives you energy now and makes you more Drunk.",
+  8: "Block takes a hit before your HP does. Shaken makes an enemy's hits smaller.",
+  9: "Symbols one step can't take go on to the next step.",
+  10: "Filling the last step closes the case at once.",
 };
 
 export type GuideText = {
@@ -95,12 +95,12 @@ export function nextInWords(obs: Observation, a: Action, staged: readonly number
     case "endTurn": {
       const spend = parseSpendPayload(a.payload)!.spend;
       const todo = spend.filter((u) => !staged.includes(u));
-      if (spend.length === 0) return "End the turn.";
-      if (todo.length > 0) return `Spend ${list(todo.map(card))}, then end the turn.`;
-      return "Now end the turn.";
+      if (spend.length === 0) return "End your turn.";
+      if (todo.length > 0) return `Spend ${list(todo.map(card))}, then end your turn.`;
+      return "Now end your turn.";
     }
     case "scryPlace":
-      return "Arrange the cards on top of your draw pile.";
+      return "Drag these cards into the order you want to draw them.";
     default:
       return "";
   }

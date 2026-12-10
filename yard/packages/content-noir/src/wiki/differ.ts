@@ -6,44 +6,42 @@
 import type { WikiData } from "@yard/core";
 
 export const differ: WikiData["differ"] = {
-  lede: "Her Mark is a roguelike deckbuilder: you play Augie Sloane, an ex-cop working as a detective in Harrow, 1931. If you have played one, most of it is familiar; this page is the part that is not.",
+  lede: "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
-    "Statuses work as you expect under new names: Grit is Strength, Exposed is Vulnerable, Shaken is Weak but cuts a third, Bleeding is Poison.",
-    "Exhaust, upgrades, temporary cards and Habits (Powers) work as usual; Junk is a Curse; Pocket is Retain.",
-    "After a fight: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
-    "The Fence is the shop. Rest heals. Elites are harder fights for better rewards.",
+    "After a case: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
+    "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
   ],
   different: [
     {
       title: "Every card has two uses",
-      text: "Play a card for its text, paying energy, or keep it, and as your turn ends spend it for the symbols it shows, for free. Never both, unless the card says Both. You spend up to 2 cards a turn.",
+      text: "Play a card for its text, which costs energy, or spend it for its symbols, which is free and happens as your turn ends. A card can't do both unless it says Both. You spend up to 2 cards a turn.",
       rules: [10, 22, 23],
     },
     {
       title: "You win by closing the case",
-      text: "Every fight is a case: a row of steps, each asking for symbols, such as 2 of lens or book. Fill the last step and the fight ends at once, with enemies still standing. An ordinary case also closes when no enemy and no wave is left.",
+      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come.",
       rules: [30, 32, 39, 181],
     },
     {
-      title: "Steps come in beats",
-      text: "Steps are grouped in beats. Only the open beat takes symbols; the next opens when all its steps fill. Symbols are placed for you, to finish the most steps. Symbols that fit nothing are lost, unless the open beat only waits on a Defeat: then they are held for the next beat.",
+      title: "Steps open in order",
+      text: "Only the open steps take symbols, and the next ones open when those are all filled. Symbols are placed for you, to fill the most steps. Symbols that fit nothing are lost, unless the open steps wait only on an enemy to be beaten. Then they are saved for the next steps.",
       rules: [183, 27, 28],
     },
     {
       title: "Five symbols, and wilds",
-      text: "Boot, lens, lips, key and book. Most cards show 1 or 2. A wild counts as any one. Spend cards showing 4 different symbols in a turn for a free wild (a Hunch), all 5 for two.",
+      text: "Boot, lens, lips, key and book. Most cards show 1 or 2. A wild counts as any one. Spend 4 different symbols in a turn and you get a wild, called a Hunch. Spend all 5 and you get 2.",
       rules: [1, 2, 26],
     },
     {
-      title: "The Floor",
+      title: "A bad hand",
       text: "If you spend 2 cards and none of their symbols fits an open step, you still get 1 wild on the case. A bad hand always moves the case a little.",
       rules: [29],
     },
     {
       title: "Enemies come in waves",
-      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who comes and from where: the tell. Clear the room and the next wave comes at once. One who comes in during your turn is just in: it sits out the enemy turn that follows and shows its move for the turn after. Elites and bosses never run out: their last wave comes again.",
+      text: "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back.",
       rules: [176, 179, 180, 54, 182],
     },
     {
@@ -53,22 +51,22 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "The room acts too",
-      text: "Every case has a Scene, the room itself, with an intent of its own: fire, cold water, more enemies arriving. You cannot target it.",
+      text: "The room itself acts too, with an intent of its own: fire, cold water, more enemies arriving. You can't target it.",
       rules: [49, 51],
     },
     {
       title: "Pairs and the window",
-      text: "Your hand is a row. A card you draw that shares a symbol with the card to its left makes both Paired, which turns on their Paired: text. The cards on top of your draw pile that you have seen are your window. Scry reveals all its cards at once; you arrange them and your window in any order, discarding any. Scry stacks: a second scry can move or discard what the first kept. If your draw pile runs short, your discard pile is shuffled in below.",
+      text: "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile is shuffled in under it.",
       rules: [91, 94, 85, 86, 87, 90],
     },
     {
       title: "Drinking",
-      text: "Drink cards are strong now and cost later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may have dead symbols; the cards show it before you act. Drunk drops by 1 a turn and clears after each fight. At 10 you refuse another.",
+      text: "Drink cards help now and hurt later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may lose its symbols. The cards show it before you act. Drunk drops by 1 a turn and clears after each case. At 10 you can't play another Drink card.",
       rules: [80, 165, 167, 168, 83],
     },
     {
-      title: "Twelve days and a lead board",
-      text: "There is no map. An act is 12 days: day 1 is a fixed case, day 12 the boss. Each other day you follow one lead from the board or go off duty: Rest, Study (upgrade 2 cards) or the Fence, at most 4 times an act, never before you have followed a lead in the act, and never two days running. Leads expire: when one goes cold it vanishes, sours into a harder case, or has a consequence for a later case.",
+      title: "Twelve days and a map of leads",
+      text: "An act is 12 days. Day 1 is a fixed case, and day 12 is the boss. On each other day you follow one lead from the map, or take a day off to rest, study (upgrade 2 cards) or shop. You get at most 4 days off an act, none before your first lead of the act, and never two in a row. A lead that goes cold vanishes, sours into a harder case, or changes a later case.",
       rules: [106, 108, 109, 110, 118],
     },
     {
@@ -78,7 +76,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Choices are remembered",
-      text: "Flags record what happened, such as a letter burned, and change later cases. Each lead shows what it reads before you choose it.",
+      text: "Your Casebook records what happened, such as a burned letter, and that changes later cases. Before you follow a lead, it shows what in the Casebook it depends on.",
       rules: [103, 105],
     },
   ],

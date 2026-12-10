@@ -1,0 +1,9 @@
+size 1600 920
+camera px 10 turn 13 pitch 23 ss 2
+origin 0.53 0.73
+sky #3e60a0 #8da3c9 horizon 0.86 moon 0.77 0.16 28 #e0ebfa
+object ../props/meadow-back.vox
+object ../props/rubble.vox at 0 0 0 scale 2.1
+point -15 13 7 #acffb7 40 strength 0.95
+object ../props/lamp.vox at -26 0 12 scale 0.8
+object ../figures/wren.vox pose arrival at -32 0 5 scale 1.15 keyline ground

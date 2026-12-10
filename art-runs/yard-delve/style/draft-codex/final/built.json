@@ -1,0 +1,271 @@
+{
+ "style": "draft-codex",
+ "models": "yard/games/delve/art/built/draft-codex",
+ "hero": "wren",
+ "px": 28.251,
+ "renderer": "59596648024d",
+ "pictures": {
+  "bg.country.ground": {
+   "from": "scenes/bg.country.ground.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.house.day": {
+   "from": "scenes/bg.house.day.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.meadow.ground": {
+   "from": "scenes/bg.meadow.ground.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.stair.ground": {
+   "from": "scenes/bg.stair.ground.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bust.delve_stowe": {
+   "from": "scenes/bust.delve_stowe.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bust.wren": {
+   "from": "scenes/bust.wren.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_cairn": {
+   "from": "scenes/card.delve_cairn.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_lamp": {
+   "from": "scenes/card.delve_lamp.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_pick": {
+   "from": "scenes/card.delve_pick.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_wall": {
+   "from": "scenes/card.delve_wall.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "char.delve_crawler.attack": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_crawler.contact": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_crawler.defeat": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_crawler.hit": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_crawler.idle": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_crawler.recover": {
+   "from": "figures/delve_crawler.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.attack": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.contact": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.defeat": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.hit": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.idle": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.recover": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.attack": {
+   "from": "figures/delve_stone.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.contact": {
+   "from": "figures/delve_stone.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.defeat": {
+   "from": "figures/delve_stone.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.hit": {
+   "from": "figures/delve_stone.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.idle": {
+   "from": "figures/delve_stone.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.recover": {
+   "from": "figures/delve_stone.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.attack": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.contact": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.defeat": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.hit": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.idle": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.recover": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.keld.idle": {
+   "from": "figures/keld.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.wren.arrival": {
+   "from": "figures/wren.vox",
+   "pose": "arrival",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.attack": {
+   "from": "figures/wren.vox",
+   "pose": "attack",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.contact": {
+   "from": "figures/wren.vox",
+   "pose": "contact",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.defeat": {
+   "from": "figures/wren.vox",
+   "pose": "defeat",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.hit": {
+   "from": "figures/wren.vox",
+   "pose": "hit",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.idle": {
+   "from": "figures/wren.vox",
+   "pose": "idle",
+   "facing": "right",
+   "below": 0
+  },
+  "char.wren.recover": {
+   "from": "figures/wren.vox",
+   "pose": "recover",
+   "facing": "right",
+   "below": 0
+  },
+  "panel.arrival": {
+   "from": "scenes/panel.arrival.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "panel.rubble": {
+   "from": "scenes/panel.rubble.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.bucket": {
+   "from": "scenes/relic.bucket.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.keystone": {
+   "from": "scenes/relic.keystone.scene",
+   "pose": null,
+   "facing": "right"
+  }
+ }
+}

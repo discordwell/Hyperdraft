@@ -133,7 +133,7 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
     else if (c.kind === "aim") store.aim(snap.selected);
     else {
       const face = hand.find((h) => h.uid === snap.selected);
-      store.setStatus(face?.why == null ? "You cannot play this now." : `Cannot play: ${face.why}.`);
+      store.setStatus(face?.why == null ? "You cannot play this now." : `You cannot play this now: ${face.why}.`);
     }
     return true;
   }

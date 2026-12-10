@@ -1,0 +1,32 @@
+# A drystone wall of stacked blue stones on the night meadow, a lampstone beside it.
+model card_wall
+use palette
+
+part ground
+  box -10 -2 -12  90 2 24  grass cell 8
+part wall
+  box 4 0 -4  8 6 8  stonepale
+  box 13 0 -4  8 6 8  stone
+  box 22 0 -4  8 6 8  stonedeep
+  box 31 0 -4  8 6 8  stone
+  box 40 0 -4  8 6 8  stonepale
+  box 49 0 -4  8 6 8  stonepale
+  box 58 0 -4  8 6 8  stonepale
+  box 8 7 -4  8 6 8  stonedeep
+  box 17 7 -4  8 6 8  stone
+  box 26 7 -4  8 6 8  stonepale
+  box 35 7 -4  8 6 8  stonepale
+  box 44 7 -4  8 6 8  stonepale
+  box 53 7 -4  8 6 8  stone
+  box 62 7 -4  8 6 8  stonepale
+  box 4 14 -4  8 6 8  stonepale
+  box 13 14 -4  8 6 8  stonepale
+  box 22 14 -4  8 6 8  stone
+  box 31 14 -4  8 6 8  stonepale
+  box 40 14 -4  8 6 8  stonedeep
+  box 49 14 -4  8 6 8  stone
+  box 58 14 -4  8 6 8  stonedeep
+  box 72 0 -2  5 6 5  stonedeep
+  box 72 6 -2  5 1 5  stonepale
+  box 73 7 -1  3 4 3  lampstone
+  box 74 11 0  1 1 1  lampstone

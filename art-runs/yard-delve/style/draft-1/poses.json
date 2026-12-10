@@ -1,0 +1,11 @@
+{
+  "built": ["idle", "attack", "hit", "recover"],
+  "roles": {
+    "player": ["contact", "defeat", "empty"]
+  },
+  "enemies": {
+    "villain": ["contact", "defeat"],
+    "delve_wolf": ["defeat"]
+  },
+  "code": ["defeat"]
+}

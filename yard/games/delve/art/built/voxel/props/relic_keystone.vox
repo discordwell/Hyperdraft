@@ -1,0 +1,20 @@
+# The keystone: a wedge of cut stone, made to fit the King's door, a vein of gold through it.
+model relic_keystone
+use palette
+
+part stone rx 8 ry -24
+  box -4 0 -3  8 1 6  slatepale
+  box -4 1 -3  8 1 6  slatepale
+  box -4 2 -3  8 1 6  slatepale
+  box -5 3 -3  10 1 6  slatepale
+  box -5 4 -3  10 1 6  slatepale
+  box -5 5 -3  10 1 6  slatepale
+  box -6 6 -3  12 1 6  slatepale
+  box -6 7 -3  12 1 6  slatepale
+  box -6 8 -3  12 1 6  slatepale
+  box -7 9 -3  14 1 6  slatepale
+  box -7 10 -3  14 1 6  slatepale
+  box -7 11 -3  14 1 6  slatepale
+  box -1 2 3  1 4 1  oregold
+  box 0 5 3  1 3 1  oregold
+  box 1 8 3  1 3 1  oregold

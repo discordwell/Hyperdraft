@@ -41,7 +41,7 @@ export const HAIR_OF_THE_DOG = relic("hair_of_the_dog", "Hair of the Dog", "unco
 ]);
 
 /** Dead symbols made an upside: a card with dead symbols spends as 1 wild (V34c). */
-export const ROSAS_TAB = relic("rosas_tab", "Rosa's Tab", "uncommon", [], [{ mod: "deadSpendWild" }]);
+export const ROSAS_TAB = relic("rosas_tab", "Open Tab", "uncommon", [], [{ mod: "deadSpendWild" }]);
 
 /** The miss made an upside: each Attack card that misses brings the load down on all of them (V35). Relic damage, not an attack (rule 64). */
 export const BOOTLEGGERS_TRUCK = relic("bootleggers_truck", "Bootlegger's Truck", "rare", [

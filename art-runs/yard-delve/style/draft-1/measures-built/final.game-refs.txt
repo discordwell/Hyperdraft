@@ -1,0 +1,41 @@
+art check: final (/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics/art-runs/yard-delve/style/draft-1/final): FAIL
+  pictures: 41 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  the cast: 27 pictures, red plus orange 4.0%, dominant hue blue
+  hue spread: red plus orange 4.0% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass
+    dominant hue: blue (26.9%); bands over 1%: orange 4.0%, yellow 2.1%, cyan 15.5%, blue 26.9%, violet 20.8%, magenta 7.1%, rose 2.7%
+    near-black 8.6% of the cast's pixels (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): cyan 15.5% > 7.4%, blue 26.9% > 8.0%, violet 20.8% > 5.1%, magenta 7.1% > 5.1%
+    red plus orange 4.0%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 30.9 (references 11.7 to 33.7), strong colour 79.7% (floor 65.7%, style print): pass
+  busyness: the busiest plate's band 3.7% (bg.home.day), against the accepted screens' 6.6%; 0 of 5 over: pass
+  coverage: 94 keys (17 enemies in 51 poses, 0 people, 23 cards, 0 relics, 20 places, 0 panels); 62 without a picture of their own: fail
+    drawn in code and listed: 18 (card/delve_brace, card/delve_burst, card/delve_chisel, card/delve_dazzle, card/delve_drive, card/delve_fold, card/delve_grain, card/delve_hone, ...)
+    FAULT enemy/delve_bear/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_bear/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_bear/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_hungry/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_hungry/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_hungry/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/hit: has no picture: the client draws a stand-in in code
+    ... and 50 more faults
+  consistency: 27 figures, the manifest; 0 faults: pass
+  weather: rain in 0 of 25 places (0.0%); a census, no share is a target
+  likeness: 3 faces, 3 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1
+    char/player and char/villain: 0.291
+    no face found in 3: char/delve_crawler, char/delve_household, char/delve_wolf
+  built: 27 figure pictures on their baselines, 21 poses against their idles, 15 pairs of figures; 0 faults: pass
+    the least-moved pose: char.player.empty, 19.6% of its idle's figure (the line 5.0%)
+    the closest pair: smith and villain, silhouettes 83.3%, colour layout 0.13
+
+each style's red plus orange, beside the discarded palettes:
+  final              4.0%  dominant blue
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        14.2%  (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints))
+FAIL: final

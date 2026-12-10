@@ -9,9 +9,9 @@
 
 import type { BlockKind, CardUid, EnemyUid, GameEvent, GameEventKind, View } from "@yard/core";
 
-/** A beat the client adds around the core's events: the intro card of a new run (§3.3), an act card (§7.2), Rest (§7.6). */
+/** A beat the client adds around the core's events: an act card (§7.2), Rest (§7.6). */
 /** `close`: a case's close scene when the step goes straight into another case (the boss's day, a new act), not the office. */
-export type BeatKind = "intro" | "actCard" | "rest" | "close";
+export type BeatKind = "actCard" | "rest" | "close";
 
 /** Who acts in an enemy turn's block (§8.3): an enemy's uid, the Scene, or nobody outside one. */
 export type Actor = EnemyUid | "scene" | null;

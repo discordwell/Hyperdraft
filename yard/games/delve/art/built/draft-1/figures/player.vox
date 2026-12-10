@@ -1,0 +1,156 @@
+# Wren, the player: small, a round head under a cap of indigo hair, a mustard work coat, a rose scarf, a canvas pack
+# with a bedroll, a stone pick. Faces +x. The head is a rounded mass of cubes, never one box with a face drawn on it.
+model player
+use palette
+
+part hips pivot 0.5 8 0
+  box -2 7 -2  5 2 4  trouser
+  box -2 9 -3  5 6 6  coat
+  box -3 7 -3  7 2 6  coat           # the coat's skirt, a little wider than the body
+  paint -3 7 -3  7 1 6  coatdeep
+  box  3 9 -1  1 5 2  coatdeep       # the placket down the front
+  box  3 12 1  1 1 1  ash            # a toggle
+  box -2 9 -3  5 1 6  strap          # the belt
+  box  3 9 -3  1 1 6  ashdeep
+
+part pack parent hips pivot -3 12 0
+  box -6 9 -3  3 6 6  pack
+  paint -6 9 -3  3 1 6  packdeep
+  box -7 10 -2  1 3 4  packdeep      # the outer pocket
+  box -6 15 -3  3 2 6  strap         # the bedroll on top
+  paint -6 15 -3  1 2 6  ashdeep
+  box -3 11 3  1 4 1  packdeep       # a strap over the near shoulder
+
+part head parent hips pivot 0.5 15 0
+  ball 0.5 19.5 0  4.3 4.3 4  skin
+  box  5 18 -1  1 1 2  skindeep      # the nose
+  paint 3 17 2  1 1 1  cheek
+  paint 3 17 -3 1 1 1  cheek
+
+part eyes parent head pivot 0.5 15 0
+  box 4 19 1  1 2 1  eye
+  box 4 19 -2 1 2 1  eye
+
+part squint parent head pivot 0.5 15 0 hidden
+  box 4 20 1  1 1 1  eye
+  box 4 20 -2 1 1 1  eye
+  box 4 17 -1 1 1 2  eye             # the mouth open in a wince
+
+part hair parent head pivot 0.5 15 0
+  ball 0 21 0  4.8 3.6 4.5  hair     # the crown
+  -box -6 16 -6  12 5 12
+  box -5 17 -4  3 4 8  hair           # the back of the head, down to the collar
+  paint -5 17 -4  1 4 8  hairdeep
+  box  2 23 -3  3 1 5  hair           # a tuft over the brow
+  box  4 21 -4  1 1 8  hair           # the fringe
+  box  1 18 -5  2 3 1  hair           # hair over the far ear
+  box  1 18  4  2 3 1  hair           # and the near one
+
+part scarf parent hips pivot 0.5 15 0
+  box -3 14 -4  7 2 8  scarf
+  paint -3 14 -4  7 1 8  scarfdeep
+  box  4 13 -1  1 2 2  scarf         # the knot
+
+part tail parent scarf pivot -3 15 2 loose
+  box -6 13 2  3 2 2  scarf
+  box -8 12 2  2 2 2  scarfdeep
+
+part legNear parent hips pivot 0.5 7 1
+  box -1 2 0  3 5 2  trouser
+  box -1 0 0  4 2 2  boot
+
+part legFar like legNear mirror
+
+part armNear parent hips pivot 0.5 14 3
+  box -1 10 3  2 5 2  coat
+  box -1 10 3  2 1 2  coatdeep
+  box -1 8 3  2 2 2  skin
+
+part armFar like armNear mirror
+  paint -1 10 -5  2 5 2  coatdeep
+
+part pick parent armNear pivot 0 9 4 loose
+  box -2 8 4  11 1 1  ash
+  box -2 8 4  2 1 1  ashdeep
+  box 8 7 4   2 3 1  stonedeep     # the socket round the handle
+  box 9 10 4  1 3 1  stonetool     # the upper blade
+  box 8 13 4  1 1 1  stonetool
+  box 9 4 4   1 3 1  stonetool     # the lower blade
+  box 8 3 4   1 1 1  stonetool
+
+# The pose plan: idle, attack (the wind-up) with its contact frame, hit, recover, defeat. Degrees and voxels.
+# idle: the pick held up across the body, its head by her shoulder, clear of the ground.
+pose idle
+  hips     rz -2
+  head     rz 3
+  armNear  rz 34
+  armFar   rz 40
+  pick     rz 40
+  tail     rz -10
+
+# attack: the wind-up, the pick high over the shoulder, the weight on the back foot.
+pose attack
+  hips     rz 10 dx -1
+  head     rz -6
+  armNear  rz 165
+  armFar   rz 150
+  pick     rz -30
+  legNear  rz 22
+  legFar   rz -16
+  tail     rz -50
+
+# contact: the blow lands, the arms out level, the pick's blade down in front of her at a foe's chest.
+pose contact
+  hips     rz -14 dx 2
+  head     rz -4
+  armNear  rz 96
+  armFar   rz 88
+  pick     rz -100
+  legNear  rz 30
+  legFar   rz -26
+  tail     rz 30
+
+# hit: knocked back, the face a wince, the pick flung up.
+pose hit
+  hips     rz 20 dx -2
+  head     rz 14
+  eyes     hide
+  squint   show
+  armNear  rz 110
+  armFar   rz 140
+  pick     rz 10
+  legNear  rz 30
+  legFar   rz -6
+  tail     rz 60
+
+# recover: halfway back to idle, the pick coming down to guard.
+pose recover
+  hips     rz 6 dx -1
+  head     rz 6
+  armNear  rz 50
+  armFar   rz 56
+  pick     rz 20
+  legNear  rz 12
+  legFar   rz -4
+  tail     rz 20
+
+# defeat: down on her knees, sat back, the head bowed, the pick across her lap.
+pose defeat
+  hips     rz 8
+  head     rz -24
+  armNear  rz 30
+  armFar   rz 26
+  pick     rz 60
+  legNear  rz 86
+  legFar   rz 80
+  tail     rz 40
+
+# empty: the intro's first picture: nothing in her hands, one hand up against the morning, looking up the valley.
+pose empty
+  pick     hide
+  head     rz 12
+  armNear  rz 150
+  armFar   rz -8
+  legNear  rz 8
+  legFar   rz -6
+  tail     rz -30

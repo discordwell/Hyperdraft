@@ -118,7 +118,7 @@ export const INDEX_BOX = relic("index_box", "Index Box", "uncommon", [
   { on: "turnStart", when: atLeast({ count: "differentSymbols", in: "hand" }, 5), effect: [{ op: "giveBoth" }] },
 ]);
 
-export const LITTLE_BLACK_BOOK = relic("little_black_book", "Little Black Book", "rare", [], [{ mod: "symbolIsWild", symbol: "book" }]);
+export const LITTLE_BLACK_BOOK = relic("little_black_book", "Address Book", "rare", [], [{ mod: "symbolIsWild", symbol: "book" }]);
 
 export const archetypeRelics: readonly RelicDef[] = [
   BRASS_KNUCKLES, MOUTHGUARD, LEAD_PIPE, PRIZE_BELT,
