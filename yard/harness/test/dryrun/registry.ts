@@ -32,7 +32,7 @@ export default { ...${JSON.stringify(fields)}, async run(game, ctx) {
   if (v.sleepMs) await new Promise((done) => setTimeout(done, v.sleepMs));
   const evidence = v.evidence || ("scripted " + v.state + " at round " + round);
   return { check: ${JSON.stringify(s.id)}, state: v.state, ...(v.value === undefined ? {} : { value: v.value }), ...(v.interval ? { interval: v.interval } : {}),
-    examined: 3, stamp: ctx.stamp, evidence, faults: v.state === "pass" ? [] : [{ code: "dry.scripted", path: STAGE || "-", message: evidence, row: null, fix: null }] };
+    examined: v.examined === undefined ? 3 : v.examined, stamp: ctx.stamp, evidence, faults: v.state === "pass" ? [] : [{ code: v.code || "dry.scripted", path: STAGE || "-", message: evidence, row: null, fix: null }] };
 } };
 `;
 }

@@ -270,16 +270,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 4,
+      "round": 5,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed: screen.clipping (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.glyphs (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.hand-veiled (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.pending-choice (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-contrast (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-size (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.truth (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.words-at-rest-fight (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed)",
+      "why": "2 defects still open: art.screens (band) is out on 14 of 20 composed screens (round 3: 13). The figure band is over at 1024 on the Fell, the Hall and the Salt, and Hall-8 holds too few hues; the shell's dashed unread stamp adds a little. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest (looker-screen 5): the layout centres the foes still standing, so once a felled foe leaves the page the one left walks. Keeping places would strand a lone foe off-centre, and re-centring during the replay drops the falling figure's place mid-going; it needs a measured design.",
       "work": [
         "look-fix"
       ],
-      "run": "wf_bf2e42ae-cf4",
-      "started": "2026-12-09T21:12:28.475Z",
-      "progress": "2026-12-09T21:12:28.475Z",
+      "run": "wf_e91e1748-3af",
+      "started": "2026-12-09T22:47:41.136Z",
+      "progress": "2026-12-09T22:47:41.136Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -289,7 +289,7 @@
       "loop": {
         "fix": 2,
         "premise": false,
-        "look": 1,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -301,7 +301,9 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "The cold read asks no line: claude-opus, codex and claude-haiku each pass the long-speech plant made of delve's intro narration, so one reader is seated of the two that must decide, and words.cold-read-list reads examined 0 (twice, the second with --recalibrate). (waits on ask T7-cold-read-seat)"
+        ],
         "pictures": [],
         "advisories": []
       }

@@ -21,6 +21,7 @@ const check: Check = {
   cls: "gate",
   stages: ["G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.tuning-selector"],
+  reads: ["facts"],
   // The new-run page at every size of the grid: a set with no page of it has not shown the choice.
   least: () => 1,
   async run(_game, ctx) {

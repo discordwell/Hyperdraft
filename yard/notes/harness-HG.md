@@ -7,7 +7,9 @@ here. The harness names no game. Running notes: `harness-HG.notes.md`.
 
 ## The asks, answered
 
-Every ask addressed to the harness and open in `yard/runs/delve/asks.jsonl` at this unit's end (26). Each line can be
+Every ask addressed to the harness and open in `yard/runs/delve/asks.jsonl` at this unit's end (26), and, added by
+HH-A from the HG check (its finding 6), the six it missed: five filed by T7 r2's lookers and one by its fixer while HG
+ran (32 in all). Each line can be
 quoted as the ask's answer, with the commits it names; "HG" alone is the integration's own change. The asks file is the
 live run's; this unit wrote nothing under it, so each is closed by the session that merges this branch into the trunk.
 
@@ -39,6 +41,12 @@ live run's; this unit wrote nothing under it, so each is closed by the session t
 | `T7-card-text-fill` | Not built (below). | |
 | `T7-keyline-walk` | Not built (below). | |
 | `T7-drag-resize` | Not built (below). | |
+| `T7-play-flash-seed` | Missed by this table (filed by T7 r2's fixer while HG ran; HH-A, from the HG check's finding 6). Answered in effect by HG-A's play plan: the play spec plays the seeds `loops/play-plan.ts` lists, not a random one, so the motion step's flash is the same each run; seeds 15 and 14 passed it in the HG check. Closed in the live run by the session that merged HG. | `16e1ba738`, `458d7125b` |
+| `T7-cover-wrapper` | Missed by this table (filed by T7 r2's lookers; HH-A, from the HG check's findings 2 and 6). Not answered by HG: `cover.ts liftOver` lifted the wrapper of a neighbouring card. Open until harness unit HH: HH-B's `liftOver` skips an element that holds any card in reach, with its plant (a fan in overlapping wrappers, each read as shown), on `yard-hh-b`. | HH-B `6b8949e72` |
+| `T7-tip-nested` | Missed by this table (filed by T7 r2's lookers). Not answered by HG. Open until HH: HH-B's tooltips keep a stack of hovered anchors, so leaving an inner one opens the outer's again, on `yard-hh-b`. | HH-B `d79b80e79` |
+| `T7-intro-keys` | Missed by this table (filed by T7 r2's lookers; the HG check confirmed `App.tsx onKey`). Not answered by HG. Open until HH: HH-B's key routing sends no game key and no undo under the intro, a drawer or a panel, on `yard-hh-b`. | HH-B `4a346bc03` |
+| `T7-shell-words` | Missed by this table (filed by T7 r2's lookers). Not answered by HG. Open until HH: HH-B rewords the rarity tooltips by meaning, the settings drawer's last heading, and names a card face's glyphs, on `yard-hh-b`. | HH-B `ffb004782`, `ed50837a6` |
+| `T7-off-pace` | Missed by this table (filed by T7 r2's lookers; it asked for the owner's call). Not answered by HG. Open until HH: HH-B makes a turn's replay brisker with motion off (no lead, no hit stop, each number held as long as it reads), on `yard-hh-b`. | HH-B `376a96f8a` |
 
 `T5-wiki-hint` is addressed to the words lane; HG-B answered it too: the wiki's case facts read core's `caseHint` and draw
 no hint for a case whose steps name none (`7abaeae6a`).

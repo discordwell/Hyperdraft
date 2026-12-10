@@ -16,6 +16,7 @@ const check: Check = {
   cls: "advisory",
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.staging-misread"],
+  reads: ["facts"],
   least: () => 1,
   async run(_game, ctx) {
     const got = await openFacts(ctx);

@@ -38,7 +38,8 @@ export type CoverFacts = { readonly cards: readonly CoverCard[] };
 /**
  * Lifts every layer painted over the cards in reach: with every element made to take pointers for a moment,
  * `elementsFromPoint` names what is painted at five points of each card, in paint order; a layer is anything above the
- * card that is not inside it, does not hold it, and is not another card in reach. Lifted layers are hidden with `visibility`, which moves nothing.
+ * card that is not inside it, does not hold it, and neither is nor holds another card in reach. Lifted layers are hidden
+ * with `visibility`, which moves nothing.
  * The cards in reach: a shell page's in the zones its facts name; the first game's client's hand.
  */
 export function liftOver(): readonly Lifted[] {
@@ -67,8 +68,10 @@ export function liftOver(): readonly Lifted[] {
         for (const hit of document.elementsFromPoint(x, y)) {
           if (hit === el || el.contains(hit)) break;
           if (hit.contains(el) || hit === document.documentElement || hit === document.body) continue;
-          // Another card in reach laid over this one is the hand's own fan, not a layer.
-          if (cards.some((c) => c === hit || c.contains(hit))) continue;
+          // Another card in reach laid over this one is the hand's own fan, not a layer; so is an element that holds
+          // another card in reach, that card's wrapper (ask T7-cover-wrapper: a game's wrapper carrying the card's
+          // tooltip reached over the card before it, was lifted, and took its own card out of the second photograph).
+          if (cards.some((c) => c === hit || c.contains(hit) || hit.contains(c))) continue;
           const own = [...hit.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? "").join(" ").trim();
           layers.set(hit, { tag: hit.tagName.toLowerCase(), region: hit.closest("[data-region]")?.getAttribute("data-region") ?? null, label: (own || hit.getAttribute("aria-label") || "").slice(0, 30), veil: hit.closest("[data-veil], [data-hand-veil]") !== null });
         }

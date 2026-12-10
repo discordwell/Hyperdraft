@@ -16,6 +16,16 @@ export function vocabularyOf(obs: Pick<Observation, "words" | "statuses">): Voca
 
 export type NamedAction = { readonly name: string; readonly legal: LegalAction };
 
+/**
+ * A foe as a screen and the narration name it (Words.foeNumbers): its shown name (`shown`: its cast name, or its kind
+ * with the cast in brackets) and its number, which a game of "twins" gives only where another foe standing (`others`,
+ * by their shown names) has the same name. Typed actions always carry the number (the parser reads it).
+ */
+export function foeName(e: { readonly uid: number; readonly name: string; readonly cast: string | null }, others: readonly { readonly uid: number; readonly name: string; readonly cast: string | null }[], w: Pick<Words, "foeNumbers">, shown: string = e.cast ?? e.name): string {
+  const twin = others.some((x) => x.uid !== e.uid && (x.cast ?? x.name) === (e.cast ?? e.name));
+  return w.foeNumbers === "twins" && !twin ? shown : `${shown} ${e.uid}`;
+}
+
 type Lookup = {
   readonly card: (uid: number) => string;
   readonly enemy: (uid: number) => string;

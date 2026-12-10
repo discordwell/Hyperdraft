@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { LeadId } from "@yard/core";
-import { storyText } from "../src/index.ts";
+import { noir } from "@yard/content-noir";
+import { noStoryYet, storyText } from "../src/index.ts";
 
 describe("the story in the text game", () => {
   it("sets the close scene, its handed-on what and the office's passages as lines, without the page's italics", () => {
@@ -18,6 +19,13 @@ describe("the story in the text game", () => {
       "    Wrapped in my coat, she told me one more thing. Sorkin keeps a copy.",
       "  At the office. The evening Ledger, thrown up the stairs: Two hoods leaned on the newsstand.",
     ]);
+  });
+
+  // T5-chassis-text (the second game's slice, 2026-12-09): "it starts when the first case closes" is the first game's.
+  it("says, before any passage, when the game's story starts, in the game's words, and no other game's", () => {
+    expect(noStoryYet({})).toBe("No story yet.");
+    expect(noStoryYet(noir)).toBe("No story yet: it starts when the first case closes.");
+    expect(noStoryYet({ words: { storyStarts: "once the first night's dig is done" } as never })).toBe("No story yet: it starts once the first night's dig is done.");
   });
 
   it("prints nothing on a day nothing told", () => {

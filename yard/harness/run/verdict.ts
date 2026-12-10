@@ -102,7 +102,8 @@ export function settle(check: Check, result: { readonly value: unknown } | { rea
   } catch (e) {
     return failed(check, stamp, fault("check.least-threw", `its least threw on the plan (${plan.source}): ${e instanceof Error ? e.message : String(e)}`), v.examined);
   }
-  if (least !== null && verdict.examined < least) {
+  // A check not run for a record it could not read has said so: it fails as nothing examined, not as under its least.
+  if (least !== null && verdict.examined < least && !verdict.faults?.some((f) => f.code === NOTHING_EXAMINED)) {
     const f = fault("verdict.under-least", `examined ${verdict.examined} of a least of ${least} (the plan: ${plan.source}); a check that looked at too little has not passed`);
     verdict = { ...verdict, state: "fail", faults: [...(verdict.faults ?? []), f] };
   }
@@ -110,6 +111,33 @@ export function settle(check: Check, result: { readonly value: unknown } | { rea
     verdict = { ...verdict, state: "fail", faults: [...(verdict.faults ?? []), fault("verdict.gate-undecided", "a gate returned undecided; a gate must be decidable (DESIGN 2.6)")] };
   }
   return verdict;
+}
+
+/**
+ * The fault of a check that was not run because a record it reads is not the tree's and could not be made for it
+ * (run/records.ts). It examined nothing; a gate failed for it alone holds its stage at its gate (state.ts `afterGate`).
+ */
+export const NOTHING_EXAMINED = "verdict.nothing-examined";
+
+/** The verdict of a check not run for a record it could not read: `why` says which and why. */
+export function nothingExamined(check: Pick<Check, "id">, stamp: Stamp, why: string): Verdict {
+  const message = `nothing examined: ${why}`;
+  return { check: check.id, state: "fail", examined: 0, stamp, faults: [{ code: NOTHING_EXAMINED, path: check.id, message, row: null, fix: null }], evidence: message };
+}
+
+/** The gate a gate adds when the client does not build from the tree it gates: the stage's own defect. */
+export const RECORDS_CHECK = "run.records";
+
+/** That gate's verdict. */
+export function unbuiltVerdict(machine: MachineStamp, gameId: string, why: string): Verdict {
+  return {
+    check: RECORDS_CHECK,
+    state: "fail",
+    examined: 1,
+    stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...machine },
+    faults: [{ code: "records.unbuilt", path: `games/${gameId}`, message: why, row: null, fix: `make the client build with the trunk merged: pnpm gfx --game ${gameId} builds it` }],
+    evidence: why,
+  };
 }
 
 /** A gate blocks the merge on anything but a pass (2.6). A band or an advisory check never blocks. */

@@ -1,0 +1,27 @@
+# T7 r4p0 looker-first-timer notes
+
+- Started 2026-12-09. Read worker.md, the brief, late-notes LN1..LN38 (38 rows at first read).
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics
+- Lane head 8052d0be5 (r3 checkpoint + trunk with HG merged), tree clean. Built into scratchpad ft4/build (vite, YARD_GAME=delve, commit 8052d0be). Served by tools/play-server/serve.ts on a local port, logs to ft4/logs. One headless Chromium via a held Playwright process (raw headless Chrome over CDP would not load the local page under load 20).
+- Served page now opens straight into the game (no variant chooser). Title page: flat navy, title, hook, NEW RUN, SETTINGS. No picture.
+- Hard 1440x900: Wolves at the Fold won t4 (dug 4 ore t2: woke a told wolf that never came since the win cancelled it). Forge raised Drive Home; took Read the Grain. Ice Cave won t2 (Drive Home 96). Bread Store won t3.
+- FIND A: Fold t1, Lampstone on block 4 after Drive Home kills the front wolf: wolf2's night mark promised "loses its next move", no forecast tag, and wolf2 bit the wall for 8; the arrival shied instead. Cause: shy() skips the front foe evaluated when the light is BUILT (course/index.ts:36-48); wolf2 became the front once wolf1 fell. Mark words (table.tsx night words) and the card text omit "unless it is in front by then".
+- FIND B: live log numbers foes by place: "Starving Wolf 1 is defeated. ... Starving Wolf 1: you take nothing of 8" (it was wolf 2). Same in Bread Store ("Noonman 1 is defeated. Noonman 1: you take 11"). Screen-reader only (aria-live is 1x1 clipped).
+- FIND C: winning blow cuts to the reward ~600ms later: the last foe stands at 0 health and is never shown falling; no "won" moment; ore paid silently. (Ice Cave frames a34: Thaw 0/112 standing at 1.5s, reward at 2.1s.)
+- FIND D: 5 of 11 starter cards (Cairn, Drive Home, Mattock, Swing Through, Read the Grain) and every reward offered so far (Burst the Vein, Sledge, Dazzle) show a glyph on a navy box, no picture; stand-ins not listed on screen as such. Thaw and Noonmen are plain stand-in figures.
+- FIND E: noise rings: "When the rings close, the dark wakes ..." - no count of how much more noise closes them; the rings are two dashed circles round the seam block. Sky disc/pink domes/aurora/ore ovals have no tooltip (decor?).
+- FIND F: Undo at fight start: "Nothing to take back: the last step showed something new." - words a newcomer cannot parse.
+- Lampstone card text and night mark use "the course" and "the Fell" before the screen names either (the run page is titled The Fell only after fight 1).
+- 1024x768 (resized in place): Stones Get Up won t1 (Cairn, Chisel, Drive Home 72 vs 47). Run page offered ONE lead (Woken Bear): one-choice page (WORDS rule 8). Bear won t3. Boss: Great Tor 143hp won on t2 (Cairn, Cairn, Chisel, raised Drive Home 136+12). Act 1 boss falls to the starter + one raise -> dull. Boss win cut straight to a card reward, then "ACT TWO / THE SALT" title and a Salt fight: no seam, no story.
+- Resize sweep 1024>1280>1920>800>2560>1440>1024 mid-fight: relaid at once, no blank, no page scroll.
+- Forge cap hidden: after the boss, the raised Drive Home is not offered (Fell metal is the cap); nothing says so.
+- Spike texts (Struck Lode, Temper, Raise the Fold): semicolon chains around "its number", undefined.
+- Salt night mark: "A light you set down puts it back to sleep" - the rule only removes Ravenous; reads as the foe sleeping.
+- Replay: 70 acts replay to the saved state hash (20e99cdeeaccb278 = saved). shy.ts: Lampstone right of Drive Home -> wolf2 bites (takes 8); left -> wolf2 shies. Mark/card text give no condition.
+- Regular 1440 (Names on): Fold t1 with Lampstone on block 1: wolf2 tag "→20 ⏸ loses its move" - forecast tells the two orders apart; only the mark/card words overpromise. Lost on purpose by empty Works at Instant: "The night goes on." + one button. Title then shows no Continue (fixed). Lost run replays to its end hash 01867fb9c809bb44.
+- Words: Lit tooltip speaks of "your Guard" from turn 1; no starter card gives Guard and Wren's plate shows none until a Brace. "course" (Lampstone, lamp beside) vs "row" (Work). Undo's empty line is the shell's (UndoButton.tsx:12), not in any ask. Salt "puts it back to sleep" is the module's rule text too (course/index.ts:260, words.ts:372) and client table.tsx:572,579.
+- Opening card (boss name, act title) covers the first foe's intent chips for its 3.2 s at 1024 (Great Tor; Salt eel 1).
+- Third run, Regular, Lively, Normal speed: Fold won t3. At Lively the last wolf fades ~0.4 s, then the reward at ~2.4 s. At the default (system -> light) the Thaw stood at 0/112 and the page cut to the reward (Ice Cave frames a34-04..07).
+- Closed: held driver + its Chromium, play server. The other Chrome running (ls4 playplan) is another looker's. Lane tree clean (git status empty).
+- Late notes re-read: LN1..LN38, none added.
+- Report written to results/T7/r4/p0/looker-first-timer.md. Late notes LN1..LN38 at last read.

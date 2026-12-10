@@ -5,9 +5,9 @@
 import { describe, expect, it } from "vitest";
 import type { Delivered, Log } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
-import { RETURN_MS, STAMP, cueTiming } from "../../src/stage/timing.ts";
+import { READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
-import { ACT_LEAD, hitStop, windowPause } from "../../src/stage/weight.ts";
+import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
 import { act, fixtureCues, fixtureEngine, fold, view } from "./fixture.ts";
 
@@ -68,19 +68,41 @@ describe("the layout", () => {
     expect(next.at).toBe(hits[1]!.at + window + RETURN_MS);
   });
 
-  it("times a heavy blow's pause and a boss's fall longer only while the stage moves: at off as before the weights", () => {
+  it("times a heavy blow's pause and a boss's fall longer only while the stage moves", () => {
     const heavy = (level: "off" | "light") => lay(act("e2", "hero", { amount: 6 }), { level }).cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.dur;
-    expect(heavy("off")).toBe(220 + hitStop(6));
     expect(heavy("light")).toBe(220 + windowPause(6, "heavy"));
     expect(heavy("light")).toBeGreaterThan(heavy("off"));
     const fall = (level: "off" | "light") => cueTiming([{ beat: "defeat", who: "e2", how: "fall", weight: "boss" }], { level, reach: () => 0 }).dur;
-    expect(fall("off")).toBe(400);
     expect(fall("light")).toBe(800);
     // A whole turn of heavies at off is as long as one of men, and longer at light.
     const turn = (level: "off" | "light") => lay([...act("e2", "hero"), ...act("e2", "hero")], { level, reach: 200 }).total;
     const men = lay([...act("e1", "hero"), ...act("e1", "hero")], { level: "off" }).total;
     expect(turn("off")).toBe(men);
     expect(turn("light")).toBeGreaterThan(men);
+  });
+
+  // The maintainer's ruling on ask T7-off-pace (2026-12-09): at OFF a Work of three cards held the page 5.1 s against
+  // 6.1 at LIGHT, only stiller. With motion off a turn's replay is brisker: no wind-up lead and no hit stop, and each
+  // hold only as long as its number needs to be read.
+  it("plays a turn at off with no lead, no hit stop and no walk home, each number held as long as it takes to read", () => {
+    const off = (b: Parameters<typeof cueTiming>[0][number]) => cueTiming([b], { level: "off", reach: () => 300 });
+    expect(off({ beat: "attack", who: "e2", at: ["hero"], hits: 2, swing: "blow", weight: "boss" })).toEqual({ dur: 0, gap: 0 });
+    expect(off({ beat: "hit", who: "hero", amount: 6, blocked: false, by: "boss" })).toEqual({ dur: READ_MS, gap: READ_MS });
+    expect(off({ beat: "hit", who: "hero", amount: 14, blocked: false, by: "boss" }).dur).toBe(READ_MS + READ_DIGIT_MS);
+    expect(off({ beat: "hit", who: "hero", amount: 14, blocked: true, by: null }).dur).toBe(READ_MS);
+    expect(off({ beat: "guard", who: "hero", amount: 5 }).dur).toBe(READ_MS);
+    expect(off({ beat: "status", who: "e1", glyph: "mark", delta: 2 })).toEqual({ dur: READ_MS, gap: READ_MS });
+    expect(off({ beat: "arrive", who: "e3", from: "right" }).dur).toBe(READ_MS);
+    for (const b of [{ beat: "turn", who: "e1" }, { beat: "defeat", who: "e1", how: "fall", weight: "boss" }, { beat: "pose", who: "hero", pose: "attack" }, { beat: "card", uid: 3, from: "hand", to: "discard" }, { beat: "cut" }] as const) expect(off(b), b.beat).toEqual({ dur: 0, gap: 0 });
+    // A game's own hold is the game's.
+    expect(off({ beat: "hold", ms: 180 }).dur).toBe(180);
+    expect(readMs(-120)).toBe(READ_MS + 2 * READ_DIGIT_MS);
+    // A blow's turn: at off its hits follow one on another, each as long as its number, and nobody walks home.
+    const log = [...act("e1", "hero", { hits: 2, amount: 6 }), ...act("e2", "hero", { amount: 12 })];
+    const hits = lay(log, { level: "off" }).cues.filter((c) => c.beats.some((b) => b.beat === "hit"));
+    expect(hits.map((c) => c.at)).toEqual([0, READ_MS, 2 * READ_MS]);
+    expect(lay(log, { level: "off" }).total).toBe(2 * READ_MS + READ_MS + READ_DIGIT_MS);
+    expect(lay(log, { level: "light" }).total).toBeGreaterThan(1.5 * lay(log, { level: "off" }).total);
   });
 
   it("plays a panel before the events, for as long as its beats hold it", () => {

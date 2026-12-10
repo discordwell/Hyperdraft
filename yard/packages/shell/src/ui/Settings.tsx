@@ -79,10 +79,11 @@ export function Settings() {
             <Choice name="skin" options={skins.map((k) => ({ v: k.id, label: k.title.toUpperCase() }))} value={skinNow} onPick={(v) => v !== skinNow && switchSkin(() => set({ skin: v }))} />
           </Group>
         )}
+        {/* A heading a person would say (ask T7-shell-words: "ELSEWHERE" over a TITLE button). */}
         {snap.obs !== null && (
-          <Group title="ELSEWHERE" note={snap.shell.mode === "run" ? "The run is saved after every action. CONTINUE on the title returns to this moment." : undefined}>
+          <Group title="STOP FOR NOW" note={snap.shell.mode === "run" ? "The run is saved after every action. CONTINUE on the title returns to this moment." : undefined}>
             <button type="button" data-control="to-title" onClick={() => store.send({ kind: "title" })} style={{ alignSelf: "flex-start" }}>
-              TITLE
+              BACK TO THE TITLE
             </button>
           </Group>
         )}
