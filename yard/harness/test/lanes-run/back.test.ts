@@ -26,6 +26,7 @@ import { GiB, testVolume } from "../../run/disk.ts";
 import { readDecisions } from "../../run/decisions.ts";
 import { readJournal } from "../../run/journal.ts";
 import { readState } from "../../run/state.ts";
+import { whereStage } from "../../run/stage.ts";
 import { type Call, StubClaude, briefOf } from "../../brief/test/runtime.ts";
 import { scriptedHarness } from "../dryrun/registry.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
@@ -83,8 +84,14 @@ function agent(c: Call): unknown {
   return { report: `results/${seatOf(c)}.md`, late_notes, found: [], open: [], left: [] };
 }
 
-/** One turn of the session: advance, launch each line, record the launches, let the work return. */
-async function turn(): Promise<AdvanceOut> {
+/** A workflow launched and left out: its agents have begun writing in the lane, and it has not returned. */
+let held: Launch | null = null;
+
+/**
+ * One turn of the session: advance, launch each line, record the launches, let the work return. A launch of `hold`
+ * is recorded and its agents' first file written in the lane, but its workflow does not return (`held`).
+ */
+async function turn(hold?: string): Promise<AdvanceOut> {
   const out = await advance();
   if (out.standing !== "launches printed") return out;
   const pairs: [string, string][] = [];
@@ -103,8 +110,15 @@ async function turn(): Promise<AdvanceOut> {
       launched.push({ at: hours, stage: l.stage, round: l.round, part: l.part, work: l.work, role: l.role, seats: [] });
       continue;
     }
-    const id = stub.nextRunId();
+    // A run left out has an id of its own: the stub runtime numbers only the runs it starts.
+    const id = l.stage === hold ? `wf_held-${l.stage}` : stub.nextRunId();
     pairs.push([l.stage, id]);
+    if (l.stage === hold) {
+      held = l;
+      work.push(async () => void workInLane(lanes.repo, GAME, l.stage, l.round, l.part, "the round in flight, not committed\n"));
+      launched.push({ at: hours, stage: l.stage, round: l.round, part: l.part, work: l.work, role: l.role, seats: ["(out when the run went back)"] });
+      continue;
+    }
     const entry = { at: hours, stage: l.stage, round: l.round, part: l.part, work: l.work, role: l.role, seats: [] as string[] };
     launched.push(entry);
     const wf = workflowOf(l);
@@ -292,6 +306,39 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
       report.push(`### ${id} ${name}`, "", ...part.trim().split("\n").map((l) => `    ${l}`), "");
     }
     expect(s.stages["T3"]!.status).toBe("done");
+  });
+
+  it("a stage caught running: its workflow is not read, its lane's work is committed as its round's, and its next round starts from it", async () => {
+    // A kept word of the owner's placed on a stage already done: `yard note` says so too.
+    const said = await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "--quote", "the probes ask the wrong question", "The probes are read again on the block world."]));
+    const first = readLateNotes(dir).at(-1)!.id;
+    expect(said.out).toContain(`${first} (instruction, kept) bears on stages already done: T5. The earliest is T5.`);
+    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", first, "--now", at(hours)]))).value).toBe(0);
+    // The session launches the slice's workflow; its agents have begun in the lane when the owner speaks again.
+    for (let i = 0; i < 10 && held === null; i++) await turn("T7");
+    const caught = held as Launch | null;
+    expect(caught?.stage).toBe("T7");
+    const lane = whereStage({ repo: lanes.repo, game: GAME, stage: "T7" });
+    const path = `yard/games/${GAME}/art/T7-r${caught!.round}-p${caught!.part}.md`;
+    expect(git(lane, ["status", "--porcelain"])).toContain(path);
+    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "The probes are read again, once more."]));
+    const second = readLateNotes(dir).at(-1)!.id;
+    const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", second, "--now", at(hours)]));
+    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It was running: its result is not read \\(stop its workflow wf_held-T7 if this session launched it\\)\\.`));
+    expect(r.out).toMatch(new RegExp(`T7: what round ${caught!.round} left in its lane is committed on its branch \\([0-9a-f]{12}\\), and round ${caught!.round + 1} starts from it\\.`));
+    const row = readJournal(dir).find((x) => x.key.startsWith(`back-checkpoint|T7|r${caught!.round}|`))!;
+    const commit = String(row["commit"]);
+    expect(git(lanes.repo, ["show", "-s", "--format=%s", commit]).trim()).toBe(`checkpoint(${GAME} T7): T7 r${caught!.round} sent back`);
+    expect(git(lanes.repo, ["show", `${commit}:${path}`])).toBe("the round in flight, not committed\n");
+    expect(git(lane, ["status", "--porcelain"])).toBe("");
+    expect(readJournal(dir).find((x) => x.key === `orphan|T7|r${caught!.round}`)!["what"]).toMatch(/^it was running: its result will not be read/);
+    held = null;
+    report.push("## A stage caught running", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
+    // The next round starts from it: once the slice ends again, the trunk holds what the caught round wrote.
+    const out = await toStop();
+    expect(out.standing).toBe("at a stop");
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
+    expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
     if (process.env["YARD_BACK_REPORT"]) writeFileSync(process.env["YARD_BACK_REPORT"], report.join("\n"));
   });
 });
