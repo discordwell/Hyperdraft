@@ -54,7 +54,8 @@ describe("wiki build", () => {
   });
 });
 
-// Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was.
+// Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was. The case
+// and its steps by the words table's names (2026-12-09): the Ledger Cage is the Ragman's Loft.
 describe("on-fill check", () => {
   const model = buildModel(loadSource(), loadRules(), []);
   const page = "cases/the-ledger-cage.html";
@@ -63,20 +64,20 @@ describe("on-fill check", () => {
 
   it("fails a case page that leaves out what a step does when it fills", () => {
     expect(checkOnFill(model, withPage(html.replace(/<br><span class="on-fill">.*?<!--\/on-fill--><\/span>/s, ""))).details).toEqual([
-      "The Ledger Cage, step “Read the debts”: it does something when it fills, and its page says nothing",
+      "The Ragman's Loft, step “Read out their debts”: it does something when it fills, and its page says nothing",
     ]);
   });
 
   it("fails one that words it apart from the screen, as the wiki once did", () => {
     expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<!--\/on-fill--><\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
-      "The Ledger Cage, step “Read the debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.”",
+      "The Ragman's Loft, step “Read out their debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.”",
     ]);
   });
 
   it("fails one that gives an on-fill effect to a step that has none", () => {
     const wire = /(<li data-step="the_wire_cage">.*?)(<\/li>)/s;
     expect(checkOnFill(model, withPage(html.replace(wire, '$1<br><span class="on-fill">When it fills, the Ragman leaves.<!--/on-fill--></span>$2'))).details).toEqual([
-      "The Ledger Cage, step “The wire cage”: it does nothing when it fills, and its page says “When it fills, the Ragman leaves.”",
+      "The Ragman's Loft, step “The wire cage”: it does nothing when it fills, and its page says “When it fills, the Ragman leaves.”",
     ]);
   });
 });

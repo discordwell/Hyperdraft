@@ -79,7 +79,18 @@ export type Scene = {
   /** What its words lean on, introduced before it or in it (rule 1). */
   readonly names?: { readonly people?: readonly PersonId[]; readonly objects?: readonly ObjectId[]; readonly facts?: readonly FactId[] };
   readonly shows?: readonly Shown[];
-  /** Its way in (the case card) and its way out (the closing passage), for a case (L111). */
+  /**
+   * What its pictures show in place of a line (docs/yard/harness/WORDS.md rule 2: a fact the story needs is a picture):
+   * a hint at the genre turn with its plain cover story, where the story once said it.
+   */
+  readonly drawn?: readonly { readonly what: string; readonly hint: Hint }[];
+  /**
+   * Its way in and its way out, for a case (L111). The way in is what the player is told before its first turn: since
+   * the case card went (BUILD-WORDS W3, W5), the speech of the lead card that brings it, by whoever brought the lead, or
+   * for a case no card brings, the line its fight opens on, by someone in the room; where nothing is said, the card's
+   * title or the case's name over its first frame, as the screen's narration. The way out is its close, said by the
+   * face beside it (empty where its picture carries it).
+   */
   readonly opening?: Line;
   readonly close?: Line;
   readonly lines?: readonly Line[];
@@ -192,12 +203,12 @@ export type Story = {
   readonly objects: readonly StoryObject[];
   readonly collectible: Collectible | null;
   readonly chronology: { readonly now: number; readonly events: Readonly<Record<string, number>> } | null;
-  /** The story's own word budget for a cutscene, its screens together, which the seams check prints against. */
-  readonly limits: {
-    /** Read by no rule: a sentence has no budget (docs/yard/harness/WORDS.md rule 6). Kept for the bibles that set it. */
-    readonly panelWords?: number;
-    readonly cutsceneWords: number;
-  } | null;
+  /**
+   * The story's own word budget for a cutscene, its screens together, which the seams check prints against. A sentence
+   * has none (docs/yard/harness/WORDS.md rule 6): the panel's budget, which no rule read, left with the last bible that
+   * set it (BUILD-WORDS W12).
+   */
+  readonly limits: { readonly cutsceneWords: number } | null;
   readonly method: Readonly<Record<MethodDefault, Taken>>;
   /** Player-facing strings beyond the scenes' lines (button words, tooltips, the client's and the wiki's text), by where they are. */
   readonly strings: readonly { readonly path: string; readonly text: string; readonly story: boolean }[];

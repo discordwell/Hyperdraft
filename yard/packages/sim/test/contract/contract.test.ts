@@ -1055,8 +1055,9 @@ describe("X4c 7: the nits", () => {
     expect(text).not.toMatch(/\(rule \d+\)/);
     const one = renderObservation(observe(fixture, fight("first")));
     expect(one).toContain("Clear the room and the fight is won.");
-    // The first game's words keep its rules' numbers and its "passed" (its text digest holds every line).
-    expect([noir.words?.ruleNumbers, noir.words?.pass, noir.words?.passed]).toEqual([true, "pass", "passed"]);
+    // The first game's words keep its rules' numbers, and since its words table (2026-12-09) close a case however it ends:
+    // "close", "closed" (its text digest holds every line).
+    expect([noir.words?.ruleNumbers, noir.words?.pass, noir.words?.passed]).toEqual([true, "close", "closed"]);
   });
 
   // Regression (the X4c check): only the room's lines followed `Words.ruleNumbers`. On the second game the text game
@@ -1286,10 +1287,12 @@ describe("HG 4: the chassis's text on a game with its own words", () => {
     expect(lines).toContain(`${named} gains 8 Block, to 8.`);
     expect(lines).toContain(`${named}: you take 5.`);
     expect(lines.some((l) => l.startsWith(`${named}: ${named}`))).toBe(false);
-    // The first game's words: led by its kind, totals in brackets, as its players read them.
+    // The first game's words: led by its kind, and since its words table (2026-12-09) a total as ", to 8".
     const kind = actLines({ actorLead: noir.words!.actorLead!, totals: noir.words!.totals! });
     expect(kind).toContain(`${fixture.content.enemies[foe.enemy]!.name}: you take 5.`);
-    expect(kind).toContain(`${named} gains 8 Block (8).`);
+    expect(kind).toContain(`${named} gains 8 Block, to 8.`);
+    // Brackets stay a form a game may choose.
+    expect(actLines({ totals: "brackets" })).toContain(`${named} gains 8 Block (8).`);
   });
 
   it("a foe that loses its move says so in the game's words; the first game's words keep Hesitate", () => {

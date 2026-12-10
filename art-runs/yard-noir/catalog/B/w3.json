@@ -1,0 +1,618 @@
+[
+ {
+  "key": "close/dots_room",
+  "kind": "panel",
+  "file": "close.dots_room.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows this place, the girl's rented room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a railroad timetable held open in a man's big hand, its knuckles taped, in a small rented room in the slums at night in 1931; the timetable is the focal point. It is a folded paper card of four narrow columns printed in soft grey bars, with no letters, words or numbers anywhere, and one row across it is underlined twice in black pencil. Behind it, out of focus, a narrow iron bed and a floorboard pried up beside it. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.dots_room.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bg.case.somebodys_been_in_her_room.png"
+  ]
+ },
+ {
+  "key": "close/dots_room.fought",
+  "kind": "panel",
+  "file": "close.dots_room.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the landlady, in her hair net, sage-green housedress and apron, the second shows this place, the girl's rented room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a small rented room in the slums at night in 1931, after a fight. The stout landlady in her fifties stands in the open doorway at the left with a broom held in both hands like a weapon, her mouth pressed tight; she is the focal point. On the floorboards in front, broken window glass in a few large pale shards, and a chair on its side. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.dots_room.fought.png",
+  "refs": [
+   "../../raw/B/bust.landlady.png",
+   "../../raw/B/bg.case.somebodys_been_in_her_room.png"
+  ]
+ },
+ {
+  "key": "close/fire",
+  "kind": "panel",
+  "file": "close.fire.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the young woman with the violet kerchief, in her rose cardigan, the second shows the tall stooped man in the tan overcoat, as a model sheet. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: night in a slum street in 1931, just after a tenement fire. A young woman in her twenties sits on the sill of an open ground-floor window, her violet kerchief, white nightdress and rose-pink cardigan streaked with grey soot, and round her shoulders a man's dusty golden-tan overcoat much too big for her; she coughs into her fist, eyes shut; she is the focal point. Thin grey smoke drifts out of the dark window above her. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber, and no fire or flame is in the picture. The ground is the night sky over the roofs, a strong Prussian blue; the tenement's brick a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.fire.png",
+  "refs": [
+   "../../raw/B/bust.lottie.png",
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "close/jungle",
+  "kind": "panel",
+  "file": "close.jungle.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the man in the small newspaper photograph: only his face and cap, ten years younger, in a police sergeant's cap, the second shows this place, the hobo camp under the viaduct: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a girl's bedroll lying open on the cinders under a railroad viaduct at dusk in 1931, seen from above; the open tin is the focal point. On the grey army blanket: a flat green cigarette tin lying open, full of thin steel lockpicks; an unused railway ticket, a small plain buff card with no printing on it; and half under the picks a folded newspaper clipping, whose headline across its top is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, with a small square photograph printed beside it of a man's face in a police sergeant's peaked cap. The one light source is the last of the dusk at the upper left, a clear cream, never orange or amber. The ground is the cinders and the viaduct's stone, a strong muted plum; the blanket a soft grey-green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.jungle.png",
+  "refs": [
+   "../../raw/B/bust.augie.png",
+   "../../raw/B/bg.case.the_jungle_under_the_viaduct.png"
+  ]
+ },
+ {
+  "key": "close/jungle.tuesday_taught",
+  "kind": "panel",
+  "file": "close.jungle.tuesday_taught.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the old hobo with the eyepatch, in his olive-drab greatcoat, the second shows this place, the hobo camp under the viaduct: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a hobo camp under a railroad viaduct at dusk in 1931. In front, a girl's bedroll lies open on the cinders, a grey army blanket with a flat green cigarette tin of lockpicks open on it and a plain buff railway ticket with no printing. Behind it, an old hobo with wild white hair and a black eyepatch, in a long olive-drab army greatcoat, stands at a stone pillar of the viaduct holding a stub of yellow chalk to it, showing three chalked marks: a circle with a cross through it, two wavy lines, and a plain door shape; he is the focal point. The one light source is the last of the dusk at the upper left, a clear cream, never orange or amber. The ground is the viaduct's stone, a strong muted plum; the chalk a clear lemon yellow.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.jungle.tuesday_taught.png",
+  "refs": [
+   "../../raw/B/bust.tuesday.png",
+   "../../raw/B/bg.case.the_jungle_under_the_viaduct.png"
+  ]
+ },
+ {
+  "key": "close/sal",
+  "kind": "panel",
+  "file": "close.sal.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows this place, a loan collector's back office: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a big ledger lying open on a desk in a loan collector's back office at night in 1931, seen from above, and a man's big taped hand tearing one page out along the spine, the torn edge lifting; the page is the focal point. The top of the page is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, wide enough for a heading of six words. Below it the page is ruled in pale blue lines, each row holding a few soft grey pen strokes that are not letters, and one row across the middle of the page is wider than the others and left clean and empty, a plain band with nothing in it. A green-shaded desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the wallpaper, a strong plum; the desk a dark walnut going to deep teal in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.sal.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bg.case.big_sals_back_office.png"
+  ]
+ },
+ {
+  "key": "close/wine_cellar",
+  "kind": "panel",
+  "file": "close.wine_cellar.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the young maid in the white cap and navy dress, the second shows the tall stooped man in the tan overcoat, as a model sheet, the third shows this place, a rich house's wine cellar: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the stone steps up out of a rich house's wine cellar at night in 1931. A young maid in a white ruffled cap, a navy-blue dress and a long white apron stands two steps up, holding on to the sleeve of a tall man's golden-tan overcoat with one hand and a dusty green wine bottle in the other; she is the focal point. The man, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles, is a step below her, turned back toward her. A caged electric bulb above the steps at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the cellar's brick vault, a pale cream like fresh paper, never peach or apricot; the band of shadow under the steps a deep wine red.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.wine_cellar.png",
+  "refs": [
+   "../../raw/B/bust.bridget.png",
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bg.case.wine_cellar.png"
+  ]
+ },
+ {
+  "key": "close/wine_cellar.fought",
+  "kind": "panel",
+  "file": "close.wine_cellar.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the young maid in the white cap and navy dress, the second shows this place, a rich house's wine cellar: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the stone steps up out of a rich house's wine cellar at night in 1931, after a fight. A young maid in a white ruffled cap, a navy-blue dress and a long white apron stands alone on the steps, both hands empty and pressed to her chest, shaken; she is the focal point. Broken bottles lie on the flagstones at the foot of the steps. A caged electric bulb above the steps at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the cellar's brick vault, a pale cream like fresh paper, never peach or apricot; the band of shadow under the steps a deep wine red.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.wine_cellar.fought.png",
+  "refs": [
+   "../../raw/B/bust.bridget.png",
+   "../../raw/B/bg.case.wine_cellar.png"
+  ]
+ },
+ {
+  "key": "close/study",
+  "kind": "panel",
+  "file": "close.study.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows the young maid in the white cap and navy dress, small at the back, the third shows this place, a rich man's study: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a rich man's study at night in 1931, seen close over the desk. In front, a letter on heavy cream notepaper lies open on the green leather desk top, and its writing area is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for five short lines; beside it a man's big taped hand lies open, palm up, holding a small brass cufflink made like a little oil lamp; the letter and the cufflink are the focal point. Far behind, a young maid in a white cap and navy dress holds a panelled door ajar at the left. A brass desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber. The ground is the walls, a strong peacock teal; the shadows a deep oxblood.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.study.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bust.bridget.png",
+   "../../raw/B/bg.case.ashworth_study.png"
+  ]
+ },
+ {
+  "key": "close/study.fought",
+  "kind": "panel",
+  "file": "close.study.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the old butler in his tailcoat, the second shows this place, a rich man's study: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a rich man's study at night in 1931, after a fight. An old butler in a black tailcoat, white tie and white gloves kneels at a cold fireplace with nothing in the grate, his hands empty, beaten; he is the focal point. In front, on the hearth rug, a letter on heavy cream notepaper lies open, and its writing area is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for five short lines. A brass desk lamp at the upper left is the one light source, its light a clear white and pale cream, never orange or amber; the grate shows no fire and no glow. The ground is the walls, a strong peacock teal; the shadows a deep oxblood.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.study.fought.png",
+  "refs": [
+   "../../raw/B/bust.graves.png",
+   "../../raw/B/bg.case.ashworth_study.png"
+  ]
+ },
+ {
+  "key": "close/study.letter_burned",
+  "kind": "panel",
+  "file": "close.study.letter_burned.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a rich man's study: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on the grate of a marble fireplace in a rich man's study at night in 1931, the fire out. In the grey ash lies one curled scrap of cream notepaper, its edges burnt brown, a few strokes of elegant black handwriting on it that are only flourishes, not letters or words; the scrap is the focal point. A brass desk lamp out of frame at the upper left is the one light, a clear white and pale cream, never orange or amber, and the ash shows no glow and no flame. The ground is the fireplace's marble surround, a strong peacock teal; the inside of the grate a deep oxblood.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.study.letter_burned.png",
+  "refs": [
+   "../../raw/B/bg.case.ashworth_study.png"
+  ]
+ },
+ {
+  "key": "close/anchor",
+  "kind": "panel",
+  "file": "close.anchor.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the dockside tough in the flat cap and red braces, the second shows this place, a dockside bar at closing time: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a dockside bar at closing time in 1931. In front, on the bar's wet wood, a letter on heavy cream notepaper lies unfolded beside a man's grey felt hat turned upside down, its band torn open, and the letter's writing area is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for five short lines; the letter is the focal point. Behind it a broad dockside tough in a flat cap, a white shirt and red braces stands at the bar with his hands flat on it, sullen and caught. A hanging lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper walls, a strong chrome yellow on the lemon side, never orange; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.anchor.png",
+  "refs": [
+   "../../raw/B/bust.haller.png",
+   "../../raw/B/bg.case.closing_time_at_the_anchor.png"
+  ]
+ },
+ {
+  "key": "close/school",
+  "kind": "panel",
+  "file": "close.school.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the tall stooped man in the tan overcoat, as a model sheet, the second shows the young boxer of nineteen with the black eye. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: inside a city trolley car on its last run at night in 1931, its wooden benches empty but for two men side by side. At the right, a young boxer of nineteen with a bruised eye, in a dark wool jacket, sits with his hands pushed deep in his own jacket pockets, looking out of the window; he is the focal point. At the left, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles, sits beside him looking straight ahead. The car's ceiling lamps at the upper left are the one light, a clear cream, never orange or amber. The ground is the car's painted wooden walls, a strong bottle green; the night outside the windows a deep Prussian blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.school.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bust.stanley.png"
+  ]
+ },
+ {
+  "key": "close/water_tower",
+  "kind": "panel",
+  "file": "close.water_tower.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows this place, the rail yards at night: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on the timber leg of a railroad water tower at night in 1931, by the light of one struck match held up at the upper left in a man's big taped fingers, its small flame a flat white and pale lemon shape with no glow. Chalked on the leg in yellow chalk: a plain upright rectangle, a door, with a small stick man drawn standing in it. Below it in the same hand, a small open notebook with the same door and stick man copied in pencil on its page, and no letters or words; the chalk door and the notebook are the focal point. The ground is the night sky behind the leg, a strong lavender violet; the timber a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.water_tower.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/bg.case.chalk_on_the_water_tower.png"
+  ]
+ },
+ {
+  "key": "close/water_tower.fought",
+  "kind": "panel",
+  "file": "close.water_tower.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the wiry brakeman in the striped cap, the second shows this place, the rail yards at night: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the rail yards under a water tower at night in 1931, after a fight. A wiry brakeman in a grey-and-white striped railroad cap and an oil-dark canvas jacket stands upright and sober, rubbing his jaw; he is the focal point. Behind him on the cinders lie two railroad policemen's lanterns, knocked over and broken, their glass in pale shards and their flames out. A lamp high on the tower at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the night sky, a strong lavender violet; the tower's timbers a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.water_tower.fought.png",
+  "refs": [
+   "../../raw/B/bust.brakeman.png",
+   "../../raw/B/bg.case.chalk_on_the_water_tower.png"
+  ]
+ },
+ {
+  "key": "close/under_the_pier",
+  "kind": "panel",
+  "file": "close.under_the_pier.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the harbor policeman with the grey beard and the wet green cape, the second shows this place, a warehouse under the pier: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: under a lake pier at night in 1931. In front, two wooden crates stand broken open, full of silver plate and silver hand mirrors packed in straw; on each crate's side a long plain stencil panel is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, wide enough for six words. Below and behind them, at the water's edge, two harbor policemen in navy tunics and wet bottle-green oilskin capes lift a drowned man out of the dark water by the arms: he wears a wet grey suit, no shoes on his bare feet, and his limp open palms are white with ground-in chalk; the crates are the focal point. A lantern hung on a piling at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the pier's underside and timbers, a pale cream like fresh paper, never peach or apricot; the water a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.under_the_pier.png",
+  "refs": [
+   "../../raw/B/bust.harbor_cop.png",
+   "../../raw/B/bg.case.the_gray_homburg.png"
+  ]
+ },
+ {
+  "key": "close/morgue",
+  "kind": "panel",
+  "file": "close.morgue.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the old morgue attendant in the black rubber apron, the second shows this place, a city morgue: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a city morgue at night in 1931. An old, round morgue attendant with thin white hair, in a long black rubber apron over a white shirt, holds up a small dented tin harmonica between his fingers, looking at it sadly; it is the focal point. In front of him, on a steel slab under a white sheet, a bare foot shows at the near end with a blank manila toe tag tied to its big toe by a loop of string, the tag left plain, with no letters or numbers. A caged electric bulb at the upper left is the one light source, its light a clear white, never orange or amber. The ground is the tiled walls, a pale mint green; the shadows a deep sea green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.morgue.png",
+  "refs": [
+   "../../raw/B/bust.doc.png",
+   "../../raw/B/bg.case.a_clean_pair_of_hands.png"
+  ]
+ },
+ {
+  "key": "close/night_court.fought",
+  "kind": "panel",
+  "file": "close.night_court.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the young woman in the teal cloche and royal-blue coat. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the wide stone steps of a city courthouse at night in 1931, after a fight. A young woman in a deep teal cloche hat and a royal-blue coat with its collar up is halfway down the steps, already turning away to go, her handbag held close, looking back over her shoulder; she is the focal point. A tall iron street lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the courthouse's stone front, a strong institutional green; the night sky a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.night_court.fought.png",
+  "refs": [
+   "../../raw/B/bust.june.png"
+  ]
+ },
+ {
+  "key": "close/fulton",
+  "kind": "panel",
+  "file": "close.fulton.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the slight youth of eighteen with the green scarf, the second shows this place, a slum street at dawn: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a slum street at dawn in 1931, the shop shutters still down. A slight youth of eighteen, in his late teens and plainly not a child, with dark curly hair, a split lip, a worn dark brown jacket and a girl's long knitted scarf of strong emerald green wound round his neck, stands with his back pressed flat against a shop's rolled-down iron shutter, cornered, his chin down, wary; he is the focal point. The low dawn sun at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the dawn sky, a strong chrome yellow on the lemon side, never orange; the shutters and the shade a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.fulton.png",
+  "refs": [
+   "../../raw/B/bust.fulton_kid.png",
+   "../../raw/B/bg.case.fulton_street_at_dawn.png"
+  ]
+ },
+ {
+  "key": "close/fulton.fought",
+  "kind": "panel",
+  "file": "close.fulton.fought.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the slight youth of eighteen with the green scarf, the second shows this place, a slum street at dawn: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a slum street at dawn in 1931, after a fight, the shop shutters still down and the street empty. A slight youth of eighteen, in his late teens and plainly not a child, with dark curly hair, a worn dark brown jacket and a girl's long knitted scarf of strong emerald green, sits alone in the gutter by the kerb, his knees up and his arms on them, left behind; he is the focal point. The low dawn sun at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the dawn sky, a strong chrome yellow on the lemon side, never orange; the shutters and the shade a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.fulton.fought.png",
+  "refs": [
+   "../../raw/B/bust.fulton_kid.png",
+   "../../raw/B/bg.case.fulton_street_at_dawn.png"
+  ]
+ },
+ {
+  "key": "close/ragman",
+  "kind": "panel",
+  "file": "close.ragman.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the old moneylender in his heap of patched coats, the second shows the tall stooped man in the tan overcoat, as a model sheet, the third shows the young woman with the red hair in her grey tweed coat, as her full figure. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a moneylender's loft at night in 1931, the moment after the last fight. In front at the left, an old man in a great heap of patched coats of many faded colours lies on his back on the boards, dying, and laughing up at the rafters. In the middle, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles, stands holding a small dark ledger book in one hand, its short steel chain hanging loose and broken from its spine, and holds out his other open hand toward a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat, who stands on her own feet beside the open door of a wire cage, a flat green cigarette tin in her hand, not taking his hand; she is the focal point. Rows of old coats hang limp from lines high under the rafters. A skylight at the upper left is the one light source, a clear cream night light, never orange or amber. The ground is the loft's plank walls, a strong brick red; the shadows a deep plum.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.ragman.png",
+  "refs": [
+   "../../raw/B/bust.ragman.png",
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/person.dot.png"
+  ]
+ },
+ {
+  "key": "close/shell_game",
+  "kind": "panel",
+  "file": "close.shell_game.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a street corner at night: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a street corner in the slums at night in 1931. A thin working man in a cloth cap and a shabby grey jacket stands grinning, his fist held up tight round a wad of his own money got back; he is the focal point. Beside him a folding card table stands empty, three walnut shells overturned on it and nobody behind it. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the night sky, a strong magenta-violet; the shadows a deep plum.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.shell_game.png",
+  "refs": [
+   "../../raw/B/bg.case.shell_game_act1.png"
+  ]
+ },
+ {
+  "key": "close/coal_cellar",
+  "kind": "panel",
+  "file": "close.coal_cellar.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the balding tenement super in the undershirt and braces. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a tenement's coal cellar at night in 1931. A stocky, balding super in his fifties, in a white undershirt and black braces, stands by the open iron door of a big furnace, counting a few coins out into his palm, pleased; he is the focal point. Inside the furnace door a few small flat flames, white and pale lemon yellow, with no glow, no sparks and no smoke. A bare bulb at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the cellar's brick vault, a strong blue-green; the furnace's iron a deep Prussian blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.coal_cellar.png",
+  "refs": [
+   "../../raw/B/bust.super.png"
+  ]
+ },
+ {
+  "key": "close/truck",
+  "kind": "panel",
+  "file": "close.truck.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the heavy young bakery driver in his wet white uniform, as his full figure, the second shows this place, the end of a lake pier at night: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the end of a lake pier at night in 1931. A heavy young man in a soaked white baker's uniform sits on the wet planks with a man's dusty golden-tan overcoat round his shoulders, shivering, his lips and fingers blue with cold; he is the focal point. Below the pier's edge, loaves of bread float in the dark water. A lamp on a post at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the night sky over the harbour, a strong peacock blue; the water a deep Prussian blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.truck.png",
+  "refs": [
+   "../../raw/B/person.driver.png",
+   "../../raw/B/bg.case.a_truck_off_pier_nine_act1.png"
+  ]
+ },
+ {
+  "key": "close/two_drunks",
+  "kind": "panel",
+  "file": "close.two_drunks.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, the street outside a dockside bar: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the street outside a dockside bar at night in 1931, after a fistfight. A huge dockworker in a navy knitted cap and a red flannel shirt stands with one big arm round the shoulders of a small, wiry dockworker in a grey cap and brown vest, both battered, both grinning, friends again; they are the focal point. Above them hangs the bar's iron sign, shaped like a ship's anchor, with no letters on it. A lamp over the bar's door at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper brick and the night sky, a strong sea green; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.two_drunks.png",
+  "refs": [
+   "../../raw/B/bg.case.two_drunks_swinging_act1.png"
+  ]
+ },
+ {
+  "key": "close/cart",
+  "kind": "panel",
+  "file": "close.cart.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a lake pier at night: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a lake pier at night in 1931, beside an empty rag dealer's handcart. A thin widow in her forties in a black dress and a small black hat holds a man's good dark grey overcoat folded over her arm, holding it close, her eyes wet; she is the focal point. A lamp on a post at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the night sky over the pier, a pale cream like fresh paper, never peach or apricot; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.cart.png",
+  "refs": [
+   "../../raw/B/bg.case.the_ragmans_cart_act1.png"
+  ]
+ },
+ {
+  "key": "close/coffee",
+  "kind": "panel",
+  "file": "close.coffee.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the old hobo with the eyepatch, in his olive-drab greatcoat, the second shows the tall stooped man in the tan overcoat, as a model sheet. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a hobo camp beside the rail yards early on a clear morning in 1931. An old hobo with wild white hair and a black eyepatch, in a long olive-drab army greatcoat, pours black coffee from a dented tin pot into a tin cup held out by a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles; they are the focal point. Behind them, three tramps sit round a small fire, a new man among them in a farmer's faded denim jacket. The fire's flames are small flat shapes of white and pale lemon yellow with no glow and no smoke. The morning sun at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the morning sky, a strong cerulean blue; the shadows a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.coffee.png",
+  "refs": [
+   "../../raw/B/bust.tuesday.png",
+   "../../raw/B/sheet.augie.png"
+  ]
+ },
+ {
+  "key": "close/trolley",
+  "kind": "panel",
+  "file": "close.trolley.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show the people in this picture: the first shows the stout motorman in the grey uniform. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a trolley car barn at night in 1931. A stout, ruddy motorman with a clipped brown moustache, in a grey uniform and peaked cap, leans in the open front door of his trolley car, thumbs in his belt, satisfied; he is the focal point. Behind him, small in the barn's doorway, two thin young pickpockets in their twenties walk away into the dark street with their collars up. A lamp hung from the barn's rafters at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the barn's brick walls, a strong brick red; the trolley a deep bottle green, the shadows a deep plum.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/close.trolley.png",
+  "refs": [
+   "../../raw/B/bust.motorman.png"
+  ]
+ },
+ {
+  "key": "lead/packard",
+  "kind": "panel",
+  "file": "lead.packard.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a warehouse on the pier: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a lake pier at night in 1931. The long, gleaming black-cherry nose of a big Packard touring car, its chrome grille and one round headlamp, shows out of the dark gap of a warehouse's sliding door, open a hand's width; the car's nose is the focal point. On the door's hasp hangs a bright new brass padlock. A lamp on a post at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the warehouse wall, a pale cream like fresh paper, never peach or apricot; the gap inside the door a deep indigo.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/lead.packard.png",
+  "refs": [
+   "../../raw/B/bg.case.the_gray_homburg.png"
+  ]
+ },
+ {
+  "key": "lead/no_name",
+  "kind": "panel",
+  "file": "lead.no_name.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a city morgue: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a man's bare foot at the near end of a steel slab in a city morgue, a white sheet over the rest, a blank manila toe tag tied to the big toe with a loop of white string, the tag left plain with no letters or numbers; the tag is the focal point. A caged electric bulb at the upper left is the one light source, its light a clear white, never orange or amber. The ground is the tiled wall behind, a pale mint green; the shadows a deep sea green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/lead.no_name.png",
+  "refs": [
+   "../../raw/B/bg.case.a_clean_pair_of_hands.png"
+  ]
+ },
+ {
+  "key": "lead/cigar_box",
+  "kind": "panel",
+  "file": "lead.cigar_box.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, a corner newsstand at evening: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a small wooden newsstand on a slum street corner at evening in 1931, nobody at it. On its counter sits a plain wooden cigar box with its lid open and a few coins in it; a wooden crutch leans against the stand's side; folded newspapers are stacked on the shelf, their front pages soft grey bars with no letters; the cigar box is the focal point. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the evening sky, a strong sweet-pea pink leaning to lilac, never red or coral; the stand a deep sea green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/lead.cigar_box.png",
+  "refs": [
+   "../../raw/B/bg.case.ninth_street_shakedown.png"
+  ]
+ },
+ {
+  "key": "lead/smoke",
+  "kind": "panel",
+  "file": "lead.smoke.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a slum street at night in 1931, a tenement burning above. At the kerb a red fire engine stands with its hose coiled and nobody on it, while three firemen in black helmets and rubber coats argue with a fat landlord in a waistcoat and shirtsleeves, who holds his hands up; the arguing men are the focal point. Grey smoke pours from an upper window, where small flat flames of white and pale lemon show, no glow. A street lamp at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the night sky, a strong Prussian blue; the tenement's brick a deep plum.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/lead.smoke.png"
+ },
+ {
+  "key": "lead/two_drunks",
+  "kind": "panel",
+  "file": "lead.two_drunks.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this place, the street outside a dockside bar: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the street outside a dockside bar at night in 1931. A huge dockworker in a navy knitted cap and a red flannel shirt and a small, wiry dockworker in a grey cap and brown vest swing at each other with their fists under the bar's iron sign, which is shaped like a ship's anchor with no letters on it; they are the focal point. Round them a ring of dockworkers hold up coins and bills, laying bets. A lamp over the bar's door at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the bar's upper brick and the night sky, a strong sea green; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/lead.two_drunks.png",
+  "refs": [
+   "../../raw/B/bg.case.two_drunks_swinging_act1.png"
+  ]
+ },
+ {
+  "key": "dayoff/desk",
+  "kind": "panel",
+  "file": "dayoff.desk.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows this room, the office: its door, desk, lamp and window. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the near end of a private detective's scarred oak desk at two in the morning in 1931, nobody there. A banker's lamp with a green glass shade burns on it, the one light source, its light a clear white and pale cream, never orange or amber; under it a dented enamel coffee pot and a white cup gone cold, and a small notebook lying open with a black pencil across its pages, no letters or words on them; the lamp's pool of light is the focal point. Behind, on the wall, a plain round clock with its hands at two and no numbers on its face. The ground is the walls' worn wallpaper, a strong muted sage green; the shadows a deep Prussian blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/dayoff.desk.png",
+  "refs": [
+   "../../raw/B/office.base.png"
+  ]
+ },
+ {
+  "key": "dayoff/cot",
+  "kind": "panel",
+  "file": "dayoff.cot.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the tall stooped man in the tan overcoat, as a model sheet, the second shows this room, the office: its door, desk, lamp and window. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a private detective's one-room office at night in 1931. On a narrow army cot against the wall, a tall, badly stooped man of forty-one in a dusty golden-tan overcoat and a brown fedora, his tie a dried-blood red, his big hands taped across the knuckles, lies asleep on his back still in his overcoat and his shoes, his fedora over his face and one arm hanging to the floor; he is the focal point. Moonlight through the tall window at the upper left is the one light source, a clear pale cream, never orange or amber. The ground is the walls' worn wallpaper, a strong muted sage green; the shadows a deep Prussian blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/dayoff.cot.png",
+  "refs": [
+   "../../raw/B/sheet.augie.png",
+   "../../raw/B/office.base.png"
+  ]
+ },
+ {
+  "key": "dayoff/counter",
+  "kind": "panel",
+  "file": "dayoff.counter.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the old pawnbroker in the green eyeshade, the second shows this place, the pawnshop: its counter, shelves and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a pawnshop at evening in 1931. An old bald pawnbroker in round gold spectacles, a green celluloid eyeshade and a navy bib apron stands behind his long glass counter, writing in a green cloth-bound ledger whose pages show soft grey pen strokes and no letters; he is the focal point. Behind him a dark curtain hangs over the doorway to a back room. A gaslight in a frosted globe at the upper left is the one light source, its light a clear warm white, never orange or amber. The ground is the shop's walls, a strong crimson; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/dayoff.counter.png",
+  "refs": [
+   "../../raw/B/bust.sorkin.png",
+   "../../raw/B/shop.pawnshop.png"
+  ]
+ },
+ {
+  "key": "dayoff/counter.nailed",
+  "kind": "panel",
+  "file": "dayoff.counter.nailed.png",
+  "size": [
+   1672,
+   941
+  ],
+  "transparent": false,
+  "status": "drawn",
+  "prompt": "The reference images show who and what is in this picture: the first shows the old pawnbroker in the green eyeshade, the second shows this place, the pawnshop: its counter, shelves and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a pawnshop at evening in 1931. An old bald pawnbroker in round gold spectacles, a green celluloid eyeshade and a navy bib apron stands behind his long glass counter, arms folded, wary. Behind him, the doorway to the back room has its dark curtain nailed shut with a rough plank of raw wood across it, three nail heads showing; the nailed plank is the focal point. A gaslight in a frosted globe at the upper left is the one light source, its light a clear warm white, never orange or amber. The ground is the shop's walls, a strong crimson; the shadows a deep bottle green.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+  "out": "../../raw/B/dayoff.counter.nailed.png",
+  "refs": [
+   "../../raw/B/bust.sorkin.png",
+   "../../raw/B/shop.pawnshop.png"
+  ]
+ }
+]

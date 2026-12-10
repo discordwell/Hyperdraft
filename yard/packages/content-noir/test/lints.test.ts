@@ -290,8 +290,9 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
 
 /**
  * Lint 20's staging clauses (encounter v2 2.6 and 3.4), as far as content can say them: every person a picture stands
- * or a line names is one the game knows; a line has at most 12 words (a beat has at most one, which the type holds);
- * every spot lies on the picture; and a wave comes in by one of its picture's ways. That Augie's spots lie left of the
+ * or a line names is one the game knows (a beat has at most one line, which the type holds); every spot lies on the
+ * picture; and a wave comes in by one of its picture's ways. The words build (BUILD-WORDS W1, 2026-12-09) retired the
+ * clause "a line has at most 12 words": WORDS.md rule 6 budgets a screen, not a sentence. That Augie's spots lie left of the
  * largest row of enemies by his width (audit item 20) reads the screen's layout, so the redraw holds it.
  */
 function stagingFaults(c: Content, def: CaseDef): string[] {
@@ -305,7 +306,6 @@ function stagingFaults(c: Content, def: CaseDef): string[] {
     if (l === null || l === undefined) return;
     if (l.who.by === "person" && !known(l.who.person)) out.push(`${where}: the line's speaker ${l.who.person} is no person`);
     if (l.who.by === "enemy" && c.enemies[l.who.enemy] === undefined) out.push(`${where}: the line's speaker ${l.who.enemy} is no enemy`);
-    if (l.says.split(/\s+/).filter((w) => w.length > 0).length > 12) out.push(`${where}: the line "${l.says}" is over 12 words`);
   };
   const people = (ps: readonly Person[] | undefined, where: string) => {
     for (const p of ps ?? []) {
@@ -328,12 +328,12 @@ function stagingFaults(c: Content, def: CaseDef): string[] {
   return out;
 }
 
-describe("lint 20, staging: the picture holds who it names, a line is short, every spot is on the picture", () => {
+describe("lint 20, staging: the picture holds who it names, every spot is on the picture", () => {
   it("holds for every case", () => {
     expect(cases.flatMap((c) => stagingFaults(content, c))).toEqual([]);
   });
 
-  it("catches an unknown person, a long line, a spot off the picture and a way in no picture has", () => {
+  it("catches an unknown person, a spot off the picture and a way in no picture has", () => {
     const base = content.cases[OWNERS_ENCOUNTER]!;
     const broken: CaseDef = {
       ...base,
@@ -343,7 +343,6 @@ describe("lint 20, staging: the picture holds who it names, a line is short, eve
     };
     expect(stagingFaults(content, broken)).toEqual([
       "wine_cellar opening: the line's speaker nobody is no person",
-      'wine_cellar opening: the line "one two three four five six seven eight nine ten eleven twelve thirteen" is over 12 words',
       "wine_cellar: bridget stands off the picture",
       "wine_cellar wave 1 comes in by chute, which no picture of its case has",
     ]);
@@ -455,7 +454,7 @@ describe("encounter v2's lints catch what they are for", () => {
     // The Anchor's Defeat Haller as it stood before batch B2 made it Corner Haller's second way.
     const haller = { cast: "Fritz Haller" };
     const onlyDefeat: CaseDef = { ...anchor, id: caseId("t_only_defeat"), beats: [anchor.beats[0], together(step("defeat_haller", "Defeat Haller", [defeat(haller)])), ...anchor.beats.slice(1)] as unknown as CaseDef["beats"] };
-    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
+    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pickaxe", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
     const first: CaseDef = { ...sal, id: caseId("t_first"), beats: [together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]), step("read", "Read", [symbols(2, "book")]))] };
     const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0]!, together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
     expect([anchor, onlyDefeat, twice, first, alone].flatMap(stepShapeFaults)).toEqual([

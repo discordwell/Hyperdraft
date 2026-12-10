@@ -132,7 +132,9 @@ async function lay(page: BrowserPage, kind: PlantKind): Promise<boolean> {
       const words = (who?.intro?.who ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && w !== "the" && w !== "and");
       const lines = [...document.querySelectorAll<HTMLElement>("[data-region=intro] [data-words=story]")].filter((p) => words.some((w) => (p.textContent ?? "").toLowerCase().includes(w)));
       for (const p of lines) p.remove();
-      return lines.length > 0;
+      // On an intro of screens the plant's question takes the lines out of the screens told before this one, so the
+      // plant is laid whether or not this last screen held one (harness/readers/intro.ts).
+      return lines.length > 0 || document.querySelector("[data-region=intro][data-intro-screens]") !== null;
     }
     if (k === "tiny") {
       // Every word at 5 px, wherever it is drawn (the HD check's plant, 2026-12-09).
@@ -308,7 +310,7 @@ export async function openCamera(opts: { readonly root: string; readonly gameId:
         for (const [kind, p] of Object.entries(cal.plants) as [PlantKind, (typeof cal.plants)[string]][]) {
           const s = kind === "other-acts" ? await shootOther(game, f, on.size) : await shoot(game, f, on.size, kind);
           if (s === null) throw new Error(`${on.at}: ${p.name} could not be laid`);
-          out.push({ name: `${p.name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: p.field, value: p.value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture });
+          out.push({ name: `${p.name} (${opts.gameId}'s ${f.id} at ${on.size})`, expect: "does not read", plant: { field: p.field, value: p.value }, frame: look(`planted ${kind}`, f, on.size, s.facts), picture: s.picture, ...(p.question === undefined ? {} : { question: p.question }) });
         }
         return out;
       },

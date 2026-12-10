@@ -203,6 +203,8 @@ describe("the rules", () => {
     expect(parseName("hoodlum_idle")).toMatchObject({ kind: "char", id: "hoodlum", pose: "idle" });
     // Every kind the catalog names is placed; a style draft's own names are not (T6-partial).
     for (const f of ["duty.study", "fx.mirror_door", "scene.landlord"]) expect(parseName(f).kind).not.toBe("other");
+    // Words-art (2026-12-09): a close's picture and a lead card's own picture are story pictures, read as panels.
+    for (const f of ["close.sal", "close.study.fought", "lead.packard"]) expect(parseName(f).kind).toBe("panel");
     for (const f of ["wren.idle", "ground_fell", "intro.well"]) expect(parseName(f).kind).toBe("other");
     expect(draftName("char.augie.idle")).toBe("augie.idle");
     expect(parseName(draftName("card.rub_salt_in")).kind).toBe("other");

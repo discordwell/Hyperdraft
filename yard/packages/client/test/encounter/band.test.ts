@@ -179,21 +179,24 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     expect(b.beats[0]!.tiles[0]!.tip).toEqual({ title: read.name, line: `${read.text}. ${read.onFill}`, math: null });
   });
 
-  it("says in each tile's tooltip what it asks, whether it is open with others, and when it opens, in the wiki's words", () => {
+  // The words build's cold look (2026-12-09): the tray draws which steps are open together and which wait, so a tile's
+  // tooltip says only what it asks and what filling it does ("Open together with ..., in any order. Opens when ..." read
+  // as a state machine's notes, "even before this opens" as a rules lawyer's).
+  it("says in each tile's tooltip what it asks and what it does, never which steps open with it or when", () => {
     const s = referenceSession("v2-first-turn");
     const o = s.obs();
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const b = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     const [who, floor] = b.beats[0]!.tiles;
-    expect(who!.tip).toEqual({ title: "Who sent you", line: "1 of boot or lips. Open together with “The loose floorboard”, in any order.", math: null });
-    expect(floor!.tip.line).toBe("2 of lens or book. Open together with “Who sent you”, in any order.");
-    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key. Opens when Who sent you and The loose floorboard are done.", math: null });
-    expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Who sent you and The loose floorboard, then Down the stairs." });
+    expect(who!.tip).toEqual({ title: "Ask who sent them", line: "1 of boot or lips.", math: null });
+    expect(floor!.tip.line).toBe("2 of lens or book.");
+    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key.", math: null });
+    expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
     // The elite's Defeat names the one to beat as the board shows him.
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Who paid him”, in any order.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat.");
   });
 });
 
@@ -211,7 +214,7 @@ describe("the way through by fighting (rule 181, ruling 5)", () => {
 
   it("stamps a case passed by fighting PASSED, and one cracked CASE CLOSED", () => {
     const ended = (way: "passed" | "cracked" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
-    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "PASSED" });
+    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
     expect(ended("cracked")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
     expect(ended(null)).toBeNull();
   });
@@ -266,7 +269,8 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(band).toContain("The runner reaches the Ragman · 0 of 3");
     const warned = e.meter!.resultParts.find((p) => p.part === "flag");
     expect(warned?.part === "flag" && warned.meaning).toBe(noir.content.flags[flagId("ragman_warned")]!.meaning);
-    expect(band).toContain(`Full: In the casebook: ${warned?.part === "flag" ? warned.meaning.replaceAll("'", "&#x27;") : ""} Beat the Runner and it stops.`);
+    // The words table's words (2026-12-09): "If it fills:" where the band said "Full:".
+    expect(band).toContain(`If it fills: In the casebook: ${warned?.part === "flag" ? warned.meaning.replaceAll("'", "&#x27;") : ""} Beat the Runner and it stops.`);
     expect(band).not.toMatch(/\*\w+\*/);
   });
 
@@ -278,7 +282,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tile[0]).toContain('data-tone="optional"');
     expect(tile[0]).not.toContain("data-current");
     expect(tile[0]).toContain(`data-tip="${opt.name} · optional"`);
-    expect(tile[0]).toContain("If filled: 10 gold.");
+    expect(tile[0]).toContain("If it fills: 10 gold.");
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
     expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
@@ -328,9 +332,11 @@ describe("a pass by fighting that sets a flag", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
     const plain = bandOf({ ...e, fightThrough: { standing: 2 }, ifCleared: { ...passed, text: "the case is passed" } }, inputs);
-    expect(plain.fist?.tip.line).toBe("Beat these 2 and the case is passed. Nothing extra for it.");
+    // The game closes a case however it ends (the words table, noirWords.passed «closed»).
+    expect(plain.fist?.tip.line).toBe("Beat these 2 and the case closes. Nothing extra for it.");
     const warned = bandOf({ ...e, fightThrough: { standing: 1 }, ifCleared: passed }, inputs);
     expect(warned.fist?.sets).toEqual(["The Ragman was warned"]);
-    expect(warned.fist?.tip.line).toBe("Beat this one and the case is passed. In the casebook: The Ragman was warned.");
+    // The words build's cold look (2026-12-09): the flag comes of closing it by fighting, not of winning.
+    expect(warned.fist?.tip.line).toBe("Beat this one and the case closes. Closing it by fighting: The Ragman was warned.");
   });
 });

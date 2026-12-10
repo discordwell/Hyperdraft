@@ -55,19 +55,6 @@ export const CHANNEL_ART: Readonly<Record<string, string>> = {
   rosa: "bust/rosa",
 };
 
-/** The office thing a channel's object stands at (§11.5): where the arrival's motion plays. */
-export const CHANNEL_THING: Readonly<Record<string, "letter_slot" | "telephone" | "door" | "window">> = {
-  door: "letter_slot",
-  phone: "telephone",
-  paper: "letter_slot",
-  chalk: "door",
-  tag: "letter_slot",
-  ida: "door",
-  window: "window",
-  cobbler: "door",
-  rosa: "telephone",
-};
-
 /** A contact's full figure (`person/<id>` for `bust/<id>`) where it is painted, with the way it faces; else null and the bust stands in. */
 export function figureOf(bust: string | null): { readonly key: string; readonly facing: "left" | "right" } | null {
   if (bust === null || !bust.startsWith("bust/")) return null;

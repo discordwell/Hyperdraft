@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/piece.trolley_bell.png",
+ "prompt": "One small object on its own for a game screen, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins.\nObject: A round brass trolley car bell, a shallow dome with a small striker arm on its side, mounted on a short iron bracket.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1401,
+ "height": 1123,
+ "mode": "RGBA",
+ "sha256": "9f7372ab07957babcbb38454c42bf1b92e393047a0140435b1b9d4dceeb1a32a",
+ "generation_id": "25b31790-fa08-49a8-b096-7eabc80cdd84",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-21-15-01a25bd2-dc1c-7aa1-85d1-e915ca09ddf6.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bd2-dc1c-7aa1-85d1-e915ca09ddf6/exec-1a28f163-6dd1-4a4d-b954-a17451509db2.png",
+ "wall_seconds": 45.8,
+ "tool_seconds": 28.9
+}

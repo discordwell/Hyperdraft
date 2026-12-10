@@ -12,12 +12,12 @@ export const CAVE_IN_UNANSWERED = flagId("cave_in_unanswered");
 export const LAPEL_LAMP = flagId("lapel_lamp");
 
 export const act2Flags: readonly FlagDef[] = [
-  { id: COYLE_ASKING, meaning: "Coyle's people are asking who Sloane works for." },
+  { id: COYLE_ASKING, meaning: "The company has hired gunmen as special police. One of them joins every case." },
   // run-whole.md R1 (2026-12-06): the fifty is for the black book Dot lifted back on day 1.
-  { id: DUNNE_PAYING, meaning: "Dunne thinks Augie Sloane has the book, and has put fifty dollars on his head." },
-  { id: SURVEY_READ, meaning: "Augie read Walt Pacek's survey: the tunnel bends under Crown Hill, to no station." },
-  { id: PAYROLL_FIGURE, meaning: "Augie knows the dig's payroll figure from Coyle's bookkeeper." },
-  { id: PLATES_READ, meaning: "Augie has read Ostrow's plates of Section Four." },
+  { id: DUNNE_PAYING, meaning: "One more man joins every case." },
+  { id: SURVEY_READ, meaning: "Walt Pacek's reports" },
+  { id: PAYROLL_FIGURE, meaning: "The special police's pay" },
+  { id: PLATES_READ, meaning: "Ostrow's plates" },
   { id: CAVE_IN_UNANSWERED, meaning: "Nobody went down for the men under Section Four." },
-  { id: LAPEL_LAMP, meaning: "Augie picked up a brass lamp pin under the union hall's seats." },
+  { id: LAPEL_LAMP, meaning: "A brass lamp pin" },
 ];

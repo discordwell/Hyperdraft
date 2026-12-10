@@ -263,7 +263,7 @@ describe("lanes (2.3)", () => {
       const repo = run.lanes.repo;
       expect(git(repo, ["rev-parse", "main"]), s.name).toBe(git(run.lanes.remote, ["rev-parse", "main"]));
       expect(git(repo, ["for-each-ref", "--format=%(refname)", "refs/heads/yard/"]).trim(), s.name).toBe("");
-      for (const l of LANES) expect(readRecord(repo, l).state, `${s.name} ${l}`).toBe("free");
+      for (const l of LANES) expect(readRecord(repo, "probe", l)?.state ?? "not made", `${s.name} ${l}`).not.toBe("held");
       const work = git(repo, ["ls-tree", "-r", "--name-only", "main", "yard/games/probe"]);
       for (const g of STAGES.filter((x) => x.lanes.length > 0)) expect(work, `${s.name} ${g.id}`).toContain(`/${g.id}-r`);
       const onTrunk = (c: string) => spawnSync("git", ["merge-base", "--is-ancestor", c, "main"], { cwd: repo }).status === 0;

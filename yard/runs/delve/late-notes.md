@@ -504,3 +504,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: T6 round 4's gate failed on one fault only, and it was the maintainer's: the stage's measuring job was recorded as launched while its launcher shell was still open, so the stage end counted that shell as a process the stage left running. Nothing in the packet answers it. Round 5's work is the seven findings of round 4's referee (run/results/T6/r4/p0/referee.md, 'Findings for a fixer'), and nothing else changes. Start no process that outlives your seat, and run the gate's check with --runs set to your scratch folder so no verdict file is left in the lane.
 - mark: instruction, kept
 - placed: T6
+
+## LN62
+
+- at: 2026-12-10T12:26:55.784Z
+- by: maintainer
+- rule: Round 4's work is the five findings of round 3's referee (run/results/T3/r3/p0/referee.md, 'Findings for a fixer'), worst first, and nothing else changes: above all finding 1, where the starter's scaler must read under the line among filler and over it with a partner by pnpm discover:routes run under the rule and printed in the document, with more than one arranged route (the owner on Drive Home, LN44: 'It just kind of happens').
+- mark: instruction, kept
+- placed: T3

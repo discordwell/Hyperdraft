@@ -83,7 +83,7 @@ describe("staged spends through a card's choice", () => {
     e = enc(store.getSnapshot().obs);
     expect(e.pending).toBeNull();
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
-    expect(store.getSnapshot().status).toBe("Jab is no longer staged: it went on top of your draw pile.");
+    expect(store.getSnapshot().status).toBe("Jab came out of its spend slot: it went on top of your draw pile.");
   });
 
   // Ahead of the Story left noir's pool with the retune (tune-cards, 2026-12-06); its static (spendFromWindow, V34a) is
@@ -137,6 +137,6 @@ describe("staged spends through a card's choice", () => {
     scryAll((u) => [u[1]!, u[0]!, ...u.slice(2)]);
     expect(e().window[1]!.uid).toBe(front.uid);
     expect(store.getSnapshot().staging.spend).toEqual([]);
-    expect(store.getSnapshot().status).toBe(`${front.name} is no longer staged: it is no longer on top of your draw pile.`);
+    expect(store.getSnapshot().status).toBe(`${front.name} came out of its spend slot: it is no longer on top of your draw pile.`);
   });
 });

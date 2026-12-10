@@ -73,7 +73,9 @@ export const STAGE_CUTS: Readonly<Record<string, Readonly<Record<string, StageCu
       why: "The right arch's opening from the pier's face to the right edge, under the arch's curve and down to the floor, where the bulls come in (0.80, lift 0.35): figures at that spot stand against the cream sky through the arch.",
     },
     "bg/case/chalk_on_the_water_tower": {
-      raw: "48620868f268",
+      // Words-art (2026-12-09): re-pinned to the plate painted again with the boots under the tower; the yard office's
+      // window stands where it stood (a crop of both at 4x: within a few pixels), so the polygon is unchanged.
+      raw: "e4bf85a3cff8",
       ways: { yard_office: [[0.8, 0.343], [0.822, 0.343], [0.822, 0.4], [0.8, 0.4]] },
       why: "The yard office's one window, dark, in its gable end beyond the fence (the spot 0.80, lift 0.4, is at it); the office's walls below are hidden by the fence and its door is not painted.",
     },

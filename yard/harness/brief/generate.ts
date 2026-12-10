@@ -19,12 +19,13 @@ import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
+import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 
 /** What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows. */
 export type BriefIndex = {
-  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[] }[]>>;
+  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[]; readonly needs?: string | null }[]>>;
   readonly targets: Readonly<Record<string, { readonly source: string; readonly cls: string; readonly what: string }>>;
   readonly rows: readonly LedgerRow[];
 };
@@ -50,8 +51,8 @@ export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   const kept = INDEXES.get(harness);
   if (kept?.signature === sig) return kept.index;
   const h = await openHarness(harness);
-  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[] }[]> = {};
-  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows });
+  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[]; needs: string | null }[]> = {};
+  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows, needs: c.needs ?? null });
   const targets: Record<string, { source: string; cls: string; what: string }> = {};
   for (const [id, t] of Object.entries(h.targets)) targets[id] = { source: t.source, cls: t.cls, what: t.what };
   const index = { checks, targets, rows: h.rows };
@@ -85,6 +86,9 @@ export type BriefInput = {
   readonly worker: string;
   /** The harness folder (head.md, stages/). */
   readonly harness?: string;
+  /** The repository whose lanes' folder holds the seats' scratch: `writeBriefs` makes each named seat's folder there.
+   * Absent, none is made at once: the command the brief names makes it when the seat runs it. */
+  readonly repo?: string | null;
 };
 
 const code = (s: string) => `\`${s}\``;
@@ -100,11 +104,13 @@ const LOOP = (game: string): Readonly<Record<Lane, string>> => ({
   harness: `\`pnpm game --game ${game}\` is the harness lane's loop; it runs the ledger check and the harness's own tests.`,
 });
 
-/** The lanes a stage holds, by name (2.3): a stage of several works in one (lanes.ts `primaryOf`) and writes the others' paths there. */
-const laneName = (lanes: readonly Lane[]): string => {
-  if (lanes.length <= 1) return `the ${lanes[0] ?? "session's"} lane`;
+/** The lanes a stage holds, by kind and game (2.3): each game has its own, and a stage of several works in one
+ * (lanes.ts `primaryOf`) and writes the others' paths there. */
+const laneName = (lanes: readonly Lane[], game: string): string => {
+  if (lanes.length === 0) return "the session's lane";
+  if (lanes.length === 1) return `the ${lanes[0]} lane of \`${game}\``;
   const p = primaryOf(lanes);
-  return `the ${p} lane, and holds the ${lanes.filter((l) => l !== p).join(" and ")} lanes too: their paths are written in the ${p} lane's folder`;
+  return `the ${p} lane of \`${game}\`, and holds its ${lanes.filter((l) => l !== p).join(" and ")} lanes too: their paths are written in the ${p} lane's folder`;
 };
 
 /** Seats that change no code: they write their report and notes, and nothing else. */
@@ -114,7 +120,7 @@ const TESTS = new Set(["reviewer", "investigator", "triage"]);
 
 function pathsOf(seat: Seat, id: StageId, game: string): string {
   const lanes = stageOf(id).lanes;
-  const lane = lanes.length ? lanes.map((l) => `the ${l} lane`).join(" and ") : "no lane";
+  const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
   const docs = writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : "";
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
@@ -177,8 +183,10 @@ function gate(input: BriefInput): string[] {
     ];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
+  const needs = checks.filter((c) => typeof c.needs === "string");
   return [
-    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}.`,
+    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
+    ...(needs.length ? ["", "What those checks read that the game's work makes:", ...needs.map((c) => `- ${code(c.id)}: ${c.needs!.replaceAll("<game>", input.game)}`)] : []),
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
           const x = input.index.targets[t];
@@ -305,6 +313,24 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
   return lines;
 }
 
+/** The seat's own key, for its scratch folder: a fanned seat's name is on its prompt's second line. */
+const keyOf = (input: BriefInput, seat: Seat, name = seat.fanned ? "<your name>" : seat.name) => ({ game: input.game, stage: input.id, round: input.round, part: input.part, seat: name });
+
+/**
+ * Where the seat's scratch goes (HM, 2026-12-10): a folder of its own, outside every checkout, keyed by game, stage,
+ * round, part and seat (run/scratch.ts). The brief names the command that prints it, as it names the lane's: a tracked
+ * file names no folder of this machine. Two games' outside-model drafts shared one session scratch folder once, and
+ * one could read the other's exit file as its own.
+ */
+function scratchPart(input: BriefInput, seat: Seat): string[] {
+  return [
+    "## Your scratch folder",
+    "",
+    `Your scratch folder is your own, outside every checkout. In the \`yard/\` folder of the checkout you start in, ${code(scratchCommand(keyOf(input, seat)))} prints it, and makes it when it is not there${seat.fanned ? " (your name is on your prompt's second line)" : ""}. Every scratch file you write goes there and nowhere else: a working copy, a tool's or a command's output, a log, a check run's verdicts, another model's event, exit and last-message files. Never the session's scratch folder, the OS temp folder or a lane's tree: no other seat, of this game or another, writes in yours.`,
+    "",
+  ];
+}
+
 /** One seat's brief, whole. */
 export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   const g = stageOf(input.id);
@@ -323,7 +349,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
-    lane_name: laneName(g.lanes),
+    lane_name: laneName(g.lanes, input.game),
     where: `pnpm yard stage where ${input.id} --game ${input.game}`,
     notes: `run/${placeOf(input.id, input.round, input.part).notes(seat.fanned ? "<your name>" : seat.name)}`,
   });
@@ -333,6 +359,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   return [
     head.trimEnd(),
     "",
+    ...scratchPart(input, seat),
     ...theGame(input),
     "## The owner's rows for this stage",
     "",
@@ -379,6 +406,8 @@ export function writeBriefs(input: BriefInput): { readonly folder: string; reado
     const file = join(folder, `${seat.brief}.md`);
     writeFileSync(file, briefText(input, cast, seat));
     files.push(relative(input.dir, file));
+    // The seat's scratch folder, made with its brief; a fanned seat's name is known only when it runs.
+    if (input.repo !== undefined && !seat.fanned) makeSeatScratch(input.repo, keyOf(input, seat));
   }
   return { folder, agents: agentsOf(input.shape, cast), files };
 }

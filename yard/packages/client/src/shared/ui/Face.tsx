@@ -43,6 +43,28 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
   );
 }
 
+/**
+ * Whether an enemy kind has a portrait of its own under its period name (`bust/<kind>`, BUILD-WORDS section 4's chrome:
+ * the Yard Bull's badge and lantern, the Mack's razor), painted on disk.
+ */
+export function hasKindFace(enemy: string): boolean {
+  if (catalogRow(`bust/${enemy}`) === null) return false;
+  return resolveAsset(`bust/${enemy}`, 1)?.status === "real";
+}
+
+/**
+ * A kind's portrait in a disc (W13's plate busts): most of the bust, about its top 85%, so the prop that says what the
+ * name means (the razor, the badge, the bottle) stays in the disc and is not cut to the face.
+ */
+export function KindFace(props: { readonly enemy: string; readonly act: number; readonly size: number; readonly ring?: string }) {
+  const r = resolveAsset(`bust/${props.enemy}`, props.act);
+  return (
+    <span data-face={props.enemy} data-kind-face="true" aria-hidden="true" style={disc(props.size, props.ring ?? "var(--paper)")}>
+      {r?.url != null ? <img src={r.url} alt="" draggable={false} style={{ position: "absolute", left: "-4%", top: "2%", width: "108%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+    </span>
+  );
+}
+
 /** A person's bust in a disc, its top third (the face), ringed in `ring`. */
 export function PersonFace(props: { readonly person: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
   const r = catalogRow(`bust/${props.person}`) === null ? null : resolveAsset(`bust/${props.person}`, props.act);

@@ -1,8 +1,8 @@
 // The new hook's words in a real browser (story v3, BUILD.md S2; the owner, 2026-12-08, BRIEF 5.14 and 5.17: the old
 // hook was on the title, the first line of every run, the office and the ending). Each screen is photographed for a
-// look: the title, the new run's epigraph, the office in Acts 1, 2 and 3 with Ida's carbon's tooltip open, the cold
-// open's card with Act 1's call, Room 9's Where It Says Witness after a loss in Act 2, and the lost Over screen. Each
-// fails on any console error.
+// look: the title, the new run's epigraph, the office in Acts 1, 2 and 3 with Ida's paper opened large to its witness
+// line, the run's first fight with its name over it (no case card, no call: BUILD-WORDS W3), Room 9's Where It Says
+// Witness after a loss in Act 2, and the lost Over screen. Each fails on any console error.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -19,7 +19,7 @@ async function open(page: Page): Promise<string[]> {
   return errors;
 }
 
-test("the title and the new run say Her Mark and its epigraph", async ({ page }) => {
+test("the title says Her Mark, and the new run has no heading and no quotation", async ({ page }) => {
   const errors = await open(page);
   await expect(page).toHaveTitle(/^Her Mark/);
   const title = await page.locator("body").innerText();
@@ -32,13 +32,17 @@ test("the title and the new run say Her Mark and its epigraph", async ({ page })
   await expect(page.getByText("HYPERDRAFT YARD: Her Mark.", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator("[data-control=new-run]").click();
-  await expect(page.getByText("her carbon copy smelled like both.", { exact: false })).toBeVisible();
+  // The words build (BUILD-WORDS W10, 2026-12-09): REGULAR and HARD under what the run starts with, nothing over them.
+  await expect(page.locator("[data-control=regular]")).toBeVisible();
+  await expect(page.locator('[data-region="new-run"] h1')).toHaveCount(0);
+  await expect(page.getByText("smelled", { exact: false })).toHaveCount(0);
   await shot(page, "her-mark-new-run");
   expect(errors).toEqual([]);
 });
 
-// K9 (story v3 7.1): every run opens on the freeze, then the black line, Esc included; the panels play once a profile.
-test("a run opens frozen, then on black every run, and Esc on the freeze meets the black line", async ({ page }) => {
+// K9 (story v3 7.1): every run opens on the freeze, then black, Esc included; the panels play once a profile. The words
+// build (W3): black has no words, the act card its number alone, and the fight follows with the case's name over it.
+test("a run opens frozen, then on black every run with no words, then Act 1's card, then the fight with its name", async ({ page }) => {
   const errors = await open(page);
   await hooks(page, (y) => y.clock.freeze());
   for (const run of [1, 2]) {
@@ -48,7 +52,7 @@ test("a run opens frozen, then on black every run, and Esc on the freeze meets t
     await expect(opening).toHaveAttribute("data-phase", "freeze");
     await page.keyboard.press("Escape");
     await expect(opening).toHaveAttribute("data-phase", "black");
-    await expect(page.locator(".black-line")).toHaveText("Start with what I signed.");
+    await expect(opening).toHaveText("");
     if (run === 1) {
       // A new profile's first run: the panels, clicked through to the last, which marks the intro seen.
       for (const n of [0, 1, 2, 3]) {
@@ -58,13 +62,19 @@ test("a run opens frozen, then on black every run, and Esc on the freeze meets t
       // Then Act 1's card (story v3 7.1; Her Mark stage 1's look, defect 4: none played).
       await opening.click();
       await expect(opening).toHaveAttribute("data-phase", "act");
-      await expect(page.locator("[data-region=act-card]")).toContainText("ACT ONE");
-      await expect(page.locator("[data-region=act-card] h1")).toHaveText("ON ACCOUNT");
+      await expect(page.locator("[data-region=act-card] h1")).toHaveText("ACT ONE");
       await shot(page, "her-mark-act-card");
       await opening.click();
-    } else await opening.click(); // the intro seen: black goes on to the card, no panel
+    } else {
+      // The intro seen: black goes on to Act 1's card, no panel, every run (the words build's lookers, 2026-12-09: a
+      // second run had no act card), then the fight.
+      await opening.click();
+      await expect(opening).toHaveAttribute("data-phase", "act");
+      await opening.click();
+    }
     await expect(opening).toHaveCount(0);
-    await expect(page.locator("[data-region=intro]")).toBeVisible();
+    await expect(page.locator("[data-region=case-name]")).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
     // Back to the title for the next run (the slot keeps the profile).
     if (run === 1) {
       await page.reload();
@@ -75,46 +85,49 @@ test("a run opens frozen, then on black every run, and Esc on the freeze meets t
   expect(errors).toEqual([]);
 });
 
-const BLOTTER: Readonly<Record<number, string>> = { 1: "I read it to her. Not the last line.", 2: "“Keep it, Mr. Sloane. I won't have it in the house.”" };
-
 for (const act of [1, 2, 3] as const)
-  test(`the office in Act ${act}: ${act === 3 ? "a bare blotter" : "Ida's carbon on the blotter, its tooltip"}`, async ({ page }) => {
+  test(`the office in Act ${act}: ${act === 3 ? "a bare blotter" : "Ida's paper on the blotter, opening to its witness line"}`, async ({ page }) => {
     const errors = await open(page);
     await hooks(page, (y) => y.setSpeed("instant"));
     await loadFrame(page, [frameObs(["screen:office"], (o: Observation) => o.run.act === act).id]);
     await expect(page.locator("[data-region=office]")).toBeVisible();
-    // The day's passages first: Esc folds them into the notebook.
-    await page.keyboard.press("Escape");
+    // No page of words and no caption (BUILD-WORDS W4): the arrivals are part of the room.
     await expect(page.locator("[data-region=passage]")).toHaveCount(0);
+    await expect(page.locator("[data-region=caption]")).toHaveCount(0);
     const spot = page.locator("[data-thing=blotter]");
     if (act === 3) {
       await expect(spot).toHaveCount(0);
       await expect(page.locator("[data-prop=blotter]")).toHaveCount(0);
     } else {
       await expect(page.locator("[data-prop=blotter]")).toHaveCount(1);
-      await expect(spot).toHaveAttribute("aria-label", "Ida's carbon");
+      await expect(spot).toHaveAttribute("aria-label", "Ida's paper");
       // Regression (Her Mark stage 1's look, defect 10): the hot spot kept the bills' smaller box, so the bottom of the
       // handkerchief showed no tooltip. Hover just inside the painting's bottom edge.
       const prop = (await page.locator("[data-prop=blotter]").boundingBox())!;
       await page.mouse.move(prop.x + prop.width / 2, prop.y + prop.height - 3);
       const tip = page.locator("[role=tooltip]");
       await expect(tip).toBeVisible();
-      await expect(tip).toContainText("Ida's carbon");
-      await expect(tip).toContainText(BLOTTER[act]!);
+      await expect(tip).toContainText("Ida's paper");
+      // It opens large to its witness line, the 1921 note's foot as intro panel 4 painted it, no caption and no line.
+      await expect(tip.locator("[data-paper-foot] [data-set-words='panel/intro/stove']")).toHaveCount(1);
+      await expect(tip).toContainText("Witness: A. Sloane");
     }
     await shot(page, `her-mark-office-act${act}`);
     expect(errors).toEqual([]);
   });
 
-test("the cold open's card carries Act 1's call, on Ida's channel", async ({ page }) => {
+// The owner's report (2026-12-09, BRIEF 5.21): "Read me this carbon. Bring my Dot home." stood on the run's first card.
+// BUILD-WORDS W3: no case card and no call; the cold open's name over its first frame, the fight live under it.
+test("the run's first fight opens with its name over it, and no card, no call and no carbon", async ({ page }) => {
   const errors = await open(page);
   await hooks(page, (y) => y.setSpeed("instant"));
   await hooks(page, (y) => y.load({ newRun: { seed: 3, difficulty: "regular", coldOpen: "night_court" } }));
   await hooks(page, (y) => y.place(["screen:card"]));
-  const call = page.locator("[data-region=intro] [data-call]");
-  await expect(call).toBeVisible();
-  await expect(call).toHaveText(/^Ida Pruitt on the landing, smelling of lye: .They say you stood up to your captain\. Read me this carbon\. Bring my Dot home\..$/);
-  await shot(page, "her-mark-cold-open-card");
+  await expect(page.locator("[data-region=case-name]")).toHaveText("Night Court");
+  await expect(page.locator("[data-region=intro]")).toHaveCount(0);
+  await expect(page.locator("[data-call]")).toHaveCount(0);
+  expect(await page.locator("body").innerText()).not.toMatch(/carbon|Bring my Dot home/);
+  await shot(page, "her-mark-cold-open-name");
   expect(errors).toEqual([]);
 });
 
@@ -131,17 +144,18 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   const over = await hooks(page, (y) => y.observation());
   test.skip(over.screen.view !== "over" || over.screen.result !== "lost" || over.run.act !== 2, "the simple policy did not lose this run in Act 2");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-  await expect(page.locator("[data-region=room9] h2")).toHaveText(/Where It Says Witness/i);
-  await expect(page.getByText("Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'")).toBeVisible();
+  // The words build (BUILD-WORDS W10): no heading; the statement and the pen on the table, Strand's face beside his line.
+  await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
+  await expect(page.locator('[data-room9-line="strands-pen"]')).toContainText("Sign it where it says witness.");
   await shot(page, "her-mark-room9-witness");
   await page.locator("[data-control=room9-next]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await expect(page.locator("[data-control=again]")).toHaveText("AGAIN, FROM THE TOP");
   await shot(page, "her-mark-over-lost");
-  // Story v3 7.5: the next run opens on the epigraph (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
+  // Story v3 7.5: the next run opens on the new-run screen (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
   await page.locator("[data-control=again]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
-  await expect(page.getByText("her carbon copy smelled like both", { exact: false })).toBeVisible();
+  await expect(page.locator("[data-control=regular]")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -160,5 +174,34 @@ test("the won run's doorstep: Ida asks what her carbon says, and Dot answers", a
   await expect(lines.nth(1)).toContainText("Nothing now, Ma.");
   await expect(lines.nth(1)).toContainText("DOT PRUITT");
   await shot(page, "her-mark-doorstep");
+  expect(errors).toEqual([]);
+});
+
+// BUILD-WORDS W3's frames: a case no lead card named shows its name over its fight's first frame: each act's cold open
+// and each boss's first frame in the record.
+test("each boss's and each later act's cold open's first frame carries its name, and no card", async ({ page }) => {
+  const errors = await open(page);
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await hooks(page, (y) => y.clock.freeze());
+  const firsts = [1, 2, 3].flatMap((act) =>
+    [["tier:boss", `act:${act}`], ["day:1", `act:${act}`]].flatMap((tags) => {
+      try {
+        return [frameObs([...tags, "turn-start", "beat:1"], () => true)];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  expect(firsts.length).toBeGreaterThanOrEqual(4);
+  for (const f of firsts) {
+    await loadFrame(page, [f.id]);
+    await hooks(page, (y) => y.place(["screen:card"]));
+    const o = await hooks(page, (y) => y.observation());
+    const name = o.screen.view === "encounter" ? o.screen.case.name : "";
+    await expect(page.locator("[data-region=case-name]"), f.id).toHaveText(name);
+    await expect(page.locator("[data-region=intro]")).toHaveCount(0);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `case-name-${f.id.replace(/[^\w]+/g, "-")}`);
+  }
   expect(errors).toEqual([]);
 });

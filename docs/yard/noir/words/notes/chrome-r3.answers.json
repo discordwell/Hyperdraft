@@ -1,0 +1,497 @@
+{
+ "about": "The chrome reviser's answers to cold2/chrome.r2.md (the last revision), applied with yard/tools/words/rewrite-section.ts. Each row: the census key, its new text (null cuts it), why, how the read-through shows it when the plain rendering would read worse (shown), and the line it replaces when an earlier round set that line by hand (was). shownOnly: rows whose words stay but whose read-through line showed the value's name where a player reads a number or a sentence.",
+ "rows": [
+  {
+   "key": "yard/packages/protocol/src/runlog/words.ts:11",
+   "new": "We record your runs without your name, to balance the game. You can turn this off in Settings.",
+   "why": "cold read r2: «keep a record of each run» read as a written notice; said the way a person tells it, and it still says the two things BRIEF 5.13 asks: no name, and how to turn it off"
+  },
+  {
+   "key": "yard/packages/protocol/src/runlog/words.ts:14",
+   "new": "We record your runs without your name, to balance the game. When this is off, nothing is recorded or sent.",
+   "why": "cold read r2 (worst line 3): a privacy policy's voice, with the browser's random number and the screen's size; under the RECORD RUNS switch it says what is recorded, for what, and what off means. The full list of what a record holds is for the wiki if the owner wants it (chrome.pictures.md)"
+  },
+  {
+   "key": "yard/packages/client/src/run/NewRun.tsx:66:2",
+   "new": "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.",
+   "why": "cold read r2: «a turn sooner» is not how a person says it; content-noir economy.ts hard.waveEarlier 1, elites 3, firstEliteBy 10"
+  },
+  {
+   "key": "yard/packages/client/src/run/Title.tsx:200",
+   "new": null,
+   "why": "cold read r2 would not miss it; the title screen carries the name, the place, the year and its buttons (VOICE's screen table), and a count of runs decides nothing"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:273:3",
+   "new": null,
+   "why": "cold read r2 would not miss it; the boot sign over the office on the map and the cot in the office show where Augie lives, and the sign's title «The office» names it"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Close.tsx:204:3",
+   "new": null,
+   "why": "as CityMap.tsx:273:3: the same line under the close's «To the office»"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:249",
+   "new": "{hp} Press for its moves and its wiki page.",
+   "why": "cold read r2: «Click» is a mouse's word; the game says press everywhere else (a click or a tap)"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/Standers.tsx:36",
+   "new": "{words.line} Press for its wiki page.",
+   "why": "as EnemyPlate.tsx:249"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/Pattern.tsx:21:2",
+   "new": "These numbers don't count statuses, which change them when it acts.",
+   "why": "cold read r2: «leave out» was stiff; the reader's own wording, and the pair of chips.ts:106"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:106",
+   "new": "These numbers count {and(out)}.",
+   "why": "cold read r2: «That's counting» had no referent; the numbers are the chip's and its title's, as Pattern.tsx:21:2 says of the move list",
+   "shown": "These numbers count its Grit 2 (+2 a hit) and your Exposed 1 (50% more).",
+   "was": "That's counting «its Grit and your Exposed»."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:119",
+   "new": "Hits you {p.hits} times, {p.perHit} damage each, before your Block.",
+   "why": "cold read r2: «in all» and the clause order read as generated; the total is the title's «2×5» and the heart's number, so the line says how it hits"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:124",
+   "new": "{base} It also puts {and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.",
+   "why": "cold read r2: ««…», then «…» on you» joined a sentence to a fragment; the hit's own sentence stays whole and the status gets a verb",
+   "shown": "5 damage to you, before your Block. It also puts 1 Shaken on you."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:183:2",
+   "new": "Puts {p.stacks} {name} on you. {what}",
+   "why": "cold read r2: ««stacks» «name» on you» had no verb",
+   "shown": "Puts 1 Shaken on you. Whoever has it deals a third less with attacks. It drops by 1 when their turn ends."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:247",
+   "new": "In {due} {due === \"1\" ? \"turn\" : \"turns\"} the Ragman starts gaining 2 Grit every turn.",
+   "why": "cold read r2: «the interest» was never named as something an enemy has; the line says what the loft's interest does (content-noir act1/spine.ts:229, 2 Grit to the Ragman each turn after the count). The title «Interest due in 5» keeps the word. It is the only interest in the game; a second would need its own line",
+   "shown": "In «due» turns the Ragman starts gaining 2 Grit every turn."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/band.ts:181:2",
+   "new": "Ending your turn now fills {ghost} more.",
+   "why": "cold read r2: «put «ghost» here» read as a word nobody explained; {ghost} is a count of symbols, said the way the red track's tooltip says it (band.ts:263:2)",
+   "shown": "Ending your turn now fills 2 more.",
+   "was": "It fills 2 more if you end your turn now."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/band.ts:242:4",
+   "new": "Ending your turn now fills {ghost} more.",
+   "why": "as band.ts:181:2, on the optional step",
+   "shown": "Ending your turn now fills 2 more.",
+   "was": "It fills 2 more if you end your turn now."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:39",
+   "new": "At {drinking.free} or under it does nothing. It drops by 1 as each of your turns starts.",
+   "why": "cold read r2: «free» read as a word; it is the number 2 (core drunk.ts drunkFree, rule 165), and the sentence now has Drunk, the tooltip's title, as its subject",
+   "shown": "At 2 or under it does nothing. It drops by 1 as each of your turns starts."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:93:2",
+   "new": "Cards you haven't seen yet can change this.",
+   "why": "cold read r2: «Next turn's odds depend on...» read as a machine's hedge; said plainly, as plan.ts:52 says it for the heart"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:93:3",
+   "new": "At {drinking.free} or under it does nothing.",
+   "why": "as PlayerPlate.tsx:39",
+   "shown": "At 2 or under it does nothing."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:36",
+   "new": "The top of your draw pile. Drag to order: 1 is drawn next.",
+   "why": "cold read r2: scry was never said on screen; the panel that opens under SCRY now says what it holds, so the first scry teaches the word (the card's press, in no section, says it too)"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:170:2",
+   "new": "Puts every card back in the order it was shown.",
+   "why": "cold read r2: «where the scry showed it» used the word the line was there to explain"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:217:2",
+   "new": "The rest of this card happens after you press DONE.",
+   "why": "cold read r2: «scries» is a verb nobody knows; the scry panel is open beside it and shows what scrying is, so the line says only what waits"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:292:2",
+   "new": "You played it, and its symbols ({b.symbols.join(\", \") || \"none\"}) still go on the case when you end your turn.",
+   "why": "cold read r2: «It was played» was stiff; to you, as the game's own words are (VOICE rule 7)"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:329",
+   "new": "No wild for a bad hand",
+   "why": "cold read r2: «the Floor» is never explained on screen and is the workshop's name for a minimum; the chip says what it is. The rules page (in no section) keeps Floor as the rule's name"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:329:2",
+   "new": "Your spend already put something on the case this turn.",
+   "why": "the title now says there is no wild; the line says why"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:333",
+   "new": "Bad hand +{floorLands} wild",
+   "why": "as SpendClip.tsx:329; beside «Hunch +1 wild», each named by what earned it"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:333:2",
+   "new": "Nothing you spent fits a step, so you get a wild anyway.",
+   "why": "no «Floor» and no «free»: what happened, and what you get"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/cues.ts:70",
+   "new": "BAD HAND +{e.wilds} WILD",
+   "why": "as SpendClip.tsx:333, the cue beside HUNCH +1 WILD"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:384",
+   "new": "Bad hand: {e.wilds} wild.",
+   "why": "as SpendClip.tsx:333, the log's line beside «Hunch: 1 wild.»"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:328",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {e.taken} of it is stopped before Block, Block stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
+   "why": "cold read r2 (worst line 4): ««taken» is taken» repeated the word and read as an audit; the line keeps what reached HP (the playtest that asked for it, narrate.ts:323). No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line",
+   "shown": "«who»: you take «amount». «taken» of it is stopped before Block, Block stops «absorbed», and you lose «hp» HP.",
+   "was": "«who»: you take «amount». «taken» is taken before Block, Block stops «absorbed», and you lose «hp» HP."
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:336",
+   "new": "You heal {e.delta} and have {e.after} HP.",
+   "why": "cold read r2: «, to «after»» read as a template's tail"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:346",
+   "new": "Your Drunk is {e.after}.",
+   "why": "cold read r2: «Drunk 3.» is a label, not a log's sentence; the card text's own words («Your Drunk becomes 0»)"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:424",
+   "new": "{e.delta >= 0 ? \"You get\" : \"You pay\"} {Math.abs(e.delta)} gold and have {e.after}.",
+   "why": "cold read r2: «, «after» in all» read as generated; a sentence, the way the heal's now reads",
+   "shown": "You get «delta» gold and have «after»."
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:465",
+   "new": "{by}you gain {e.delta} Block and have {e.after}.",
+   "why": "cold read r2: the total in brackets read as a template's part",
+   "shown": "«who»: you gain «delta» Block and have «after».",
+   "was": "«who»: you gain «delta» Block («after»)."
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:468",
+   "new": "You gain {e.delta} energy and have {e.after}.",
+   "why": "as narrate.ts:465"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:396",
+   "new": "{e.added} saved for the next steps.",
+   "why": "cold read r2: «(«…» in all)» read as generated; the spend's «Saved for the next steps» chip shows what is held, so the log says what was added",
+   "was": "«added» saved for the next steps («…» in all)."
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:157",
+   "new": "No step could take {what}, so {n === 1 ? \"it is\" : \"they are\"} lost.",
+   "why": "cold read r2: ««what» lost:» opened on a fragment; a whole sentence in ordinary order",
+   "shown": "No step could take «what», so it is lost."
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:184",
+   "new": "When the case closes, you pick one of {slots.length} cards: {list}.",
+   "why": "cold read r2: «Pick one of «length» when the case closes: «list»» is not how a person gives the list; when first, then what you pick from"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:194:2",
+   "new": "It never goes cold, but you have to follow it by day {l.lastDay}.",
+   "why": "cold read r2: «on day «lastDay» it must be followed» was passive; to you"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:197:2",
+   "new": "Open {left} days, counting today.",
+   "why": "cold read r2: «today included» read as a label's"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:228:2",
+   "new": "If the map is still full tomorrow, the new lead pushes this one off.",
+   "why": "cold read r2: «unless another comes off first» was clunky; the condition the code checks (the map still full), said first"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+   "new": "After day {l.lastDay} it gets harder and pays no card. It stays {c.days} more days.",
+   "why": "cold read r2: «stays «days» more days, harder, and pays no card» stacked three things in one breath; two sentences"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:517",
+   "new": "After its last day it gets harder and pays no card. It stays {days} more days.",
+   "why": "as LeadCard.tsx:231:2"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:247",
+   "new": "If you follow this one, {other} is gone.",
+   "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)"
+  },
+  {
+   "key": "yard/packages/client/src/run/LeadCard.tsx:247:2",
+   "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
+   "why": "as LeadCard.tsx:247"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:74",
+   "new": "{place}. You get {heal} HP back and will have {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
+   "why": "cold read r2: «up to «…» of» was a template's tail; a whole clause",
+   "shown": "«place». You get «heal» HP back and will have «after» of «maxHp»."
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:85",
+   "new": "{line} {off === \"rest\" ? \"It takes\" : off === \"study\" ? \"Looking is free, but your first upgrade takes\" : \"Looking is free, but your first buy takes\"} today and one of your days off.",
+   "why": "cold read r2: «Uses today» is a label, not a sentence; each branch now has a subject"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:2",
+   "new": "It took today and one of your days off.",
+   "why": "cold read r2: «It used today and one day off» read wrong aloud"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:150:4",
+   "new": "Looking is free until you {props.off === \"study\" ? \"upgrade a card\" : props.off === \"fence\" ? \"buy or remove something\" : \"rest\"}.",
+   "why": "cold read r2: «until your first upgrade» was clipped; the reader's own wording, kept for each place"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:231:2",
+   "new": "{usable < left ? `Only ${usable} of them fit in the days left.` : \"\"}",
+   "why": "cold read r2: «can still be taken in the days left» was stiff"
+  },
+  {
+   "key": "yard/packages/client/src/run/Fence.tsx:264:2",
+   "new": "Pick a card to take out of your deck for good.",
+   "why": "cold read r2: the reader's wording; the same words as the removal's own tooltip (Fence.tsx:228:2)"
+  },
+  {
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:98",
+   "new": "Nothing yet. When you learn something that changes a later case, it goes here.",
+   "why": "cold read r2: «is written here» read as a rule; said to you"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:185",
+   "new": "Whoever has it deals {n} more damage with each hit of an attack, until the case ends.",
+   "why": "cold read r2: «+«n» damage on each hit» was a phrase, not a sentence; the same shape as Exposed's and Shaken's (symbols.ts:160, :168), and «case», the screen's word, for the fight"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:193",
+   "new": "As your next turn starts, each Attack you draw may miss ({m}%), and each card may lose its symbols ({d}%). Then it drops by 1.",
+   "why": "cold read r2: long and mechanical; the chances in brackets, read at a glance"
+  },
+  {
+   "key": "yard/packages/core/src/observe.ts:805",
+   "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
+   "why": "cold read r2: a long rule; the same shape as Drunk's tooltip (symbols.ts:193)",
+   "shown": "Each Attack card you draw as your turn starts may miss («miss»), and each card may lose its symbols («dead»). Cards you draw later in the turn are safe."
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:240",
+   "new": "Each time you clear the room, they come back.",
+   "why": "cold read r2: «as often as it is cleared» was clumsy"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:414",
+   "new": "{sources}. Your Block takes {b}.",
+   "why": "cold read r2: ««sources»; your Block takes «b».» read as a fragment; the hits as a list, then a sentence. Each source reads «Goon 5 and 3», with no colon inside the list (plan.ts:78)",
+   "shown": "Goon 5 and 3, Ragpicker 4. Your Block takes 4."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/plan.ts:86",
+   "new": "{said}.{blocked > 0 ? ` Your Block takes ${plan.afterBlock === 0 ? \"all \" : \"\"}${blocked}.` : \"\"}{why === \"\" ? \"\" : ` ${why}`}",
+   "why": "cold read r2: ««said»«block».» joined a template's parts with no sentence round them; as symbols.ts:414, the heart's tooltip",
+   "shown": "Goon 5 and 3, Ragpicker 4. Your Block takes 4."
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:461",
+   "new": "The cards you've seen on top of your draw pile, drawn left to right.",
+   "why": "cold read r2: the window was «the next cards you will draw» here and «the cards you have seen on top» in the wiki; one meaning, the rules' (rule 85), in both"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:491",
+   "new": "It shares a symbol with the card next to it, so its text after \"Paired:\" works.",
+   "why": "cold read r2 (worst line 5): it explained Paired by its own name; it now points at the words on the card"
+  },
+  {
+   "key": "yard/packages/client/src/run/teach/guided.ts:103",
+   "new": "Drag these cards into the order you want to draw them.",
+   "why": "cold read r2: «Arrange the cards on top of your draw pile» read as a rule; what to do, and what for"
+  },
+  {
+   "key": "wiki.differ.lede",
+   "new": "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+   "why": "cold read r2: «this page is the part that is not» read as a website's; whole sentences"
+  },
+  {
+   "key": "wiki.differ.standard[2]",
+   "new": null,
+   "why": "cold read r2 (worst line 1): it named another game's statuses in this game's wiki; each status's tooltip and the wiki's rules (rules 73 to 77) say what it does"
+  },
+  {
+   "key": "wiki.differ.standard[3]",
+   "new": null,
+   "why": "cold read r2 (worst line 2): another game's terms (Powers, Curse); Exhaust, upgrades, Habits and Junk each have their own tooltip and rule"
+  },
+  {
+   "key": "wiki.differ.standard[4]",
+   "new": "After a case: gold, a card from 3 or skip, and sometimes a relic. HP carries over. Three acts, each ending in a boss. Die and the run is over.",
+   "why": "cold read r2 passed it but for «a fight», where the screen says case"
+  },
+  {
+   "key": "wiki.differ.standard[5]",
+   "new": "The shop sells cards and relics, and rest heals. Leads ringed in red are elites: harder cases that pay better.",
+   "why": "cold read r2: «fights» where the screen says case; the red ring first, as the map shows it"
+  },
+  {
+   "key": "wiki.differ.different[0].text",
+   "new": "Play a card for its text, which costs energy, or spend it for its symbols, which is free and happens as your turn ends. A card can't do both unless it says Both. You spend up to 2 cards a turn.",
+   "why": "cold read r2: a rule written as a list; three plain sentences"
+  },
+  {
+   "key": "wiki.differ.different[1].text",
+   "new": "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come.",
+   "why": "cold read r2: wordy, and fight and case for one thing; the first sentence ties the two words once, the rest says case. «Most»: an elite's or a boss's last wave keeps coming (different[5])"
+  },
+  {
+   "key": "wiki.differ.different[2].title",
+   "new": "Steps open in order",
+   "why": "cold read r2: «beat» as a group of steps fought with «beat» as defeat, and no screen names it"
+  },
+  {
+   "key": "wiki.differ.different[2].text",
+   "new": "Only the open steps take symbols, and the next ones open when those are all filled. Symbols are placed for you, to fill the most steps. Symbols that fit nothing are lost, unless the open steps wait only on an enemy to be beaten. Then they are saved for the next steps.",
+   "why": "as the title: no «beat», and the exception said in ordinary words"
+  },
+  {
+   "key": "wiki.differ.different[3].text",
+   "new": "Boot, lens, lips, key and book. Most cards show 1 or 2. A wild counts as any one. Spend 4 different symbols in a turn and you get a wild, called a Hunch. Spend all 5 and you get 2.",
+   "why": "cold read r2: «all 5 for two» could not be read (rule 26: 4 kinds give 1 wild, all 5 give 2)"
+  },
+  {
+   "key": "wiki.differ.different[4].title",
+   "new": "A bad hand",
+   "why": "cold read r2: «Floor» is never explained on screen; the fight's chips now say «Bad hand +1 wild» (SpendClip.tsx:333)"
+  },
+  {
+   "key": "wiki.differ.different[5].text",
+   "new": "A case's enemies come in waves on set turns. The turn before a wave, the screen shows who is coming and from where. If you clear the room, the next wave comes in at once. An enemy that comes in during your turn skips the next enemy turn. Elites and bosses never run out: each time you clear the room, their last wave comes back.",
+   "why": "cold read r2: dense, and «their last wave comes again» unclear; the move an arrival shows is on its plate, so the line stops at what it skips"
+  },
+  {
+   "key": "wiki.differ.different[7].text",
+   "new": "The room itself acts too, with an intent of its own: fire, cold water, more enemies arriving. You can't target it.",
+   "why": "cold read r2: «Scene», capitalized, named nothing on screen; the screen says the room"
+  },
+  {
+   "key": "wiki.differ.different[8].text",
+   "new": "Your hand is a row. When a card you draw shares a symbol with the card to its left, both are Paired, and their text after \"Paired:\" works. Your window is the cards you have seen on top of your draw pile, and you draw them first. A scry turns up more, and you put them and your window in any order or discard them. A second scry can move or discard what the first kept. When your draw pile runs short, your discard pile goes in under it.",
+   "why": "cold read r2: the window meant one thing here and another on the fight screen, and scry was never said; the window has the rules' meaning (rules 85, 88), a scry is said by what it does, and Paired points at the words on the card"
+  },
+  {
+   "key": "wiki.differ.different[9].text",
+   "new": "Drink cards help now and hurt later. Each adds Drunk. As your next turn starts, from 3 Drunk each Attack card you draw may miss, and from 4 any card you draw may lose its symbols. The cards show it before you act. Drunk drops by 1 a turn and clears after each case. At 10 you can't play another Drink card.",
+   "why": "cold read r2: «cost later» was unclear; «case» for the fight"
+  },
+  {
+   "key": "wiki.differ.different[10].text",
+   "new": "An act is 12 days. Day 1 is a fixed case, and day 12 is the boss. On each other day you follow one lead from the map, or take a day off to rest, study (upgrade 2 cards) or shop. You get at most 4 days off an act, none before your first lead of the act, and never two in a row. A lead that goes cold vanishes, sours into a harder case, or changes a later case.",
+   "why": "cold read r2's leak, read on: «There is no branching path» answers another game's map; cut, and the days off said in their own sentence"
+  },
+  {
+   "key": "wiki.differ.different[12].text",
+   "new": "Your Casebook records what happened, such as a burned letter, and that changes later cases. Before you follow a lead, it shows what in the Casebook it depends on.",
+   "why": "cold read r2: «what it reads from it» was clumsy"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:45",
+   "new": "Drag a card here to spend it instead of playing it.",
+   "why": "cold read r2 called it button language; it stands: a note in the game's own words speaks plainly to you (VOICE rule 7), the reader understood it and would miss it, and first-run.new.md 11 has it"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:267",
+   "new": "THIS KILLS YOU. PRESS AGAIN",
+   "why": "cold read r2 asked for «That kills you. Press again to confirm.»; it stands: it is END TURN's face for the second press, understood as it is, and a button keeps its words few"
+  },
+  {
+   "key": "yard/packages/client/src/run/teach/guided.ts:65",
+   "new": "Drag the card onto the rat, or press the card and then the rat.",
+   "why": "cold read r2 called «press» a mouse's word; it stands: press is the game's one word for a click or a tap, everywhere"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/Sym.tsx:182",
+   "new": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
+   "why": "cold read r2 could not read «0+»; it stands: a number on the heart, and its tooltip's title says «At least −N if you end now» or «Not known if you end now»"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:115:3",
+   "new": "What you have learned, and the open leads in full.",
+   "why": "cold read r2 would not miss it here but would under symbols.ts:557, the same line; it stands: the one line that says what the Casebook holds before a player opens it"
+  },
+  {
+   "key": "content.cases[chalk_on_the_water_tower].enemies[0].cast.name",
+   "new": "the gate guard",
+   "why": "cold read r2 found the plates' capitals uneven; it stands: a case's own person is written in lowercase, as the acts write «the road kid» and «the Ragman's yard man» (first-run.new.md 47, 12), and a kind of enemy in capitals (Goon, Railroad Cop); the plate's tooltip reads «the gate guard · Railroad Cop» (EnemyPlate.tsx:105)"
+  }
+ ],
+ "shownOnly": [
+  {
+   "key": "yard/packages/client/src/encounter/chips.ts:216:2",
+   "shown": "«step» turns into «to». What you've put on it stays. It will need «count» symbols instead of «size»."
+  },
+  {
+   "key": "yard/packages/client/src/encounter/PlayerPlate.tsx:43",
+   "shown": "At 10 you can't play a Drink card."
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:391",
+   "shown": "The runner reaches the Ragman: «filled» of «size»"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/flags.ts:23",
+   "shown": "Writes in the Casebook: The drowned man at the morgue is Whistling Joe Mercer."
+  },
+  {
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:232",
+   "shown": "D X K C L: draw pile, discard, deck, Casebook, log"
+  },
+  {
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:235",
+   "shown": "R S F: rest, study, the shop"
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:80",
+   "shown": "«lead» went cold."
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:87:2",
+   "shown": "«lead» went cold."
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:83",
+   "shown": "«lead» went sour: it is back, harder, and pays no card."
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:87",
+   "shown": "«lead» went cold: «what it costs»."
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:91",
+   "shown": "«lead» was taken off the map."
+  },
+  {
+   "key": "yard/packages/client/src/run/account.ts:94",
+   "shown": "«lead» is gone: its case is already closed."
+  }
+ ]
+}

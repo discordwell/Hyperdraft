@@ -1,0 +1,18 @@
+start 2026-12-09T17:06:57Z 1796836017
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/office.prop.sal_card.png", "status": "ok", "mode": "RGBA", "wall_seconds": 40.7, "tool_seconds": 16.9}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/office.prop.chalk_cage.png", "status": "ok", "mode": "RGBA", "wall_seconds": 46.5, "tool_seconds": 28.3}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/close.fire.png", "status": "ok", "mode": "RGB", "wall_seconds": 56.3, "tool_seconds": 33.0}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/parts/office.glass.road_kid.png", "status": "ok", "mode": "RGBA", "wall_seconds": 61.1, "tool_seconds": 36.5}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.dot_cage.png", "status": "ok", "mode": "RGBA", "wall_seconds": 59.6, "tool_seconds": 31.4}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.dot_vault.png", "status": "ok", "mode": "RGBA", "wall_seconds": 60.9, "tool_seconds": 32.4}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.dot_loft.png", "status": "ok", "mode": "RGBA", "wall_seconds": 60.2, "tool_seconds": 31.4}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.daly.png", "status": "ok", "mode": "RGBA", "wall_seconds": 64.1, "tool_seconds": 31.9}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.bridget_door.png", "status": "ok", "mode": "RGBA", "wall_seconds": 57.6, "tool_seconds": 29.6}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.doc_back.png", "status": "ok", "mode": "RGBA", "wall_seconds": 53.1, "tool_seconds": 24.8}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/person.vendor_count.png", "status": "ok", "mode": "RGBA", "wall_seconds": 61.2, "tool_seconds": 31.5}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/bg.case.closing_time_at_the_anchor.png", "status": "ok", "mode": "RGB", "wall_seconds": 59.0, "tool_seconds": 22.7}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/bg.case.sorkin_writes_everything_down.png", "status": "ok", "mode": "RGB", "wall_seconds": 67.1, "tool_seconds": 20.3}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/bg.case.the_school_on_cable_street.png", "status": "ok", "mode": "RGB", "wall_seconds": 61.4, "tool_seconds": 20.2}
+{"jobs": 14, "failed": 0, "skipped": 0}
+exit 0
+end 2026-12-09T17:11:50Z 1796836310

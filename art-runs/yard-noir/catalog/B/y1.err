@@ -1,0 +1,6 @@
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/person.strand.png", "status": "ok", "mode": "RGBA", "wall_seconds": 59.7, "tool_seconds": 25.9}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/person.marked_man.png", "status": "ok", "mode": "RGBA", "wall_seconds": 60.9, "tool_seconds": 30.6}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.down_number_nine.png", "status": "ok", "mode": "RGB", "wall_seconds": 68.7, "tool_seconds": 31.5}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/bust.stevedore.png", "status": "ok", "mode": "RGBA", "wall_seconds": 56.6, "tool_seconds": 29.9}
+{"jobs": 4, "failed": 0, "skipped": 0}
+exit 0

@@ -1,0 +1,7 @@
+{
+  "about": "The words build's join, W11 (2026-12-09): the strings set on pictures that rekey.ts could not place by text alone. Panel 2's carbon sets no words now, so the stove's X keeps its entry; the Deacon's Furnace's scorched pages are its plan line, built.",
+  "answers": [
+    { "key": "yard/packages/client/src/run/set-words.ts:80", "to": "yard/packages/client/src/run/set-words.ts:150", "why": "the intro's panel 4 X, the stove's; panel 2's X (set-words.ts:63:3) is cut with the desk's band" },
+    { "key": "plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]", "to": "yard/packages/client/src/run/set-words.ts:256", "why": "the scorched pages set on close/coyles_furnace (BUILD-WORDS 4, Act 2), the plan line's words as the table holds them" }
+  ]
+}

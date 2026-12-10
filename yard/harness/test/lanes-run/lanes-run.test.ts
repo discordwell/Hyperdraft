@@ -19,7 +19,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { main as note } from "../../cmd/note.ts";
 import { noteStates } from "../../brief/late-notes.ts";
 import type { JournalRow } from "../../run/journal.ts";
-import { readRecord } from "../../run/lanes.ts";
+import { laneWorktree, readRecord } from "../../run/lanes.ts";
 import { checkpoint, endStage, parkStage, startStage } from "../../run/stage.ts";
 import { DryRun, drive, step } from "../dryrun/session.ts";
 import { CONFIG_DIR, run as git } from "../stage/scratch.ts";
@@ -129,7 +129,7 @@ describe("a killed session", () => {
     const orphan = Number(readFileSync(started, "utf8"));
     expect(() => process.kill(orphan, 0)).not.toThrow();
     expect(run.state().stages["T2"]!.status).toBe("gating");
-    expect(readRecord(run.lanes.repo, "gameplay")).toMatchObject({ state: "held", stage: "T2" });
+    expect(readRecord(run.lanes.repo, run.game, "gameplay")).toMatchObject({ state: "held", stage: "T2" });
 
     // A new session, with nothing but the run folder and the lanes on disk.
     await drive(run, collect(fails), () => merged(run, "T6"));
@@ -197,25 +197,27 @@ describe("a stage set aside in its lane", () => {
     try {
       const a = (stage: string) => ({ repo: s.repo, game: "probe", stage });
       expect(startStage(a("A3")).ok).toBe(true);
+      // The probe game's own gameplay lane, made at its first start.
+      const gameplay = laneWorktree(s.repo, "probe", "gameplay")!;
       // A round's work, not yet in a checkpoint, and a file of another lane, which parking must not commit.
-      writeFileSync(join(s.lanes["gameplay"]!, "yard/packages/sim/src/pool-a3.ts"), "export const a3 = 1;\n");
-      writeFileSync(join(s.lanes["gameplay"]!, "yard/packages/wiki/src/stray.ts"), "export const stray = 1;\n");
+      writeFileSync(join(gameplay, "yard/packages/sim/src/pool-a3.ts"), "export const a3 = 1;\n");
+      writeFileSync(join(gameplay, "yard/packages/wiki/src/stray.ts"), "export const stray = 1;\n");
       const refused = parkStage(a("A3"));
       expect([refused.ok, refused.faults.map((f) => f.code)]).toEqual([false, ["lane.dirty"]]);
-      rmSync(join(s.lanes["gameplay"]!, "yard/packages/wiki/src/stray.ts"));
+      rmSync(join(gameplay, "yard/packages/wiki/src/stray.ts"));
       expect(parkStage(a("A3")).ok).toBe(true);
-      expect(readRecord(s.repo, "gameplay").state).toBe("free");
+      expect(readRecord(s.repo, "probe", "gameplay")?.state).toBe("free");
       expect(git(s.repo, ["show", "yard/probe/A3:yard/packages/sim/src/pool-a3.ts"])).toBe("export const a3 = 1;\n");
       // Another stage takes the lane from the trunk, without A3's work, and merges.
       expect(startStage(a("A4")).ok).toBe(true);
-      expect(existsSync(join(s.lanes["gameplay"]!, "yard/packages/sim/src/pool-a3.ts"))).toBe(false);
-      writeFileSync(join(s.lanes["gameplay"]!, "yard/packages/sim/src/pool-a4.ts"), "export const a4 = 1;\n");
+      expect(existsSync(join(gameplay, "yard/packages/sim/src/pool-a3.ts"))).toBe(false);
+      writeFileSync(join(gameplay, "yard/packages/sim/src/pool-a4.ts"), "export const a4 = 1;\n");
       checkpoint({ ...a("A4"), unit: "a4", paths: ["yard/packages/sim/src"] });
       expect((await endStage({ ...a("A4"), runs: null })).state).toBe("merged");
       // A3 starts again on its own branch, and its end carries both stages' work to the trunk.
       const again = startStage(a("A3"));
       expect(again.lines[0]).toMatch(/resuming its earlier work/);
-      expect(readFileSync(join(s.lanes["gameplay"]!, "yard/packages/sim/src/pool-a3.ts"), "utf8")).toBe("export const a3 = 1;\n");
+      expect(readFileSync(join(gameplay, "yard/packages/sim/src/pool-a3.ts"), "utf8")).toBe("export const a3 = 1;\n");
       expect((await endStage({ ...a("A3"), runs: null })).state).toBe("merged");
       for (const f of ["pool-a3.ts", "pool-a4.ts"]) expect(git(s.repo, ["show", `main:yard/packages/sim/src/${f}`], true), f).not.toBe("");
       expect(head(s.remote)).toBe(head(s.repo));
@@ -231,14 +233,15 @@ describe("a brief and its lane", () => {
     const fails: string[] = [];
     for (let i = 0; i < 40 && run.state().stages["T2"]!.status !== "running"; i++) await step(run, collect(fails));
     const brief = readFileSync(join(run.dir, "briefs", "T2", "r1", "p0", "synthesis.md"), "utf8");
-    expect(brief.replace(/\s+/g, " ")).toContain("This stage works in the gameplay lane. First, in the `yard/` folder of the checkout you start in, run `pnpm yard stage where T2 --game probe`. It prints the lane's folder. Work only there");
+    expect(brief.replace(/\s+/g, " ")).toContain("This stage works in the gameplay lane of `probe`. First, in the `yard/` folder of the checkout you start in, run `pnpm yard stage where T2 --game probe`. It prints the lane's folder. Work only there");
     for (const folder of [run.lanes.root, run.runs, homedir()]) expect(brief).not.toContain(folder);
     const where = yard(["stage", "where", "T2", "--game", run.game, "--repo", run.lanes.repo]);
     expect([where.status, where.stdout.trim()]).toEqual([0, run.lanes.lanes["gameplay"]]);
     const notHeld = yard(["stage", "where", "T3", "--game", run.game, "--repo", run.lanes.repo]);
     expect(notHeld.status).toBe(2);
     expect(notHeld.stderr).toMatch(/T3 holds no lane/);
-    expect(readFileSync(join(run.dir, "STATUS.md"), "utf8")).toContain("Lanes: gameplay held by T2, graphics free, words free, harness free.");
+    // The game's own lanes: the words lane T1 made, the gameplay lane T2 holds, the others not made yet (HM).
+    expect(readFileSync(join(run.dir, "STATUS.md"), "utf8")).toContain("Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.");
     expect(fails).toEqual([]);
   });
 });

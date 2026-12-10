@@ -57,11 +57,11 @@ export function Rest(props: { readonly heal?: number; readonly look?: boolean; r
           </span>
         )}
         <span className={look ? undefined : "rise"} data-rest-heal={heal}>
-          <Fact sym="heal" n={`+${heal}`} tone="ink" size={36} tip={heal > 0 ? { title: `Heal ${heal}`, line: "A day's rest." } : { title: "Full HP", line: "A day's rest, at full HP already." }} />
+          <Fact sym="heal" n={`+${heal}`} tone="ink" size={36} tip={heal > 0 ? { title: `Heal ${heal}`, line: "A day's rest." } : { title: "Full HP", line: "A day's rest, but you are at full HP already." }} />
         </span>
         {look && run !== null && (
           <span data-rest-hp={run.hp} data-rest-after={Math.min(run.maxHp, run.hp + heal)}>
-            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)}`, line: `Of ${run.maxHp}.` }} />
+            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)} of ${run.maxHp}`, line: "" }} />
           </span>
         )}
         {props.children}

@@ -518,7 +518,7 @@ describe("Act 1 additions", () => {
     expect(enc(met).enemies[1]?.cast).toBe("June");
   });
 
-  it("an attack's hits may count: Foreclose hits once for each Debtor, shown and dealt alike (rule 47)", () => {
+  it("an attack's hits may count: Collect hits once for each Debtor, shown and dealt alike (rule 47)", () => {
     const s = begin("x_foreclose", ["x_boot"]);
     const v = observe(G, s).screen;
     expect(v.view === "encounter" && v.enemies[0]?.intent?.parts).toEqual([{ part: "hit", how: null, hits: 2, perHit: 4, byThen: [] }]);

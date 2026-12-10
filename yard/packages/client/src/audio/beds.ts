@@ -64,7 +64,6 @@ export function bedsFor(w: Where): Beds {
       return OFFICE;
     case "fence":
       return { music: "drunken-saloon", ambience: "bar" };
-    case "intro":
     case "encounter":
       // owner 2026-12-03: "if you can do the rain effects for scenes where it's raining I kinda dig it". A scene
       // whose picture rains (the stage draws it) plays the rain bed the office and the title already use.

@@ -8,6 +8,7 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
+import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
 import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
@@ -62,7 +63,9 @@ export const BUSTS = PEOPLE;
 // The cutscenes between acts (rule 186; story v3 7.2, 7.3): Act 1's closing, Act 2's opening and closing (the ledger is
 // above; Walt's dawn is painted for C4), Act 3's opening. All painted in final/B (top-up 4 and A8).
 export const SEAM_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.home", "a2.office", "a2.pithead", "a2.under", "a2.dawn", "a2.dawn_walt", "a3.office", "a3.carbon", "a3.clerk", "a3.road"] as const;
-export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone", ...SEAM_PANELS] as const;
+/** Room 9's scenes, one thing on the table each (BUILD-WORDS W10 and W13, 2026-12-09; Room9.tsx `Room9Thing`). */
+export const ROOM9_THINGS = ["room9.coffee", "room9.tag", "room9.statement", "room9.face_down", "room9.last_page"] as const;
+export const PANELS = ["room9", "ball", "ending", "ledger", "end.court", "doorstep_home", "doorstep_shut", "last_image", "last_image_alone", ...SEAM_PANELS, ...ROOM9_THINGS] as const;
 /** Act 3's overlays laid over a plate (art-acts; act3-staged §8): `fx/mirror_door` in a mirror way, `scene/landlord` behind the chamber's mirror. */
 export const OVERLAYS = [
   { key: "fx/mirror_door", kind: "fx", id: "mirror_door" },
@@ -80,8 +83,24 @@ export const artIdOf = (id: string): string => ART_OF[id] ?? id;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
-/** Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on Ninth). */
-export const HUB_BUSTS = ["vendor"] as const;
+/**
+ * Busts the city's stations and pins need that no case's line has given a face (office-and-city.md §10.1: the vendor on
+ * Ninth), and the office's one speaker: the road kid from Tuesday's fire at the door's glass on Act 1's day 9 (W4).
+ */
+export const HUB_BUSTS = ["vendor", "road_kid"] as const;
+/**
+ * The plates' portraits under the period names (BUILD-WORDS section 4's chrome; W13, 2026-12-09): a kind's bust by its
+ * id, so the picture says what the name means and no line has to (EnemyPlate.tsx `KindFace`). Strand squaring the typed
+ * statement heads a won run's summary (W10).
+ */
+export const PLATE_BUSTS = ["jungle_buzzard", "mack", "yard_bull", "nightbird", "torpedo", "flatfoot", "precinct_dick", "sandhog"] as const;
+export const SUMMARY_BUSTS = ["strand_statement"] as const;
+/**
+ * The faces of the people who bring a lead or open a case (content story `speaker`) that W13 painted and no list above
+ * holds: the map's pins and the district's stations show them. Regression (the words build's graphics loop, 2026-12-09):
+ * Big Sal's and the pour man's pins asked for `bust/big_sal` and `bust/pour_man`, keys the catalog did not know.
+ */
+export const SPEAKER_BUSTS = ["big_sal", "foreman", "fulton_kid", "graves", "harbor_cop", "night_man", "peacoat", "pit_miner", "pour_man", "ragman", "stevedore", "truck_driver", "vail", "yard_man"] as const;
 /**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
@@ -173,6 +192,10 @@ const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIG
   men_in_the_forms: "right",
   hale: "left",
   dot_league: "left",
+  dot_vault: "left",
+  dot_cage: "left",
+  dot_loft: "left",
+  landlady_word: "right",
   foreman: "right",
 };
 
@@ -205,7 +228,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
-  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -236,7 +259,41 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // The pictures between cases (office-and-city.md §10.1): drawn in code (draw/hub.ts) until the art run paints them.
   for (const k of HUB_ART) rows.push(row({ key: k, kind: "hub", contentId: k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  const listed = new Set(rows.map((r) => r.key));
+  for (const k of storyArt()) {
+    if (listed.has(k)) continue;
+    const bust = k.startsWith("bust/");
+    rows.push(row({ key: k, kind: bust ? "bust" : "hub", contentId: bust ? k.slice("bust/".length) : k, file: k.replaceAll("/", "."), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  }
   return rows;
+}
+
+/**
+ * The pictures the story names beside its words (BUILD-WORDS W5, W6; W13 painted them): every face that says a close, an
+ * intro line or brings a lead, a receipt's head, a close's found thing, a lead card's own picture and its corner's
+ * thing, sorted.
+ */
+export function storyArt(): string[] {
+  const keys = new Set<string>();
+  const face = (s: string | undefined) => {
+    if (s !== undefined && s !== "augie") keys.add(s);
+  };
+  for (const c of noirStory.cases) {
+    face(c.speaker);
+    face(c.answer?.speaker);
+    face(c.hands?.by);
+    face(c.head);
+    for (const k of [c.picture?.cracked, c.picture?.passed, ...(c.picture?.when ?? []).map((w) => w.then)]) face(k);
+  }
+  for (const d of noirStory.daysOff) face(d.speaker);
+  // The intro's faces beside its lines (Ida's, and Augie's in 1931 on panel 4).
+  for (const p of noirStory.intro) {
+    face(p.by);
+    face(p.then?.by);
+  }
+  for (const ch of noirStory.channels) face(ch.bringer);
+  for (const k of [...Object.values(leadBringers), ...Object.values(leadPictures), ...Object.values(leadCorners)]) face(k);
+  return [...keys].sort();
 }
 
 /** catalog.gen.ts's text for a list of rows. */

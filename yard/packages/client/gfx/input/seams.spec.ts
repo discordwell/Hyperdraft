@@ -46,8 +46,9 @@ test("a new session starts the stage afresh", async ({ page }) => {
   await hooks(page, (y) => y.load({ cellar: { shuffles: 1, emptyTurns: 2 } }));
   await expect.poll(figures).toContain("sewer_rat");
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
-  // The first case as B1 staged it: the landlady in the doorway, the picker on the board and the one waiting at the window.
-  await expect.poll(figures).toEqual(["augie", "landlady", "ragpicker", "ragpicker"]);
+  // The first case as B1 staged it: the landlady in the doorway (her mid-word figure, painted for this case: W13), the
+  // picker on the board and the one waiting at the window.
+  await expect.poll(figures).toEqual(["augie", "landlady_word", "ragpicker", "ragpicker"]);
   expect(errors).toEqual([]);
 });
 

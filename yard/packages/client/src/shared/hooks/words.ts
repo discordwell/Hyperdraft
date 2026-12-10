@@ -36,10 +36,12 @@ export const MAX_AT_REST = 30;
  * The places between cases (office-and-city.md §12.1), the story's words counted with the screen's: the office on
  * day 2 (run bar, caption and up to three passages), the map at rest (its district names, building signs and day
  * line), a district (name, tag and up to six hooks), the close scene (speaker, how, hands and what), the walk home,
- * the case file (the board's lead cards, 90 for four leads), the opening's beats (one line each), and the card before
- * a case (kicker 4, name 6, opening 30, and an act's call 25 and its boss's name 2 where it has them).
+ * the case file (the board's lead cards, 90 for four leads) and the opening's beats (a panel's lines, 30). The card before a
+ * case is gone (BUILD-WORDS W3): a case no lead card named shows its name over the fight, the fight's own words.
  */
-const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 14, card: 72 } as const;
+// The opening's beat holds its panel's lines as the words table writes them (WORDS.md rule 6: budget the screen, never
+// the sentence): Ida's 27 words on panel 3, her line and Augie's under it on panel 4 (22), a cold open's freeze line.
+const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, file: 90, prologue: 30 } as const;
 
 /**
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
@@ -128,8 +130,9 @@ export function countWords(doc: Document = document, root: Element = doc.body): 
     // A card's or relic's rules text may name a turn ("if it is turn 1"): a rule, not a count of turns.
     if (kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data))) clock.push(`"${node.data.trim()}"`);
     // A step's name is the case's own text, as a card's is (screen look 5, 2026-12-05: "Off at the car barn" is the
-    // step's name, not the screen's sentence); it counts, and is no block.
-    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name") === null) {
+    // step's name, not the screen's sentence); so is the case's name over its first frame (W3: "Last Call at the Gilded
+    // Bell"). Each counts, and is no block.
+    if ((kind === "screen" || kind === "cards") && node.parentElement.closest(".enc-tile-name, .case-name") === null) {
       const b = blockOf(node.parentElement);
       blocks.set(b, [...(blocks.get(b) ?? []), ...t]);
     }

@@ -4,6 +4,11 @@
 // event comes from the effects layer on the replay's clock.
 
 export const ENCOUNTER_CSS = `
+/* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
+   across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
+.case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
+.case-name h1 { margin: 0; padding: 10px 48px 12px; font-size: calc(var(--fs-title) * 1.05); line-height: 1; color: var(--paper); text-align: center;
+  background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
@@ -59,6 +64,11 @@ export const ENCOUNTER_CSS = `
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 .enc-tile[data-tone="done"] { background: var(--step-done); color: var(--on-step-done); border: 2px solid var(--on-step-done); --cut: var(--step-done); }
 .enc-tile[data-tone="optional"] { background: none; color: var(--step-join); border: 2px dashed var(--step-join); --cut: var(--step-band); }
+/* The optional step (BUILD-WORDS W7): one dotted frame round the step and its pay, so the pay is drawn on it. */
+.enc-optional { align-items: center; gap: calc(2 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); border: calc(3 * var(--u)) dotted var(--step-join); border-radius: calc(9 * var(--u)); }
+.enc-optional .enc-tile[data-tone="optional"] { border-color: transparent; }
+.enc-optional[data-done="true"] { border-style: solid; border-color: var(--on-step-done); }
+.enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
 .enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
@@ -84,9 +94,11 @@ export const ENCOUNTER_CSS = `
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
 button.enc-first { align-self: center; min-height: 0; width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 button.enc-first[data-selected="true"] { background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
+/* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
+   face, the boxes, and at its end what a full track costs, on the red that costs you. */
 .enc-meter {
   align-self: center; display: flex; align-items: center; gap: calc(6 * var(--u)); height: calc(50 * var(--u)); padding: 0 calc(8 * var(--u));
-  border-radius: calc(7 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); border: 2px solid var(--chip-case-rim); --cut: var(--chip-case);
+  border-radius: calc(7 * var(--u)); background: var(--chip-harm); color: var(--on-chip-harm); border: 2px solid var(--chip-harm-rim); --cut: var(--chip-harm);
 }
 .enc-boxes { display: flex; gap: calc(3 * var(--u)); }
 /* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */

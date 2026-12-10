@@ -1,638 +1,1047 @@
-# Everybody Back In: story draft 4
+# Everybody Back In
 
-Stage T2 (story, cast and world) of `beast`, round 1, draft 4, written blind on 2026-12-10. No late note gives the
-drafts their frames, so this seat takes the fourth of research §4.1's four, *Last One Out*, in the order delve's seats
-took theirs. It is played straight: the frame's circle becomes the Site itself, a round prison that closes in ring by
-ring until the last one out is gone. Sources: `docs/yard/beast/research/` (research.md, format.md, comedy.md,
-genre.md, what-binds.md, engine-costs.md, the `belongs/` files), Spire's fifteen screens in
-`yard/harness/reference/parity.json`, late notes LN6 to LN14, the story checks in `yard/packages/lint/src/story/`,
-DESIGN 6.2 and 6.3, and `docs/yard/harness/WORDS.md`, which every line a player reads is held to.
+Story, cast and world for the third YARD game (id `beast`). Stage T2, round 4, draft-4, written blind on 2026-12-10
+from the owner's words of that day (late notes LN17 to LN24) and from the research (`docs/yard/beast/research/`).
 
-Lines in quotation marks are what a player reads. Narration says "you" and is told the way someone would tell it
-across a table. Everything else here is for the stages after this one.
+The owner sent the story back for three things: the run is travelled on a branching map of the Site, drawn as a thing
+of the Site, with every path and the kind of every stop seen ahead; the screen is a video and the Beast is its host,
+so whose camera it is has to be settled; and the eldritch things are scared of him too, in exchanges with him. He did
+not fault the hook, the title, the Porter and "After you.", the three acts and their last fights, the ending, the cast,
+the book, the Beast's voice or the send-up and licence lines. This draft keeps those and builds the three new things
+in from the first picture. Section 14 says what it carried from the last round, what it dropped, and why.
+
+The owner's words this draft is built on, as he said them on 2026-12-10, each a late note of this run. A real site's
+or person's name in them is in square brackets, so that no name of the real man's is on this page (LN12 (1)):
+
+- "You could make the next turn button look like a [video site's] play, with references to like and subscribe." (LN17,
+  example, loose)
+- "You could make it look like a video and your protagonist is the beast of [the video site]." (LN18, example, loose)
+- "I kind of like the idea of eldritch horrors that are SCPs being scared of [the video host]. So if we can have some
+  interaction there, it would be actually pretty funny." (LN19)
+- "This one should have a more normal map where it has branching paths in some sort of map of an SCP facility."
+  (LN21) "You can see that in advance and you can see the paths in advance so you can basically plot your way out
+  through the act." (LN22) "This should look like an in-universe map of the SCP facility that you're plotting your
+  course out on." (LN23)
+
+The two examples are built first exactly as given: the screen looks like a video, the end-turn control looks like a
+play button, and the Beast is the video's host. A later stage that moves either heads its change list with the cause.
 
 ## On one page
 
-- **The hook.** Every door in the Site has just come open, and you're the one monster in there who wants them all
-  locked again, guards and all.
-- **As a player would say it.** "Everything breaks out, and you're the monster who locks it all back up. Guards too."
+- **The hook.** Every monster in the Site breaks out, you included, and you'd rather lock every one of them back up,
+  guards and all, than walk out the open door.
+- **As a player would say it.** "You're a monster who loves cages, and you've got a camera. The whole place breaks
+  out, and instead of escaping you film yourself locking everybody back up, even the guards. The scariest things in
+  there are scared of you."
 - **The title.** *Everybody Back In*.
-- **The villain.** The Bellhop: a small, neat, old man in a bellhop's jacket and cap who smiles at doors and never at
-  you. Every door near him opens by itself, and he cannot shut one. The Foundation kept him for decades in a room with
-  no door. Tonight it had one. He wants every door open and everything out, and he is walking up through the Site to
-  the only door to the surface. He meets the Beast in the first minute of every run, at the Beast's own cell door,
-  holding it open: "After you."
-- **The premise in three sentences.** The Beast is a big, cheerful thing that the Foundation keeps in a cell on the
-  outer ring of a round underground prison, and he has loved every one of his ninety-nine days in it. On the night
-  before his hundredth, a bellhop who opens every door he passes lets everything in the Site out and starts up toward
-  the surface. The Beast goes after him with a maintenance woman's keys, and locks every monster, every guard and in
-  the end the Director herself behind him, ring by ring, up to the top door.
-- **The run, act by act.**
-  - Act 1, *The Outer Ring*. Get Gail's keys, lock up the outer ring, and cage the Lump, which the Bellhop laid
-    asleep across the gate with a guard under its arm.
-  - Act 2, *The Inner Ring*. Under lights that never go off, lock up the worst things the Site holds, and cage the
-    Hands, which hold the vault door into the tower open for him.
-  - Act 3, *The Tower*. Climb through the Foundation's own offices, lock up its people and its Director, and get the
-    Bellhop into a box before he opens the top door onto the town.
-- **What it costs.** Every door you open is a fight, and the things inside hit back. Every key you leave in the
-  tower is one more door he can open at the top. And when everything is locked, the last thing the Beast locks in is
-  himself.
+- **Whose camera.** His own. The Site keeps a camera on him because he behaves for it, and he has played to it every
+  day for years. When the doors open he takes it down off the wall and carries it all night. The screen is his video,
+  and the Site watches it on every monitor it has.
+- **The villain.** The Porter: a small, neat, very old man in a hall porter's coat, who smiles at doors and never at
+  you, and never once at the camera. Anything that locks opens for him. He holds a door for whoever is behind him and
+  goes through last. He is the one thing in the Site that is not afraid of the Beast.
+- **The premise in three sentences.** You are the Beast, a monster who loves a cell so much that yours has no lock,
+  and you are one day short of a hundred in it, talking to the camera in the corner. That night the Porter opens every
+  door in the Site, and when you politely tell him to go first he does, all the way up toward the front gate, with
+  everything that has ever been afraid of you running out after him. You take your camera down off the wall and go
+  after them, and you put every monster, every guard and the Director back in a cell before you shut the gate from
+  the inside.
+- **The run, act by act.** The run goes up, one floor an act, on the plan of each floor.
+  - Act 1, *The Deep Cells*. Your own block, in the dark at the bottom of the Site. Fill the cells again, and catch the
+    Counting Man, which the Porter let out by hand and which found the whole night shift.
+  - Act 2, *The Offices*. The Foundation's own floor, under lights that never go off. Cage the staff by their own rule,
+    and cage the Director, who is opening the way out so that her people can go home.
+  - Act 3, *The Yard*. The front gate, at night in the rain, with a town at the bottom of the hill. Cage everything
+    that got this far, and then the Porter, who is holding the gate.
+- **The plan.** Each floor's plan hangs in the guard post at the foot of its stair. He takes it down and chalks his
+  way up it. Every room shows ahead what it holds, in the Site's own marks: something loose, something worse (stamped
+  Keter in red), the bunks, Nan's tray lift, the stores, or a black bar where the Site never wrote it down.
+- **What it costs.** A Keter room he leaves off his route is not gone: its thing goes up the stairs ahead of him and is
+  in the queue at the front gate. The rule that lets him cage the staff takes Ruth: he shuts her in himself, and to
+  use the rule on the Director he has to open a cell, which he has never done. And the only thing that holds the
+  Porter is the Beast: he holds the Beast's cell door for as long as the Beast does not walk out of it, so he never can.
 
 ## 1. The hook
 
-### 1.1 In one sentence
+**One sentence.** Every monster in the Site breaks out, you included, and you'd rather lock every one of them back up,
+guards and all, than walk out the open door.
 
-Every door in the Site has just come open, and you're the one monster in there who wants them all locked again,
-guards and all.
+**As a player would say it.** "You're a monster who loves cages, and you've got a camera. The whole place breaks out,
+and instead of escaping you film yourself locking everybody back up, even the guards. The scariest things in there are
+scared of you."
 
-### 1.2 As a player would say it to a friend
+**The owner's words, and where each is.**
 
-"Everything breaks out, and you're the monster who locks it all back up. Guards too."
+| The owner said | In the story | On the screen |
+|---|---|---|
+| You are the Beast, an SCP, a send-up of the challenge-video host (LN6, LN12 (1)) | An anomaly the Site keeps, with a host's habits: everything is a challenge, a count, a prize, and a camera | A shaggy, grinning monster a head taller than any door, in a Site jumpsuit far too small, chalk behind his ear, a camera in his fist |
+| The screen is a video and he is its host (LN18) | His camera is his own, by his page's rule. The run is his video, and the Site watches it (section 3) | The whole screen dressed as a video being watched, on a made-up site (LN24) |
+| The next-turn button as a play button; like and subscribe (LN17) | He signs off to the things he cages the way a host signs off | The end-turn control is a play triangle that says it ends the turn; a thumbs-up, a bell, a view count |
+| He lives to put things into cages (LN6) | Everything he beats goes into a cell on his own block, with its days chalked on the door | His block fills over the run, one door a catch |
+| "What happens if I lock this guy in a cage for a hundred days" (LN7) | He was on day ninety-nine of his own hundred when the doors opened. The run ends on day one of the next | Ninety-nine chalk marks on his wall; one mark on every door he shuts; one mark at the end |
+| SCPs are breaching and so are you (LN8) | Every door in the Site opens in the run's second picture, his among them | Every cell door down the block stands open |
+| Locking up is more important than escaping; the Foundation too (LN8) | He turns the way out down three times: at his own door, when the Porter offers it at the gate, and on the road outside. The guards, the staff in their shelters and the Director all end behind a chalk mark | The gate shut from the inside; his cell door standing open in the last picture, and him not going through it |
+| The eldritch horrors are scared of him (LN19) | Every old thing in the Site tries its worst on him, and he is having the best day of his life. They run from him, up the stairs to the gate the Porter holds | Exchanges with them in every act, on the spine and in the pool (section 6.3) |
+| A branching map of the Site, every stop seen ahead, drawn in-universe (LN21, LN22, LN23) | The plan of each floor from its guard post, in the Site's own marks, with his chalk on it | Section 7 |
+| Comedy meets horror (LN11, LN12 (4)) | The Site plays it straight and the things in it are dangerous. Only the Beast thinks it is a great day | The speakers' flat voice over the Beast's grin |
+| Abilities are video references (LN10) | The formats are in the pieces through his eye (section 13), and are A3's to name cards from | Section 8's pool |
 
-Said at more length: "You're this big monster who loves being in a cage. Some creepy little bellhop opens every cell
-in the SCP prison, and instead of escaping you follow him round locking everything back up: the monsters, the
-guards, the scientists, the Director, all of it. And then you lock yourself back in."
+**Its stakes fit the tone.** There are two, one for each half of the tone, and both carry the whole run.
 
-### 1.3 Its stakes fit the tone, and it carries the whole run
+- The comic stake is the Beast's. His hundred days were spoiled one day short, on camera, and he will not stand for a
+  Site with its doors open. It is said in his first lines and paid in his last.
+- The horror stake is the Site's. A town lies at the bottom of the hill, and Ruth lives on its first street. It is
+  said once, by her, at the last fight, and it is never a joke.
 
-The tone is comedy against horror (LN11): the place and the things in it are the horror, and the Beast's eye is the
-comedy (LN12 (4)). So the stakes have two sizes at once, and both are real.
-
-- **The Beast's stakes are a comedy's.** He was one day short of a hundred, and a stranger opened his door. He takes
-  the breach as a personal insult and the night as a challenge: every thing back in its cell, and then his own
-  hundred days again. Nobody else in the Site sees it that way. That gap is the joke, and it never closes.
-- **The world's stakes are a horror's, played straight.** The Site is under a town. If the Bellhop gets the top door
-  open, everything that ever got loose tonight goes up the stairs and down Gail's street. Gail says so before the last
-  fight, and nobody laughs.
-- **It carries the run from the first scene to the last.** The first picture is the Beast's cell on day ninety-nine,
-  and the Bellhop holding its door open is the first thing that happens. Every act ends at a door the Bellhop left
-  something holding open. The last fight is at the top door. The last picture is the Beast back in the same cell,
-  scratching the first mark on a clean bit of wall.
-
-### 1.4 The frame, played straight
-
-Research §4.1's *Last One Out*: one circle drawn round the whole Site, closing a little each day until everything in
-it is caged; the joke, that everything fights to stay in a circle that is the cage. Taken literally, that turns the
-stakes into a game show, so this draft keeps its shape and drops its gag.
-
-- **The circle is the building.** The Site is round: rings of cells round a tower, so that the tower can watch every
-  cell (genre §3: the more held in one place, the higher the risk; the tower is the Foundation's eye on all of it). The
-  only way to the surface is up through the tower. So the Bellhop goes inward and up, and the Beast follows him,
-  ring by ring.
-- **It closes as you go.** The Beast locks every ring's gate behind him. The part of the Site where anything is
-  loose gets smaller with every act: the whole outer ring, then the inner ring, then the tower's floors, which are
-  smaller rings again, until it is one landing and one door.
-- **Last one out.** The challenge-video format the frame names is "last to leave wins". The Beast plays it backwards:
-  everyone stays in. The only person who leaves the Site in the whole game is Gail, at the very end, and the Beast
-  holds the door for her. She is the last one out, and she locks it behind her.
-- **The format's own picture.** In every endurance video whose thumbnail the fan wiki describes, the host poses in the
-  captive's place with a day number on the wall (format §2.4). The game opens and ends on exactly that picture, and
-  for the Beast it is no pose.
-
-### 1.5 Three hooks weighed, one picked
-
-| Hook | Why not, or why |
-|---|---|
-| "The Beast has been locked up for ninety-nine days, and somebody just opened his door." | Funny and true, but it is only the first scene. It does not say what he does about it. |
-| "Every SCP in the Site is loose, and the one who wants to lock them all up is one of them." | Clear, but it is the theme said back. It has no person in it and no picture. |
-| **"Every door in the Site has just come open, and you're the one monster in there who wants them all locked again, guards and all."** | **Picked.** It says the situation, the turn on the genre (he locks, not escapes) and the joke ("guards and all") in one breath, and every act is a door. |
+**It carries the whole run.** The first picture is his cell: no lock, ninety-nine marks, and his count said up at the
+camera in the corner. The second is the Porter holding its door. The last is the same cell, the same door held open by
+the same hand, the camera back on its bracket, and the Beast on his bunk making one mark and saying it up at it.
 
 ## 2. The title
 
-Each was searched on 2026-12-10 as a title of a game, a film and a book (web search, standard mode).
+Each title was searched on the web on 2026-12-10, and held to the SCP Wiki's entry titles by script (section 11).
 
-| Title | What exists | Verdict |
+| Title | What the search found | Verdict |
 |---|---|---|
-| **Everybody Back In** | Nothing found under that title as a game, film or book. | **Picked.** It is what the Beast says when his door opens, and what he does for three acts. It reads as a joke and as an order. |
-| Last One Out | Two small itch.io games of that name, both 2024: a game-jam zombie survival game and a project known only by its devlog. No film or book found. | Dropped. It clashes with existing games, and "out" reads as escape, which is the genre's usual goal and the reverse of his. The frame's name lives on as a card (§12). |
-| Day Ninety-Nine | No work found under that exact title, but it sits beside *99 Nights in the Forest* (a survival-horror game with a film in development) and *Ninety-Nine Nights* (2006). | Dropped. Too near both. |
+| ***Everybody Back In*** | No game, film or book of that title; the nearest are *Everybody Wins* (a book on game design) and *Back in the Game* (a novel) | **The pick.** It is what he says to the camera when the doors open and what he shouts at the last fight. "Everybody" is his word for his viewers and for everything he cages, and the title turns the genre's "everybody out" round. It carries no "Beast" |
+| *Everybody In* | No work of that title | Second. Shorter, and it loses "back": the joke is that they were in already |
+| *Day Ninety-Nine* | No work of that exact title; *Ninety-Nine Nights* is a game of 2006 | Third. It is his thumbnail's day, but it is near a game's title and says nothing of the goal |
 
-No identifier in code or content should carry the title or the hook: the game's id stays `beast`, and the bible's
-ids are roles (`villain`, `boss-1`, `hook.keys`), never names.
+**Neither the title nor the hook is in any identifier.** The title is `title` in the manifest and the hook is `hook`
+beside it. The bible's keys name roles (`player`, `villain`, `keeper`, `trader`, `guard`, `boss-1`, `boss-2`, and here
+`fled` for the Thing Downstairs), facts by the part they play, and scenes by act and slot. The game's own test that
+fails on a key carrying a word of the title or a cast member's name stands.
 
-## 3. The villain, and why each boss must fall
+**The video's title is the game's.** On the frame, his video is called *Everybody Back In*. The title screen is his
+thumbnail: him in his own cell, grinning, with ninety-nine chalk marks on the wall. That pose is the format's own joke,
+the host in the captive's place (research finding 4; row `format-17` allows the pose and bars a copy of any real
+thumbnail).
 
-### 3.1 The Bellhop
+## 3. The video: whose camera, and who watches
 
-- **What he is.** A small, neat, old man in a short bellhop's jacket with brass buttons and a little round cap. He is
-  always smiling, and he looks at doors, never at people. Every door near him opens by itself, slowly, and he cannot
-  shut one. He does not hurry. Whatever was behind the doors follows him.
-- **What the Foundation did with him.** It kept him for decades in a room with no door. Tonight, somehow, there was
-  one. Nobody explains how, and nobody needs to: the horror is that it happened.
-- **What he wants.** Every door open and everything out. "Nothing should be shut in" is his whole belief. He is
-  walking up through the Site to the top door, the only one to the surface, and everything he has let out is coming
-  up behind him.
-- **His one rule, set up in the first minute.** He is polite past reason. When the Beast says "No, after you", the
-  Bellhop goes first. It is the first exchange of the game, played for a laugh. In the ending it is how the Beast
-  gets him into a box.
-- **Why he is the right villain for this hero.** He is the Beast turned inside out. The Beast cannot walk past an open
-  door; the Bellhop cannot leave one shut. Whatever the Beast shuts stays shut; everything near the Bellhop opens. The
-  player never needs that said: it is in every scene they share.
-- **Met in the first act.** In the intro's third picture he holds the Beast's door open. In the call he walks off
-  round the ring, and every door he passes swings open behind him.
-- **Not spent.** He is not a light-hoarder or a gloved banker, and not a man behind three bosses who pays them
-  (what-binds §4). He has no gloves at all. He is an anomaly of the Site, not an official.
+The owner asked for the screen to look like a video with the Beast as its host. This section settles whose camera it
+is, who watches, and what the frame may and may not be.
 
-### 3.2 The chain from each boss to the Bellhop
+### 3.1 Whose camera
 
-Every link is said on the spine, so every run hears it.
+**His own.** His page in the book has a rule the Site wrote years ago: *Keep a camera on it at all times. It is calm
+while it is being filmed.* So a small camera sits on a bracket in the corner of his cell, and he has talked to it
+every day since: the count, the rules, his plans for the cell. It is the one thing in his cell besides the bunk.
 
-| Boss | Its tie | Said where, and by whom |
+When the doors open, he takes it down off the wall and takes it with him, because the rule says a camera stays on him
+at all times. He follows a rule more eagerly than the staff who wrote it. Ruth points out that this is not what the
+rule means; he does not hear her.
+
+He carries it all night, in his fist or set down on whatever is near, pointed at himself and at what he is caging.
+At the end it goes back on its bracket, and the last words of the run are said up at it.
+
+### 3.2 Who watches
+
+- **Before tonight, Ruth.** The camera's picture goes to a monitor on her desk in the typing pool. For six years
+  watching it was her job. She is the one viewer he has ever had, and he calls her "everybody".
+- **Tonight, the whole Site.** His camera is still on the Site's own monitors, and tonight it is the only picture
+  anyone has of the breach. The guard posts watch it, the Director watches it in the control room, and the two hundred
+  staff shut in the shelters crowd round the little screen by each shelter door. That is how the Director knows Ruth
+  has been with him all night: she has seen her on his camera.
+- **The things he cages.** They do not watch. They are watched, which is what they cannot stand (6.3).
+
+### 3.3 The frame
+
+The screen is his video as it is watched. The dress is a made-up video site's own, within LN12 (1) and LN24:
+
+- **Anyone's, and used:** a plain play triangle (the end-turn control: it ends the turn and says so), a progress bar
+  (how far up the night he has got), a thumbs-up, a bell, a view count, and the words "like and subscribe" in his
+  mouth.
+- **Nobody's site:** no real site's name, logo, mark, page layout or type, and no red rounded box with a white triangle
+  (`format-19`, `format-20`, `format-22`). The site has no name on screen; he calls it "my channel". No plaque of a
+  real platform's shape (`format-21`): a trophy here is his own design.
+- **A video watched, never a camera's view.** The frame is a player around the picture, not a viewfinder laid over it:
+  no recording frame, no battery mark, no focus corners (`look-4`).
+- **The views are never a resource.** The count is the Site watching. Nothing a fight or the plan does feeds it or
+  spends it, and it never rises with how dangerous a thing on screen is (`comedy-34`).
+- **The joke never costs the fight.** Every control still says plainly what it does (LN24). The frame sits round the
+  fight; it never sits on an intent, a number or a card.
+
+Research's earlier line that a game never draws a progress bar or a subscribe button (`format.md` 4.2) is outranked by
+LN24, which came later and names those as anyone's.
+
+**What the camera gives the pictures.** Comic shots far, dread close (research tone rule 5) is how a camera set down
+across a room sees things. While he works, the camera sits on a shelf or a cage, and the shot is wide and funny. When
+something comes at the camera, the shot is close and it is not funny. The Porter never looks at it.
+
+**The narrator is the video's captions.** The narrator says "you" from the first picture to the last, as the voice
+page has it, and is drawn as the words under the picture. The Beast's own lines are said to the camera, or to whatever
+is in front of him.
+
+## 4. The villain, and why each boss must fall
+
+### The Porter
+
+- **Who.** A small, neat, very old man in a long hall porter's coat with brass buttons and a peaked cap. His hands
+  are bare. He smiles at doors and never at people. He does not hurry, and wherever he has walked, the doors stand
+  open. He is small and smiling so that he cannot read as any tall, faceless figure.
+- **What he is.** Anything that locks or latches opens for him. So the Foundation kept him in a room with no door.
+  Last month somebody fitted that room with a fire door, because every room has to have one.
+- **His manners.** He holds a door for whoever is behind him, and he goes through last. Tell him "after you", and he
+  cannot say no: he goes first. The Beast tells him so in the run's first exchange, as a joke, and the Porter has been
+  ahead of him ever since. The same two words put him in a cell at the end.
+- **What he wants.** Every door open, and everything out through it ahead of him.
+- **What he fears.** A room with no door.
+- **Why he is not afraid of the Beast.** Everything else in the Site is. The Porter has no wish to be anywhere, and
+  nothing the Beast can do frightens a thing that only holds doors. He is never filmed looking at the camera; he looks
+  at the door.
+- **When he is met.** The run's second picture, holding the Beast's cell door: "After you."
+- **How he is in every act.** Act 1: he stops on his way up the block to hold one more door, and the Counting Man
+  comes out of it. Act 2: he is heard over the Director's open microphone, offering to hold the gate for her staff.
+  Act 3: he holds the front gate, and lets the frightened things out one at a time.
+- **How he fights.** He never raises a hand. He holds the gate, and he opens doors round the yard, and what comes
+  through them is what the run left loose on the way up (7.4). A4 writes the moves.
+- **How he ends.** In the Beast's own cell, holding its door open from the inside, waiting for the Beast to go first.
+  The Beast never will.
+
+**Why this villain.** He is the Beast turned inside out: the Beast cannot walk past an open door, and the Porter cannot
+leave one shut. And now there is a second reason: everything in the Site is running from the Beast, and the Porter is
+the one holding the door for them. He is a loose thing that wants out (research fork 8.10), not a light-hoarder, a
+gloved banker or a man who pays three bosses.
+
+### The chain from each boss to him
+
+A thing that opens doors gives no orders, so each tie is something the player sees or hears him do.
+
+| Boss | Tie | Where every run gets it |
 |---|---|---|
-| The Lump (Act 1) | serves the Bellhop: he woke it, walked it out of the last cell on the outer ring and laid it down across the gate, to hold it open for everything behind him | Act 1 midpoint, Hollis: "A little bellhop woke up the Lump, the big one in the last cell, and laid it down across the gate." |
-| The Hands (Act 2) | serves the Bellhop: he let it out first, and it holds the vault door into the tower open for him | Act 2 call, Dr. Okafor: "That bellhop let the Hands out first. It's holding the vault door open for him." |
-| The Bellhop (Act 3) | the villain | |
+| The Counting Man (Act 1) | serves | The call: "Halfway up the block he stops and holds one more door. Something big shuffles out of it and puts its face to the wall." |
+| The Director (Act 2) | answers to | Act 2's call, over her open microphone. The Porter: "I'll hold the gate for them myself, Director. The shutters I leave to you." |
+| The Porter (Act 3) | the villain | |
 
-### 3.3 Why each boss must fall, in the words the player reads before the fight
+### Why each boss must fall, in the words read before the fight
 
-Each boss has done something to someone the player cares about, and the spine says so before the fight (default 3).
+- **The Counting Man.** A big, stooped thing that counts the way a child counts for hide and seek: aloud, with its
+  face to the wall and its forehead on its arm. At a hundred it turns round and finds whoever is hiding. Looking at it
+  does nothing; hiding from it is the mistake. In all its years nobody has ever found it.
+  - Act 1's midpoint, Gus, through a locker door: "We all hid in these. It counted to a hundred, and then it found
+    everyone but me." Nobody says what became of the night shift.
+  - Act 1's late scene, Ruth reading its page: "The Counting Man. Do not hide from it." Then: "I've been hiding
+    behind you all night."
+  - At the fight: "At the end of the block, in the dark, something big with its face to the wall has counted to
+    ninety-nine."
+- **The Director.** The head of the Site for thirty years. She is a voice on the speakers, then a woman in a coat with
+  a key.
+  - Act 1, on the speakers: "The shelters are shut, and they stay shut. If you are not in one, I'm sorry." Ruth: "She
+    shut the shelter with me outside it."
+  - Act 2's opening: "Anyone who has been near it is to be held." Ruth: "That means me."
+  - Act 2's call: "I have two hundred people in the shelters, and I'm taking them home." "And everything else walks
+    out behind them."
+  - Act 2's midpoint: "I've watched her on its camera." "Hold her." Ruth: "Six years, and she doesn't know my name."
+  - Act 2's late scene: "Through the glass the Director turns her key, and the light for the front gate goes green."
+  - At the fight: "The Director stands at the lift to the yard with her coat on and her key in her hand." "Stand
+    aside. My people are going home."
+- **The Porter.**
+  - The intro: he holds the Beast's door on day ninety-nine. The Beast: "I had one day to go!"
+  - Act 3's opening: "They are all walking to the front gate, and the Porter is holding it open." The Porter:
+    "Everyone's leaving. You could go too."
+  - At the fight, Ruth: "If they get through that gate, all of it goes down my street."
 
-| Boss | What it did, and to whom | The line, and where it comes |
-|---|---|---|
-| The Lump | It lies across the gate with Hollis pinned under one arm, and it holds the gate open for everything on the ring | Act 1 late, Gail, seeing his legs under its arm: "That's Hollis under there. He's still breathing." |
-| The Hands | It reached through a window and got Gail by the arm | Act 2 midpoint, Gail, after: "It got my arm." Act 2 boss, Gail: "That's the one that had my arm." |
-| The Bellhop | He opened the Beast's door a day short of a hundred; he has let Hollis out of every room Hollis hid in; and if the top door opens, everything goes down Gail's street | Act 1 call, the Beast: "I was one day off a hundred." Act 3 late, Hollis: "I've hidden in six rooms tonight, and that bellhop opened every one of them." Act 3 boss, Gail: "If that door opens, all of it goes down my street." |
+The Director is not a villain. She is saving her own people at the cost of strangers, by the book, and she is going in
+a cell for it.
 
-## 4. The cast
+## 5. The cast
 
-Six people and two bosses carry the story. Every recurring person has a want, a fear and a line that plays, and none
-dies (default 5).
+Seven people and one recurring thing: the fewest that carry a villain, two bosses, a home, someone to walk beside the
+Beast, and the old things' fear in every act.
 
-| Person | Role | Who they are | Want | Fear | A line | Introduced by, where |
+| Person | Key | Who | Wants | Fears | A line of theirs | Introduced by, where |
 |---|---|---|---|---|---|---|
-| **The Beast** | hero | A big, shaggy, grinning thing, taller than a door, with a camera in one hand and a ring of padlocks over his shoulder. An SCP. Whatever he shuts in stays shut. | Every door locked, with everything behind it: the things, the guards, the scientists, the Director. Then his hundred days again. | A door left open behind him. He cannot walk past one. | "Fine. Everybody back in." | The narration, intro picture 1 |
-| **The Bellhop** | villain | §3.1 | Every door open and everything out | A room with no door | "After you." | The intro's picture 3: he is shown holding the door |
-| **Gail** | ally | Maintenance. She has fixed the doors on the rings for twenty years and has a key to every one of them, but not to the tower, which is management's. | To get home, and to keep everything down here away from her street, which is right on top of the Site | Being shut in somewhere she can't open | "I fix the doors. I don't sit behind them." | Herself, Act 1's first closet |
-| **Officer Hollis** | recurring | The outer ring's night guard. Twenty years on the ring, and he has never once looked into a cell. | To get the Beast back in his cell, by the book | The things in the cells | "Back in your cell. That's an order." | Gail, Act 1 midpoint |
-| **Dr. Okafor** | recurring | The researcher who wrote the Beast's file | Everything back in its proper cell, by procedure: the same want as the Beast's, which horrifies her | The Beast with a key | "Gail. Tell me you didn't give him your keys." | Gail, Act 2 call |
-| **Director Greer** | recurring | The Site's Director, heard all night over the speakers from the top of the tower | The Site back as it was before anyone above her hears about tonight | Being the Director who lost the Site | "This is the Director. Every cell door in the Site has just opened." | Herself, over the speakers, intro picture 2 |
-| The Lump | boss, Act 1 | Something the size of a bus, kept asleep in the last cell on the outer ring for thirty years. Asleep, it is no trouble at all. | To sleep | Being woken | (it snores) | Hollis, Act 1 midpoint |
-| The Hands | boss, Act 2 | Arms, a great many of them, that reach out through any window in the inner ring | To hold on | Letting go | (none) | Dr. Okafor, Act 2 call |
+| **The Beast** | `player` | the player; an anomaly the Site keeps in a cell with no lock and a camera in the corner | everything in the Site in a cell, with its days chalked on the door, and all of it on camera | a door left open behind him | "Right. Everybody back in." | the narrator, the first picture |
+| **The Porter** | `villain` | section 4 | every door open, and everything out through it ahead of him | a room with no door | "After you." | the narrator, the second picture; Nan names him |
+| **Ruth** | `keeper` | the junior who has brought his tray, read him his rules and watched his camera for six years; she carries the Site's book | to get through the night, and to see the Director answer for shutting her out | being shut in a cell, by anyone | "Morning. Same rules as always. No boxes, no locks, and no counting." | the narrator, the first picture; the Beast names her |
+| **Nan** | `trader` | the oldest thing in the Site: a tiny old woman in a cardigan and an armchair, whose shadow on the wall is far too big. Sixty years in Cell One, at the bottom of the tray lift | to be left alone in Cell One with her door shut | being moved | "Shut the door behind you, dear. There's a draught." | the narrator, Act 1, at the end of his block |
+| **Gus** | `guard` | the night guard who was on the Beast's door | to go home | the thing that counts, and after it anything that opens doors | "Don't look at me. I got out." | the Beast, Act 1's midpoint |
+| **The Counting Man** | `boss-1` | Act 1's boss | to finish its count and find whoever is hiding | being found | "Ninety-nine." | the narrator, the call |
+| **The Director** | `boss-2` | Act 2's boss; she has no name in the game, only her title | her two hundred staff out of the shelters and home, whatever walks out behind them | a cell of her own | "This is the Director." | herself, on the speakers, Act 1 |
+| **The Thing Downstairs** | `fled` | the biggest thing in the Site, kept under the bottom floor since before the Site was built; vast, pale and many-eyed | to be anywhere the Beast is not | the Beast | "I am not here." | a picture at Act 1's close; its name on its plate at Act 2's opening |
 
-**Who introduces whom.** The narration shows the Beast and the Bellhop; the Director introduces herself over the
-speakers. The Beast finds Gail. Gail introduces Hollis and Dr. Okafor. Hollis names the Lump; Dr. Okafor names the
-Hands. Hollis is introduced by Gail and comes back in Act 3; Dr. Okafor stays in Act 2.
+**Named, not cast.** The night guards, office security, the burn team and its captain, the tenant, the clerks, the
+old things of the pool, the town. Each is a kind of fighter or a one-scene voice the narrator tells.
 
-**Where each of the Foundation's people ends up** (LN8: the Foundation goes in too). Hollis: caged at Act 1's
-midpoint, let out by the Bellhop, caged again at his own request in Act 3. Dr. Okafor: locked in her lab at the close
-of Act 2, with her report. Director Greer: caged at Act 3's midpoint, and still on the speakers from inside. The
-tower's staff: in the Act 3 pool. Gail is the only one of them the Beast never cages; that is their deal, and he
-keeps it.
+**Where each ends up.** Nobody the player knows dies. Gus is shut in his locker in Act 1, is out again in Act 2, and
+asks to be locked in something in Act 3. Ruth is shut in the cell next to Nan's at Act 2's midpoint, by the Beast, and
+let out at its close; she is the only thing he ever lets out. The Director is in a cell from Act 2's end, with her
+coat on. The Thing Downstairs is caged at the front of the queue in Act 3, with all its eyes shut. The staff stay in
+their shelters, and each shelter door gets a chalk mark. Nan never leaves Cell One. The Beast ends in his own cell,
+with the Porter, and the camera back on its bracket.
 
-**The Beast's file** (the straight man, read in the Act 2 pool and in the compendium). It says, flatly: he is kept on
-the outer ring; he has never once tried to leave; whatever he shuts in stays shut; he is not to be given a key. The
-file never jokes. The joke is that every line of it is true and none of it helps tonight.
+**The Beast.** He is built from the SCP side and looks like no real person: no human face, no mark on his clothes, his
+number blacked out on his jumpsuit and on his page (LN12 (1); every number up to 9999 is an entry of the wiki). He
+talks like the host of a challenge video and never in the real man's words. He talks to the camera, to the things he
+catches as if they were contestants, and to nobody else much. Most of what he is shows in his face.
 
-**How the Beast talks.** In whole sentences, brightly, in the words of a challenge video: days, the challenge, last
-one standing, the prize, counting. He talks to the things he cages as contestants ("That's day one for you"), and he
-films everything. He never says a real person's words or names a real channel, platform or brand (LN12 (1)). He is
-the only bright voice in the game. Everyone else plays it straight: Gail dry and practical, Hollis earnest, Dr. Okafor
-clinical, the Director flat over the speakers (research §4.2, rules 1 and 2).
+**The book.** A fat binder with a page for every thing in the Site, each a flat rule. Ruth reads from it, and the page
+is what the thing is: "Do not hide from it." The Beast's own page carries his camera rule and a class, and the pictures
+at the seams show the class crossed out and written again (section 9).
 
-## 5. The world
+**The Thing Downstairs.** The joke of LN19 given a face that comes back. It is what the night guards call the thing
+under the bottom floor; nobody on the staff has said its number aloud in years. When the doors open it does not go
+looking for anyone. It runs from the Beast, up every stair in the Site, as fast as something that size can, and it is
+seen three times: squeezing up the stair at Act 1's close, hiding under a desk far too small for it at Act 2's opening,
+and at the front of the queue at the gate in Act 3, begging the Porter to hurry. It is never funny in what it is. It
+is funny only in what it is afraid of.
 
-### 5.1 How it works
+## 6. The world
 
-- **The Site.** An underground prison under a small town, built round. Rings of cells circle a tower in the middle,
-  so that the tower can see every cell. The outer ring holds the many things that stay where they are put; the inner
-  ring, close under the tower's eye, holds the worst. The tower is the Foundation's own: its guards, its offices, its
-  Director, and at the top the one door to the surface.
-- **The Foundation.** The people who run the Site and call what they keep there anomalies. They speak in procedures
-  and classes: Safe for a thing that stays in its box, Keter for one that won't (genre §2, the wiki's Locked Box
-  Test). They are not villains here. They are the straight man, and they are going in too.
-- **The breach.** Every cell door in the Site opened at once, and the Bellhop walked out of a room that had no door
-  this morning. The night is the whole game: it starts at the Beast's door and ends at the top door at first light.
-- **The Beast's place in it.** The Foundation filed him as Safe, because he has never once tried to leave. It never
-  understood that he likes cages so much he would put anything in one. Tonight that is the only thing working.
-- **Why things fight him.** Every thing in the Site knows who he is. He is the one thing down here they are afraid of,
-  because whatever he shuts in stays shut (research §1, finding 6 and fork 8.14: the inversion). They fight because,
-  for the first time in years, nothing holds them, and here he comes.
+### 6.1 How it works
 
-### 5.2 Three places
+- **The Site.** A Foundation site under a hill outside a town, built in three floors. The cells are at the bottom, the
+  staff work in the middle, and the yard and the front gate are on top. Nobody in the game gives it a number or a
+  name: it is "the Site".
+- **The Beast's cell.** It has no lock, because he has never once wanted to leave it. He counts his days in chalk,
+  which his rules forbid, and tonight is ninety-nine. His camera is in the corner, by his page's own rule.
+- **Tonight.** The Porter's room has a door, so he is out, and every door in the Site opens at once. The staff run for
+  the shelters, and the Director shuts them.
+- **What the Beast does with what he beats.** He never kills it (LN12 (3)). It goes into a cage, then into a cell on
+  his own block, and he chalks its first day on the door. That holds for guards and staff as much as for monsters.
+  On the floors above, a filled cage waits until it is taken down the stair.
+- **The rule.** The book says anyone who has been near an anomaly is held for observation. A guard who comes at him
+  with a net needs no rule: he cages whatever fights him, from the first fight on. The rule is for the Site's people
+  who do not fight. He learns it at Act 1's midpoint and uses it on Gus, and at Act 2's close it holds the Director.
+  Before that the Director turns it on Ruth, and the Beast, who follows a rule more eagerly than the staff do, shuts
+  her in himself.
+- **The lockdown.** Steel shutters are down over every way out. A shutter has nothing on it to open, so it is the
+  one thing the Porter cannot get past. It lifts from the control room, with the Director's key.
 
-The circle closes act by act: each place is smaller than the last, and closer to the tower.
+### 6.2 Three floors, going up
 
-| Act | Place | Ground colour | Light | What lives there | Why it fights |
+Neither earlier game of this yard goes up: the first walks a city and the second digs down.
+
+| Act | Place | Ground | Light | What lives there | Why it fights |
 |---|---|---|---|---|---|
-| 1 | *The Outer Ring*: a long curved walkway lined with cells, and the tower always in view across the gap | Grey concrete; cell doors in old institutional green with white stencilled numbers | The tower's searchlight, sweeping round the ring, cold white with a cyan edge, and the dark between its sweeps. A low rose alarm lamp over each open door. | The Site's many lesser things, loose for the first time in years; the night guards | The things are loose and he is coming to put them back. The guards fight because he is out, and to them he is one more thing out of its cell. |
-| 2 | *The Inner Ring*: a shorter, tighter ring of bigger cells with glass walls, laboratories between them | White tile, steel, glass | Floodlights that have never once gone off: flat, bright, shadowless. The only dark is inside the cells. | The worst things the Site holds; the Cleanup Crew, sent down to burn whatever is loose | The things are the worst there are. The Crew does not do cages, and to them the Beast is loose. |
-| 3 | *The Tower*: the Foundation's floors, each a ring of offices round the stairwell, each smaller than the one below, up to one landing and one door | Cream walls, blue-grey carpet, pale wood desks | Desk lamps with green shades, and the blue glow of the screens that show every cell in the Site. At the top, the grey-blue of the coming morning through the last door's little window. | The Foundation's own people: guards, staff, managers, the Director; and things from the rings that came up the stairs behind the Bellhop | To them the Beast is the worst breach of the night, walking up their stairs |
+| 1, *The Deep Cells* | The bottom floor: the Beast's own block and the halls round it, the laundry, the showers, the guard post, the deep store, the gym, the old wing | Pale institutional green walls, cream tile, grey concrete underfoot | The emergency strips along the floor, a pale green-white, and the white strip lights stuttering on and off. Between them the dark is a deep green, never black | The Site's small and strange things; the night guards; the old things of the old wing; the Counting Man | The small things are out for the first time in years and bite when he corners them. The guards want him back in his cell. The old things want to be anywhere he is not |
+| 2, *The Offices* | The middle floor: the typing pool, the filing room, the labs, the print room, the control room, the shelters with their doors shut | Cream floor tiles, grey-blue carpet, paper everywhere | Every strip light on full, flat and shadowless: the brightest act. Smoke where the burn team has been | Office security with nets; the burn team; things up from the labs; staff who never reached a shelter; the old things that climbed this far | The staff have their orders. The burn team burns what it cannot catch. The lab things are cornered. The old things are between him and the stair |
+| 3, *The Yard* | The top: the loading yard under the open sky, the motor pool, the kennels, the floodlight poles, the gatehouse and the front gate, with a road running down the hill to a town | Wet concrete, chain-link, the night sky's deep blue; the gate in hazard stripes | White floodlights with rain falling through them; the town's lights far off. The ending comes at first light, pale and cool | Everything that got up the stairs, bigger than it was below; the last guards; whatever the run left loose | The gate is open, and he is standing between them and it |
 
-**The Beast's colour.** One hot colour that only he and his things wear: his padlocks, the tallies he leaves on doors,
-his camera's light. It never goes on the ground (look's direction E rule). T6 picks it; the research asks that no
-place be led by orange or near-black, and none of the three above is.
+**The Beast's colour.** One bright colour that only he and his things wear: his chalk, the tags on his cages and his
+route on the plan. It never goes on the ground. The style stage picks it; a lemon yellow must not drift to gold. No
+place is led by red, orange or near-black. The red of a Keter stamp is a small mark on paper, never a place's light.
 
-**Comic shots far, dread close** (research §4.2 rule 5). The Beast at his work is seen from across the ring. A thing
-coming at you is seen close. The Bellhop is never seen close until the last fight.
+### 6.3 Who is afraid of him, and why
 
-### 5.3 Where the joke is, and where it isn't
+Everything in the Site is afraid of the Beast except the Porter (research fork 8.14: the inversion, taken).
 
-Held to research §4.2's ten rules and comedy F48's line test.
+- **The small things** are afraid of him the way a mouse is afraid of a cat. They bite when cornered.
+- **The staff** are afraid of him because to them he is one more thing out of its cell, and the biggest.
+- **The old things** (the eldritch ones, LN19) are afraid of him for a reason none of them can get round. Each of them
+  is used to being the worst thing in the room: what you dread, what you must not look at, what has waited ten
+  thousand years. Each one tries that on him, and it does nothing, because he is having the best day of his life. He
+  wants it on camera. He wants it in a cell for a hundred days. He wants to give it a prize. Nothing in the dark knows
+  what to do with that, so they run, up the stairs, to the gate the Porter is holding.
 
-- **The joke is how the Beast sees it.** A sleeping giant across the gate is a "last one to wake it up" challenge. A
-  thing that has been in a white room for a hundred days gets his applause. The Hands get a handshake. Nothing is
-  funny without his view of it.
-- **The place plays straight.** The Director's announcements, the file, the receptionist asking for an appointment,
-  Hollis giving orders from inside a cage: flat, every time. Their straightness is the joke's other half.
-- **The thing is still dangerous after the joke.** The Hands still have Gail's arm in a sling. The Lump still wakes
-  up. The Bellhop is never once funny.
-- **The butt is the Beast's zeal, or a made-up thing's dignity.** A copy of him that sulks in its cell. Never the
-  player, never anything real.
-- **No laugh is owed.** Some rooms are only horror: the kennels with one dog too many, the arms in the windows.
+The fear is shown in exchanges, never explained. In every exchange the old thing says its worst, the Beast answers it
+as a host would, and the old thing's answer shows the fear. Nobody says why. Every act has one on the spine, so every
+run sees at least three:
 
-### 5.4 What is left out, and why
+| Act | On the spine | In the pool |
+|---|---|---|
+| 1 | The Counting Man at the fight; the Thing Downstairs squeezing up the stair at the close | *The Mirror*, *One Wish*, *Ten Thousand Years*, *Side by Side*; and Nan's shadow at the tray lift |
+| 2 | The Thing Downstairs under the desk, at the opening | *The Meeting*, *The Quiet Room*, *The Copier* |
+| 3 | The Thing Downstairs at the front of the queue | *Over the Fence*, *Very Still* |
 
-- **No real SCP entry is named.** The usable list has none the story needs, and LN12 (2) prefers invented entries.
-  Every thing in the story is invented in the wiki's manner, and none carries an entry number, since nearly every
-  number up to 9999 is now an existing entry (9,913 titles on the wiki's ten series pages, read 2026-12-10).
-- **No "zones".** The facility in three parts named Light Containment, Heavy Containment and Entrance is one game's
-  own (belongs `genre-17`). This Site is round, its parts are rings and a tower, and the Beast moves inward to lock,
-  not out to escape.
-- **No janitor ally.** A janitor in a breached government agency is one game's character (belongs `genre-5`), and two
-  wiki entries are janitors. Gail is maintenance: she fixes the doors, which is the job this story needs.
-- **No faceless tall man.** The Bellhop is small, old and smiling, so that he cannot read as any tall faceless figure.
-- **Nothing on the "not a target" lists.** Nothing on research §4.2 rule 10's list (belongs `genre-18` and `genre-27`
-  among it), no real event of format §6.2, no real brand, and no platform, channel or plaque (research §3.1).
-- **No countdown.** The night ends when the last door is locked, not at an hour. The Beast's hundred days are his own
-  count, on his wall; the mechanic's use of them is T3's (LN7).
+**The horror stays heavy.** An old thing afraid of him is still what it is to everyone else. The Counting Man found
+the whole night shift. The thing in the quiet room has eaten every sound on its corridor. A thing he cages is still
+dangerous in the next fight. The joke is only ever on the old thing's dignity and on the Beast's zeal, never on the
+dead, the player or anything real (tone rule 4).
 
-## 6. The run between fights
+### 6.4 The two voices
 
-### 6.1 Moving through this world: round the ring, locking as you go
+- **The Site plays it straight.** The Director, the book, a guard on duty and the report of a loss talk flat, and
+  none of them jokes. The Director speaks for herself on the speakers, in her own words; she is no machine announcer.
+- **The Beast is the only bright voice.** He talks to his camera all night. After Act 2 the yard's speakers are his,
+  for one line. The narrator tells the night the way he sees it, so a close may be funny. Nan and Gus are dry, as
+  people are on a bad night; neither is having a good one.
+- **The old things are not funny in their own words.** What an old thing says is what such a thing would say, played
+  straight. The laugh is in what the Beast says back, and in what it does next. An old thing of the pool is a
+  one-scene voice, so the narrator tells what it says, as the voice page has it ("'Not you,' it says from both of
+  them."). The Thing Downstairs is cast, and speaks for itself.
 
-- **The plan.** Each act is drawn as the Foundation's own plan of that place, seen from above: a ring of cells round
-  the tower, which sits in the middle of every act's plan with its windows lit. In Act 3 the plan is the tower's
-  floors, each a ring of offices round the stairwell, stacked smaller and smaller up to the top landing.
-- **The walkway and the doors.** You walk the ring's walkway. Every door along it is open (the Bellhop's work), and
-  through the little window in each one you see what is inside: eyes for a fight, a person, something on the floor,
-  Gail's mop bucket for one of her closets.
-- **Opening a door.** You pick which doors to go in. Whatever is inside, you deal with, and when you come out the
-  Beast locks the door behind you and scratches a tally on it in his colour. The plan fills with your tallies.
-- **One way round.** The gate inward is on the far side of the ring from where you came in. You can go either way
-  round, and the walkway is split into stretches by fire doors, which the Beast also locks behind him. So you never
-  walk back, and the shape of your tallies on the plan is the record of your run.
-- **The spine sits by distance.** Coming in is the act's start. Halfway round, the midpoint plays; on the last
-  stretch before the gate, the late scene; the boss is at the gate, and its door goes straight into the fight. The
-  days in section 7 order how far round the ring a scene can come, not a count of doors.
-- **The pool sits on the stretches.** Pool pieces are rooms behind doors, at or after the distance section 7 gives
-  them. A follow-up appears only on the stretch after the piece it follows.
-- **What it costs.** Every door you open is a fight or a choice, and fights cost health. The doors you pass stay open,
-  and what is behind them is still loose when you lock the gate: the ring holds it, but your tally does not. In Act 3,
-  a door you pass may hold a key you will want at the top (§7.4).
+**For the voice page**, which the synthesis writes: the Beast talks to his camera and calls whoever is watching
+"everybody" ("Day ninety-nine, everybody. One more day."); the Thing Downstairs talks like something enormous trying
+to be small ("I am not here."); the rest of the page stands.
 
-The chassis's twelve days an act become twelve stops round a ring. Whether the top bar counts stops, doors or
-nothing is A1's.
+### 6.5 What is left out, and why
 
-### 6.2 The home: Gail's closets
+- **No real entry of the wiki, and no entry number.** Every thing here is the game's own, in the wiki's manner (LN12
+  (2)). The setting's general words (the Foundation, a Site, an anomaly, the classes) are the wiki's, credited to it.
+- **No escape plot.** The way out is offered and turned down.
+- **No clock.** Nothing counts down, and the town is a place in a picture (L75). The hundred days in a fight are T3's.
+- **No culprit.** Nobody let the Porter out on purpose. A fire door did it, by the book.
+- **No machine announcer, no lift full of cages, no hotel.** Each belongs to one work (rows `genre-21`, `comedy-28`).
+- **Every door does open at once.** Row `comedy-28` asks a copy check on any breach that frees every cage at once. The
+  check, made here: a breach of the whole Site is the owner's premise (LN8) and the genre's own; what is that one
+  film's is the lift, the glass cells and the staff who watch, and none of them is here. No rule of the game frees
+  every cage at once: in a fight the Porter opens one door at a time.
+- **Nothing the real man owns:** no name, face, voice, channel, product or prize brand (`belongs/format.json`), and
+  none of the real events the research lists as not for any joke. His channel has no name on screen.
+- **No camera that makes a card of what it films** (`capture-14`, `comedy-38`), **no audience meter fed by danger**
+  (`comedy-34`), **no viewfinder over play** (`look-4`), **no game-show machine host** (`format-38`): the Beast is the
+  host and the captor himself.
 
-Every stretch of every ring has a maintenance closet, and Gail has the key to all of them. In the tower her keys don't
-work, so the Beast takes the supply room's door off its hinges, and she puts it back on. A closet is the same room in
-every act: a cot, a kettle, Gail's toolbox, a shelf of supplies, a mop bucket. Up to four times a ring you can step
-into one instead of a cell (L24's four days off).
+## 7. The run between fights: the plan of each floor
 
-| Service | Who | What it costs | Every act |
+### 7.1 The plan
+
+- **What it is.** Every floor of the Site has a guard post at the foot of its stair, and on the guard post's wall hangs
+  the plan of that floor: the Site's own drawing, seen from above, every corridor and every room, each room with the
+  mark the Site gave it. At the start of each act the Beast takes that floor's plan down off the wall. He carries it
+  up the floor, and he chalks his way on it as he goes, so by the stair it carries his route in his one bright
+  colour.
+- **What it shows.** The whole floor, from the guard post at the bottom of the sheet to the stair up at the top. The
+  corridors branch and join, so there are many ways up. Every room shows its kind before he chooses it, by the plan's
+  own marks (the golden rule, LN22). He can see where every corridor goes and what every room holds, and plan a route
+  to the stair.
+- **How he moves.** Up the plan, one room at a time, along a corridor from the room he is in to a room above it. He
+  never goes back down a floor's corridors; the stair is at the top.
+- **Where the spine sits.** Each floor's corridors meet twice before the stair: at a big room in the middle of the
+  floor, and at the last guard post below the stair. Every route goes through both, because the building is built
+  that way, and that is where the act's midpoint and late scene play. Then the stair, and its boss. StS fixes rows for
+  every path in the same way (a monster first, a chest at floor 9 and a rest site before the boss:
+  `docs/yard/research/spire-economy.md` section 5); here the fixed rows are rooms every corridor reaches.
+- **The record.** A room he has cleared gets a chalk mark on its door on the plan, and the plan keeps his line. At the
+  end of a run the three plans are its history.
+
+### 7.2 The plan's key
+
+The key is printed on the plan in the Site's flat style. Its words are the game's own words to the player, so they
+are plain (WORDS rule 9); the marks beside them are the Site's.
+
+| Kind of stop | The plan's mark | Its word in the key | What it is tonight |
 |---|---|---|---|
-| Rest | the cot | a stop | yes |
-| Fix a card: its upgrade, shown beside it before it is taken, and you can back out | Gail and her toolbox | a stop | yes |
-| The shelf: buy | Gail, who charges for everything ("Twenty for the tape.") | cash; looking and leaving are free | yes |
-| Bin a card | Gail | cash, more each time | yes |
-| The deck | the cot | | yes |
+| A fight | a room with its door drawn open, and a class stamp (Safe or Euclid) for a thing, or a guard's badge for a post | Loose | something is loose in there, or guards are holding it |
+| A harder fight | a room with its door drawn open and a red Keter stamp | Worse | one of the hardest things in the Site to hold; it pays more, and says so |
+| A rest | the bunk room, two bunks | Bunks | he sleeps, or Ruth reads him a page and a card gets its better face; one, never both |
+| A shop | the tray lift's hatch | Tray lift | the food lift that runs down to the cells; at the bottom of it is Nan |
+| A find | the stores, a crate | Stores | something left in a crate, taken or left |
+| Something unknown | a room under a black bar | Not on record | the Site never wrote down what is in there |
+| The boss | the stair up, with a page from the book pinned beside it | Stair | the act's boss stands at the top |
 
-**The run's opening choice.** In the first closet, after the first fight, Gail has three things on her shelf she
-doesn't charge for: "I've got three things in here you could use. Take one." What the three are is the mechanic's.
+The key's own words are T7's to set: these say what each word must mean. The class words (Safe, Euclid, Keter) are on
+the stamps in the drawing, never on a control; the voice page lists them as the Site's talk, so a control that said
+one would fail the cold read by rule.
 
-### 6.3 What the player carries, and what can be lost
+**A room under a black bar** holds a piece with nobody to fight, most of the time: a person, a find, or one of the old
+things, which the Site never dared write down. A few hold a fight. What a black bar holds is the piece's, and never
+a trick: it is the reference's "?" room, and the plan says it is unknown.
 
-- **Carried between fights.** Health; the deck (the Beast's cages and stunts); cash, the Beast's own prize money and
-  what he finds; Gail's keys, which he carries from the first closet to the top door; in Act 3, the tower's keys he
-  has found (§7.4); his tally, the count of everything he has locked up, which is the run's score.
-- **What can be lost.** Health, and the run when health reaches nothing. Gail cannot be lost, and nothing he has
-  locked comes open again.
+### 7.3 What it costs
 
-### 6.4 How this differs from the earlier games' boards and from Spire's map
+The route is the cost: rooms taken are rooms not taken, as on the reference's map. Two things are this plan's own.
 
-| | Four Dollars' lead board | Delve's dig | Spire's map | This run layer |
+- **What he leaves loose goes up ahead.** A Keter room he leaves off his route is not gone. Its thing goes up the
+  stairs ahead of him, and it is in the queue at the front gate in Act 3, and in the last fight. The plan shows it:
+  once he is past a Keter room's row, its stamp gets a chalk arrow pointing up the sheet, and the Yard's plan draws the
+  queue at the gate, one mark for each. A route that fights the Keter rooms reaches the gate tired and finds it thin;
+  a route round them reaches it fresh and finds a crowd. How many may come through the gate at once, and how one fight
+  caps them, are A1's and A4's.
+- **The rest is a room.** The bunks, the tray lift and the stores are rooms on the plan, taken in place of a fight,
+  as the reference's rest sites and shops are. Home gives no rest between seams (7.5).
+
+Only the Keter rooms go up: every route walks past most rooms on a floor, and if all of them climbed, every run's last
+fight would be the same crowd. The Keter rooms are few, each is seen ahead, and each is a choice.
+
+### 7.4 What the Porter does with it
+
+In the last fight the Porter holds the gate and opens doors round the yard, and what comes through them is the queue:
+the Keter things this run left loose, each with what it learned on the way up. The last picture of a fast run's gate
+is crowded; a thorough run's is the Porter alone. The ending (section 9) shows only what this run caged.
+
+### 7.5 Home: his own block
+
+His cell and the cells round it, at the bottom of the Site. The run starts there and ends there.
+
+- **At the run's start.** After the first fight, on his own block, he passes Cell One, and Nan holds three things out
+  through her bars: "I've kept these for sixty years. Take one." What the three are is the mechanic's. It is the run's
+  opening choice (the reference's Neow), and it costs no room.
+- **At each seam.** He takes the act's catches down to his block, and the act's home scene plays there: the block
+  filling, Gus, Nan. It is a scene with lines over a picture, not a screen with one choice.
+- **During an act.** Home reaches him through the tray lift. On every floor there is a hatch in the wall where the
+  trays go down to the cells, and at the bottom of the shaft, far below, Nan sits in her armchair in Cell One with her
+  sixty years of things. She sends up what he buys on a tray, takes a card off his hands for a price, and calls her
+  prices up the shaft. Her shadow on the wall of the shaft is far too big, and when he leans in, it shrinks back
+  behind her chair.
+- **The block fills.** In Act 1 every door on it stands open. In Act 2 most are shut, each with a mark. In Act 3 every
+  one is shut, and Nan has not heard it this quiet in sixty years.
+
+### 7.6 What the player carries, and what can be lost
+
+- **Carried between fights.** Health; the deck; prize money; trophies; the chalk; his camera; each floor's plan, with
+  his route on it; the cells he has filled; the Keter things he left loose, waiting at the gate; Ruth and the book.
+- **What can be lost.** Health, and the run when health is gone. Ruth, from Act 2's midpoint to its close. Whether a
+  caught thing can get out of its cell is T3's (research fork 8.6). The story holds either answer and promises
+  neither: no line says that what he shuts stays shut. If a hold can break, its story is the Porter passing that door.
+
+**Trophies, not keepsakes.** The relics are trophies: a host's shelf of things taken from an elite's or a boss's own
+room. "Keepsakes" is the second game's word for its own growth (research binds section 4), and a trophy is the
+format's (a trophy of the game's own design, never a plaque of a platform's shape: `format-21`).
+
+### 7.7 How this plan differs from the reference's map and from the earlier games' run layers
+
+| | The reference's map | Four Dollars' lead board | Delve's tunnels | This plan |
 |---|---|---|---|---|
-| The shape | Leads that appear one a day | A cross-section of blocks you dig through | A graph of floors going up | A ring of doors round a tower, closing inward act by act |
-| What you see first | One new lead | The cells next to your tunnels | The whole act | The whole plan, and what is behind a door only through its window as you pass |
-| How you move | Pick a lead | Dig left, right or down | Up one node a floor | Either way round the ring, into the doors you choose |
-| What a choice leaves behind | Leads go cold | Noise: later fights are heavier | Nothing | Every door you open is locked behind you with a tally; every door you pass stays open |
-| Rest, upgrade, shop | The office and the city | The house, up the shaft | Nodes on the map | Gail's closet, on every stretch |
-| Who draws the record | The game | You, as tunnels | Nobody | You, as tallies on the Foundation's plan |
+| What it is | an abstract tower of nodes | a city's leads, a day at a time | a dug cross-section | the floor's own plan from its guard post, in the Site's marks |
+| What is seen | the whole act's graph and every node's kind | one new lead a day | the cells beside your tunnels | the whole floor, every room's kind, every corridor |
+| How you move | up one node, never back | pick a lead | dig left, right or down | up a corridor to a room above, never back |
+| Where every route meets | fixed rows: a monster, a chest, a rest | none | none | the middle room and the last guard post, where the act's spine plays |
+| What a choice costs | the rooms not taken | days | what you dig is heard | the rooms not taken, and a Keter room left loose is at the gate |
+| Rest, upgrade, shop | nodes on the map | the office and the city | the house | the bunks and the tray lift, rooms on the plan; Nan at the bottom of the shaft |
+| What the map becomes | the path you took | nothing | your tunnels | three plans with his chalk line and a mark on every door he shut |
 
-## 7. The spine, the pool, and three runs
+**Why the reference shows the whole act (L80).** The owner said why himself, writing the yard's brief: "The reason
+for paths in other games is encounter economy. Free roam rewards taking every encounter." (`docs/yard/BRIEF.md`, the
+leads section). A map of paths makes a player choose which fights, rests and shops to meet, and shows them all so the
+choice can be planned; his golden rule (LN22) is that showing. Read from the screen's own shape, not from a statement
+of its makers: the reference shows every room's kind so that an elite is a risk the player takes on purpose, and a rest
+site placed before a boss is something a route is planned toward. This plan keeps both and adds one thing of the
+story's: an elite walked past is a risk put off, not removed.
 
-The spine is what every run sees, act by act (L15). The pool sits around it; Act 1's is the largest (15, 11, 8).
-Each piece has a way in (the first thing you read when you open the door) and a way out (the line when you leave,
-L111). A pool piece names only people and things the spine has shown by its day, or that it shows itself. Every
-optional step pays at once (default 10).
+**Why this is not the lead board.** The first two games of the yard ran on the chassis's lead board. The owner asked
+for branching paths here, by name. The board's leads go cold and come a day at a time; here nothing is hidden and
+nothing goes cold. A plan of branching paths is a new run layer in core, and an ask to the harness (`T2-site-plan`).
 
-### 7.1 Act 1, *The Outer Ring*
+## 8. The spine, the pool, and three runs
 
-| Slot | Day | Scene | What it shows, and its lines |
+The spine is what every run sees, act by act (L15). The pool sits round it, and Act 1's is the largest (18, 12, 10).
+Every case has a way in and a way out (L111). A pool piece names only people and things the spine has shown by its
+row, or that it shows itself. Every optional step pays at once, and a way out is true whether or not the run takes the
+step: it leaves the step to do and never says it was done. One pair an act is linked as a follow-up (L14). The
+narration says "you".
+
+**Rows.** A scene's row is how far up the floor's plan it sits, from 0 at the guard post to 12 at the stair: the
+bible's `day`. The midpoint is row 6 (the middle room) and the late scene row 10 (the last guard post). A pool piece's
+row is the lowest it can stand on; it may stand on any room of that kind above it.
+
+### 8.1 Act 1, *The Deep Cells*
+
+| Slot | Row | Scene | What it shows and says |
 |---|---|---|---|
-| intro | 0 | *Day Ninety-Nine* | Section 8's three pictures |
-| call | 0.5 | *After You* | The Beast: "No, no. After you." The Bellhop touches his cap, steps out and walks away round the ring. Every door he passes swings open. The Beast looks back at his wall. "I was one day off a hundred." Then: "Fine. Everybody back in." |
-| cold open, one of three | 1 | *Across the Way* / *Night Shift* / *Out of Every Door* | The cell across the walkway, open, and the thing that has watched you through its window for ninety-nine days / two night guards with batons: "Get back in your cell!" The Beast: "You first." / things stepping out of every open door on your stretch |
-| home | 1.5 | *A Closet* | You open a closet door, and a woman in overalls swings a wrench at you. She sees who you are and lowers it. Gail: "Everybody down here knows you. You never hurt anything. You just lock it up." Then: "I'm Gail. Every door on this ring just opened by itself, and I'm the one who fixes them." The Beast, looking at the keys on her belt: "Do those lock?" Gail: "Every door on the rings. Not the tower, that's management's." Then: "I fix the doors. I don't sit behind them." The Beast: "Deal. You keep out of the cells, and I borrow the keys." She hands them over. The opening choice (§6.2). |
-| midpoint | 6 | *Officer Hollis* | A guard backed into a dead end, with things closing in. After the fight, Hollis points his baton at you: "Back in your cell. That's an order." The Beast puts him in an empty cell instead, "for your own safety, Officer." Gail: "That's Hollis. Twenty years on this ring, and he's never once looked in a cell." Hollis, through the window: "A little bellhop woke up the Lump, the big one in the last cell, and laid it down across the gate. Every door opened as he went by." |
-| late | 10 | *Under Its Arm* | You pass Hollis's cell, and it is open and empty. Gail: "Somebody let him out." On the last stretch there is a snoring you can feel through the floor, and things have gathered round it. After the fight you see the gate: something the size of a bus is asleep across it, and a pair of legs in uniform sticks out from under one arm. Gail: "That's Hollis under there. He's still breathing." |
-| boss | 12 | *The Lump* | "The Lump fills the gateway, and every breath it takes rattles the gate." The Beast, whispering: "Okay. Last one to wake it up wins." It wakes. |
-| cutscene | 13 | *The Outer Ring, Locked* | Section 8 |
+| intro | 0 | *Ninety-Nine* | Pictures 1 and 2 of the introduction (section 9) |
+| call | 0.5 | *After You* | Picture 3. The Beast: "No, no. After you." "He touches his cap and goes first. Halfway up the block he stops and holds one more door. Something big shuffles out of it and puts its face to the wall." The Counting Man: "One. Two. Three." The Beast: "I had one day to go!" "You take your camera down off the wall." The Beast, into it: "Right. Everybody back in." |
+| cold open, one of three | 1 | *Hall Moths* / *Two Guards* / *The Drain* | The first fight, on his own block (below) |
+| home | 1.5 | *Cell One* | "The cell at the end of your block has stood open all night, and the old woman in it hasn't got up from her armchair." Nan: "Shut the door behind you, dear. There's a draught." Nan: "That was the Porter at your door. Never tell him to go first." The Beast: "I told him to go first." Nan: "I've kept these for sixty years. Take one." The opening choice. In the picture her shadow is huge on the wall behind her, and it is shrinking back behind her chair |
+| after the first room | 2.5 | *Shut Out* | The Director, on the speakers: "This is the Director. The shelters are shut, and they stay shut. If you are not in one, I'm sorry." "The young woman who brings your tray comes running up behind you with her binder." The Beast: "Ruth! Say hello to everybody." Ruth: "She shut the shelter with me outside it." Ruth: "And you took the camera off the wall." The Beast: "Your book says to keep a camera on me at all times." |
+| midpoint | 6 | *The Night Shift's Lockers* | The middle room of the floor. "Every locker in the night shift's row hangs open and empty, except the one at the end, and things have gathered round that one." After the fight, Gus, through the locker door: "We all hid in these. It counted to a hundred, and then it found everyone but me." The Beast: "Gus! There's a cell free next to mine." Gus: "You can't put me in a cell. I'm staff." Ruth, reading from the book: "Anyone who has been near an anomaly is held for observation." The Beast: "You've been near me." Gus: "So has she!" The Beast: "She's got the book." Its close: "You shut Gus back in his locker, and he holds the door closed from the inside." |
+| late | 10 | *Cell Nine* | The last guard post, and the empty cell beside it. "Cell Nine stands open. Its walls are scratched all over with tally marks, in rows of a hundred." The Beast: "It's been counting in here for years. I like it already." Ruth, reading its page: "The Counting Man. Do not hide from it." Ruth: "I've been hiding behind you all night." Its close: "Close by, in the dark, the counting gets to ninety." |
+| boss | 12 | *The Counting Man* | "At the end of the block, in the dark, something big with its face to the wall has counted to ninety-nine." The Counting Man: "Ninety-nine." The Beast: "One hundred! Found you!" Its close: "The Counting Man puts its face to the wall of its cell and starts again from one, in a whisper." |
+| cutscene | 13 | *Ninety-Nine to Go* | Section 9 |
 
-**Pool** (15). Two pairs are linked (L14).
+**The cold opens** (a run sees one).
 
-| Piece | Day | Kind | The way in | The way out | Optional step, and its pay |
+| Scene | Way in | Way out |
+|---|---|---|
+| *Hall Moths* | "Moths as big as dogs are batting at every light on your block." | "The last moth goes into its cage, still trying to get at the light." |
+| *Two Guards* | "Two night guards come round the corner with nets. 'Back in your cell!' one of them shouts." The Beast: "You first." | "You shut them both in one cell, and chalk a mark on the door for each of them." |
+| *The Drain* | "Grey hands are coming up out of the drain in the floor of your cell, feeling for ankles." | "You put the grate back and stand on it." |
+
+**Pool** (18). Kind is the room's mark on the plan.
+
+| Piece | Row | Kind | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
-| *Next Door* | 2 | fight | "The cell next to yours is open. Whatever lives there knocked on your wall every night for ninety-nine nights." | "It goes back in. After a while it knocks, once." | *Knock back*: it knocks the way to the nearest closet. A tip. |
-| *The Drain* | 2 | fight | "Something is coming up out of the floor drain, a little at a time." | "You put the grate back and stand on it." | *Plug every drain on this stretch*: a card |
-| *The Sump* | 4 | fight, follows *The Drain* | "Every drain on the ring runs down to one pit, and the rest of it is down there." | "The pit goes quiet." | |
-| *The Tenant* | 2 | no fight | "A man in a dressing gown sits in his open cell with a newspaper." The man: "I've lived here eleven years. I'm not going out in that." The Beast: "You're my favourite." | "You shut his door for him. He waves." | *Stay for tea*: healing |
-| *The Locker Room* | 3 | no fight | "The guards' lockers are all hanging open. Somebody left in a hurry." | "You lock the lockers too. You can't help it." | *Go through the pockets*: cash |
-| *Moths* | 3 | fight | "A cell full of moths, and every light near it has gone out." | "The lights come back on, one at a time." | *Gail changes the bulbs*: a card |
-| *The Kennels* | 3 | fight | "The tracking dogs are out. One of them is walking on its back legs." | "You count them back in. There's one more than the chart says." | *Read the kennel chart*: a tip |
-| *The Extra Dog* | 5 | fight, follows *The Kennels* | "The dog that isn't on the chart is sitting in the walkway, waiting for you." | "It walks into a kennel of its own and lies down." | |
-| *The Freezer* | 4 | fight | "The canteen's walk-in freezer stands open, and something frozen in with the meat is thawing out." | "You shut the freezer and turn it down as cold as it goes." | *Take the canteen's bread*: healing |
-| *The Rec Room* | 4 | fight | "The guards' rec room. The television is still on, and things are sitting in front of it, watching." The Beast: "Nobody move till it's over." | "You turn the television off. Nobody likes that." | *Take the pot off the card table*: cash |
-| *The Showers* | 5 | fight | "Every shower in the staff block is running, and something in the steam is humming along." | "You turn the taps off, one by one." | *Wash the night off*: healing |
-| *The Mail Cart* | 6 | fight | "A mail cart rolls along the walkway on its own, and the parcels on it are moving." | The Beast, at the cart: "I'll sign for all of them." | *Open the one with your name on it*: a card |
-| *The First-Aid Room* | 6 | no fight | "The ring's first-aid room, empty, with every cabinet open." | "You lock the cabinets. You take the plasters first." | *Patch yourself up*: healing |
-| *The Long Stretch* | 5 | elite | "This stretch of walkway goes on far longer than the ring is round." | Gail: "That's forty metres of walkway. You were in there an hour." | |
-| *Side by Side* | 7 | elite | "Two cells next to each other, both open, and the same thing standing in both doorways." | "You lock them in together. They seem happier." | |
+| *The Tenant* | 2 | not on record | "A man in a dressing gown sits in his open cell with a newspaper. 'I've lived here eleven years,' he says. 'I'm not going out in that.'" The Beast: "You're my favourite." | "You shut his door for him, and he waves." | Stay for tea: healing |
+| *The Coat Rack* | 2 | loose | "A coat rack is following you down the block, one step behind." | "It stands in its cell, one step back from the door." | Cage it with the coats still on: a card |
+| *The Laundry* | 2 | loose (hall moths) | "Every dryer in the laundry is still turning, and moths are fluttering out of each one." | "The dryers stop, one by one." | Go through the pockets: prize money |
+| *The Drains* | 3 | loose (rats) | "The drains are full of rats, and they all move together, like one animal." | "They all go into one cage, and not one of them will keep still." | Count every one of them: a card |
+| *Two Chairs* | 3 | loose | "Two office chairs roll after you down the block, side by side." | "You wheel them into a cell and shut the door." | Ride one to its cell: prize money |
+| *The Third Chair* | 7 | loose, follows *Two Chairs* | "There were three chairs. This one is angry about the other two." | "It gets the cell opposite, where it can glare at them." | |
+| *The Guard Post* | 3 | loose (night guards) | "Four night guards have barricaded the guard post, and every net they have is pointed at you." | "You give each of them a cell of his own, and one asks if he can keep his helmet on." | Leave them an enormous tip: a tip |
+| *The Prize Cupboard* | 3 | not on record | "A cupboard of things nobody wanted: forty left shoes, a box of keys to nothing, and a trophy for second place." | "You take the trophy. Somebody down here is going to win it." | Take the lot: a card |
+| *The Showers* | 4 | loose (drain hands) | "Every shower in the staff block is running, and grey hands are coming up through the plugholes." | "You turn the taps off, one by one." | Wash the night off: healing |
+| *The Room With No Door* | 4 | not on record | "A room with four blank walls, and in one of them a brand-new fire door, standing open under a green sign." Ruth: "We kept the Porter in a room with no door. Last month somebody fitted it with a fire door. Every room has to have one." | "You shut the fire door. It swings open again behind you." | Read the notice on the door: a tip |
+| *The Padded Cell* | 4 | not on record | "Something is tapping from inside the wall of an empty cell, very softly. 'Could I have the one with the felt on the walls?' it asks." | "You give it the padded cell. It taps once, and goes quiet." | Fetch it a blanket: healing |
+| *A Thousand Crates* | 5 | loose | "The deep store holds a thousand crates, and something is hiding in one of them." | "It was in the last crate you looked in." | Count to ten before you start looking: a card |
+| *The Mirror* | 5 | not on record | "The thing in the mirror at the end of the block shows everyone what they're most afraid of. In the mirror, you're locked in a cell." The Beast: "Can I have that one?" | "The thing in the mirror hides behind your reflection, and you turn the mirror to face the wall." | Have a proper look first: a tip |
+| *One Wish* | 5 | not on record | "In a cell lined with gold sits something very old. 'Name your wish,' it says, 'and I go free.'" The Beast: "I wish you were back in your cell." | "It has to give you what you wished for. It goes back into its cell, shuts the door behind itself, and holds it shut." | Ask for a second wish: a card |
+| *The Hall Monitor* | 7 | worse | "Something in a guard's cap is walking the block, shutting doors on anyone it finds." The Beast: "Hey. That's my job." | "It goes into a cell, and shuts the door itself." | |
+| *Side by Side* | 7 | worse | "Two cells next to each other, both open, and the same thing standing in both doorways. 'Not you,' it says from both of them. 'Anyone but you.'" | "You shut them in together. They seem happier." | |
+| *The Gym* | 8 | loose | "Something in the gym is doing push-ups, and it hasn't stopped once in years." The Beast: "What number are you on?" | "It goes on doing them in a cell, and you chalk its count on the door." | Count them with it: a card |
+| *Ten Thousand Years* | 8 | not on record | "At the back of the old wing, something sits very still in a cell older than the Site. 'I have waited in the dark for ten thousand years,' it says." The Beast: "Then a hundred days will fly by!" | "You chalk its first day on the door, and it backs away from the bars." | Sit in with it for a minute: healing |
 
-### 7.2 Act 2, *The Inner Ring*
+Between the first fight and the first room of the plan a run reads one home scene, *Cell One*: five lines and the
+opening choice. Ruth comes back after that first room, in *Shut Out*, and is with him from then on, so a piece of row
+3 or later may give her a line; one does. Gus is met at the midpoint, and no pool piece has him. *The Room With No
+Door* stands no lower than row 4, after Nan has named the Porter and Ruth has come back. It says why he was loose, for a
+run that finds it, and costs nothing to a run that never does.
 
-| Slot | Day | Scene | What it shows, and its lines |
+### 8.2 Act 2, *The Offices*
+
+| Slot | Row | Scene | What it shows and says |
 |---|---|---|---|
-| cutscene | 0 | *Floodlights* | Section 8 |
-| home | 0.2 | *The Inner Closet* | Gail, unpacking a second toolbox: "I keep my good tools in this one. Don't touch the blue one." |
-| call | 0.5 | *Dr. Okafor* | A lab door opens a crack, and a woman in a lab coat looks at the keys on your belt. Dr. Okafor: "Gail. Tell me you didn't give him your keys." Gail: "He asked nicely. This is Dr. Okafor. She wrote your file." The Beast: "I loved it." Dr. Okafor: "That bellhop let the Hands out first. It's holding the vault door open for him. He's going up through the tower to the top door, and everything he lets out is going with him." Then: "We kept him in a room with no door. Tonight it had one." |
-| cold open, one of three | 1 | *Every Window* / *Barricade* / *The Tall One* | Things pressing out through every cracked window on the stretch / researchers behind a wall of desks, and something on the other side of the desks / something tall walking the ring, ducking under every light |
-| midpoint | 6 | *The Window* | Along the observation corridor, arms reach out of every window. One gets Gail by the arm, and you pull her free. After the fight her arm is in a sling made from a mop rag. Gail: "It got my arm." She looks down the ring at the vault door. "That's the same one holding the door." |
-| late | 10 | *The Vault Door* | The round vault door into the tower stands open, and every window round it has arms out of it, all holding on. The things gathered under them fight you for it. |
-| boss | 12 | *The Hands* | "Arms come out of every window round the vault door, and all of them are holding it open." Gail: "That's the one that had my arm." The Beast takes one of the hands and shakes it. "Nice grip." |
-| cutscene | 13 | *The Inner Ring, Locked* | Section 8 |
+| home | 0 | *The Block, Busier* | At the seam, on his block. "Most of the doors on your block are shut now, each with a chalk mark on it. Gus's locker is open and empty." Gus, running past the end of the block: "Don't look at me. I got out." Ruth: "They'll come for me up there. I've been on your camera all night." |
+| cutscene | 0.2 | *The Offices* | Section 9 |
+| call | 0.5 | *The Microphone* | "The Director has left her microphone on." The Director: "Thirty years I've kept this place shut. I have two hundred people in the shelters, and I'm taking them home." The Porter: "I'll hold the gate for them myself, Director. The shutters I leave to you." The Director: "And everything else walks out behind them." The Porter: "Everything that wants to." The Beast: "Nobody's going home. Everybody's going in a cell." |
+| cold open, one of two | 1 | *Nets* / *Lab Rats* | Below |
+| midpoint | 6 | *Held* | The middle room: the hall outside the shelters. The Director, on the speakers: "The junior with the binder has been with the Beast all night. I've watched her on its camera. She is off my staff. Hold her." Ruth: "Six years, and she doesn't know my name." The Beast: "Nobody puts Ruth in a cell but me." The fight: the guards who come for her. After it, Ruth: "You didn't mean that." The Beast: "It's a very nice cell. It's next to Nan's." Its close: "You shut Ruth in the cell next to Nan's. She pushes the book out through the bars at you." |
+| late | 10 | *The Board* | The last guard post: the control room's door. "The last guards stand three deep outside the control room. Through the glass, every light on the big board is red." Its close: "Through the glass the Director turns her key, and the light for the front gate goes green." |
+| boss | 12 | *The Director* | "The Director stands at the lift to the yard with her coat on and her key in her hand." The Director: "Stand aside. My people are going home." The Beast: "Congratulations, Director. You've won a hundred days in a cell!" Its close: "The Director sits in a cell with her coat still on." |
+| cutscene | 13 | *The Only Door* | Section 9 |
 
-**Pool** (11). One pair is linked, and one piece carries a key into Act 3 (L14).
+**The cold opens** (a run sees one).
 
-| Piece | Day | Kind | The way in | The way out | Optional step, and its pay |
+| Scene | Way in | Way out |
+|---|---|---|
+| *Nets* | "Guards with nets are waiting at the top of the stair." | "They go down the stair in cages, still holding their nets." |
+| *Lab Rats* | "The rats from Lab Two have got out, and they're the size of cats." | "Every rat in the corridor is in a cage, and not one of them looks sorry." |
+
+**Pool** (12). No piece gives Ruth or Gus a line: she is held from the midpoint on, and a piece can stand on any row
+above its own.
+
+| Piece | Row | Kind | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
-| *The White Room* | 2 | fight | "A room whose lights have never once gone off. The thing in it has been in there a hundred days." The Beast: "A hundred days! Well done." | "You shut the door and leave its lights on, the way it likes them." | *Read the tally on its wall*: a card |
-| *The Tank* | 2 | fight | "A water tank as tall as the room, cracked down one side, and the water is going down." | "You top it up with the fire hose." | *Gail patches the crack*: a card |
-| *The Grow Room* | 3 | fight | "A grow room where everything grows toward whoever is talking." | "You water them very quietly." | *Pick the fruit*: healing |
-| *Ten Thousand Mice* | 3 | fight | "Ten thousand white mice, and every one of them turns its head at the same time." | "They go back in their cages in step." | *Count them back in, all of them*: a card |
-| *One Mouse* | 5 | fight, follows *Ten Thousand Mice* | "One mouse didn't go back in, and it's been eating." | "It gets a cage of its own." | |
-| *Dr. Okafor's Office* | 4 | no fight | "Dr. Okafor's office, with your file open on the desk." | "You lock her office. You keep the file." | *Read your own file*: a tip. The file, read out: "Kept on the outer ring. Has never once tried to leave. Whatever it shuts in stays shut. Do not give it a key." |
-| *The Test Floor* | 4 | fight | "A test is still running. The speaker is reading instructions to an empty room, and something in there is following them." | "You finish the test for it." | *Take the test's prize*: cash |
-| *The Copy* | 5 | elite | "The thing in this cell turns into whoever spoke to it last. You say hello." | "It goes in. It still looks like you, and it's sulking." | |
-| *The Freight Lift* | 6 | fight | "The big freight lift is riding up and down on its own, and something is riding with it." | "You stop the lift between floors." | *Take the lift key off its panel*: a piece of the kit, carried into Act 3 (§7.4) |
-| *The Cleanup Crew* | 7 | elite | "Men in masks with flamethrowers, come down to burn whatever is loose. That includes you." Their leader: "We don't do cages." | "They do now." | |
-| *The Break Room* | 8 | no fight | "The researchers' break room, and a birthday cake that nobody got to cut." | "You lock the fridge." | *Cut the cake*: healing |
+| *The Typing Pool* | 2 | loose | "Forty typewriters are all typing the same page by themselves." | "They stop, all on the same letter." | Read the page: a tip |
+| *The Filing Room* | 2 | not on record | "Clerks are hiding in the filing cabinets, one to a drawer." The Beast: "Alphabetical. I love it." | "You chalk a mark on every drawer." | Shut every drawer: prize money |
+| *The Meeting* | 2 | loose | "A meeting has gone on in this room since the doors opened, and nobody at the table has stood up. 'This meeting is not over,' says the thing at the head of the table." The Beast: "Any other business? No? Great!" | "The meeting is over." | Take the minutes: a tip |
+| *Overtime* | 3 | loose (office staff) | "A whole office is still at its desks, because nobody told them to stop. They look up, and every one of them reaches for the alarm." | "Every one of them gets a cell, and goes on working in it." | Give every one of them a prize: a card |
+| *Lab Four* | 3 | loose (lab things) | "Lab Four's small things are out, and every one of them is terrified of you." | "Every one of them has a cell of its own, and is hiding at the back of it." | Give each of them a nicer cell than the lab did: a card |
+| *The Last One in Lab Four* | 5 | loose, follows *Lab Four* | "One of Lab Four's small things got away, and it isn't small any more." | "It's in a cell, and it's still growing." | |
+| *The White Room* | 4 | not on record | "A white room with the lights on full, and a tally on the wall up to ninety-nine. Something inside is waiting for one more day." The Beast: "One more day. I can do one more day." | "You shut the door for it. It still has one day to go." | Give it its hundredth day: prize money |
+| *Her Desk* | 4 | not on record | "A desk in the corner of the typing pool, with six years of notes about you pinned over it, all in Ruth's handwriting. Its monitor is showing you, standing at the desk." | "You put everything back where it was." | Read what she wrote about you: a tip |
+| *The Quiet Room* | 4 | not on record | "A sign on the lab door asks for silence. Whatever is inside eats every sound it hears, and nothing on this corridor has made one in years." The Beast, to the camera, as loud as he can: "Hello, everybody!" | "It's hiding at the back of its cell with every hand it has over its ears." | Sit in the quiet for a minute: healing |
+| *Burned Open* | 5 | loose (the burn team) | "A cage you filled an hour ago has been burned open, and there is nothing left in it. Men in masks are walking away." The Beast: "That one was mine." | "They go into the cage next to it." | |
+| *The Copier* | 5 | worse | "In the dark print room the copier is running, and wrong copies of you are walking off the tray. 'Oh no,' they say, all at once. 'It's the real one.'" | "The copier jams. The last wrong Beast goes into a cell, and it's sulking." | |
+| *The Burn Team* | 7 | worse | "Men in masks with flamethrowers have come down to burn whatever is loose, and that includes you. 'We don't do cages,' their captain says." | "They do now." | |
 
-### 7.3 Act 3, *The Tower*
+### 8.3 Act 3, *The Yard*
 
-| Slot | Day | Scene | What it shows, and its lines |
+| Slot | Row | Scene | What it shows and says |
 |---|---|---|---|
-| cutscene | 0 | *The Tower* | Section 8 |
-| home | 0.2 | *The Supply Room* | Gail's keys don't fit the tower, so the Beast lifts the supply room's door off its hinges. Gail: "That's going in my report." She puts it back on. |
-| call | 0.5 | *The Top Door* | From the bottom of the stairwell you can see all the way up. At the top, the Bellhop stands with his hand on the last door, and the night sky shows through its little window. Gail: "That's the door to the top. My street is right on the other side of it." The Beast: "Then nobody's going through it." Gail: "Only the Director has a key to that door." |
-| cold open, one of three | 1 | *Tower Security* / *The Stairs* / *Open Plan* | The tower's own guards, in riot gear / things from the rings coming up the stairwell behind you / a floor of desks, and something moving under them |
-| midpoint | 6 | *The Director* | The Director's office. Her guards fight you at the door. Inside, she is behind her desk with the microphone. Director Greer: "I'm prepared to offer you a very nice cell." The Beast cages her. From inside, as he opens her drawer: "That's the key to the top door. Don't you dare." He takes it. |
-| late | 10 | *Hollis Again* | On the landing below the top, things are crowding up the stairs. After the fight, a cupboard door opens, and Hollis is in it, bandaged, his arm strapped up. Hollis: "I've hidden in six rooms tonight, and that bellhop opened every one of them." Then: "Lock me in something. Please." The Beast does, gladly. |
-| boss | 12 | *The Bellhop* | "At the top of the stairs, the Bellhop holds the last door open a crack. Behind you, everything still loose in the Site is coming up the stairs." The Bellhop: "Everything should be out." Gail: "If that door opens, all of it goes down my street." The Beast: "Nobody's leaving." Then one line for each tower key the kit holds (§7.4). |
-| ending | 13 | *Everybody Back In* | Section 8 |
+| home | 0 | *The Block, Full* | At the seam, on his block. Nan: "Much quieter. I haven't heard it this quiet in sixty years." "Gus is sitting on the floor outside his locker, with his arm in a sling." Gus: "I've hidden in six rooms tonight, and he's opened every one. Lock me in something. Please." The Beast: "Gladly." |
+| cutscene | 0.2 | *The Yard* | Section 9 |
+| cold open, one of two | 1 | *Loose Dogs* / *The Loading Dock* | Below |
+| midpoint | 6 | *First One Out* | The middle of the yard. "Something gets through the gate, and the Porter waves it off down the road toward the town." The fight is on the road. After it: "You catch it halfway down the hill, and carry it back up in your arms." The Beast: "Nobody leaves early." Its close: "It goes into a cage with a view of the gate." |
+| late | 10 | *The Queue* | The last stretch of the yard below the gate. "Everything left in the yard has lined up at the gate, and the Porter is letting it out one at a time. At the front, the biggest thing from the bottom of the Site is begging him to hurry." The Thing Downstairs: "Please. He's coming." The Porter: "Everyone in their turn." The Beast: "Excuse me. Sorry. Coming through." How long the queue is, is what the run left loose. Its close: "The front of the queue is in cages. The biggest one has all its eyes shut, and the rest have gone very quiet." |
+| boss | 12 | *The Front Gate* | "The Porter stands in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard." The Porter: "Do come through, all of you." Ruth: "If they get through that gate, all of it goes down my street." The Beast: "Nobody's leaving. Everybody back in!" Its close: "The yard is empty. The Porter stands alone in the gateway, still holding the gate." |
+| ending | 13 | *Day One* | Section 9 |
 
-**Pool** (8). Two rooms and two elites give a tower key (§7.4).
+**The cold opens** (a run sees one).
 
-| Piece | Day | Kind | The way in | The way out | Optional step, or what it gives |
+| Scene | Way in | Way out |
+|---|---|---|
+| *Loose Dogs* | "Three of the Site's dogs are loose in the yard, and each has far too many teeth." | "Three dogs, three cages, and one of them is wagging." |
+| *The Loading Dock* | "Things are coming up under the loading dock's shutters." | "The shutters are down again, and you've parked a truck against them." |
+
+**Pool** (10).
+
+| Piece | Row | Kind | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
-| *The Front Desk* | 2 | no fight | "The tower's front desk, and the receptionist is still at it." The receptionist: "Do you have an appointment?" The Beast: "I do now." | "You lock her in with the visitors' book. She keeps the pen." | *Sign the visitors' book*: a tip; she tells you which floor the guards keep their armoury on |
-| *Payroll* | 3 | no fight | "Payroll's office, and the safe is standing open." | "You lock the safe, and then the office." | *Take the cash*: cash |
-| *The Canteen* | 3 | fight | "The tower's canteen. Things from the rings got up here before you, and they're eating everything." | "You lock the kitchen behind them." | gives the canteen key, when the kit lacks it |
-| *The Security Office* | 4 | elite | "The night shift, with a screen for every cell in the Site. They've watched you all night." | "You lock them in with their screens. They can keep watching." | gives the armoury key, always |
-| *The Loading Dock* | 5 | fight | "Everything that came up in the freight lift is waiting on the loading dock." | "You roll the shutter down." | gives the lift key, when the kit lacks it |
-| *The Board Room* | 7 | elite | "The Site's managers, round a table, on a call to the people above the Director." | "You lock them in, still on the call." | gives the stairwell key, always |
-| *The Copy Room* | 6 | fight | "The copier is running by itself, and what's coming out of it isn't paper." | "You unplug it and lock the room." | *Take the spare toner*: a card |
-| *The Ledge* | 8 | no fight | "A little garden on a ledge of the tower, with a bench and a view of every ring you've locked." | "You get up and go on." | *Sit down for a minute*: healing |
+| *Over the Fence* | 2 | loose (fence walkers) | "Long thin things are stepping over the fence as if it were a garden wall, and every one of them is looking back at you." | "Nothing tall is left on the fence." | Close the gap: a card |
+| *The Floodlights* | 3 | loose (floodlight moths) | "Moths as big as cars are battering the floodlights." | "The floodlights come back on, one pole at a time." | Leave one light on for them: a tip |
+| *The Kennels* | 3 | loose (kennel dogs) | "The tracking dogs are out, and one of them is walking on its back legs." | "You count them back in. There's one more than the chart says." | Read the kennel chart: a tip |
+| *The Extra Dog* | 5 | loose, follows *The Kennels* | "The dog that isn't on the chart is sitting in the yard, waiting for you." | "It walks into a kennel of its own and lies down." | |
+| *The Storm Drains* | 4 | loose (storm hands) | "Out by the motor pool, hands are coming up out of a storm drain as wide as a car." | "The drain gurgles, and gives up something shiny." | Feel down the drain for it: prize money |
+| *The Gatehouse* | 4 | loose (gate guards) | "The last guards are holding the gatehouse, and they've been told you are the worst thing in the yard." | "The guards are in cages. From there they can see who is holding the gate." | Drink their tea while it's hot: healing |
+| *The Motor Pool* | 5 | worse | "In the motor pool, a Site van has started its own engine, and it's pointed at the gate." | "The van idles in its cage. It seems very disappointed." | |
+| *The Radio Room* | 5 | not on record | "The gatehouse radio is on, and a voice from the town keeps asking what all the noise is." | "You switch the radio off." | Tell the town it's a storage company having a busy night: a tip |
+| *The Old Watchtower* | 5 | not on record | "An old watchtower stands by the fence, with its searchlight dark." | "From up here you can see the whole yard, and everything heading for the gate." | Turn the searchlight on: a tip |
+| *Very Still* | 7 | worse | "Between two floodlight poles stands something just as tall, keeping very still." The Beast: "I can see you!" "'No, you can't,' it says." | "It keeps very still in its cage, too." | |
 
-### 7.4 The collectible: the tower's keys
+### 8.4 No kit: what the run left loose, instead
 
-- **What they are.** At the top landing, the Bellhop can open more than the last door: four other doors give onto the
-  landing, and whatever is behind each one comes out when he opens it. A key to one of them, found on the way up,
-  lets the Beast lock that door before the fight starts. This is the genre's "beat the last boss's helpers first", in
-  this world's words: the helpers are what is behind his doors.
-- **The fixed piece.** The top door key, taken from the Director's desk at Act 3's midpoint on every run. The ending
-  gives it to Gail.
-- **The dealing rule.** The kit holds the top door key and at most four others, one of each kind. *The Freight Lift*
-  in Act 2 can carry the lift key in. In Act 3, *The Canteen* and *The Loading Dock* give their key when the kit lacks
-  that kind; *The Security Office* and *The Board Room* always give theirs. Nothing is given at the landing: the kit
-  has no floor. No elite's kind can be carried in, so no elite's key is ever one the kit already holds.
-- **The promise.** Every run ends with one to five keys, the top door key counted. A run that took none still gets
-  the top door shut, after the hardest fight. Two runs with different keys see different ending panels (section 8).
+Default 6 of the method, a kit built from finds and spent at the last boss, is not taken. What makes a run's route its
+own is what it left loose: those things are the queue and the last fight, and the last picture is the run's own block
+with its own catches behind its own marks. Two routes meet two last fights. A kit that took the Porter's doors off one
+by one would pay the same thoroughness a second time, and make the last fight easier for exactly the routes that
+already found it thin.
 
-| Kind | The key | Where from | What it keeps shut at the last fight | The line when the kit holds it | In the ending |
-|---|---|---|---|---|---|
-| `top` | the top door key | Act 3 midpoint, every run | nothing; the ending uses it | | Gail locks the top door with it. |
-| `armoury` | the armoury key | *The Security Office* (elite) | the tower's guards, with their guns | "You lock the armoury. The guards stay where they are." | "The guards are still in the armoury, playing cards." |
-| `lift` | the lift key | *The Freight Lift* (Act 2) or *The Loading Dock* | the big things riding the freight lift up | "You lock the lift. Nothing big is coming up the shaft." | "Something in the stopped lift is knocking, politely." |
-| `canteen` | the canteen key | *The Canteen* | the hungry things in the kitchen | "You lock the canteen. The hungry ones stay in the kitchen." | "The canteen is quiet." |
-| `stairs` | the stairwell key | *The Board Room* (elite) | what is still coming up the stairs behind you | "You lock the stairwell. Whatever's on the stairs stays on the stairs." | "The stairwell doors are shut on every floor." |
+No report claims a catch the run did not make. The ending shows only what this run caged, and what it left loose is
+shown as caught at the gate.
 
-**Why a full kit does not switch him off.** The keys take off only what is behind the four doors. His own move, the
-last door opening a little more each turn, and everything on the landing with him stay live on every run. What the
-fight does with an opening door is T3's to decide under L75 (no countdown); the story asks only that the door reads as
-the danger.
+### 8.5 No genre turn
 
-### 7.5 No genre turn
+Defaults 2 and 7 are dropped. Comedy against horror is on the screen from the first picture, so there is no second
+genre to turn into, and a teased turn would be story text in every act.
 
-Defaults 2 and 7 (a genre turn named on the spine, teased with hints in every act) are dropped. The theme sets comedy
-and horror side by side from the first picture (LN11), so there is no second genre to turn into, and a turn with its
-hints would be story text in every act (WORDS rule 5). The one thing the story never explains is how the Bellhop's
-room came to have a door, and it is not a turn: it is the breach.
+### 8.6 Three runs, as players would tell them
 
-### 7.6 Three runs, as players would tell them
+**A careful run, on Regular.** "You're this huge monster in a cell with no lock, on day ninety-nine of a hundred, and
+you've got a camera in the corner you talk to all day. That night a little old porter is holding your door and says
+'After you.' You say 'No, no, after you,' and he goes, and it turns out that's the worst thing you could have said. So
+you take the camera off the wall and go after everything. Every floor you get this map off the guard post wall, and you
+can see every room on it, so I planned my way through every red Keter room I could reach. There's a mirror that's
+supposed to show you your worst fear, and it shows you in a cell, and you go 'Can I have that one?' Then there's a
+thing that counts to a hundred and comes looking, and when it got to ninety-nine I shouted a hundred. Upstairs the
+Director's been watching me on my own camera, and she orders my girl held. So I held her. Me. In a very nice cell. I
+had to let her out again to read the rule to the Director, and that's the only door he ever opens. Up top the porter's
+holding the gate, but I'd cleared all the red rooms, so it was mostly him. Then I walked him all the way back down,
+held my own cell door, said 'After you,' and he went in. I went in after him and sat down. He's still holding it.
+Day one."
 
-**A careful run, on Regular.** "You start in your cell on day ninety-nine, and this little old bellhop opens your door
-and says 'After you.' You say 'No, after you,' and he goes, and every door on the ring opens behind him. I found a
-maintenance lady hiding in a closet, and she gave me her keys. I went the long way round the outer ring and locked
-everything: a guy in a dressing gown who refused to leave his cell, dogs with one dog too many, a cart of parcels that
-moved. I locked up a guard for his own good, and then somebody let him out, and the next time I saw him he was under
-this giant sleeping thing in the gate. I won the 'last one to wake it up' and caged it. In the inner ring the lights
-never go off, and arms come out of the windows. One got Gail. I locked up the scientist who wrote my file and took
-the lift key. In the tower I locked up security and the managers in the middle of a call, and caged the Director at
-her own desk. At the top the bellhop was holding the door, but I had every key but one, so hardly anything came. I
-held a box open for him, said 'After you,' and he got in. Then I held the last door for Gail, she locked me in, and I
-walked all the way back down to my cell and scratched a one on the wall."
+**A fast run, on Hard.** "I went round every red room on the map, straight for the stairs. On the first floor there's
+this enormous thing with loads of eyes squeezing up the stairs to get away from me, and on the second it's hiding under
+a desk going 'I am not here.' In the yard it's at the front of the queue at the gate, begging the porter to hurry,
+and behind it was every red room I'd skipped: the van, the tall thing pretending it wasn't there, the copies of me. The
+map had been drawing arrows on them all along. Hardest fight I've had. Same ending, though. He's still waiting for me
+to go first."
 
-**A fast run, on Hard.** "I went the short way round every ring and only opened what I had to. The guards on night
-shift were my first catch. The sleeping thing nearly finished me. I skipped most of the inner ring, fought the
-cleanup crew because they were in the way, and in the tower I only did the security office. At the top the bellhop
-opened the canteen and the lift, and the stairs were full behind me. Hardest fight I've had. Same ending: Gail locked
-the door, and I went back to day one. The guards are still in the armoury playing cards."
+**A thin run.** "My route kept going through the black-bar rooms, the ones the Site never wrote down. A man in a
+dressing gown who wouldn't leave his cell. A thing in gold that grants a wish, so I wished it back in its cell, and it
+had to go. A room where something eats every sound, and I said hello to everybody as loud as I could, and it hid.
+Hardly any big fights, so hardly any trophies. Upstairs the men with flamethrowers had burned one of my cages open, and
+I lost a lot of health putting them in the one next to it. One thing got out of the gate and I carried it back up the
+hill. Then it's me on my bunk and the porter holding my door, and the girl comes round with the tray as if nothing had
+happened."
 
-**A thin run.** "I fought my way round the outer ring and barely looked in a cell. I never found a single key in the
-tower, so every door at the top came open on me. I still got him in the box. Gail locked the door behind her, and I
-walked back down past all the doors I never locked. Day one."
+None needs a piece another run had, and the spine gives each the same story: the cell with no lock and its camera,
+"After you", the rule, the counting, the thing that runs from him, Ruth held and let out, the key, the gate, the door
+held open, day one.
 
-None of them needs a piece another run had, and the spine gives each the same story: the door on day ninety-nine,
-Gail's keys, Hollis, the Lump, Gail's arm, the Hands, the Director's key, the top door, the box, Gail locking it, day
-one.
+## 9. The intro, the seams, the ending and the loss
 
-## 8. The intro, the seams and the ending
+**The intro: three pictures** (L109). Each has a line or two under it, and the first fight comes straight after the
+third. No picture has painted words; the tallies are marks.
 
-**The intro: three pictures** (L109: who the player is and why they're here). Each has a sentence or two under it and
-no painted words. The call follows the third, and the first fight follows the call.
+1. A cell with its door ajar and no lock on it, only a handle. A huge shaggy monster grins on the bunk with a stick of
+   chalk; the wall behind him is covered in tally marks. A young woman stands in the doorway with a tray and a fat
+   binder. A small camera sits on a bracket high in the corner, and he is grinning straight up at it. "You're the
+   Beast. Your cell has no lock, because you've never once wanted to leave it." Ruth: "Morning. Same rules as always.
+   No boxes, no locks, and no counting." The Beast, up at the camera: "Day ninety-nine, everybody. One more day."
+2. Night, dim green. Every cell door down the block stands open. A small old man in a porter's coat holds the Beast's
+   door, smiling at it, with his back to the camera. "That night every door in the Site opens at once, and a little
+   old man in a porter's coat is holding yours." The Porter: "After you."
+3. The block from the Beast's doorway. The Porter is walking away up it; halfway along he holds one more door, and a
+   big stooped shape has shuffled out of it and stands with its face to the wall. In the front, a huge hand is
+   lifting the camera off its bracket. The call's lines (8.1).
 
-1. A cell whose walls are covered in tally marks in neat blocks. A big shaggy thing sits on the bunk, grinning,
-   scratching one more. "You're the Beast, and you've been locked in this cell for ninety-nine days." "You've loved
-   every one of them."
-2. The Site from above, at night: rings of cells round a lit tower, and every light on every ring turning to alarm.
-   Director Greer, over the speakers: "This is the Director. Every cell door in the Site has just opened. Staff, get
-   to the tower."
-3. The cell door, open. A small old bellhop holds it, smiling at the door and not at you. The Bellhop: "After you."
-
-The shell's introduction holds lines only today. Delve's open ask `T2-intro-pictures` asks the harness for pictured
-screens; this intro needs the same thing.
+The harness's introduction now holds pictured screens (ask `T2-intro-pictures`, closed).
 
 **Each seam** plays in this order: the boss's close, the rewards, a closing cutscene, a heal (full on Regular,
-near-full on Hard; A6 sets the share), an act card, an opening cutscene, then Gail's closet. Then the next act's call,
-and only then a fight. Each cutscene is one picture with its lines under it, inside a budget of about fifty words with
-its act card.
+near-full on Hard; A6 sets the share), the next act's home scene on his block, an act card, an opening cutscene, then
+the next floor's plan. No fight comes before the plan. Each cutscene is one picture with its lines under it, inside a
+budget of 48 words with its act card.
+
+**His page at every seam.** Each closing picture shows the Beast's page in the book, with its class crossed out. It is
+the run's one refrain in pictures, and it is how the Foundation's view of him moves. Ruth says one line about it, once.
+The page is a thing the client draws, so the class words are type, not paint; the camera rule is on it too.
 
 | Cutscene | The picture | The lines |
 |---|---|---|
-| Act 1's close, *The Outer Ring, Locked* | The Lump in the biggest cage yet. The Beast hauling Hollis out from under it. Hollis limping off through the gate. | "You pull Hollis out from under it." Hollis, already running: "I'm going for help." "You lock the gate behind you with Gail's keys, and the whole outer ring is shut." |
-| Act card | | *Act Two: The Inner Ring* |
-| Act 2's opening, *Floodlights* | A white ring under floodlights, glass cells, arms in some of the windows, and across it the round vault door into the tower, standing open | "The inner ring is where they keep the worst things, right under the tower." "The lights in here never go off." "On the far side, the vault door into the tower is open, and something is holding it." |
-| Act 2's close, *The Inner Ring, Locked* | The Hands in a cage with no windows. The vault door swinging shut. Dr. Okafor at her lab bench, behind a locked door, writing. | "The vault door swings shut, and you lock it." "On the way past, you lock Dr. Okafor in her lab." Dr. Okafor: "Fine. I have a report to write." The Beast: "Take a hundred days." |
-| Act card | | *Act Three: The Tower* |
-| Act 3's opening, *The Tower* | The tower's ground floor: carpet, desks, a wall of screens showing every cell in the Site, a dead lift, and the stairs going up | Director Greer, over the speakers: "That thing on the stairs is not staff. Nobody lets it up." Gail: "She means you." "Somewhere above you, doors are opening, one floor at a time." |
+| Act 1's close, *Ninety-Nine to Go* | His block. The Counting Man in a cell with its face to the wall, the Beast chalking one mark on its door, his camera set on top of the cage. Ruth on the floor with the book open at his page: "Keter" crossed out, "Euclid" written beside it. At the end of the block the stair door stands open, and something vast, pale and many-eyed is squeezing up the stair as fast as it can | The Beast: "That's day one. Ninety-nine to go." Ruth: "Keter means it gets out. You keep putting things in." "The Porter has gone up the stair already, and something very big is squeezing up after him." |
+| Act card | | *Act Two: The Offices* |
+| Act 2's opening, *The Offices* | The top of the stair: an office under flat strip lights, desks knocked over, paper everywhere, shelter doors shut along the far wall, a steel shutter down over the lift at the far end, a line of guards with nets. Under one desk, far too small for it, the vast pale thing, with every eye shut tight | The Director, on the speakers: "The Beast is on the office floor. Anyone who has been near it is to be held." Ruth: "That means me." The Beast, to the camera: "Look who's hiding under the desk." The Thing Downstairs: "I am not here." |
+| Act 2's close, *The Only Door* | The Beast holding a cell door open, Ruth stepping out, the book changing hands. On his page "Euclid" is crossed out in chalk, with a little cage drawn beside it. Behind them, the Director in a cell in her coat | The Director: "You can't hold me. I'm the Director." "For the first time in your life, you open a cell and let someone out." Ruth: "Thank you." The Beast: "Don't tell anyone." Ruth: "Anyone who has been near an anomaly is held for observation. It's your book, Director." |
+| Act card | | *Act Three: The Yard* |
+| Act 3's opening, *The Yard* | The loading yard at night in the rain, under white floodlights. Things crossing it toward the front gate, every one of them looking back over its shoulder. The Porter holding the gate open. Past it, down the hill, a town's lights | The Beast, on the yard's speakers and to his camera: "Hello, everybody. This is the Beast. Please go back to your cells." "Nothing in the yard turns round. They are all walking to the front gate, and the Porter is holding it open." The Porter: "Everyone's leaving. You could go too." |
 
-**The ending, *Everybody Back In*.** The panels every run sees:
+With its act card, Act 1's close is 37 words, *The Offices* 34, Act 2's close 46 and *The Yard* 43, all inside 48.
 
-1. The Bellhop, worn down, at the top of the stairs. The Beast holds open the lid of a box with no other way in or
-   out. The Beast: "After you."
-2. "He can't say no to that. He steps in, and you shut it."
-3. The last door, and the grey of morning through its window. The Beast hands Gail her keys, with the top door key on
-   the ring. The Beast: "Lock it behind you." Gail: "You're sure?" The Beast: "Somebody's got to keep an eye on
-   them."
-4. Gail outside on the hillside in the first light, the town below, turning her key in the last door. "She's the last
-   one out."
-5. The Beast walks back down: through the tower, past the Director in her cage, still on the phone to someone above
-   her; across the inner ring, past Dr. Okafor writing; round the outer ring, past Hollis asleep in his cell. Every
-   door has a tally on it.
+**The ending, *Day One*.** The panels every run sees:
 
-Then one panel for each tower key the kit held, from §7.4's last column. Then the last:
+1. The front gate at first light, shut, with the town below. Then the way back down: every cell full, a mark on every
+   shelter door. "You shut the front gate from the inside, and walk him back down through the Site. Every cell you
+   pass is full, and every shelter door has a chalk mark on it."
+2. His own cell, the door with no lock. The Beast holds it open. The Beast: "After you."
+3. "He can't say no to that. He steps into your cell, and you follow him in and sit down."
+4. The Porter holds the cell door open from the inside. The Porter: "After you." The Beast: "Oh, I'm not going
+   anywhere."
+5. "He is still waiting."
+6. Morning. Ruth in the doorway with a tray and the book, writing a new class on his page. Ruth: "There's a word for
+   the one that holds all the rest. I never thought I'd write it."
+7. Ruth: "Morning. Same rules as always. No boxes, no locks, and no counting."
+8. The camera is back on its bracket in the corner. The Beast makes one chalk mark on a freshly painted wall, and says
+   it up at the camera. The Beast: "Day one."
 
-6. His own cell. He finds a clean bit of wall and scratches one mark on it. The Beast: "Day one."
+Under it, the run's own block: only what this run caged, each behind its door. On the frame, the video ends, and the
+next one waiting is his own: day one of a hundred, with the Porter in it. That end card is T6's to draw; it holds no
+line of the story's.
 
-**The loss.** One picture: the Beast in a Foundation cell he did not choose, with a guard's back going away down the
-walkway. The Beast: "Very funny. Who locked this?" Director Greer, over the speakers: "The Beast is contained." The
-joke turns on him here and nowhere else (research §4.2 rule 8).
+The cell with no lock is the one cell in the Site the Porter cannot open, because there is nothing on it to open. He is
+held by his manners, and by the Beast staying put. The door stands open for good, and the Beast never goes through it:
+the owner's sentence, as a picture.
 
-## 9. The screen list against the parity tables
+**The loss.** One picture: his own cell with a new lock on the door, the wall freshly painted over, and the camera on
+its bracket pointed at a closed door. The Site's report: "Incident closed. The Beast is back in his cell, and this time
+it has a lock." The Beast: "Hey! Who locked this?" The joke turns on him here and nowhere else, and it takes away the
+thing the first picture gave him. On the frame, the video stops before its end.
 
-Spire's fifteen screens (`yard/harness/reference/parity.json`), each marked. Beast's research keeps no second table:
-the theme names no game beyond the reference (research, "The gate", part 3, after the architect's decision D1), and format §4 writes the videos' on-screen
-grammar instead, marked after this table.
+## 10. The screen list against the parity tables
+
+### 10.1 The reference's table
+
+The reference's fifteen lines (`yard/harness/reference/parity.json`), each marked ours, changed or absent. The frame
+of 3.3 is round every screen and changes no line's affordances.
 
 | Screen | Mark | How, or why |
 |---|---|---|
-| Title and character select | changed | One hero, so no character select. The title screen is the Beast's cell wall of tallies. Regular and Hard are the only choice (B5.19); no ladder of levels on screen. |
-| Neow (run start) | changed | Gail's shelf in the first closet: one of three, free, after the first fight (§6.2). |
-| Map | changed | The ring plan (§6.1): the whole ring and the tower visible; what is behind a door seen through its window as you pass; the boss's picture at the gate; a legend of the window icons; your tallies are your marks on it, so there is no separate drawing tool; it opens from any screen. |
-| Top bar (every screen) | ours | Health, cash, the deck, the plan, the tower keys in Act 3, and the tally, as numbers and icons; hover for text. |
-| Combat | ours | Intents as a glyph and a number; hover for text; statuses as chips under each body; the piles; end turn; no timer. The cages are drawn on the board (T7). |
-| Card reward | ours | One of three or skip; the upgrade shown on inspect; rarity by frame; a boss offers rares. |
-| Combat rewards | ours | Cash, cards, and in Act 3 a key, taken one by one or left. |
-| Rest site | changed | Gail's closet: rest on the cot, or Gail fixes a card, shown beside its upgrade and cancellable. |
-| Merchant | changed | Gail's shelf: she charges cash for everything, bins a card for a rising price, and you can look and leave. |
-| Event (? room) | changed | A door whose window shows no fight: a short scene and its options, each stating what it pays (*The Tenant*, *Payroll*, *The Front Desk*). |
-| Treasure | changed | A cell with something on the floor: take it or leave it (*The Locker Room*, *The First-Aid Room*). |
-| Boss relic choice | ours | One of three after each boss, or skip. |
-| Deck view | ours | Every card, inspect with the upgrade, sort. |
-| Death and victory | changed | The loss is the Beast in a cell (§8). The win is the ending. The score is the tally: everything he locked up. |
-| Run history and compendium | changed | The compendium is the Foundation's filing cabinet: one flat file a thing, read in the clinical voice. Past runs replay as the ring plans with their tallies. |
+| Title and character select | changed | One hero, so no character select. New run, continue, Regular or Hard, the run's seed. The title picture is his video's thumbnail: him in his own cell with ninety-nine chalk marks on the wall. No ascension ladder |
+| Neow (run start) | changed | Nan's three things at Cell One, after the first fight on his own block. No blessing-giver |
+| Map | ours | The floor's plan (7.1, 7.2): the whole act scrolls; every room's kind is seen before choosing; the stair with the boss's page at the top; the plan's own key; he draws on it in chalk; it opens from any screen. Dressed as the Site's drawing, never an abstract tower |
+| Top bar (every screen) | changed | Health, prize money, trophies, the floor and how far up it, the deck, the plan. No potions unless the mechanic makes them; no keys and no ascension number. It sits inside the frame of 3.3: the progress bar, the view count, the thumbs-up and the bell are the frame's, and none of them is a resource |
+| Combat | ours | The turn is the mechanic's. Intents as a symbol and a number, statuses as chips (L74). No timer. End turn is the play triangle, and it says it ends the turn (LN17, LN24). A cage is a frame and a few thick bars |
+| Card reward | ours | One of three or skip; the raised face on inspect; a boss offers rares; a Keter room offers better, as its stamp says |
+| Combat rewards | ours | Prize money, a trophy, a card reward, each taken or left. What he beat goes to his block on its own |
+| Rest site | ours | The bunks, a room on the plan. Sleep, or Ruth reads him a page and a card gets its better face, shown before it is taken and cancellable (L118); never both. While she is held in Act 2 he reads it himself, with the book upside down |
+| Merchant | changed | The tray lift, a room on the plan. Nan, far down the shaft, sends up her stock on a tray: look, buy nothing and leave; a card taken off his hands for a price; her one line. Her stock and prices change by act |
+| Event (? room) | changed | A room under a black bar: a picture, a line or two, and one optional step that says what it pays and pays at once, or leave |
+| Treasure | ours | The stores: a crate, taken or left. No words |
+| Boss relic choice | ours | One of three trophies from the boss's own room, or none |
+| Deck view | ours | Every card, its raised face on a toggle, sorted |
+| Death and victory | changed | The loss: his cell with a lock on it. The win: *Day One*. Under either, the run's own block. No score, no unlocks |
+| Run history and compendium | changed | Past runs replay as the three plans with his chalk route and a mark on every door he shut. The compendium is the Site's book, a page a kind caged |
 
-**The videos' grammar (format §4.1)**, marked the same way: the day count, ours, drawn as tallies on doors and on his
-wall; the money, ours, as the Beast's cash; people left, changed, as the tally of what is locked; the timer, absent,
-by L75; the title, absent, since no screen shows a video's title; the thumbnail, changed, as the opening and the last
-picture, the Beast in his own cell; cuts and sound, the look's and the audio's; the shape of a video, changed, as a
-promise in the intro, a beat halfway round each ring and a sudden end; the platform's frame, absent, barred by LN12
-(1).
+**The tray lift's one line, by act.** Act 1: Nan: "Don't mind my shadow, dear. It's shy." Act 2: Nan: "Prices have
+gone up, dear. There's a breach on." Act 3: Nan: "Last of my things, dear. It's very quiet down here."
 
-## 10. Every proper name, checked
+### 10.2 The game's own table: the videos' on-screen grammar
 
-| Name | What | Checks |
+The research keeps no second parity table (the architect's decision D1); `format.md` section 4.1 stands in for one,
+and the frame now draws on it.
+
+| Element | Mark | How, or why |
 |---|---|---|
-| Everybody Back In | the title | web: no game, film or book of that name |
-| the Beast | the hero | the owner's word (LN6); never with a common noun after it (research finding 12) |
-| the Bellhop | the villain | no wiki entry of that title; "The Doorman", this draft's first name for him, is an existing entry's title, so it was dropped |
-| Gail | the ally | no entry; not in `belongs/` |
-| Officer Hollis | the guard | no entry; not in `belongs/` |
-| Dr. Okafor | the researcher | no entry; not in `belongs/` |
-| Director Greer | the Director | no entry; not in `belongs/` |
-| the Lump | Act 1's boss | no entry; "Sleeper", its first name, is in two existing entries' titles, so it was dropped |
-| the Hands | Act 2's boss | no entry of that title |
-| the Outer Ring, the Inner Ring, the Tower | the places | no entry of those titles; not the three zones of `genre-17`; the word for a round prison is an entry's title and its sequels', so the game never uses it |
-| the Cleanup Crew, the Tenant, the Copy, and every pool piece's title | pool things | not in `belongs/`; three room titles that matched wiki entries exactly were renamed (the report lists them) |
-| the Site, the Foundation, Safe, Keter | the setting's own words | the wiki's, credited to the wiki as a whole (licence §3.2) |
+| The day count | ours | Chalk tallies on his wall and on every door he shuts; never a counter that fires (L75) |
+| The money | changed | Prize money, which he always has and nobody knows where from; never the pot of a hundred-day video |
+| People left | absent | Nothing counts down what is left; the queue at the gate is a picture, and its size is what the run left loose |
+| The timer | absent | No timer (L75) |
+| The title | ours | His video's title is the game's (section 2), in his words, not the channel's form |
+| The thumbnail | ours | The title screen: the host in the captive's place, a late day on the wall (`format-17` allows the pose) |
+| Cuts and sound | changed | No fast cuts in play. A seam's cutscene is one picture. Loudness is his, once, in *The Quiet Room* |
+| The shape of a video | changed | The run is one video, a night long, its progress bar the night; the ending is sudden, as the format's are |
+| The platform's frame | changed | A made-up site's own player (3.3, LN24): a plain play triangle, a progress bar, a thumbs-up, a bell, a view count; no real site's name, mark, layout or type |
 
-Run on this file: `python3 docs/yard/beast/research/tools/belongs.py check docs/yard/beast/story/draft-4.md`, exit 0,
-and `python3 docs/yard/beast/research/entries/entries.py check docs/yard/beast/story/draft-4.md`, exit 0: the file
-names no entry number. The wiki's titles were read from its ten series index pages on 2026-12-10, 9,913 titles, and
-searched for every name above; the entry numbers of the names dropped are in this draft's report.
+## 11. Every proper name, checked
 
-## 11. The owner's rows and late notes, met
+Each name was checked four ways on 2026-12-10: `belongs.py check` and `entries.py check` on this file; the SCP Wiki's
+entry titles by script, against the titles read that day from the wiki's series and other index pages (10,253 titles,
+compared as `titles.py` compares them: case, accents and a leading article dropped); and the three titles and the
+Thing Downstairs on the web.
 
-| Row | How this draft meets it |
+| Name | What it is | Result |
+|---|---|---|
+| *Everybody Back In* | the title | Clear: no work of the name on the web, no entry title |
+| the Beast | the player | The owner's word (LN6), bare, never with a common noun after it |
+| the Porter | the villain | Clear on the titles. Not "the Doorman", which is the title of entry 303 |
+| the Counting Man | Act 1's boss | Clear on the titles. Its look is held by eye, below |
+| the Thing Downstairs | the thing that runs from him | Clear on the titles and on the web; "downstairs" is in no entry title |
+| Ruth, Nan, Gus | the cast | Clear on the titles and on every row of `belongs/` |
+| the Director | Act 2's boss | A title, not a name. Other entries hold the word in longer titles ("Site Director") |
+| the Site, the Foundation, anomaly, Keter, Euclid, Thaumiel, Safe, containment | the setting's own words | The wiki's, credited to the wiki and its object-classes guide (research 3.3) |
+| the Deep Cells, the Offices, the Yard, Cell One, Cell Nine | the places | Clear on the titles. Not the three zones of row `genre-17`: those are a containment zone, a heavy zone and an entrance |
+| the plan, the bunks, the tray lift, the stores | the run layer's rooms | Plain words; clear on the titles. The plan is a wall drawing, not a carried map device (`genre-16`), and seen from above, not a cut-away (`look-16`) |
+| the Hall Monitor, the Burn Team, the Copier, the Tenant | elites and one-scene voices | Clear on the titles |
+| hall moths, drain hands, night guards, fence walkers, floodlight moths, storm hands, kennel dogs, the old things | the kinds | Plain words; clear on the titles |
+| every piece title in section 8 | the pool and the spine | Clear on the titles as whole titles. Two were renamed for this: *One Wish* (not "The Wish", entry 9601's title) and *Ten Thousand Years* (not "The Long Wait", entry 2508's title). *The Mirror*, *The Meeting*, *Overtime*, *The White Room*, *The Quiet Room* and *The Drain* are common words that longer entry titles also hold |
+| prize money, trophies | the coin, the relics | Plain words; no real brand, and a trophy of the game's own design (`format-21`) |
+| "my channel", like and subscribe, the bell, views | the frame's words | Anyone's (LN24); the channel has no name |
+
+**Overlap with the yard's other games.** The names check reads the rows of `belongs/` that carry words to match, and
+finds none here, the `house` rows among them. Of the rows no tool reads, these bear on a name or a picture here, read
+by eye on 2026-12-10:
+
+- Row `house-8` holds the first game's shop, the Fence. The piece at the wire fence in Act 3 is *Over the Fence*, and
+  no service here is called a fence.
+- Row `genre-3` holds another game's overseer, the Board. *The Board* here is a wall of lights in a control room.
+- "Keepsakes" is the second game's word for its own growth (research binds section 4); the relics here are trophies.
+
+The cage is the hero's own, never a villain's prison. The one time someone the hero cares for is in a cell, he put her
+there and he lets her out.
+
+**Looks, held by eye.** A name can be clear when a look is not, and no tool holds a look. What is said of an entry
+below is the writer's own knowledge of it, a direction and no more: the research read those entries' licence records,
+not their looks, and holds both entries as unsettled and not for the game.
+
+- **The Counting Man.** A tall grey thing with its hands over its face is the outline of the wiki's shy entry (096).
+  The Counting Man is not that. It is big and stooped, not thin. It keeps its face to a wall and its forehead on its
+  arm, as a child counts, and its hands are not on its face. It is set off by a number, not by being seen, and it goes
+  after whoever hides, not whoever looked.
+- **The Porter.** A very old man whom no wall stops is the wiki's old man (106). The Porter is small, neat, uniformed
+  and polite. He opens doors and walks through them like anybody; he does not pass through walls, he hurts nobody
+  himself, and nothing about him is rotten or dark.
+- **The Thing Downstairs.** A vast pale thing of many eyes must not read as any one entry's or game's monster. It has
+  no mouth full of teeth and no tentacles, and it is never drawn in a pit with a ladder: it is a great soft heap that
+  fits nowhere it hides, which is the joke.
+
+## 12. The owner's rows and late notes, met
+
+| Row | Where it is met |
 |---|---|
-| L5 | Spire is the reference: its fifteen screens are marked (§9), and the run is one card pool's. |
-| L13-story | This outline is written before any mechanic, and leaves every rule to T3 and A1. |
-| L32 | Every choice here cites the research it rests on. |
-| L80 | Spire's screens are taken for their reasons: a map to plan on, a home to rest and fix, a shop to leave. Each "changed" says what this game does instead and why. |
-| B5.14-pieces | Every pool piece names only what the spine has shown by its day, or shows itself; every piece has a way in and a way out (§7). |
-| L14 | A premise in three sentences (On one page); one spine an act (§7); three linked pairs, one across acts. |
-| L15 | A fixed spine each act, with pools of 15, 11 and 8 around it. |
-| LN6 | The player is the Beast, an SCP who lives to put things in cages. |
-| LN7 | The hundred days is his own count: day ninety-nine in the first picture, day one in the last. The mechanic builds the owner's example (T3). |
-| LN8 | A breach in which he is loose too; he never tries to leave, and the Foundation goes in: Hollis, Dr. Okafor, the Director, the tower's staff. |
-| LN9 | A roguelike in which the challenge video meets the SCP Site. |
-| LN10 | His lines are the videos' formats (last one to wake it wins, a hundred days, counting them back in, signing for all of it); the cards are named for them (§12). |
-| LN11 | Comedy against horror, held to research §4.2 (§5.3). |
-| LN12 | (1) No real name, face, voice, brand or platform. (2) No real entry; the setting's words credited to the wiki. (3) Every fight ends in a cage. (4) The horror is the place; the joke is his eye. |
+| L5 (the reference; one card pool) | Section 10 marks all fifteen screens; one hero, one pool |
+| L13-story (the outline before the mechanic) | This is the outline. Section 13 says what it hands T3 and leaves open: no line promises that a hold cannot break |
+| L32 (research before design) | The frames, tone rules, copy checks and names are the research's |
+| L80 (a reference read for its reasons) | 7.7: why the reference shows the whole act, in the owner's own words and from the screen's shape, and what this plan keeps and adds. No figure is quoted from memory; the fixed rows are read from `spire-economy.md` |
+| B5.14-pieces (any handful reads as intended) | Every piece names only what the spine has shown by its row; every way out holds whether or not its step is taken; the spine sits on rooms every route passes (7.1), so no route skips a spine scene; the ending claims only what the run caged (8.4) |
+| L14 (a premise in three sentences, one spine an act, links) | On one page; 8.1 to 8.3; one follow-up pair an act; one home scene of five lines between the first fight and the first room of the plan |
+| L15 (a fixed spine, a pool, Act 1's the largest) | 18, 12 and 10 pieces; three, two and two cold opens |
+| LN6, LN9 | Section 1's table; the camera is his (3.1) |
+| LN7 (the hundred days, loose) | His own count, in chalk, from ninety-nine to day one. The dated comment stays in the bible's head; T3 builds the example first as given |
+| LN8 (lock everything, the Foundation too; not escape) | The way out is turned down three times; guards, staff and the Director end behind a mark; the gate is shut from the inside |
+| LN10 (abilities reference the videos) | Section 13's formats, for A3 |
+| LN11 (comedy against horror) | 6.3, 6.4; the voice page |
+| LN12 (1) to (4) | (1) 3.3, 6.5 and section 11. (2) no entry is taken, no look is an entry's, and the setting's words are credited. (3) every fight ends in a cage, and the villain ends in a cell. (4) 6.3 and 6.4 |
+| LN17, LN18 (the play button; the video and its host; examples, loose) | Built as given: section 3. The play triangle ends the turn and says so. His lines sign off as a host's do. Quoted with their date at the head of this page |
+| LN19 (the old things scared of him, in exchanges) | 6.3: one on every act's spine, nine in the pools (eight of them exchanges with him), Nan's shadow at the tray lift, and the Thing Downstairs across all three acts |
+| LN21, LN22, LN23 (a branching plan of the Site, every stop seen ahead, drawn in-universe) | Section 7: the floor's own plan from its guard post, every room's kind in the Site's marks, his chalk route on it |
+| LN24 (the video dress is a made-up site's own) | 3.3; section 11's last row |
+| LN13, LN14 | Not this stage's: the mechanic's routes and its scales member |
 
-## 12. Handed to later stages, by name
+## 13. Handed to the later stages, by name
 
-- **The places' light and dark** (T6): §5.2's table; the Beast's one hot colour; comic shots far, dread close.
-- **The built things of a fight** (T3, T7): a cage the Beast makes, with the day count he gives it; the door each
-  room is locked with; at the last fight, the last door and the four doors round the landing.
-- **What is made from what** (A1): Gail fixes cards from her toolbox; the tower's keys come from the rooms that hold
-  them; cash comes from what the Beast finds.
-- **Names for his cards, from the formats** (T4, A3, LN10; format §3's seeds, held to `belongs/`): *A Hundred Days*,
-  *Last One Out*, *Last One to Wake It*, *You Won a House*, *Count Them Back In*, *Tip It a Car*, *One Coin or a
-  Fortune*, *Lock Myself In*, *I'll Take All of It*, *The World's Biggest Cage*.
-- **The voice page** (the synthesis): the period and trades are a secret prison on the night of its breach, today,
-  in two trades: the Foundation's file and the challenge video. Words for its list: cell, containment, breach,
-  procedure, Safe, Keter, the Site, the Director, clearance; day one, the challenge, the prize, last one standing,
-  sign for it.
+### The built things of a fight
 
-## 13. Decided here
+| Thing | What it is in this world | For |
+|---|---|---|
+| a cage | What the Beast builds in a fight: a frame and a few thick bars. What goes in one is out of the fight and goes to a cell on his block. How a thing gets in is the mechanic | T3, T7 |
+| a chalk mark | The day count on a cage or a cell door, and his route on the plan. The hundred days are counted in these (LN7) | T3, A1 |
+| his camera | Set down in every fight, pointed at the cage. It films; it never catches, scores or counts views (`capture-14`, `comedy-34`) | T3, T6 |
+| a door | Every fight is in a room with doors. In the last fight the Porter opens them and others come through. The Hall Monitor shuts them | T3, A4 |
+| a Keter stamp | Over a worse room on the plan; it says what the fight pays | A1 |
+| a net | How the Site's people cage: guards, office security | A4 |
+| a shelter door | Staff behind it. It is marked, never fought | A4, T6 |
+
+### The plan, for A1 and the harness
+
+- One plan an act, rows 0 to 12, the stair at 12; corridors branch and join, and meet at one room at row 6 and one at
+  row 10, where the spine plays; row 1 is the cold open, and in Act 1 Cell One stands between it and the branches.
+- The kinds and their marks: 7.2. Their shares are A1's, read against the reference's room odds
+  (`spire-economy.md` section 5) as a direction.
+- A Keter room left off the route goes to the gate (7.3): the chalk arrow on the plan, the queue on the Yard's plan,
+  and the last fight's doors. How many, and the cap, are A1's and A4's.
+- It is a new run layer in core: ask `T2-site-plan`, to the harness.
+
+### The light and dark of each place
+
+Section 6.2's table. In one line each: the Deep Cells are deep green with pale strips of light and stuttering tubes;
+the Offices are flat and too bright, with smoke; the Yard is night blue under white floodlights and rain, and pale at
+the end. The Beast's one bright colour is on his things and his route only.
+
+### What is made from what
+
+| Made | From |
+|---|---|
+| A card's better face | Ruth reading him its page from the book, at the bunks |
+| Nan's stock | Sixty years of things the staff gave her, sent up the tray lift for prize money |
+| Prize money | What he finds in pockets, drains and drawers; he has always had some, and nobody knows where it comes from |
+| A trophy | An elite's or a boss's own room |
+| A cell | Any door he shuts |
+| A tip | A page, a chart, a notice, a look from the watchtower: which thing waits in a room ahead |
+| The last fight | What the run left loose |
+
+### The kinds, by act
+
+A handful of kinds an act, grown from act to act (L123), each with its own picture.
+
+| Act | Kinds | Old things (6.3) | Elites | Boss |
+|---|---|---|---|---|
+| 1 | hall moths, as big as dogs, drawn to any light; drain hands; rats that move as one; night guards with nets; the block's walking furniture (the coat rack, the chairs) | the thing in the mirror; the wish-granter in gold; the thing that has waited ten thousand years; the thing in two doorways | the Hall Monitor; Side by Side | the Counting Man |
+| 2 | office security; office staff; lab things, small and frightened; lab rats the size of cats; typewriters | the thing at the head of the table; the thing that eats sound | the Copier, with its wrong copies of the Beast; the Burn Team | the Director, with her last guards |
+| 3 | floodlight moths, as big as cars; storm hands; kennel dogs; fence walkers; gate guards | the tall thing between the floodlights; the Thing Downstairs, at the front of the queue | the Van; Very Still | the Porter, with what the run left loose |
+
+### The formats the story already gives a place
+
+For A3 (LN10). Every card name is held to `belongs/format.json`.
+
+| Format | Where the story puts it |
+|---|---|
+| A hundred days | His own cell; every door's mark; *The White Room*; *Ten Thousand Years*; "You've won a hundred days in a cell!" |
+| Last to leave | The Porter's manners; *The Queue*; "Nobody leaves early." |
+| Hide and seek at scale | The Counting Man; *A Thousand Crates*; *Very Still* |
+| Counting very high | *The Drains*: every rat counted, as its optional step; *The Gym* |
+| A prize nobody asked for | *The Prize Cupboard*; a prize for every cell in *Overtime* and a nicer cell in *Lab Four*, as their optional steps; *One Wish* turned round |
+| Giving a stranger something absurd | *The Guard Post*: an enormous tip |
+| The host shown in the cell | The title screen, the first picture, the last, and the loss |
+| The host and his camera | His camera, all night; "Say hello to everybody"; "Hello, everybody!" in *The Quiet Room* |
+| Like, subscribe and the bell | The frame (3.3); A3 may name cards for them, as anyone's words (LN24) |
+| Loud, and never stopping | *The Quiet Room* |
+
+### To T3, the mechanic
+
+- A fight ends in a cage, never a kill. The villain's own end is a cell.
+- The hundred days are built first as the owner gave them, with the dated comment, and the no-clock variant beside
+  them. The story uses the count only as his chalk and holds either.
+- Whether a hold can break is open. If it can, the Porter does it, one door at a time, and his opening the Beast's
+  cages in the last fight is offered as his second move.
+- The class is how hard a thing is to hold, never a stat line; the Beast's own page runs the ladder backwards.
+- The old things' fear may be a rule (an old thing that will not attack while the camera is on it, say), or only the
+  story's. It is T3's; nothing in the story asks for it.
+
+### To T6, the look
+
+- The frame (3.3): a made-up player round every screen, never over a number or an intent; the end-turn control a plain
+  play triangle that says it ends the turn; no viewfinder.
+- The plan (7.1, 7.2): the floor's own drawing seen from above, in the Site's flat print, with class stamps, a red
+  Keter stamp, black bars, the bunk room, the tray lift's hatch, the stores and the stair with a page pinned beside it;
+  his route in his bright colour.
+- The old things: dreadful in their own pictures, close; afraid of him in his, far. The Thing Downstairs a great soft
+  pale heap of eyes that fits nowhere it hides (section 11). Nan's shadow shrinking behind her chair.
+- The Porter never looking at the camera; small and far off until the last picture.
+
+## 14. Decided here
+
+### Against the last round
+
+The last round's result (`run/results/T2/r3/`, and its synthesis) is what this round replaces.
+
+**Carried**, because the owner did not fault it and the change allows it: the hook and its sentence; the title; the
+Porter, his manners, "After you." and his end in the Beast's cell; the three floors and their light; the Counting Man,
+the Director and the Porter at the gate, and every line read before their fights; Ruth, Nan and Gus, their wants,
+fears, lines and arcs; the book and the Beast's page at each seam; the rule and its three uses; Ruth held and let out;
+*Day One* and the loss; the voice page's two voices and its narrator; the send-up and licence lines; most of the pool,
+each way out with its round-3 fix; no kit; no genre turn.
+
+**Changed**, by the owner's words:
+
+| What | Was | Now | Why |
+|---|---|---|---|
+| The run's travel | The board as built: the doors in reach on a floor's fire plan, never shown whole; each service a door given up | The floor's plan, shown whole, with branching corridors and every room's kind in the Site's marks (section 7) | LN21, LN22, LN23 |
+| The camera | The Site's security camera in the corner, played to; no camera, show or audience of his own; no screen through a lens | His own camera, by his page's rule; he carries it all night; the screen is his video, watched by the Site (section 3) | LN17, LN18, LN24 |
+| Who fears him | The small things fear him; the big things in the yard fear nothing | Everything but the Porter; the old things most of all, in exchanges on every act's spine and in the pools (6.3) | LN19 |
+| Rest and the shop | At home, down the stair; each use in place of a door | The bunks and the tray lift, rooms on the plan; Nan stays in Cell One at the bottom of the shaft | A plan of branching paths puts services on the route, as the reference's does |
+| What the run leaves | Every door walked past went up to the gate | Only Keter rooms left off the route go up | On a branching plan every route walks past most rooms; only the few, seen-ahead Keter rooms make a choice |
+| The home scenes of Acts 2 and 3 | After the opening cutscene | At the seam, before the act card, on his block | His block is where the act's catches go; the new floor's plan follows the opening |
+| *The Thing from the Bottom* | An Act 3 elite | The Thing Downstairs, on all three acts' spines | LN19 wanted on every run; a face that comes back makes the joke grow |
+| Relics | Keepsakes | Trophies | The second game's word; a trophy is the format's |
+
+**Dropped**, and why:
+
+- The fire plan's "never shown whole", the doors in reach, the empty doorway and the board's leads (`ColdOutcome`, the
+  day's one action): LN22's golden rule shows everything ahead.
+- The site camera with no channel, the line "no screen is drawn through a camera" as a blanket rule, and fork 8.19's
+  old answer: the owner's video frame replaces them; the viewfinder stays barred (3.3).
+- "The big things in the yard are not frightened of anything": LN19.
+- *The Thing from the Bottom* as a pool elite, and Nan's "Prices have gone up" at home: moved to the spine and to the
+  tray lift.
+- The pool piece names "The Wish" and "The Long Wait" were never used: both are entry titles.
+
+**Added:** *Shut Out* gains the camera's exchange; *Her Desk* gains the monitor; the Act 1 boss's close is a whisper;
+the Act 1 close shows the Thing Downstairs; the Act 2 opening gives it its line; *The Queue* gives it its last; six
+new pool pieces of old things (*The Mirror* rewritten, *One Wish*, *Ten Thousand Years*, *The Meeting* given its
+exchange, *The Quiet Room*, *Very Still*); the plan's key; the frame.
+
+### Choices the owner might have been asked about
 
 | Choice | The alternative | Why | To overrule |
 |---|---|---|---|
-| The frame is *Last One Out*, made a round prison that closes inward | The other three frames | No late note seats the drafts; research §4.1 lists four frames, and delve's drafts took theirs in order | Pick another draft at the synthesis |
-| The title *Everybody Back In* | *Last One Out*, *Day Ninety-Nine* | §2's searches | Pick another of the three |
-| The villain is an anomaly who opens every door | The Director as villain; a rival who cages for the camera | He is the Beast's opposite in every scene; a Foundation head behind the bosses is near the first game's alderman | Make the Director the villain at the synthesis |
-| The ending locks the Beast back in, and Gail is the last one out | He walks out free | LN8: escaping is not what he wants; the format's thumbnail puts the host in the cell | Change the ending's last two panels |
-| Default 6 taken: the tower's keys | No collectible | It makes the path in Act 3 matter and gives two runs two endings | Drop it with its section |
-| Defaults 2 and 7 dropped | A turn teased in every act | §7.5 | Write a turn and its hints |
-| Gail is maintenance, not a janitor | A janitor | `genre-5` and two wiki entries | Rename her job |
-| No numbered entries | Invented numbers | Nearly every number is a real entry | Give T4 a numbering that cannot collide |
+| His camera is his own, by his page's rule, and he takes it off the wall | The Site's camera and no channel (the last round); a crew member filming, such as Gus; a camera that is itself an anomaly | The owner asked for the Beast as the video's host, which needs a camera of his own. The rule makes it his without a new person, and it is his eagerness for rules again. A crew member would rewrite Gus, whom the owner did not fault. An anomalous camera is one game's (`capture-14`) | Give the camera to Gus from the intro and write him behind it; section 3.1 and Gus's arc change |
+| The Site watches him on its own monitors, and Ruth was his one viewer | An audience outside the Site; the caged things made to watch | In the world, no picture leaves a Site. The Site watching is what puts Ruth in trouble, and Ruth as his one viewer of six years is the warmest joke the frame has | Say who else watches in 3.2; no line changes |
+| The narrator stays, as the video's captions, and says "you" | The Beast tells his own video to camera, every line | The owner kept the voice. "You" keeps the player in the Beast. A host telling every scene would be a laugh after every scare (tone rule 6) and leave the place no straight voice | Rewrite the narrator's lines in his voice to camera; the bible marks every speaker |
+| The spine plays in rooms every route passes | The spine plays on fixed rows at whatever room is taken, as the reference's chests and rests do | A scene with a place in it needs that place on every route, and a building's corridors do meet | A1 sets fixed rows instead, and the spine's lines lose their rooms |
+| Only Keter rooms left loose go up to the gate | Nothing goes up; or every room walked past does | Nothing would lose the last fight that is the run's own; everything would make every last fight the same crowd | A1 sets which rooms go up, or none; *The Queue* and the boss's lines hold either |
+| Services are rooms on the plan, and home is a scene at each seam | Home a stair away in every act, each use in place of a room | The reference's map puts rest and shop on the route, and the owner asked for that kind of map. Home keeps the opening choice, the catches and the seams | A1 adds a service at the seam's home scene |
+| Nan sells by the tray lift and never leaves Cell One | Nan on every floor; a second shopkeeper | Her fear is being moved, and a shadow far down a shaft is the best picture of her | A1 or T6 puts the shop on the block alone |
+| A recurring old thing, the Thing Downstairs, runs from him across three acts | Old things in the pool only | LN19 on every run, and a joke that grows: it squeezes, it hides, it begs | Cut its three spine lines and its picture in Act 1's close; the pool still carries LN19 |
+| The Porter is the one thing not afraid of him | The Porter afraid too | A villain who is not afraid is the one the run must answer; he looks at doors, never the camera | Give the Porter one line of fear at the gate |
+| Relics are trophies | Keepsakes (the last round) | 7.6 | One word in every string |
+| The Beast speaks more than before: a line to camera in most spine scenes and in his exchanges | One line at a time at spine moments only (the last round's 34 of 195) | He is the host now (LN18). Still one line at a time, and never a speech | Cut his lines to camera in the pools |
+| No line a player reads says "SCP" or "the Foundation" | The name on a sign, the book's cover or the title screen | Every number is an entry of the wiki, and LN12 (2) prefers the game's own things | Say where the name is shown |
+| The hundred days are his own count, and the run is one night (LN7) | Days pass on the plan | The example is loose, and T3 builds it as given in a fight | T3 or A1 lets days pass |
+| Every door in the Site opens at once | One cell at a time (`comedy-28`) | 6.5 | Open the Site a floor at a time; redraw the intro's second picture |
+| One line says what a class word means: "Keter means it gets out. You keep putting things in." | The page shows the word crossed out, and nobody says it | It is Ruth's reason for crossing the word out, and no picture carries a reason | Cut the line |
+| The two hundred staff stay in the shelters, each door chalked | A shelter opened and its people walked to cells | A shut shelter with his mark on it is a cell already, and he opens one door in his life | A piece an act, or the ending's first panel, opens one |
 
-## 14. Left for later stages
+## 15. Left for later stages
 
-- The ring plan is not the chassis's lead board, so A1 builds it (L in engine-costs §5).
-- The intro wants pictured screens (delve's ask `T2-intro-pictures`, open).
-- The last door's opening, and the hundred days on a cage, under L75: T3.
-- The Beast's look, the Bellhop's and every thing's: T6, with §5.4's limits.
+- **T3.** The turn; what a cage is in a fight; the hundred days, both ways; whether a hold can break; whether the old
+  things' fear is a rule.
+- **A1.** The plan in core and its numbers: the rows, the shares of each kind, the two meeting rooms, how many Keter
+  rooms go up and how one fight caps them, the heal at the seam. The seam's order with home before the act card.
+- **A3, A4.** The cards and their names from the formats; the kinds and their numbers; the Porter's doors.
+- **T6, G1.** The frame, the plan's drawing, the old things, Nan's shadow, the Thing Downstairs, the Porter small and
+  far off, the Counting Man big and stooped with its face to the wall (section 11), the end card.
+- **T7.** The lines, read cold by readers who have not seen this page; the plan's key words; his page drawn by the
+  client.
+- **W1.** The SCP Wiki credited for the setting; no entry is taken, so none needs its own credit.
+- **The harness.** A run layer of branching paths, shown whole, in core and the shell (`T2-site-plan`).

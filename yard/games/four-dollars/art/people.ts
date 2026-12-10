@@ -15,6 +15,7 @@
 // shows a face.
 
 import type { Facing } from "../../../packages/client/src/shared/assets/catalog.ts";
+import type { Thing } from "../../../tools/art/people.ts";
 
 export type Bystander = {
   /** The story's name for them (02-story.md §7, §8). */
@@ -64,10 +65,29 @@ export type Bystander = {
    * are the look's (Dot made one person, art-list.md A1).
    */
   readonly repaint?: string;
+  /**
+   * Words-art 3 (2026-12-09): with `repaint`, for a person with no bust, the head-and-shoulders picture the face is painted
+   * from, relative to the raw folder: a crop of the story picture they must match (the marked man from the Last Car's close).
+   */
+  readonly portrait?: string;
+  /**
+   * Words-art 2 (2026-12-09): a thing a fight scene stands in the picture on its own, staged as a bystander with no person
+   * in it (tools/art/people.ts Thing): the black candle, Hale's portrait on its easel, the strikebreakers' wagon.
+   */
+  readonly thing?: Thing;
 };
 
 /** A voice with a portrait bust and no figure (art-acts: Act 2's shift boss, and the inspector's bust under his own name), painted ahead of the client. */
-export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3 };
+export type Voice = { readonly name: string; readonly who: string; readonly look: string; readonly act?: 2 | 3; readonly from?: VoiceFrom };
+
+/**
+ * Words-art (2026-12-09; BUILD-WORDS.md §4, Portraits): a bust painted from a picture of the same person that came
+ * first, so a face beside a line is the face the stage shows. `file` is that picture's raw image, relative to the raw
+ * folder: an enemy's idle figure or a person's figure (`figure`), the person's own earlier portrait (`portrait`: Augie
+ * with Ida's paper, Strand with the statement), or a door-glass visitor's half-length figure (`half`). Words-art 3: or
+ * the bust's own earlier picture among the style's rejected images (`earlier`), painted again in other clothes.
+ */
+export type VoiceFrom = { readonly file: string; readonly as: "figure" | "portrait" | "half" | "earlier" };
 
 // The sentence every bystander's figure carries is the art tool's BYSTANDER (tools/art/people.ts).
 
@@ -310,6 +330,94 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     face: "dot",
     act: 3,
   },
+  // Words-art (2026-12-09; BUILD-WORDS §4 Act 1, act1.pictures.md "The plan's Act 1"): Dot at the back of each boss
+  // form's first frame, behind the cage's wire, the vault's bars or in the last pigeon loft, painted from her one figure;
+  // the wire, bars or loft front are part of the figure, as Tuesday's drum is. She steps out as person/dot.
+  dot_cage: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["the_ledger_cage"],
+    facing: "left",
+    share: 0.85,
+    why: "her figure's height (story §7: small), the wire in front of her no taller than she is",
+    canvas: "portrait",
+    look: "She is the young woman of the reference: her hacked short red hair, a strong clear red, the boy's grey tweed coat too big at the shoulders over a dark green jumper, a dark grey skirt, dark stockings and scuffed black strap shoes; a flat green cigarette tin of lockpicks held at her side. In front of her, part of the figure, a panel of wire cage mesh in a grey steel frame, a little taller than she is and as wide as her shoulders, standing level with her feet, the grey wire's diamond mesh plain over her and the shape of her clear through it.",
+    pose: "standing still behind the wire, chin up, unafraid, her free hand hooked in the mesh at her shoulder, her eyes on screen-left, three-quarter view facing screen-left",
+    figure: "person.dot",
+  },
+  dot_vault: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["sorkins_vault"],
+    facing: "left",
+    share: 0.85,
+    why: "her figure's height (story §7: small), the bars in front of her no taller than she is",
+    canvas: "portrait",
+    look: "She is the young woman of the reference: her hacked short red hair, a strong clear red, the boy's grey tweed coat too big at the shoulders over a dark green jumper, a dark grey skirt, dark stockings and scuffed black strap shoes; a flat green cigarette tin of lockpicks held at her side. In front of her, part of the figure, a section of a vault's barred gate: five upright round iron bars of cool grey steel and two flat cross-bars, a little taller than she is and as wide as her shoulders, standing level with her feet, the bars in front of her and her shape clear between them.",
+    pose: "standing still behind the bars, one hand round a bar at her shoulder, chin up, unafraid, her eyes on screen-left, three-quarter view facing screen-left",
+    figure: "person.dot",
+  },
+  dot_loft: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["the_roofs"],
+    facing: "left",
+    share: 0.85,
+    why: "her figure's height (story §7: small), the loft's front no taller than she is",
+    canvas: "portrait",
+    look: "She is the young woman of the reference: her hacked short red hair, a strong clear red, the boy's grey tweed coat too big at the shoulders over a dark green jumper, a dark grey skirt, dark stockings and scuffed black strap shoes; a flat green cigarette tin of lockpicks held at her side. Round her, part of the figure, the open front of a small rooftop pigeon loft: a frame of weathered grey-blue boards with a pitched roof just above her head and a front of grey chicken wire, standing level with her feet, the wire over her and her shape clear through it, no pigeons.",
+    pose: "standing still inside the pigeon loft behind its wire, both hands at the wire, chin up, unafraid, her eyes on screen-left, three-quarter view facing screen-left",
+    figure: "person.dot",
+  },
+  // Words-art (2026-12-09; BUILD-WORDS §4 Act 1, act1.pictures.md): the fight scenes' additions that are people. Mrs.
+  // Daly at the top of the wine cellar's stairs with her ladle (from her portrait); Bridget holding the study's kitchen
+  // door in the housekeeper's place, Doc with his back turned in the morgue, and the newsstand man counting his week
+  // twice, each from their own figure.
+  daly: {
+    name: "Mrs. Daly",
+    who: "Mrs. Daly, the cook of a rich family on Crown Hill, a stout woman in her fifties, an adult",
+    cases: ["wine_cellar"],
+    facing: "right",
+    share: 0.9,
+    why: "a stout woman in her fifties standing, shorter than the tall detective",
+    canvas: "portrait",
+    look: "She is the woman of her portrait: a stout, red-cheeked cook with grey-streaked auburn hair under a white cotton cook's cap, a long-sleeved cotton dress of strong deep teal to mid-calf with its sleeves pushed up, a white bib apron dusted with flour, black stockings and black lace-up shoes. A big wooden ladle in her right hand.",
+    pose: "standing at the top of a stair that is not drawn, pointing down it with the ladle held out at arm's length, her other hand on her hip, her mouth set, three-quarter view facing screen-right",
+    face: "daly",
+  },
+  bridget_door: {
+    name: "Bridget",
+    cases: ["ashworth_study"],
+    facing: "right",
+    share: 0.95,
+    why: "a young woman standing, a little shorter than the tall detective, the door's edge no taller than a door",
+    canvas: "portrait",
+    look: "She is the young maid of the reference: a white ruffled maid's cap on dark brown waved hair, a navy-blue dress with short puffed sleeves and a small white collar, a long white bib apron to below the knee, dark stockings and plain black shoes. Beside her, part of the figure, the edge of a tall panelled kitchen door of dark mahogany standing half open at screen-left, its foot level with her feet and its top above her cap.",
+    pose: "standing in the half-open doorway, holding the door's edge open with one hand, her other hand beckoning toward screen-right, urgent and quiet, three-quarter view facing screen-right",
+    figure: "person.bridget",
+  },
+  doc_back: {
+    name: "Doc Lyle Hennessy",
+    cases: ["a_clean_pair_of_hands"],
+    facing: "left",
+    share: 0.9,
+    why: "a round man of sixty standing, shorter than the tall detective",
+    canvas: "portrait",
+    look: "He is the round old morgue attendant of the reference, seen from behind: his thin white hair, the strings of his long black rubber apron tied at his back over a white shirt with its sleeves rolled, dark grey trousers and black shoes.",
+    pose: "standing with his back turned to us, his face away and not seen, his head bowed over the steel washbasin in front of him that is not drawn, minding his own business on purpose, seen from behind, turned a little toward screen-left",
+    figure: "person.doc",
+  },
+  vendor_count: {
+    name: "The newsstand man",
+    cases: ["ninth_street_shakedown"],
+    facing: "left",
+    share: 0.97,
+    why: "a man standing on one leg at his stand: a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "He is the newsstand man of the reference: a worn flat cap of grey tweed, a worn navy-blue wool coat with a small striped Great War ribbon, mid-grey trousers, one leg, his left trouser leg pinned at the knee, a black boot. His wooden crutch leans beside him, part of the figure, its foot level with his foot.",
+    pose: "standing on his one leg, leaning his hip on nothing, counting a few coins and a thin fold of bills from one hand into the other a second time, his eyes down on them, worried, three-quarter view facing screen-left",
+    figure: "person.vendor",
+  },
   foreman: {
     name: "The night foreman",
     who: "the night foreman of a newspaper's composing room, a man in his fifties, an adult",
@@ -436,6 +544,179 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     act: 2,
     figure: "char.dunne.idle",
   },
+  // Words-art 2 (2026-12-09; the W13 painter's not-reached list, words-art-report.md): the fight scenes' additions that are a
+  // figure of their own, each painted from the person's figure where one exists. Dot's room: the landlady in her doorway
+  // caught mid-word (BUILD-WORDS §4 Act 1, its first frame).
+  landlady_word: {
+    name: "The landlady",
+    who: "the landlady of a Flats rooming house, a woman in her fifties, an adult",
+    cases: ["somebodys_been_in_her_room"],
+    facing: "right",
+    share: 0.93,
+    why: "her figure's height (person.landlady): the same woman in the same doorway",
+    canvas: "portrait",
+    look: "She is the woman of the reference: a stout woman in her fifties with a broad, pale, heavy-jawed face, her grey hair pinned up under a brown hair net, a faded sage-green cotton housedress printed with small white flowers, a long off-white apron, thick grey stockings and black lace-up shoes; the big iron ring of keys in one fist.",
+    pose: "standing in a doorway that is not drawn, caught in the middle of a word: her mouth open on it, her eyebrows up, one hand raised beside her shoulder with its forefinger up as she talks, the ring of keys held at her waist in the other fist, three-quarter view facing screen-right",
+    figure: "person.landlady",
+  },
+  // Section Four (act2.pictures.md): at the gate at the left, a company guard and Strand in plain clothes. A bystander carries
+  // no weapon (BYSTANDER), so the guard's rifle the section names is left out: his cap, greatcoat and badge say guard.
+  company_guard: {
+    name: "The company guard",
+    who: "a company guard at a coal mine's gate in 1931, a heavy man in his forties, an adult",
+    cases: ["section_four"],
+    facing: "right",
+    share: 1,
+    why: "a heavy man standing square, the detective's height",
+    canvas: "portrait",
+    look: "A heavy, hard-faced man in his forties with a grey moustache and small suspicious eyes. A peaked cap of olive drab with a small brass badge on its front, a long double-breasted greatcoat of olive drab to the knees, belted at the waist, a brass company badge pinned on its chest, khaki trousers and black boots.",
+    pose: "standing square at a gate that is not drawn, his hands clasped behind his back, his chin up, looking at screen-right, unmoved, three-quarter view facing screen-right",
+    act: 2,
+  },
+  // Words-art 3 (2026-12-09; words-art-check-2.md): the grey felt hat with a dark band in his hand was the gentleman in
+  // gray's mark on a man in grey; painted again from his figure, bare-headed and empty-handed.
+  strand: {
+    name: "Lt. Abel Strand",
+    cases: ["section_four"],
+    facing: "right",
+    share: 1,
+    why: "a lean man standing, the detective's height",
+    canvas: "portrait",
+    look: "He is the man of his portrait, in plain clothes: a lean, grey man in his fifties with grey hair brushed back and wire spectacles, a well-cut mid-grey three-piece suit, a white shirt and a dark blue tie, black shoes. He has no hat at all, neither on his head nor in his hand, and holds nothing: no hat, no gloves, no pen.",
+    pose: "standing upright and still at a gate that is not drawn, one hand in his trouser pocket and the other hanging empty at his side, its fingers open and holding nothing, looking at screen-right, cool and watchful, three-quarter view facing screen-right",
+    act: 2,
+    repaint: "person.strand.a1.png",
+  },
+  // The Last Rally (act2.pictures.md): Gorski in the chair, Dot at the clerk's table with her papers.
+  // Words-art 2: twice painted looking to screen-right (x2, x3), so he sits where the case's later beat stands him, at the
+  // hall's left (content act2/spine.ts, the chairman at x 0.08), facing the room.
+  chairman_seated: {
+    name: "The chairman",
+    who: "Matt Gorski, the old chairman of a miners' union local, a man in his sixties, an adult",
+    cases: ["union_hall_thursday_night"],
+    facing: "right",
+    share: 0.78,
+    why: "seated in his chair: the box is a seated man, his head at the size of a standing man's",
+    canvas: "square",
+    look: "He is the old man of the reference: bald on top with bushy white side-whiskers and a weathered, stubborn face, a collarless white shirt with its sleeves rolled to the elbow, black braces, dark grey trousers and black boots; the wooden gavel in his right hand. He sits in a tall wooden chairman's chair of dark oak with arms, part of the figure, its legs standing level with his feet.",
+    pose: "seated upright in the chair, his body turned three-quarters toward screen-right and his head and eyes turned to screen-right too, the gavel resting on the chair's arm in his right hand, his other hand flat on his knee, stern and steady, three-quarter view facing screen-right",
+    act: 2,
+    figure: "person.chairman",
+  },
+  // Words-art 2: painted looking to screen-right (x2), so she sits at the hall's left, on the detective's side, facing the room.
+  dot_clerk: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["union_hall_thursday_night"],
+    facing: "right",
+    share: 0.75,
+    why: "seated at a table: the box is a slight seated woman, her head at the size of a standing woman's",
+    canvas: "square",
+    look: "She is the young woman of the reference: her hacked short red hair, a strong clear red, the boy's grey tweed coat too big at the shoulders over a dark green jumper, a dark grey skirt, dark stockings and scuffed black strap shoes. She sits on a plain wooden chair behind a small clerk's table of dark walnut, part of the figure, its legs standing level with her feet: on it a neat stack of folded papers and one open in front of her, a pencil in her hand, the papers plain with no letters, words or numbers.",
+    pose: "seated at the table, one hand flat on the open paper, the pencil held up in the other, looking up at screen-right, sharp and alert, three-quarter view facing screen-right",
+    figure: "person.dot",
+  },
+  // The Ball (act3.pictures.md): Ashworth at a lectern before the tall gilt mirror, his eulogy in his gloved hands.
+  ashworth_lectern: {
+    name: "Corwin Ashworth at the lectern",
+    who: "Alderman Corwin Ashworth at a memorial ball, a lean gentleman in his fifties, an adult",
+    cases: ["the_civic_improvement_ball"],
+    facing: "left",
+    share: 1.03,
+    why: "his figure's height (person.ashworth), the lectern no taller than his chest",
+    canvas: "portrait",
+    look: "He is the man of the reference: a lean gentleman in his fifties with a long, pale, handsome face and a clipped grey moustache, bare-headed, his grey hair brushed back; a black evening tailcoat, a white tie and a white waistcoat, a black mourning band on his left sleeve, grey kid gloves. In front of him, part of the figure, a tall lectern of dark polished mahogany, its slanted top at the height of his chest and its base level with his feet, hiding him below the waist; a few folded sheets of notes lie open on its top under his gloved hands, plain with no letters, words or numbers.",
+    pose: "standing at the lectern, both grey-gloved hands resting on the notes, looking out at screen-left with a thin, grave smile, three-quarter view facing screen-left",
+    act: 3,
+    figure: "person.ashworth",
+  },
+  // The Reading Room (act3.pictures.md): Dot at the long table with the Trust's ledgers stacked in front of her.
+  dot_ledgers: {
+    name: "Dot Pruitt",
+    who: "Dot Pruitt, nineteen, a small, slight young woman, an adult",
+    cases: ["the_reading_room"],
+    facing: "right",
+    share: 0.75,
+    why: "seated at a table: the box is a slight seated woman, her head at the size of a standing woman's",
+    canvas: "square",
+    look: "She is the young woman of the reference: her hacked short red hair, a strong clear red, the boy's grey tweed coat too big at the shoulders over a dark green jumper, a dark grey skirt, dark stockings and scuffed black strap shoes. She sits on a library chair at the end of a long reading table of dark wood, part of the figure, its legs standing level with her feet; on the table in front of her a tall stack of big ledgers bound in dark red leather and one open, its pages ruled with soft grey marks and no letters, words or numbers.",
+    pose: "seated at the table, leaning over the open ledger, one finger running down its page, her other hand on the stack, intent, three-quarter view facing screen-right",
+    figure: "person.dot",
+  },
+  // The Athenaeum Choir (act3.pictures.md): one more robe at the back of the risers, a lit window for a face.
+  forty_first: {
+    name: "The forty-first",
+    who: "the forty-first singer of a society choir, a robed figure the height of a grown man, with no face",
+    cases: ["the_athenaeum_choir"],
+    facing: "left",
+    share: 1,
+    why: "a robed figure the height of a grown man, as the choir's singers are",
+    canvas: "portrait",
+    look: "The choir's robe every singer wears: a white surplice with wide sleeves over a long cassock of seafoam green to the floor, a stiff white collar. Where the face should be, a small lit window: a square of four glass panes in a thin dark wooden frame, lit from inside, each pane a flat pale cream with no glow round it, nothing seen through it and no eyes, nose or mouth. No hands show at the ends of the sleeves.",
+    pose: "standing very still and upright, the empty sleeves hanging at its sides, the lit window turned toward screen-left, three-quarter view facing screen-left",
+    act: 3,
+  },
+  // The Last Car Up the Hill (act3.pictures.md): the marked passenger, a chalk mark on his hat band.
+  // Words-art 3 (2026-12-09; words-art-check-2.md): he is the man of the Last Car's close (close.last_car), not a younger
+  // clerk with a moustache, and his chalk is the close's rough smear. Painted again from his figure for the stance, his
+  // face from the close: raw/B/parts/close.last_car.marked_man.png is close.last_car.png cropped to (180, 440, 550, 810).
+  marked_man: {
+    name: "The marked man",
+    who: "a passenger on the last trolley up Crown Hill, a worn-out man in his fifties, an adult",
+    cases: ["the_last_car_up_the_hill_act3"],
+    facing: "left",
+    share: 0.97,
+    why: "a thin man standing, a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "A gaunt man in his fifties with a long face, hollow cheeks, a long nose, heavy-lidded tired eyes and dark hair, clean-shaven with no moustache. A worn brown wool overcoat buttoned up, a brown felt hat with a brown band, and on the band a rough smear of lemon-yellow chalk rubbed on loosely, a blurred patch, not a neat stroke, cross or letter; dark trousers and black shoes.",
+    pose: "standing still with his hands in his coat pockets, his head bowed a little, his eyes on the floor, unaware of anyone, three-quarter view facing screen-left",
+    act: 3,
+    repaint: "person.marked_man.a1.png",
+    portrait: "parts/close.last_car.marked_man.png",
+  },
+  // Words-art 2 (2026-12-09): the fight scenes' additions that are a thing of their own (act2/act3.pictures.md), staged as
+  // a bystander is. Every Death in Harrow: the County Recorder writes by a black candle.
+  black_candle: {
+    name: "The black candle",
+    who: "a tall black candle on an iron stand, lit, in a county recorder's office",
+    cases: ["every_death_in_harrow"],
+    facing: "left",
+    share: 0.7,
+    why: "a floor candle stand about chest high to a man, the candle's flame at the height of his face",
+    canvas: "portrait",
+    look: "A tall, thick candle of dull black wax, lit, its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow and no halo, a few drips of black wax down its side, standing in the cup of a plain wrought-iron floor stand with a thin upright shaft and three splayed feet, the iron a dull grey with a white highlight.",
+    pose: "standing upright on its three feet, seen a little from the side, three-quarter view",
+    act: 3,
+    thing: {},
+  },
+  // The Ball: Hale's portrait on an easel, draped in black crepe, the memorial the ball is.
+  hale_crepe: {
+    name: "Hale's portrait in crepe",
+    who: "a memorial portrait of a mayor on a tall easel, draped in black crepe, at a ball",
+    cases: ["the_civic_improvement_ball"],
+    facing: "left",
+    share: 1,
+    why: "a tall easel, the portrait's top at the height of a man's head",
+    canvas: "portrait",
+    look: "A large gilt-framed portrait of a smiling silver-haired man in white tie and a red sash, painted head and shoulders, standing on a tall easel of dark polished wood with three legs; black crepe is draped over the frame's top corners and hangs in two long swags down its sides, and a black crepe bow is tied at the top. The frame's foot rests on the easel's ledge, and the easel's three legs stand on the floor.",
+    pose: "standing upright on its three legs, the portrait turned a little toward screen-left, three-quarter view",
+    act: 3,
+    thing: { ref: { file: "bust.hale.png", sentence: "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face in the framed portrait on the easel is his, smiling as he smiles there. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference." } },
+  },
+  // Coffee on the Picket Line: the strikers' coffee urn up on the strikebreakers' wagon, so Get the coffee back points at it.
+  coffee_wagon: {
+    name: "The strikebreakers' wagon",
+    who: "the back of a coal company's flatbed wagon with the strikers' coffee urn up on it, at a picket line",
+    cases: ["picket_coffee"],
+    facing: "left",
+    share: 0.9,
+    why: "a wagon's bed at a man's waist, the urn on it to the height of a man's head",
+    canvas: "square",
+    look: "The tail end of a plain wooden flatbed wagon of weathered grey-brown boards, its tailboard up, standing on two big spoked wooden wheels with iron rims, the wheels' feet on the ground; up on its bed a big dented steel coffee urn with a brass spigot and two handles, a few chipped white enamel tin cups hung on its handles, and a coil of rope beside it. No horse and nobody on the wagon.",
+    pose: "standing still, the tail end of the wagon toward us and a little toward screen-left, three-quarter view",
+    act: 2,
+    thing: {},
+  },
 };
 
 // The screens between cases (art-hub, 2026-12-06; the hub design §10.1): "Full figures for district stations: Doc
@@ -481,6 +762,240 @@ export const STATION_PEOPLE: Readonly<Record<string, Bystander>> = {
   },
 };
 
+/**
+ * Words-art (2026-12-09; docs/yard/noir/words/BUILD-WORDS.md §4, Portraits): the faces the new words put beside a
+ * line, on a lead card's corner or at a receipt's head, each a bust in the busts' framing and ground. A person the stage
+ * or the office already paints is painted from that picture (`from`), so the face is one; everyone else from words, a
+ * face of their own. Keys are §4's. Nobody here is a child: the road kid and Fulton Street's kid are youths in their
+ * late teens, said so in their words.
+ */
+const WORDS_FACES: Readonly<Record<string, Voice>> = {
+  // Act 1's lines.
+  augie_paper: {
+    name: "Augie Sloane with Ida's paper",
+    who: "the detective, Augie Sloane, 41, at his desk in 1931, a tall, lean man, an adult",
+    look: "He holds Ida's paper up at his chest in both big hands, read close, his eyes down on it, tired and still: a thin lilac-grey carbon copy of a printed form folded in thirds, opened flat between his fingers, with no letters, words or numbers on it. His golden tan overcoat, his hat and his tie are those of his portrait.",
+    from: { file: "bust.augie.png", as: "portrait" },
+  },
+  big_sal: {
+    name: "Big Sal",
+    who: "Big Sal, a huge, heavy loan collector in his fifties, an adult",
+    look: "He is the man of his figure: a broad, jowled, clean-shaven face with small hard eyes and a thin, amused mouth, a grey felt fedora, a wine-red three-piece suit, a dark tie, a pale cream camel-hair overcoat over his shoulders, a gold watch chain across the waistcoat; his thick thumbs hooked in the waistcoat's armholes at his chest.",
+    from: { file: "char.big_sal.idle.png", as: "figure" },
+  },
+  ragman: {
+    name: "The Ragman",
+    who: "Silas Fenn, the Ragman, an old moneylender of the slums, a man in his sixties, an adult",
+    look: "He is the old man of his figure: a narrow, sharp, grey-stubbled face with a long nose and a sly grin, a worn flat cap, a great heap of many old patched coats worn one over another in faded blue, green, wine, ochre and violet. A small black ledger book on a steel chain locked to his wrist, held up at his chest in his thin fingers.",
+    from: { file: "char.ragman.idle.png", as: "figure" },
+  },
+  peacoat: {
+    name: "The Peacoat",
+    who: "the Peacoat, a big brawling sailor in his thirties, an adult",
+    look: "He is the sailor of his figure: a broad, ruddy, heavy-jawed face, a red knitted watch cap, a thick cream cable-knit sweater with a roll neck under a royal-blue double-breasted peacoat with brass buttons. One big hand is pressed to the side of his jaw, holding it, his face screwed up in pain and his laugh gone sour.",
+    from: { file: "char.peacoat.idle.png", as: "figure" },
+  },
+  professor: {
+    name: "The Professor",
+    who: "the Professor, an old master of a pickpockets' school, a thin man in his seventies, an adult",
+    look: "He is the old man of his figure: a thin, clever, lined face with small round spectacles on a long nose and wisps of white hair, a black mortarboard with a yellow tassel, a dusty-violet academic gown worn into holes over a grey waistcoat and a white wing collar; a thin wooden pointer raised in one hand, and a knowing, patient smile.",
+    from: { file: "char.professor.idle.png", as: "figure" },
+  },
+  daly: {
+    name: "Mrs. Daly",
+    who: "Mrs. Daly, the cook of a rich family on Crown Hill, a stout woman in her fifties, an adult",
+    look: "A stout, red-cheeked woman in her fifties with a broad, kind, worried face and grey-streaked auburn hair pinned up under a white cotton cook's cap. A long-sleeved cotton dress of strong deep teal, its sleeves pushed up her floury forearms, a white bib apron dusted with flour. A big wooden ladle held up in one hand at her shoulder, pointing down with it.",
+  },
+  kowalczyk: {
+    name: "Mrs. Kowalczyk",
+    who: "Mrs. Kowalczyk, a mother from the Flats, a stout, upright woman in her fifties, an adult",
+    look: "She is the woman of the reference, in her church hat: a small round black felt hat with a short brim and a little bunch of rose-pink cloth flowers at its side, a dark plum wool coat buttoned to the neck, a green leather handbag held high at her chest in both hands; a broad, proud, anxious face.",
+    from: { file: "parts/office.glass.kowalczyk.png", as: "half" },
+  },
+  neighbor: {
+    name: "The neighbor",
+    who: "a neighbor from Tar Street in the slums, a wiry man of about thirty, an adult",
+    look: "A wiry man of about thirty with a lean, unshaven face smudged with soot and his mouth wide open, shouting up. A collarless shirt of strong cobalt blue with its sleeves rolled to the elbow, black braces, a brown tweed flat cap pushed back on his head. One hand cupped beside his mouth, his eyes turned up toward screen-right, urgent.",
+  },
+  cobbler: {
+    name: "Feld the cobbler",
+    who: "Feld the cobbler, an old shoemaker who keeps the shop under the detective's office, a short, broad man in his sixties, an adult",
+    look: "He is the man of the reference: a short, broad old man with a heavy grey moustache and a kind, shrewd face, a brown flat cap, a blue work shirt with its sleeves rolled up, a stiff brown leather apron over his chest on a strap round his neck. A folded evening newspaper held up in one hand, its front page a plain pale band with no letters, words or numbers.",
+    from: { file: "parts/office.glass.cobbler.png", as: "half" },
+  },
+  // Words-art 2 (2026-12-09; check-a.md, open item 5): the chalk boy is "the boy from Tuesday's fire", never the jungle's
+  // road kid (a Pickpocket in a grey newsboy cap over dark hair). His first bust wore that cap over black hair, so the two
+  // could be taken for one at a lead card's corner: he is bare-headed and straw-blond now. The key stays §4's.
+  road_kid: {
+    name: "The boy from Tuesday's fire",
+    who: "a youth who rides the freight trains, sleeps at an old hobo's fire and carries his chalk, a lanky youth of eighteen, in his late teens and plainly not a child",
+    look: "A lanky youth of eighteen with a long, thin face thick with freckles, a sharp chin and a crooked grin, bare-headed with no cap or hat, his shaggy straw-blond hair falling over his forehead and ears. A too-big jacket of worn brown corduroy over a faded bottle-green shirt. A stub of yellow chalk held up between finger and thumb at his chest, his fingertips dusty yellow.",
+  },
+  fulton_kid: {
+    name: "Fulton Street's kid",
+    who: "one of a crew of young pickpockets in the slums, a slight youth of eighteen, in his late teens and plainly not a child",
+    look: "A slight youth of eighteen with a narrow, pale, sharp face, dark curly hair, a split lip and wary eyes, his chin down, cornered. A worn dark brown wool jacket with patched elbows over a grey jersey, and a girl's long knitted scarf of strong emerald green wound twice round his neck.",
+  },
+  harbor_cop: {
+    name: "The harbor policeman",
+    who: "a harbor policeman of a lake city in 1931, a weathered man in his fifties, an adult",
+    look: "A weathered man in his fifties with wind-burned cheeks, a square grey beard and steady pale eyes. A peaked police cap of navy blue with a small brass anchor badge, a navy-blue police tunic with brass buttons, and over his shoulders a short oilskin cape of deep bottle green, wet and shining with lake water; a coil of wet rope over one shoulder.",
+  },
+  sal_boy: {
+    name: "Sal's boy",
+    who: "one of a loan collector's young toughs, a man of about twenty-two, an adult",
+    look: "A young tough of about twenty-two with a lean, pock-marked face, a broken nose, a cocky half-smile and slicked-back black hair, no hat, a matchstick in the corner of his mouth. A collarless white shirt with its sleeves rolled, wine-red braces, a cheap grey waistcoat left open. One hand held out at his chest, palm up, asking to be paid.",
+  },
+  // Act 2's Benny Lusk at his close, holding his jaw (act2.read.md: "Benny's portrait beside his words, holding his jaw").
+  benny_jaw: {
+    name: "Sergeant Benny Lusk, holding his jaw",
+    who: "Sergeant Benny Lusk of the police, a heavy man in his forties, an adult",
+    look: "He is the man of his portrait, in his police uniform and cap, now holding his jaw: one big hand pressed to the side of his jaw, his face screwed up in pain, his gold tooth showing, sullen.",
+    act: 2,
+    from: { file: "bust.benny.png", as: "portrait" },
+  },
+  // Acts 2 and 3's lines.
+  miner: {
+    name: "The old miner",
+    who: "an old coal miner of sixty-five, a man, an adult",
+    look: "He is the old man of his figure: a stooped old miner with a white walrus moustache and a grimed, weathered, honest face under a black cloth cap, a heavy grey wool jacket over a faded blue shirt; a chipped white enamel tin cup of coffee held at his chest in both hands.",
+    act: 2,
+    from: { file: "person.old_miner.png", as: "figure" },
+  },
+  pour_man: {
+    name: "The man in the forms",
+    who: "a working man in his thirties, one of three a crooked contractor meant to bury in concrete, an adult",
+    look: "A working man in his thirties with a gaunt, frightened, grateful face, short dark hair and a grey cloth cap. A white undershirt and black braces, grey wet concrete splashed up his chest and arms; his wrists still tied together with a length of rope, held at his chest.",
+    act: 2,
+  },
+  night_man: {
+    name: "The night man",
+    who: "the night watchman of a savings bank, a big former prizefighter in his fifties, an adult",
+    look: "A big, heavy-shouldered man in his fifties with a flattened boxer's nose, a thick cauliflower ear, a shaved head and a dazed, sheepish face. A grey watchman's uniform jacket with nickel buttons buttoned to the neck. One big hand rubbing the back of his head, as a man does who has just sat up off the floor.",
+    act: 2,
+  },
+  // Words-art 3 (2026-12-09; words-art-check-2.md): at 96 px his first bust (red plaid, a tool on the shoulder) was the
+  // Miner's plate bust's twin; painted again from it, his face, cap, scar and hook kept, a jersey and pea jacket his own.
+  stevedore: {
+    name: "The stevedore",
+    who: "a stevedore on the lake piers, a big dock worker in his forties, an adult",
+    look: "A big, broad dock worker in his forties with a square, scarred, stubbled face and a wary look, the scar across his cheek. A plain brown flat cap. A navy-blue knit jersey with a roll neck under a heavy double-breasted pea jacket of very dark navy wool, darker than the jersey, worn open, with dark horn buttons; no plaid, no check and no vest. His cargo hook of grey steel with its wooden handle hangs from his broad leather belt at his hip, not over his shoulder, its curved hook showing at the bottom of the portrait.",
+    act: 2,
+    from: { file: "bust.stevedore.a1.png", as: "earlier" },
+  },
+  pit_miner: {
+    name: "The miner off the night shift",
+    who: "a coal miner just off the night shift, a man in his thirties, an adult",
+    look: "A coal miner in his thirties with his face black with coal dust but for pale rings round his eyes, white teeth in a tired grin, a dented leather miner's cap with a small brass carbide lamp on its front, unlit. A soaked work shirt of faded blue, a coil of rope over one shoulder.",
+    act: 2,
+  },
+  foreman: {
+    name: "The night foreman",
+    who: "the night foreman of a newspaper's composing room, a man in his fifties, an adult",
+    look: "He is the man of his figure: a stocky, grey-haired man with a tired, ink-smudged face, a green celluloid eyeshade on a band round his head, a white shirt with its sleeves rolled to the elbow and a long apron of dark ink blue-black. A composing stick of grey steel held up in one hand.",
+    act: 3,
+    from: { file: "person.foreman.png", as: "figure" },
+  },
+  graves: {
+    name: "Graves",
+    who: "Graves, the butler of a rich house on Crown Hill, a tall, thin old man, an adult",
+    look: "He is the butler of his figure: a long, pale, severe, clean-shaven face, thin white hair brushed back, a black tailcoat, a white waistcoat, a white wing collar and a white tie; white gloves, one of them holding a small brass service bell at his chest.",
+    act: 3,
+    from: { file: "char.butler.idle.png", as: "figure" },
+  },
+  vail: {
+    name: "Honoria Vail",
+    who: "Honoria Vail, a society choir mistress, a tall, gaunt woman in her fifties, an adult",
+    look: "She is the woman of her figure: a gaunt, pale, haughty face with dark marcelled hair, a long pale lilac gown with a high collar, one hand raised beside her shoulder holding a thin conductor's baton, her mouth open on a held note.",
+    act: 3,
+    from: { file: "char.vail.idle.png", as: "figure" },
+  },
+  yard_man: {
+    name: "The yard man",
+    who: "a railroad yard man, a worker in a railroad freight yard, a man in his forties, an adult",
+    look: "A rangy man in his forties with a long, bony, weathered face and a drooping moustache, his mouth open calling up. A railroad cap in grey-and-white hickory stripes pushed back, a short wool work jacket of strong bottle green over grey-and-white hickory-striped overalls, a red bandanna knotted at his throat. One hand cupped beside his mouth, his eyes turned up toward screen-right.",
+    act: 3,
+  },
+  truck_driver: {
+    name: "The laundry truck's driver",
+    who: "the driver of a laundry truck, a thin man of thirty, an adult",
+    look: "He is the man of his figure: a thin, pale, frightened face, wet dark hair plastered flat, a laundry driver's jacket of a strong lilac-grey drill buttoned to the neck, soaked through and dripping. Both hands held open at his chest with the palms turned toward us, each palm marked with a pale yellow chalked door, a plain rectangle with a small stick figure in it.",
+    act: 3,
+    from: { file: "person.laundry_driver.png", as: "figure" },
+  },
+  strand_statement: {
+    name: "Lieutenant Abel Strand with the statement",
+    who: "Lieutenant Abel Strand of the police, a lean, grey man in his fifties, an adult",
+    look: "He sits at a bare table in a green-walled interrogation room, squaring a typed statement: a thin sheaf of plain white pages held upright in both hands and knocked straight on the table edge, the pages blank, with no letters, words or numbers on them. His eyes are on the pages, his mouth set. His grey suit, his tie and his face are those of his portrait.",
+    from: { file: "bust.strand.png", as: "portrait" },
+  },
+};
+
+
+/**
+ * Words-art 2 (2026-12-09; BUILD-WORDS §4 The chrome, yard-words chrome.pictures.md, the maintainer's ruling): the name
+ * plates keep their period names, and each enemy kind's portrait shows what its name means, so no line has to: Jungle
+ * Buzzard with his bottle, Mack with his razor, Yard Bull with a railroad badge and lantern, the Nightbird under a street
+ * lamp whistling, Torpedo with a gun, the Precinct Dick with his badge at a raid, the Flatfoot on the Take with his and the
+ * bill he takes; Miner, a lamp on his cap. Each is a bust under the kind's id, painted from the kind's idle figure, so the
+ * face is the stage's (an enemy's painting is never a friend's). The client's plate draws a kind's face from its idle
+ * today (Face.tsx EnemyFace); these wait for the wiring unit.
+ */
+export const PLATE_FACES: Readonly<Record<string, Voice>> = {
+  jungle_buzzard: {
+    name: "Jungle Buzzard",
+    who: "a hobo camp's bully, an old tramp who preys on the other tramps at their fire, a man in his sixties, an adult",
+    look: "He is the old tramp of his figure: wild grey hair and a long grey beard, a hooked nose and hard, hungry eyes, a ragged red blanket over a torn grey-blue coat; a brown glass bottle clutched to his chest in one fist, his shoulders hunched up round his neck over it like a buzzard's.",
+    from: { file: "char.jungle_buzzard.idle.png", as: "figure" },
+  },
+  mack: {
+    name: "Mack",
+    who: "a slick young pimp of the slums who carries a razor, a man in his late twenties, an adult",
+    look: "He is the slick young man of his figure: black hair slicked back, a narrow handsome face with a cold half-smile, a pale blue pinstriped double-breasted suit, a yellow tie and a white pocket square; a closed straight razor with a pearl handle held up at his chest between two fingers, its blade folded away.",
+    from: { file: "char.mack.idle.png", as: "figure" },
+  },
+  yard_bull: {
+    name: "Yard Bull",
+    who: "a railroad policeman of the freight yards, a heavy man in his fifties, an adult",
+    look: "He is the railroad policeman of his figure: a heavy, jowled, red face, a dark navy peaked cap, a long black rubber raincoat buttoned to the neck with a brass railroad police badge pinned on its chest; a brass railroad lantern held up at his chest, lit, its small flame a flat white shape with no glow.",
+    from: { file: "char.yard_bull.idle.png", as: "figure" },
+  },
+  nightbird: {
+    name: "Nightbird",
+    who: "a woman of the night streets who distracts a man and whistles up another, a woman in her late twenties, an adult",
+    look: "She is the woman of her figure: a pale face with dark red lips and a black bob under a pale grey cloche hat, a long scarlet coat with a big grey fur collar; two fingers of one gloved hand at her lips, whistling, her eyes sidelong, her face lit from straight above as a street lamp lights a woman standing under it.",
+    from: { file: "char.nightbird.idle.png", as: "figure" },
+  },
+  torpedo: {
+    name: "Torpedo",
+    who: "a hired gunman, a lean man in his thirties, an adult",
+    look: "He is the hired gunman of his figure: a lean, hard face with a thin moustache, a grey fedora with a black band pulled low, a grey pinstriped double-breasted suit, a black shirt and a white tie; the drum-fed submachine gun of his figure held upright against his chest in both hands, its muzzle pointing up past his shoulder.",
+    act: 2,
+    from: { file: "char.torpedo.idle.png", as: "figure" },
+  },
+  flatfoot: {
+    name: "Flatfoot on the Take",
+    who: "a beat patrolman who takes bribes, a fat man in his forties, an adult",
+    look: "He is the fat patrolman of his figure: a round, red, smug face, a navy police cap with a brass badge, a royal-blue police tunic with brass buttons and a brass shield badge on his chest; a folded banknote held up between two fingers at his chest as he slips it into his breast pocket, where a white envelope already pokes out, smiling.",
+    act: 2,
+    from: { file: "char.flatfoot.idle.png", as: "figure" },
+  },
+  precinct_dick: {
+    name: "Precinct Dick",
+    who: "a plain-clothes detective of the city police at a liquor raid, a heavy man in his forties, an adult",
+    look: "He is the detective of his figure: a heavy, sour, clean-shaven face, a black bowler hat, a belted trench coat of strong violet over a grey suit and a black tie; his detective's gold shield badge held up open in a black leather wallet at his chest, shown to someone off the picture.",
+    act: 2,
+    from: { file: "char.precinct_dick.idle.png", as: "figure" },
+  },
+  sandhog: {
+    name: "Miner",
+    who: "a coal miner, a broad man in his thirties, an adult",
+    look: "He is the miner of his figure: a broad, weathered, stubbled face, a dented grey steel miner's helmet with a small brass carbide lamp on its front, lit, its small flame a flat white shape with no glow, a red plaid flannel shirt grimed grey; the pickaxe of his figure resting on his shoulder, its wooden handle held at his chest.",
+    act: 2,
+    from: { file: "char.sandhog.idle.png", as: "figure" },
+  },
+};
+
 /** The voices with a bust and no figure (Act 2's): the inspector's portrait under his name, and the shift boss's (act2-staged §10.4). */
 export const VOICES: Readonly<Record<string, Voice>> = {
   ostrow: {
@@ -495,6 +1010,8 @@ export const VOICES: Readonly<Record<string, Voice>> = {
     look: "A hard, weathered foreman in his forties with a square, stubbled face and narrowed eyes. A battered white hard hat streaked with ochre clay, a canvas work jacket of faded dark blue, a grey shirt. He holds a small tin lantern up under his chin in one hand, its flame a flat white shape with no glow, lighting his face from below.",
     act: 2,
   },
+  ...WORDS_FACES,
+  ...PLATE_FACES,
 };
 
 /** Every bystander: the cases' people, and the district stations' (art-hub). */

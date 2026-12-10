@@ -569,7 +569,7 @@ test("Study keeps every card where it was and its scroll when the first upgrade 
   expect(errors).toEqual([]);
 });
 
-test("a closed day's Study opens a look marked CLOSED with nothing to press, and Esc leaves it (defect 11)", async ({ page }) => {
+test("a closed day's Study opens a look marked closed with nothing to press, and Esc leaves it (defect 11)", async ({ page }) => {
   const errors = await open(page, { width: 1440, height: 900 });
   const office = frameObs(["screen:office"], () => true);
   // The same office with no day off left: Study is closed.

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/staging/close.last_call.png",
+ "prompt": "The reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the seal at the sheet's top becomes a plain round embossed ring, raised white on white, with only a small plain street lamp inside it; no eagle, no bird, no shield, no stars and no national emblem. This is a new image, not an edit of the reference.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a leather briefcase lying open on a wooden crate in the alley behind a speakeasy at night in 1931; it is the focal point. Inside it lies a single typed sheet with a round embossed seal at its top, a plain raised ring with only a small street lamp inside it, no eagle and no emblem; the top third of the sheet is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, room for two lines; below it the sheet's rows are soft grey bars with no letters. Beside the briefcase, a bundle of banknotes tied with string. A bare bulb over the alley door at the upper left is the one light source, a clear cream, never orange or amber. The ground is the alley's brick wall, a strong jade green; the shadows a deep wine red.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/rejected/B/close.last_call.a1.png",
+   "sha256": "4a14c841b38bae14345c3593ea6e8864d21866b31488300150d8e54eb8c80683"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "31e48a11da86f457c2e5da408da8aec219a9f1382163ee3d8637fd9860104673",
+ "generation_id": "638cf25f-90c5-4f63-900b-2b935dcf44bb",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T12-48-47-01a25c22-ffe0-74d3-b617-c3f4d247ecbd.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c22-ffe0-74d3-b617-c3f4d247ecbd/exec-fa3387c4-c463-429c-bdbf-361df039100f.png",
+ "wall_seconds": 47.5,
+ "tool_seconds": 18.7
+}

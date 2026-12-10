@@ -40,7 +40,9 @@ describe("the wiki's pictures", () => {
   it("leave no person without a picture", () => {
     const cases = JSON.stringify(Object.values(c.cases));
     const onAPage = (id: string) => cases.includes(`"${id}"`) || wiki.people.some((p) => p.id === id);
-    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["clerk"]);
+    // The words table (2026-12-09) took Doc's, the housekeeper's and the shift boss's fight lines (cut, or Strand's), so they
+    // speak only on lead cards and in closes, which no wiki page reads yet (the wiki's, with W5 and W6).
+    expect(Object.keys(c.people).filter((id) => !onAPage(id))).toEqual(["doc", "housekeeper", "shift_boss", "clerk"]);
     const none = Object.keys(c.people).filter((id) => onAPage(id) && noirArt.person(id) === null && !(id in noirArt.paintedIn));
     expect(none).toEqual([]);
   });

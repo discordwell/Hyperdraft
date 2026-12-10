@@ -2,11 +2,10 @@
 // (src/act1), played through the real rules. Each case: a deck of one symbol
 // closes it (lint 1), its first three turns of incoming sit in part 1
 // section 3.3's Act 1 band (lint 8), and its Scene, steps, rival, optional
-// step and flags do what their text says. Each lead: the story's text word
-// for word (or a written second text), its kind, lifespan, cold outcome and
-// rule 113 hint.
+// step and flags do what their text says. Each lead: its kind, lifespan, cold
+// outcome and rule 113 hint, and no text of its own (its card says it,
+// BUILD-WORDS W5).
 
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, parseSpendPayload, SCHEMA, seed, spendAction, startEncounter, step, withVoice } from "@yard/core";
@@ -245,7 +244,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The mark, by matchlight: 4 of lens or book",
+      "The chalk mark: 4 of lens or book",
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
@@ -261,13 +260,13 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     expect(without.run.flags).not.toContain(MARK_COPIED);
     expect(caseShape(without)).toEqual(["2/4", "0/3"]);
   });
-  it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
+  it("closing it puts the chain's next link, The Packard on Pier Nine, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");
     expect(s.run.leads.map((l) => l.lead)).toContain(L.A1_4);
   });
 });
 
-describe("The Gray Homburg (story A1-4)", () => {
+describe("The Packard on Pier Nine (story A1-4)", () => {
   it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (5 on this seed)", () => {
     expect(enemiesOf(begin(C.GRAY_HOMBURG, 1, STARTER))).toEqual(["sewer_rat", "sewer_rat"]);
     expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 4, 5]);
@@ -276,12 +275,12 @@ describe("The Gray Homburg (story A1-4)", () => {
     expect(actionText({ game, combat: null }, C.grayHomburg.scene.pattern!.actions[0]!, "scene")).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats");
     expect(view(begin(C.GRAY_HOMBURG, 1, STARTER)).scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
-  it("closing it puts A Clean Pair of Hands on the board", () => {
+  it("closing it puts No Name on the Tag on the board", () => {
     expect(closeAndSkip(C.GRAY_HOMBURG, "key").run.leads.map((l) => l.lead)).toContain(L.A1_5);
   });
 });
 
-describe("A Clean Pair of Hands (story A1-5)", () => {
+describe("No Name on the Tag (story A1-5)", () => {
   it("one Ragpicker starts; another comes as wave 2 on turn 2 and two more are the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
@@ -312,11 +311,12 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
   });
   // act1-tuned (2026-12-07; break-bleed measured it): ruling 18's warning when the case is passed by fighting was on no
   // screen. Once the last wave is in, the room's line says what passing sets, beside the rival's own line.
-  it("once the last wave is in, clearing the room says it passes the case and sets ragman_warned", () => {
+  // The words table (2026-12-09): the game closes a case however it ends (noirWords.passed «closed»).
+  it("once the last wave is in, clearing the room says it closes the case and sets ragman_warned", () => {
     let s = begin(C.SORKIN, 1, STARTER);
     for (let t = 0; t < 5 && view(s).fightThrough === null; t++) s = pass(s);
     expect(view(s).fightThrough).not.toBeNull();
-    expect(view(s).ifCleared).toMatchObject({ then: "passed", text: "the case is passed, which sets *ragman_warned* (The Ragman was warned)" });
+    expect(view(s).ifCleared).toMatchObject({ then: "passed", text: "the case is closed, which sets *ragman_warned* (The Ragman was warned)" });
   });
   it("a reader who closes it on turn 3 beats the runner: sorkin_tickets, and no ragman_warned", () => {
     let s = start(game, { case: C.SORKIN, deck: Array<string>(15).fill(plain("book")) });
@@ -364,7 +364,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(boss).toBe(THE_ROOFS);
   });
 
-  it("A1-8: a reader who beats the runner reads the tickets and meets Sorkin's Vault on day 12", () => {
+  it("A1-8: a reader who beats the runner reads the tickets and meets The Ragman's Vault on day 12", () => {
     const { flags, boss } = bossAfterSorkin(0);
     expect(flags).toContain(SORKIN_TICKETS);
     expect(flags).not.toContain(RAGMAN_WARNED);
@@ -512,37 +512,35 @@ describe("street cases", () => {
 // ---------------------------------------------------------------------------
 // Leads
 
-const story = readFileSync(new URL("../../../../docs/yard/noir/bible/02-story.md", import.meta.url), "utf8").replaceAll("*", "");
-
-type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sym[]; story: boolean };
+type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sym[] };
 const leadsExpected: [LeadDef, Expect][] = [
-  [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
+  [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"] }],
   // Encounter v2 6.6 (batch B2): the coal door is Doc's opening line, so the coat's lens leads the track (rule 113).
-  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_1B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lips"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_3B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_6B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["boot"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_7B)!, { kind: "pool", lifespan: 2, cold: "vanish", hints: ["boot"], story: false }],
-  [L.act1Leads.find((l) => l.id === L.A1_8B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: false }],
+  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_1B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lips"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_3B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_6B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_7B)!, { kind: "pool", lifespan: 2, cold: "vanish", hints: ["boot"] }],
+  [L.act1Leads.find((l) => l.id === L.A1_8B)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"] }],
 ];
 
 describe("Act 1 leads", () => {
   for (const [lead, x] of leadsExpected) {
-    it(`${lead.title}: ${x.kind}, open ${x.lifespan}, ${x.cold}, hint ${x.hints.join("/")} (rule 113)${x.story ? ", the story's text word for word" : ""}`, () => {
+    it(`${lead.title}: ${x.kind}, open ${x.lifespan}, ${x.cold}, hint ${x.hints.join("/")} (rule 113), no text of its own`, () => {
       expect(lead.kind).toBe(x.kind);
       expect(lead.lifespan).toBe(x.lifespan);
       expect(lead.cold.cold).toBe(x.cold);
       expect(leadHints(game, lead)).toEqual(x.hints);
-      if (x.story) expect(story).toContain(lead.text);
-      else expect(story).not.toContain(lead.text);
+      // The words table cuts every lead's text: its card says it by its bringer's line (BUILD-WORDS W5, hooks.ts).
+      expect(lead.text).toBeUndefined();
     });
   }
 
-  it("the chain: the water tower's case lists The Gray Homburg, whose case lists A Clean Pair of Hands, which ends it", () => {
+  it("the chain: the water tower's case lists The Packard on Pier Nine, whose case lists No Name on the Tag, which ends it", () => {
     expect(C.waterTower.followUps).toEqual([L.A1_4]);
     expect(C.grayHomburg.followUps).toEqual([L.A1_5]);
     expect(C.cleanHands.followUps).toEqual([]);
@@ -568,7 +566,7 @@ describe("Act 1 leads", () => {
       expect(l.kind).toBe("street");
       expect(l.lifespan).toBe(2);
       expect(l.cold.cold).toBe("vanish");
-      expect(story).not.toContain(l.text);
+      expect(l.text).toBeUndefined();
     }
     const hints = S.streetCases.map(hintSymbol).sort();
     expect(hints).toEqual(["book", "boot", "boot", "key", "lens", "lens", "lips", "lips"]);

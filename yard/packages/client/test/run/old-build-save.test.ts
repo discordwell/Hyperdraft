@@ -34,7 +34,7 @@ describe("a save from the build before Her Mark", () => {
   it("refuses the run as another build's and keeps the profile, its intro read as the first", () => {
     const load = readSave(slot(), noir);
     expect(load.kind).toBe("stale");
-    expect(load.kind === "stale" && load.profile).toEqual({ runsPlayed: 3, coldOpensSeen: ["somebodys_been_in_her_room"], deaths: [{ act: 2 }], room9Seen: ["from-the-top", "another-dollar"], introSeen: 1, taught: [] });
+    expect(load.kind === "stale" && load.profile).toEqual({ runsPlayed: 3, coldOpensSeen: ["somebodys_been_in_her_room"], deaths: [{ act: 2 }], room9Seen: ["from-the-top", "another-dollar"], introSeen: 1, taught: [], named: [] });
   });
 
   it("opens on the title with no run to continue, then plays the new intro once and Where It Says Witness after a loss", async () => {
@@ -43,7 +43,7 @@ describe("a save from the build before Her Mark", () => {
     const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 5 });
     store.setSettings({ speed: "instant" });
     const title = render(store);
-    expect(title).toContain("This save is from another build.");
+    expect(title).toContain("This save was made by a different version of the game.");
     expect(title).not.toContain('data-control="continue"');
     store.newRun("regular", { seed: 3 });
     const beats: string[] = [];

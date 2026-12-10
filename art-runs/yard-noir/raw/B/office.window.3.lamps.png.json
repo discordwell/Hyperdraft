@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/office.window.3.lamps.png",
+ "prompt": "A tall portrait painting of the view through a window, taller than wide, filling the whole canvas: no window frame, sash bars, sill or curtain drawn, only what is seen through the glass.\nScene: a tenement street at night in 1931, dry: right outside the window a gas lamp on a tall black iron post, its glass lantern lit a pale cream, and beyond it a long row of the same new gas lamps lit one after another all the way down the street into the distance, every one burning, on a poor street that never had lamps; the dark brick tenements across the street and a deep, clear night sky. The light is the lamps' pale cream, never orange or amber. The ground is the night sky, a deep bruised plum, never black.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. Large, quiet areas of clear colour, simple and broadly painted, with the room's things each in its own colour; no steam, no mist, no glare and no small clutter beyond the things named.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "8b30052b47dd7fbe0ff7425b5a524cb4ae77ee83926ca0133d5124ac974f2887",
+ "generation_id": "e76802ea-c2fe-4c89-82b7-ba91fe3d4245",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-47-52-01a25beb-3c9a-72b2-9236-dfc048648c98.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25beb-3c9a-72b2-9236-dfc048648c98/exec-630e54fa-562a-4dfd-a55f-2b9452023f40.png",
+ "wall_seconds": 50.4,
+ "tool_seconds": 23.5
+}

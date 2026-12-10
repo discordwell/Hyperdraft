@@ -18,10 +18,16 @@
 //
 // The finals write `casts.debtor` into the manifest: cast name to the figures
 // that draw it, in the order the screen takes them.
+//
+// The words build (BUILD-WORDS W7, 2026-12-09) took the Debtors' names off:
+// content casts no Debtor now, and the client draws each nameless Debtor as one
+// of the "a yard man" figures, the strangers (client resolve.ts castFigure).
+// The named figures stay painted; Haller and Stanley still draw those two men
+// as the Anchor's Mugger and the school's Pickpocket.
 
 /** A Debtor painted as a person: who it draws, how it looks, how big it stands and what its two own poses do. */
 export type DebtorFigure = {
-  /** The cast name it draws (content boss.ts DEBTOR_FACES), or the fallback for a nameless Debtor. */
+  /** The cast name it draws (once content boss.ts DEBTOR_FACES), or "a yard man", the strangers a nameless Debtor wears. */
   readonly cast: string;
   /** Its row in packet B's Legs and shoes. */
   readonly name: string;

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/dayoff.shop.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the woman with the auburn waves in the emerald beaded dress. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a speakeasy's bar at night in 1931. Behind the bar a woman in her thirties with dark auburn Marcel waves and an emerald-green beaded dress stands still, wary, a bar towel in her hands; along the bar in front, three men in identical grey overcoats sit with their backs to us, their heads bare and their hair grey, untouched glasses before them; she is the focal point, and no face of the men is seen. A brass lamp with a pale glass shade, low at the left out of frame, is the one light, pale and cold, never orange or amber. The ground is the walls, a strong corpse pink going to bruised plum in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.rosa.png",
+   "sha256": "65ef4d6cb1e8e1009ebc8c44c792aa9789cec9d972df2cb98cbe617d1270ce11"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "89b493ab6dfbc0de4bc2e84e04e967f7e6f41d3924239caa2b7b6b4a62ce6bc2",
+ "generation_id": "165e2e15-ae0c-4c81-9b9d-f655d58040d4",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-31-09-01a25bdb-eeb4-7da1-914b-d90ed4c5be72.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bdb-eeb4-7da1-914b-d90ed4c5be72/exec-3eaeab64-4de0-4e8d-836b-b8a4442df3e0.png",
+ "wall_seconds": 50.6,
+ "tool_seconds": 24.7
+}

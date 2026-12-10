@@ -11,7 +11,7 @@ export type LedgerPage = { readonly headline: readonly [string] | readonly [stri
 /** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (as built; K7 moves it later). */
 export const LEDGER_PAGES = {
   "2-closing": { headline: ["MAYOR LOST IN MINE FLOOD", "GORSKI ELECTED"], fold: null },
-  ending: { headline: ["MAYOR HALE DEAD AT 71", "HEART FAILURE"], fold: "LEAGUE NAMES NEW CHAIRMAN" },
+  ending: { headline: ["ASHWORTH TRUST CLOSES ITS DOORS", "ALDERMAN ASHWORTH MISSING"], fold: null },
 } as const satisfies Readonly<Record<string, LedgerPage>>;
 
 export function LedgerType(props: { readonly page: LedgerPage }) {

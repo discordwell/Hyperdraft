@@ -1,5 +1,5 @@
 // The owner's "this is wrong, go back" (`yard back`, DESIGN 1.4), proved on a fixture run. `yard new` starts the game in
-// a scratch repository with a bare remote and its four lanes, its runs folder in that repository; `advance` runs every
+// a scratch repository with a bare remote and the game's own lanes, its runs folder in that repository; `advance` runs every
 // stage in its lane; each workflow is the real shape script in the stub runtime (brief/test/runtime.ts), with stub agents
 // that do what a brief says about the lane and the late notes; the checks are the dry run's scripted registry. No agent
 // and no model call runs. From intake through the first stop; then the owner's words go in (`yard note apply`), which
@@ -151,8 +151,8 @@ const OWNER = "Also I thought this would be more of a block world. I expected th
 const READING: Reading = {
   restate: ["The game should be the block-world sandbox itself, with figures built of cubes; the buried-sun tale goes.", "The mechanic stands: it plays as a decent roguelike."],
   remarks: [
-    { quote: "I thought this would be more of a block world. I expected the sandbox, less of you're underground chasing down the sun.", rule: "The theme and the look are redone as a block-world sandbox; the buried-sun tale goes.", mark: "instruction", why: "a flat sentence about what the game is", name: "block-world", gate: null, everyGame: false, instances: [], stages: ["T2", "T6"], conflicts: [] },
-    { quote: "It's like a decent roguelike.", rule: "The mechanic stands as it is.", mark: "verdict", why: "a verdict on the build he played", name: "mechanic-stands", gate: null, everyGame: false, instances: [], stages: ["T3"], conflicts: [] },
+    { quote: "I thought this would be more of a block world. I expected the sandbox, less of you're underground chasing down the sun.", rule: "The theme and the look are redone as a block-world sandbox; the buried-sun tale goes.", mark: "instruction", why: "a flat sentence about what the game is", name: "block-world", gate: null, alone: "the theme of this game", instances: [], stages: ["T2", "T6"], conflicts: [] },
+    { quote: "It's like a decent roguelike.", rule: "The mechanic stands as it is.", mark: "verdict", why: "a verdict on the build he played", name: "mechanic-stands", gate: null, alone: "a verdict on this game's build", instances: [], stages: ["T3"], conflicts: [] },
   ],
 };
 
@@ -174,7 +174,7 @@ beforeAll(async () => {
     title: "Probe",
     stops: [1, 2, 3],
     message: THEME,
-    judge: recordedJudge("test", [[THEME, { restate: ["A mine toward a buried sun."], remarks: [{ quote: THEME, rule: "The game's theme is a miner digging toward a buried sun.", mark: "example", why: "a theme sentence", name: "mine-theme", gate: null, everyGame: false, instances: [], stages: ["T2"], conflicts: [] }] }]]),
+    judge: recordedJudge("test", [[THEME, { restate: ["A mine toward a buried sun."], remarks: [{ quote: THEME, rule: "The game's theme is a miner digging toward a buried sun.", mark: "example", why: "a theme sentence", name: "mine-theme", gate: null, alone: "the theme of this game", instances: [], stages: ["T2"], conflicts: [] }] }]]),
     repo: lanes.repo,
     runs,
     harness: harness.dir,
@@ -185,7 +185,6 @@ beforeAll(async () => {
     workers: 1,
     skipLoop: true,
     volume: testVolume(root, 100 * GiB),
-    install: () => ({ ok: true, out: "" }),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },

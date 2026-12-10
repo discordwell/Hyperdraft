@@ -88,7 +88,8 @@ describe("Drunk's thresholds", () => {
     for (let d = 0; d <= t.drunkCap; d++) if (drunkChances(d, t)[k] > 0) return d;
     return null;
   };
-  const says = (text: string) => ({ miss: /from (\d+) Drunk each Attack card you draw may miss/.exec(text)?.[1], dead: /from (\d+) any card you draw may have dead symbols/.exec(text)?.[1] });
+  // The words table's phrasing (2026-12-09): "may lose its symbols" for dead symbols.
+  const says = (text: string) => ({ miss: /from (\d+) Drunk each Attack card you draw may miss/.exec(text)?.[1], dead: /from (\d+) any card you draw may (?:have dead symbols|lose its symbols)/.exec(text)?.[1] });
   const want = { miss: String(first("miss")), dead: String(first("dead")) };
 
   it("are the tuning's in the glossary entry and on the how-it-differs page", () => {
@@ -107,9 +108,11 @@ describe("How it differs", () => {
     const cited = wiki.differ.different.flatMap((d) => d.rules);
     for (const r of [86, 87, 90, 54]) expect(cited, `rule ${r}`).toContain(r);
     const said = wiki.differ.different.map((d) => d.text).join(" ");
-    expect(said).toMatch(/Scry stacks/);
+    // In the words table's words (2026-12-09): a second scry stacks on the first, the discard pile is shuffled in, and
+    // one who comes in during your turn skips the next enemy turn.
+    expect(said).toMatch(/A second scry can move or discard what the first kept/);
     expect(said).toMatch(/shuffled in/);
-    expect(said).toMatch(/just in/);
+    expect(said).toMatch(/comes in during your turn skips the next enemy turn/);
   });
 });
 

@@ -38,7 +38,7 @@ const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(5), {
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(6)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
 export const HYMNAL = action("hymnal", "Hymnal", [attack(9)], "club");
-const stands = action("stands", "Stands", []);
+const stands = action("stands", "Just Stands There", []);
 const showYouOut = action("show_you_out", "Show You Out", [attack(9), apply("grit", 1, self)], "club");
 
 export const act3Enemies: readonly EnemyDef[] = [
@@ -60,10 +60,10 @@ export const act3Enemies: readonly EnemyDef[] = [
   // Grows: every enemy +1 Grit every other turn (act3-staged.md section 2.1: 40 HP, Hymnal 9; the committed sample was 34 and 6).
   { id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 40, pattern: cycle([HOLD_THE_NOTE], [HYMNAL, HOLD_THE_NOTE]), triggers: [] },
   // Grows: nothing. He waits, and the people around him grow. He leaves when named (the Man in the Rain's step).
-  { id: HOLLOW_MAN, name: "Hollow Man", acts: [3], role: "wall", hp: 80, pattern: cycle([stands], [action("reaches", "Reaches", [attack(12)], "reach"), stands]), triggers: [] },
+  { id: HOLLOW_MAN, name: "Dead Man", acts: [3], role: "wall", hp: 80, pattern: cycle([stands], [action("reaches", "Reaches for You", [attack(12)], "reach"), stands]), triggers: [] },
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
-    id: GUEST_FROM_BELOW, name: "Guest from Below", acts: [3], role: "tenant", hp: 26,
+    id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 26,
     pattern: cycle([], [action("strikes", "Strikes", [attack(7), apply("grit", 2, self)], "reach")]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
@@ -72,23 +72,23 @@ export const act3Enemies: readonly EnemyDef[] = [
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 42,
     // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 1 Bleeding a Bite (section 2.1 said 2): two
     // Crawlers opening the Spur killed 4 of 5.
-    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(12), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Into the Dark", [gainBlock(15)])]),
+    pattern: cycle([], [action("bite_and_bleed", "Bite", [attack(12), apply("bleeding", 1, player)], "bite"), action("into_the_dark", "Sinks into the Coal", [gainBlock(15)])]),
     triggers: [],
   },
   // Counted with the boss (act3-staged.md section 2.2): the Long Night stands him up off the floor.
   {
-    id: HALES_SHADOW, name: "Hale's Shadow", acts: [3], role: "boss", hp: 70,
-    pattern: cycle([], [action("long_arm", "Long Arm", [attack(16), apply("grit", 1, self)], "reach"), action("stand_over_you", "Stand Over You", [apply("exposed", 3, player)])]),
+    id: HALES_SHADOW, name: "Ashworth's Reflection", acts: [3], role: "boss", hp: 70,
+    pattern: cycle([], [action("long_arm", "Lunge", [attack(16), apply("grit", 1, self)], "reach"), action("stand_over_you", "Stand Over You", [apply("exposed", 3, player)])]),
     triggers: [],
   },
 ];
 
-const aLongLook = action("a_long_look", "A Long Look", [apply("shaken", 2, player)]);
+const aLongLook = action("a_long_look", "Look You Over", [apply("shaken", 2, player)]);
 // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 14 (section 2.3 said 16), and 100 HP (110): his case cost the expert 37 HP a fight over 10 turns.
 const glassEdge = action("glass_edge", "Glass Edge", [attack(14)], "knife");
 const crescendo = action("crescendo", "Crescendo", [attack(6, 3)], "club");
 export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnemies)]);
-export const DOWNBEAT_ALONE = action("downbeat_alone", "Downbeat, Alone", [apply("grit", 2, self)]);
+export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
 
 export const act3Elites: readonly EnemyDef[] = [
   // Grows: Turn Away, once in every four. run-whole.md R4 (2026-12-06): letter_found makes him hesitate ("He's reading his
@@ -96,9 +96,9 @@ export const act3Elites: readonly EnemyDef[] = [
   // fear."); the two never both hold.
   {
     id: ASHWORTH, name: "Alderman Ashworth", acts: [3], role: "elite", hp: 100,
-    pattern: cycle([aLongLook], [glassEdge, action("turn_away", "Turn Away", [gainBlock(18), apply("grit", 2, self)]), glassEdge, action("show_you_yourself", "Show You Yourself", [apply("shaken", 2, player), apply("exposed", 2, player)])], [
+    pattern: cycle([aLongLook], [glassEdge, action("turn_away", "Bar the Door", [gainBlock(18), apply("grit", 2, self)]), glassEdge, action("show_you_yourself", "Make You Look", [apply("shaken", 2, player), apply("exposed", 2, player)])], [
       { when: { swap: "flag", flag: LETTER_FOUND }, from: aLongLook, to: action("hesitate", "Hesitate", []) },
-      { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Nothing to Hide", [apply("grit", 2, self)]) },
+      { when: { swap: "flag", flag: LETTER_BURNED }, from: aLongLook, to: action("nothing_to_hide", "Stand Firm", [apply("grit", 2, self)]) },
     ]),
     triggers: [],
   },
@@ -110,7 +110,7 @@ export const act3Elites: readonly EnemyDef[] = [
   },
   // Grows: every other action. His book puts a dead card on top of your next draw.
   {
-    id: PENHALLOW, name: "Recorder Penhallow", acts: [3], role: "elite", hp: 120,
+    id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 120,
     pattern: cycle([], [action("strike_through", "Strike Through", [attack(17)], "knife"), action("enter_it_in_the_book", "Enter It in the Book", [{ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }, apply("grit", 1, self)])]),
     triggers: [],
   },

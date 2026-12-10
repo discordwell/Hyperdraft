@@ -6,7 +6,7 @@
 
 import type { ActNo } from "@yard/core";
 import type { BuildingId, CityDistrict } from "@yard/content-noir";
-import { leadHooks, noirCity, noirStory } from "@yard/content-noir";
+import { leadHooks, noirCity } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
@@ -119,9 +119,9 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
             ))}
           </span>
           {l.tip === true && <TipMark size={16} />}
-          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "Paid when the case closes." }} />}
+          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
-          {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "The case pays a relic as well." }} />}
+          {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {l.soured && <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "Harder, and it pays no card." }} />}
         </span>
       </span>
@@ -141,7 +141,7 @@ function BuildingStation(props: { readonly id: keyof typeof noirCity.buildings; 
       </Doorway>
       <span className="building" style={{ position: "static", transform: "none" }}>
         {props.offs.map((o) => (
-          <DayOffSign key={o} off={o} label={b.name} />
+          <DayOffSign key={o} off={o} />
         ))}
       </span>
     </div>
@@ -171,7 +171,6 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
   const quiet = !hazed && n === 0;
-  const teaser = hazed && pins.length === 0 ? (noirStory.acts.find((a) => a.act === act)?.hazed[props.district] ?? null) : null;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
     <div data-region="district" data-hub="district" data-district={props.district} data-hazed={hazed ? "true" : undefined} className="hub">
@@ -182,13 +181,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       <div className="district-head" data-region="district-head" style={{ top: 48 }}>
         <h1>{d.name}</h1>
         {d.owner !== null && <span className="owner">{d.owner.toUpperCase()}</span>}
-        <span className="tag">{d.tag}</span>
       </div>
-      {teaser !== null && (
-        <div className="teaser" data-region="teaser">
-          {teaser}
-        </div>
-      )}
       {pins.map((p, i) => (
         <Station key={`${p.lead.lead}:${p.route ?? 0}`} pin={p} x={xs[i]! * W} feet={feet} w={w} tagW={Math.min(Math.max(w + 30, 160), spacing - 12)} act={act} day={obs.run.day} arrived={arrived.has(p.lead.lead)} onOpen={(x, y) => setOpenLead({ lead: p.lead.lead, x, y })} />
       ))}
@@ -198,7 +191,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       ))}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          Nothing doing here today.
+          No leads here today.
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}

@@ -87,7 +87,7 @@ import {
   writeState,
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
-import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
+import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -432,7 +432,9 @@ function scrubber(o: AdvanceOptions): (text: string) => string {
   };
   try {
     const c = readConfig(o.repo);
-    for (const l of LANES) add(c.worktrees[l], `<the ${l} lane>`);
+    for (const r of everyLane(o.repo)) add(r.worktree, `<${r.game === o.game ? "the" : `${r.game}'s`} ${r.lane} lane>`);
+    for (const x of spares(o.repo)) add(x.worktree, `<a spare ${x.lane} lane>`);
+    add(c.folder, "<the lanes' folder>");
   } catch {
     // no lanes on this machine yet
   }
@@ -457,8 +459,8 @@ function startInLane(o: AdvanceOptions, s: RunState, id: StageId): { readonly ok
   const said = (faults: readonly { code: string; path: string; message: string }[]) => faults.map((f) => `  ${f.code} ${f.path}: ${f.message}`);
   try {
     for (const lane of stageOf(id).lanes) {
-      const rec = readRecord(o.repo, lane);
-      if (rec.state !== "held" || rec.game !== o.game || rec.stage === id) continue;
+      const rec = readRecord(o.repo, o.game, lane);
+      if (rec === null || rec.state !== "held" || rec.stage === id) continue;
       const holder = s.stages[rec.stage];
       if (holder === undefined || BUSY.has(holder.status)) continue; // not this run's to move: stage start says who holds it
       const p = parkStage({ ...a, stage: rec.stage });
@@ -566,9 +568,10 @@ function lanesLine(o: AdvanceOptions): string {
   } catch {
     return "Lanes: none on this machine yet (`pnpm yard stage lanes --make <folder>`).";
   }
+  // The game's own lanes: no other game's stage holds one (lanes.ts).
   return `Lanes: ${LANES.map((l) => {
-    const r = readRecord(o.repo, l);
-    return r.state === "held" ? `${l} held by ${r.game === o.game ? r.stage : `${r.game} ${r.stage}`}` : `${l} free`;
+    const r = readRecord(o.repo, o.game, l);
+    return r === null ? `${l} not made yet` : r.state === "held" ? `${l} held by ${r.stage}` : `${l} free`;
   }).join(", ")}.`;
 }
 
@@ -1099,7 +1102,7 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
   if (work === "job") return { stage: id, round, part, work, role, line: `${where}pnpm yard job ${id} --game ${run.game} --round ${round} --out ${out}`, then: `pnpm yard advance --game ${run.game} --launched ${id}=job` };
   if (work === "session") return { stage: id, round, part, work, role, line: `the session: ${stageOf(id).title} (${why}); then write ${out}`, then: `pnpm yard advance --game ${run.game}` };
   if (!isShape(work)) throw new Error(`${id}: no launch line for ${work}`);
-  const { folder: briefs, agents, worker } = writeStageBriefs({ game: run.game, dir, id, round, part, role, shape: work, index });
+  const { folder: briefs, agents, worker } = writeStageBriefs({ game: run.game, dir, id, round, part, role, shape: work, index, repo: o.repo });
   return {
     stage: id,
     round,
