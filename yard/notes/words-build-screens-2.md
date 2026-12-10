@@ -163,8 +163,9 @@ list them, because their own commands start four pages or four Playwright worker
   - The resize sweep fails on the scry panel only: two card labels move 1 to 2 px more than the window does. It is the
     same when run again alone, and it is not this unit's screen. The other 13 pass, among them the map, the office and
     the reward (the sweep has no close screen).
-  - The input specs: 213 pass and 14 fail. All but one quote a line the words build changed (W1) in another unit's
-    screen: the scry and top-deck prompts, a chip's tooltip, the optional step's words, the blotter's «Ida's carbon», Room
-    9's statement, the notebook's day 9 passage, the PASSED stamp, the cutscene's lines, the wiki (not built here). The
-    one on this unit's screen, the hot tip's lead card tooltip, quoted the old line; it now quotes the table's and passes.
-    The lead card, case file, close and walk specs pass.
+  - The input specs: 213 pass and 14 fail. Twelve are on other units' screens and look for words the words build
+    changed (W1): the scry panel's prompt and its tooltip's title, the top-deck prompt, a chip's tooltip, the plate's
+    tooltip, the optional step's line, the PASSED stamp, the blotter's «Ida's carbon» (twice), Room 9's statement, the
+    notebook's day 9 passage, and Act 1's closing panels, which have no lines now. One opens the wiki, which is not built
+    here. The one on this unit's screen, the hot tip's lead card tooltip, quoted the old line; it now quotes the table's
+    and passes. The lead card, case file, close and walk specs pass.
