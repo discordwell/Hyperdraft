@@ -1,0 +1,135 @@
+# The player's figure: a young miner in a knitted cap and scarf, with a pick.
+# Faces +x. y up. +z (toward the viewer) is the figure's right side. Origin: on the ground between the feet.
+figure miner
+facing 30
+
+part hips at 0 9 0
+  box -2 -1 -4 5 3 8 night2
+  box -2 1 -4 5 1 8 woodD          # belt
+  box 3 1 0 1 1 1 gold             # buckle
+part legR on hips at 0 0 0
+  box -1 -9 0 3 9 3 night2
+  box -1 -9 0 4 3 3 woodD          # boot, toe forward
+  paint box -1 -6 0 3 1 3 hair     # boot top
+part legL on hips at 0 0 0
+  like legR mirror
+part torso on hips at 0 2 0
+  box -2 0 -4 5 7 8 slate2         # coat
+  paint box 2 0 0 1 7 1 slate      # coat seam
+  box -4 1 -3 2 5 6 wood           # pack on the back
+  paint box -4 1 -3 2 1 6 woodD
+part scarf on torso at 0 6 0
+  box -3 0 -5 7 2 10 gold
+  paint box -3 0 -5 7 1 10 goldD
+part scarfTail on scarf at -2 0 4
+  box -2 -6 0 2 7 2 gold
+  paint box -2 -3 0 2 1 2 cream
+  paint box -2 -6 0 2 1 2 cream
+part head on torso at 0.5 8 0
+  box -4 0 -5 9 8 10 skin
+  box -4 0 -5 3 6 10 hair          # hair at the back, under the cap
+  box -1 2 4 2 3 1 hair            # sideburn
+  cut box 4 3 1 1 2 1              # eye holes, filled by eyes or hurt
+  cut box 4 3 -2 1 2 1
+  box 5 2 -1 1 1 2 skinD           # nose
+part cap on head at 0 6 0
+  box -5 0 -6 11 2 12 cream        # ribbed band
+  box -5 2 -6 11 2 12 teal2
+  box -5 4 -5 10 2 10 teal2
+  box -5 6 -4 8 1 8 teal
+  ball -4 8 0 2.6 cream            # pom-pom, slouched back
+part armR on torso at 0.5 6 4.5
+  box -1 -5 0 3 6 3 slate2         # upper arm
+part foreR on armR at 0 -5 0
+  box -1 -4 0 3 4 3 slate2
+  paint box -1 -4 0 3 1 3 slate    # cuff
+  box -1 -6 0 3 2 3 skin           # hand
+part armL on torso at 0.5 6 -4.5
+  like armR mirror
+part foreL on armL at 0 -5 0
+  like foreR mirror
+part pick on foreR at 0.5 -5 1.5
+  box -2 -1 -1 16 2 2 wood         # handle along +x, the grip at the origin
+  box 13 -3 -1 2 7 2 stoneL        # head: a crescent, the points curling back
+  box 12 4 -1 2 2 2 stoneL
+  box 11 6 -1 2 1 2 stoneL
+  box 11 7 -1 1 1 2 stoneXL
+  box 12 -5 -1 2 2 2 stoneL
+  box 11 -6 -1 2 1 2 stoneL
+  box 11 -7 -1 1 1 2 stoneXL
+  box 12 -2 -2 2 4 4 stoneD        # collar
+part eyes on head
+  box 4 3 1 1 2 1 ink
+  box 4 3 -2 1 2 1 ink
+part hurt on head hidden           # eyes squeezed shut, shown when hit
+  box 4 3 1 1 2 1 skin
+  box 4 3 -2 1 2 1 skin
+  paint box 4 4 1 1 1 1 ink
+  paint box 4 4 -2 1 1 1 ink
+
+pose idle
+  armR 10
+  foreR 25
+  pick -45
+  armL -6
+  foreL 15
+  scarfTail -6
+
+pose swing from idle               # the top of the swing, the pick high behind
+  root 4 @ -1 0 0
+  torso 10
+  head 4
+  armR 165
+  foreR 25
+  pick -60
+  armL 150
+  foreL 35
+  legR 26
+  legL -22
+  scarfTail -50
+
+pose hit from idle                 # knocked back
+  root 8 @ -2 0 0
+  torso 16
+  head 20
+  armR 70
+  foreR -10
+  pick -85
+  armL 95
+  foreL 10
+  legR 34
+  legL -8
+  scarfTail 45
+  hide eyes
+  show hurt
+
+pose walk1 from idle               # a walk in four: contact, passing, contact, passing; the pick on the shoulder
+  torso -4
+  legR 26
+  legL -24
+  armR 26
+  foreR 110
+  pick 25
+  armL 22
+  foreL 20
+  scarfTail -24
+
+pose walk2 from walk1
+  root 0 @ 0 1 0
+  legR 6
+  legL -4
+  armR 30
+  armL 4
+  scarfTail -14
+
+pose walk3 from walk1
+  legR -24
+  legL 26
+  armR 34
+  armL -16
+  foreL 14
+
+pose walk4 from walk2
+  legR -4
+  legL 6
+  armL -2
