@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { Reading, RoutesMeasured, ScalerRead } from "../src/index.ts";
+import type { HandRead, Reading, RoutesMeasured, ScalerRead } from "../src/index.ts";
 import { ROUTE_SHAPE, cardScaler, curveOf, gainOf, handShare, judge, labJob, lateByFight, likeness, readingOf, rides, routesOf, scalersOf, shaped, startOf, verdictOf, windowMean } from "../src/index.ts";
 
 const cards = noir.content.cards as Readonly<Record<string, CardDef>>;
@@ -73,9 +73,9 @@ const LINE = 2.5;
 /** The share of filler hands that may start a scaler (the target `bold.spike-proved`'s value). */
 const SHARE = 0.2;
 const r = (g: number): Reading => ({ deck: [], curve: { dealt: [], fights: [] }, late: 10 * g, early: 10, growth: g, own: g, lo: g, hi: g });
-/** `n` hands, `k` of them taking the scaler over the line. */
-const handsOf = (k: number, n = 24): number[] => Array.from({ length: n }, (_, i) => (i < k ? LINE + 0.5 : 1.5));
-const read = (id: string, partners: string[], g: { alone: number; filler: number; partners: number; without: number; hands?: number[] }, multiplies: ScalerRead["multiplies"] = null): ScalerRead => ({
+/** `n` hands, `k` of them taking the scaler over the line (and none clearing it without the scaler). */
+const handsOf = (k: number, n = 24): HandRead[] => Array.from({ length: n }, (_, i) => ({ with: i < k ? LINE + 0.5 : 1.5, without: 1.2 }));
+const read = (id: string, partners: string[], g: { alone: number; filler: number; partners: number; without: number; hands?: HandRead[] }, multiplies: ScalerRead["multiplies"] = null): ScalerRead => ({
   scaler: { id, kind: "card", reads: ["a count"], adds: [], by: "ops", how: "" },
   alone: r(g.alone),
   filler: { draws: [], with: r(g.filler), without: r(1), hands: g.hands ?? handsOf(0) },
@@ -140,6 +140,14 @@ describe("the judgement", () => {
     // A pool-fed route asks nothing of the player: no arranged route.
     const j = judge(measured([read("a", ["p"], { alone: 1, filler: 2, partners: 4, without: 1, hands: handsOf(12) })]), LINE, 4, SHARE);
     expect([j.separate, j.poolFed, j.routes.map((x) => x.kind)]).toEqual([0, ["a"], ["self-starting"]]);
+  });
+
+  it("counts a hand to a scaler only when the deck without it stays under the line", () => {
+    // The starter's own scaler, fed by the hand, clears the line with or without this one: not this one's start.
+    const other = Array.from({ length: 24 }, () => ({ with: 3.2, without: 3.0 }));
+    expect(handShare(other, LINE).started).toBe(0);
+    const x = read("a", [], { alone: 1.4, filler: 3.2, partners: 1.4, without: 1.5, hands: other });
+    expect(verdictOf({ ...x, filler: { ...x.filler, without: r(3.0) } }, LINE, SHARE).verdict).toBe("dead");
   });
 
   it("reads the share of hands with its 90% Wilson interval", () => {

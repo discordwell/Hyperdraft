@@ -14,7 +14,7 @@ const plant: Plant = {
   async make(game, ctx) {
     const f = soundRoutes(game, ctx.gameId);
     const line = TARGETS["routes.line"].value;
-    const hands = Array.from({ length: 24 }, (_, i) => (i % 3 === 0 ? line * 1.3 : line * 0.6));
+    const hands = Array.from({ length: 24 }, (_, i) => ({ with: i % 3 === 0 ? line * 1.3 : line * 0.6, without: line * 0.5 }));
     const reads = f.result.reads.map((r) => (r.scaler.id === f.a ? { ...r, filler: { ...r.filler, with: reading(line * 0.8), hands } } : r));
     return { game, ctx: plantRoutes(ctx, plant.id, { ...f.result, reads }) };
   },
