@@ -1,8 +1,10 @@
 // `pnpm yard stage <what>`: a stage's life in its lane (DESIGN 2.3, 2.4).
 //
-//   pnpm yard stage lanes [--make <folder>] [--trunk <branch>] [--remote <name> | --no-remote] [--renew "<command>"]
-//       the four lanes and what holds each; --make makes the standing worktrees, each detached at the trunk; --renew
-//       names the command run before a push that carries pictures (absent, the repository's own helper when it has one)
+//   pnpm yard stage lanes [--make <folder>] [--trunk <branch>] [--remote <name> | --no-remote] [--renew "<command>"] [--install]
+//       the four lanes and what holds each; --make makes the standing worktrees, each detached at the trunk, with its
+//       packages; --renew names the command run before a push that carries pictures (absent, the repository's own helper
+//       when it has one); --install installs the packages of each lane whose installed packages are not its lockfile's
+//       (a lane made before a workspace package was added; T1-lane-deps, 2026-12-10), and touches no file git tracks
 //   pnpm yard stage start <stage> --game <id>
 //       a branch from the trunk in the stage's lane; refuses a dirty lane and a lane another stage holds
 //   pnpm yard stage where <stage> --game <id>
@@ -28,7 +30,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Fault } from "../run/guard.ts";
-import { makeLanes, setRenew, topOf } from "../run/lanes.ts";
+import { LANES, installIfStale, makeLanes, readConfig, setRenew, topOf } from "../run/lanes.ts";
 import { checkpoint, dropStage, endStage, gateInLane, laneLines, movePin, startStage, whereStage } from "../run/stage.ts";
 
 export const about = "start | where | checkpoint | gate | end | drop <stage> --game <id>; lanes; pin: a stage's branch, its commits, its merge";
@@ -36,7 +38,7 @@ export const about = "start | where | checkpoint | gate | end | drop <stage> --g
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
 const USAGE = [
-  "usage: pnpm yard stage lanes [--make <folder>] [--trunk <branch>] [--remote <name> | --no-remote] [--renew \"<command>\"]",
+  "usage: pnpm yard stage lanes [--make <folder>] [--trunk <branch>] [--remote <name> | --no-remote] [--renew \"<command>\"] [--install]",
   "       pnpm yard stage start <stage> --game <id>",
   "       pnpm yard stage where <stage> --game <id>",
   "       pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]...",
@@ -66,6 +68,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         trunk: { type: "string" },
         remote: { type: "string" },
         "no-remote": { type: "boolean" },
+        install: { type: "boolean" },
         renew: { type: "string" },
         unit: { type: "string" },
         path: { type: "string", multiple: true },
@@ -89,8 +92,17 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (what === "lanes") {
       if (str("make") !== undefined) makeLanes(repo, resolve(str("make")!), { ...(str("trunk") !== undefined ? { trunk: str("trunk")! } : {}), ...(values["no-remote"] ? { remote: null } : str("remote") !== undefined ? { remote: str("remote")! } : {}) });
       if (str("renew") !== undefined) setRenew(repo, str("renew")!.trim().split(/\s+/).filter(Boolean));
+      let failed = false;
+      if (values["install"]) {
+        const c = readConfig(repo);
+        for (const lane of LANES) {
+          const r = installIfStale(c, c.worktrees[lane], lane);
+          if (r.fault !== null) failed = true;
+          console.log(r.fault !== null ? `${lane}: ${r.fault.message}` : (r.line ?? `${lane}: kept, its packages are its lockfile's`));
+        }
+      }
       for (const l of laneLines(repo)) console.log(l);
-      return 0;
+      return failed ? 1 : 0;
     }
     if (what === "pin") {
       if (game === undefined || str("commit") === undefined || str("yes") === undefined) {

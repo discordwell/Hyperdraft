@@ -43,3 +43,7 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
   checkpoint; recordFaults in guard.ts lets T1 change only references/<game>.json and only to record.ts's output from
   the research at head). beast.json recorded from the lane's references.json (41 refs, 243 pictures, method
   6fb7d8d6992a); referencesFor("beast") now reads it (41 refs, red+orange 12.5%), four-dollars still its own (40, 34.2%).
+- Item 5 done: lanes.ts packagesStale (node_modules/.pnpm/lock.yaml against pnpm-lock.yaml; the words lane's copy lacks
+  packages/shell), installIfStale; makeLanes installs a lane it makes; startStage installs each lane it moves to the
+  trunk (a failed install holds the stage back); installAfterMerge installs a stale lane even when the merge moved no
+  package file; `pnpm yard stage lanes --install` repairs existing lanes. Tests on scratch lanes in stage.test.ts (51 pass).
