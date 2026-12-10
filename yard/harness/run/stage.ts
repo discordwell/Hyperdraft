@@ -23,7 +23,7 @@
 //
 // Nothing here stashes, resets, cleans or rebases: lanes.ts refuses those for every git call.
 
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -185,47 +185,22 @@ async function reap(procs: readonly Proc[]): Promise<void> {
 
 // ---- the trunk's lock ----------------------------------------------------------------------------------------------------
 
-const alive = (pid: number): boolean => {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-};
+const alive = L.alive;
 
-/** Runs `fn` holding the local lock the trunk moves under. A lock whose process is gone is taken over. */
+/** Runs `fn` holding the local lock the trunk moves under (lanes.ts `tryLock`). A lock whose process is gone is taken over. */
 export async function underTrunkLock<T>(repo: string, fn: () => Promise<T>, waitMs = 15 * 60_000): Promise<T> {
   const file = join(L.yardDir(repo), "trunk.lock");
   mkdirSync(dirname(file), { recursive: true });
+  const text = L.lockText();
   const until = Date.now() + waitMs;
-  for (;;) {
-    try {
-      const fd = openSync(file, "wx");
-      writeSync(fd, `${process.pid}\n`);
-      closeSync(fd);
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      let pid = 0;
-      try {
-        pid = Number(readFileSync(file, "utf8").trim());
-      } catch {
-        continue;
-      }
-      if (!alive(pid)) {
-        rmSync(file, { force: true });
-        continue;
-      }
-      if (Date.now() > until) throw new Error(`the trunk's lock is held by process ${pid}`);
-      await sleep(250);
-    }
+  for (let held = L.tryLock(file, text); held !== true; held = L.tryLock(file, text)) {
+    if (Date.now() > until) throw new Error(`the trunk's lock is held by process ${held}`);
+    if (held !== 0) await sleep(250);
   }
   try {
     return await fn();
   } finally {
-    rmSync(file, { force: true });
+    L.unlock(file, text);
   }
 }
 

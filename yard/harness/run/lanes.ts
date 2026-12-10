@@ -23,7 +23,8 @@
 // A game's lanes are worktrees at `<folder>/<game>/<lane>`, beside its seats' scratch at `<folder>/<game>/scratch`.
 
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
@@ -489,6 +490,74 @@ export const alive = (pid: number): boolean => {
 
 const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
+// ---- a local lock as a file ---------------------------------------------------------------------------------------
+//
+// The trunk lock and the lanes lock are files that hold their holder's process id and a token of its own. A holder
+// creates the file whole: it writes a file of its own, then links it into place, which fails when the lock exists. A
+// lock read empty or half written is never a dead holder (HM, 2026-12-10: two stage ends reached the trunk at once; the
+// second read the first's lock between its creation and its id, took the empty file for a dead holder, removed it and
+// went in too, and the first's fast-forward failed under it; and a holder's release removed whatever lock was there,
+// another's too). A lock whose process is gone is broken under a breaker lock, and only while it is still that lock.
+
+/** The lock's text for one hold: the process id, and a token no other hold has. */
+export const lockText = (): string => `${process.pid} ${randomUUID()}\n`;
+
+const readOrNull = (file: string): string | null => {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+};
+
+/** Creates `file` holding `text`, whole, or returns false when it exists. */
+export function createWhole(file: string, text: string): boolean {
+  const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, text);
+  try {
+    linkSync(tmp, file);
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw e;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+/**
+ * One try at the lock: true when it is now this hold's; else the process that holds it. A lock whose holder is gone is
+ * removed under a breaker lock, and only when it still holds what was read, so two waiters never break a live one.
+ */
+export function tryLock(file: string, text: string): true | number {
+  if (createWhole(file, text)) return true;
+  const seen = readOrNull(file);
+  if (seen === null) return 0;
+  const pid = Number(seen.split(" ")[0]);
+  if (alive(pid)) return pid;
+  const breaker = `${file}.break`;
+  if (createWhole(breaker, text)) {
+    try {
+      if (readOrNull(file) === seen) rmSync(file, { force: true });
+    } finally {
+      rmSync(breaker, { force: true });
+    }
+  } else {
+    // A breaker a killed process left: a breaking takes milliseconds.
+    try {
+      if (Date.now() - statSync(breaker).mtimeMs > 60_000) rmSync(breaker, { force: true });
+    } catch {
+      // gone
+    }
+  }
+  return 0;
+}
+
+/** Ends a hold: the lock is removed only while it is still this hold's. */
+export function unlock(file: string, text: string): void {
+  if (readOrNull(file) === text) rmSync(file, { force: true });
+}
+
 /**
  * Runs `fn` holding the local lock a lane is made, taken from the spares or adopted under, so two games' advances never
  * take one spare or write one config at once. A lock whose process is gone is taken over. Not reentrant: `fn` never
@@ -497,33 +566,16 @@ const pause = (ms: number): void => void Atomics.wait(new Int32Array(new SharedA
 export function underLanesLock<T>(repo: string, fn: () => T, waitMs = 10 * 60_000): T {
   const file = join(yardDir(repo), "lanes.lock");
   mkdirSync(dirname(file), { recursive: true });
+  const text = lockText();
   const until = Date.now() + waitMs;
-  for (;;) {
-    try {
-      const fd = openSync(file, "wx");
-      writeSync(fd, `${process.pid}\n`);
-      closeSync(fd);
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      let pid = 0;
-      try {
-        pid = Number(readFileSync(file, "utf8").trim());
-      } catch {
-        continue;
-      }
-      if (!alive(pid)) {
-        rmSync(file, { force: true });
-        continue;
-      }
-      if (Date.now() > until) throw new Error(`the lanes lock is held by process ${pid}`);
-      pause(100);
-    }
+  for (let held = tryLock(file, text); held !== true; held = tryLock(file, text)) {
+    if (Date.now() > until) throw new Error(`the lanes lock is held by process ${held}`);
+    if (held !== 0) pause(100);
   }
   try {
     return fn();
   } finally {
-    rmSync(file, { force: true });
+    unlock(file, text);
   }
 }
 

@@ -9,7 +9,7 @@
 // No test creates a worktree, branch, remote or push in the repository it runs from.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -124,7 +124,7 @@ describe("each game's own lanes", () => {
     // Both loops run for a while, so the two ends meet at the trunk.
     s.loop("wait 1500");
     const ends = await Promise.all(["demo", "other"].map((game) => yardAsync(["stage", "end", "A3", "--game", game, "--repo", s.repo, "--json"])));
-    for (const e of ends) expect(e.code, e.err).toBe(0);
+    for (const e of ends) expect(e.code, `${e.out}\n${e.err}`).toBe(0);
     const out = ends.map((e) => JSON.parse(e.out.trim().split("\n").at(-1)!) as { state: string; merged: string; lines: string[] });
     expect(out.map((o) => o.state)).toEqual(["merged", "merged"]);
     const trunk = sha(s.repo, "main");
@@ -141,6 +141,38 @@ describe("each game's own lanes", () => {
     const earlier = out.find((o) => o !== later)!;
     expect(spawnSync("git", ["merge-base", "--is-ancestor", earlier.merged, later.merged], { cwd: s.repo }).status).toBe(0);
     for (const game of ["demo", "other"]) expect(readRecord(s.repo, game, "gameplay")).toMatchObject({ state: "free", last: { stage: "A3", game } });
+  });
+});
+
+describe("the local locks", () => {
+  // Regression (HM, 2026-12-10): the two-ends test above failed four runs in four. A waiter read the trunk lock between
+  // its holder's create and its id, took the empty file for a dead holder, removed it and went in too; and a release
+  // removed whatever lock was there. Three processes take each lock four times; no two are ever inside at once.
+  it("the trunk lock and the lanes lock let one process in at a time", async () => {
+    const s = fresh();
+    for (const which of ["trunk", "lanes"] as const) {
+      const log = join(s.root, `${which}-lock.log`);
+      const script = join(s.root, `${which}-lock.mjs`);
+      const take =
+        which === "trunk"
+          ? `import { underTrunkLock } from ${JSON.stringify(join(YARD, "harness/run/stage.ts"))};
+for (let i = 0; i < 4; i++) await underTrunkLock(process.argv[2], async () => { appendFileSync(process.argv[3], "in " + process.pid + "\\n"); await new Promise((r) => setTimeout(r, 120)); appendFileSync(process.argv[3], "out " + process.pid + "\\n"); });`
+          : `import { underLanesLock } from ${JSON.stringify(join(YARD, "harness/run/lanes.ts"))};
+for (let i = 0; i < 4; i++) underLanesLock(process.argv[2], () => { appendFileSync(process.argv[3], "in " + process.pid + "\\n"); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120); appendFileSync(process.argv[3], "out " + process.pid + "\\n"); });`;
+      writeFileSync(script, `import { appendFileSync } from "node:fs";\n${take}\n`);
+      const runs = [0, 1, 2].map(
+        () =>
+          new Promise<number | null>((done) => {
+            const p = spawn(process.execPath, [script, s.repo, log], { stdio: "ignore" });
+            p.on("exit", (code) => done(code));
+          }),
+      );
+      expect(await Promise.all(runs)).toEqual([0, 0, 0]);
+      // The log is appended in order: each "in" follows the last holder's "out".
+      const lines = readFileSync(log, "utf8").trim().split("\n");
+      expect(lines.length, which).toBe(24);
+      for (let i = 0; i < lines.length; i += 2) expect([lines[i]!.split(" ")[0], lines[i + 1]!.split(" ")[0], lines[i]!.split(" ")[1] === lines[i + 1]!.split(" ")[1]], `${which} ${i}: ${lines.join(", ")}`).toEqual(["in", "out", true]);
+    }
   });
 });
 
