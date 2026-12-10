@@ -14,3 +14,8 @@
   - Saves on scenes: 120 of 120 resumed to the same screen and end. Players: expert, mid, newcomer, careless, greedy, random all finish.
   - Defect a5b6e6b6d: content.map-made passed a scene on a row no run reaches / in an act the game has not / a follow-up whose first piece no stop deals / a piece row past the map (red test then fix).
   - Defect 8406f9784: text "Ahead:" listed "Fight, 15 gold and a card" three times (spine kinds share a word); one-relic prize said "Take a relic, or leave them" / "leave them". Fixed with map-words.test.ts.
+- Item 1 end: every route of 10 maps, 2,030 routes played to the end, 0 missed a scene; 500 random-route runs, scenes at their rows.
+- Item 2 (routes): own model lab check/routes/model.ts (some: k1 or k2 starts it; one: k3; needs: k4+k5; self). 20 seeds: some pool-fed 20, one pool-fed 20, needs arranged 20, self self-starting 20; bold.spike-proved fails 20/20 (self-starting + pool-fed). With needs alone it passes (see below). Pre-existing: partner search names a third partner that adds nothing at 10 of 20 seeds (k4 twice, k2, k9, k3): a multiple-comparison at 95% per candidate.
+  delve routes at seeds 7, 9, 12 running (out in check/routes/delve).
+- Item 7 (plants): check/plants/plants.ts runs each HP plant through the registry. map-kind-never-met passed on stub-map (a rest of weight 0 stood before the last fight on 58% of runs via the generator's fallback): fixed bc1298d8f (study kind), test red then green.
+- Item 5 (scenes): own painted scenes check/scenes/paint*. Screens folder reads scenes beside it; busy scene fails (50.2%/41.7% over 22.2%/26.7%); grey scene fails on hues (1.00 < 1.76); calm passes; references with no scene reading fail ("a scene read against no line").
