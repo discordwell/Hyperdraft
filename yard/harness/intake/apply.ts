@@ -331,6 +331,8 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
     ...scope,
     holder: input.held,
     proposed: before?.proposed ?? [],
+    // A new holder settles what holds the row, not how it is read: only the owner's one-word change settles a reading.
+    ...(before?.otherReading === undefined ? {} : { otherReading: before.otherReading }),
   };
   const next = i < 0 ? [...raw, row] : raw.map((r, k) => (k === i ? (row as unknown as Record<string, unknown>) : r));
   const parsed = parseRows(next);

@@ -176,6 +176,18 @@ describe("`yard note`", () => {
     expect(readCarry(p.carry)["LN90-cage"]).toEqual(["T3", "A3"]);
   });
 
+  // The HN check (2026-12-10): binding the rows the new checks hold dropped the second reading of L53 and L126. A new
+  // holder settles what holds a row, not how it is read; only the owner's one-word change settles a reading.
+  it("keeps a rebound row's other reading", () => {
+    const { p } = run();
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(3), held: parseHeld("judge:the mechanic's referee"), rule: "The goal is to cage, not to kill.", alone: "the probe's premise" }, p, registry);
+    const other = "Kill, if the cage is a jail and not a zoo.";
+    const raw = JSON.parse(readFileSync(p.ledger, "utf8")) as Record<string, unknown>[];
+    writeFileSync(p.ledger, JSON.stringify(raw.map((r) => (r["id"] === "LN90-cage" ? { ...r, otherReading: other } : r))));
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(4), held: parseHeld("check:research.names") }, p, registry);
+    expect(rows(p.ledger).find((r) => r.id === "LN90-cage")).toMatchObject({ holder: { kind: "check", id: "research.names" }, otherReading: other });
+  });
+
   // The HL check (2026-12-10): a note whose holder read but which the ledger refused (a check not registered, a gate on
   // a loose row, a game's stage as the unit a check waits on) was appended to late-notes.md first, then refused with
   // exit 2. Running stages read a note with no row, and the corrected command appended the same note again.
