@@ -230,7 +230,9 @@ of `art-runs/yard-noir/review/b-quiet/img/` (nothing tracked changed) and the st
 4. **The brief.** This branch carries the main session's BRIEF 5.23 and 5.24 commits, cherry-picked, because
    `yard ledger check` reads the owner's quotes in `docs/yard/BRIEF.md`; they merge clean with the originals.
 5. **The soak.** `node_modules/.bin/vitest run --project lab-soak packages/discover/test/routes.soak.test.ts`: the
-   line's controls and the planted Demon Form called self-starting, passed in 45 s at 2 workers. LABSOAK
+   line's controls and the planted Demon Form called self-starting, passed in 45 s at 2 workers. The whole discover
+   lab-soak (`--project lab-soak --maxWorkers=1`: the plant, probe, habit and routes soaks) passed, 17 tests in 30
+   minutes, so the lab's two additions (a fight's `turns`, the `flat` mask) left its proofs as they were.
 
 ## Not built, and open
 
