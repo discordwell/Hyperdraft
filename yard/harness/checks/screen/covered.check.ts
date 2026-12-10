@@ -26,8 +26,12 @@ const SLACK = 0.5;
 
 const inside = (a: Box, b: Box): boolean => a.x >= b.x - SLACK && a.y >= b.y - SLACK && a.x + a.w <= b.x + b.w + SLACK && a.y + a.h <= b.y + b.h + SLACK;
 const same = (a: number, b: number): boolean => Math.abs(a - b) < 1;
-/** Two of a row of like controls, one laid over the next: the same size on the same line, with the same data attributes. */
-const fan = (a: ControlFact, b: ControlFact): boolean => same(a.box.y, b.box.y) && same(a.box.w, b.box.w) && same(a.box.h, b.box.h) && Object.keys(a.attrs).sort().join() === Object.keys(b.attrs).sort().join();
+/**
+ * Two of a row of like controls, one laid over the next: the same size on the same line, with the same data attributes,
+ * or both of one fan by name (`data-fan`: a fanned hand's cards, some played by a press and some picked up first).
+ */
+const fan = (a: ControlFact, b: ControlFact): boolean =>
+  same(a.box.y, b.box.y) && same(a.box.w, b.box.w) && same(a.box.h, b.box.h) && ((a.attrs["fan"] !== undefined && a.attrs["fan"] === b.attrs["fan"]) || Object.keys(a.attrs).sort().join() === Object.keys(b.attrs).sort().join());
 const takesPress = (c: ControlFact): boolean => c.kind !== "focusable" && c.shown && !c.inert && c.box.w >= 1 && c.box.h >= 1;
 const nameOf = (c: ControlFact): string => (c.text !== "" ? c.text : (c.aria ?? c.id)).replace(/\s+/g, " ").slice(0, 40);
 const at = (b: Box): string => `${Math.round(b.x)},${Math.round(b.y)} to ${Math.round(b.x + b.w)},${Math.round(b.y + b.h)}`;

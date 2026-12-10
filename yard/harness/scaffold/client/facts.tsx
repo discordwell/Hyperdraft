@@ -19,6 +19,8 @@ import { HERO, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
+/** `aim:<uid>`: a frame of a fight with that card picked up, as a first touch on a fanned card picks it. */
+const AIM_TAG = "aim";
 
 /** An intent's part as the state holds it, by the glyph the screen draws it with (table.tsx chipOf). */
 function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
@@ -124,6 +126,27 @@ function pastScenes(s: GameState): GameState {
   return out;
 }
 
+/**
+ * A state whose fight's hand holds `n` cards: the deck's, then copies of them past its size, every other pile empty. A
+ * frame of a hand larger than the pack deals (the fan of a game whose hand is half its deck).
+ */
+function withHand(s: GameState, n: number): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen !== "encounter") return out;
+  const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
+  const all = Object.values(deck);
+  const top = Math.max(...all.map((c) => c.uid));
+  for (let i = 1; all.length + i <= n; i++) deck[top + i] = { ...all[i % all.length]!, uid: top + i };
+  const piles = out.screen.enc.piles;
+  piles.hand = Object.values(deck)
+    .slice(0, n)
+    .map((c) => ({ uid: c.uid as never, paired: false }));
+  piles.unseen = [];
+  piles.window = [];
+  piles.discard = [];
+  return out;
+}
+
 /** A tag for every frame of a page reached by an action of the run layer (`run:<kind>`), so a reader can find them. */
 const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "page:fight" : `page:${o.screen.view}`);
 
@@ -159,6 +182,16 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
   let s: GameState = firstState(variant);
   const seen = new Set<string>();
+  // A relic offered (a harder fight's, a boss's, a prize's), once, and the page the run goes on to once it is taken.
+  const relicFrames = (at: GameState) => {
+    const o = observe(g, at);
+    if (seen.has("reward-relic") || o.screen.view !== "reward" || o.screen.choice.choice === "card") return;
+    seen.add("reward-relic");
+    push("reward-relic", at);
+    const take = o.legal.find((l) => l.action.t === "takeRelic");
+    const t = take === undefined ? null : after(g, at, take.action);
+    if (t !== null) push("relic-taken", pastScenes(t));
+  };
   for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
     // A scene the run plays as it comes to a row of its map, over the page the step left: a frame of each of its
     // pictures (`scene:<n>`, the pictures gone on from), the first time it plays; the page's own frames are past it.
@@ -181,6 +214,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
         // The act's map opened over a fight, as it opens from any page of a run on a map.
         if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
+        // A hand of fifteen, fanned (ask T3-hand-fan: a hand of half the deck), at rest and with a card picked, whose
+        // whole face stands over the row.
+        if (enemies === 1) {
+          const big = withHand(s, 15);
+          push("fight-hand-15", big);
+          const third = big.screen.screen === "encounter" ? big.screen.enc.piles.hand[2]?.uid : undefined;
+          if (third !== undefined) push("fight-hand-15-picked", big, [`${AIM_TAG}:${third}`]);
+        }
         if (enemies === 2) {
           // Statuses under the figures: the classic four, on the hero and on each enemy.
           push("fight-statuses", withEncounter(s, (enc) => {
@@ -197,6 +238,11 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     } else if (v === "board" && o.run.map !== undefined) {
       // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
       push(`run-map-${o.run.act}-${o.run.day}`, s);
+      // A prize stop on the way, taken aside once: its relic offered, and the run bar once it is taken.
+      const kinds = game.content.map?.kinds ?? {};
+      const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
+      const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
+      if (at !== null) relicFrames(pastScenes(at));
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
@@ -213,14 +259,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         }
       }
     } else if (v === "reward" && o.screen.view === "reward" && o.screen.choice.choice !== "card") {
-      // A relic offered (a harder fight's, a boss's, a prize's), and the run bar once one is taken.
-      if (!seen.has("reward-relic")) {
-        seen.add("reward-relic");
-        push("reward-relic", s);
-        const take = o.legal.find((l) => l.action.t === "takeRelic");
-        const t = take === undefined ? null : after(g, s, take.action);
-        if (t !== null) push("relic-taken", t);
-      }
+      relicFrames(s);
     } else if (!seen.has(v)) {
       seen.add(v);
       push(v, s);
@@ -250,10 +289,12 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`) and the new-run page (`page:newRun`) itself; `rest:<n>` opens the rest
-  // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays.
+  // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays; `aim:<uid>` picks a card up.
   place: (tags, send) => {
     const rest = tags.find((t) => t.startsWith("rest:"));
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(5)) } });
+    const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
+    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
     const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
   },

@@ -122,7 +122,14 @@ export function RunMap(props: RunMapProps) {
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
-  const kinds = [...new Set(map.stops.map((s) => s.kind))];
+  // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry.
+  const worded = new Set<string>();
+  const kinds = map.stops.flatMap((s) => {
+    const word = map.kinds[s.kind] ?? s.kind;
+    if (worded.has(word)) return [];
+    worded.add(word);
+    return [s.kind];
+  });
   const unit = stop / 56;
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>

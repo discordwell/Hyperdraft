@@ -4058,5 +4058,19 @@
       "id": "screen.scene-shown"
     },
     "proposed": []
+  },
+  {
+    "id": "L57-figure-size",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen draws its figures at a size a player reads at every size of the window: the tallest stands at least half the figure band a composed screen is read by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.figure-size"
+    },
+    "proposed": []
   }
 ]

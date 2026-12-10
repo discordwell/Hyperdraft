@@ -90,6 +90,18 @@ describe("the map of branching paths", () => {
     expect(plain).not.toContain("data-stop-mark");
   });
 
+  // Regression (the HR-B build, 2026-12-10, the map fixture's settled plan at 1440 by 900): the key under the map read
+  // "Fight, Unknown, Fight, Stores, Unknown, Rest, Hard fight, Shop, Fight, Fight, Boss": a plan words its spine's rooms
+  // "Fight" as kinds of their own, and the key listed a kind, not a word.
+  it("names each thing once in its key, whatever kinds a game words alike", () => {
+    const { store } = opened();
+    const map: MapFacts = { ...MAP, stops: [...MAP.stops, { id: "x", kind: "open" }, { id: "y", kind: "mid" }], kinds: { ...MAP.kinds, open: "Fight", mid: "Fight" } };
+    const html = render(store, createElement(RunMap, { map, open: {}, w: 800, h: 600 }));
+    const key = html.slice(html.indexOf('data-region="map-key"'));
+    expect(key.match(/>Fight</g)).toHaveLength(1);
+    expect(key.match(/>Boss</g)).toHaveLength(1);
+  });
+
   it("lays the act out from its first stops at the foot to its last at the head, by the rows the game gives", () => {
     const at = mapLayout(MAP);
     expect(["a", "b", "c", "d", "boss"].map((id) => at.get(id)!.row)).toEqual([0, 0, 1, 1, 2]);

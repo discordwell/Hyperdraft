@@ -34,3 +34,15 @@ Scratch: yard-hr-scratch/b/ (outside every checkout).
 ## Progress
 
 - items 1-3 built; shell suite 319 passed; screen tests for scene-shown and map-left-behind green.
+- Item 4 data shape: the walker records `PageRead.stage.figures` ({ id, pose, h (window px), alpha }) from
+  `__yard.stage()`; `screen.figure-size` (row L57-figure-size) holds the tallest figure on a fight at rest to half the
+  art check's figure band (measure.py BAND_ROWS 430..880 of 1080: 20.8% of the screen's height). Plant
+  `screen.figures-shrunk`. stub-plan reads 370 pages, pass.
+- Item 5 reproduced at the base: a scripted hand of fifteen on the stub at 1024 by 768 showed 37 px strips with cut text
+  ("Dea", "Ga"), no name, and 32 words at rest over 30 (the frames runner failed it at three sizes); the new hand.spec
+  failed 4 of 6 on the base build. Data shape: shell ui/hand.ts `handRow(n, room, card, gap, least) -> HandSlot[]`
+  (`spine`), Card `spine` (cost and glyph down the left edge, no words), the template's peek (the whole face over the
+  row while pointed at, focused or picked; pointer-events none), a first touch on a spine picks the card, the second
+  plays it. The gesture driver presses a control where it is seen (drive.ts `seenPoint`). The walker counts a card of
+  its own row over a card's middle as a fan, not a cover; `screen.covered` reads `data-fan` as one fan.
+- RunMap's key named a thing once per kind, not per word ("Fight" four times on the plan): fixed, test in run-map.

@@ -10,7 +10,7 @@
 // `page.evaluate` sends its source into the page. Everything else here is a pure function of a fact file: the verdicts
 // the frames pass prints and the screen checks read (harness/checks/screen/screen.ts reads version 1 and 2 alike).
 
-import type { GamePageFacts, PageKind, WordKind } from "../src/page.ts";
+import type { GamePageFacts, PageKind, StageProbe, WordKind } from "../src/page.ts";
 
 /** Bumped when the shape of a fact file or what the walker reads changes; part of every cache key. */
 export const FACTS_VERSION = 2;
@@ -264,7 +264,16 @@ export type PageRead = {
   /** The frame's dress and the lines said over the stage, as drawn. Absent in a file read before the walker read them. */
   readonly dress?: readonly DressFact[];
   readonly captions?: readonly CaptionFact[];
+  /**
+   * The figures the stage draws now (`__yard.stage()`): each by its id and pose, its drawn height in window pixels (its
+   * picture's own outline, the breath it is drawn at included, times every scale round the page) and how opaque it is.
+   * Absent on a page with no stage, and in a file read before the walker read them.
+   */
+  readonly stage?: { readonly figures: readonly StageFigureFact[] };
 };
+
+/** A figure the stage draws, as `PageRead.stage` holds it. */
+export type StageFigureFact = { readonly id: string; readonly pose: string; readonly h: number; readonly alpha: number };
 
 /** One fact file: one frame at one size of the grid. */
 export type FrameFacts = PageRead & {
@@ -497,7 +506,13 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const eOwn = eh !== null && el.contains(eh);
     const edge = { at: [ex, ey] as const, by: hitOf(eh, eOwn || eh === null || eh.closest("[data-veil]") !== null ? null : { id: covered, el }), own: eOwn };
     const mh = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const mOwn = mh !== null && el.contains(mh);
+    // A card of its own row laid over its middle is a fan, not a cover: the row leaves each card's edge in sight.
+    const mine = el.getAttribute("data-card-zone");
+    const ofRow = (h: Element | null) => {
+      const c = h?.closest("[data-card-uid]") ?? null;
+      return c !== null && c !== el && c.getAttribute("data-card-zone") === mine;
+    };
+    const mOwn = mh !== null && (el.contains(mh) || (edge.own && ofRow(mh)));
     const coveredBy: Hit[] = [];
     if (!edge.own && edge.by !== null && !edge.by.veil) pushHit(coveredBy, edge.by);
     if (!mOwn && mh !== null && mh.closest("[data-veil]") === null) pushHit(coveredBy, hitOf(mh, { id: covered, el })!);
@@ -855,7 +870,19 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     return { words: cut(runs.map((j) => text[j]!.text).join(" "), 120), tokens: runs.reduce((n, j) => n + text[j]!.tokens.length, 0), box, over: [...new Set(fightParts.filter((x) => meets(x.box, box)).map((x) => x.id))] };
   });
 
-  return { page, game, controls: controlsSaid, cards, text, overlays, intents, statuses, plates, numbers, map, dress, captions };
+  // ---- The stage's figures as drawn now: their heights, from the stage's own probe (its boxes are in design pixels).
+  const stage = ((): { figures: StageFigureFact[] } | null => {
+    try {
+      const probe = (window as unknown as { __yard?: { stage?: () => StageProbe | null } }).__yard?.stage?.() ?? null;
+      if (probe === null) return null;
+      const k = page.app?.k ?? 1;
+      return { figures: probe.figures.flatMap((f) => (f.box === null ? [] : [{ id: f.id, pose: f.pose, h: Math.round(f.box.h * k * 10) / 10, alpha: f.alpha }])) };
+    } catch {
+      return null;
+    }
+  })();
+
+  return { page, game, controls: controlsSaid, cards, text, overlays, intents, statuses, plates, numbers, map, dress, captions, ...(stage === null ? {} : { stage }) };
 }
 
 // ---------------------------------------------------------------------------
