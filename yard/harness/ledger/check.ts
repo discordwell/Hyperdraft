@@ -191,7 +191,7 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
       // trunk's ledger once lost six bindings to a write from a stale copy (LN25, 2026-12-10), and only "ready" said so.
       const named = then.kind === "check" ? input.registry.checks.get(then.id) : undefined;
       if (named !== undefined && named.rows.includes(r.id)) fail(r.id, `waits on check ${named.id}, which is registered and names it: it is held, so bind it (pnpm yard note --game <game> --bind ${r.id} --held "check:${named.id}")`);
-      else if (then.kind === "check" && input.registry.checks.has(then.id)) ready.push({ row: r.id, check: then.id });
+      if (named !== undefined) ready.push({ row: r.id, check: named.id });
     }
   }
 
