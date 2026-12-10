@@ -1,0 +1,15 @@
+# A horn-blower's horn: a long curled horn of pale stone, banded with rose metal.
+model relic_horn
+use palette
+
+part horn rx 10 ry 20
+  box -10 -1 -1  3 3 3  rootsmetal
+  box -7 0 -1  3 3 3  folkmask
+  box -4 2 -1  3 3 3  folkmask
+  box -1 2 -2  3 5 5  rootsmetal
+  box 2 2 -2  3 5 5  folkmask
+  box 5 1 -2  3 5 5  folkmask
+  box 7 -2 -3  3 7 7  rootsmetal
+  box 8 -5 -3  3 7 7  folkmask
+  box 9 -6 -4  2 8 8  rootsmetal
+  box 10 -5 -3  1 6 6  indigo

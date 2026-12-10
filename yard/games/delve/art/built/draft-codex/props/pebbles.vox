@@ -1,0 +1,6 @@
+model pebbles
+use palette
+part stone
+  box -7 0 0 6 2 3 silver
+  box 4 0 2 4 2 3 moonstone
+  box 1 0 -3 2 3 3 slate

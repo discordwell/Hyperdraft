@@ -1,0 +1,7 @@
+# A card's picture: a lampstone set down in the caves. The subject fills the middle, which is what a card's window shows.
+size card
+camera px 14 turn 10 pitch 24 ss 2
+origin 0.245 0.609
+sky #124a55 #2b7f86 horizon 0.9
+point 28 8 -6 #c8ffe0 34 strength 1.6
+object ../props/card_lamp.vox keyline creases fog #22707a 30 140 0.4

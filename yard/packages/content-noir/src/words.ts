@@ -48,23 +48,30 @@ export const noirWords: Words = {
   winFight: "close a case",
   fightBegins: "A case begins",
   fightWon: "Case closed",
-  fightPassed: "Case passed by fighting",
-  pass: "pass",
-  passed: "passed",
+  fightPassed: "Case closed by beating everyone",
+  pass: "close",
+  passed: "closed",
   ruleNumbers: true,
   bossBeaten: "the act's boss case closes",
-  dayOff: "off-duty action",
-  daysOff: "off-duty actions",
-  dayOffName: { rest: "Rest", study: "Study", fence: "The Fence" },
-  dayOffAction: { rest: "rest", study: "study", fence: "fence" },
+  dayOff: "day off",
+  daysOff: "days off",
+  dayOffName: { rest: "Rest", study: "Study", fence: "Shop" },
+  // The act card shows the act's number alone, and the words table cuts the acts' names (BUILD-WORDS W3), so the log's
+  // act line does too.
+  actNames: false,
+  // A foe is numbered only beside another of its name, in the log and the text game's screen, as the plates and
+  // tooltips number it.
+  foeNumbers: "twins",
+  dayOffAction: { rest: "rest", study: "study", fence: "shop" },
   finishUpgrades: "finish studying",
-  leaveShop: "leave the fence",
-  passDay: "walk the beat",
+  leaveShop: "leave the shop",
+  passDay: "go out",
   power: "Habit",
   powers: "Habits",
-  // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, totals in brackets.
+  // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, a total as ", to 8" (the
+  // words table, noirWords.totals: the cold read took a total in brackets for a template's part).
   actorLead: "kind",
-  totals: "brackets",
+  totals: "to",
   // When the story between cases first speaks, for the text game's `story` before it has (HH).
   storyStarts: "when the first case closes",
 };

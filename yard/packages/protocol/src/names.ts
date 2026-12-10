@@ -173,6 +173,18 @@ export function nameActions(game: Game, state: GameState, legal: readonly LegalA
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };
 
 /**
+ * A play typed with its target as a row shows a foe with no twin (Words.foeNumbers "twins": "Fritz Haller (Mugger)"),
+ * given the number the action list names it by; the command as typed where no one foe standing has that name.
+ */
+function targetNumbered(s: string, obs: Observation | undefined): string {
+  const m = /^(play .+? -> )(.+)$/i.exec(s.replace(/\s+/g, " ").trim());
+  if (m === null || obs?.screen.view !== "encounter") return s;
+  const typed = m[2]!.toLowerCase();
+  const hits = obs.screen.enemies.filter((e) => typed === (e.cast ?? e.name).toLowerCase() || (e.cast !== null && typed === `${e.cast} (${e.name})`.toLowerCase()));
+  return hits.length === 1 ? `${m[1]}${hits[0]!.cast ?? hits[0]!.name} ${hits[0]!.uid}` : s;
+}
+
+/**
  * Why a play or a spend the player typed is not on the list, from the screen
  * it was typed on, or null when the command names no card in a way this can
  * read. Players got only "unknown command" for a card they could not afford,
@@ -335,7 +347,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     if (m === null) return t;
     return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;
   };
-  const want = canon(s);
+  const want = canon(targetNumbered(s, obs));
   const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
   const hub = hubShort(s, named);
@@ -345,7 +357,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   const typed = obs === undefined || game === undefined ? null : typedEndTurn(s, obs, game);
   if (typed !== null && "refused" in typed) return { ok: false, error: `"${s}" cannot be done now: ${typed.refused}` };
   if (typed !== null) return { ok: true, legal: typed };
-  const why = obs === undefined ? null : whyNot(s, obs);
+  const why = obs === undefined ? null : whyNot(targetNumbered(s, obs), obs);
   if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };
 }

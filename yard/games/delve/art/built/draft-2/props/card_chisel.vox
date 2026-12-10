@@ -1,0 +1,19 @@
+# A roots-metal chisel laid on violet stone under the stone sky's ore-stars.
+model card_chisel
+use palette
+
+part ground
+  box -20 -8 -30  120 8 40  vstone cell 8
+  paint -20 -1 -30  8 1 40  vstonedeep
+  paint -4 -1 -30  8 1 40  vstonedeep
+  paint 12 -1 -30  8 1 40  vstonedeep
+  paint 28 -1 -30  8 1 40  vstonedeep
+  paint 44 -1 -30  8 1 40  vstonedeep
+  paint 60 -1 -30  8 1 40  vstonedeep
+  paint 76 -1 -30  8 1 40  vstonedeep
+  paint 92 -1 -30  8 1 40  vstonedeep
+part chisel
+  box 20 0 0  22 3 3  wood
+  box 42 0 0  14 3 3  rootmetal
+  box 56 0 1  3 2 1  rootmetal
+  box 14 0 -1  6 4 5  irondeep

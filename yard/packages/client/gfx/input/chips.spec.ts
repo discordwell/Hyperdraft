@@ -46,8 +46,8 @@ test("a chip's words open on hover, on keyboard focus and on a long-press, and a
   const swings = page.locator("[data-intent-of] [data-chip-hits='2']").first();
   await swings.hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", /^Two Swings 2×\d+$/);
-  await expect(tip(page)).toContainText("2 hits of");
-  await expect(tip(page)).toContainText("Counts");
+  await expect(tip(page)).toContainText("Hits you 2 times");
+  await expect(tip(page)).toContainText("These numbers count");
   await page.mouse.move(2, 2);
   await expect(tip(page)).toHaveCount(0);
   // Keyboard: Tab reaches a plate and then its chips; focus opens the tooltip at once.
@@ -65,7 +65,7 @@ test("a chip's words open on hover, on keyboard focus and on a long-press, and a
   await page.waitForTimeout(450);
   await status.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveAttribute("data-pinned", "true");
-  await expect(tip(page)).toContainText(/Drops by 1|Lasts the whole fight|as its turn starts/);
+  await expect(tip(page)).toContainText(/Drops by 1|Lasts the whole fight|as its turn starts|until the case ends/);
   await page.locator("[data-region=player-plate]").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveCount(0);
   expect(errors).toEqual([]);

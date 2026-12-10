@@ -62,7 +62,7 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     expect(endTurn(s).hits).toEqual([4]);
   });
 
-  it("does not count an enemy that Bleeding defeats as it comes to act, in a later intent's count (the census's Foreclose)", () => {
+  it("does not count an enemy that Bleeding defeats as it comes to act, in a later intent's count (the census's Collect)", () => {
     const s = edit(start(g, { case: "f_bleed_then_count", deck: DUCKS }), (x) => { enc(x).enemies[0]!.statuses.bleeding = enc(x).enemies[0]!.hp; });
     expect(screen(s).incoming.total).toBe(0);
     expect(endTurn(s).hits).toEqual([]);

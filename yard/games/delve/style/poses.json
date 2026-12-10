@@ -1,8 +1,10 @@
 {
-  "painted": ["idle", "attack", "hit"],
-  "roles": {},
-  "enemies": {
-    "villain": ["contact"]
+  "painted": ["idle", "attack", "hit", "recover", "defeat"],
+  "roles": {
+    "boss": ["contact"]
   },
-  "code": ["recover", "defeat"]
+  "enemies": {
+    "delve_household": ["contact"]
+  },
+  "code": ["walk", "lunge", "knock", "shake", "flinch", "bob"]
 }

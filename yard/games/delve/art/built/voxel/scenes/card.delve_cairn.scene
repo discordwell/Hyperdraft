@@ -1,0 +1,7 @@
+# A card's picture: a cairn in the Old Country. The subject fills the middle, which is what a card's window shows.
+size card
+camera px 16 turn 14 pitch 18 ss 2
+origin 0.219 0.781
+sky #34488c #4468b0 horizon 0.9 stars
+point 28 26 0 #ffe6a0 40 strength 0.6
+object ../props/card_cairn.vox keyline creases fog #4468b0 30 140 0.4

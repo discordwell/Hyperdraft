@@ -5,7 +5,7 @@
 
 import type { Action, ActNo, CaseId, Content, EncounterResult, FlagId, GameEvent, LeadId, LogEntry, Observation } from "@yard/core";
 import type { Arrival, ArrivalWhy, Did, Story, Told } from "./story/index.ts";
-import { tell } from "./story/index.ts";
+import { noirStory, tell } from "./story/index.ts";
 import { dayOffBuilding, noirCity } from "./city/index.ts";
 
 function* eventsOf(entries: readonly LogEntry[]): Generator<GameEvent> {
@@ -40,14 +40,21 @@ export function didOf(before: Observation, action: Action, last: EncounterResult
 
 const NOTHING: Told = { scene: null, office: [] };
 
-/** A telling and the picture its close scene stands on: the closed case's place, or the day off's building. */
+/** A telling and the picture its close scene stands on: the closed case's place, or the day off's own picture. */
 export type Telling = { readonly told: Told; readonly place: string | null };
 
-/** The picture a Did's scene stands on (§11.4: the case's place dimmed; a day off's building scene). */
-export function placeOf(content: Content, did: Did | null, act: ActNo): string | null {
+/**
+ * The picture a Did's scene stands on (§11.4: the case's place dimmed); a day off's close is its own picture with no
+ * words, chosen by the flags (BUILD-WORDS W4), else its building's scene.
+ */
+export function placeOf(content: Content, did: Did | null, act: ActNo, flags: readonly FlagId[] = []): string | null {
   if (did === null) return null;
   if (did.kind === "case") return content.cases[did.case]?.place.plate ?? null;
-  if (did.kind === "dayOff") return noirCity.buildings[dayOffBuilding(act, did.off)].scene;
+  if (did.kind === "dayOff") {
+    const d = noirStory.daysOff.find((o) => o.act === act && o.kind === did.off);
+    const set = new Set(flags);
+    return d?.pictureWhen?.find((w) => w.when.every((c) => set.has(c.flag) === c.set))?.then ?? d?.picture ?? noirCity.buildings[dayOffBuilding(act, did.off)].scene;
+  }
   return null;
 }
 
@@ -69,7 +76,7 @@ export function toldOf(story: Story, content: Content, step: { readonly before: 
     const call = tell(story, { kind: "actStart" }, arrivals, flags, started.act, step.after.run.day);
     return { told: { scene: close.scene, office: [...call.office] }, place: placeOf(content, did, step.before.run.act) };
   }
-  return { told: tell(story, did, arrivals, flags, step.after.run.act, step.after.run.day), place: placeOf(content, did, step.before.run.act) };
+  return { told: tell(story, did, arrivals, flags, step.after.run.act, step.after.run.day), place: placeOf(content, did, step.before.run.act, flags) };
 }
 
 /** The parts of a saved state a telling is rebuilt from (session.ts reads them; nothing else sees the state). */
@@ -99,5 +106,5 @@ export function toldFromState(story: Story, content: Content, s: StateFacts): Te
   const drawn = s.day === 2 ? 3 : 1;
   const recent = s.offered.slice(-(drawn + follow.size));
   const arrivals = recent.filter((l) => s.board.includes(l)).map((l) => ({ lead: l, why: arrivalWhy(content, l), soured: false }));
-  return { told: tell(story, did, arrivals, s.flags, s.act, s.day), place: placeOf(content, did, s.act) };
+  return { told: tell(story, did, arrivals, s.flags, s.act, s.day), place: placeOf(content, did, s.act, s.flags) };
 }

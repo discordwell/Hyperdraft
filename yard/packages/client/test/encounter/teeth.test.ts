@@ -18,7 +18,7 @@ describe("a Scene's action that lands nothing yet", () => {
   });
 
   it("any other is the clock with its name as the tooltip's title, no number, never struck or greyed", () => {
-    for (const name of ["Bets", "Scratching"]) {
+    for (const name of ["Laying bets", "Boarded up"]) {
       const [c] = intentChips(intent(name.toLowerCase(), name, name), ctx);
       expect(c).toMatchObject({ sym: "clock", n: null, family: "board", nothing: false });
       expect(c!.tip.title).toBe(name);

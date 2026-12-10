@@ -117,7 +117,7 @@ export function installRecorder(): void {
     const view = [
       document.body.dataset["screen"] ?? "",
       prologue === null ? "" : `prologue ${prologue.dataset["phase"] ?? ""} ${prologue.dataset["panel"] ?? ""}`,
-      document.querySelector("[data-region=intro]") === null ? "" : "case card",
+      document.querySelector("[data-region=case-name]") === null ? "" : "case name",
       document.querySelector("[data-region=act-card]") === null ? "" : "act card",
       document.querySelector("[data-ending-panel]")?.getAttribute("data-ending-panel") ?? "",
     ].join("|");
@@ -358,7 +358,7 @@ const placeFrame = async (page: Page, tags: readonly string[]): Promise<void> =>
 export const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
   { name: "title", open: async () => {} },
   { name: "intro", open: (page) => placeFrame(page, ["screen:prologue", "prologue:panel0"]) },
-  { name: "case-card", open: (page) => placeFrame(page, ["screen:card"]) },
+  { name: "case-name", open: (page) => placeFrame(page, ["screen:card"]) },
   { name: "office", open: async (page) => void (await loadFrame(page, ["screen:office", "act:1"])) },
   { name: "map", open: (page) => placeFrame(page, ["screen:map"]) },
   { name: "district", open: (page) => placeFrame(page, ["screen:district"]) },

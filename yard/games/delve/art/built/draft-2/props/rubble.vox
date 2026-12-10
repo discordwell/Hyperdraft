@@ -1,0 +1,40 @@
+# Act 1's close: the Great Tor fallen into blocks round a hole that goes on down into the dark.
+model rubble
+use palette
+
+part ground
+  box -60 -40 -80  240 40 100  stone cell 8
+  box -60 -2 -80  240 2 100  grass cell 8
+  -box 30 -40 -40 40 40 36
+  box 30 -40 -40  40 2 36  stonedeep
+  box 30 -38 -40  40 30 1  stonedeep cell 8
+  box 46 -13 -39  2 1 1  lampstone
+  box 46 -12 -39  1 1 1  lampstone
+  box 51 -19 -39  2 1 1  lampstone
+  box 52 -18 -39  1 1 1  lampstone
+  box 55 -32 -39  2 1 1  lampstone
+  box 56 -31 -39  1 1 1  lampstone
+  box 51 -26 -39  1 1 1  lampstone
+  box 51 -25 -39  2 1 1  lampstone
+part blocks
+  box -28 0 8  6 6 6  rstone cell 6
+  box 65 0 -47  8 8 8  rstone cell 8
+  box 156 0 -33  10 10 10  lichen cell 10
+  box 7 0 -10  6 6 6  lichen cell 6
+  box 13 0 -10  6 6 6  lichen cell 6
+  box 109 0 -64  10 10 10  rstonedeep cell 10
+  box -38 0 -23  8 8 8  rstone cell 8
+  box -13 0 -50  10 10 10  rstone cell 10
+  box 112 0 -6  8 8 8  rstone cell 8
+  box 122 0 -69  8 8 8  rstone cell 8
+  box 108 0 3  8 8 8  rstone cell 8
+  box 73 0 -29  6 6 6  rstone cell 6
+  box 39 0 -50  8 8 8  rstonedeep cell 8
+  box -25 0 -7  8 8 8  rstone cell 8
+  box 143 0 -8  8 8 8  rstone cell 8
+  box -23 0 -47  10 10 10  rstone cell 10
+  box -41 0 -51  8 8 8  rstone cell 8
+  box 114 0 -17  10 10 10  rstone cell 10
+  box 24 0 -5  8 8 8  rstone cell 8
+  box 4 0 -24  10 10 10  rstone cell 10
+  box -8 0 -25  6 6 6  rstonedeep cell 6

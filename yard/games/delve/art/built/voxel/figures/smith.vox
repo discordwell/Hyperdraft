@@ -1,0 +1,44 @@
+# Keld, the smith: broad and short, a plum dress with the sleeves rolled, a teal leather apron, a grey bun, a hammer
+# through her belt. Faces +x.
+model smith
+use palette
+
+part body pivot 0.5 10 0
+  box -3 2 -3  7 10 6  dress
+  paint -3 2 -3  7 1 6  dressdeep
+  box -3 12 -3  7 6 6  dress
+  box  4 3 -2  1 13 4  apron
+  paint 4 3 -2  1 1 4  aprondeep
+  box -3 15 -3  7 1 6  apron             # the straps over the shoulders
+  box -3 10 -3  7 1 6  aprondeep         # the belt
+  box -2 0 -2  5 2 4  boot
+
+part head parent body pivot 0.5 18 0
+  ball 0.5 22 0  4 4 3.8  skin
+  box  5 21 -1  1 1 2  skindeep
+  box  4 22 1  1 1 1  eye
+  box  4 22 -2  1 1 1  eye
+  paint 3 20 2  1 1 1  cheek
+  paint 3 20 -3  1 1 1  cheek
+
+part hair parent head pivot 0.5 18 0
+  ball 0 24 0  4.4 3 4.2  greyhair
+  -box -5 20 -5  10 4 10
+  box -4 21 -3  2 4 6  greyhair
+  ball -3 27 0  2 2 2  greyhair           # the bun
+
+part armNear parent body pivot 0.5 17 4
+  box -1 12 3  3 6 2  dress
+  box -1 9 3  3 3 2  skin                 # forearms bare to the elbow
+  box -1 12 3  3 1 2  dressdeep
+
+part armFar like armNear mirror
+
+part hammer parent body pivot 1 10 4 loose
+  box  1 4 4  1 8 1  ash
+  box  0 11 4  3 2 2  iron
+
+pose idle
+  head    rz -4
+  armNear rz 10
+  armFar  rz 6

@@ -288,12 +288,12 @@ taken.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
  * which the graphics loop opens (`__yard.place`). Of each act, the office with the most leads gives the map
  * (`screen:map`), each district it has a pin in and one it has none in (`screen:district`, `district:<id>`), the
  * close scene (`screen:close`) and the case file (`screen:file`, with `scenes:<n>` the cutscenes the notebook lists);
- * each act's first case's first turn gives the card before it (`screen:card`); the first run's cold open gives the
- * opening's beats (`screen:prologue`, `prologue:<phase>`). A later act's cold open's first turn gives the seam into it
- * (rule 186; story-v3 BUILD 5, K1 and K2): every picture of the last act's closing and this act's opening
- * (`screen:cutscene`, `cutscene:<id>`, `panel:<n>`), the heal (`seam:heal`), the act card (`seam:act`), the office on
- * day 1 with its one pin (`screen:office`, `seam:office`) and its case file (`screen:file`, `seam:office`). Ids are the
- * source frame's with `#` and the place.
+ * each act's first case's first turn gives the case's name over its first frame (`screen:card`; BUILD-WORDS W3: no case
+ * card); the first run's cold open gives the opening's beats (`screen:prologue`, `prologue:<phase>`). A later act's
+ * cold open's first turn gives the seam into it (rule 186; story-v3 BUILD 5, K1 and K2): every picture of the last
+ * act's closing and this act's opening (`screen:cutscene`, `cutscene:<id>`, `panel:<n>`), the heal (`seam:heal`) and
+ * the act card (`seam:act`); the cold open's fight follows them, with no office on day 1 (W3). Ids are the source
+ * frame's with `#` and the place.
  */
 function placeFrames(from: readonly Frame[]): Frame[] {
   const out: Frame[] = [];
@@ -328,7 +328,6 @@ function placeFrames(from: readonly Frame[]): Frame[] {
       ];
       for (const c of scenes) for (let n = 0; n < c.n; n++) out.push(derive(first, `cutscene-${c.id}-${n}`, ["screen:cutscene", `cutscene:${c.id}`, `panel:${n}`]));
       out.push(derive(first, "seam-heal", ["screen:heal", "seam:heal"]), derive(first, "seam-act", ["screen:act-card", "seam:act"]));
-      out.push(derive(first, "seam-office", ["screen:office", "seam:office"]), derive(first, "seam-file", ["screen:file", "seam:office"]));
     }
   }
   return out;

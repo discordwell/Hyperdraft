@@ -1,0 +1,79 @@
+{
+ "about": "The words build's answers to what rekey.ts listed on the merge of yard-words into the trunk (stage 4a), 2026-12-09. Applied with node tools/words/rekey.ts --with <this file>.",
+ "answers": [
+  {
+   "key": "content.acts[1].name",
+   "old": "Black Water",
+   "new": null,
+   "why": "cut on the cold read: \"Black Water\" made sense only after the flood, and VOICE gives an act card a name only when it reads plainly cold; with no name on any card the three cards match, and the picture carries the act Words build (2026-12-09): yard-story named Act 2 «Black Water»; the cut stands for it, for the reason above."
+  },
+  {
+   "key": "plan:STORY.md §10.2 [2, day 7, the telephone]",
+   "to": "noirStory.acts[2].days[7].words[0]",
+   "old": "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
+   "why": "VOICE rule 1 names this voice wrong: a gray kid glove left on Ida's paper on the blotter, across its witness line, carries the threat with no words (the gentleman in gray is painted wherever he is) Words build (2026-12-09): built by stage 4a as Act 2's day-7 passage (single quotes); the cut waits on W4."
+  },
+  {
+   "key": "noirStory.cases[the_roofs].cracked[0]",
+   "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "why": "revision 2: the plan's close in every form, rewritten. cold read 2 (cold2/act1.r1.md 48, worst line 2): the built close (Dot traded the book to the Ragman; he sold it to Dunne's people) contradicted Fulton Street (she lifted the Ragman's own book off his wrist, STORY.md 6.1), the plan's day 9, and the seams' Act 1 closing, where Augie burns the book he took off the wrist; it also brought in Dunne and the Cut cold. BUILD.md C1 rewrites this same key. \"Note\" read as a letter, so \"Ida Pruitt's paper\" (her name and her own word for it in the intro; it reads whether or not Dot stands there); the Ragman dying and laughing, his book in Augie's hand, is the picture (first-run.new.md 113 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 48, 88 and the machine list): a dying villain explaining the plot in one tidy sentence, and \"the Hill\" untied; now he mocks the man who beat him, as he talks (VOICE.md), and the facts come out in the dare: the money was not his, and her paper is on Crown Hill (the map's name) Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
+  },
+  {
+   "key": "noirStory.cases[sorkins_vault].cracked[0]",
+   "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118 Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
+  },
+  {
+   "key": "noirStory.cases[the_ledger_cage].cracked[0]",
+   "old": "Fenn died laughing in his rags. 'Hill stakes me,' he said. 'Her paper went back up.' Dot came out on her own feet. I gave her back her tin. She didn't take my hand. I took the book off his wrist.",
+   "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118 Words build (2026-12-09): stage 4a built the plan's close (STORY.md 5.1) at this key; the table's line replaces it."
+  },
+  {
+   "key": "content.cases[night_court].opening.says",
+   "old": "June Lacey's in the dock. Ragman's lawyer's on his way.",
+   "why": "the desk sergeant, who knew Augie, tells him why to hurry (rule 2); \"June Lacey's on the bench\" named a stranger the player had not met (rule 5), and her plate names her now. Revision 3: cold read r2 (cold2/act1.r2.md 1 and terms): \"the Lacey girl\" and \"the Pruitt girl\" were two more names for two people; June's plate names her, and Dot is Dot Pruitt everywhere Words build (2026-12-09): stage 4a reworded the built line («in the dock»); the table's line replaces it."
+  },
+  {
+   "key": "content.flags[tenants_out].meaning",
+   "old": "A lamp was lit on my landing.",
+   "why": "Editor (notes/editor.md): F6: \"joins every case\", as Acts 1 and 2 say it; one Guest comes in on turn 2 (act3/street.ts) Words build (2026-12-09): stage 4a wrote the plan's day-9 line here; the table's meaning replaces it."
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:43",
+   "to": "yard/packages/client/src/run/Ledger.tsx:22"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:47",
+   "to": "yard/packages/client/src/run/Ledger.tsx:14"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:48",
+   "to": "yard/packages/client/src/run/Ledger.tsx:14:2"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:50",
+   "to": "yard/packages/client/src/run/Ledger.tsx:14:3"
+  },
+  {
+   "key": "yard/packages/client/src/encounter/band.ts:242:3",
+   "to": "yard/packages/client/src/encounter/band.ts:248:3",
+   "old": "{sentence(o.text)} If it fills: {reward}",
+   "new": "{sentence(o.text)} If it fills: {reward}",
+   "why": "Words build (2026-12-09): stage 4a took «The case never needs it.» off (R7, story v3 10.3: an optional step pays); the title above it says optional, so the line says what it does and what it pays, plainly (rule 7)"
+  },
+  {
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:406",
+   "to": "yard/packages/client/src/shared/theme/symbols.ts:407",
+   "old": "In the casebook: {meaning}",
+   "new": "In your Casebook: {meaning}",
+   "why": "Words build (2026-12-09): stage 4a gave the clue its flag's own meaning (R7), which says what it changes better than the table's general line; the Casebook keeps its one name and capital, and it is yours (rule 7)"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:476",
+   "to": "yard/packages/protocol/src/narrate.ts:488",
+   "old": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
+   "new": "{by}you gain {e.delta} {blockWord(w)}{total(e.after)}.",
+   "why": "Words build (2026-12-09): a line every game shares; HG put the total's form in the game's words (Words.totals), so the cold read's fix (no brackets) is noirWords.totals «to»: «you gain 3 Block, to 8.»"
+  }
+ ]
+}

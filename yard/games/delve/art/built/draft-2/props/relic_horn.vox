@@ -1,0 +1,16 @@
+# A horn-blower's horn: a curled horn of grey stone with gold bands.
+model relic_horn
+use palette
+
+part horn
+  ball 0 0 0  4.5 4.5 4.5  trim
+  ball 5 1 0  4.2 4.2 4.2  kstone
+  ball 10 3 0  3.8 3.8 3.8  kstone
+  ball 14 7 0  3.4 3.4 3.4  trim
+  ball 16 12 0  3 3 3  kstone
+  ball 15 16 0  2.6 2.6 2.6  kstone
+  ball 12 19 0  2.2 2.2 2.2  trim
+  ball 8 20 0  2 2 2  kstone
+  ball 5 18 0  1.8 1.8 1.8  kstone
+  ball -3 -1 0  4.8 4.8 4.8  kstonedeep
+  -box -8 -6 -6 3 10 12

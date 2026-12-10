@@ -234,7 +234,7 @@ test("the inspect panel: count first, the pattern, clear of Augie's plate and th
     const uid = o.screen.enemies.find((e) => e.enemy === "peacoat")!.uid;
     const peacoat = page.locator(`[data-enemy-uid="${uid}"] [data-enemy-hp]`).first();
     await peacoat.hover();
-    await expect(page.locator("[data-tip-open]")).toContainText("what it does now, and its wiki page");
+    await expect(page.locator("[data-tip-open]")).toContainText("Press for its moves and its wiki page.");
     // Its pattern under the words (the owner's late notes, 2026-12-06, item 10: "the mouseover showing their attack patterns").
     await expect(page.locator("[data-tip-open] [data-pattern-move]")).not.toHaveCount(0);
     await peacoat.click();

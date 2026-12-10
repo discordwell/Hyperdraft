@@ -1,0 +1,415 @@
+[
+ {
+  "batch": "final",
+  "dir": "art-runs/yard-delve/style/draft-codex/final",
+  "verdict": "fail",
+  "parts": {
+   "hue": {
+    "state": "pass",
+    "examined": 34,
+    "value": 0.0006352941176470588,
+    "line": "hue spread: red plus orange 0.1% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass",
+    "printed": [
+     "dominant hue: blue (30.5%); bands over 1%: yellow 1.4%, green 4.3%, emerald 4.2%, cyan 3.1%, azure 18.8%, blue 30.5%, violet 8.0%, magenta 3.5%",
+     "near-black 5.0% of the cast's pixels (printed, deciding nothing)",
+     "every band against the references' mean plus 5 points† (advisory): azure 18.8% > 11.9%, blue 30.5% > 8.0%, violet 8.0% > 5.1%",
+     "red plus orange 0.1%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
+    ],
+    "faults": []
+   },
+   "vibrancy": {
+    "state": "pass",
+    "examined": 34,
+    "value": 31.333823529411774,
+    "line": "vibrancy: chroma 31.3 (references 11.7 to 33.7), strong colour 74.4% (floor 65.7%, style print): pass",
+    "printed": [],
+    "faults": []
+   },
+   "busyness": {
+    "state": "pass",
+    "examined": 4,
+    "value": 0.0643,
+    "line": "busyness: the busiest plate's band 6.4% (bg.house.day), against the accepted screens' 6.6%; 0 of 4 over: pass",
+    "printed": [],
+    "faults": []
+   },
+   "coverage": {
+    "state": "fail",
+    "examined": 94,
+    "line": "coverage: 94 keys (17 enemies in 51 poses, 0 people, 23 cards, 0 relics, 20 places, 0 panels); 59 without a picture of their own: fail",
+    "printed": [
+     "drawn in code and listed: 19 (card/delve_brace, card/delve_burst, card/delve_chisel, card/delve_dazzle, card/delve_drive, card/delve_fold, card/delve_grain, card/delve_hone, ...)"
+    ],
+    "faults": [
+     {
+      "path": "enemy/delve_bear/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_bear/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_bear/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_eel/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_eel/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_eel/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_household/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_household/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_household/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_maren/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_maren/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_maren/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_noonman/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_noonman/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_noonman/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_serpent/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_serpent/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_serpent/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_shell/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_shell/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_shell/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender2/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender2/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tender2/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_thaw/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_thaw/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_thaw/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tor/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tor/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_tor/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_watch/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_watch/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_watch/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_wolf/idle",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_wolf/attack",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "enemy/delve_wolf/hit",
+      "message": "has no picture: the client draws a stand-in in code"
+     },
+     {
+      "path": "bg/case/delve_fight_1",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_10",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_11",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_12",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_13",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_14",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_15",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_16",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_17",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_18",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_19",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_2",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_20",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_3",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_4",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_5",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_6",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_7",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_8",
+      "message": "has no picture"
+     },
+     {
+      "path": "bg/case/delve_fight_9",
+      "message": "has no picture"
+     }
+    ],
+    "entries": [
+     "card/delve_brace",
+     "card/delve_burst",
+     "card/delve_chisel",
+     "card/delve_dazzle",
+     "card/delve_drive",
+     "card/delve_fold",
+     "card/delve_grain",
+     "card/delve_hone",
+     "card/delve_lightroom",
+     "card/delve_lode",
+     "card/delve_mattock",
+     "card/delve_muffle",
+     "card/delve_pail",
+     "card/delve_prop",
+     "card/delve_rubble",
+     "card/delve_sledge",
+     "card/delve_swing",
+     "card/delve_temper",
+     "card/delve_topple"
+    ]
+   },
+   "consistency": {
+    "state": "pass",
+    "examined": 32,
+    "line": "consistency: 32 figures, the manifest; 0 faults: pass",
+    "printed": [],
+    "faults": []
+   },
+   "weather": {
+    "state": "pass",
+    "examined": 24,
+    "value": 0,
+    "line": "weather: rain in 0 of 24 places (0.0%); a census, no share is a target",
+    "printed": [],
+    "faults": [],
+    "entries": []
+   },
+   "built": {
+    "state": "pass",
+    "examined": 73,
+    "line": "built: 32 figure pictures on their baselines, 26 poses against their idles, 15 pairs of figures; 0 faults: pass",
+    "printed": [
+     "the least-moved pose: char.wren.arrival, 6.6% of its idle's figure (the line 5.0%)",
+     "the closest pair: delve_hungry and delve_stone, silhouettes 83.2%, colour layout 0.13"
+    ],
+    "faults": []
+   },
+   "likeness": {
+    "state": "pass",
+    "examined": 3,
+    "value": 1,
+    "line": "likeness: 3 faces, 2 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1",
+    "printed": [
+     "char/keld and char/wren: 0.423",
+     "no face found in 5: bust/delve_stowe, char/delve_crawler, char/delve_hungry, char/delve_stone, char/delve_stowe"
+    ],
+    "faults": [],
+    "entries": [
+     "char/keld ~ char/wren"
+    ]
+   }
+  },
+  "cast": {
+   "n": 34,
+   "redOrange": 0.0006352941176470588,
+   "dominant": "blue"
+  },
+  "pictures": 46,
+  "unreadable": [],
+  "unnamed": [],
+  "refs": "references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)",
+  "stale": null
+ },
+ {
+  "batch": "screens",
+  "dir": "art-runs/yard-delve/style/draft-codex/screens",
+  "verdict": "pass",
+  "parts": {
+   "screens": {
+    "state": "pass",
+    "examined": 30,
+    "value": 3.84,
+    "line": "screens: 30 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1440 wide 11.2%, 1024 wide 12.1%); 0 of 30 out: pass",
+    "printed": [
+     "house.voxel-built.1024x768.png: 3.97 hues, figure band 8.1% at 1024 wide (line 12.1%)",
+     "house.voxel-built.1440x900.png: 4.00 hues, figure band 8.0% at 1440 wide (line 11.2%)",
+     "house.voxel-built.2560x1440.png: 4.02 hues, figure band 8.6% at 2560 wide (line 10.7%)",
+     "house.voxel-figures.1024x768.png: 4.01 hues, figure band 8.1% at 1024 wide (line 12.1%)",
+     "house.voxel-figures.1440x900.png: 4.00 hues, figure band 8.0% at 1440 wide (line 11.2%)",
+     "house.voxel-figures.2560x1440.png: 3.96 hues, figure band 8.4% at 2560 wide (line 10.7%)",
+     "kings-stair.voxel-built.1024x768.png: 3.96 hues, figure band 11.0% at 1024 wide (line 12.1%)",
+     "kings-stair.voxel-built.1440x900.png: 4.24 hues, figure band 10.3% at 1440 wide (line 11.2%)",
+     "kings-stair.voxel-built.2560x1440.png: 4.39 hues, figure band 10.6% at 2560 wide (line 10.7%)",
+     "kings-stair.voxel-figures.1024x768.png: 3.96 hues, figure band 9.2% at 1024 wide (line 12.1%)",
+     "kings-stair.voxel-figures.1440x900.png: 4.23 hues, figure band 8.6% at 1440 wide (line 11.2%)",
+     "kings-stair.voxel-figures.2560x1440.png: 4.38 hues, figure band 8.9% at 2560 wide (line 10.7%)",
+     "long-meadow.voxel-built.1024x768.png: 4.26 hues, figure band 9.2% at 1024 wide (line 12.1%)",
+     "long-meadow.voxel-built.1440x900.png: 4.40 hues, figure band 9.5% at 1440 wide (line 11.2%)",
+     "long-meadow.voxel-built.2560x1440.png: 4.44 hues, figure band 10.0% at 2560 wide (line 10.7%)",
+     "long-meadow.voxel-figures.1024x768.png: 4.01 hues, figure band 7.6% at 1024 wide (line 12.1%)",
+     "long-meadow.voxel-figures.1440x900.png: 4.00 hues, figure band 7.4% at 1440 wide (line 11.2%)",
+     "long-meadow.voxel-figures.2560x1440.png: 4.03 hues, figure band 7.7% at 2560 wide (line 10.7%)",
+     "old-country.voxel-built.1024x768.png: 3.84 hues, figure band 9.9% at 1024 wide (line 12.1%)",
+     "old-country.voxel-built.1440x900.png: 4.02 hues, figure band 9.8% at 1440 wide (line 11.2%)",
+     "old-country.voxel-built.2560x1440.png: 4.16 hues, figure band 10.3% at 2560 wide (line 10.7%)",
+     "old-country.voxel-figures.1024x768.png: 3.89 hues, figure band 9.0% at 1024 wide (line 12.1%)",
+     "old-country.voxel-figures.1440x900.png: 4.10 hues, figure band 8.4% at 1440 wide (line 11.2%)",
+     "old-country.voxel-figures.2560x1440.png: 4.23 hues, figure band 8.7% at 2560 wide (line 10.7%)",
+     "shaft.voxel-built.1024x768.png: 4.23 hues, figure band 4.1% at 1024 wide (line 12.1%)",
+     "shaft.voxel-built.1440x900.png: 4.33 hues, figure band 4.8% at 1440 wide (line 11.2%)",
+     "shaft.voxel-built.2560x1440.png: 4.35 hues, figure band 5.2% at 2560 wide (line 10.7%)",
+     "shaft.voxel-figures.1024x768.png: 4.18 hues, figure band 2.6% at 1024 wide (line 12.1%)",
+     "shaft.voxel-figures.1440x900.png: 4.26 hues, figure band 3.6% at 1440 wide (line 11.2%)",
+     "shaft.voxel-figures.2560x1440.png: 4.28 hues, figure band 3.3% at 2560 wide (line 10.7%)"
+    ],
+    "faults": []
+   },
+   "outline": {
+    "state": "pass",
+    "examined": 72,
+    "value": 20,
+    "line": "outline: 72 figures on 30 screens, each with a median difference across its edge of at least 14.5 and at most 14.6% of its edge under 10 (the figures the references record); the weakest 20.0, 14.0% under; 0 out: pass",
+    "printed": [],
+    "faults": []
+   }
+  },
+  "cast": null,
+  "pictures": 30,
+  "unreadable": [],
+  "unnamed": [],
+  "refs": "references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)",
+  "stale": null
+ }
+]

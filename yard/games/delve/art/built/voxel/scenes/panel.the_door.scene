@@ -1,0 +1,8 @@
+# Act 2's close: the door open at the foot of the stair, and the Old Country under it.
+size plate
+camera px 7 turn 0 pitch 4 ss 2
+origin 0.03 0.30
+sky #34488c #8a6fc0 horizon 0.95
+point 105 -40 -20 #ffe6a0 120 strength 0.6
+object ../props/panel_door.vox keyline fog #7a5fb0 4 60 0.55
+object ../figures/player.vox pose idle at 88 12 -3 scale 1 keyline creases ground

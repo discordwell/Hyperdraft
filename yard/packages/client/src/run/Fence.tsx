@@ -36,7 +36,7 @@ function hostOf(act: number): { readonly bust: string; readonly name: string; re
     bust: sorkin ? "bust/sorkin" : "bust/rosa",
     name: sorkin ? "Abe Sorkin" : "Rosa Quill",
     room: sorkin ? "shop/pawnshop" : "shop/gilded_bell",
-    remove: sorkin ? "PAWN IT" : "WIPE THE SLATE",
+    remove: sorkin ? "REMOVE A CARD" : "REMOVE A CARD",
   };
 }
 
@@ -93,7 +93,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 function Sold(props: { readonly name: string; readonly kind: "card" | "relic" }) {
   return (
     <span className={`sold sold-${props.kind}`} aria-label={`Sold: ${props.name}`}>
-      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: `${props.name} is yours now.` }} />
+      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: "" }} />
     </span>
   );
 }
@@ -101,19 +101,23 @@ function Sold(props: { readonly name: string; readonly kind: "card" | "relic" })
 /** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
 function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
-  const bust = useTip({ title: host.name, line: "Runs the Fence." });
+  const bust = useTip({ title: host.name, line: "" });
   const leave = useTip({ title: "Leave", line: "This ends the day." });
   return (
     <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
       <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
         <Art assetKey={host.bust} act={props.act} />
       </div>
-      <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
-        “{props.line}”
-      </p>
+      {/* A day off's line can be cut (the words table: the shop's keeper says nothing in Act 1), and then the host says
+          nothing: the words build's lookers (2026-12-09) found an empty pair of quote marks under Sorkin's face. */}
+      {props.line !== "" && (
+        <p className="host-line rosa-line" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+          “{props.line}”
+        </p>
+      )}
       <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "What you have to spend." }} />
+        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "" }} />
       </div>
       {props.look ? (
         <LookBack />
@@ -171,7 +175,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       kind="card"
                       short={short}
                       data={{ ware: c.card.card }}
-                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, cut from ${list}` : ""}. It goes into your deck.` }}
+                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}.` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} />
@@ -261,7 +265,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   return (
     <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick the card that leaves your deck for good." }} />
+        <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
         <Price price={props.price} short={0} />
       </div>
       <div className="remove-grid">

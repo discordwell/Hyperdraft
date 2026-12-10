@@ -45,7 +45,7 @@ import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "Comes in now and does not act this turn. Its move is picked as it comes in." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */

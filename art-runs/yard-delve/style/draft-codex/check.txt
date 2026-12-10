@@ -1,0 +1,79 @@
+art check: final (art-runs/yard-delve/style/draft-codex/final): FAIL
+  pictures: 46 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  the cast: 34 pictures, red plus orange 0.1%, dominant hue blue
+  hue spread: red plus orange 0.1% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass
+    dominant hue: blue (30.5%); bands over 1%: yellow 1.4%, green 4.3%, emerald 4.2%, cyan 3.1%, azure 18.8%, blue 30.5%, violet 8.0%, magenta 3.5%
+    near-black 5.0% of the cast's pixels (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): azure 18.8% > 11.9%, blue 30.5% > 8.0%, violet 8.0% > 5.1%
+    red plus orange 0.1%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 31.3 (references 11.7 to 33.7), strong colour 74.4% (floor 65.7%, style print): pass
+  busyness: the busiest plate's band 6.4% (bg.house.day), against the accepted screens' 6.6%; 0 of 4 over: pass
+  coverage: 94 keys (17 enemies in 51 poses, 0 people, 23 cards, 0 relics, 20 places, 0 panels); 59 without a picture of their own: fail
+    drawn in code and listed: 19 (card/delve_brace, card/delve_burst, card/delve_chisel, card/delve_dazzle, card/delve_drive, card/delve_fold, card/delve_grain, card/delve_hone, ...)
+    FAULT enemy/delve_bear/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_bear/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_bear/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_eel/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_household/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_household/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_household/hit: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/idle: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/attack: has no picture: the client draws a stand-in in code
+    FAULT enemy/delve_maren/hit: has no picture: the client draws a stand-in in code
+    ... and 47 more faults
+  consistency: 32 figures, the manifest; 0 faults: pass
+  weather: rain in 0 of 24 places (0.0%); a census, no share is a target
+  likeness: 3 faces, 2 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1
+    char/keld and char/wren: 0.423
+    no face found in 5: bust/delve_stowe, char/delve_crawler, char/delve_hungry, char/delve_stone, char/delve_stowe
+  built: 32 figure pictures on their baselines, 26 poses against their idles, 15 pairs of figures; 0 faults: pass
+    the least-moved pose: char.wren.arrival, 6.6% of its idle's figure (the line 5.0%)
+    the closest pair: delve_hungry and delve_stone, silhouettes 83.2%, colour layout 0.13
+
+art check: screens (art-runs/yard-delve/style/draft-codex/screens): PASS
+  pictures: 30 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  screens: 30 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1440 wide 11.2%, 1024 wide 12.1%); 0 of 30 out: pass
+    house.voxel-built.1024x768.png: 3.97 hues, figure band 8.1% at 1024 wide (line 12.1%)
+    house.voxel-built.1440x900.png: 4.00 hues, figure band 8.0% at 1440 wide (line 11.2%)
+    house.voxel-built.2560x1440.png: 4.02 hues, figure band 8.6% at 2560 wide (line 10.7%)
+    house.voxel-figures.1024x768.png: 4.01 hues, figure band 8.1% at 1024 wide (line 12.1%)
+    house.voxel-figures.1440x900.png: 4.00 hues, figure band 8.0% at 1440 wide (line 11.2%)
+    house.voxel-figures.2560x1440.png: 3.96 hues, figure band 8.4% at 2560 wide (line 10.7%)
+    kings-stair.voxel-built.1024x768.png: 3.96 hues, figure band 11.0% at 1024 wide (line 12.1%)
+    kings-stair.voxel-built.1440x900.png: 4.24 hues, figure band 10.3% at 1440 wide (line 11.2%)
+    kings-stair.voxel-built.2560x1440.png: 4.39 hues, figure band 10.6% at 2560 wide (line 10.7%)
+    kings-stair.voxel-figures.1024x768.png: 3.96 hues, figure band 9.2% at 1024 wide (line 12.1%)
+    kings-stair.voxel-figures.1440x900.png: 4.23 hues, figure band 8.6% at 1440 wide (line 11.2%)
+    kings-stair.voxel-figures.2560x1440.png: 4.38 hues, figure band 8.9% at 2560 wide (line 10.7%)
+    long-meadow.voxel-built.1024x768.png: 4.26 hues, figure band 9.2% at 1024 wide (line 12.1%)
+    long-meadow.voxel-built.1440x900.png: 4.40 hues, figure band 9.5% at 1440 wide (line 11.2%)
+    long-meadow.voxel-built.2560x1440.png: 4.44 hues, figure band 10.0% at 2560 wide (line 10.7%)
+    long-meadow.voxel-figures.1024x768.png: 4.01 hues, figure band 7.6% at 1024 wide (line 12.1%)
+    long-meadow.voxel-figures.1440x900.png: 4.00 hues, figure band 7.4% at 1440 wide (line 11.2%)
+    long-meadow.voxel-figures.2560x1440.png: 4.03 hues, figure band 7.7% at 2560 wide (line 10.7%)
+    old-country.voxel-built.1024x768.png: 3.84 hues, figure band 9.9% at 1024 wide (line 12.1%)
+    old-country.voxel-built.1440x900.png: 4.02 hues, figure band 9.8% at 1440 wide (line 11.2%)
+    old-country.voxel-built.2560x1440.png: 4.16 hues, figure band 10.3% at 2560 wide (line 10.7%)
+    old-country.voxel-figures.1024x768.png: 3.89 hues, figure band 9.0% at 1024 wide (line 12.1%)
+    old-country.voxel-figures.1440x900.png: 4.10 hues, figure band 8.4% at 1440 wide (line 11.2%)
+    old-country.voxel-figures.2560x1440.png: 4.23 hues, figure band 8.7% at 2560 wide (line 10.7%)
+    shaft.voxel-built.1024x768.png: 4.23 hues, figure band 4.1% at 1024 wide (line 12.1%)
+    shaft.voxel-built.1440x900.png: 4.33 hues, figure band 4.8% at 1440 wide (line 11.2%)
+    shaft.voxel-built.2560x1440.png: 4.35 hues, figure band 5.2% at 2560 wide (line 10.7%)
+    shaft.voxel-figures.1024x768.png: 4.18 hues, figure band 2.6% at 1024 wide (line 12.1%)
+    shaft.voxel-figures.1440x900.png: 4.26 hues, figure band 3.6% at 1440 wide (line 11.2%)
+    shaft.voxel-figures.2560x1440.png: 4.28 hues, figure band 3.3% at 2560 wide (line 10.7%)
+  outline: 72 figures on 30 screens, each with a median difference across its edge of at least 14.5 and at most 14.6% of its edge under 10 (the figures the references record); the weakest 20.0, 14.0% under; 0 out: pass
+
+each style's red plus orange, beside the discarded palettes:
+  final              0.1%  dominant blue
+  screens          no cast
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        14.2%  (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints))
+FAIL: final
+ ELIFECYCLE  Command failed with exit code 1.

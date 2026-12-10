@@ -368,7 +368,8 @@ function board(v: BoardView, w: Words): string[] {
     // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
     // (rule 187): open today only, as the client's lead card marks it.
     const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
-    lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
+    // A lead the game's card says without words of its own (the first game, BUILD-WORDS W5) is its title alone.
+    lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}${l.text === "" ? "" : `: ${l.text}`}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
     const pushed = l.pushedOutNext ? ` Tomorrow's new lead pushes it off the board if the board is still full then${ruleCited(w, "rule 116")}.` : "";
     // Rules 120 and 132 (act1-tuned, 2026-12-07; break-bleed met them only on the forced morning): the board says from the

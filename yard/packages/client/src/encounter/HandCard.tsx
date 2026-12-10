@@ -35,7 +35,7 @@ export function slotKey(index: number): string {
 /** Why a card cannot be played, in a sentence: the core's reason (request K5's field, `why`). */
 export function cannotPlay(face: HandCardView | null): string {
   if (face === null || face.why === null) return "You cannot play this now.";
-  return `Cannot play: ${face.why}.`;
+  return `You cannot play this now: ${face.why}.`;
 }
 
 /**
@@ -49,7 +49,7 @@ export function controlsAt(pressY: number | null, cardH: number): "top" | "foot"
 /** A staged card's place in the hand: an empty dashed outline; pressing it returns the card, its tooltip says so. */
 function StagedPlace(props: { readonly uid: CardUid; readonly name: string; readonly rect: Rect; readonly index: number }) {
   const store = useStore();
-  const tip = useTip({ title: props.name, line: "It is in a spend slot. Press here or on it to return it to your hand." });
+  const tip = useTip({ title: props.name, line: "It is in a spend slot. Press it to take it back into your hand." });
   return (
     <button type="button" {...tip} className="enc-ghost" data-ghost-uid={props.uid} onClick={() => store.unstage(props.uid)} aria-label={`${props.name} is in a spend slot. Return it to the hand.`} style={at(props.rect, { zIndex: 1, background: "none", minHeight: 0, borderRadius: "var(--radius-card)" })}>
       <span className="enc-slot-no keycap" aria-hidden="true">

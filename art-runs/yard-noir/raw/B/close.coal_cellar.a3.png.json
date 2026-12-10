@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.coal_cellar.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the balding tenement super in the undershirt and braces. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a tenement's coal cellar at night in 1931. At the top of the cellar stairs a stocky, balding super in a white undershirt and braces holds up a tin lantern, watching; below him the big furnace's iron door stands open and burning, its flames flat shapes of white and pale lemon, with no glow; the super is the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the stairs. The ground is the cellar's brick vault, a strong absinthe seafoam going to bruised plum; the furnace a pallid lilac.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.super.png",
+   "sha256": "1412f9fffc5a4ed23ebb172012ce2e741a7478a0024e2e05eee1e0e901221660"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "0db5a2d8343d6dfda7110ab8bcbecd9e15cf28f5923e9137bd06e2c97b5391e7",
+ "generation_id": "89c30c01-19e7-4295-a1e0-1455ed86d7bb",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-39-55-01a25be3-f1ff-7b93-9875-7482fe47885a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be3-f1ff-7b93-9875-7482fe47885a/exec-419e6b66-5f2b-48e5-a2cd-059afcf30de8.png",
+ "wall_seconds": 70.5,
+ "tool_seconds": 22.0
+}

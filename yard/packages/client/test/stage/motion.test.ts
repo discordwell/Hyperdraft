@@ -442,7 +442,7 @@ describe("an attack", () => {
   // The motion merge, 2026-12-08: Hale's Shadow wore Hale's raised gavel, so it was a raise painter; the trunk draws it
   // in its own figure (art top-up 4), whose first attack reaches out at full stretch. As a raise it showed that reach
   // through the wind-up, drawn back and leaning away. It blows as the Ragman does: its idle through the wind-up.
-  it("winds Hale's Shadow up in its idle and shows its attack painting on the blow, as the Ragman", () => {
+  it("winds Ashworth's Reflection up in its idle and shows its attack painting on the blow, as the Ragman", () => {
     for (const id of ["hales_shadow", "ragman"]) {
       const { d, t } = blow({ uid: 1, id, role: "boss" }, { how: "club" });
       expect(look(d, 1, t - 41).pose, id).toBe("idle");

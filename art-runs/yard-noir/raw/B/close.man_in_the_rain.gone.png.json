@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.man_in_the_rain.gone.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this place, the hobo camp under the viaduct: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on the cinders under a railroad viaduct at night in 1931, a dark wet patch in the shape of where a man stood, the last drops sinking into it, nobody there; beside it at the right a stone pillar with one yellow chalk mark left on it; the wet patch is the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the cinders. The ground is the viaduct's stone, a strong sickly bile chartreuse going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.the_jungle_under_the_viaduct.png",
+   "sha256": "9641fba23c6dfe454a0de2229ded121e38763ea0279b53937c4ccbda064fc1df"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "c0feadec3bbd210a28756c612d3bc958d1a3a4ee5247cec7f99229d6f80845ea",
+ "generation_id": "f2f1ce9e-8450-492d-8e81-ca5e3f44dc72",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-37-52-01a25be2-145d-7d52-bd7f-db61d85e5eb1.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be2-145d-7d52-bd7f-db61d85e5eb1/exec-2ef3f66c-c545-45a0-af8d-91565d942706.png",
+ "wall_seconds": 51.8,
+ "tool_seconds": 24.8
+}

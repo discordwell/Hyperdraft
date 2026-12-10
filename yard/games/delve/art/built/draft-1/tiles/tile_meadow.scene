@@ -1,0 +1,6 @@
+# The course's block in meadow.
+size 100 100
+camera px 7 turn 0 pitch 12 ss 2
+origin 0.5 0.5
+keyline outer 2 inner 1
+object ../props/tile_meadow.vox at -6 -6 -6 keyline creases

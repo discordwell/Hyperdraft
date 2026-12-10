@@ -1,0 +1,96 @@
+# The King. The largest figure: hunched and very old, lilac stone skin, a long sea-green robe with an ore-gold hem, a
+# pale beard with dark roots grown through it, a crown of rough ore (gold, white and rose lumps), eyes like lamps under a
+# heavy brow, hands as big as Wren's head. Faces +x; the fight shows him facing left.
+model delve_stowe
+use palette
+
+part hips pivot 0 14 0
+  box -8 0 -7  16 4 14  robedeep
+  box -7 4 -6  14 10 12  robe
+  box -8 0 -7  16 1 14  trim
+  paint -8 3 -7  1 11 14  robedeep
+  box 5 0 -4  3 2 3  kstonedeep
+  box 5 0 1  3 2 3  kstonedeep
+
+part torso parent hips pivot 0 14 0
+  ball 0 21 0  8 9 7.2  robe
+  box -7 13 -6  14 4 12  robe
+  paint -9 14 -8  18 1 16  trim
+  ball -1.5 28 0  7.5 4 7.6  robedeep
+  paint -9 30 -9  18 2 18  robedeep
+
+part head parent torso pivot 2 31 0
+  ball 3 35 0  5.2 5.4 4.8  kstone
+  box 6 35 -4  3 2 8  kstonedeep
+  box 8 32 -1  2 3 2  kstone
+
+part beard parent head pivot 5 31 0
+  ball 6 28 0  3.6 6 4.4  beard
+  box 8 22 -2  2 4 4  beard
+  box 9 19 -1  1 3 2  beardshade
+  paint 9 24 -5  1 8 10  beardshade
+
+part roots parent beard pivot 6 30 0
+  box 9 30 -3  1 1 1  root
+  box 10 26 -2  1 5 1  root
+  box 9 25 1  1 6 1  root
+  box 10 21 1  1 4 1  root
+  box 8 18 -2  1 4 1  root
+  box 9 17 -2  1 1 1  root
+  box 7 26 3  1 5 1  root
+  box 6 23 4  1 3 1  root
+
+part eyes parent head pivot 3 35 0
+  box 7 34 1  2 1 2  keye
+  box 7 34 -3  2 1 2  keye
+
+part crown parent head pivot 3 40 0
+  box -1 39 -4  8 2 8  crownore
+  box 0 41 -4  2 3 2  crownore
+  box 4 41 -3  2 4 2  crownwhite
+  box 5 41 2  2 3 2  crownore
+  box -1 41 1  2 2 2  crownrose
+  box 2 41 -1  2 5 2  crownore
+  box 6 40 -1  1 1 2  crownrose
+  box 1 42 3  1 2 1  crownwhite
+
+part armNear parent torso pivot 0 26 7
+  box -3 15 6  6 12 4  robe
+  box -3 15 6  6 2 4  trim
+  ball 0 12.5 8  3.4 3.4 2.6  kstone
+  box 2 10 7  2 3 2  kstonedeep
+
+part armFar like armNear mirror
+  paint -3 15 -10  6 12 4  robedeep
+
+# idle: he stands with his weight forward, hands hanging.
+pose idle
+  torso    rz -4
+  head     rz 2
+  armNear  rz 6
+  armFar   rz -4
+
+# attack: both great hands raised over the crown.
+pose attack
+  torso    rz 8
+  head     rz -10
+  armNear  rz 160
+  armFar   rz 150
+  hips     dx -1
+
+# contact: the hands come down together, the body pitched over them.
+pose contact
+  torso    rz -22
+  head     rz 10
+  armNear  rz 60
+  armFar   rz 54
+  hips     dx 2
+
+# hit: he rocks back, one hand up, the crown knocked askew.
+pose hit
+  torso    rz 12
+  head     rz 10
+  crown    rz 14 dy 1
+  armNear  rz 30
+  armFar   rz 90
+  hips     dx -2

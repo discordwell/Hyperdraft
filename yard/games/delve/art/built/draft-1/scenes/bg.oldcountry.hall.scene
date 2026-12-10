@@ -1,0 +1,9 @@
+# hall: a fight's ground, built. The floor's top is where the figures stand; the place goes back into its fog.
+size plate
+camera px 12 turn 0 pitch 9 ss 2
+origin 0.02 0.83
+sky #5e5a6c #7c788c horizon 0.7 stars
+point 7 8 -15 #c8ffe0 30 strength 1.4
+point 70 70 -120 #ffe6a0 80 strength 0.5
+object ../props/hall_ground.vox fog #7a7488 12 150 0.5
+object ../props/hall_near.vox keyline creases fog #7a7488 12 150 0.5

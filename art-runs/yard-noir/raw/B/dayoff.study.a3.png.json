@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/dayoff.study.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the young woman with the red hair, in the grey tweed coat of her portrait. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a private detective's one-room office at night in 1931, an old gas lamp burning on the wall at the upper left, the one light source, its light pale and cold, never orange or amber. At the desk a small young woman of nineteen with hacked short red hair in a boy's grey tweed coat bends over three tall old ledgers bound in faded mauve cloth, open, their pages ruled with soft grey marks and no letters, her finger on a row; she is the focal point. The ground is the walls, a strong pallid lilac going to bruised plum in the shade; the ledgers' cloth a sickly mauve.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "e51fd3f04686e3fc15b15a1a2d5e2b414b5a4a2962ca7eeabe16066842c36284",
+ "generation_id": "864ba67d-7106-451e-8da7-8e5542a656e4",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-30-30-01a25bdb-55e0-7f71-a63f-6f7d8d30cf0b.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bdb-55e0-7f71-a63f-6f7d8d30cf0b/exec-bd5d33da-bd8e-4caf-82de-464f352bd7e3.png",
+ "wall_seconds": 48.1,
+ "tool_seconds": 22.8
+}

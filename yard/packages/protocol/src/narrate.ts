@@ -96,12 +96,16 @@ function namesOf(before: Observation, after: Observation): Names {
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
-  const enemy = (uid: number) => enemies.get(uid) ?? `enemy ${uid}`;
+  // A game that numbers only twins names no foe by its number alone: one no screen shows is "an enemy".
+  const twins = w.foeNumbers === "twins";
+  const enemy = (uid: number) => enemies.get(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     arrival: (uid, def) => {
-      const name = enemies.get(uid) ?? `${kinds.get(def) ?? "enemy"} ${uid}`;
+      // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
+      const kind = kinds.get(def);
+      const name = enemies.get(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
     },
@@ -279,7 +283,11 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
 export const TURN_RULE = "\u2014";
 
 /** How a turn's start and an encounter's end are said: with the turn's number (the text game), or as a rule with none (a screen's log). */
-export type NarrateOpts = { readonly turns?: "number" | "rule" };
+export type NarrateOpts = {
+  readonly turns?: "number" | "rule";
+  /** The name a run gives a case it is in, where it differs from the case's own (a game that names a case by the lead followed into it); null keeps the case's. */
+  readonly caseName?: (id: string) => string | null;
+};
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
@@ -511,7 +519,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
-        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}: ${e.name.toUpperCase()}.`);
+        lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
         for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
         break;
       case "ending":
@@ -541,7 +549,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         }
         break;
       case "encounterStarted":
-        lines.push(`${w.fightBegins}: ${n.caseName(e.case)}.`);
+        lines.push(`${w.fightBegins}: ${opts.caseName?.(e.case) ?? n.caseName(e.case)}.`);
         // Rule 175: the opening line, before your first turn.
         if (e.opening !== null) lines.push(said(e.opening, before, after, w));
         break;

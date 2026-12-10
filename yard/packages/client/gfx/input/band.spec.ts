@@ -114,11 +114,12 @@ test("a tile's words open on hover, on keyboard focus and on a long-press; the b
   const errors = await open(page, { reference: "v2-first-turn" }, SIZES[0]);
   const e = enc(await hooks(page, (y) => y.observation()));
   const [who, floor] = e.beats[0]!.steps;
-  // Hover: the step's name, what it asks and who it is open with.
+  // Hover: the step's name and what it asks; the tray draws who it is open with, so the words no longer say it (the
+  // words build's cold look, 2026-12-09).
   await page.locator(`[data-step-key="${who!.key}"]`).hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", who!.name);
   await expect(tip(page)).toContainText(`${who!.text}.`);
-  await expect(tip(page)).toContainText(`Open together with “${floor!.name}”, in any order.`);
+  await expect(tip(page)).not.toContainText(`Open together with “${floor!.name}”`);
   await page.mouse.move(700, 450);
   await expect(tip(page)).toHaveCount(0);
   // Keyboard: Tab from the band's panel reaches its first tile; focus opens the tooltip at once.
@@ -136,7 +137,7 @@ test("a tile's words open on hover, on keyboard focus and on a long-press; the b
   await page.waitForTimeout(450);
   await locked.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveAttribute("data-pinned", "true");
-  await expect(tip(page)).toContainText(`Opens when ${who!.name} and ${floor!.name} are done.`);
+  await expect(tip(page)).toContainText(`${e.beats[1]!.steps[0]!.text}.`);
   await page.locator("[data-region=player-plate]").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveCount(0);
   // A click opens the step's panel, as a plate's does.
@@ -179,7 +180,8 @@ test("a case passed by fighting: the fist lit before the last blow, PASSED stamp
   await hooks(page, (y) => y.setSpeed("normal"));
   await hooks(page, (y) => y.clock.release());
   await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
-  const stamp = page.locator("[data-fx=stamp]", { hasText: "PASSED" });
+  // The words table (2026-12-09): a case passed by fighting is stamped CASE CLOSED, as one closed by its steps.
+  const stamp = page.locator("[data-fx=stamp]", { hasText: "CASE CLOSED" });
   await stamp.waitFor({ timeout: 15_000 });
   await snap(page, "passed", SIZES[0]);
   await hooks(page, (y) => y.settle());
@@ -193,7 +195,7 @@ const PAYS: readonly { readonly name: string; readonly case: string; readonly ma
   { name: "gold", case: "a_truck_off_pier_nine_act1", marks: ["coin"], pay: "10 gold." },
   { name: "heal", case: "coffee_in_the_jungle_act1", marks: ["heal"], pay: "You get 4 HP back." },
   { name: "card", case: "the_jungle_under_the_viaduct", marks: ["gift", "clue"], pay: "A card. In the casebook: " },
-  { name: "tip", case: "rosa_hears_things", marks: ["tip"], pay: "A hot tip: an elite lead tomorrow, for one day." },
+  { name: "tip", case: "rosa_hears_things", marks: ["tip"], pay: "Tomorrow brings a lead ringed in red, for one day only." },
   { name: "flag", case: "ashworth_study", marks: ["coin", "clue"], pay: "10 gold. In the casebook: " },
 ];
 
@@ -259,7 +261,7 @@ test("the board on the day a hot tip's elite arrives: its card marked today only
   expect((await glyphOn(mark)).ratio, "the lead card's tip mark").toBeGreaterThanOrEqual(3);
   await mark.hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", "Hot tip, today only");
-  await expect(tip(page)).toContainText("Followed, it is that elite; let go, that elite is lost for the act.");
+  await expect(tip(page)).toContainText("Follow it today, or it is gone for the rest of the act.");
   await page.waitForTimeout(150);
   await snap(page, "board-hot-tip", SIZES[0]);
   // The map's pin carries it too, on its paper tag.

@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.augie_paper.png",
+ "prompt": "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the face, hair, hat, build and colours exactly, now as described below. This is a new image, not an edit of the reference.\nA head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nThe detective, Augie Sloane, 41, at his desk in 1931, a tall, lean man, an adult.\nHe holds Ida's paper up at his chest in both big hands, read close, his eyes down on it, tired and still: a thin lilac-grey carbon copy of a printed form folded in thirds, opened flat between his fingers, with no letters, words or numbers on it. His golden tan overcoat, his hat and his tie are those of his portrait.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.augie.png",
+   "sha256": "537202154aad9480af4fe77516d926a752e84284d06fd32dcca6cdc49247930f"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "5632fefecf020f410608bca991e7d5f066b24fca6bf5bd8d89a540345270a487",
+ "generation_id": "460c2a2c-fbd6-4a08-8a1e-09ae1784c39d",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-44-21-01a25bb1-0f8c-7323-8d56-668fcfd71591.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bb1-0f8c-7323-8d56-668fcfd71591/exec-3ea121af-512a-4327-a2bc-422561951d22.png",
+ "wall_seconds": 60.7,
+ "tool_seconds": 29.7
+}

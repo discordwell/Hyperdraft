@@ -1,0 +1,8 @@
+size 1800 940
+camera px 7.1 turn 14 pitch 14 ss 2
+origin 0.5 0.82
+sky #80bfcd #e4ecd8 horizon 0.8
+object ../props/valley-back.vox at 4 0 -29 fog #8ab5a2 9 118 0.66
+object ../props/valley-floor.vox
+point 33 18 12 #b4ffc6 21 strength 0.65
+object ../props/house.vox at 0 0 3

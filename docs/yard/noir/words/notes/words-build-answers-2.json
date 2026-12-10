@@ -1,0 +1,7 @@
+{
+ "about": "The words build's answers after its own edit of set-words.ts (2026-12-09): the stove's line, edited (the signed witness line drops the form's blank) and moved down one by a comment, so git's diff counts it as changed and its X stands at three keys. Applied with node tools/words/rekey.ts --with <this file>.",
+ "answers": [
+  { "key": "yard/packages/client/src/run/set-words.ts:79", "to": "yard/packages/client/src/run/set-words.ts:80" },
+  { "key": "yard/packages/client/src/run/set-words.ts:79:2", "to": "yard/packages/client/src/run/set-words.ts:80:2" }
+ ]
+}

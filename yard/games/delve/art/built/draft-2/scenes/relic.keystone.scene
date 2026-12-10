@@ -1,0 +1,5 @@
+# The keystone.
+size square
+camera px 30 turn 28 pitch 18 ss 2
+origin 0.5 0.78
+object ../props/relic_keystone.vox keyline creases

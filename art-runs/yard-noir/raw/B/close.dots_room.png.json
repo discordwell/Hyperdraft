@@ -1,0 +1,28 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/staging/close.dots_room.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows this place, the girl's rented room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the long double pencil line across all four columns is gone, and the timetable's grey bars are untouched everywhere; instead, under one single row of the second column only, a short double underline in black pencil, no longer than that one row, with a small pencil tick at its right end. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a railroad timetable held open in a man's big hand, its knuckles taped, in a small rented room in the slums at night in 1931; the timetable is the focal point. It is a folded paper card of four narrow columns printed in soft grey bars, with no letters, words or numbers anywhere; under one single row of one column, and nowhere else, a short double underline in black pencil no longer than that row, with a small pencil tick at its end. Behind it, out of focus, a narrow iron bed and a floorboard pried up beside it. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.somebodys_been_in_her_room.png",
+   "sha256": "a26f64607a34d7697a67af7f142b0e195c7fe1304b8f349e083ba36c2ac92585"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/rejected/B/close.dots_room.a1.png",
+   "sha256": "9558747028bd092ec98157efd79ded63aba62f32fc48f4b80c93a1c84bc287d4"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "40d80aec5a30caddba6322e3e5553b1c5d98cf91eb595c57d78bb19d31c50317",
+ "generation_id": "859e2c13-db70-41d7-9390-7c3b31936305",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T12-46-44-01a25c21-1cb2-7300-a44a-f2dfdc283041.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c21-1cb2-7300-a44a-f2dfdc283041/exec-66e3ddd5-96e7-47bd-b1a5-916e3d1c99a9.png",
+ "wall_seconds": 65.0,
+ "tool_seconds": 29.1
+}

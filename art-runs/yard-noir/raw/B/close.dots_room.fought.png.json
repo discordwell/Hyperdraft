@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.dots_room.fought.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the landlady, in her hair net, sage-green housedress and apron, the second shows this place, the girl's rented room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a small rented room in the slums at night in 1931, after a fight. The stout landlady in her fifties stands in the open doorway at the left with a broom held in both hands like a weapon, her mouth pressed tight; she is the focal point. On the floorboards in front, broken window glass in a few large pale shards, and a chair on its side. A bare bulb above at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the room's wallpaper, a strong dusty rose, going to a deep plum in the shade.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.somebodys_been_in_her_room.png",
+   "sha256": "a26f64607a34d7697a67af7f142b0e195c7fe1304b8f349e083ba36c2ac92585"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.landlady.png",
+   "sha256": "ae41c079c20238120d6287cd148aed599c2b1772f81af508225ff2f55def03f6"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "5638fd0bec0f3271f7993b872f614b32f6f399d97d4e4850f5aadd20bb88babf",
+ "generation_id": "492c4ad9-9986-4e91-8bb1-831729677fed",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-55-12-01a25bbb-02bf-7781-8c68-747d4723c17e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bbb-02bf-7781-8c68-747d4723c17e/exec-fdc48b8e-f84e-4d98-82b1-56310e400214.png",
+ "wall_seconds": 59.1,
+ "tool_seconds": 35.2
+}

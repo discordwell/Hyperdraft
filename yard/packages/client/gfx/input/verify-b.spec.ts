@@ -210,10 +210,12 @@ test("Room 9 seats Strand's cut on the painted table's back edge", async ({ page
   const real = await page.evaluate(() =>
     fetch("art/B/status.json")
       .then((r) => r.json())
-      .then((s: { real: Record<string, string> }) => "panel.room9" in s.real && "bust.strand" in s.real)
+      .then((s: { real: Record<string, string> }) => "panel.room9" in s.real && "bust.strand" in s.real && !("panel.room9.last_page" in s.real))
       .catch(() => false),
   );
-  test.skip(!real, "Room 9's painted panel or Strand's bust is not on disk");
+  // The words build (BUILD-WORDS W10, 2026-12-09): each scene is its own painting of the table, Strand's face beside his
+  // line (room9.test.ts, words-screens.spec.ts); his bust sits at the desk only on the bare panel, where it is measured.
+  test.skip(!real, "Room 9's painted panel or Strand's bust is not on disk, or the scene's own painting is");
   const end = await page.evaluate(() => (window as unknown as { __yard: { legal(): { key: string }[] } }).__yard.legal().find((l) => l.key.startsWith("endTurn"))!.key);
   await hooks(page, (y) => y.setSpeed("normal"));
   await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), end);

@@ -2,11 +2,11 @@
  "game": "delve",
  "method": "6fb7d8d6992a",
  "named": {
-  "style": "pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)",
-  "quote": "the myth told in prints (the maintainer, LN15); the owner has named no style for delve yet"
+  "style": "voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)",
+  "quote": "Maybe we should have the characters look like the visual voxel style. (the owner, 2026-12-10, LN48)"
  },
  "covers": {
-  "what": "direction B's 23 pictures (research.md 4.2), whole, as T1 measured them by this measure.py (docs/yard/delve/research/references/references.json); a store screenshot is named by its store, a print by its Commons title",
+  "what": "30 pictures of 5 voxel and toy-block games, whole, as T1 measured them by this measure.py (docs/yard/delve/research/references/references.json); the founder and its spin-offs are left out; a store screenshot is named by its store, a Commons file by its title",
   "crop": [
    0,
    1,
@@ -15,240 +15,956 @@
   ],
   "sources": [
    {
-    "file": "monument-valley/0",
-    "title": "Monument Valley, store screenshot 0 (R21)",
+    "file": "dragon-quest-builders-2/0",
+    "title": "Dragon Quest Builders 2, store screenshot 0 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 0,
-     "file": "ss_319b7a1b2d7f915948b39f5a3a122ac7511215b5"
+     "file": "ss_47cc0703debbb8c0ed66b96fea2e164af5c548a7"
     }
    },
    {
-    "file": "monument-valley/1",
-    "title": "Monument Valley, store screenshot 1 (R21)",
+    "file": "dragon-quest-builders-2/1",
+    "title": "Dragon Quest Builders 2, store screenshot 1 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 1,
-     "file": "ss_0474efd930abd8f71baca1dd9536102c6d81df70"
+     "file": "ss_d52a284f0afb2f56d88051870e8fc75aa31b12de"
     }
    },
    {
-    "file": "monument-valley/2",
-    "title": "Monument Valley, store screenshot 2 (R21)",
+    "file": "dragon-quest-builders-2/2",
+    "title": "Dragon Quest Builders 2, store screenshot 2 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 2,
-     "file": "ss_c3c31892e894f72d70f2d3ad02018678ba817093"
+     "file": "ss_1007a35a45f4109046398fe4d39bce2a5a7885c7"
     }
    },
    {
-    "file": "monument-valley/3",
-    "title": "Monument Valley, store screenshot 3 (R21)",
+    "file": "dragon-quest-builders-2/3",
+    "title": "Dragon Quest Builders 2, store screenshot 3 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 3,
-     "file": "ss_ec78324ecc18d1cce20735d686aa0f5625211a20"
+     "file": "ss_317716627f3dfed40bcb1628274919527b2da0c0"
     }
    },
    {
-    "file": "monument-valley/4",
-    "title": "Monument Valley, store screenshot 4 (R21)",
+    "file": "dragon-quest-builders-2/4",
+    "title": "Dragon Quest Builders 2, store screenshot 4 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 4,
-     "file": "ss_747754e9b8f75a23edaef78ac878ef484e80e0a0"
+     "file": "ss_ecb633121e7451cd354b0cb7b29edf48da51cfc3"
     }
    },
    {
-    "file": "monument-valley/5",
-    "title": "Monument Valley, store screenshot 5 (R21)",
+    "file": "dragon-quest-builders-2/5",
+    "title": "Dragon Quest Builders 2, store screenshot 5 (R14)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 1927720,
+     "appid": 1072420,
      "id": 5,
-     "file": "ss_e65bb12ed5a23d5ef5289bec6b852a88d50b2c2e"
+     "file": "ss_b280692f08886dc01dacd7fe71661aeb5646c791"
     }
    },
    {
-    "file": "okami-hd/0",
-    "title": "Okami HD, store screenshot 0 (R38)",
+    "file": "cube-world/0",
+    "title": "Cube World, store screenshot 0 (R16)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 587620,
+     "appid": 1128000,
      "id": 0,
-     "file": "ss_3da8f9bf08227a90ecf03819f391a49ba18d521a"
+     "file": "ss_452f10f60d51b30a736daf98680e45da4fe2f872"
     }
    },
    {
-    "file": "okami-hd/1",
-    "title": "Okami HD, store screenshot 1 (R38)",
+    "file": "cube-world/1",
+    "title": "Cube World, store screenshot 1 (R16)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 587620,
+     "appid": 1128000,
      "id": 1,
-     "file": "ss_21797469f5b8a59e5013944931b111b39af37401"
+     "file": "ss_98156101d5ea52e62420a3567505d3405db29429"
     }
    },
    {
-    "file": "okami-hd/2",
-    "title": "Okami HD, store screenshot 2 (R38)",
+    "file": "cube-world/2",
+    "title": "Cube World, store screenshot 2 (R16)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 587620,
+     "appid": 1128000,
      "id": 2,
-     "file": "ss_71f6af1f989df2aa6bc4e07a9ae407609c264b2e"
+     "file": "ss_b4ab5328b2ab7b7d09451fee1b273f36bfc9a788"
     }
    },
    {
-    "file": "okami-hd/3",
-    "title": "Okami HD, store screenshot 3 (R38)",
+    "file": "cube-world/3",
+    "title": "Cube World, store screenshot 3 (R16)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 587620,
+     "appid": 1128000,
      "id": 3,
-     "file": "ss_cd53a4f4e19997789b43d4ffbfae495a338da93e"
+     "file": "ss_7b04259be0c93fb71cd7c3875b221613c4a0f07b"
     }
    },
    {
-    "file": "okami-hd/4",
-    "title": "Okami HD, store screenshot 4 (R38)",
+    "file": "cube-world/4",
+    "title": "Cube World, store screenshot 4 (R16)",
     "year": null,
     "commons": "",
     "store": {
-     "appid": 587620,
+     "appid": 1128000,
      "id": 4,
-     "file": "ss_710d81600bb11d79bb0f9335a408f5c242183ec2"
+     "file": "ss_28d16fa23b675a55baa61a28ecc2fbbacb142f19"
     }
    },
    {
-    "file": "hokusai/0",
-    "title": "Hokusai prints (R44)",
+    "file": "cube-world/5",
+    "title": "Cube World, store screenshot 5 (R16)",
     "year": null,
-    "commons": "File:Great Wave off Kanagawa2.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 5,
+     "file": "ss_b07d08398d84109918ba6384b80a17e3533a25a6"
+    }
    },
    {
-    "file": "hokusai/1",
-    "title": "Hokusai prints (R44)",
+    "file": "trove/0",
+    "title": "Trove, store screenshot 0 (R17)",
     "year": null,
-    "commons": "File:Great Wave unrestored.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 0,
+     "file": "ss_58c0f25b023d15d56b9782b1d374b6ac3b5cf5ee"
+    }
    },
    {
-    "file": "hokusai/2",
-    "title": "Hokusai prints (R44)",
+    "file": "trove/1",
+    "title": "Trove, store screenshot 1 (R17)",
     "year": null,
-    "commons": "File:Katsushika Hokusai, published by Nishimuraya Yohachi (Eijudō) - Fine Wind, Clear Weather (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views o... - Google Art Project - Cropped.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 1,
+     "file": "ss_518fb4ea0c748cf9b25537c8d686cfe874d79566"
+    }
    },
    {
-    "file": "hokusai/3",
-    "title": "Hokusai prints (R44)",
+    "file": "trove/2",
+    "title": "Trove, store screenshot 2 (R17)",
     "year": null,
-    "commons": "File:Katsushika Hokusai - Thirty-Six Views of Mount Fuji- The Great Wave Off the Coast of Kanagawa - Google Art Project.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 2,
+     "file": "ss_d3281d2f6d4afe5d89c04d44cad3b475e145551a"
+    }
    },
    {
-    "file": "hokusai/4",
-    "title": "Hokusai prints (R44)",
+    "file": "trove/3",
+    "title": "Trove, store screenshot 3 (R17)",
     "year": null,
-    "commons": "File:Red Fuji southern wind clear morning.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 3,
+     "file": "ss_aaeceb5d727c11ab49b124b8055f413aa372c477"
+    }
    },
    {
-    "file": "hokusai/5",
-    "title": "Hokusai prints (R44)",
+    "file": "trove/4",
+    "title": "Trove, store screenshot 4 (R17)",
     "year": null,
-    "commons": "File:Tsunami by hokusai 19th century.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 4,
+     "file": "ss_441520e804edad74ac721fef41da8e4b2ef7bbbf"
+    }
    },
    {
-    "file": "hiroshige/0",
-    "title": "Hiroshige prints (R45)",
+    "file": "trove/5",
+    "title": "Trove, store screenshot 5 (R17)",
     "year": null,
-    "commons": "File:Ōhashi Atake no yūdachi-名所江戸百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP123602.jpg"
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 5,
+     "file": "ss_b7c893fefa8b64e4fa8bd488f797696c5e5c9a6f"
+    }
    },
    {
-    "file": "hiroshige/1",
-    "title": "Hiroshige prints (R45)",
+    "file": "lego-builders-journey/0",
+    "title": "LEGO Builder's Journey, store screenshot 0 (R26)",
     "year": null,
-    "commons": "File:「名所江戸百景 よし原 日本堤」-“Nihon Embankment at Yoshiwara,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Yoshiwara, Nihonzutsumi) MET DP121473.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 0,
+     "file": "ss_d2d18046c32a1c8c3b6cdf0a3a5da0ce6ddc5d77"
+    }
    },
    {
-    "file": "hiroshige/2",
-    "title": "Hiroshige prints (R45)",
+    "file": "lego-builders-journey/1",
+    "title": "LEGO Builder's Journey, store screenshot 1 (R26)",
     "year": null,
-    "commons": "File:「名所江戸百景 深川洲崎十万坪」-“Jūmantsubo Plain at Fukagawa Susaki,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Fukagawa Susaki Jūmantsubo) MET DP121668.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 1,
+     "file": "ss_c0ae405bdb3e3b63a696f5be32915923312b187e"
+    }
    },
    {
-    "file": "hiroshige/3",
-    "title": "Hiroshige prints (R45)",
+    "file": "lego-builders-journey/2",
+    "title": "LEGO Builder's Journey, store screenshot 2 (R26)",
     "year": null,
-    "commons": "File:「名所江戸百景 蓑輪 金杉 三河しま」-“Minowa, Kanasugi at Mikawashima,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Minowa Kanasugi, Mikawashima) MET DP121662.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 2,
+     "file": "ss_4b0fe94ef8fbe8702233de695e0f844d37e7ec19"
+    }
    },
    {
-    "file": "hiroshige/4",
-    "title": "Hiroshige prints (R45)",
+    "file": "lego-builders-journey/3",
+    "title": "LEGO Builder's Journey, store screenshot 3 (R26)",
     "year": null,
-    "commons": "File:名所江戶百景 大はしあたけの夕立-Sudden Shower over Shin-Ōhashi Bridge and Atake (Ōhashi Atake no yūdachi), from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei) MET DP121526.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 3,
+     "file": "ss_d677cdc1c17f414ff88586a818d743b5084ce28c"
+    }
    },
    {
-    "file": "hiroshige/5",
-    "title": "Hiroshige prints (R45)",
+    "file": "lego-builders-journey/4",
+    "title": "LEGO Builder's Journey, store screenshot 4 (R26)",
     "year": null,
-    "commons": "File:歌川広重画 「名所江戸百景 駒形堂吾嬬橋」-“Azuma Bridge from Komagatadō Temple,” from the series One Hundred Famous Views of Edo (Meisho Edo hyakkei, Komagatadō Azumabashi) MET DP121530.jpg"
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 4,
+     "file": "ss_18de4a74b39dd01da4e68630bd6255ba81c90879"
+    }
+   },
+   {
+    "file": "lego-builders-journey/5",
+    "title": "LEGO Builder's Journey, store screenshot 5 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 5,
+     "file": "ss_2951c77f46e4f23d95c154990eccd4b3bb706e7b"
+    }
+   },
+   {
+    "file": "veloren/0",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren-0.17-screenshot-horizon.jpg"
+   },
+   {
+    "file": "veloren/1",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren-0.17-screenshot-nightfly.jpg"
+   },
+   {
+    "file": "veloren/2",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren-0.17-screenshot-sunset.jpg"
+   },
+   {
+    "file": "veloren/3",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren Savannah Screenshot.jpg"
+   },
+   {
+    "file": "veloren/4",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren Screenshot 2023.02.09 - 16.11.00.50.png"
+   },
+   {
+    "file": "veloren/5",
+    "title": "Veloren (R71)",
+    "year": null,
+    "commons": "File:Veloren Screenshot 2023.02.09 - 16.11.15.18.png"
    }
   ],
   "measures": [
    {
-    "file": "monument-valley/0",
+    "file": "dragon-quest-builders-2/0",
     "colour": {
      "pixels": 147456,
      "bands": {
-      "red": 0.0014,
-      "orange": 0.0001,
-      "yellow": 0.0004,
-      "lime": 0.0072,
-      "green": 0.0005,
-      "emerald": 0.0327,
-      "cyan": 0.1495,
-      "azure": 0.1245,
-      "blue": 0.6563,
-      "violet": 0.0073,
-      "magenta": 0.0024,
-      "rose": 0.0009
+      "red": 0.0016,
+      "orange": 0.0368,
+      "yellow": 0.0097,
+      "lime": 0.3623,
+      "green": 0.0068,
+      "emerald": 0.0003,
+      "cyan": 0.0004,
+      "azure": 0.1812,
+      "blue": 0.0021,
+      "violet": 0.0002,
+      "magenta": 0.0004,
+      "rose": 0.0001
      },
-     "saturated": 0.9833,
-     "muted": 0.0073,
-     "neutral": 0.0056,
-     "black": 0,
-     "white": 0.0038,
-     "chroma": 34.62,
-     "L_mean": 39.87,
-     "top_band": "blue",
-     "top_band_share": 0.6563
+     "saturated": 0.6019,
+     "muted": 0.1287,
+     "neutral": 0.2474,
+     "black": 0.0186,
+     "white": 0.0034,
+     "chroma": 31.96,
+     "L_mean": 55.32,
+     "top_band": "lime",
+     "top_band_share": 0.3623
     }
    },
    {
-    "file": "monument-valley/1",
+    "file": "dragon-quest-builders-2/1",
     "colour": {
      "pixels": 147456,
      "bands": {
-      "red": 0,
-      "orange": 0,
-      "yellow": 0.0181,
-      "lime": 0.4557,
-      "green": 0.2654,
-      "emerald": 0.0073,
+      "red": 0.0032,
+      "orange": 0.2047,
+      "yellow": 0.027,
+      "lime": 0.0014,
+      "green": 0.0034,
+      "emerald": 0.0006,
+      "cyan": 0.0002,
+      "azure": 0.4249,
+      "blue": 0.0001,
+      "violet": 0.0002,
+      "magenta": 0.0002,
+      "rose": 0
+     },
+     "saturated": 0.6661,
+     "muted": 0.0426,
+     "neutral": 0.0478,
+     "black": 0.2431,
+     "white": 0.0004,
+     "chroma": 30.94,
+     "L_mean": 40.43,
+     "top_band": "azure",
+     "top_band_share": 0.4249
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0325,
+      "orange": 0.0611,
+      "yellow": 0.1869,
+      "lime": 0.009,
+      "green": 0.004,
+      "emerald": 0.0001,
+      "cyan": 0.0031,
+      "azure": 0.0361,
+      "blue": 0.0188,
+      "violet": 0.003,
+      "magenta": 0.0011,
+      "rose": 0.0009
+     },
+     "saturated": 0.3566,
+     "muted": 0.0648,
+     "neutral": 0.3261,
+     "black": 0.2509,
+     "white": 0.0016,
+     "chroma": 19.18,
+     "L_mean": 31.53,
+     "top_band": "yellow",
+     "top_band_share": 0.1869
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0009,
+      "orange": 0.0175,
+      "yellow": 0.0026,
+      "lime": 0.0008,
+      "green": 0.0021,
+      "emerald": 0.0007,
+      "cyan": 0.0001,
+      "azure": 0.1725,
+      "blue": 0.0176,
+      "violet": 0.0013,
+      "magenta": 0.0005,
+      "rose": 0.0001
+     },
+     "saturated": 0.2167,
+     "muted": 0.2919,
+     "neutral": 0.2065,
+     "black": 0.2846,
+     "white": 0.0003,
+     "chroma": 19.67,
+     "L_mean": 26.33,
+     "top_band": "azure",
+     "top_band_share": 0.1725
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.1077,
+      "orange": 0.06,
+      "yellow": 0.002,
+      "lime": 0.0001,
+      "green": 0.0001,
+      "emerald": 0.0004,
+      "cyan": 0.0036,
+      "azure": 0,
+      "blue": 0.0001,
+      "violet": 0.0017,
+      "magenta": 0.1391,
+      "rose": 0.0177
+     },
+     "saturated": 0.3327,
+     "muted": 0.044,
+     "neutral": 0.0083,
+     "black": 0.6132,
+     "white": 0.0018,
+     "chroma": 17.48,
+     "L_mean": 24.73,
+     "top_band": "magenta",
+     "top_band_share": 0.1391
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0002,
+      "orange": 0.0042,
+      "yellow": 0.0023,
+      "lime": 0.0005,
+      "green": 0.0071,
+      "emerald": 0.1311,
+      "cyan": 0.2746,
+      "azure": 0.5154,
+      "blue": 0.0007,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.9363,
+     "muted": 0.0381,
+     "neutral": 0.0207,
+     "black": 0.0036,
+     "white": 0.0014,
+     "chroma": 30.35,
+     "L_mean": 63.38,
+     "top_band": "azure",
+     "top_band_share": 0.5154
+    }
+   },
+   {
+    "file": "cube-world/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0997,
+      "orange": 0.0342,
+      "yellow": 0.0501,
+      "lime": 0.0217,
+      "green": 0.0227,
+      "emerald": 0.0027,
+      "cyan": 0.0061,
+      "azure": 0.0845,
+      "blue": 0.0256,
+      "violet": 0.0009,
+      "magenta": 0.0003,
+      "rose": 0.0015
+     },
+     "saturated": 0.3499,
+     "muted": 0.0173,
+     "neutral": 0.543,
+     "black": 0.0878,
+     "white": 0.002,
+     "chroma": 19.69,
+     "L_mean": 46.4,
+     "top_band": "red",
+     "top_band_share": 0.0997
+    }
+   },
+   {
+    "file": "cube-world/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0076,
+      "orange": 0.0391,
+      "yellow": 0.0213,
+      "lime": 0.0323,
+      "green": 0.2782,
+      "emerald": 0.0269,
+      "cyan": 0.0106,
+      "azure": 0.1842,
+      "blue": 0.0099,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.6104,
+     "muted": 0.0333,
+     "neutral": 0.0432,
+     "black": 0.3019,
+     "white": 0.0112,
+     "chroma": 44.63,
+     "L_mean": 41.55,
+     "top_band": "green",
+     "top_band_share": 0.2782
+    }
+   },
+   {
+    "file": "cube-world/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0423,
+      "orange": 0.4354,
+      "yellow": 0.2149,
+      "lime": 0.0332,
+      "green": 0.0525,
+      "emerald": 0.0054,
+      "cyan": 0.0008,
+      "azure": 0.0165,
+      "blue": 0.0003,
+      "violet": 0,
+      "magenta": 0.0001,
+      "rose": 0.0011
+     },
+     "saturated": 0.8024,
+     "muted": 0.0026,
+     "neutral": 0.0103,
+     "black": 0.1827,
+     "white": 0.002,
+     "chroma": 57.33,
+     "L_mean": 53.79,
+     "top_band": "orange",
+     "top_band_share": 0.4354
+    }
+   },
+   {
+    "file": "cube-world/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0155,
+      "orange": 0.165,
+      "yellow": 0.0157,
+      "lime": 0.1921,
+      "green": 0.049,
+      "emerald": 0.0014,
+      "cyan": 0.0018,
+      "azure": 0.001,
+      "blue": 0.0008,
+      "violet": 0.0005,
+      "magenta": 0.0001,
+      "rose": 0.0001
+     },
+     "saturated": 0.4429,
+     "muted": 0.0169,
+     "neutral": 0.0154,
+     "black": 0.5237,
+     "white": 0.0011,
+     "chroma": 30.41,
+     "L_mean": 25.3,
+     "top_band": "lime",
+     "top_band_share": 0.1921
+    }
+   },
+   {
+    "file": "cube-world/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0068,
+      "orange": 0.0907,
+      "yellow": 0.257,
+      "lime": 0.0132,
+      "green": 0.1196,
+      "emerald": 0.0264,
+      "cyan": 0.0047,
+      "azure": 0.1196,
+      "blue": 0.0102,
+      "violet": 0.0191,
+      "magenta": 0.0025,
+      "rose": 0.0027
+     },
+     "saturated": 0.6726,
+     "muted": 0.0229,
+     "neutral": 0.0407,
+     "black": 0.256,
+     "white": 0.0078,
+     "chroma": 40.47,
+     "L_mean": 49.49,
+     "top_band": "yellow",
+     "top_band_share": 0.257
+    }
+   },
+   {
+    "file": "cube-world/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0037,
+      "orange": 0.0127,
+      "yellow": 0.0355,
+      "lime": 0.0894,
+      "green": 0.3391,
+      "emerald": 0.0456,
+      "cyan": 0.0091,
+      "azure": 0.0454,
+      "blue": 0.0872,
+      "violet": 0.1039,
+      "magenta": 0.0053,
+      "rose": 0.0026
+     },
+     "saturated": 0.7795,
+     "muted": 0.095,
+     "neutral": 0.0298,
+     "black": 0.0944,
+     "white": 0.0013,
+     "chroma": 50,
+     "L_mean": 50.2,
+     "top_band": "green",
+     "top_band_share": 0.3391
+    }
+   },
+   {
+    "file": "trove/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0155,
+      "orange": 0.0174,
+      "yellow": 0.0528,
+      "lime": 0.0502,
+      "green": 0.0385,
+      "emerald": 0.0664,
+      "cyan": 0.1158,
+      "azure": 0.0036,
+      "blue": 0.0019,
+      "violet": 0.0006,
+      "magenta": 0.0027,
+      "rose": 0.0034
+     },
+     "saturated": 0.3688,
+     "muted": 0.3271,
+     "neutral": 0.077,
+     "black": 0.2175,
+     "white": 0.0095,
+     "chroma": 22.18,
+     "L_mean": 39.97,
+     "top_band": "cyan",
+     "top_band_share": 0.1158
+    }
+   },
+   {
+    "file": "trove/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0021,
+      "orange": 0.0385,
+      "yellow": 0.082,
+      "lime": 0.011,
+      "green": 0.0418,
+      "emerald": 0.0715,
+      "cyan": 0.2036,
+      "azure": 0.0088,
+      "blue": 0.0017,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.461,
+     "muted": 0.4708,
+     "neutral": 0.0415,
+     "black": 0.0176,
+     "white": 0.009,
+     "chroma": 24.89,
+     "L_mean": 41.36,
+     "top_band": "cyan",
+     "top_band_share": 0.2036
+    }
+   },
+   {
+    "file": "trove/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.076,
+      "orange": 0.0419,
+      "yellow": 0.0228,
+      "lime": 0.0792,
+      "green": 0.0024,
+      "emerald": 0.0022,
+      "cyan": 0.0388,
+      "azure": 0.165,
+      "blue": 0.1297,
+      "violet": 0.0434,
+      "magenta": 0.0028,
+      "rose": 0.0063
+     },
+     "saturated": 0.6106,
+     "muted": 0.1975,
+     "neutral": 0.0803,
+     "black": 0.1031,
+     "white": 0.0085,
+     "chroma": 25.21,
+     "L_mean": 42.84,
+     "top_band": "azure",
+     "top_band_share": 0.165
+    }
+   },
+   {
+    "file": "trove/3",
+    "colour": {
+     "pixels": 146944,
+     "bands": {
+      "red": 0.0205,
+      "orange": 0.1264,
+      "yellow": 0.0324,
+      "lime": 0.062,
+      "green": 0.0021,
+      "emerald": 0.0003,
+      "cyan": 0.0012,
+      "azure": 0.0279,
+      "blue": 0.1772,
+      "violet": 0.1181,
+      "magenta": 0.032,
+      "rose": 0.0137
+     },
+     "saturated": 0.6138,
+     "muted": 0.2048,
+     "neutral": 0.1594,
+     "black": 0.0171,
+     "white": 0.0048,
+     "chroma": 25.57,
+     "L_mean": 48.98,
+     "top_band": "blue",
+     "top_band_share": 0.1772
+    }
+   },
+   {
+    "file": "trove/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0179,
+      "orange": 0.0122,
+      "yellow": 0.0634,
+      "lime": 0.0049,
+      "green": 0.0012,
+      "emerald": 0.0077,
+      "cyan": 0.0378,
+      "azure": 0.2868,
+      "blue": 0.0909,
+      "violet": 0.0266,
+      "magenta": 0.0527,
+      "rose": 0.1012
+     },
+     "saturated": 0.7034,
+     "muted": 0.0771,
+     "neutral": 0.0199,
+     "black": 0.1444,
+     "white": 0.0551,
+     "chroma": 39.24,
+     "L_mean": 49.13,
+     "top_band": "azure",
+     "top_band_share": 0.2868
+    }
+   },
+   {
+    "file": "trove/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.003,
+      "orange": 0.0055,
+      "yellow": 0.0004,
+      "lime": 0.0012,
+      "green": 0.0075,
+      "emerald": 0.0115,
+      "cyan": 0.0183,
+      "azure": 0.326,
+      "blue": 0.0097,
+      "violet": 0.0016,
+      "magenta": 0.0008,
+      "rose": 0.006
+     },
+     "saturated": 0.3912,
+     "muted": 0.0457,
+     "neutral": 0.0143,
+     "black": 0.5443,
+     "white": 0.0044,
+     "chroma": 26.72,
+     "L_mean": 21.9,
+     "top_band": "azure",
+     "top_band_share": 0.326
+    }
+   },
+   {
+    "file": "lego-builders-journey/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0019,
+      "orange": 0.646,
+      "yellow": 0.0003,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0.0007,
+      "violet": 0.0002,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.6493,
+     "muted": 0.3095,
+     "neutral": 0.0298,
+     "black": 0,
+     "white": 0.0114,
+     "chroma": 25.11,
+     "L_mean": 70.9,
+     "top_band": "orange",
+     "top_band_share": 0.646
+    }
+   },
+   {
+    "file": "lego-builders-journey/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0135,
+      "orange": 0.0633,
+      "yellow": 0.0023,
+      "lime": 0,
+      "green": 0,
+      "emerald": 0,
+      "cyan": 0,
+      "azure": 0.0047,
+      "blue": 0.7699,
+      "violet": 0.0084,
+      "magenta": 0.0019,
+      "rose": 0.003
+     },
+     "saturated": 0.867,
+     "muted": 0.0497,
+     "neutral": 0.0632,
+     "black": 0.0192,
+     "white": 0.0009,
+     "chroma": 35.96,
+     "L_mean": 41.31,
+     "top_band": "blue",
+     "top_band_share": 0.7699
+    }
+   },
+   {
+    "file": "lego-builders-journey/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0006,
+      "orange": 0.0291,
+      "yellow": 0.0484,
+      "lime": 0.2476,
+      "green": 0.5606,
+      "emerald": 0.0479,
+      "cyan": 0.0094,
+      "azure": 0.0053,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.9487,
+     "muted": 0.0228,
+     "neutral": 0.0283,
+     "black": 0.0002,
+     "white": 0.0001,
+     "chroma": 34.51,
+     "L_mean": 64.3,
+     "top_band": "green",
+     "top_band_share": 0.5606
+    }
+   },
+   {
+    "file": "lego-builders-journey/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0084,
+      "orange": 0.0554,
+      "yellow": 0.0017,
+      "lime": 0.0061,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0,
+      "azure": 0.0002,
+      "blue": 0,
+      "violet": 0,
+      "magenta": 0,
+      "rose": 0.0035
+     },
+     "saturated": 0.0754,
+     "muted": 0.7746,
+     "neutral": 0.0058,
+     "black": 0.144,
+     "white": 0.0002,
+     "chroma": 17.71,
+     "L_mean": 25.22,
+     "top_band": "orange",
+     "top_band_share": 0.0554
+    }
+   },
+   {
+    "file": "lego-builders-journey/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.048,
+      "yellow": 0.0253,
+      "lime": 0.0097,
+      "green": 0,
+      "emerald": 0,
       "cyan": 0,
       "azure": 0,
       "blue": 0,
@@ -256,734 +972,328 @@
       "magenta": 0,
       "rose": 0
      },
-     "saturated": 0.7465,
-     "muted": 0.0659,
-     "neutral": 0.1026,
-     "black": 0.0844,
-     "white": 0.0006,
-     "chroma": 35.21,
-     "L_mean": 48.62,
-     "top_band": "lime",
-     "top_band_share": 0.4557
+     "saturated": 0.0832,
+     "muted": 0.7606,
+     "neutral": 0.155,
+     "black": 0.001,
+     "white": 0.0003,
+     "chroma": 14.41,
+     "L_mean": 53.93,
+     "top_band": "orange",
+     "top_band_share": 0.048
     }
    },
    {
-    "file": "monument-valley/2",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0637,
-      "orange": 0.0004,
-      "yellow": 0.0044,
-      "lime": 0.0082,
-      "green": 0.0101,
-      "emerald": 0.0069,
-      "cyan": 0.0011,
-      "azure": 0.0005,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0.0062
-     },
-     "saturated": 0.1016,
-     "muted": 0.097,
-     "neutral": 0.5709,
-     "black": 0,
-     "white": 0.2305,
-     "chroma": 11.56,
-     "L_mean": 83.73,
-     "top_band": "red",
-     "top_band_share": 0.0637
-    }
-   },
-   {
-    "file": "monument-valley/3",
+    "file": "lego-builders-journey/5",
     "colour": {
      "pixels": 147456,
      "bands": {
       "red": 0,
-      "orange": 0.0007,
-      "yellow": 0.0006,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0.117,
-      "azure": 0.2082,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.3265,
-     "muted": 0.0797,
-     "neutral": 0.0401,
-     "black": 0.5527,
-     "white": 0.0009,
-     "chroma": 21.53,
-     "L_mean": 29.81,
-     "top_band": "azure",
-     "top_band_share": 0.2082
-    }
-   },
-   {
-    "file": "monument-valley/4",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.4536,
-      "orange": 0.067,
-      "yellow": 0.0051,
-      "lime": 0.0119,
-      "green": 0.0011,
-      "emerald": 0.0027,
-      "cyan": 0.1677,
-      "azure": 0.0083,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.7174,
-     "muted": 0.1504,
-     "neutral": 0.1086,
-     "black": 0,
-     "white": 0.0237,
-     "chroma": 34.62,
-     "L_mean": 61.15,
-     "top_band": "red",
-     "top_band_share": 0.4536
-    }
-   },
-   {
-    "file": "monument-valley/5",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0001,
-      "orange": 0,
-      "yellow": 0,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0.0001,
-      "azure": 0.0014,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.0016,
-     "muted": 0.0397,
-     "neutral": 0.0337,
-     "black": 0.9241,
-     "white": 0.001,
-     "chroma": 8.37,
-     "L_mean": 12.34,
-     "top_band": "azure",
-     "top_band_share": 0.0014
-    }
-   },
-   {
-    "file": "okami-hd/0",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.016,
-      "orange": 0.0371,
-      "yellow": 0.0039,
-      "lime": 0.0009,
-      "green": 0.0005,
-      "emerald": 0,
-      "cyan": 0.0004,
-      "azure": 0.0001,
-      "blue": 0.0001,
-      "violet": 0.0086,
-      "magenta": 0.0103,
-      "rose": 0.0127
-     },
-     "saturated": 0.0907,
-     "muted": 0.0388,
-     "neutral": 0.1127,
-     "black": 0.7127,
-     "white": 0.0451,
-     "chroma": 12.38,
-     "L_mean": 20.74,
-     "top_band": "orange",
-     "top_band_share": 0.0371
-    }
-   },
-   {
-    "file": "okami-hd/1",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0202,
-      "orange": 0.1841,
-      "yellow": 0.088,
-      "lime": 0.0018,
-      "green": 0.0003,
-      "emerald": 0.0008,
-      "cyan": 0.0021,
-      "azure": 0.0004,
-      "blue": 0.0001,
-      "violet": 0.0004,
-      "magenta": 0.0028,
-      "rose": 0.0085
-     },
-     "saturated": 0.3093,
-     "muted": 0.1485,
-     "neutral": 0.1925,
-     "black": 0.3458,
-     "white": 0.0038,
-     "chroma": 18.28,
-     "L_mean": 31.21,
-     "top_band": "orange",
-     "top_band_share": 0.1841
-    }
-   },
-   {
-    "file": "okami-hd/2",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0026,
-      "orange": 0.0583,
-      "yellow": 0.0484,
-      "lime": 0.0204,
-      "green": 0.0231,
-      "emerald": 0.0856,
-      "cyan": 0.059,
-      "azure": 0.227,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.5244,
-     "muted": 0.1893,
-     "neutral": 0.1218,
-     "black": 0.1582,
-     "white": 0.0063,
-     "chroma": 20.06,
-     "L_mean": 50.02,
-     "top_band": "azure",
-     "top_band_share": 0.227
-    }
-   },
-   {
-    "file": "okami-hd/3",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0231,
-      "orange": 0.2867,
-      "yellow": 0.0607,
-      "lime": 0.0135,
-      "green": 0.0117,
-      "emerald": 0.0046,
-      "cyan": 0.008,
-      "azure": 0.2438,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.6521,
-     "muted": 0.0754,
-     "neutral": 0.0556,
-     "black": 0.2046,
-     "white": 0.0123,
-     "chroma": 29.89,
-     "L_mean": 41.46,
-     "top_band": "orange",
-     "top_band_share": 0.2867
-    }
-   },
-   {
-    "file": "okami-hd/4",
-    "colour": {
-     "pixels": 147456,
-     "bands": {
-      "red": 0.0101,
-      "orange": 0.077,
-      "yellow": 0.5432,
-      "lime": 0.0147,
-      "green": 0.001,
-      "emerald": 0.0025,
-      "cyan": 0.0019,
-      "azure": 0.0016,
-      "blue": 0,
-      "violet": 0.0003,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.6523,
-     "muted": 0.131,
-     "neutral": 0.1416,
-     "black": 0.07,
-     "white": 0.0051,
-     "chroma": 25.27,
-     "L_mean": 59.2,
-     "top_band": "yellow",
-     "top_band_share": 0.5432
-    }
-   },
-   {
-    "file": "hokusai/0",
-    "colour": {
-     "pixels": 179200,
-     "bands": {
-      "red": 0,
-      "orange": 0.0184,
-      "yellow": 0.0149,
-      "lime": 0.0001,
-      "green": 0,
-      "emerald": 0.0018,
-      "cyan": 0.0007,
-      "azure": 0.0365,
-      "blue": 0.0002,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.0727,
-     "muted": 0.7658,
-     "neutral": 0.0866,
-     "black": 0.0739,
-     "white": 0.0011,
-     "chroma": 16.33,
-     "L_mean": 64.32,
-     "top_band": "azure",
-     "top_band_share": 0.0365
-    }
-   },
-   {
-    "file": "hokusai/1",
-    "colour": {
-     "pixels": 177152,
-     "bands": {
-      "red": 0,
-      "orange": 0.3035,
-      "yellow": 0.0386,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0,
-      "azure": 0.0565,
-      "blue": 0.0004,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.399,
-     "muted": 0.2734,
-     "neutral": 0.1921,
-     "black": 0.1348,
-     "white": 0.0007,
-     "chroma": 19.11,
-     "L_mean": 59.32,
-     "top_band": "orange",
-     "top_band_share": 0.3035
-    }
-   },
-   {
-    "file": "hokusai/2",
-    "colour": {
-     "pixels": 177664,
-     "bands": {
-      "red": 0.2119,
-      "orange": 0.0233,
-      "yellow": 0,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0.0149,
-      "cyan": 0.0238,
-      "azure": 0.102,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.3759,
-     "muted": 0.3865,
-     "neutral": 0.1958,
-     "black": 0.0418,
-     "white": 0,
-     "chroma": 20.27,
-     "L_mean": 47.52,
-     "top_band": "red",
-     "top_band_share": 0.2119
-    }
-   },
-   {
-    "file": "hokusai/3",
-    "colour": {
-     "pixels": 180224,
-     "bands": {
-      "red": 0,
-      "orange": 0.1323,
-      "yellow": 0,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0,
-      "azure": 0.0056,
-      "blue": 0.0288,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.1667,
-     "muted": 0.2928,
-     "neutral": 0.3605,
-     "black": 0.1262,
-     "white": 0.0537,
-     "chroma": 13.94,
-     "L_mean": 63.69,
-     "top_band": "orange",
-     "top_band_share": 0.1323
-    }
-   },
-   {
-    "file": "hokusai/4",
-    "colour": {
-     "pixels": 175104,
-     "bands": {
-      "red": 0.226,
-      "orange": 0.0161,
-      "yellow": 0,
-      "lime": 0,
-      "green": 0.0003,
-      "emerald": 0,
-      "cyan": 0,
-      "azure": 0.2942,
-      "blue": 0.0004,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.5371,
-     "muted": 0.158,
-     "neutral": 0.1382,
-     "black": 0.0729,
-     "white": 0.0938,
-     "chroma": 28.8,
-     "L_mean": 47.93,
-     "top_band": "azure",
-     "top_band_share": 0.2942
-    }
-   },
-   {
-    "file": "hokusai/5",
-    "colour": {
-     "pixels": 176128,
-     "bands": {
-      "red": 0.0001,
-      "orange": 0.0781,
-      "yellow": 0.0042,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0,
-      "azure": 0.128,
-      "blue": 0.0001,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.2105,
-     "muted": 0.198,
-     "neutral": 0.1832,
-     "black": 0.0002,
-     "white": 0.408,
-     "chroma": 13.93,
-     "L_mean": 77.32,
-     "top_band": "azure",
-     "top_band_share": 0.128
-    }
-   },
-   {
-    "file": "hiroshige/0",
-    "colour": {
-     "pixels": 172032,
-     "bands": {
-      "red": 0.0157,
-      "orange": 0.2165,
-      "yellow": 0.0004,
-      "lime": 0.0001,
-      "green": 0.0001,
-      "emerald": 0,
-      "cyan": 0.0003,
-      "azure": 0.0183,
-      "blue": 0.0002,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.2516,
-     "muted": 0.2639,
-     "neutral": 0.4454,
-     "black": 0.0124,
-     "white": 0.0267,
-     "chroma": 13.85,
-     "L_mean": 59.83,
-     "top_band": "orange",
-     "top_band_share": 0.2165
-    }
-   },
-   {
-    "file": "hiroshige/1",
-    "colour": {
-     "pixels": 176128,
-     "bands": {
-      "red": 0.0122,
-      "orange": 0.1368,
-      "yellow": 0,
-      "lime": 0,
-      "green": 0,
-      "emerald": 0,
-      "cyan": 0.0002,
-      "azure": 0.0006,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.1498,
-     "muted": 0.256,
-     "neutral": 0.5098,
-     "black": 0,
-     "white": 0.0845,
-     "chroma": 10.54,
-     "L_mean": 61.56,
-     "top_band": "orange",
-     "top_band_share": 0.1368
-    }
-   },
-   {
-    "file": "hiroshige/2",
-    "colour": {
-     "pixels": 175104,
-     "bands": {
-      "red": 0.0146,
-      "orange": 0.043,
-      "yellow": 0.0024,
-      "lime": 0.0022,
-      "green": 0.0031,
-      "emerald": 0,
-      "cyan": 0.013,
-      "azure": 0.0222,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.1004,
-     "muted": 0.3493,
-     "neutral": 0.4528,
-     "black": 0,
-     "white": 0.0975,
-     "chroma": 12.62,
-     "L_mean": 70.47,
-     "top_band": "orange",
-     "top_band_share": 0.043
-    }
-   },
-   {
-    "file": "hiroshige/3",
-    "colour": {
-     "pixels": 173056,
-     "bands": {
-      "red": 0.039,
-      "orange": 0.2001,
-      "yellow": 0.028,
-      "lime": 0.0051,
-      "green": 0.0039,
+      "orange": 0.086,
+      "yellow": 0.0418,
+      "lime": 0.5364,
+      "green": 0.0082,
       "emerald": 0.0002,
-      "cyan": 0.0001,
-      "azure": 0.09,
-      "blue": 0,
-      "violet": 0,
-      "magenta": 0,
-      "rose": 0
-     },
-     "saturated": 0.3663,
-     "muted": 0.4062,
-     "neutral": 0.1515,
-     "black": 0,
-     "white": 0.076,
-     "chroma": 17.98,
-     "L_mean": 65.52,
-     "top_band": "orange",
-     "top_band_share": 0.2001
-    }
-   },
-   {
-    "file": "hiroshige/4",
-    "colour": {
-     "pixels": 176640,
-     "bands": {
-      "red": 0.0156,
-      "orange": 0.1623,
-      "yellow": 0.0015,
-      "lime": 0.0026,
-      "green": 0.0022,
-      "emerald": 0,
       "cyan": 0,
-      "azure": 0.0005,
+      "azure": 0,
       "blue": 0,
       "violet": 0,
       "magenta": 0,
       "rose": 0
      },
-     "saturated": 0.1846,
-     "muted": 0.2981,
-     "neutral": 0.4579,
-     "black": 0.0002,
-     "white": 0.0592,
-     "chroma": 12.43,
-     "L_mean": 63.31,
-     "top_band": "orange",
-     "top_band_share": 0.1623
+     "saturated": 0.6727,
+     "muted": 0.2731,
+     "neutral": 0.0002,
+     "black": 0.0541,
+     "white": 0,
+     "chroma": 23.74,
+     "L_mean": 34.19,
+     "top_band": "lime",
+     "top_band_share": 0.5364
     }
    },
    {
-    "file": "hiroshige/5",
+    "file": "veloren/0",
     "colour": {
-     "pixels": 171520,
+     "pixels": 147456,
      "bands": {
-      "red": 0.0109,
-      "orange": 0.0774,
-      "yellow": 0.0003,
-      "lime": 0,
+      "red": 0.0008,
+      "orange": 0.647,
+      "yellow": 0.0057,
+      "lime": 0.0275,
+      "green": 0.0698,
+      "emerald": 0.0128,
+      "cyan": 0.0005,
+      "azure": 0.0017,
+      "blue": 0.0048,
+      "violet": 0.0008,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.7714,
+     "muted": 0.0515,
+     "neutral": 0.0069,
+     "black": 0.1702,
+     "white": 0,
+     "chroma": 27.67,
+     "L_mean": 43.14,
+     "top_band": "orange",
+     "top_band_share": 0.647
+    }
+   },
+   {
+    "file": "veloren/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0186,
+      "orange": 0.0095,
+      "yellow": 0.0001,
+      "lime": 0.0001,
+      "green": 0.0031,
+      "emerald": 0.0045,
+      "cyan": 0,
+      "azure": 0,
+      "blue": 0.0057,
+      "violet": 0.0008,
+      "magenta": 0,
+      "rose": 0.0001
+     },
+     "saturated": 0.0424,
+     "muted": 0.0275,
+     "neutral": 0.0066,
+     "black": 0.9236,
+     "white": 0,
+     "chroma": 10.65,
+     "L_mean": 6.59,
+     "top_band": "red",
+     "top_band_share": 0.0186
+    }
+   },
+   {
+    "file": "veloren/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0,
+      "orange": 0.6991,
+      "yellow": 0.0273,
+      "lime": 0.0001,
       "green": 0,
-      "emerald": 0,
+      "emerald": 0.0014,
+      "cyan": 0.0004,
+      "azure": 0.0018,
+      "blue": 0.0049,
+      "violet": 0.0008,
+      "magenta": 0,
+      "rose": 0
+     },
+     "saturated": 0.7358,
+     "muted": 0.0241,
+     "neutral": 0.0051,
+     "black": 0.2349,
+     "white": 0,
+     "chroma": 45.25,
+     "L_mean": 43.71,
+     "top_band": "orange",
+     "top_band_share": 0.6991
+    }
+   },
+   {
+    "file": "veloren/3",
+    "colour": {
+     "pixels": 141824,
+     "bands": {
+      "red": 0.0003,
+      "orange": 0.141,
+      "yellow": 0.0992,
+      "lime": 0.2623,
+      "green": 0.0655,
+      "emerald": 0.0001,
       "cyan": 0,
-      "azure": 0.0062,
+      "azure": 0,
+      "blue": 0.0026,
+      "violet": 0.054,
+      "magenta": 0.0204,
+      "rose": 0.0003
+     },
+     "saturated": 0.6458,
+     "muted": 0.1703,
+     "neutral": 0.0822,
+     "black": 0.1016,
+     "white": 0,
+     "chroma": 34.03,
+     "L_mean": 44.94,
+     "top_band": "lime",
+     "top_band_share": 0.2623
+    }
+   },
+   {
+    "file": "veloren/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.006,
+      "orange": 0.006,
+      "yellow": 0.0179,
+      "lime": 0.06,
+      "green": 0.2342,
+      "emerald": 0.2478,
+      "cyan": 0.0001,
+      "azure": 0,
       "blue": 0,
       "violet": 0,
       "magenta": 0,
       "rose": 0
      },
-     "saturated": 0.0948,
-     "muted": 0.2848,
-     "neutral": 0.5852,
-     "black": 0,
-     "white": 0.0352,
-     "chroma": 12.33,
-     "L_mean": 55.29,
-     "top_band": "orange",
-     "top_band_share": 0.0774
+     "saturated": 0.572,
+     "muted": 0.1164,
+     "neutral": 0.2546,
+     "black": 0.057,
+     "white": 0,
+     "chroma": 25.89,
+     "L_mean": 46.88,
+     "top_band": "emerald",
+     "top_band_share": 0.2478
+    }
+   },
+   {
+    "file": "veloren/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0105,
+      "orange": 0.0857,
+      "yellow": 0.0139,
+      "lime": 0.0187,
+      "green": 0.1147,
+      "emerald": 0.116,
+      "cyan": 0.0007,
+      "azure": 0.0179,
+      "blue": 0.0088,
+      "violet": 0,
+      "magenta": 0.0002,
+      "rose": 0.0007
+     },
+     "saturated": 0.3877,
+     "muted": 0.186,
+     "neutral": 0.1494,
+     "black": 0.2708,
+     "white": 0.006,
+     "chroma": 20.6,
+     "L_mean": 33.19,
+     "top_band": "emerald",
+     "top_band_share": 0.116
     }
    }
   ]
  },
  "summary": {
-  "n": 23,
+  "n": 30,
   "bands": {
    "red": {
-    "mean": 0.04942608695652174,
-    "p10": 0,
-    "median": 0.0122,
-    "p90": 0.18226000000000012
+    "mean": 0.017246666666666667,
+    "p10": 0.00019000000000000006,
+    "median": 0.0063999999999999994,
+    "p90": 0.045670000000000044
    },
    "orange": {
-    "mean": 0.0921391304347826,
-    "p10": 0.00016000000000000007,
-    "median": 0.067,
-    "p90": 0.21322000000000002
+    "mean": 0.13064666666666666,
+    "p10": 0.009150000000000002,
+    "median": 0.051699999999999996,
+    "p90": 0.4564600000000003
    },
    "yellow": {
-    "mean": 0.03752608695652174,
-    "p10": 0,
-    "median": 0.0039,
-    "p90": 0.05824000000000001
+    "mean": 0.04542333333333333,
+    "p10": 0.0015700000000000004,
+    "median": 0.024050000000000002,
+    "p90": 0.10797000000000012
    },
    "lime": {
-    "mean": 0.023669565217391303,
-    "p10": 0,
-    "median": 0.0009,
-    "p90": 0.01446
+    "mean": 0.0711,
+    "p10": 0.0001,
+    "median": 0.01595,
+    "p90": 0.24907
    },
    "green": {
-    "mean": 0.014056521739130436,
+    "mean": 0.06781,
     "p10": 0,
-    "median": 0.0003,
-    "p90": 0.011380000000000001
+    "median": 0.0073,
+    "p90": 0.23860000000000006
    },
    "emerald": {
-    "mean": 0.006956521739130433,
-    "p10": 0,
-    "median": 0,
-    "p90": 0.013380000000000006
+    "mean": 0.027733333333333336,
+    "p10": 0.00009000000000000005,
+    "median": 0.00245,
+    "p90": 0.07595000000000006
    },
    "cyan": {
-    "mean": 0.023691304347826084,
+    "mean": 0.024723333333333333,
     "p10": 0,
-    "median": 0.0004,
-    "p90": 0.10540000000000005
+    "median": 0.001,
+    "p90": 0.04650000000000011
    },
    "azure": {
-    "mean": 0.06853913043478262,
-    "p10": 0.00042,
-    "median": 0.0183,
-    "p90": 0.22324000000000002
+    "mean": 0.08770666666666667,
+    "p10": 0,
+    "median": 0.012650000000000002,
+    "p90": 0.29072000000000003
    },
    "blue": {
-    "mean": 0.029852173913043477,
+    "mean": 0.04606333333333333,
     "p10": 0,
-    "median": 0,
-    "p90": 0.0004
+    "median": 0.0036999999999999997,
+    "p90": 0.09478000000000004
    },
    "violet": {
-    "mean": 0.0007217391304347827,
+    "mean": 0.01287,
     "p10": 0,
-    "median": 0,
-    "p90": 0.0003800000000000001
+    "median": 0.0007,
+    "p90": 0.04446000000000001
    },
    "magenta": {
-    "mean": 0.0006739130434782609,
+    "mean": 0.00877,
     "p10": 0,
-    "median": 0,
-    "p90": 0.0019200000000000016
+    "median": 0.0002,
+    "p90": 0.021560000000000017
    },
    "rose": {
-    "mean": 0.0012304347826086956,
+    "mean": 0.005503333333333334,
     "p10": 0,
-    "median": 0,
-    "p90": 0.005140000000000004
+    "median": 0.00019999999999999998,
+    "p90": 0.007040000000000011
    }
   },
   "redOrange": {
-   "mean": 0.14156521739130437,
-   "p10": 0.0008600000000000001,
-   "median": 0.08829999999999999,
-   "p90": 0.29122000000000003
+   "mean": 0.14789333333333332,
+   "p10": 0.01596,
+   "median": 0.0814,
+   "p90": 0.49471000000000026
   },
   "chroma": {
-   "mean": 19.30086956521739,
-   "p10": 11.714,
-   "median": 17.98,
-   "p90": 33.674
+   "mean": 29.04833333333334,
+   "p10": 17.687,
+   "median": 26.305,
+   "p90": 44.692
   },
   "saturated": {
-   "mean": 0.3484826086956522,
-   "p10": 0.09152,
-   "median": 0.3093,
-   "p90": 0.7043800000000001
+   "mean": 0.5456066666666666,
+   "p10": 0.20335000000000003,
+   "median": 0.6105,
+   "p90": 0.8088600000000001
   }
  },
  "picked": {
-  "style": "print",
-  "batch": "final/print, the cast (the two model sheets, the figures and the bystander): draft-1's kept pictures, with the two sheets, the five idles and the bystander pulled again calm in round 3",
-  "n": 20,
+  "style": "voxel",
+  "batch": "final/voxel, the cast: every built figure in every pose (pnpm art:build --game delve), as the style stage's fourth round kept it",
+  "n": 30,
   "saturated": {
-   "mean": 0.7094,
-   "se": 0.0262,
-   "floor": 0.6571
+   "mean": 0.7997,
+   "se": 0.0184,
+   "floor": 0.7628
   },
-  "chroma": 29.187,
-  "redOrange": 0.013
+  "chroma": 30.408,
+  "redOrange": 0.0367
  },
  "accepted": {
   "what": "the first game's, carried until the owner accepts a screen of delve's: the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",

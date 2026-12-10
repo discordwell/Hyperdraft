@@ -33,7 +33,7 @@ describe("the rival's meter as data (core ask 1)", () => {
     const m = at("ashworth_study").meter!;
     expect(m.by).toEqual(["butler"]);
     expect(m.resultParts.map((p) => p.part)).toEqual(["rewrite", "flag"]);
-    expect(m.resultParts[1]).toMatchObject({ flag: "letter_burned", meaning: "The Ashworth butler burned the Alderman's papers." });
+    expect(m.resultParts[1]).toMatchObject({ flag: "letter_burned", meaning: "The butler burned the letter." });
   });
 });
 
@@ -41,7 +41,7 @@ describe("the optional step's reward as data (core ask 3)", () => {
   it("the glovebox pays 10 gold, the cufflink is a clue, the coffee heals 4", () => {
     expect(at("a_truck_off_pier_nine_act1").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     // 2026-12-06, BRIEF 5.14: every optional step pays something small beside its flag.
-    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }, { part: "flag", flag: "cufflink", meaning: "Augie pocketed the cufflink in the Ashworth study." }]);
+    expect(at("ashworth_study").optional!.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }, { part: "flag", flag: "cufflink", meaning: "You took a cufflink off Mr. Ashworth's desk." }]);
     expect(at("coffee_in_the_jungle_act1").optional!.rewardParts).toEqual([{ part: "heal", amount: 4 }]);
   });
 });

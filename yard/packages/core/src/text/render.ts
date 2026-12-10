@@ -160,10 +160,14 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
   }
 }
 
-/** A flag's meaning is a sentence ("The butler burned the papers."); inside a condition it is a clause: no final period, and a leading article or "Nobody" in lower case. */
+/**
+ * A flag's meaning is a sentence ("The butler burned the papers."); inside a condition it is a clause: no final period,
+ * and a leading article, "Nobody" or "You" in lower case (Her Mark's words table, 2026-12-09, words its meanings to you:
+ * "if you took a cufflink", never "if You took").
+ */
 function asClause(sentence: string): string {
   const bare = sentence.endsWith(".") ? sentence.slice(0, -1) : sentence;
-  return ["The ", "A ", "An ", "Nobody ", "Somebody "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
+  return ["The ", "A ", "An ", "Nobody ", "Somebody ", "You "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
 }
 
 /** `at`: the index in the effect of the group's first operation. */

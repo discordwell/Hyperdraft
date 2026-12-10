@@ -1,0 +1,18 @@
+art check: voxel (art-runs/yard-delve/final/voxel): PASS
+  pictures: 44 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  the cast: 30 pictures, red plus orange 3.7%, dominant hue blue
+  hue spread: red plus orange 3.7% of the cast's pixels, against the references' 14.8% (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)): pass
+    dominant hue: blue (25.8%); bands over 1%: orange 3.6%, yellow 1.9%, cyan 15.7%, blue 25.8%, violet 21.9%, magenta 8.0%, rose 2.5%
+    near-black 8.3% of the cast's pixels (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): cyan 15.7% > 7.5%, blue 25.8% > 9.6%, violet 21.9% > 6.3%, magenta 8.0% > 5.9%
+    red plus orange 3.7%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 30.4 (references 17.7 to 44.7), strong colour 80.0% (floor 76.3%, style voxel): pass
+  busyness: the busiest plate's band 2.4% (bg.oldcountry.hall), against the accepted screens' 6.6%; 0 of 5 over: pass
+
+each style's red plus orange, beside the discarded palettes:
+  voxel              3.7%  dominant blue
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        14.8%  (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren))
+ok

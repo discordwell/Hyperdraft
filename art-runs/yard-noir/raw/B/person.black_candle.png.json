@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/person.black_candle.png",
+ "prompt": "One object for a game screen, the whole of it in frame from top to bottom, standing upright on its own base, legs or wheels, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing upright on its three feet, seen a little from the side, three-quarter view.\nA tall black candle on an iron stand, lit, in a county recorder's office.\nA tall, thick candle of dull black wax, lit, its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow and no halo, a few drips of black wax down its side, standing in the cup of a plain wrought-iron floor stand with a thin upright shaft and three splayed feet, the iron a dull grey with a white highlight.\nThis is a thing standing in the picture on its own: no person, face or hand is in it but what the description names.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "a614b5c5a68c3939c94335b8a2fa9759599ec9c03bbf9322217093440ad27810",
+ "generation_id": "5032d82f-423e-4f7f-a04e-b50285252264",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T13-08-21-01a25c34-e991-7930-84e4-d50338130900.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c34-e991-7930-84e4-d50338130900/exec-a1082734-f2b2-4e69-8962-28240c0b3fa9.png",
+ "wall_seconds": 42.9,
+ "tool_seconds": 21.0
+}

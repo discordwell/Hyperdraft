@@ -1,0 +1,6 @@
+size card
+camera px 24 turn 27 pitch 21 ss 2
+origin 0.5 0.69
+sky #507996 #9ab4bd horizon 1
+point 9 16 4 #cafac9 27 strength 0.38
+object ../props/wall.vox at 0 0 0

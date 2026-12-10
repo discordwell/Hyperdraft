@@ -1,0 +1,7 @@
+# Pick: a pick biting a bluesilver vein, the meadow's night sky behind.
+size card
+camera px 13 turn 20 pitch 16 ss 2
+origin 0.26 0.86
+sky #14305c #3d7ba0 horizon 0.7 moon 0.86 0.2 30 #e6f0ff stars
+point 34 18 10 #8fd8ff 26 strength 0.8
+object ../props/card_pick.vox keyline creases

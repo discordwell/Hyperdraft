@@ -7,13 +7,20 @@
 // numbered button that plays the card on it (SPEC §6.2). `data-enemy-uid`
 // marks the plate alone, the one element per enemy. The plate comes before its
 // chips, so Tab reaches an enemy and then what it will do (ui-v2 section 8).
+// The words build (BUILD-WORDS W7 and W9, 2026-12-09): a cast person's name
+// shows under the plate's face the first time a profile meets them, and a kind
+// painted with a portrait under its period name (the Yard Bull's badge and
+// lantern, the Mack's razor) shows that portrait, so the picture says what the
+// name means and no line has to.
 
 import type { EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { ENEMY_PRESS } from "../shared/session/profile.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import { EnemyFace, KindFace, PersonFace, hasKindFace } from "../shared/ui/Face.tsx";
+import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -103,6 +110,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
   const figure = snap.knownEnemies.get(uid)?.figure ?? null;
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
+  const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
   const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined });
   if (r === undefined) return null;
   const inspect = () => store.inspect({ kind: "enemy", uid });
@@ -122,7 +130,13 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
             {no}
           </span>
         )}
-        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null && <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />}
+        {person !== null ? (
+          <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
+        ) : figure !== null ? (
+          <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />
+        ) : (
+          known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
+        )}
         {e.block > 0 && <BlockShield n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
         <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {cut !== undefined && (
@@ -134,6 +148,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         </HpNumbers>
         <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
       </span>
+      {named && person !== null && cast !== null && <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: "flex-start" }} />}
       <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} />
     </span>
   );
@@ -240,11 +255,12 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
   );
 }
 
-/** An enemy's tooltip: who, its HP line and a click's promise, and its pattern under the words (Pattern.tsx). */
+/** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */
 function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string): TipWords {
   const store = useStore();
+  const taught = useSnap().profile.taught.includes(ENEMY_PRESS);
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  return { title, line: `${hp} Click: what it does now, and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
+  return { title, line: taught ? hp : `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

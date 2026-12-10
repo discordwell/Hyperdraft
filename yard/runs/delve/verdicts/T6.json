@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T6"
   },
-  "at": "2026-12-10T09:57:30.493Z",
+  "at": "2026-12-10T10:28:32.258Z",
   "machine": {
     "mechanicsHash": "de63f24785df5e84",
     "contentHash": "bcb6d3d98d2a7de2",
-    "commit": "9d4f57c6ac89",
-    "load": 5.98
+    "commit": "bd59cf722a86",
+    "load": 19.97
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -76,8 +76,7 @@
   },
   "classes": {
     "art.hue-spread": "band",
-    "art.vibrancy-and-busyness": "band",
-    "run.stage-end": "gate"
+    "art.vibrancy-and-busyness": "band"
   },
   "verdicts": [
     {
@@ -92,8 +91,8 @@
         "seeds": "none",
         "mechanicsHash": "de63f24785df5e84",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9d4f57c6ac89",
-        "load": 5.98
+        "commit": "bd59cf722a86",
+        "load": 19.97
       },
       "faults": [],
       "evidence": "delve's kept finals (final/voxel)\npictures: 44 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 3.7% of the cast's pixels, against the references' 14.8% (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)): pass\n  dominant hue: blue (25.8%); bands over 1%: orange 3.6%, yellow 1.9%, cyan 15.7%, blue 25.8%, violet 21.9%, magenta 8.0%, rose 2.5%\n  near-black 8.3% of the cast's pixels (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): cyan 15.7% > 7.5%, blue 25.8% > 9.6%, violet 21.9% > 6.3%, magenta 8.0% > 5.9%\n  red plus orange 3.7%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
@@ -110,47 +109,13 @@
         "seeds": "none",
         "mechanicsHash": "de63f24785df5e84",
         "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9d4f57c6ac89",
-        "load": 5.98
+        "commit": "bd59cf722a86",
+        "load": 19.97
       },
       "faults": [],
       "evidence": "delve's kept finals (final/voxel)\npictures: 44 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 30.4 (references 17.7 to 44.7), strong colour 80.0% (floor 76.3%, style voxel): pass\nbusyness: the busiest plate's band 2.4% (bg.oldcountry.hall), against the accepted screens' 6.6%; 0 of 5 over: pass"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "de63f24785df5e84",
-        "contentHash": "bcb6d3d98d2a7de2",
-        "commit": "9d4f57c6ac89",
-        "load": 5.98
-      },
-      "faults": [
-        {
-          "code": "process.left",
-          "path": "pid 16142",
-          "message": "/bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83)",
-          "row": "L83",
-          "fix": null
-        },
-        {
-          "code": "process.left",
-          "path": "pid 16144",
-          "message": "/bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83)",
-          "row": "L83",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end refused: process.left, process.left"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

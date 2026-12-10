@@ -1,0 +1,1102 @@
+{
+ "mine": {
+  "raw/bg.caves.stair": {
+   "redOrange": 0.0,
+   "black": 0.0,
+   "top": "cyan",
+   "chroma": 24.41,
+   "saturated": 0.8224,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0002,
+    "cyan": 0.4666,
+    "azure": 0.317,
+    "blue": 0.0386,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/bg.country.hall": {
+   "redOrange": 0.0006,
+   "black": 0.0,
+   "top": "violet",
+   "chroma": 59.01,
+   "saturated": 0.9956,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0006,
+    "yellow": 0.001,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.002,
+    "blue": 0.404,
+    "violet": 0.5677,
+    "magenta": 0.0023,
+    "rose": 0.0181
+   }
+  },
+  "raw/bg.house.day": {
+   "redOrange": 0.0017,
+   "black": 0.0,
+   "top": "azure",
+   "chroma": 36.64,
+   "saturated": 0.9707,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0017,
+    "yellow": 0.0058,
+    "lime": 0.0201,
+    "green": 0.1157,
+    "emerald": 0.0548,
+    "cyan": 0.0022,
+    "azure": 0.4235,
+    "blue": 0.0065,
+    "violet": 0.3395,
+    "magenta": 0.0009,
+    "rose": 0.0
+   }
+  },
+  "raw/bg.meadow.night": {
+   "redOrange": 0.0,
+   "black": 0.0,
+   "top": "azure",
+   "chroma": 33.2,
+   "saturated": 0.9773,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0004,
+    "lime": 0.0021,
+    "green": 0.0002,
+    "emerald": 0.1498,
+    "cyan": 0.0296,
+    "azure": 0.6673,
+    "blue": 0.0003,
+    "violet": 0.1272,
+    "magenta": 0.0003,
+    "rose": 0.0
+   }
+  },
+  "raw/bg.run.meadow": {
+   "redOrange": 0.0,
+   "black": 0.0119,
+   "top": "azure",
+   "chroma": 26.23,
+   "saturated": 0.8541,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0013,
+    "lime": 0.0011,
+    "green": 0.0341,
+    "emerald": 0.0145,
+    "cyan": 0.1095,
+    "azure": 0.2521,
+    "blue": 0.2428,
+    "violet": 0.1982,
+    "magenta": 0.0004,
+    "rose": 0.0
+   }
+  },
+  "raw/card.delve_chisel": {
+   "redOrange": 0.0,
+   "black": 0.0069,
+   "top": "violet",
+   "chroma": 60.91,
+   "saturated": 0.9518,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0002,
+    "azure": 0.0099,
+    "blue": 0.4115,
+    "violet": 0.5301,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/card.delve_lamp": {
+   "redOrange": 0.0,
+   "black": 0.0055,
+   "top": "cyan",
+   "chroma": 23.0,
+   "saturated": 0.3695,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0029,
+    "cyan": 0.3241,
+    "azure": 0.0425,
+    "blue": 0.0,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/card.delve_pick": {
+   "redOrange": 0.0,
+   "black": 0.0056,
+   "top": "azure",
+   "chroma": 29.86,
+   "saturated": 0.973,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.113,
+    "cyan": 0.0017,
+    "azure": 0.8565,
+    "blue": 0.0019,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/card.delve_wall": {
+   "redOrange": 0.0,
+   "black": 0.0084,
+   "top": "azure",
+   "chroma": 29.23,
+   "saturated": 0.982,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0949,
+    "cyan": 0.0045,
+    "azure": 0.8773,
+    "blue": 0.0053,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_eel.attack": {
+   "redOrange": 0.0,
+   "black": 0.1378,
+   "top": "violet",
+   "chroma": 56.56,
+   "saturated": 0.8556,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0067,
+    "violet": 0.7126,
+    "magenta": 0.0067,
+    "rose": 0.1296
+   }
+  },
+  "raw/char.delve_eel.hit": {
+   "redOrange": 0.0,
+   "black": 0.109,
+   "top": "violet",
+   "chroma": 57.15,
+   "saturated": 0.8867,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0067,
+    "violet": 0.7072,
+    "magenta": 0.0073,
+    "rose": 0.1655
+   }
+  },
+  "raw/char.delve_eel.idle": {
+   "redOrange": 0.0,
+   "black": 0.1044,
+   "top": "violet",
+   "chroma": 56.75,
+   "saturated": 0.8882,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0067,
+    "violet": 0.7405,
+    "magenta": 0.0059,
+    "rose": 0.1352
+   }
+  },
+  "raw/char.delve_hungry.attack": {
+   "redOrange": 0.0295,
+   "black": 0.0575,
+   "top": "lime",
+   "chroma": 25.6,
+   "saturated": 0.8204,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0295,
+    "yellow": 0.0014,
+    "lime": 0.7883,
+    "green": 0.0013,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_hungry.hit": {
+   "redOrange": 0.0468,
+   "black": 0.0678,
+   "top": "lime",
+   "chroma": 25.83,
+   "saturated": 0.845,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0468,
+    "yellow": 0.0015,
+    "lime": 0.7948,
+    "green": 0.0018,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_hungry.idle": {
+   "redOrange": 0.0424,
+   "black": 0.0535,
+   "top": "lime",
+   "chroma": 25.7,
+   "saturated": 0.8483,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0424,
+    "yellow": 0.0018,
+    "lime": 0.8028,
+    "green": 0.0013,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.0,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_stone.attack": {
+   "redOrange": 0.0,
+   "black": 0.0563,
+   "top": "blue",
+   "chroma": 26.25,
+   "saturated": 0.7624,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0005,
+    "lime": 0.1516,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.6102,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_stone.hit": {
+   "redOrange": 0.0,
+   "black": 0.0568,
+   "top": "blue",
+   "chroma": 27.38,
+   "saturated": 0.838,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0005,
+    "lime": 0.1628,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.6746,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_stone.idle": {
+   "redOrange": 0.0,
+   "black": 0.0491,
+   "top": "blue",
+   "chroma": 29.42,
+   "saturated": 0.8398,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0019,
+    "lime": 0.226,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.6119,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/char.delve_stowe.attack": {
+   "redOrange": 0.0016,
+   "black": 0.0355,
+   "top": "cyan",
+   "chroma": 25.39,
+   "saturated": 0.8645,
+   "bands": {
+    "red": 0.0002,
+    "orange": 0.0014,
+    "yellow": 0.1057,
+    "lime": 0.0013,
+    "green": 0.0009,
+    "emerald": 0.0017,
+    "cyan": 0.5577,
+    "azure": 0.0001,
+    "blue": 0.15,
+    "violet": 0.0396,
+    "magenta": 0.0002,
+    "rose": 0.0058
+   }
+  },
+  "raw/char.delve_stowe.contact": {
+   "redOrange": 0.0017,
+   "black": 0.0402,
+   "top": "cyan",
+   "chroma": 25.86,
+   "saturated": 0.8316,
+   "bands": {
+    "red": 0.0002,
+    "orange": 0.0015,
+    "yellow": 0.113,
+    "lime": 0.001,
+    "green": 0.0007,
+    "emerald": 0.0014,
+    "cyan": 0.4774,
+    "azure": 0.0,
+    "blue": 0.189,
+    "violet": 0.0411,
+    "magenta": 0.0001,
+    "rose": 0.0061
+   }
+  },
+  "raw/char.delve_stowe.hit": {
+   "redOrange": 0.0018,
+   "black": 0.0437,
+   "top": "cyan",
+   "chroma": 25.65,
+   "saturated": 0.8301,
+   "bands": {
+    "red": 0.0002,
+    "orange": 0.0016,
+    "yellow": 0.0976,
+    "lime": 0.0009,
+    "green": 0.0007,
+    "emerald": 0.0012,
+    "cyan": 0.4805,
+    "azure": 0.0001,
+    "blue": 0.2003,
+    "violet": 0.0411,
+    "magenta": 0.0001,
+    "rose": 0.0056
+   }
+  },
+  "raw/char.delve_stowe.idle": {
+   "redOrange": 0.002,
+   "black": 0.0365,
+   "top": "cyan",
+   "chroma": 25.51,
+   "saturated": 0.822,
+   "bands": {
+    "red": 0.0004,
+    "orange": 0.0016,
+    "yellow": 0.1137,
+    "lime": 0.0012,
+    "green": 0.0008,
+    "emerald": 0.0013,
+    "cyan": 0.4934,
+    "azure": 0.0002,
+    "blue": 0.158,
+    "violet": 0.0448,
+    "magenta": 0.0001,
+    "rose": 0.0065
+   }
+  },
+  "raw/char.player.attack": {
+   "redOrange": 0.0035,
+   "black": 0.094,
+   "top": "yellow",
+   "chroma": 35.35,
+   "saturated": 0.7812,
+   "bands": {
+    "red": 0.0011,
+    "orange": 0.0024,
+    "yellow": 0.2412,
+    "lime": 0.0003,
+    "green": 0.0001,
+    "emerald": 0.0003,
+    "cyan": 0.0623,
+    "azure": 0.1347,
+    "blue": 0.1134,
+    "violet": 0.1232,
+    "magenta": 0.0006,
+    "rose": 0.1016
+   }
+  },
+  "raw/char.player.contact": {
+   "redOrange": 0.0041,
+   "black": 0.1156,
+   "top": "violet",
+   "chroma": 33.93,
+   "saturated": 0.7535,
+   "bands": {
+    "red": 0.0014,
+    "orange": 0.0027,
+    "yellow": 0.1446,
+    "lime": 0.0001,
+    "green": 0.0,
+    "emerald": 0.0001,
+    "cyan": 0.0494,
+    "azure": 0.1555,
+    "blue": 0.1172,
+    "violet": 0.1701,
+    "magenta": 0.0003,
+    "rose": 0.1119
+   }
+  },
+  "raw/char.player.defeat": {
+   "redOrange": 0.004,
+   "black": 0.0916,
+   "top": "violet",
+   "chroma": 33.81,
+   "saturated": 0.749,
+   "bands": {
+    "red": 0.0014,
+    "orange": 0.0026,
+    "yellow": 0.1332,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0538,
+    "azure": 0.1304,
+    "blue": 0.0724,
+    "violet": 0.2284,
+    "magenta": 0.0002,
+    "rose": 0.1267
+   }
+  },
+  "raw/char.player.hit": {
+   "redOrange": 0.0058,
+   "black": 0.0977,
+   "top": "yellow",
+   "chroma": 33.65,
+   "saturated": 0.7176,
+   "bands": {
+    "red": 0.0019,
+    "orange": 0.0039,
+    "yellow": 0.1825,
+    "lime": 0.0002,
+    "green": 0.0001,
+    "emerald": 0.0002,
+    "cyan": 0.0618,
+    "azure": 0.1028,
+    "blue": 0.1227,
+    "violet": 0.1498,
+    "magenta": 0.0002,
+    "rose": 0.0916
+   }
+  },
+  "raw/char.player.idle": {
+   "redOrange": 0.0033,
+   "black": 0.0869,
+   "top": "yellow",
+   "chroma": 34.29,
+   "saturated": 0.7494,
+   "bands": {
+    "red": 0.0009,
+    "orange": 0.0024,
+    "yellow": 0.1891,
+    "lime": 0.0006,
+    "green": 0.0,
+    "emerald": 0.0004,
+    "cyan": 0.0387,
+    "azure": 0.1116,
+    "blue": 0.0956,
+    "violet": 0.1812,
+    "magenta": 0.0007,
+    "rose": 0.128
+   }
+  },
+  "raw/char.player.recover": {
+   "redOrange": 0.0036,
+   "black": 0.0888,
+   "top": "yellow",
+   "chroma": 35.01,
+   "saturated": 0.7562,
+   "bands": {
+    "red": 0.0012,
+    "orange": 0.0024,
+    "yellow": 0.1874,
+    "lime": 0.0004,
+    "green": 0.0,
+    "emerald": 0.0003,
+    "cyan": 0.0484,
+    "azure": 0.1106,
+    "blue": 0.1029,
+    "violet": 0.1789,
+    "magenta": 0.0008,
+    "rose": 0.123
+   }
+  },
+  "raw/char.smith.idle": {
+   "redOrange": 0.0,
+   "black": 0.0926,
+   "top": "azure",
+   "chroma": 22.89,
+   "saturated": 0.3348,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.2587,
+    "blue": 0.0494,
+    "violet": 0.0267,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/panel.intro_meadow": {
+   "redOrange": 0.0001,
+   "black": 0.0,
+   "top": "azure",
+   "chroma": 38.97,
+   "saturated": 0.9336,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0001,
+    "yellow": 0.0032,
+    "lime": 0.0101,
+    "green": 0.2458,
+    "emerald": 0.0407,
+    "cyan": 0.0006,
+    "azure": 0.414,
+    "blue": 0.0004,
+    "violet": 0.216,
+    "magenta": 0.0021,
+    "rose": 0.0007
+   }
+  },
+  "raw/panel.rubble": {
+   "redOrange": 0.0002,
+   "black": 0.0003,
+   "top": "azure",
+   "chroma": 34.53,
+   "saturated": 0.9883,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0001,
+    "yellow": 0.0029,
+    "lime": 0.0117,
+    "green": 0.0004,
+    "emerald": 0.3578,
+    "cyan": 0.0029,
+    "azure": 0.5339,
+    "blue": 0.072,
+    "violet": 0.0043,
+    "magenta": 0.0001,
+    "rose": 0.0021
+   }
+  },
+  "raw/relic.horn": {
+   "redOrange": 0.0013,
+   "black": 0.0724,
+   "top": "blue",
+   "chroma": 28.95,
+   "saturated": 0.9168,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0013,
+    "yellow": 0.2559,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.0,
+    "blue": 0.6596,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "raw/relic.keystone": {
+   "redOrange": 0.0,
+   "black": 0.0356,
+   "top": "azure",
+   "chroma": 27.48,
+   "saturated": 0.9421,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0,
+    "yellow": 0.0723,
+    "lime": 0.0,
+    "green": 0.0,
+    "emerald": 0.0,
+    "cyan": 0.0,
+    "azure": 0.7717,
+    "blue": 0.0982,
+    "violet": 0.0,
+    "magenta": 0.0,
+    "rose": 0.0
+   }
+  },
+  "screens/fight.caves.1024x768": {
+   "redOrange": 0.0003,
+   "black": 0.0393,
+   "top": "azure",
+   "chroma": 27.47,
+   "saturated": 0.7492,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0002,
+    "yellow": 0.0047,
+    "lime": 0.0,
+    "green": 0.0038,
+    "emerald": 0.0079,
+    "cyan": 0.2217,
+    "azure": 0.2796,
+    "blue": 0.053,
+    "violet": 0.122,
+    "magenta": 0.0396,
+    "rose": 0.0168
+   }
+  },
+  "screens/fight.caves.2560x1440": {
+   "redOrange": 0.0003,
+   "black": 0.0271,
+   "top": "azure",
+   "chroma": 27.02,
+   "saturated": 0.7605,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0002,
+    "yellow": 0.0034,
+    "lime": 0.0,
+    "green": 0.0026,
+    "emerald": 0.0055,
+    "cyan": 0.2266,
+    "azure": 0.2945,
+    "blue": 0.0436,
+    "violet": 0.1342,
+    "magenta": 0.0373,
+    "rose": 0.0125
+   }
+  },
+  "screens/fight.country.1024x768": {
+   "redOrange": 0.0014,
+   "black": 0.0345,
+   "top": "violet",
+   "chroma": 44.49,
+   "saturated": 0.8344,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0013,
+    "yellow": 0.0101,
+    "lime": 0.0204,
+    "green": 0.0045,
+    "emerald": 0.0073,
+    "cyan": 0.0283,
+    "azure": 0.106,
+    "blue": 0.3127,
+    "violet": 0.3183,
+    "magenta": 0.0017,
+    "rose": 0.0238
+   }
+  },
+  "screens/fight.country.2560x1440": {
+   "redOrange": 0.0016,
+   "black": 0.0278,
+   "top": "violet",
+   "chroma": 45.99,
+   "saturated": 0.8649,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0015,
+    "yellow": 0.0073,
+    "lime": 0.0152,
+    "green": 0.0031,
+    "emerald": 0.0057,
+    "cyan": 0.0214,
+    "azure": 0.1231,
+    "blue": 0.3258,
+    "violet": 0.3378,
+    "magenta": 0.0024,
+    "rose": 0.0215
+   }
+  },
+  "screens/fight.meadow.1024x768": {
+   "redOrange": 0.0003,
+   "black": 0.0379,
+   "top": "azure",
+   "chroma": 32.17,
+   "saturated": 0.8601,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0002,
+    "yellow": 0.0053,
+    "lime": 0.0084,
+    "green": 0.0062,
+    "emerald": 0.1109,
+    "cyan": 0.021,
+    "azure": 0.4264,
+    "blue": 0.1335,
+    "violet": 0.1369,
+    "magenta": 0.0004,
+    "rose": 0.0109
+   }
+  },
+  "screens/fight.meadow.2560x1440": {
+   "redOrange": 0.0003,
+   "black": 0.0256,
+   "top": "azure",
+   "chroma": 32.89,
+   "saturated": 0.8857,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0002,
+    "yellow": 0.0039,
+    "lime": 0.0071,
+    "green": 0.0044,
+    "emerald": 0.1234,
+    "cyan": 0.0273,
+    "azure": 0.4213,
+    "blue": 0.1488,
+    "violet": 0.1402,
+    "magenta": 0.0005,
+    "rose": 0.0083
+   }
+  },
+  "screens/home.1024x768": {
+   "redOrange": 0.0011,
+   "black": 0.0401,
+   "top": "azure",
+   "chroma": 35.75,
+   "saturated": 0.9198,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.001,
+    "yellow": 0.0079,
+    "lime": 0.0267,
+    "green": 0.1005,
+    "emerald": 0.0595,
+    "cyan": 0.0027,
+    "azure": 0.3903,
+    "blue": 0.0509,
+    "violet": 0.2626,
+    "magenta": 0.008,
+    "rose": 0.0096
+   }
+  },
+  "screens/home.2560x1440": {
+   "redOrange": 0.0008,
+   "black": 0.0281,
+   "top": "azure",
+   "chroma": 36.23,
+   "saturated": 0.9273,
+   "bands": {
+    "red": 0.0001,
+    "orange": 0.0007,
+    "yellow": 0.0058,
+    "lime": 0.0198,
+    "green": 0.1117,
+    "emerald": 0.0593,
+    "cyan": 0.0033,
+    "azure": 0.3836,
+    "blue": 0.0463,
+    "violet": 0.283,
+    "magenta": 0.006,
+    "rose": 0.0077
+   }
+  },
+  "screens/run.meadow.1024x768": {
+   "redOrange": 0.0002,
+   "black": 0.0226,
+   "top": "blue",
+   "chroma": 27.94,
+   "saturated": 0.9249,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.0002,
+    "yellow": 0.0037,
+    "lime": 0.0011,
+    "green": 0.0417,
+    "emerald": 0.0168,
+    "cyan": 0.1247,
+    "azure": 0.2195,
+    "blue": 0.291,
+    "violet": 0.2247,
+    "magenta": 0.0006,
+    "rose": 0.0009
+   }
+  },
+  "screens/run.meadow.2560x1440": {
+   "redOrange": 0.002,
+   "black": 0.0206,
+   "top": "blue",
+   "chroma": 27.21,
+   "saturated": 0.869,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.002,
+    "yellow": 0.0031,
+    "lime": 0.0011,
+    "green": 0.0341,
+    "emerald": 0.0162,
+    "cyan": 0.1096,
+    "azure": 0.2042,
+    "blue": 0.2988,
+    "violet": 0.1988,
+    "magenta": 0.0004,
+    "rose": 0.0007
+   }
+  }
+ },
+ "groups": {
+  "the cast": {
+   "n": 20,
+   "redOrange": 0.0075,
+   "black": 0.0758,
+   "top": "violet",
+   "chroma": 33.1,
+   "saturated": 0.7887,
+   "bands": {
+    "red": 0.000445,
+    "orange": 0.007060000000000001,
+    "yellow": 0.07578,
+    "lime": 0.146615,
+    "green": 0.00038500000000000003,
+    "emerald": 0.000345,
+    "cyan": 0.11617,
+    "azure": 0.050234999999999995,
+    "blue": 0.164385,
+    "violet": 0.16926000000000002,
+    "magenta": 0.00116,
+    "rose": 0.056855
+   },
+   "nearest": [
+    "monument-valley",
+    0.773
+   ]
+  },
+  "places": {
+   "n": 5,
+   "redOrange": 0.0005,
+   "black": 0.0024,
+   "top": "azure",
+   "chroma": 35.9,
+   "saturated": 0.924,
+   "bands": {
+    "red": 0.0,
+    "orange": 0.00046,
+    "yellow": 0.0017000000000000001,
+    "lime": 0.00466,
+    "green": 0.03,
+    "emerald": 0.043859999999999996,
+    "cyan": 0.12158,
+    "azure": 0.33238,
+    "blue": 0.13844,
+    "violet": 0.24652,
+    "magenta": 0.00078,
+    "rose": 0.0036200000000000004
+   },
+   "nearest": [
+    "trove",
+    0.657
+   ]
+  },
+  "cards, relics, panels": {
+   "n": 8,
+   "redOrange": 0.0002,
+   "black": 0.0168,
+   "top": "azure",
+   "chroma": 34.12,
+   "saturated": 0.8821,
+   "bands": {
+    "red": 1.25e-05,
+    "orange": 0.0001875,
+    "yellow": 0.041787500000000005,
+    "lime": 0.002725,
+    "green": 0.030775,
+    "emerald": 0.0761625,
+    "cyan": 0.041749999999999995,
+    "azure": 0.438225,
+    "blue": 0.1561125,
+    "violet": 0.0938,
+    "magenta": 0.00027499999999999996,
+    "rose": 0.00035
+   },
+   "nearest": [
+    "trove",
+    0.74
+   ]
+  },
+  "composed screens": {
+   "n": 10,
+   "redOrange": 0.0008,
+   "black": 0.0304,
+   "top": "azure",
+   "chroma": 33.72,
+   "saturated": 0.8596,
+   "bands": {
+    "red": 8e-05,
+    "orange": 0.00075,
+    "yellow": 0.00552,
+    "lime": 0.00998,
+    "green": 0.03126,
+    "emerald": 0.041249999999999995,
+    "cyan": 0.07866000000000001,
+    "azure": 0.28485,
+    "blue": 0.17043999999999998,
+    "violet": 0.21584999999999996,
+    "magenta": 0.009689999999999999,
+    "rose": 0.01127
+   },
+   "nearest": [
+    "trove",
+    0.673
+   ]
+  }
+ },
+ "references": {
+  "dioramas (direction A)": {
+   "n": 6,
+   "redOrange": 0.175,
+   "black": 0.0777,
+   "top": "orange",
+   "chroma": 24.99,
+   "saturated": 0.5112,
+   "bands": {
+    "red": 0.034347222222222216,
+    "orange": 0.14067222222222223,
+    "yellow": 0.047508333333333326,
+    "lime": 0.042963888888888885,
+    "green": 0.022305555555555554,
+    "emerald": 0.010988888888888888,
+    "cyan": 0.0626,
+    "azure": 0.06496944444444445,
+    "blue": 0.039275,
+    "violet": 0.007038888888888889,
+    "magenta": 0.007883333333333334,
+    "rose": 0.030674999999999997
+   },
+   "games": [
+    "lego-builders-journey",
+    "townscaper",
+    "dorfromantik",
+    "islanders",
+    "tiny-glade",
+    "tilt-shift"
+   ]
+  },
+  "bright voxel games": {
+   "n": 6,
+   "redOrange": 0.1318,
+   "black": 0.2677,
+   "top": "orange",
+   "chroma": 27.25,
+   "saturated": 0.5067,
+   "bands": {
+    "red": 0.016030555555555555,
+    "orange": 0.11573611111111111,
+    "yellow": 0.09234166666666666,
+    "lime": 0.05035277777777778,
+    "green": 0.04631666666666667,
+    "emerald": 0.024333333333333332,
+    "cyan": 0.021466666666666665,
+    "azure": 0.09655277777777778,
+    "blue": 0.021324999999999997,
+    "violet": 0.010486111111111111,
+    "magenta": 0.007255555555555554,
+    "rose": 0.00443888888888889
+   },
+   "games": [
+    "cube-world",
+    "trove",
+    "dragon-quest-builders-2",
+    "veloren",
+    "hytale",
+    "vintage-story"
+   ]
+  },
+  "the founder (control)": {
+   "n": 3,
+   "redOrange": 0.1567,
+   "black": 0.2933,
+   "top": "orange",
+   "chroma": 19.51,
+   "saturated": 0.34,
+   "bands": {
+    "red": 0.04822777777777778,
+    "orange": 0.10844111111111111,
+    "yellow": 0.012340000000000002,
+    "lime": 0.03840777777777778,
+    "green": 0.00787,
+    "emerald": 0.002104444444444445,
+    "cyan": 0.03398,
+    "azure": 0.05217666666666667,
+    "blue": 0.021525555555555558,
+    "violet": 0.006917777777777777,
+    "magenta": 0.004187777777777777,
+    "rose": 0.0038344444444444446
+   },
+   "games": [
+    "minecraft",
+    "minecraft-dungeons",
+    "minecraft-legends"
+   ]
+  }
+ }
+}

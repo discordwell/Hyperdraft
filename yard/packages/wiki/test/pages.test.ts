@@ -34,13 +34,16 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
     }
   });
 
-  it("the Keywords page keys every icon an enemy shows, each with its name and line", () => {
+  // The words table (2026-12-09) cut the line under the eight weapons' titles ("{n} damage to you, before your Block."):
+  // the name says it (BUILD-WORDS W7).
+  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach"]);
+  it("the Keywords page keys every icon an enemy shows, each with its name and line, or its name alone where that says it", () => {
     const page = html("glossary.html");
     expect(page).toContain('id="intents"');
     expect(model.intentIcons.length).toBeGreaterThan(10);
     for (const i of model.intentIcons) {
       expect(page, i.glyph).toContain(`id="i-${i.glyph}"`);
-      expect(i.line, i.glyph).not.toBe("");
+      if (!TITLE_ONLY.has(i.glyph)) expect(i.line, i.glyph).not.toBe("");
       expect(i.line, i.glyph).not.toMatch(/[{}]/);
     }
     expect(model.intentIcons.find((i) => i.glyph === "hook")?.name).toBe("Hook");
@@ -54,11 +57,12 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
 });
 
 describe("pictures (defect 4: the Debtor, Hale's Shadow and the Runner)", () => {
-  it("draws the Debtor as the cast figures it wears in a fight, each named", () => {
+  // The words build (BUILD-WORDS W7, 2026-12-09): the Debtors wear strangers' faces and carry no names.
+  it("draws the Debtor as the strangers it wears in a fight, and names none of them", () => {
     const page = html("enemies/debtor.html");
     expect(page).toMatch(/<img data-art="char\/debtor_yard_man_\d\/idle" alt="Debtor"/);
     expect(page).not.toContain('data-art="char/mugger/idle" alt="Debtor"');
-    for (const name of ["June Lacey", "Leon Hatch", "Fritz Haller", "Stanley Kowalczyk", "A yard man"]) expect(page, name).toContain(name);
+    for (const name of ["June Lacey", "Leon Hatch", "Fritz Haller", "Stanley Kowalczyk", "A yard man"]) expect(page, name).not.toContain(name);
   });
 
   // Art top-up 4 (the maintainer's late notes, 2026-12-07 22:55): Hale's Shadow and the Runner have figures of their own.
@@ -86,7 +90,7 @@ describe("people (defect 5)", () => {
 
   it("lists you, your client and every name a fight shows with a portrait", () => {
     for (const name of ["Augie Sloane", "Ida Pruitt", "Leon Hatch"]) expect(page, name).toContain(`<span class="tp-name">${name}</span>`);
-    expect(page).toMatch(/Fritz Haller<\/span><\/span><div class="person-body"><p class="small">Shown over <a [^>]*>Debtor<\/a> and <a [^>]*>Mugger<\/a>/);
+    expect(page).toMatch(/Fritz Haller<\/span><\/span><div class="person-body"><p class="small">Shown over <a [^>]*>Mugger<\/a>/);
   });
 
   it("tells same-named cases apart, and counts one person as a person", () => {
@@ -108,8 +112,9 @@ describe("links (defect 6: names outside links)", () => {
     expect(outsideLinks(fill)).not.toMatch(/Debtor|Ragman/);
   });
 
+  // The words table (2026-12-09) words the cufflink's flag to you, with no case in it; Hale's page names the choir.
   it("links a case named in a sentence as a place", () => {
-    expect(html("enemies/ragman.html")).toMatch(/<a [^>]*data-tip="k:ashworth-study">the Ashworth study<\/a>/);
+    expect(html("enemies/hale.html")).toMatch(/<a [^>]*data-tip="k:the-athenaeum-choir">the Athenaeum choir<\/a>/);
   });
 
   it("links the names in the manual's tables", () => {

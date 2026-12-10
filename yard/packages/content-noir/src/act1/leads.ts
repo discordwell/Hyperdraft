@@ -41,19 +41,16 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // Rule 120: the midpoint never goes cold, so its lifespan is never read; 6 is the longest of section 3.2.
     id: A1_MIDPOINT, act: 1, kind: "midpoint", title: "The Jungle Under the Viaduct",
-    text: "Old Tuesday keeps the chalk for the jungle under the Kessler Viaduct, and Tuesday says a red-haired girl slept there four nights running. The jungle doesn't like men who smell of the precinct. The yard bulls come through at dark.",
     lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: THE_JUNGLE_UNDER_THE_VIADUCT }, reads: [FIRE_UNANSWERED, ...CALENDAR],
   },
   {
     id: A1_1, act: 1, kind: "pool", title: "Down in the Wine Cellar",
-    text: "The Ashworths' maid, Bridget, went down for a bottle of the '09 an hour ago and hasn't come back up. Cook says the rats have been bad since the river rose, and that the cellar door sticks.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: CALENDAR,
   },
   {
-    id: A1_2, act: 1, kind: "followUp", title: "Her Employer's Letter",
-    text: "Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of Alderman Ashworth's study. Haller drinks at the Anchor on Pier Nine with two friends until they close the place around him. The Alderman dines at the Athenaeum on Thursdays, and his butler has orders to burn his papers tonight. Today is Thursday.",
+    id: A1_2, act: 1, kind: "followUp", title: "Mr. Ashworth's Letter",
     lifespan: 2,
-    cold: { cold: "consequence", flag: LETTER_BURNED, says: "The butler burns the Alderman's papers." },
+    cold: { cold: "consequence", flag: LETTER_BURNED, says: "The butler burns the letter." },
     target: {
       kind: "split",
       routes: [
@@ -68,57 +65,48 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // Story. Chain 1 of 3.
     id: A1_3, act: 1, kind: "pool", title: "Chalk on the Water Tower",
-    text: "Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he knows all those. Two men who bedded down under the tower this month were gone by morning, and they left their boots. The night brakeman saw something and keeps buying rounds to forget it. The railroad bulls have started sleeping in the yard office.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: CALENDAR,
   },
   {
     // Story. Chain 2 of 3, the water tower's follow-up.
-    id: A1_4, act: 1, kind: "followUp", title: "The Gray Homburg",
-    text: "The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.",
+    id: A1_4, act: 1, kind: "followUp", title: "The Packard on Pier Nine",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: GRAY_HOMBURG }, reads: CALENDAR,
   },
   {
     // Story. Chain 3 of 3, the homburg's follow-up. Closing it sets joe_named.
-    id: A1_5, act: 1, kind: "followUp", title: "A Clean Pair of Hands",
-    text: "Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cleanest fingernails Doc ever saw on a working man. Doc wants a name before the city buries him under a number, and can't be seen letting you in. The Ragman's people have been by twice, asking after the dead man's coat.",
+    id: A1_5, act: 1, kind: "followUp", title: "No Name on the Tag",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CLEAN_HANDS }, reads: CALENDAR,
   },
   {
     // Story. Closing it sets sorkin_tickets; its rival sets ragman_warned.
     id: A1_8, act: 1, kind: "pool", title: "Sorkin Writes Everything Down",
-    text: "Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which Sorkin will deny to your face. He denies it slower to men who know what they're talking about. Somebody has been in his back room twice this week, and not to pawn anything.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: SORKIN }, reads: CALENDAR,
   },
 
   {
     id: A1_6, act: 1, kind: "pool", title: "Ninth Street Shakedown",
-    text: "Two hoods have been leaning on the newsstand on Ninth for protection the vendor never asked for. He pays them Fridays. Today is Friday, and he'd rather pay you.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: NINTH_STREET }, reads: CALENDAR,
   },
   {
     id: A1_7, act: 1, kind: "pool", title: "Smoke Over Tar Street",
-    text: "Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them.",
     lifespan: 2,
-    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The act's midpoint case gains a Goon." },
+    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The Jungle Under the Viaduct gets one more enemy." },
     target: { kind: "case", case: TAR_STREET }, reads: [],
   },
 
   // --- Elites (story A1-9 to A1-11).
   {
     id: A1_9, act: 1, kind: "elite", title: "Big Sal's Back Office",
-    text: "Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [],
   },
   {
     // Story. The late elite.
     id: A1_10, act: 1, kind: "elite", title: "Twelve Dollars and a Watch",
-    text: "A night clerk from the Harrow Ledger got his head opened under the Kessler Viaduct for twelve dollars, a pocket watch, and his notes for a story about men who go missing from the jungle. The man who did it wears a sailor's peacoat and laughs the whole time. Sergeant Lusk would like it known that he'll be at the other end of his beat until eleven.",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: TWELVE_DOLLARS }, reads: [],
   },
   {
     // Story. The Hard-only elite.
     id: A1_11, act: 1, kind: "elite", title: "The School on Cable Street",
-    text: "Stanley Kowalczyk is nineteen, a bantamweight with a glass jaw, and he hasn't been home in nine days. His mother has seen him outside the fish market holding a man's wallet. A man called the Professor runs a school in a cellar on Cable Street, and the lessons aren't in reading.",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CABLE_STREET_SCHOOL }, reads: [],
   },
 
@@ -126,31 +114,26 @@ export const act1Leads: readonly LeadDef[] = [
   {
     // The wine cellar, from the kitchen. Its case's follow-up (A1-2) joins either way.
     id: A1_1B, act: 1, kind: "pool", title: "The Cook Won't Go Down",
-    text: "Mrs. Daly cooks for the Ashworths and doesn't care for policemen, even former ones. The maid went down for the Alderman's wine and the cellar kept her. Mrs. Daly can hear her down there, and the rats, and she isn't going down after either one.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WINE_CELLAR }, reads: CALENDAR,
   },
   {
     // The water tower, from the brakeman's side. Starts the same chain.
     id: A1_3B, act: 1, kind: "pool", title: "The Brakeman's Tab",
-    text: "The night brakeman at the Kessler yards has run up a tab at the Anchor that a brakeman can't pay. He drinks to a pair of boots standing under the water tower with nobody in them. There's chalk on the tower's legs, he says, and it isn't any mark the bums use. The yard bulls won't let anybody close enough to read it.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: WATER_TOWER }, reads: CALENDAR,
   },
   {
     // Ninth Street, from the vendor's side.
     id: A1_6B, act: 1, kind: "pool", title: "The Cigar Box",
-    text: "The man who runs the newsstand on Ninth left a leg at the Marne and doesn't run anywhere now. Every Friday two hoods take his week out of the cigar box he keeps it in, and he watches them count it. He'd like it back. Mostly he'd like to watch them go.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: NINTH_STREET }, reads: CALENDAR,
   },
   {
     // Tar Street, from the bell. Vanishes when cold: the act's two consequences are A1-2 and A1-7.
     id: A1_7B, act: 1, kind: "pool", title: "The Fire Bell",
-    text: "The box on the corner of Tar Street has been ringing for ten minutes and no engine has come. A woman in the street says the girl in the third-floor back is Lottie Brandt, who still writes to Dot's mother. The stairs went first. The fire company is two blocks off, waiting to hear who's paying.",
     lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: TAR_STREET }, reads: [],
   },
   {
     // Sorkin, from Ida's side.
     id: A1_8B, act: 1, kind: "pool", title: "A Wedding Band",
-    text: "Ida Pruitt pawned her wedding band at Sorkin's to meet the Ragman's interest. Sorkin wrote her a ticket the way he writes everybody one, in a hand like a bank's, and he keeps a copy. If anybody in the Flats wrote down where Dot sold what she took, it was Abe Sorkin. He'll tell you he never heard of her.",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: SORKIN }, reads: CALENDAR,
   },
 ];

@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/lead.athenaeum_choir.png",
+ "prompt": "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on an old framed photograph of a society choir in 1931, tinted in pastel: rows of singers in pale lilac robes on curved risers in a marble rotunda, forty-one robes, their faces small and plain, and one robe at the back row's end with a small lit window where its face should be; the photograph is the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across its glass. The ground is the wall behind the frame, a strong corpse pink going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "740fabbe49e483352d4568f25a2a1d051e3b8bf6eafe481b1873f9451a5a3c6b",
+ "generation_id": "c62099a0-80c5-467d-8c2b-1fb08228dea5",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-37-52-01a25be2-146c-7180-8d86-9d4eb2bc5b2d.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be2-146c-7180-8d86-9d4eb2bc5b2d/exec-336be091-1050-4e6c-ae2a-3a2ff6cba52b.png",
+ "wall_seconds": 44.1,
+ "tool_seconds": 25.4
+}

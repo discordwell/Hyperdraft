@@ -75,7 +75,8 @@ describe("relic text matches bible part 1 section 6.3", () => {
 
 describe("a flag's meaning reads as a clause inside a condition", () => {
   it("no final period, and a leading article in lower case (the wiki engineer's finding)", () => {
-    expect(conditionText(tc, { cond: "flag", flag: flagId("cufflink"), set: true })).toBe("if Augie pocketed the cufflink in the Ashworth study");
-    expect(conditionText(tc, { cond: "flag", flag: flagId("letter_burned"), set: false })).toBe("unless the Ashworth butler burned the Alderman's papers");
+    // Regression (the words build, 2026-12-09): the table words a meaning to you, and the clause read "if You took".
+    expect(conditionText(tc, { cond: "flag", flag: flagId("cufflink"), set: true })).toBe("if you took a cufflink off Mr. Ashworth's desk");
+    expect(conditionText(tc, { cond: "flag", flag: flagId("letter_burned"), set: false })).toBe("unless the butler burned the letter");
   });
 });

@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.reading_room.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the young woman with the red hair, in the grey tweed coat of her portrait, the second shows this place, a great library's reading room: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on a huge old ledger lying open on a library table at night in 1931, seen from above. One row across the right page is left clean, a broad plain band with nothing in it, and a small young woman's finger with a bitten nail rests at its right end, her grey tweed cuff at the edge of the picture; the rows above and below it each carry a small round rubber stamp, the stamps' rings empty inside, and soft grey pen strokes that are not letters; the clean row and her finger are the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the page. The ground is the shelves' wood behind, a strong mauve going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.the_reading_room.png",
+   "sha256": "2ef8a2922e3b7a00066b69784aff7b61c4609e16a23c6ca21fabf1f1d1f36ccd"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "53a5ee06e8269aecb2850984ef9a485b9abd661dad2fe17c46aa4d610c1acbcc",
+ "generation_id": "5ced18c9-f212-4cb9-9130-4f474f6ffeeb",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-36-45-01a25be1-0cf8-71d1-9159-fc83502df9f8.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be1-0cf8-71d1-9159-fc83502df9f8/exec-f02a693e-ac94-4d47-84e0-b22de9e5e659.png",
+ "wall_seconds": 67.7,
+ "tool_seconds": 20.2
+}

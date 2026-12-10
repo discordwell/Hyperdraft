@@ -1,0 +1,10 @@
+# Near things of the Old Country: a fallen block, a lampstone in an old bracket.
+model hall_near
+use palette
+
+part near
+  box 116 0 -18  10 5 7  violetpale
+  box 128 0 -16  5 3 5  violet
+  box 6 0 -16  2 4 2  slatedeep
+  box 5 4 -17  4 4 4  lampstone
+  box 6 8 -16  2 1 2  slatedeep

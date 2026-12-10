@@ -17,6 +17,7 @@ import { MAX_AT_REST, atRest, countWords, runTarget, runWords } from "./words.ts
 import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_MAX_RESOLUTION } from "../../stage/resolution.ts";
+import { figureIn } from "../../stage/scene.ts";
 import { parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -138,7 +139,7 @@ function offScreen(): string[] {
  */
 export function moveOn(): string[] {
   // A card or a cutscene over the screen takes a press anywhere (rule 186's beats among them: a cutscene, the heal).
-  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="intro"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null) return [];
+  if (document.querySelector('[data-region="act-card"], [data-region="beat-panel"], [data-region="prologue"], [data-region="cutscene"], [data-region="heal"]') !== null) return [];
   const out: string[] = [];
   const shown = all("[data-move-on]").filter((el) => !(el as HTMLButtonElement).disabled && el.closest("[inert]") === null && (el as HTMLElement).checkVisibility({ visibilityProperty: true }));
   for (const el of shown) {
@@ -173,12 +174,11 @@ function cut(): string[] {
     const body = c.querySelector<HTMLElement>(".lead-body");
     if (body === null) continue;
     const b = body.getBoundingClientRect();
-    const text = c.querySelector<HTMLElement>(".lead-text");
     const past = [...c.querySelectorAll<HTMLElement>(".lead-title, .lead-hook, .lead-facts, .lead-go")].some((e) => {
       const r = e.getBoundingClientRect();
       return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
     });
-    if (past || (text !== null && text.scrollHeight > text.clientHeight + 1) || body.scrollHeight > body.clientHeight + 2) out.push(`the lead ${c.getAttribute("data-lead")} does not fit its card`);
+    if (past || body.scrollHeight > body.clientHeight + 2) out.push(`the lead ${c.getAttribute("data-lead")} does not fit its card`);
   }
   return out;
 }
@@ -370,7 +370,7 @@ function figures(p: StageProbe, e: EncounterView, real: (file: string) => boolea
   const people = p.figures.filter((f) => f.kind === "person");
   // Who the stage draws: each person's own figure or the one it names (Dot in the League's coat), none painted into the plate.
   const staged = e.stage.people.filter((x) => !PAINTED_IN.includes(x.who));
-  const drawnId = (x: (typeof staged)[number]) => x.figure?.replace(/^person\./, "") ?? x.who;
+  const drawnId = (x: (typeof staged)[number]) => figureIn(e.case.id, x);
   if (people.map((f) => f.id).join() !== staged.map(drawnId).join()) out.push(`the bystanders drawn (${people.map((f) => f.id).join(", ")}) are not the stage's (${staged.map(drawnId).join(", ")})`);
   else
     staged.forEach((x, i) => {
@@ -881,14 +881,14 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   const results: CheckResult[] = [];
   const run = (check: string, problems: readonly string[]) => results.push({ check, problems });
   const obs = store.getSnapshot().obs;
-  // The opening and the card before a case stand over the fight (office-and-city.md §1.2, §7): each is its own screen,
-  // its words counted inside it.
+  // The opening stands over the fight (office-and-city.md §1.2): its own screen, its words counted inside it. A case's
+  // name over its fight's first frame (BUILD-WORDS W3) is the fight's own.
   // A seam's beat (rule 186: a cutscene, the heal, an act's card) stands over the screen as the opening does; a cutscene's
   // panel is counted under the opening's target, 14 (K1's ruling: words.ts is guarded and has no kind for it), and the
   // words set on its picture apart from the screen's (SetWords' and the Ledger's `data-words="rules"`).
   const seamEl = document.querySelector(CUTSCENE_REGIONS.map((r) => `[data-region="${r}"]`).join(", "));
-  const over = store.getSnapshot().prologue !== null ? "prologue" : seamEl !== null ? "cutscene" : store.getSnapshot().intro !== null ? "card" : null;
-  const overEl = over === null ? null : over === "cutscene" ? seamEl : document.querySelector(over === "prologue" ? '[data-region="prologue"]' : '[data-region="intro"]');
+  const over = store.getSnapshot().prologue !== null ? "prologue" : seamEl !== null ? "cutscene" : null;
+  const overEl = over === null ? null : over === "cutscene" ? seamEl : document.querySelector('[data-region="prologue"]');
   const words: WordCount = overEl === null ? countWords() : countWords(document, overEl);
   if (over !== null) {
     const target = runTarget(over === "cutscene" ? "prologue" : over);

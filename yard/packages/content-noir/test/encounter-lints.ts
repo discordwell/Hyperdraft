@@ -198,6 +198,15 @@ function drawablePeople(content: Content, c: CaseDef) {
   return Object.values(content.people).filter((p) => !(UNDRAWN_IN[p.id] ?? []).includes(c.act));
 }
 
+/**
+ * Whether a step names this person as the enemy it defeats: one man is one name (VOICE rule 5), so Benny Lusk the
+ * person in Act 2's pictures and Benny Lusk on the plate his Envelope fights are the same words, and "Defeat Benny
+ * Lusk" is worked on the plate (the words table, 2026-12-09).
+ */
+function defeatsByName(content: Content, s: CaseDef["beats"][number]["steps"][number], name: string): boolean {
+  return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : content.enemies[g.enemy]?.name === name));
+}
+
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   const out: string[] = [];
@@ -205,7 +214,7 @@ export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
   c.beats.forEach((b, i) => {
     const drawn = new Set(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
-      for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
+      for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id) && !defeatsByName(content, s, p.name)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
     }
   });
   return out;
@@ -231,7 +240,7 @@ export function facingFaults(content: Content, c: CaseDef): string[] {
     for (const s of b.steps) {
       const at = `${c.id} ${s.key}`;
       const faces = s.faces ?? "right";
-      const named = people.find((p) => namesOf(p.name).test(s.name));
+      const named = people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name));
       const subject = s.subject;
       if (named !== undefined && (subject === undefined || !("person" in subject) || subject.person !== named.id)) out.push(`${at}: names ${named.name}, who is not its subject`);
       if (s.pose === "force" && (subject === undefined || !("thing" in subject))) out.push(`${at}: a force step names no thing it pushes`);

@@ -15,7 +15,8 @@ import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
 
 describe("a step that leaves a screen", () => {
-  it("keeps the office drawn until the case card, which covers the old case, then deals the new one", async () => {
+  // BUILD-WORDS W3: FOLLOW goes straight to the fight, its lead card having named the case, so no name stands over it.
+  it("keeps the office drawn until the followed case deals in, with no card and no name over it", async () => {
     await assets();
     const { store, clock } = testStore();
     store.load(exampleSession(noir, "day-two", "start"));
@@ -29,14 +30,11 @@ describe("a step that leaves a screen", () => {
       const markup = render(store);
       seen.add(snap.screen);
       if (snap.screen === "board") expect(tagsWith(markup, { "data-region": "office" }), `the office at ${t} ms`).toHaveLength(1);
-      if (snap.screen === "intro") {
-        expect(tagsWith(markup, { "data-hand-uid": "1" }), `no old hand under the intro at ${t} ms`).toHaveLength(0);
-        expect(snap.stillEncounter).toBeNull();
-      }
       if (snap.screen === "encounter") expect(markup).not.toContain("TURN 0");
+      expect(snap.caseName, `no name over a followed lead's fight at ${t} ms`).toBeNull();
       clock.advance(50);
     }
-    expect([...seen]).toEqual(["board", "intro", "encounter"]);
+    expect([...seen]).toEqual(["board", "encounter"]);
   });
 
   it("keeps the reward drawn while taking a card turns the day", async () => {

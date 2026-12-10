@@ -1,0 +1,8 @@
+# Act 1's close: the Great Tor falls apart into blocks; under where it stood, the hole goes on into the dark.
+size plate
+camera px 10 turn 12 pitch 26 ss 2
+origin 0.02 0.62
+sky #14305c #3d7ba0 horizon 0.45 moon 0.84 0.12 26 #e6f0ff stars
+point 50 -20 -20 #8ff0c0 40 strength 1.0
+object ../props/rubble.vox creases
+object ../figures/player.vox pose idle at 80 0 6 scale 1 keyline face left

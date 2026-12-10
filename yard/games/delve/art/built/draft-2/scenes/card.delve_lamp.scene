@@ -1,0 +1,7 @@
+# Lampstone: set down on the cave floor, it lights what the dark hides.
+size card
+camera px 16 turn 20 pitch 18 ss 2
+origin 0.24 0.8
+sky #123a4a #1f6a74 horizon 0.8
+point 19 10 1 #8ff0c0 50 strength 1.6
+object ../props/card_lamp.vox keyline creases

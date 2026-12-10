@@ -82,10 +82,10 @@ function GuidePanel(props: { readonly m: EncounterModel }) {
     <>
       <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, overflowY: "auto", zIndex: "var(--z-preview)" }}>
         <aside className="teach-note paper" role="note" aria-live="polite" data-guide-beat={text?.beat ?? "off"}>
-          <div className="teach-kicker">GUIDED{text !== null ? ` ${text.beat}/10` : ""}</div>
+          <div className="teach-kicker">TUTORIAL{text !== null ? ` ${text.beat}/10` : ""}</div>
           {at === "off" ? (
             <p style={{ margin: "4px 0 0" }} data-guide-off="true">
-              You are off the notes now. The rats keep coming.
+              You're on your own now. The rats will keep coming.
             </p>
           ) : (
             <>

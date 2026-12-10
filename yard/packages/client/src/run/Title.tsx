@@ -130,7 +130,7 @@ function OtherVariant(props: { readonly saved: TuningName }) {
   return (
     <>
       <div className="serif small" data-region="other-variant">
-        Your saved run is {title}.
+        You have a run saved in {title}.
       </div>
       <a href={href} data-control="open-variant" className="link" style={{ display: "flex", alignItems: "center", gap: 14, padding: "8px 16px", fontSize: "var(--fs-xl)", border: "var(--stroke-hair) solid var(--paper)", textDecoration: "none", minHeight: "var(--tap-min)" }}>
         CONTINUE IT
@@ -143,7 +143,6 @@ export function Title() {
   const store = useStore();
   const snap = useSnap();
   const save = snap.save;
-  const profile = snap.profile;
   const env = save.kind === "ok" ? save.envelope : null;
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = env !== null && env.state.screen.screen === "over" ? env.state.screen.result : null;
@@ -171,14 +170,14 @@ export function Title() {
             CONTINUE
           </MenuButton>
         )}
-        {save.kind === "stale" && <div className="serif small">This save is from another build.</div>}
+        {save.kind === "stale" && <div className="serif small">This save was made by a different version of the game.</div>}
         {save.kind === "otherVariant" && <OtherVariant saved={save.saved} />}
         {/* screen R4, 2026-12-05: "On the title NEW RUN is the first choice and the guided wine cellar the second." */}
         <MenuButton control="new-run" primary={run === null || over !== null} onClick={() => store.openNewRun()}>
           NEW RUN
         </MenuButton>
-        <MenuButton control="guided" onClick={() => store.load(guidedSession(store.pageGame, wineCellarExample))} tip={{ title: "The wine cellar, guided", line: "Five minutes, with the rules beside you." }}>
-          THE WINE CELLAR, GUIDED
+        <MenuButton control="guided" onClick={() => store.load(guidedSession(store.pageGame, wineCellarExample))} tip={{ title: "Tutorial", line: "A short case that shows you how to play. It takes about five minutes." }}>
+          TUTORIAL
         </MenuButton>
         {run !== null && over !== null && (
           <MenuButton control="continue" onClick={() => store.continueRun()} tip={{ title: "The last run", line: `${over === "won" ? "Won" : "Lost"} on day ${run.day} of Act ${run.act}.` }}>
@@ -196,11 +195,6 @@ export function Title() {
             CREDITS
           </button>
         </div>
-        {profile.runsPlayed > 0 && (
-          <div className="kicker" data-profile-runs={profile.runsPlayed}>
-            {profile.runsPlayed} {profile.runsPlayed === 1 ? "RUN" : "RUNS"} PLAYED
-          </div>
-        )}
       </nav>
     </TitleBackdrop>
   );
