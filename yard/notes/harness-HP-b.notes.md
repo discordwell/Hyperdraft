@@ -71,3 +71,13 @@ Unit: the shell's frame and the art check's scenes. Branch yard-hp-b. Scratch: y
   faceLine: an op its opLine does not know, T4 r3's pack ahead of its T6/T7 client): the digest fails the same at the
   trunk (base2) and here. Its loops are run on a copy of this branch before the merge (scratch pre/, its art from the
   graphics lane's checkout, read only). Digest after the merge: stub 117, stub-map 117, bench 102: 0 differ.
+
+## 2026-12-10 finishing runs (scratch finish/), on the merged head fa5290f09+
+- typecheck: 32 of 34 clean; games/delve/client and its tests fail with 4 errors, the same 4 at the trunk (base2):
+  the delve pack's op union lost "follow" at T4 r3, its client still names it. At this branch before the merge (scratch
+  pre/, 70eea8de7): 34 projects clean (33 at the base, and the frame fixture's client).
+- ledger ok (260 rows, 76 checks, 134 plants); harness/test 363; brief 84; story 50 + 1 skipped; screen 215; intake
+  103; shell 309 (then 313 with test/dress.test.tsx, 4).
+- A stray `node loops/game.ts --game stub --dry-run | head` (no such flag) ran pnpm game's steps on 8 workers for about
+  a minute; its two orphaned vitest runs were stopped by pid. Its story step failed under that load; the story suite
+  alone passes.
