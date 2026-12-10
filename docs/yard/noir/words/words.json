@@ -7528,56 +7528,56 @@
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:309",
+   "key": "yard/packages/client/src/run/set-words.ts:310",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:314",
+   "key": "yard/packages/client/src/run/set-words.ts:315",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:315",
+   "key": "yard/packages/client/src/run/set-words.ts:316",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:320",
+   "key": "yard/packages/client/src/run/set-words.ts:321",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:328",
+   "key": "yard/packages/client/src/run/set-words.ts:329",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6).",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:335",
+   "key": "yard/packages/client/src/run/set-words.ts:336",
    "old": null,
    "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
    "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it.",
    "section": "act2"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:346",
+   "key": "yard/packages/client/src/run/set-words.ts:347",
    "old": "Doc's toe tag, by a boy: \"Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.\"",
    "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
    "why": "painted in pencil on the toe tag through the slot; pointed at, it opens large. The salutation \"Augie,\" and the signature \"Doc\" are cut: a run may never have met Doc, and nothing shows Augie's first name before it; the tag and \"came in\" say a morgue sent it. Two whole sentences, as a doctor would write them to a friend",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:356",
+   "key": "yard/packages/client/src/run/set-words.ts:357",
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'.",
@@ -9348,14 +9348,14 @@
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:362",
+   "key": "yard/packages/client/src/run/set-words.ts:363",
    "old": null,
    "new": "LOTTIE BRANDT",
    "why": "with fire_unanswered, the fourth name on the proof pulled from the column in front at Stop Press's close",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:366",
+   "key": "yard/packages/client/src/run/set-words.ts:367",
    "old": null,
    "new": "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID",
    "why": "painted on the roll in front at the Reading Room's close: Dot on it, unpaid, and Augie as her witness, legible at a glance (STORY.md 5.3)",

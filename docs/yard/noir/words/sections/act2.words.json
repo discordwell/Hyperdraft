@@ -2416,7 +2416,7 @@
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work. The reader could not tell who says it: act2.read.md and act2.pictures.md now put the honest miner's portrait beside it and his name plate, Miner (chrome's), under him."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:335",
+   "key": "yard/packages/client/src/run/set-words.ts:336",
    "old": null,
    "new": "Consigned to C. Ashworth · Civic Improvement League · Crown Hill",
    "why": "Stenciled on the crates going up the shaft in the close: the plan's 'stenciled C.I.L.: Mr. Ashworth's League', as a shipping stencil says it."
@@ -2446,7 +2446,7 @@
    "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2)."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:309",
+   "key": "yard/packages/client/src/run/set-words.ts:310",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed."
@@ -2470,7 +2470,7 @@
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard a caption. Round 1's reader said what a person would say: 'Walt's home.' The Casebook keeps the full name, as its other entries do."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:356",
+   "key": "yard/packages/client/src/run/set-words.ts:357",
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'."
@@ -2482,19 +2482,19 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:314",
+   "key": "yard/packages/client/src/run/set-words.ts:315",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:315",
+   "key": "yard/packages/client/src/run/set-words.ts:316",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:320",
+   "key": "yard/packages/client/src/run/set-words.ts:321",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line."
@@ -2530,7 +2530,7 @@
    "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn."
   },
   {
-   "key": "yard/packages/client/src/run/set-words.ts:328",
+   "key": "yard/packages/client/src/run/set-words.ts:329",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6)."

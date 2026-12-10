@@ -32,3 +32,12 @@ origin/yard-trunk, rerun the loops, commit and push, then build the play build a
   with git diff.
 - words: census, rekey --since HEAD --with fix/rekey-answers.json (HandCard.tsx:40, keys.ts:138:2), join --check ok.
   The plaques' string needs tools/words/client.ts's act-2 close regex to read it (census missed it).
+- [x] committed ac968d501 (the seven findings, the table), bfa343980 (the wave note, the look's maintainer note),
+      8120a2568 (Nell frosted at the glass, finding 7)
+- The plaques' string has no letter, so the census does not read it (as the Numbers Man's 417); its entry keeps its
+  new: key with the why saying where it is set.
+- text digest sample re-recorded (behaviour digests equal; text moved by Rosa's close and day 5's line)
+- 16:16 game:frames --workers 2 and trace --write --workers 2 running (content hash moved)
+- Left, for the maintainer: F6 (walt_home's close has no crates: W13 does not say replace or add; one way is the art
+  run keeping the crates in the Walt picture); Dunne's hat at the open wheel (W13 picture never built; a floating prop
+  the stage has no kind for); the forced day's case file with one FOLLOW (base's, WORDS rule 8).
