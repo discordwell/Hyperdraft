@@ -6,6 +6,7 @@ import type { ClientInfo } from "@yard/protocol";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
+import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
 import { trackInput } from "./app/input.ts";
 import { trackWikiLinks } from "./app/looks.ts";
@@ -36,6 +37,8 @@ if (hooks && params.has("frozen")) {
 }
 trackInput();
 const storage = browserStore(game.ns);
+// The build's commit, from the file beside the page (app/build.ts): a run's record and the page's title name it.
+const commit = await readBuildCommit(document.baseURI);
 // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
 // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
 // history). A page under test hooks records nothing, but with `&record=1`: the whole-game test (loops/whole.ts) plays
@@ -52,7 +55,7 @@ const runlog = hooks && !params.has("record")
       storage,
       url: runlogUrl,
       transport: browserTransport,
-      commit: (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null,
+      commit,
       now: () => Date.now(),
       randomId: () => crypto.randomUUID(),
       enabled: readSettings(storage, game.ns).record,
@@ -80,6 +83,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   skinFromAddress: params.get("skin"),
   // One tuning on screen unless the game's manifest says it is still in tuning (vite.config.ts from `inTuning`).
   inTuning: import.meta.env["VITE_YARD_IN_TUNING"] === true,
+  commit,
 });
 installSkin(store.skin);
 document.title = game.words.title;
