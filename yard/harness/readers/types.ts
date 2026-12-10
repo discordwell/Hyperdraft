@@ -58,7 +58,8 @@ export type Question = Words & {
    */
   readonly calibrate?: {
     readonly knownGood: readonly string[];
-    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string | null }>>;
+    /** `question`: the question the planted frame is asked and graded by, when the plant changes the question's words too. */
+    readonly plants: Readonly<Record<string, { readonly name: string; readonly field: string; readonly value: string | null; readonly question?: Question }>>;
     readonly onReference?: (gameId: string, f: FrameFacts) => Promise<Question>;
   };
 };

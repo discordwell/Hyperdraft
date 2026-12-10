@@ -13,12 +13,13 @@ import entries from "../checks/research/entries.check.ts";
 import entriesList from "../checks/research/entries-list.check.ts";
 import names from "../checks/research/names.check.ts";
 import namesList from "../checks/research/names-list.check.ts";
-import { FIXTURE, type ResearchCtx, gameWords } from "../checks/research/run.ts";
+import { FIXTURE, type ResearchCtx, gameNames, gameWords } from "../checks/research/run.ts";
 import tags from "../checks/research/tags.check.ts";
 import type { Ctx, Game, Plant } from "../checks/types.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import listedName from "../plants/research/listed-name.plant.ts";
 import shortReferences from "../plants/research/short-references.plant.ts";
+import titledName from "../plants/research/titled-name.plant.ts";
 import unknownEntry from "../plants/research/unknown-entry.plant.ts";
 import unresolvedCitation from "../plants/research/unresolved-citation.plant.ts";
 import unsettledEntry from "../plants/research/unsettled-entry.plant.ts";
@@ -143,10 +144,35 @@ describe("the names and entries checks, over a game's words", () => {
     }
   });
 
+  // Regression (ask T2-entry-titles, the third game's story stage, 2026-12-10): a villain named "the Doorman", the title
+  // of an entry of the wiki the game draws on, passed both the names and the entries checks.
+  it("list a name that is a title on the research's list before the integration, fail it there, and pass a name that holds only a title's word", async () => {
+    const ctx = await planted(titledName);
+    const said = 'the Doorman is the title "The Doorman" (XQ-303; the fixture\'s wiki, its series index page "Series I", read 2026-12-10)';
+    const list = await namesList.run(NO_GAME, ctx);
+    expect(list.state).toBe("pass");
+    expect(list.entries).toEqual([{ path: `yard/games/planted/bible/story.ts cast[1].name: ${said}` }]);
+    const gate = await names.run(NO_GAME, ctx);
+    expect(gate.state).toBe("fail");
+    expect(gate.faults?.map((f) => [f.code, f.path, f.message])).toEqual([["research.name-is-a-title", "yard/games/planted/bible/story.ts cast[1].name", said]]);
+  });
+
+  it("read a game's names from its manifest, its pack's names and titles and its client's name and title properties", async () => {
+    const { items, places, blind } = await gameNames(null, base);
+    expect(blind).toEqual([]);
+    expect(places).toEqual(["yard/games/stub/game.json", "yard/harness/scaffold/content/index.ts", "yard/harness/scaffold/client"]);
+    expect(items[0]).toEqual({ where: "yard/games/stub/game.json title", text: "Stub" });
+    expect(items.some((i) => /^yard\/harness\/scaffold\/content\/index\.ts content\.enemies\.[^.]+\.name$/.test(i.where))).toBe(true);
+    expect(items.some((i) => /^yard\/harness\/scaffold\/client\/[^:]+:\d+$/.test(i.where))).toBe(true);
+    // A sentence of the story is not a name: only `name` and `title` strings are read.
+    expect(items.every((i) => i.text.length <= 80)).toBe(true);
+  });
+
   it("ask nothing of a game that keeps no list and no entries file", async () => {
     const dir = fixtureCopy();
     rmSync(join(dir, "belongs"), { recursive: true });
     rmSync(join(dir, "entries"), { recursive: true });
+    rmSync(join(dir, "titles"), { recursive: true });
     const words = [{ where: "x:1", text: "Wurm Games and XQ-5000" }];
     for (const c of [names, entries]) {
       const v = await c.run(NO_GAME, withResearch({ dir, words }));
