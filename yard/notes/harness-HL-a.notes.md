@@ -47,3 +47,7 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
   packages/shell), installIfStale; makeLanes installs a lane it makes; startStage installs each lane it moves to the
   trunk (a failed install holds the stage back); installAfterMerge installs a stale lane even when the merge moved no
   package file; `pnpm yard stage lanes --install` repairs existing lanes. Tests on scratch lanes in stage.test.ts (51 pass).
+- Item 6 done: asks to the owner (asks.ts OWNER, ownerAsks; unownedAsks leaves them out); `yard ask --owner <id>
+  [--default]` readdresses one (journaled); the stop page's Questions open with each, its default or "none: nothing is
+  taken until you answer"; STATUS lists them. Before: the page read no ask at all. Test in stop/test/page.test.ts.
+- Next: merge origin/yard-trunk, full suites, pnpm game four-dollars at 2 workers, report.

@@ -98,7 +98,7 @@ import { main as checkMain } from "./check.ts";
 import { writeStopPage } from "../stop/write.ts";
 import { type BriefIndex, briefIndex, lateNotesStep, notesStatusLine, redLines, writeStageBriefs } from "../brief/advance.ts";
 import { owedRows } from "../brief/late-notes.ts";
-import { askLine, asksOf, blockingAsks, harnessAsks, readAsks, unownedAsks } from "../run/asks.ts";
+import { askLine, asksOf, blockingAsks, harnessAsks, ownerAsks, readAsks, unownedAsks } from "../run/asks.ts";
 
 export const about = "--game <id> [--launched S=<run id>] [--resume <said>]: collect, gate, launch; safe to run any time";
 
@@ -581,11 +581,13 @@ function asksPart(dir: string): string[] {
   const harness = harnessAsks(asks);
   const unowned = unownedAsks(asks);
   const named = asks.filter((a) => a.status === "open" && a.stage !== undefined);
-  if (harness.length + unowned.length + named.length === 0) return [];
+  const owner = ownerAsks(asks);
+  if (harness.length + unowned.length + named.length + owner.length === 0) return [];
   const line = (a: Parameters<typeof askLine>[0]) => `- ${askLine(a).replace(/\s+/g, " ").slice(0, 200)}`;
   return [
-    `## Open asks: ${harness.length} to the harness, ${named.length} a stage must close, ${unowned.length} with no stage named`,
+    `## Open asks: ${harness.length} to the harness, ${named.length} a stage must close, ${unowned.length} with no stage named, ${owner.length} to the owner`,
     "",
+    ...(owner.length ? ["To the owner (they block no stage; the next stop page asks each among its questions):", ...owner.map(line), ""] : []),
     ...(harness.length ? ["To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):", ...harness.map(line), ""] : []),
     ...(named.length ? ["A stage must close (each blocks that stage's end):", ...named.map(line), ""] : []),
     ...(unowned.length ? ["To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):", ...unowned.map(line), ""] : []),

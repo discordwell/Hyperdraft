@@ -18,6 +18,7 @@
 //   look/                          pictures (png, jpg, webp, gif, svg), with look.json [{file, caption, measures?}]
 //   spoilers/                      folded shut: <name>.json as {title, columns, rows}, or <name>.md as text
 //   questions.json                 questions the session adds by hand: [{ask, default, why}]
+// From the run folder too, asks.jsonl: each open ask addressed to the owner is a question, first (T1-notice).
 // From the harness: the ledger (rows, marks), the targets († and invented ones), the registry (a check's target).
 // From the game (story.ts): its manifest's title and hook, its bible's villain; at the theme, its one page and screens.
 
@@ -28,6 +29,7 @@ import type { Registry } from "../checks/registry.ts";
 import { STAGES } from "../graph.ts";
 import { holderWords, marksPage, scopeWords } from "../ledger/render.ts";
 import { type LedgerRow, parseRows } from "../ledger/schema.ts";
+import { ownerAsks, readAsks } from "../run/asks.ts";
 import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
@@ -255,9 +257,15 @@ function readAsOf(entries: readonly IntakeEntry[], rows: readonly LedgerRow[], r
   return out;
 }
 
+/** The default a stop page shows for an ask to the owner that names none. */
+export const NO_DEFAULT = "none: nothing is taken until you answer";
+
 function questionsOf(dir: string, n: StopNo, since: string, unread: string[]): { questions: Question[]; overflow: Question[] } {
   if (n === 3) return { questions: [], overflow: [] };
-  const found: Question[] = [];
+  // An ask to the owner is a choice only the owner makes (the third game's licence notice, T1-notice, 2026-12-10). Before,
+  // the page read no ask, so a stage that wrote "the choice is the owner's: carry it to stop 1" reached nobody. First,
+  // so the theme's cap on questions never drops one into "Decided in your seat".
+  const found: Question[] = ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}` }));
   const add = (x: Record<string, unknown>, from: string) => {
     const ask = str(x["ask"]).trim();
     if (ask) found.push({ id: "", ask, default: str(x["default"]).trim() || "as built", why: str(x["why"]).trim(), from });
