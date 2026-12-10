@@ -26,10 +26,15 @@ test("a game's cards in reach, each in a wrapper reaching over the card before i
   let fans = 0;
   for (const size of SIZES) {
     await page.setViewportSize(size);
-    for (const f of frames.slice(0, 3)) {
+    let tried = 0;
+    for (const f of frames) {
+      if (tried === 3) break;
       await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), f.save);
       await page.evaluate((t) => (window as unknown as Win).__yard.place(t), f.tags);
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
+      // A fight under a panel (a scene the run plays as it lands there) has no card in reach until the panel goes.
+      if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
+      tried++;
       const laid = await page.evaluate(layWrapperFan);
       if (laid === 0) continue;
       const at = `${f.id} at ${size.width}x${size.height}`;

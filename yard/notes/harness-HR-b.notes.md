@@ -46,3 +46,22 @@ Scratch: yard-hr-scratch/b/ (outside every checkout).
   plays it. The gesture driver presses a control where it is seen (drive.ts `seenPoint`). The walker counts a card of
   its own row over a card's middle as a fan, not a cover; `screen.covered` reads `data-fan` as one fan.
 - RunMap's key named a thing once per kind, not per word ("Fight" four times on the plan): fixed, test in run-map.
+- Item 6: a scratch game `games/zz-hr-t7` (never committed; removed at the end) built by the recipe of harness-X5.md
+  "A game's T7, step by step": the template copied, the plan's pack re-exported as its own content, DRESS filled in its
+  copy of dress.tsx as the recipe says. Found by reading the copy before the browser: the template's index.tsx never
+  handed the dress's window to the shell (`GameClient.frame`), so a copy that filled DRESS got dressed pages and no
+  frame (stub-frame worked round it by composing its own client). Fixed: index.tsx `clientWith(dress)`; stub-frame
+  uses it; test in template-map.test.tsx.
+- Item 6, the browser: `pnpm gfx --game zz-hr-t7` green (97 frames), `yard check --stage T7` passes every screen gate
+  (scene-shown 25 pages, map-shows-ahead 45, figure-size 375, dress 485...; art.screens, resize-sweep and the cold read
+  are the game's own work). `pnpm gfx:input` failed 20 specs, each a part of the input loop a new game would have to
+  work round:
+  - dress.spec asserted the frame fixture's own dress (face, watching/liked/kept, `?dress=over`) on any framed game, and
+    its clear-ink test found END TURN's words only under the fixture's `span > span`. Now generic for any framed game;
+    the fixture's own checks run where the game says it plants its dress (`__yard.game.dressPlants`, stub-frame's hooks).
+  - intro.spec held that nothing is over the page after the introduction; a scene of the first row follows it.
+  - start.spec picked a run page under a scene panel and clicked a stop through it; play.spec opened the settings through
+    a scene panel a reload opens on again; fan.spec read cards under a scene panel. Each now goes on from (or skips) a
+    page with a panel over it.
+- Also found: the bench's adapter to the template's model lacked `scene` (packages/shell/test/bench typecheck); the
+  shell test's typed import of the template's index reached React through the shell's project. Both mended.

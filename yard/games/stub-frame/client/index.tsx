@@ -95,6 +95,8 @@ const client: GameClient<Shape> = {
   glyphs: { ...dressed.glyphs, ...GLYPHS },
   art: { ...dressed.art, standIn: (key) => (key === "face/host" ? hostFace : dressed.art.standIn(key)) },
   facts: { ...dressed.facts, truth: (o) => ({ ...dressed.facts.truth(o), relics: o.run.relics.length }) },
+  // The dress spec reads this fixture's own dress and its step past the line (packages/shell/gfx/input/dress.spec.ts).
+  hooks: () => ({ dressPlants: true }),
 };
 
 export default defineGame<Shape>(client);

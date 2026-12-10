@@ -110,7 +110,9 @@ for (const size of SIZES)
             if (i === 2 && by !== "mouse") break;
           }
           await page.waitForFunction(() => document.querySelector("[data-region=intro]") === null);
-          expect(await over(page), `${by}: the introduction is gone`).toBeNull();
+          // Gone: nothing over the page, or a scene the run plays on its first row, which follows the introduction.
+          expect(await over(page), `${by}: the introduction is gone`).not.toBe("intro");
+          expect((await over(page)) ?? "scene:", `${by}: nothing but a scene of the first row follows it`).toMatch(/^scene:/);
           expect(await page.evaluate(() => (window as unknown as Win).__yard.revision()), `${by}: nothing of the run moved under the introduction`).toBe(revision);
         } finally {
           await page.context().close();
