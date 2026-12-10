@@ -161,8 +161,9 @@ test("the office names its things only under the pointer, and by touch the cot a
   await expect(close.locator("[data-close-picture='dayoff/cot'] [data-asset='dayoff/cot']")).toHaveCount(1);
   await expect(page.locator("[data-region=close-card]")).toHaveCount(0);
   await shot(page, "hub-dayoff-close");
-  await close.tap();
-  await expect(page.locator("[data-region=office]")).toBeVisible();
+  // With no words and nothing to choose, it goes on to the office by itself after a breath (WORDS.md rule 8; the words
+  // build's screen look, 2026-12-09), and a press goes at once.
+  await expect(page.locator("[data-region=office]")).toBeVisible({ timeout: 8000 });
   await expect(page.locator("[data-region=walk]")).toHaveCount(0);
   expect(errors).toEqual([]);
   await ctx.close();
