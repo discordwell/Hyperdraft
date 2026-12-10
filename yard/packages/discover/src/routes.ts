@@ -413,7 +413,8 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const baseReading = readingOf(cardsOf(base), baseOuts, baseEarly, x.shape, x.seed);
   const filler = x.pool.filter((c) => !ids.has(c));
   const draw = rng(x.seed * 7919 + 17);
-  const draws = Array.from({ length: x.shape.draws }, () => Array.from({ length: x.shape.partners }, () => filler[Math.floor(draw() * filler.length)]!));
+  // Each draw is as many cards as a route names at most (ROUTE_SHAPE), whatever the search's own bound this run.
+  const draws = Array.from({ length: x.shape.draws }, () => Array.from({ length: ROUTE_SHAPE.partners }, () => filler[Math.floor(draw() * filler.length)]!));
   x.log(`routes: base ${describeCards(cardsOf(base))}: early ${baseEarly.toFixed(1)} a turn, late ${baseReading.late.toFixed(1)} (own ${baseReading.own.toFixed(2)}); ${x.census.scalers.length} scalers; filler draws ${draws.map((d) => d.join("+")).join(" | ")}`);
   /** A scaler's deck with `extra` (the starter, the scaler, the extra), and the same deck with every copy of the scaler out. */
   const decks = (s: Scaler, extra: readonly string[], extraRelics: readonly string[] = []): { with: Build; without: Build } => ({
