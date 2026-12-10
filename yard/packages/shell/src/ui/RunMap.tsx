@@ -123,8 +123,9 @@ export function RunMap(props: RunMapProps) {
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry.
+  // A word's glyph is the one ahead first: a stop hidden on purpose and one of its kind behind, shown as it was, share it.
   const worded = new Set<string>();
-  const kinds = map.stops.flatMap((s) => {
+  const kinds = [...map.stops.filter((s) => s.been === undefined), ...map.stops.filter((s) => s.been !== undefined)].flatMap((s) => {
     const word = map.kinds[s.kind] ?? s.kind;
     if (worded.has(word)) return [];
     worded.add(word);

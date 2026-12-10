@@ -100,6 +100,12 @@ describe("the map of branching paths", () => {
     const key = html.slice(html.indexOf('data-region="map-key"'));
     expect(key.match(/>Fight</g)).toHaveLength(1);
     expect(key.match(/>Boss</g)).toHaveLength(1);
+    // A stop hidden on purpose ahead and one of its kind behind, shown as it was, share a word: the key draws the one ahead.
+    const hidden: MapFacts = { ...MAP, stops: [{ id: "o", kind: "odd", been: "taken" }, ...MAP.stops, { id: "u", kind: "unknown" }], kinds: { ...MAP.kinds, odd: "Unknown", unknown: "Unknown" } };
+    const keyed = render(store, createElement(RunMap, { map: hidden, open: {}, w: 800, h: 600, glyphs: { odd: "hit", unknown: "unknown" } }));
+    const k2 = keyed.slice(keyed.indexOf('data-region="map-key"'));
+    expect(k2.match(/>Unknown</g)).toHaveLength(1);
+    expect(k2).toContain('data-glyph="unknown"');
   });
 
   it("lays the act out from its first stops at the foot to its last at the head, by the rows the game gives", () => {
