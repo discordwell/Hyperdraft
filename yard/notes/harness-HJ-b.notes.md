@@ -27,3 +27,11 @@ Three checks from the owner's play (BRIEF 5.24): a boss that does nothing, the f
   Serpent 57%, Maren 25%, Two Cage-Tenders 62%, Stowe 83% (random 67%, flat). first-turn: listed Ice Cave, Tor, Maren
   (100% no answer: reach past walls, no Brace in hand), Heat-Hungry (85%).
 - four-dollars measures running in background (24 runs, 2 workers): scratchpad four-dollars.out.
+- 21:40 merged origin/yard-trunk (rows.json conflict: took trunk's, appended the four B5.24 rows). Ledger ok, briefs
+  74 pass, screen suite 178 pass.
+- The harder way is read on the way's card: its control plus what stands in its column (the first game draws a lead's
+  pay and its ring as labels beside FOLLOW); marked = the game's word for an elite (`eliteLead`) or elite/hard/harder.
+  First game: 35 pages offer ways, the harder way on 20, all marked and paid (pass). delve T7 facts: no page offers
+  the elite (fail, screen.harder-unseen); its cells would fail anyway (glyph only, tip title = name).
+- Fixed: `asks` now counts `moved` (a module event naming no card: rime). Delve's first readings (Ice Cave 20%) were
+  without it; rerun after four-dollars.
