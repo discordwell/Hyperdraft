@@ -1,6 +1,10 @@
-// Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09). `course` is the defining module and
-// `noise` the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract is
-// docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
+// Delve's mechanic: the shapes the T4 units share (the T4 architect, 2026-12-09; round 3, 2026-12-10). `course` is the
+// defining module and `noise` the risk module (docs/yard/delve/mechanic/synthesis.md, sections 2, 3 and 6; the contract
+// is docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
+//
+// Keys keep the last story's words (`fell`, `salt`, `hall`, `stowe`, a tuning's `fellDark`): no player reads a key, and
+// LN12 keeps the title and the hook out of every identifier. What a player reads takes this world's words (synthesis,
+// "What round 3 changed"): the meadow, the caves, the Old Country; wood, stone, bluesilver, lake-iron, roots-metal.
 //
 // Every state type here is plain JSON: it lives in the save as `enc.mech.course`, `enc.mech.noise`, `run.mech.course`
 // and `run.mech.noise`. Hooks mutate the state they are given, so its fields are not readonly where a hook changes them.
@@ -15,21 +19,30 @@ import type { CardUid, EnemyUid, Json, Tuning } from "../../../packages/core/src
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
-/** The three places, in act order: the Fell (act 1), the Salt (act 2), the Noon Hall (act 3). Index a tuning list by `placeIndex`. */
+/**
+ * The three places, in act order, by key: `fell` is the meadow (Act 1, *The Long Meadow*), `salt` the caves (Act 2, *The
+ * King's Stair*), `hall` the Old Country (Act 3). Index a tuning list by `placeIndex`. A player reads the place's name
+ * (course/words.ts `PLACE_NAMES`), never its key.
+ */
 export type Place = "fell" | "salt" | "hall";
 export const PLACES: readonly Place[] = ["fell", "salt", "hall"];
 export const placeIndex = (p: Place): number => PLACES.indexOf(p);
 
 /**
- * A card's material, its instance tier (core `CardInstance.tier`): 0 bare, 1 slate, 2 bluesilver, 3 salt-iron,
+ * A card's material, its instance tier (core `CardInstance.tier`): 0 wood, 1 stone, 2 bluesilver, 3 lake-iron,
  * 4 roots-metal. Inside one Work a card may fire past 4 ("gains a tier" has no top). The forge raises it to 4 at most.
+ * The names are the story's (its section 12; T3 round 3); the module's `tierWord` reads them.
  */
 export type Tier = number;
-export const TIER_NAMES = ["bare", "slate", "bluesilver", "salt-iron", "roots-metal"] as const;
+export const TIER_NAMES = ["wood", "stone", "bluesilver", "lake-iron", "roots-metal"] as const;
 
 // ---- a card's course data: `mech.course` on a card definition (section 3) ---------------------------------------
 
-/** What a card is on the course. `stands` and `spike` are built when the Work reaches them and keep their block. */
+/**
+ * What a card is on the course. `stands` and `spike` are built when the Work reaches them and keep their block. An
+ * `edge` is what Temper raises (a tool that hits: Pick, Mattock, Sledge, Chisel); Drive Home is a `move` from round 4,
+ * so Temper does not raise it.
+ */
 export type CourseKind = "edge" | "move" | "stands" | "spike";
 
 /** The plan's archetypes (section 8). Core's `Archetype` names the first game's, so delve's is course data. */
@@ -55,10 +68,12 @@ export type CourseOp =
   /** Hit foes for a size. */
   | { readonly op: "hit"; readonly who: Who; readonly size: Size }
   /**
-   * Hit foes for a size, and that size again for each fire before it this Work (Drive Home: it reads what lies to its
-   * left, 2.4; a card fired twice counts twice, and so does a built thing to its left). T5 r2, the Fell's first minute.
+   * Hit foes for a size, `risingTimes(n)` times, where n is the things standing on the course as it fires
+   * (`standingCount`, course/standing.ts): once for the first thing, twice more for the second, three times more for the
+   * third (1, 3, 6, 10 sizes), never less than once (Drive Home; synthesis 2.4, 6.1, promise 25; T3 round 4, LN44,
+   * LN62). Nothing else adds to it: not a card laid before it, not the row's length.
    */
-  | { readonly op: "follow"; readonly who: Who; readonly size: Size }
+  | { readonly op: "hitStanding"; readonly who: Who; readonly size: Size }
   /** Hit foes for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number }
   /** Wren gains Guard. */
@@ -73,7 +88,7 @@ export type CourseOp =
   | { readonly op: "muffle"; readonly at: Where }
   /** Throw down every wall to this card's left: hit `who` for their health; they go to the discard pile and free their blocks (Topple: the one card that reads left). */
   | { readonly op: "topple"; readonly who: Who }
-  /** Each foe it names loses its next move and takes a size (Pail of Daylight: every night thing, 10). */
+  /** Each foe it names loses its next move and takes a size (False Dawn: every night thing, 10). */
   | { readonly op: "stone"; readonly who: Who; readonly size: Size }
   /** While this stands, every foe is lit (Lampstone, Light the Room). */
   | { readonly op: "light" }
@@ -127,9 +142,9 @@ export type CourseCaseData = {
 export type NoiseCaseData = { readonly sends: string };
 
 /**
- * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). Stowe's people are not. `snaps`:
+ * `mech.course` on an enemy: whether it is a night thing, what the dark woke (2.11). The King's people are not. `snaps`:
  * each hit a card lands on it while no wall stands on the course, it snaps back at Wren for that much, at once, through
- * her Guard as a hit of its own (a wall laid to the left of the hits turns them all; T5 r2, the Fell's first foes).
+ * her Guard as a hit of its own (a wall laid to the left of the hits turns them all; T5 r2, the meadow's first foes).
  */
 export type CourseFoeData = { readonly night: boolean; readonly snaps?: number };
 
@@ -150,7 +165,7 @@ export type Built = {
   readonly card: string;
   /** Its instance tier as it was built. */
   readonly tier: Tier;
-  /** Its first block; -1 once it stands beside the course and holds no block (a Lampstone on the Fell under `lampFree`). */
+  /** Its first block; -1 once it stands beside the course and holds no block (a Lampstone after the Work it is laid, in every place under `lampFree`). */
   at: number;
   /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
   width: number;
@@ -185,8 +200,8 @@ export type CourseState = {
 };
 
 /**
- * The ore in the pack by its metal, keyed by the metal's tier ("2" bluesilver, "3" salt-iron, "4" roots-metal). Ore
- * keeps the metal of the seam it came from (4.2): Fell ore never buys roots-metal.
+ * The ore in the pack by its metal, keyed by the metal's tier ("2" bluesilver, "3" lake-iron, "4" roots-metal). Ore
+ * keeps the metal of the seam it came from (4.2): the meadow's ore never buys roots-metal.
  */
 export type OreByMetal = { readonly [metal: string]: number };
 
@@ -363,15 +378,15 @@ export type NoiseRun = { act: number; count: number };
 // so a path exists to override. A switch names the fork that reads it (bible/forks.json).
 
 export type CourseTuning = {
-  /** M by tier, bare to roots-metal (2.7). */
+  /** M by tier, wood to roots-metal (2.7). */
   readonly magnitude: readonly number[];
   /** M gained a tier past roots-metal. */
   readonly magnitudePast: number;
-  /** D by tier, bare to roots-metal. */
+  /** D by tier, wood to roots-metal. */
   readonly dig: readonly number[];
   /** D gained a tier past roots-metal. */
   readonly digPast: number;
-  /** Blocks by place (fork F5; LN23 (1) reads the Fell's). */
+  /** Blocks by place (fork F5; LN23 (1) reads the meadow's). */
   readonly lengths: readonly number[];
   /** The most blocks a course holds (8.1). */
   readonly cap: number;
@@ -399,15 +414,19 @@ export type CourseTuning = {
   readonly seamPays: "by-ore" | "whole";
   /** Struck Lode's loose ore is heard (its ring); false: truly silent (LN23 (3)'s control). */
   readonly lodeHeard: boolean;
-  /** On the Fell an unlit foe behind the front "strike"s past Guard (round 2), is "unread" only (round 1), or "none" (LN23 (2), F8). */
+  /** On the meadow an unlit foe behind the front "strike"s past Guard (round 2), is "unread" only (round 1), or "none" (LN23 (2), F8). */
   readonly fellDark: "strike" | "unread" | "none";
-  /** On the Fell a night thing in the dark shies when a set-down light first falls on it (LN23 (2)). */
+  /** On the meadow a night thing in the dark shies when a set-down light first falls on it (LN23 (2)). */
   readonly fellShy: boolean;
-  /** On the Fell a built Lampstone frees its block from the next turn: the light costs no course block (LN23 (2), a bolder arm). */
+  /**
+   * A built Lampstone frees its block from the next turn and stands beside the course, still lighting: the light costs no
+   * course block after its Work (LN23 (2)'s bolder arm, which T5 r1 closed fork fell-light on; every place's rule from
+   * T3 round 3, LN53, so it asks no place). False: it keeps its block, fork fell-light's arm lamp-keeps-its-block.
+   */
   readonly lampFree: boolean;
   /** A hit on a lit foe fires this many tiers higher (LN23 (2), a bolder arm; 0 as decided). */
   readonly litTier: number;
-  /** Stacks of Ravenous on an unlit night thing in the Salt (2.11). */
+  /** Stacks of Ravenous on an unlit night thing in the caves (2.11). */
   readonly ravenous: number;
   /** Ore for one tier at the forge, by place: what a tier paid in the place's metal costs (4.2; fork F10). */
   readonly forgeOre: readonly number[];

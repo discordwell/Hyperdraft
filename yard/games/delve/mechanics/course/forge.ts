@@ -1,7 +1,7 @@
 // Keld's forge (4.2; promise 23), the course's act between fights (the contract's `hub`). Ore keeps the metal of the
 // seam it came from, and the tuning's `forgeOre` of a metal (less than one plain seam of its place since T5 r1 closed fork
-// dig-price on forge-cheaper) raises one card one tier, up to that metal's tier. Roots-metal comes only from the Roots' seams, so the ladder's jump waits behind the Hall's dig. Owned by the T4
-// unit "course".
+// dig-price on forge-cheaper) raises one card one tier, up to that metal's tier. Roots-metal comes only from the Old
+// Country's seams, so the ladder's jump waits behind its dig. Owned by the T4 unit "course".
 
 import type { CardUid, Game, HubActs, HubOffer, Json, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { raiseTier } from "../../../../packages/core/src/index.ts";
@@ -41,7 +41,7 @@ function payWith(game: Game, ore: OreByMetal, tier: number): number | null {
 
 /**
  * A card the forge can raise: one the course lays (never junk) whose words change a tier up, so the raise changes one of
- * its numbers. Swing Through, Read the Grain, a Lampstone, a Pail and the spikes with no sized number read no tier: the
+ * its numbers. Swing Through, Read the Grain, a Lampstone, a False Dawn and the spikes with no sized number read no tier: the
  * forge offered them, and the ore bought nothing (T5 r1 finding F5).
  */
 const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
