@@ -176,7 +176,8 @@ export function applyWord(line: string, p: Places, at: string, games: readonly s
   const m = /^\s*(\S+)\s+(.+?)\s*$/.exec(line);
   if (!m) throw new Error('say the row and the word, as in "L19 example"');
   const [, id, said] = m as unknown as [string, string, string];
-  const [word, because] = said.split(/\s+because\s+/i, 2) as [string, string | undefined];
+  const cut = /\s+because\s+/i.exec(said);
+  const [word, because] = cut === null ? [said, undefined] : [said.slice(0, cut.index), said.slice(cut.index + cut[0].length)];
   const { raw, rows } = readLedger(p.ledger);
   const i = rows.findIndex((r) => r.id === id);
   if (i < 0) throw new Error(`no row ${id} in the ledger`);

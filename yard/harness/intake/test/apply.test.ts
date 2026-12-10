@@ -101,7 +101,7 @@ describe("intake's writes", () => {
     expect(applyWord("L126 kept", p, hoursLater(12), ["four-dollars"]).row.binding).toBe("kept");
     // A game's name scopes a row to it only with the reason it is that game's alone (BRIEF 5.27).
     expect(() => applyWord("L80 Four Dollars", p, hoursLater(12), ["four-dollars"])).toThrow(/say why it is that game's alone/);
-    expect(applyWord("L80 Four Dollars because its parity table is that game's own", p, hoursLater(12), ["four-dollars"]).row).toMatchObject({ scope: "game:four-dollars", alone: "its parity table is that game's own" });
+    expect(applyWord("L80 Four Dollars because its parity table is that game's own, because it read one game", p, hoursLater(12), ["four-dollars"]).row).toMatchObject({ scope: "game:four-dollars", alone: "its parity table is that game's own, because it read one game" });
     expect(applyWord("L80 every game", p, hoursLater(12), ["four-dollars"]).row).not.toHaveProperty("alone");
     expect(() => applyWord("L80 kept because it is", p, hoursLater(12), ["four-dollars"])).toThrow(/"because" gives the reason/);
     expect(() => applyWord("L72 kept", p, hoursLater(12), ["four-dollars"])).toThrow(/an example is loose/);
