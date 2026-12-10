@@ -314,6 +314,22 @@ describe("the shared four of a machine set up before HM", () => {
     expect(readRecord(s.repo, "warren", "graphics")).toMatchObject({ state: "held", stage: "T6" });
   });
 
+  // Regression (the HM check, 2026-12-10, the live machine's graphics lane read): the shared graphics lane was made for
+  // the second game, its cones `yard`, `docs/yard` and that game's art run. The third game's style stage held it and
+  // wrote its own art run there; git does not add a file outside the cones, so the round's checkpoint threw.
+  it("a stage in an adopted lane checks out its own game's art run before its checkpoint, and keeps the other's", () => {
+    const { s, shared } = sharedMachine();
+    const graphics = shared["graphics"]!;
+    run(graphics, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
+    expect(yard(["stage", "lanes", "--adopt", "--repo", s.repo]).code).toBe(0);
+    const warren = { repo: s.repo, game: "warren", stage: "T6" };
+    write(whereStage(warren), "art-runs/yard-warren/final/hero.png", "warren's hero\n");
+    const c = checkpoint({ ...warren, unit: "the style", paths: ["art-runs/yard-warren"] });
+    expect(c.ok, JSON.stringify(c.faults)).toBe(true);
+    expect(c.files).toEqual(["art-runs/yard-warren/final/hero.png"]);
+    expect(run(graphics, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "art-runs/yard-warren", "docs/yard", "yard"]);
+  });
+
   it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {
     const { s, shared } = sharedMachine();
     const warren = { repo: s.repo, game: "warren", stage: "T6" };

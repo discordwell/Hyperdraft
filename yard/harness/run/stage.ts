@@ -34,7 +34,7 @@ import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Reading, bench } from "./bench.ts";
 import { type Fault, declaredPaths, gameLanesIn, guard, matchesAny } from "./guard.ts";
-import { ensureLane } from "./game-lanes.ts";
+import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
@@ -234,7 +234,8 @@ export function startStage(a: StageArgs): StartOut {
   for (const l of lanes) {
     const e = ensureLane(a.repo, a.game, l);
     made.push(...e.lines);
-    if (e.fault !== null) faults.push(e.fault);
+    const f = e.fault ?? (e.record === null ? null : holdCones(e.record.worktree, a.game, l));
+    if (f !== null) faults.push(f);
   }
   if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} does not start: ${a.game} lacks a lane it needs`, ...made], worktree: null, branch: null };
   const wt = c.worktrees[primary];
@@ -325,6 +326,9 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   for (const [p] of a.shrinks ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a shrink's reason names a file outside this unit's paths" });
   if (faults.length > 0) return { ok: false, faults, lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
 
+  // A lane adopted where it stood may lack the cones its game's stage writes in (its art run).
+  const cones = holdCones(wt, a.game, held.primary);
+  if (cones !== null) return { ok: false, faults: [cones], lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
   const gone = paths.filter((p) => !existsSync(join(wt, p)));
   const tracked = gone.length === 0 ? [] : L.git(wt, ["ls-files", "--", ...gone]).split("\n").filter(Boolean);
   const present = paths.filter((p) => existsSync(join(wt, p)) || tracked.some((f) => f === p || f.startsWith(`${p}/`)));

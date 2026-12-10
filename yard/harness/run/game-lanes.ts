@@ -20,6 +20,20 @@ export const conesOf = (game: string, lane: Lane): readonly string[] => (lane ==
 /** Where a game's lane is made: `<folder>/<game>/<lane>`. */
 export const laneFolder = (c: Pick<L.LaneConfig, "folder">, game: string, lane: Lane): string => join(c.folder, game, lane);
 
+/**
+ * Adds to a lane's checkout the cones its game's lane holds and it lacks; it never takes one away. A lane adopted where
+ * it stood keeps the cones it was made with: the shared graphics lane held the second game's art run, and the third
+ * game's style stage, holding it, wrote its own art run there, which git does not add outside the cones (the HM check,
+ * 2026-12-10). Null, or the fault when the volume does not hold what it adds. A lane that is not sparse holds all.
+ */
+export function holdCones(worktree: string, game: string, lane: Lane, o: { readonly volume?: Volume } = {}): Fault | null {
+  const now = L.gitTry(worktree, ["sparse-checkout", "list"]).out.split("\n").filter(Boolean);
+  const lacks = now.length === 0 ? [] : conesOf(game, lane).filter((c) => !now.includes(c));
+  if (lacks.length === 0) return null;
+  const fit = setLaneCones(worktree, [...now, ...lacks], o.volume ? { volume: o.volume } : {});
+  return fit.ok ? null : { code: "lane.disk", path: `${game}:${lane}`, message: `${game}'s ${lane} lane cannot check out ${lacks.join(", ")}: ${fit.lines.join("; ")}` };
+}
+
 export type Ensured = { readonly record: L.LaneRecord | null; readonly lines: readonly string[]; readonly fault: Fault | null };
 
 const isWorktree = (repo: string, path: string): boolean => existsSync(path) && L.worktrees(repo).some((w) => w.path === realpathSync(path));
