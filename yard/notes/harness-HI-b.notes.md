@@ -20,3 +20,7 @@ yard/packages/core, yard/packages/protocol.
   "Nothing to undo yet." before any step on the page stands, "You can't take back your last move, because it showed
   you something you hadn't seen." after one that cannot be taken back. Browser after: the three lines as said. Test
   test/undo-words.test.ts (the tiny fixture: start, a play, each undone, a draw, the foes' turn, the next fight).
+- item 5 reproduced on the stub in Chromium (a scratch build with every intent unread: fight.tsx enemyPlate(..., true),
+  put back after), fight-2, Names on: the stamps carry no [data-label-of]; the hit chips of the normal stub do ("Hit").
+  Fixed: the stamp is a column like ChipFace, its label the game's unread glyph's title, else "Unread". After: both
+  stamps print "Unread" (photo pw/unread-after.png). Test in test/words.test.ts fails on the old IntentChips.
