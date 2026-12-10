@@ -1,5 +1,5 @@
 // Fork fell-turn's measure on a slice of its own population, through the fork's own runner (players/forks.ts): the
-// Fell's first minute as the tests read it (first-minute.test.ts, first-minute.soak.test.ts).
+// meadow's first minute as the tests read it (first-minute.test.ts, first-minute.soak.test.ts).
 
 import { readFileSync } from "node:fs";
 import type { ActionKey, Difficulty, Game } from "../../../../packages/core/src/index.ts";
@@ -35,7 +35,7 @@ function slice(o: Slice) {
 
 /**
  * Fork fell-turn's records for these fights and decks of its population (all when absent), on the first `seeds` dev
- * seeds, at Regular or Hard (the owner plays the Fell on Hard first: T5 r3 looker-rules R3).
+ * seeds, at Regular or Hard (the owner plays the meadow on Hard first: T5 r3 looker-rules R3).
  */
 export function fellRecords(o: Slice): FightRecord[] {
   const { game, pop, units } = slice(o);
@@ -81,7 +81,7 @@ function careless(game: Game, inner: Bot, seed: number): Bot {
   };
 }
 
-/** The Great Tor for the Fell's decks on the first `seeds` dev seeds, played by a careless row: its fight records. */
+/** The Great Tor for the meadow's decks on the first `seeds` dev seeds, played by a careless row: its fight records. */
 export function carelessTor(o: { readonly seeds: number; readonly difficulty?: Difficulty }): FightRecord[] {
   const { game, pop, units } = slice({ ...o, fights: [fightId(7)] });
   const s = seatsFor(game, { ...pop, probes: { order: false, beam: false } }).get("as-it-is")!;

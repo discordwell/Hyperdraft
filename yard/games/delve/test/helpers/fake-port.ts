@@ -107,21 +107,21 @@ export function courseOf(place: Place, over: Partial<CourseState> = {}): CourseS
   };
 }
 
-/** The tiers by name: 0 bare, 1 slate, 2 bluesilver, 3 salt-iron, 4 roots-metal. */
-export const BARE = 0;
-export const SLATE = 1;
+/** The tiers by name (types.ts `TIER_NAMES`): 0 wood, 1 stone, 2 bluesilver, 3 lake-iron, 4 roots-metal. */
+export const WOOD = 0;
+export const STONE = 1;
 export const BLUESILVER = 2;
-export const SALT_IRON = 3;
+export const LAKE_IRON = 3;
 export const ROOTS = 4;
 
-/** A card of kind `key` laid with its first block at `at` (from 0), at `tier` (slate unless said); a spike keeps `spikeWidth` blocks. */
-export function lay(uid: number, key: KindKey, at: number, tier = SLATE, t: CourseTuning = COURSE_TUNING): LaidCard {
+/** A card of kind `key` laid with its first block at `at` (from 0), at `tier` (stone unless said); a spike keeps `spikeWidth` blocks. */
+export function lay(uid: number, key: KindKey, at: number, tier = STONE, t: CourseTuning = COURSE_TUNING): LaidCard {
   const course: CourseCardData = KINDS[key].course;
   return { uid, at, card: kindId(key), width: course.kind === "spike" ? t.spikeWidth : KINDS[key].width, tier, data: course };
 }
 
 /** A card of kind `key` in the hand, as the row sees it. */
-export function inHand(uid: number, key: KindKey, tier = SLATE): HandCard {
+export function inHand(uid: number, key: KindKey, tier = STONE): HandCard {
   const course: CourseCardData = KINDS[key].course;
   return { uid, card: kindId(key), width: KINDS[key].width, tier, kind: course.kind, digs: course.digs ?? 0 };
 }

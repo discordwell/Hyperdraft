@@ -1,7 +1,9 @@
-// The Fell's first minute (LN27 (1); T5 r2): the starter holds cards that read where they stand, the first foes ask for
-// an order, and fork fell-turn's two lines hold on the first fight the owner plays. The Work's rules on a fake fight,
-// the real port on the pack's fight 1, the leaf's worth of a thing by where it stands, and the first fight's measure
-// through the fork's own runner on dev seeds. The whole population's lines are in first-minute.soak.test.ts.
+// The meadow's first minute (LN27 (1); T5 r2): the starter holds cards that read where they stand, the first foes ask
+// for an order, and fork fell-turn's two lines hold on the first fight the owner plays. The Work's rules on a fake
+// fight, the real port on the pack's fight 1 (Drive Home's count, T3 round 4, promise 25; the snap, promise 24), the
+// leaf's worth of a thing by where it stands, and the first fight's measure through the fork's own runner on dev seeds.
+// The whole population's lines are in first-minute.soak.test.ts. Drive Home's every case, and its breaks, are in
+// work.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
@@ -11,48 +13,69 @@ import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
 import { LEADS } from "../content/acts.ts";
-import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { KINDS, STARTER, kindId, type KindKey } from "../mechanics/course/kinds.ts";
 import { magnitudeAt } from "../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { courseValue } from "../mechanics/course/value.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { FIRST_MINUTE, fellRecords, firstMinute } from "./helpers/first-minute.ts";
-import { SLATE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
+import { BLUESILVER, STONE, callsOf, courseOf, fakeFight, hitsBy, lay, rulesOf } from "./helpers/fake-port.ts";
 
 const M = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
 const plain = (over: Partial<CourseState> = {}): CourseState => courseOf("fell", { seam: { metal: 0, ore: 0, start: 0 }, ...over });
 
-describe("Drive Home reads what fired to its left (2.4)", () => {
-  it("promise 25: hits M, and M more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left", () => {
-    const r = rulesOf("fell");
-    const alone = fakeFight();
-    work(plain(), [lay(1, "drive", 0)], alone.port, r);
-    expect(hitsBy(alone.calls, 1)).toEqual([M(SLATE)]);
-    const last = fakeFight();
-    work(plain(), [lay(2, "pick", 0), lay(3, "brace", 1), lay(1, "drive", 2)], last.port, r);
-    expect(hitsBy(last.calls, 1)).toEqual([3 * M(SLATE)]);
-    // Swing Through, a Pick fired twice, then Drive Home: four fires before it.
-    const twice = fakeFight();
-    work(plain(), [lay(4, "swing", 0), lay(2, "pick", 1), lay(3, "brace", 2), lay(1, "drive", 3)], twice.port, r);
-    expect(hitsBy(twice.calls, 1)).toEqual([5 * M(SLATE)]);
-    // A Cairn built in an earlier Work fires to its left at every Work, and raises it a tier.
-    const c = plain();
-    work(c, [lay(9, "cairn", 0)], fakeFight().port, r);
-    const stood = fakeFight();
-    work(c, [lay(1, "drive", 1)], stood.port, r);
-    expect(hitsBy(stood.calls, 1)).toEqual([2 * M(SLATE + 1)]);
+/** The pack's fight 1, Wolves at the Door, with only these cards in the deck, on a run seed, at Regular. */
+const firstFight = (keys: readonly KindKey[], sd = 3): GameState =>
+  encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: keys.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, sd);
+
+/** The uid of the `nth` card of kind `k` in the hand. */
+const uidOf = (s: GameState, k: KindKey, nth = 0): number => {
+  const es: EncSim = encSim({ game, state: s, log: createLog(false) });
+  return es.enc.piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId(k))[nth]!;
+};
+
+/** The events of the step that works the row `payload` from `s`, which it leaves as it was. */
+const workEvents = (s: GameState, payload: string) => {
+  const l = legalAction(game, s, `endTurn:${payload}`);
+  if (l === null) throw new Error(`${payload} is not legal`);
+  const r = step(game, cloneState(s), l.action, { events: true });
+  if (!r.ok) throw new Error("refused");
+  return flat(r.events);
+};
+
+describe("Drive Home counts what stands on the course as it fires (2.4; T3 round 4)", () => {
+  // The meadow's draw is its four blocks and two more, so a deck of six is the whole first hand. No card in it but the
+  // Pick hits, and no row below lays the Pick, so every hit on a foe in the step is Drive Home's.
+  const DECK: readonly KindKey[] = ["cairn", "wall", "lamp", "drive", "swing", "pick"];
+  const s = firstFight(DECK);
+  /** Drive Home's hits when `row` (kinds and blocks, left to right) is worked on the first turn, through the real port. */
+  const drive = (row: readonly (readonly [KindKey, number])[]): number[] =>
+    workEvents(s, row.map(([k, at]) => `${uidOf(s, k)}@${at}`).join(",")).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
+
+  it("promise 25: on the first fight, through the engine, a Cairn and a wall built to its left give Drive Home 3M a tier up, a Lampstone laid to its left as well 6M, and Swing Through before it twice that", () => {
+    expect(DECK.filter((k) => KINDS[k].course.ops.some((o) => o.op === "hit" || o.op === "hitPer" || o.op === "stone"))).toEqual(["pick"]);
+    for (const k of DECK) expect(uidOf(s, k), `${k} in the first hand`).toBeDefined();
+    expect(drive([["cairn", 0], ["wall", 1], ["drive", 2]])).toEqual([3 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["wall", 1], ["lamp", 2], ["drive", 3]])).toEqual([6 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["wall", 1], ["swing", 2], ["drive", 3]])).toEqual([3 * M(BLUESILVER), 3 * M(BLUESILVER)]);
   });
 
-  it("the same row in another order is worth less: Drive Home first hits once", () => {
-    const r = rulesOf("fell");
-    const first = fakeFight();
-    work(plain(), [lay(1, "drive", 0), lay(2, "pick", 1), lay(3, "brace", 2)], first.port, r);
-    expect(hitsBy(first.calls, 1)).toEqual([M(SLATE)]);
+  it("the same cards in another order are worth less: laid before what it counts, Drive Home hits once", () => {
+    // Nothing stands yet as it fires: M.
+    expect(drive([["drive", 0], ["cairn", 1], ["wall", 2]])).toEqual([M(STONE)]);
+    // The Cairn stands and raises it a tier; the wall laid to its right is not built yet: M at bluesilver.
+    expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([M(BLUESILVER)]);
+  });
+
+  it("a card laid before it adds nothing: a Pick and a Brace before it with nothing standing leave it at M", () => {
+    const f = fakeFight();
+    work(plain(), [lay(2, "pick", 0), lay(3, "brace", 1), lay(1, "drive", 2)], f.port, rulesOf("fell"));
+    expect(hitsBy(f.calls, 1)).toEqual([M(STONE)]);
   });
 });
 
-describe("a wolf struck in the open snaps back (the Fell's first foes)", () => {
+describe("a wolf struck in the open snaps back (the meadow's first foes)", () => {
   const r = rulesOf("fell");
 
   it("promise 24: each hit on a foe that snaps, while no wall stands, is answered at once; a wall laid to the left of the hits turns every snap", () => {
@@ -65,7 +88,7 @@ describe("a wolf struck in the open snaps back (the Fell's first foes)", () => {
   });
 
   // Regression (T5 r3): Light the Room and Struck Lode, standing, struck every foe at every Work and drew a snap from
-  // each, whatever the row; with the Tor snapping, their decks cleared 1 Fell act in 20. A snap answers the row laid.
+  // each, whatever the row; with the Tor snapping, their decks cleared 1 meadow act in 20. A snap answers the row laid.
   it("a thing that stood before this Work strikes a foe that snaps with no snap; a card laid this Work draws it", () => {
     const c = plain();
     work(c, [lay(9, "lightroom", 0)], fakeFight([{ hp: 1000, snaps: 6 }]).port, r);
@@ -90,24 +113,11 @@ describe("a wolf struck in the open snaps back (the Fell's first foes)", () => {
     expect(callsOf(quiet.calls, "snap")).toEqual([]);
   });
 
-  /** Fight 1 with only these cards in the deck, on a run seed: Wolves at the Fold. */
-  const fold = (keys: readonly (keyof typeof KINDS)[], sd = 3): GameState =>
-    encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: keys.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, sd);
-  const uidOf = (s: GameState, k: keyof typeof KINDS, nth = 0): number => {
-    const es: EncSim = encSim({ game, state: s, log: createLog(false) });
-    return es.enc.piles.hand.map((h) => h.uid).filter((u) => s.run.deck[u]!.card === kindId(k))[nth]!;
-  };
-  const snapsIn = (s: GameState, payload: string): number => {
-    const l = legalAction(game, s, `endTurn:${payload}`);
-    if (l === null) throw new Error(`${payload} is not legal`);
-    const r = step(game, cloneState(s), l.action, { events: true });
-    if (!r.ok) throw new Error("refused");
-    return flat(r.events).filter((e) => e.e === "hit" && e.target.unit === "player").length;
-  };
+  const snapsIn = (s: GameState, payload: string): number => workEvents(s, payload).filter((e) => e.e === "hit" && e.target.unit === "player").length;
 
   it("on the pack's fight 1, the front wolf snaps at Wren through the engine's own hit when the picks land in the open, and not when the wall is laid first", () => {
     expect(game.content.enemies[foeId("wolf")]!.mech?.["course"]).toMatchObject({ snaps: 6 });
-    const s = fold(["pick", "pick", "wall", "brace", "brace", "brace"]);
+    const s = firstFight(["pick", "pick", "wall", "brace", "brace", "brace"]);
     const [a, b, w] = [uidOf(s, "pick"), uidOf(s, "pick", 1), uidOf(s, "wall")];
     // The wolves' own turn hits too; the open row is hit twice more, once for each pick that lands and leaves the wolf up.
     expect(snapsIn(s, `${a}@0,${b}@1,${w}@2`) - snapsIn(s, `${w}@0,${a}@1,${b}@2`)).toBe(2);
@@ -133,28 +143,28 @@ describe("the leaf's worth of a thing that stands reads where it stands", () => 
 });
 
 describe("the first fight the owner plays asks for an order (fork fell-turn's lines, LN20 (1), LN23 (1))", () => {
-  it("the starter holds a card that changes the cards to its right, a thing that stands, and a hit that reads what fired to its left", () => {
+  it("the starter holds a card that changes the cards to its right, a thing that stands, and a hit that grows with what stands", () => {
     const ops = STARTER.flatMap((k) => KINDS[k].course.ops.map((o) => o.op));
-    expect(ops).toEqual(expect.arrayContaining(["tier", "twice", "follow"]));
+    expect(ops).toEqual(expect.arrayContaining(["tier", "twice", "hitStanding"]));
     expect(STARTER.filter((k) => KINDS[k].course.kind === "stands").length).toBeGreaterThanOrEqual(2);
   });
 
-  it(`Wolves at the Fold with the bare starter, 20 dev seeds, the reference player: order beats a random order in at least ${(FIRST_MINUTE.order * 100).toFixed(1)}% of turns, and a budget turn could replace under ${(FIRST_MINUTE.budget * 100).toFixed(1)}%`, async () => {
+  it(`Wolves at the Door with the bare starter, 20 dev seeds, the reference player: order beats a random order in at least ${(FIRST_MINUTE.order * 100).toFixed(1)}% of turns, and a budget turn could replace under ${(FIRST_MINUTE.budget * 100).toFixed(1)}%`, async () => {
     const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20 });
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 60_000);
 
-  // T5 r3 looker-rules R3: the owner plays the Fell on Hard first, and the lines were read on Regular alone.
+  // T5 r3 looker-rules R3: the owner plays the meadow on Hard first, and the lines were read on Regular alone.
   it("on Hard, as the owner plays it first, the first fight with the bare starter and Hard's Rubble holds the same two lines", async () => {
     const m = await firstMinute({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty: "hard" });
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 60_000);
 
-  // Regression (LN32 (1)): the reference player won Wolves at the Fold on turn 1 with the bare starter on 2 of 20 seeds
-  // at Regular and 3 at Hard, so the first fight's row was laid once and the fight was over. A third wolf now comes in
-  // on turn 2, or at once when the first two fall.
+  // Regression (LN32 (1)): the reference player won the first fight (then Wolves at the Fold) on turn 1 with the bare
+  // starter on 2 of 20 seeds at Regular and 3 at Hard, so its row was laid once and the fight was over. A third wolf
+  // now comes in on turn 2, or at once when the first two fall.
   it("the reference player never wins the first fight on turn 1 with the bare starter, at Regular or Hard", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const recs = fellRecords({ fights: [fightId(1)], decks: ["starter"], seeds: 20, difficulty });
