@@ -1,0 +1,21 @@
+[
+ {
+  "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: morning on a wide green meadow with a river, a wood of round trees, and a grassy hill with a hole in its top and a grey crag standing in the hole. A small girl in a yellow oilskin coat and a rose scarf, with a teal pack, stands alone in the grass with a pick. Wide landscape, side view, low camera.",
+  "out": "raw/panel.intro_meadow.png",
+  "refs": [
+   "../raw/panel.intro_meadow.png",
+   "../raw/char.player.idle.png"
+  ]
+ },
+ {
+  "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: the girl from the reference, the same figure, standing at rest facing right, the pick hanging by her side, full body on a flat pale grey-blue ground.",
+  "out": "raw/char.player.idle.png",
+  "refs": [
+   "../raw/char.player.idle.png"
+  ]
+ },
+ {
+  "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: a pick with a pale blue metal head biting into a glinting pale blue ore vein in blue stone under a strip of green grass, a night sky with a round moon behind. Close view, wide picture.",
+  "out": "raw/card.delve_pick.png"
+ }
+]

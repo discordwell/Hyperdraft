@@ -1,0 +1,7 @@
+{
+ "about": "The words build's W5 answers (2026-12-09, yard/notes/words-build-screens-2.md): the Casebook shows each open lead's card line, never a longer one (BUILD-WORDS W5), so its tooltip's «in full» no longer holds. The old text is the built one, as the boss close's answers took 4a's. Applied with node tools/words/rekey.ts --with <this file>, then apply.ts.",
+ "answers": [
+  { "key": "yard/packages/client/src/shared/theme/symbols.ts:566", "old": "What you have learned, and the open leads in full.", "new": "What you have learned, and the open leads.", "why": "the game's own words speak to you, not of Augie (rule 7). BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds" },
+  { "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3", "old": "What you have learned, and the open leads in full.", "new": "What you have learned, and the open leads.", "why": "the one line that says what the Casebook holds before a player opens it. BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds" }
+ ]
+}

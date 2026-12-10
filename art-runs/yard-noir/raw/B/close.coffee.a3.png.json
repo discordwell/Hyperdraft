@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.coffee.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the old hobo with the eyepatch, in his olive-drab greatcoat, the second shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a hobo camp by the rail yards at night in 1931. An old hobo with wild white hair and a black eyepatch, in a long olive-drab greatcoat, draws a small door in yellow chalk on the open palm of a man's big taped hand held out to him; the chalk and the palm are the focal point. Beside the fire behind them stands a pair of worn work boots with nobody's feet in them. The fire's flames are small flat shapes of white and pale lemon. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across them. The ground is the night sky, a strong absinthe seafoam going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.tuesday.png",
+   "sha256": "463581d84c5de58ab541a664bccfebf7f174ee874e180e8f8e5641e7a68e9950"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "bb4e5bdf99d4c4cafd001826390c3e4957e2f16ebb6c42767bcd9312b01e3724",
+ "generation_id": "6f5d388f-de26-46c7-b1ab-a8fbbdd16884",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-42-42-01a25be6-7ef1-7fe1-8f47-518989edbff0.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be6-7ef1-7fe1-8f47-518989edbff0/exec-5599a987-9861-4d07-9bbc-5bc1c26cce02.png",
+ "wall_seconds": 117.3,
+ "tool_seconds": 82.3
+}

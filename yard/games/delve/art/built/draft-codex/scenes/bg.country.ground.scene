@@ -1,0 +1,9 @@
+size 1800 900
+camera px 4.8 turn 4 pitch 14 ss 2
+origin 0.5 0.85
+sky #684e8e #a08bc8 horizon 0.93 
+object ../props/country-back.vox
+point -15 20 -18 #d6b1ef 88 strength 0.75
+object ../props/country-ledge.vox
+object ../props/lamp.vox at -81 1 19 scale 0.9
+object ../props/pebbles.vox at 54 0 24 scale 0.8

@@ -68,7 +68,10 @@ describe("the manual", () => {
     // One Scene that does the same in several cases is one row naming them all (teeth, 2026-12-07: the Ragman's Loft).
     const rows = md.split("\n").filter((l) => l.startsWith("| "));
     for (const c of acting) expect(rows.some((r) => r.startsWith(`| ${c.scene.name} | `) && r.split(" | ")[1]!.split(", ").includes(c.def.name)), c.def.name).toBe(true);
-    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | Sorkin's Vault, The Ledger Cage, The Roofs | From turn 6 on: Interest: the Ragman gains 2 Grit. On other turns it does nothing. |"]);
+    // By the words table's names (2026-12-09): the Roofs' room is named for itself, and so is the vault's (the words
+    // build's cold look: the vault's forecast named the loft), so the loft's row names its own case.
+    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | The Ragman's Loft | From turn 6 on: Interest: the Ragman gains 2 Grit. On other turns it does nothing. |"]);
+    expect(rows.filter((r) => r.startsWith("| The Ragman's Vault | "))).toHaveLength(1);
   });
 
   it("counts words, not Markdown marks", () => {

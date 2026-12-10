@@ -9,7 +9,7 @@
   "docs": "docs/yard/delve",
   "art": {
     "run": "art-runs/yard-delve",
-    "style": "print",
+    "style": "voxel",
     "references": "docs/yard/delve/style/references.json",
     "table": "content"
   },

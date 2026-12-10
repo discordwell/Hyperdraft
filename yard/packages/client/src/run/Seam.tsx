@@ -5,7 +5,8 @@
 // (set-words.ts), the Ledger's masthead and headline (Ledger.tsx). And the beats between the two cutscenes of a seam:
 // the heal, shown as the HP bar filling with no words.
 
-import type { EndingPanel, Observation } from "@yard/core";
+import type { Content, EndingPanel, Observation } from "@yard/core";
+import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Cutscene } from "../shared/app/seam.ts";
 import { wordsIn } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
@@ -13,7 +14,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { ACT_CARD_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { useHold } from "./hub/parts.tsx";
+import { Face, useHold } from "./hub/parts.tsx";
 import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
 
@@ -30,16 +31,44 @@ export function panelBox(frame: Frame): { readonly w: number; readonly h: number
   return { w, h: (w * 9) / 16 };
 }
 
-/** One panel's lines: Augie's narration plain, as the intro's; a speaker's quoted with the name under it. */
+/**
+ * The portrait of a cutscene's speaker, by the name the panel gives them (content's people: "Dot Pruitt" is `dot`), or
+ * null for one with no portrait.
+ */
+function speakerBust(people: Content["people"], name: string): string | null {
+  const id = Object.values(people).find((p) => p.name === name)?.id;
+  const key = id === undefined ? null : `bust/${id}`;
+  return key !== null && catalogRow(key) !== null ? key : null;
+}
+
+/**
+ * One panel's lines, each beside its speaker's portrait as the intro's are (VOICE.md rule 1, and nobody announces the
+ * speaker): Augie's narration beside his; a speaker with no portrait quoted with the name under it. The words build's
+ * lookers (2026-12-09): right after Augie's line by his face, Act 2's opening put Ida's and Dot's in quote marks with
+ * their names in capitals and no face, the same two women Act 1's panels had shown.
+ */
 function PanelLines(props: { readonly lines: EndingPanel["lines"]; readonly width: number }) {
+  const store = useStore();
   if (props.lines.length === 0) return null;
   return (
     <div className="cutscene-lines" data-cutscene-lines={props.lines.length} style={{ maxWidth: props.width }}>
       {props.lines.map((l, k) =>
         l.narrated === true ? (
-          <p key={k} className="cutscene-line" data-words="story" data-narrated="true">
-            {l.says}
-          </p>
+          // Augie's narration beside his own portrait (VOICE.md rule 1, a face beside every line; owner-lines.md, the end
+          // of Act 1: "Augie, beside his portrait").
+          <div key={k} className="cutscene-said" data-speech="augie">
+            <Face art="bust/augie" act={1} className="cutscene-face" />
+            <p className="cutscene-line" data-words="story" data-narrated="true">
+              {l.says}
+            </p>
+          </div>
+        ) : speakerBust(store.game.content.people, l.name) !== null ? (
+          <div key={k} className="cutscene-said" data-speech={l.name}>
+            <Face art={speakerBust(store.game.content.people, l.name)!} act={1} className="cutscene-face" />
+            <p className="cutscene-line" data-words="story" data-speaker={l.name}>
+              {l.says}
+            </p>
+          </div>
         ) : (
           <blockquote key={k} className="cutscene-line" data-words="story" data-speaker={l.name}>
             “{l.says}”<footer className="kicker">{l.name.toUpperCase()}</footer>

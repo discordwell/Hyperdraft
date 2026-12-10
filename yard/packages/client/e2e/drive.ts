@@ -26,17 +26,13 @@ async function visible(page: Page, css: string): Promise<boolean> {
 }
 
 /**
- * Rule 186: between two acts the client plays the seam and holds the next act's cold open behind its office. A player
- * goes on through it (Esc on the close and each cutscene, a key on the heal and the act card), reads the office's call,
- * opens the case file and follows its one card, the cold open, whose case card then plays.
+ * Rule 186: between two acts the client plays the seam and holds the next act's cold open behind it. A player goes on
+ * through it (Esc on the close and each cutscene, a key on the heal and the act card), and the cold open's fight follows
+ * the opening's last picture, its name over the first frame (BUILD-WORDS W3: no office on an act's day 1).
  */
 export async function followSeam(page: Page): Promise<void> {
   for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
-    if (await visible(page, "[data-control=follow-cold-open]")) await page.locator("[data-control=follow-cold-open]").click();
-    else if (await visible(page, "body[data-seam=office]")) {
-      if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
-      else await page.keyboard.press("f");
-    } else await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await waitIdle(page);
   }
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
@@ -66,11 +62,42 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const sp = parseSpendPayload(action.payload)!;
       for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
-        await page.locator(`[data-spend="${uid}"]`).first().click();
+        // In an overlapping hand only a card's left strip shows: a person points at its band there.
+        const band = page.locator(`[data-spend="${uid}"]`).first();
+        const box = await band.boundingBox();
+        await band.click(box === null ? {} : { position: { x: 6, y: box.height / 2 } });
       }
       if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
       if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
+      await pressKey(page, key);
+      return;
+    }
+    case "scryPlace": {
+      // The scry panel shows every card at once (the owner, 2026-12-06, BRIEF 5.12) and its DONE carries the arrangement
+      // as the answer: a number picks a card of the kept row, Backspace sends it to the tray, Left moves it earlier.
+      const shown = await page.evaluate(() => {
+        const p = (window as unknown as { __yard: { observation(): { screen: { pending: { window: { uid: number }[]; revealed: { uid: number }[] } } } } }).__yard.observation().screen.pending;
+        return [...p.window, ...p.revealed].map((c) => c.uid);
+      });
+      const want = action.window as readonly number[];
+      let kept = [...shown];
+      const digit = async (n: number) => {
+        for (const ch of n === 10 ? "0" : String(n)) await page.keyboard.press(ch);
+      };
+      for (const uid of shown.filter((u) => !want.includes(u))) {
+        await digit(kept.indexOf(uid) + 1);
+        await page.keyboard.press("Backspace");
+        kept = kept.filter((u) => u !== uid);
+      }
+      for (let i = 0; i < want.length; i++) {
+        const j = kept.indexOf(want[i]!);
+        if (j === i) continue;
+        await digit(j + 1);
+        for (let k = 0; k < j - i; k++) await page.keyboard.press("ArrowLeft");
+        kept.splice(j, 1);
+        kept.splice(i, 0, want[i]!);
+      }
       await pressKey(page, key);
       return;
     }
@@ -84,7 +111,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "offDuty":
     case "walkBeat": {
       // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
-      // Esc, a passage's), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
+      // Esc), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
       // A day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) asks before the key shows.
       const at = action.t === "offDuty" ? `[data-ask-off="${action.what}"]` : null;
       for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)) && !(at !== null && (await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`))); i++) {
@@ -93,10 +120,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         } else await page.keyboard.press("Escape");
       }
       // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
-      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
-        if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
-        await page.locator(at).first().click();
-      }
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) await page.locator(at).first().click();
       await pressKey(page, key);
       return;
     }
@@ -111,11 +135,9 @@ const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g
 export async function openDayOff(page: Page, what: "rest" | "study" | "fence"): Promise<void> {
   const at = `[data-ask-off="${what}"]`;
   for (let i = 0; i < 3 && !(await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`)); i++) {
-    if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
     if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) await page.locator("[data-thing=wall_map]").click();
     else await page.keyboard.press("Escape");
   }
-  if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
   await page.locator(at).first().click();
   await expect(page.locator(`[data-region=dayoff-look][data-look=${what}]`)).toBeVisible();
 }

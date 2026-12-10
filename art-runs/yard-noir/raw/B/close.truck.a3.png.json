@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.truck.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the thin laundry driver in the lilac-grey jacket, as his full figure. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the end of a lake pier at night in 1931. A thin, pale man of thirty in a soaked laundry driver's jacket of lilac-grey drill stands dripping, holding both hands open toward us, each palm marked with a pale yellow chalked door with a small stick figure in it; his palms are the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across him. The ground is the night sky over the water, a strong absinthe seafoam going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/person.laundry_driver.png",
+   "sha256": "e5bbbfb0657e761d718c88087680ffb8fce8f141a6d951c527469136df23f5ee"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "072f84044ad420f9373d19ead38268623a88619c03b09987ace6b4324c92faca",
+ "generation_id": "378b015e-53ac-4e8f-ade9-d654201b16a8",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-40-34-01a25be4-8a76-7ea0-8bb9-3706252ec61a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be4-8a76-7ea0-8bb9-3706252ec61a/exec-f7683472-5627-4093-b248-6f73647ed1ec.png",
+ "wall_seconds": 178.7,
+ "tool_seconds": 118.0
+}

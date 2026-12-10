@@ -17,9 +17,20 @@ export type ClientProfile = Profile & {
   readonly introSeen: number;
   /** First-time teaching lines already shown, by id (§8); each shows once a profile. */
   readonly taught: readonly string[];
+  /**
+   * The people whose name has shown under their face, by who they are (a person or bust id): a name shows the first time a
+   * profile meets that person, on a plate, a line's face or a lead card, and not again (BUILD-WORDS W9, 2026-12-09).
+   */
+  readonly named: readonly string[];
 };
 
-export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: 0, taught: [] };
+/**
+ * The profile has pressed an enemy and seen its moves: its plates stop saying so (VOICE.md rule 7, a note that teaches
+ * shows once a profile; the words build's cold look, 2026-12-09: every enemy hover repeated it).
+ */
+export const ENEMY_PRESS = "enemy-press";
+
+export const NEW_CLIENT_PROFILE: ClientProfile = { ...NEW_PROFILE, deaths: [], room9Seen: [], introSeen: 0, taught: [], named: [] };
 
 /** The profile once a run has ended. */
 export function afterRunEnded(profile: ClientProfile, state: GameState, result: "won" | "lost"): ClientProfile {
@@ -39,6 +50,7 @@ export function parseProfile(raw: unknown): ClientProfile {
     // A profile saved before the intro had versions stored `true`, for the first intro.
     introSeen: introSeenOf(r.introSeen),
     taught: Array.isArray(r.taught) ? r.taught.filter((t): t is string => typeof t === "string") : [],
+    named: Array.isArray(r.named) ? r.named.filter((t): t is string => typeof t === "string") : [],
   };
 }
 

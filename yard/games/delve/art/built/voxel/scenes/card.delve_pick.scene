@@ -1,0 +1,7 @@
+# A card's picture: a stone pick biting a seam of bluesilver. The subject fills the middle, which is what a card's window shows.
+size card
+camera px 15 turn 14 pitch 18 ss 2
+origin 0.207 0.852
+sky #2a4692 #6f9cd8 horizon 0.9 stars
+point 30 12 12 #c8ffe0 30 strength 0.8
+object ../props/card_pick.vox keyline creases fog #4668ae 30 140 0.4

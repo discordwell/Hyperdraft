@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
-import { A1_2, A1_9, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
+import { A1_2, A1_9, BIG_SAL, BIG_SAL_OFFICE, cardWords, content, leadHooks, noir, noirStory } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
@@ -46,7 +46,7 @@ function closedDaysOff(store: Store): string {
 }
 
 describe("between cases", () => {
-  it("draws each lead in the case file with its pays, days and going cold from the observation, its hook from the content, and its text only when turned over", async () => {
+  it("draws each lead in the case file with its pays, days and going cold from the observation, its bringer's face and one speech from the story, and the marks of what it reads", async () => {
     await assets();
     const { store, obs } = at("a-full-board", (o) => o.screen.view === "board");
     if (obs.screen.view !== "board") throw new Error("not a board");
@@ -66,9 +66,17 @@ describe("between cases", () => {
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
       if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
-      expect(one, l.lead).toContain(leadHooks[l.lead]!);
-      // The whole text is a click away, not on the card at rest.
-      expect(one, l.lead).not.toContain(l.text);
+      // A card whose title says it has no line (the words table, 2026-12-09: the Packard on Pier Nine's).
+      if (leadHooks[l.lead] !== undefined) expect(one, l.lead).toContain(leadHooks[l.lead]!);
+      // BUILD-WORDS W5: the speech is its bringer's, their face in its corner, and the card has no back to turn over.
+      const words = cardWords(noirStory, l.lead, 1, null);
+      if (words.says.length > 0) expect(one, l.lead).toContain(`data-said-by="${words.corner}"`);
+      expect(one, l.lead).not.toContain("data-lead-text");
+      // Rule 105: each flag it reads that the run has set is a mark, its meaning under the pointer, never a sentence on
+      // the card. Regression (W5): the back said them after the lead's text.
+      const marks = (content.leads[l.lead]?.reads ?? []).filter((f) => obs.run.flags.includes(f));
+      expect([...one.matchAll(/data-mark="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s marks`).toEqual(marks);
+      for (const f of marks) expect(one).toContain(`aria-label=". ${obs.run.flagMeanings[f]}"`);
     }
     // The old card's labels and the calendar's words are gone.
     for (const gone of ["OPEN TO", "PAYS", "IF COLD", "ELITE", "YOUR DECK", "OFF DUTY", "Uses the day and 1 off duty", "TODAY", "BOSS"]) expect(markup).not.toContain(`>${gone}<`);
@@ -96,12 +104,13 @@ describe("between cases", () => {
       expect(markup).toContain('data-rarity-mark="rare"');
       return markup;
     };
-    expect(tip([], false)).toContain("Pick one of 5 when the case closes: a Habit, a rare and 3 at elite odds.");
+    // In the words table's words (2026-12-09).
+    expect(tip([], false)).toContain("When the case closes, you pick one of 5 cards: a Habit, a rare and 3 more, likelier to be rare.");
     const retainer = tip(["retainer"], false);
-    expect(retainer).toContain("Pick one of 4 when the case closes: a Habit, a rare and 2 at elite odds.");
+    expect(retainer).toContain("When the case closes, you pick one of 4 cards: a Habit, a rare and 2 more, likelier to be rare.");
     expect(retainer).not.toContain("of 5");
-    expect(tip(["retainer"], true)).toContain("Pick one of 2 when the case closes: a Habit and a rare.");
-    expect(tip([], true)).toContain("Pick one of 3 when the case closes: a Habit and 2 rares.");
+    expect(tip(["retainer"], true)).toContain("When the case closes, you pick one of 2 cards: a Habit and a rare.");
+    expect(tip([], true)).toContain("When the case closes, you pick one of 3 cards: a Habit and 2 rares.");
   });
 
   it("puts every open lead on the map as a pin at its case's spot, a split lead's routes as two", async () => {
@@ -148,16 +157,20 @@ function boardOn(day: number, actLog: { readonly followed: number; readonly last
 // is followed in the act and none on the day after another (rule 109). The board says which (`offDutyNot`) and how many
 // of those left the act's days still allow (`offDutyUsable`).
 describe("the board's days off, earned (ruling 22)", () => {
-  it("closes every day off with the board's own reason before a lead is followed, and the day after a day off", async () => {
+  // BUILD-WORDS W4: a padlock where CLOSED stood, and its reason under the pointer in the words table's sentences
+  // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
+  it("closes every day off with a padlock and the table's reason before a lead is followed, and the day after a day off", async () => {
     await assets();
+    const why = { 2: "Follow a lead from the map first.", 5: "You can't take a day off two days running." } as const;
     for (const [day, log] of [[2, { followed: 0, lastOffDuty: 0 }], [5, { followed: 2, lastOffDuty: 4 }]] as const) {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
       expect(board.offDutyNot, `day ${day}`).not.toBeNull();
       const markup = closedDaysOff(store);
       for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-dayoff": what, "data-closed": "true" }), `day ${day} ${what}`).toHaveLength(1);
-      // A sentence with its stop (Her Mark 4a's look, nit: the shut reasons had none).
-      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${board.offDutyNot}."`);
+      expect(markup, `day ${day}`).toContain(`aria-label="Rest: closed today. ${why[day]}"`);
+      expect(markup, `day ${day}: no word CLOSED`).not.toMatch(/>CLOSED</);
+      expect(tagsWith(markup, { "data-padlock": "true" }).length, `day ${day}: padlocks`).toBeGreaterThanOrEqual(3);
     }
     // Regression (Her Mark 4a's look, finding 7): the day after the cold open, which Acts 2 and 3 follow from the
     // office, "until you have followed a lead this act" read false. The cold open is not a lead (rule 107).
@@ -233,7 +246,9 @@ describe("an elite's reward", () => {
 
   // Trunk check B: the take's name was tested only as the engine's field (sim/test/elite-take.test.ts) once the
   // client's test went (deeff1a3); this reads it on the screen.
-  it("names its take on the take's own screen, after the relic and the card", async () => {
+  // BUILD-WORDS W6 (2026-12-09): no heading over the cards; the elite's portrait heads the receipt and says whose take
+  // they are. Regression: the take's screen headed the cards «BIG SAL'S TAKE».
+  it("heads the take's receipt with the elite's portrait, and no heading over its cards", async () => {
     await assets();
     const { game, states } = salSpendGame();
     const read = states.find((x) => x.screen.screen === "encounter" && x.screen.enc.progress.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled)));
@@ -253,15 +268,17 @@ describe("an elite's reward", () => {
       next = legalActions(game, s).find((l) => l.action.t === "takeRelic" || l.action.t === "skipCard");
     }
     const t = testStore();
-    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const caseName = game.content.cases[BIG_SAL_OFFICE]!.name;
+    const receipt = { caseName, way: "cracked" as const, heal: 0, hpAfter: s.run.hp, maxHp: s.run.maxHp, gold: 30, relics: [] };
+    t.store.load(new Session(game, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE, receipt }));
     t.clock.advance(400);
     t.store.timeline.finish();
     const o = t.store.getSnapshot().obs!;
     if (o.screen.view !== "reward" || o.screen.choice.choice !== "card" || o.screen.choice.take === null) throw new Error(`not the take: ${o.screen.view}`);
     const markup = unescape(render(t.store));
-    const title = markup.slice(markup.indexOf('data-region="take"'));
-    expect(title.slice(title.indexOf(">") + 1, title.indexOf("<"))).toBe(o.screen.choice.take.toUpperCase());
-    expect(o.screen.choice.take).toMatch(/take$/);
+    expect(markup).not.toContain('data-region="take"');
+    expect(markup).not.toContain(o.screen.choice.take.toUpperCase());
+    expect(tagsWith(markup, { "data-receipt-head": "bust/big_sal" })).toHaveLength(1);
   });
 });
 

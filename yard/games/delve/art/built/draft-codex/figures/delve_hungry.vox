@@ -1,0 +1,65 @@
+model Lamp_Eater
+use palette
+part body pivot 0 8 0
+  ball -4 10 0 8 8.5 7.7 petrol
+  ball -6 13 0 6 6.5 7 lake
+  box -9 15 2 8 3 4 mint
+  box -11 13 4 6 3 3 mosslight
+  box -8 12 -7 6 3 4 mosslight
+  box -7 17 -5 6 3 4 mosslight
+  ball 3 8 0 7 5.5 7 deepteal
+  box 5 5 -5 4 5 10 mosslight
+  box 7 7 -5 4 5 10 mint
+part hood parent body pivot 2 13 0
+  ball 4 13 0 10 6 10 lake
+  -box 5 7 -6 11 5 12
+  box 1 16 -8 9 3 16 mosslight
+  box 6 13 7 6 4 3 mint
+  box 6 13 -10 6 4 3 mint
+  box 8 11 5 5 3 3 chalk
+  box 8 11 -8 5 3 3 chalk
+  box 11 8 5 2 3 2 canvas
+  box 11 8 -7 2 3 2 canvas
+part jaw parent body pivot 2 6 0
+  box 2 3 -7 10 3 14 petrol
+  box 7 4 -7 7 2 14 mosslight
+  box 10 6 -6 3 1 12 mint
+  box 11 6 -5 1 2 2 chalk
+  box 11 6 3 1 2 2 chalk
+part foot parent body pivot 4 6 6
+  box 2 0 5 7 6 4 deepteal
+  box 6 0 5 4 2 4 mosslight
+part farfoot like foot mirror parent body
+part rear parent body pivot -6 6 5
+  box -9 0 4 5 6 5 petrol
+  box -9 0 4 6 2 5 lake
+part farrear like rear mirror parent body
+pose idle
+  hood rz 7
+pose attack
+  body dx 3 rz -12
+  hood rz 25
+  jaw rz -17
+  foot rz 21
+  farfoot rz 14
+pose hit
+  body dx -2 rz 16
+  hood rz -9
+  jaw rz 13
+  foot rz -22
+pose recover
+  hood rz 15
+  body rz 9 dx -1
+  jaw rz -10
+  foot rz -14
+pose defeat
+  body dy -5 dx -2 rz -14
+  hood rz -8
+  jaw rz 7
+  foot rz -45
+  farfoot rz 25
+pose contact
+  body dx 6 rz -13
+  hood rz -3
+  jaw rz 3
+  foot rz 17

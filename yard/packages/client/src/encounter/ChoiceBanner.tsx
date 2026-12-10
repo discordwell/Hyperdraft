@@ -15,7 +15,7 @@ import { atFoot } from "./place.ts";
 
 /** A hand choice's title and line, from the pending choice. */
 export function handChoiceWords(choice: "topdeck" | "exhaustFromHand", remaining: number): { readonly title: string; readonly line: string } {
-  if (choice === "topdeck") return remaining === 1 ? { title: "PUT A CARD ON TOP OF YOUR DRAW PILE", line: "You draw it next." } : { title: `PUT ${remaining} CARDS ON TOP OF YOUR DRAW PILE`, line: "You draw them next, the last one first." };
+  if (choice === "topdeck") return remaining === 1 ? { title: "PUT A CARD ON TOP OF YOUR DRAW PILE", line: "You draw it next." } : { title: `PUT ${remaining} CARDS ON TOP OF YOUR DRAW PILE`, line: "You draw them next: the last one you put there comes first." };
   return { title: `EXHAUST UP TO ${remaining} CARD${remaining === 1 ? "" : "S"}`, line: `${remaining === 1 ? "It is" : "They are"} gone until the case ends.` };
 }
 

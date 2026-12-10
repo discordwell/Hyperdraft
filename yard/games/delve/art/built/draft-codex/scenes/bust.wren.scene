@@ -1,0 +1,4 @@
+size 620 460
+camera px 22 turn 31 pitch 12 ss 2
+origin 0.48 1.42
+object ../figures/wren.vox pose idle keyline ground

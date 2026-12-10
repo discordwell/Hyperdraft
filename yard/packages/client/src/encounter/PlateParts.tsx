@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
-import { StatusChip, Sym } from "../shared/ui/Sym.tsx";
+import { STATUS_CHIP_H, StatusChip, Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { blockTip, statusKind } from "./chips.ts";
@@ -107,7 +107,7 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
 export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean }) {
   const ghost = props.ghost ?? {};
   return (
-    <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+    <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: STATUS_CHIP_H * props.u, alignItems: "center" }}>
       {STATUSES.flatMap((s) => {
         const now = props.statuses[s];
         const then = ghost[s];

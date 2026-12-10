@@ -1,0 +1,114 @@
+# The house: a hole dug into the foot of the hill, a door and a lampstone, Keld's forge at the door.
+model house
+use palette
+
+part ground
+  box -10 -40 -60  210 40 70  soil cell 8
+  box -10 -2 -60  210 2 70  grassday cell 8
+  box 52 0 6  1 2 1  flower
+  box 52 0 -29  1 2 1  flower
+  box 91 0 1  1 2 1  flower
+  box 140 0 -12  1 1 1  flower
+  box 93 0 -58  1 1 1  grassday2
+  box 127 0 -25  1 1 1  flower2
+  box 163 0 -36  1 1 1  flower
+  box 84 0 -1  1 2 1  flower
+  box 185 0 -55  1 1 1  flower
+  box 110 0 -57  1 1 1  grassday2
+  box 191 0 -45  1 1 1  flower2
+  box -6 0 -3  1 1 1  flower
+  box 84 0 -44  1 1 1  flower
+  box 140 0 -13  1 1 1  flower2
+  box 20 0 8  1 1 1  grassday2
+  box 101 0 -53  1 1 1  grassday2
+  box 124 0 -19  1 2 1  flower2
+  box 165 0 -55  1 1 1  flower2
+  box 125 0 -47  1 2 1  flower2
+  box 133 0 -23  1 1 1  flower2
+  box 140 0 3  1 1 1  grassday2
+  box 72 0 1  1 1 1  flower2
+  box 41 0 -13  1 2 1  flower
+  box 54 0 3  1 1 1  flower2
+  box 190 0 -36  1 1 1  flower
+  box 108 0 -57  1 2 1  flower
+  box 163 0 -5  1 2 1  grassday2
+  box 132 0 6  1 2 1  flower
+  box 138 0 -2  1 2 1  flower2
+  box 112 0 -10  1 1 1  flower
+  box 25 0 -7  1 1 1  flower2
+  box 71 0 -18  1 1 1  flower
+  box 131 0 0  1 1 1  flower
+  box 112 0 -43  1 1 1  flower
+  box 90 0 -31  1 1 1  flower
+  box 3 0 -8  1 2 1  flower
+  box 2 0 9  1 1 1  grassday2
+  box 72 0 -58  1 1 1  flower2
+  box 8 0 3  1 2 1  flower
+  box 79 0 -23  1 1 1  flower2
+  box 118 0 -58  1 1 1  flower2
+  box 37 0 -45  1 2 1  grassday2
+  box 147 0 9  1 2 1  flower
+  box 187 0 3  1 2 1  flower
+  box 29 0 8  1 2 1  flower2
+  box 96 0 -32  1 1 1  grassday2
+  box 107 0 0  1 1 1  grassday2
+  box 131 0 -53  1 1 1  flower
+  box 119 0 -49  1 2 1  flower
+  box 27 0 -50  1 2 1  flower
+  box 184 0 -2  1 1 1  flower
+  box 193 0 4  1 1 1  grassday2
+  box 161 0 -50  1 1 1  flower
+  box 33 0 -9  1 1 1  flower
+  box 18 0 -38  1 2 1  grassday2
+  box 110 0 2  1 2 1  grassday2
+  box -8 0 -34  1 1 1  flower
+  box 66 0 -20  1 1 1  flower
+  box 124 0 -20  1 1 1  flower
+  box -8 0 -35  1 1 1  flower2
+  box 176 0 -17  1 1 1  grassday2
+  box 184 0 -9  1 1 1  grassday2
+  box 152 0 6  1 1 1  flower
+  box 163 0 -51  1 1 1  flower
+  box 1 0 -56  1 1 1  flower2
+  box 73 0 -51  1 2 1  grassday2
+  box 101 0 -16  1 1 1  flower
+  box 113 0 -45  1 2 1  flower2
+  box 114 0 -53  1 1 1  grassday2
+  box 164 0 -33  1 1 1  flower2
+part hill
+  ball 70 0 -40  66 44 28  grassday
+  ball 70 -2 -40  67 42 29  soil
+  paint -20 30 -80  200 40 80  grassday2
+  box 49 38 -51  3 5 3  bark
+  ball 50.5 47.2 -49.5  7 5.95 7  leafday
+  ball 45.8 44.4 -49.5  4.8999999999999995 4.2 4.8999999999999995  leafday
+  ball 54.9 45.1 -51  4.55 4.2 4.55  leafday
+  box 91 36 -47  3 4 3  bark
+  ball 92.5 43.6 -45.5  6 5.1 6  leafday
+  ball 88.4 41.2 -45.5  4.199999999999999 3.5999999999999996 4.199999999999999  leafday
+  ball 96.2 41.8 -47  3.9000000000000004 3.5999999999999996 3.9000000000000004  leafday
+part front
+  box 40 0 -14  56 40 8  stonepale cell 8
+  box 36 40 -18  64 6 14  slate cell 8
+  box 60 0 -6  14 26 1  door
+  box 60 24 -6  14 2 1  plank
+  box 46 14 -6  8 8 1  window
+  box 80 14 -6  8 8 1  window
+  box 52 0 -4  5 8 5  stonedeep
+  box 53 8 -3  3 5 3  lampstone
+  box 104 0 -10  16 12 10  stonedeep cell 8
+  box 107 6 -1  10 4 1  forgeglow
+  box 124 0 -4  6 4 4  irondeep
+  box 122 4 -4  10 3 4  iron
+  box 20 0 -8  8 8 8  stone cell 8
+  box 28 0 -8  8 8 8  stone cell 8
+  box 20 8 -8  8 8 8  lampstone cell 8
+  box 28 8 -8  8 8 8  ore cell 8
+  box 149 0 -31  3 12 3  bark
+  ball 150.5 19.2 -29.5  12 10.2 12  leafday
+  ball 142.8 14.4 -29.5  8.399999999999999 7.199999999999999 8.399999999999999  leafday
+  ball 158.4 15.6 -31  7.800000000000001 7.199999999999999 7.800000000000001  leafday
+  box 174 0 -43  3 10 3  bark
+  ball 175.5 16.0 -41.5  10 8.5 10  leafday
+  ball 169.0 12.0 -41.5  7.0 6.0 7.0  leafday
+  ball 182.0 13.0 -43  6.5 6.0 6.5  leafday

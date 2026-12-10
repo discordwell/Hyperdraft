@@ -24,10 +24,10 @@ play Duck #3
 spend Jab #2 + Rough Up #5
 spend Jab #1
 take Index Cards
-fence
+shop
 buy The Long Con for 75
 buy Fire Escape for 50
-leave the fence
+leave the shop
 follow The Cigar Box
 play The Long Con #14
 play Fire Escape #15
@@ -91,10 +91,10 @@ play Jab #1 -> The Peacoat 3
 end turn
 take Index Box
 take Everybody Freeze
-fence
+shop
 buy Index Cards for 50
 buy Deduce for 25
-leave the fence
+leave the shop
 follow The Jungle Under the Viaduct
 play Sacramental Wine #16
 play Walk It Off #19

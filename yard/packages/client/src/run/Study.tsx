@@ -38,7 +38,7 @@ export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readon
 
 /** DONE: the one way out, with what it leaves unused in its tooltip. */
 function Done(props: { readonly actionKey: string | null; readonly left: number }) {
-  const tip = useTip({ title: "Done studying", line: props.left > 0 ? `${props.left} ${props.left === 1 ? "upgrade goes" : "upgrades go"} unused. The day ends.` : "The day ends." });
+  const tip = useTip({ title: "Done studying", line: props.left > 0 ? `You still have ${props.left} ${props.left === 1 ? "upgrade" : "upgrades"}. The day ends anyway.` : "The day ends." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="done">
       DONE
@@ -48,7 +48,7 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
 
 /** A card Study can upgrade: its upgraded face with the changes marked, pressed to upgrade it. */
 function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number }) {
-  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "Press it to upgrade it: the struck words and cost become the highlighted ones." });
+  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "" });
   return (
     <ActionButton actionKey={props.actionKey} className="study-card" tip={tip}>
       <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} />
@@ -100,7 +100,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
       </div>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head">
-          <h1 style={{ fontSize: "calc(var(--fs-xl) * 1.5)" }}>STUDY</h1>
+          {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
           <CountPips on={s.left} of={s.left + done.length} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
           <DayMark off="study" taken={!look} />
@@ -122,7 +122,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
                 <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
                   <ScaledCard face={now} act={act} tips={false} />
                   <span className="plus-stamp">
-                    <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: `${now.name} was upgraded on this visit.` }} />
+                    <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: "" }} />
                   </span>
                 </div>
               );

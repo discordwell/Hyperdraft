@@ -5,7 +5,7 @@
 // are the first game's art tables' tests: games/four-dollars/art/art.test.ts (M2).
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
+import { noir, noirCity, noirStory } from "@yard/content-noir";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
@@ -86,6 +86,15 @@ describe("content names no character the catalog lacks", () => {
     expect(speakers.size).toBeGreaterThan(5);
     for (const p of speakers) expect(keys.has(`bust/${p}`), p).toBe(true);
     for (const p of SPEAKERS) expect(PEOPLE as readonly string[], p).not.toContain(p);
+  });
+
+  // Regression (the words build's graphics loop, 2026-12-09): a lead's pin and station show its case's speaker's face, and
+  // Big Sal's and the pour man's asked for busts the catalog did not know, an error on the map and the district pages.
+  it("knows the bust of every case's speaker, the face its lead's pin shows", () => {
+    const faces = noirStory.cases.map((c) => c.speaker).filter((s): s is string => s !== undefined && s !== "augie");
+    expect(faces.length).toBeGreaterThan(10);
+    for (const f of faces) expect(keys.has(f), f).toBe(true);
+    for (const f of Object.values(noirCity.contact)) if (f !== undefined) expect(keys.has(f), f).toBe(true);
   });
 
   it("has the Debtor's own figures (art top-up 3), each with every enemy pose, after the Debtor's rows", () => {

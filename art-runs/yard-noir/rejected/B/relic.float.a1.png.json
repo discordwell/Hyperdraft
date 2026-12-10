@@ -1,0 +1,15 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/relic.float.png",
+ "prompt": "One object for a small game icon, seen from slightly above at a three-quarter angle, centred, filling about 70% of the canvas, with clear margins. Object: A thick roll of worn paper banknotes in the pale sage green of old bills, their printing faded to nothing, held tight by a red rubber band, with no handkerchief and nothing else.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One object, seen close, painted in a few large shapes so it reads at a glance at a small size. No glow, no rim light, no sparkle.\nBackground: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "9b3d32ebbe06e32fbacbbad30f1d5990384b98428a5681dc381a9844b5cfb0c5",
+ "generation_id": "4627b34e-b030-43b2-9c67-4d7c249e0ca9",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/08/rollout-2026-12-08T00-49-39-01a2546a-4356-7933-8982-585e916fb39c.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a2546a-4356-7933-8982-585e916fb39c/exec-5c308ac9-58a4-40e8-9c04-0bbd4d1bb3e6.png",
+ "wall_seconds": 62.3,
+ "tool_seconds": 41.0
+}

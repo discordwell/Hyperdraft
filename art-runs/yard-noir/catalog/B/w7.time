@@ -1,0 +1,11 @@
+start 2026-12-09T17:45:12Z 1796838312
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/lead.pit_mouth.png", "status": "ok", "mode": "RGB", "wall_seconds": 83.8, "tool_seconds": 24.4}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/panel.room9.face_down.png", "status": "ok", "mode": "RGB", "wall_seconds": 84.5, "tool_seconds": 18.1}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/bg.case.chalk_on_the_water_tower.png", "status": "ok", "mode": "RGB", "wall_seconds": 105.2, "tool_seconds": 19.5}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/parts/office.glass.super.png", "status": "ok", "mode": "RGBA", "wall_seconds": 76.5, "tool_seconds": 31.6}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/office.prop.landing_lamp.png", "status": "ok", "mode": "RGBA", "wall_seconds": 57.2, "tool_seconds": 27.0}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/parts/office.glass.motorman.png", "status": "ok", "mode": "RGBA", "wall_seconds": 79.1, "tool_seconds": 35.3}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/office.window.3.lamps.png", "status": "ok", "mode": "RGB", "wall_seconds": 50.4, "tool_seconds": 23.5}
+{"jobs": 7, "failed": 0, "skipped": 0}
+exit 0
+end 2026-12-09T17:48:43Z 1796838523

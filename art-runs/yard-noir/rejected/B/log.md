@@ -132,3 +132,42 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - panel.a2.home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
 - panel.end.court.a1.png (attempt 1): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the coin-sized knot becomes the carbon on the open handkerchief
 - panel.doorstep_home.a3.png (attempt 3): Story v3 (Her Mark, 2026-12-08): set aside to be painted again from it: the knot becomes the carbon on the open handkerchief
+- close.fire.a1.png (attempt 1): Words-art (2026-12-09): the detective painted beside her in his tan coat while she wore it too: two tan coats
+- bg.case.closing_time_at_the_anchor.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: Haller's grey felt hat on the bar (BUILD-WORDS §4 Act 1)
+- bg.case.sorkin_writes_everything_down.a2.png (attempt 2): Words-art (2026-12-09): set aside to be painted again from it: pawned silver on a high shelf, a blank ticket tied to each (BUILD-WORDS §4 Act 1)
+- bg.case.the_school_on_cable_street.a3.png (attempt 3): Words-art (2026-12-09): set aside to be painted again from it: the pupils' small coats empty on pegs (BUILD-WORDS §4 Act 1)
+- panel.a1.book.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the room dark behind them
+- panel.a1.hill.a3.png (attempt 3): Words-art (2026-12-09): set aside to be painted again from it: the window over the city's lights
+- panel.a2.office.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the sheaf the miners' papers, an X at each foot
+- panel.a2.pithead.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: blanks on the poster and the headframe for the client's words
+- panel.a2.dawn.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: women still waiting as the cage empties
+- piece.taper.a1.png (attempt 1): Words-art (2026-12-09): a soft glow round the flame, 27% of the canvas half-clear haze (no glow, packet B)
+- panel.room9.face_down.a1.png (attempt 1): Words-art (2026-12-09): a stranger in a navy suit painted at the table; the scene has nobody in it
+- lead.pit_mouth.a1.png (attempt 1): Words-art (2026-12-09): a man in a fedora and coat in front, a second detective who is not Augie; the card shows the crates and nobody
+- panel.a2.dawn_walt.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: the same moment as the new dawn, women still waiting
+- bg.case.chalk_on_the_water_tower.a1.png (attempt 1): Words-art (2026-12-09): set aside to be painted again from it: a pair of boots standing empty under the tower (BUILD-WORDS §4 Act 1)
+- card.sneaky_pete.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.sleeve_holdout.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.little_black_book.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.telephone_slug.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- relic.float.a1.png (attempt 1): Words-art (2026-12-09; chrome.pictures.md): the name changed (words.json); painted again from its new brief
+- close.dots_room.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: one row underlined in one column, not a line across all four
+- close.sal.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the clean row twice a ruled row's height and the page's full width, no finger over it
+- close.anchor.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the hat a working man's battered brown felt hat, nothing grey, no black ribbon
+- bg.case.closing_time_at_the_anchor.a2.png (attempt 2): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the hat on the bar a working man's battered brown felt hat, the layout and stage band kept
+- close.numbers_man.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the two crouching men gone; fewer, larger slips, one flat and square to us
+- lead.fish_trucks.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the cab dark, nobody at the wheel (the driver wore the detective's costume)
+- close.last_call.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the seal a plain ring with a small lamp, no eagle
+- close.hill_account.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the clean row three ruled rows tall and the right page's full width
+- close.stewards_report.a1.png (attempt 1): Words-art 2 (2026-12-09; yard/notes/words-art-check.md): set aside to be painted again from it: the receipt at least a quarter of the picture's width and height, flat and untilted
+- card.sneaky_pete.a2.png (attempt 2): Words-art 2 (2026-12-09; words-art-check.md): the bottle stood up the full height, so the card's 3:1 band cut off its neck and cork; painted again lying on its side
+- bust.road_kid.a1.png (attempt 1): Words-art 2 (2026-12-09; check-a.md item 5): a grey newsboy cap over dark hair, as the jungle's road kid (the Pickpocket) wears; painted again bare-headed and straw-blond
+- close.hill_account.a2.png (attempt 2): Words-art 2 (2026-12-09): the band three ruled rows tall on a right page about 400 px wide: 309 x 87 clear, 23 px type for the 66-character line, 14 px at 1024 wide (blank.py); under the 15 px bar
+- relic.sleeve_holdout.a2.png (attempt 2): Words-art 2 (2026-12-09; yard-words chrome.pictures.md, the maintainer's ruling): the relic is Sleeve Holdout again, 'the rig up a coat sleeve holding a card'; this was Inside Pocket's picture (a coat's inside pocket)
+- person.company_guard.a1.png (attempt 1): Words-art 2 (2026-12-09): a slate-blue greatcoat and a police-like cap, slate blue on Section Four's Prussian band; the table now says olive drab with khaki trousers (packet B legs)
+- person.chairman_seated.a1.png (attempt 1): Words-art 2 (2026-12-09): his head and eyes turned to screen-right while he is staged on the dais at the right facing the room (screen-left)
+- office.glass.road_kid.part.a1.png (attempt 1): Words-art 2 (2026-12-09): the door-glass figure of the chalk boy (raw/B/parts/office.glass.road_kid.png), painted again from his new bust, bare-headed and straw-blond
+- close.down_number_nine.a1.png (attempt 1): words-art 3 (words-art-check-2.md): the stencil panels 209 x 62 and 210 x 66 at the right edge, outside a 1024-wide close's cover window; painted again from this picture, the crates nearer and in the middle
+- person.marked_man.a1.png (attempt 1): words-art 3 (words-art-check-2.md): a younger man with a clipped moustache, not the Last Car close's gaunt man, and a crisp stroke and cross for chalk; painted again from this figure for the stance
+- person.strand.a1.png (attempt 1): words-art 3 (words-art-check-2.md): a grey felt hat with a dark band in his hand, the gentleman in gray's mark on a man in grey; painted again from this figure, bare-headed and empty-handed
+- bust.stevedore.a1.png (attempt 1): words-art 3 (words-art-check-2.md): at 96 px the Miner's plate bust's twin (red plaid, a tool on the shoulder); painted again from this bust, a jersey and pea jacket, the hook at his belt

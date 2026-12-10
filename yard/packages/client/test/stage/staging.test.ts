@@ -273,7 +273,7 @@ describe("the stage's staging", () => {
     m.run(16);
     expect(m.store.getSnapshot().stage?.line ?? null).toBeNull();
     for (let i = 0; i < 1200 && cueAt(m, "beatOpened") === undefined; i++) m.run(16);
-    expect(m.store.getSnapshot().stage?.line?.says).toBe("That's enough talk.");
+    expect(m.store.getSnapshot().stage?.line?.says).toBe("Boys.");
     m.settle();
     expect(m.store.getSnapshot().stage?.line?.name).toBe("Big Sal");
   });

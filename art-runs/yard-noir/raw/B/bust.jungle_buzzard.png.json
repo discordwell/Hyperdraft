@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.jungle_buzzard.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.\nA head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.\nA hobo camp's bully, an old tramp who preys on the other tramps at their fire, a man in his sixties, an adult.\nHe is the old tramp of his figure: wild grey hair and a long grey beard, a hooked nose and hard, hungry eyes, a ragged red blanket over a torn grey-blue coat; a brown glass bottle clutched to his chest in one fist, his shoulders hunched up round his neck over it like a buzzard's.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/char.jungle_buzzard.idle.png",
+   "sha256": "0a232bb28dd21f32486468371fcbe8135ed481ceee1d2713dcb4c5c4e1df43b5"
+  }
+ ],
+ "width": 1447,
+ "height": 1087,
+ "mode": "RGBA",
+ "sha256": "4fd094f9dfe28b34af58cfca1a20786d2428eb65ffed4d67485e49fb243ec444",
+ "generation_id": "53cab2ec-172a-4dfc-a1a0-10f0679b728c",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T13-01-30-01a25c2e-a4bf-72e2-8ce5-27122e0ff69a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c2e-a4bf-72e2-8ce5-27122e0ff69a/exec-882a7978-1340-4aa6-b4dd-0373897880cb.png",
+ "wall_seconds": 64.2,
+ "tool_seconds": 32.0
+}

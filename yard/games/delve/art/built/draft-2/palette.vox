@@ -1,0 +1,126 @@
+# The diorama's one palette (T6 r4, draft-2). Each place takes its ground from sky, water, moss and stone; the cast
+# takes colours its ground does not. No flame anywhere: the only warm lights are ore and Keld's small forge.
+# colour <key> #rrggbb [glow 0..1] [jitter 0..1]
+
+# Wren: a yellow oilskin, a rose scarf, a sea-glass pack, a bluesilver pick
+colour coat        #e7c53a
+colour coatdeep    #c8aa2c
+colour toggle      #f4efe0
+colour trouser     #3e5a8c
+colour trouserdeep #2f4670
+colour boot        #5a4a80
+colour scarf       #e0507e
+colour scarfdeep   #b83a66
+colour skin        #f0c8aa
+colour skindeep    #d9a88c
+colour cheek       #ee9aa0
+colour hair        #6a4c94
+colour eye         #1c2040
+colour pack        #2f9e8f
+colour packdeep    #23786f
+colour blanket     #e9e2cf
+colour glove       #5a4a80
+colour wood        #8a7360
+colour wooddeep    #6a5850
+colour bsilver     #b9d4f0
+colour bsilverdeep #7f9fcf
+
+# the King: lilac stone, a sea-green robe, roots in a pale beard, a crown of rough ore
+colour kstone      #a49bc0
+colour kstonedeep  #7d7399
+colour robe        #2e8a6e
+colour robedeep    #237560
+colour trim        #e8c95a
+colour beard       #d9dce6
+colour beardshade  #b7bccb
+colour root        #6a4c80
+colour crownore    #f2cf55 glow 0.35
+colour crownwhite  #f4f8ff glow 0.5
+colour crownrose   #f07aa8 glow 0.4
+colour keye        #ffe9a0 glow 1
+
+# Keld the smith: a blue shirt, a plum apron, grey hair, a hammer
+colour shirt       #3f74c8
+colour shirtdeep   #2f5a9e
+colour apron       #5a4458
+colour aprondeep   #54405c
+colour greyhair    #cfd3dc
+colour iron        #8fa6c0
+colour irondeep    #687f9c
+
+# the risen stone: a lilac boulder with lime lichen and rime
+colour rstone      #8f88a8 jitter 0.08
+colour rstonedeep  #6c6688 jitter 0.08
+colour lichen      #b4d44a jitter 0.1
+colour rime        #e6f6ff jitter 0.03
+colour seye        #d8fff0 glow 1
+
+# the lake eel: a violet back, a rose belly, a glowing fin
+colour eelback     #6a40b8
+colour eelbackdeep #5a38a0
+colour eelbelly    #f08ab8
+colour eelfin      #9a6ae0 glow 0.2
+colour eeleye      #e0fff4 glow 1
+colour maw         #3e2456
+
+# the lamp-eater: pale lime, a wide maw, gold inside when fed
+colour eater       #b8d68a
+colour eaterdeep   #86ae62
+colour eaterglow   #ffd76a glow 1
+colour claw        #e9e2cf
+
+# the meadow by night, and by day
+colour grass       #48a86a jitter 0.06
+colour grass2      #52b060 jitter 0.06
+colour grassday    #6cc04a jitter 0.06
+colour grassday2   #8ad058 jitter 0.06
+colour soil        #7a5c9a jitter 0.06
+colour soildeep    #644a84 jitter 0.06
+colour stone       #7088b0 jitter 0.07
+colour stonedeep   #56698e jitter 0.07
+colour stonepale   #9fb2d0 jitter 0.05
+colour leaf        #2e7a6a jitter 0.07
+colour leafday     #3f9a5a jitter 0.07
+colour bark        #5d4e60 jitter 0.05
+colour flower      #f2a0d0
+colour flower2     #e8e47a
+colour snow        #eef4fb jitter 0.03
+colour lampstone   #d6ffe6 glow 1
+colour lampglow    #8ff0c0 glow 0.7
+colour slate       #4f6f9a jitter 0.06
+colour plank       #7d6a78 jitter 0.05
+colour door        #3f6f9e jitter 0.03
+colour window      #fff2b8 glow 0.9
+colour forgeglow   #ffc070 glow 1
+
+# the caves of the King's Stair
+colour cave        #3a9490 jitter 0.07
+colour cavedeep    #2a6890 jitter 0.07
+colour cavegrey    #74a094 jitter 0.06
+colour moss        #6ff0c8 glow 0.6 jitter 0.08
+colour water       #3a9ae8 glow 0.15 jitter 0.03
+colour waterdeep   #2a74c0 glow 0.1 jitter 0.03
+colour stair       #9a86d0 jitter 0.05
+
+# the Old Country under its stone sky
+colour vstone      #8e54c4 jitter 0.07
+colour vstonedeep  #6a3a9e jitter 0.07
+colour indigo      #4656b4 jitter 0.06
+colour vpale       #b49ae0 jitter 0.05
+colour starw       #f4f8ff glow 1
+colour starg       #ffd75a glow 1
+colour starr       #ff8ac0 glow 1
+colour rootmetal   #b8f0e0 glow 0.3
+
+# ore and the ladder
+colour ore         #8fd8ff glow 0.3 jitter 0.1
+colour lakeiron    #6fd0c0 glow 0.2
+colour oredim      #6f9fc8 glow 0.1
+colour lampdim     #9fd8b8 glow 0.2
+
+# the run's layer: rock the lamp does not reach, and what is dug out
+colour shut        #3e4a6a jitter 0.05
+colour shutsoil    #574076 jitter 0.05
+colour dug         #34405e jitter 0.04
+colour vmid        #a070d0 jitter 0.05
+colour crystal     #e070b0 glow 0.3 jitter 0.06

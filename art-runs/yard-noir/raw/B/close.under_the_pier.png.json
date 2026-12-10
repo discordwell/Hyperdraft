@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.under_the_pier.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the harbor policeman with the grey beard and the wet green cape, the second shows this place, a warehouse under the pier: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: under a lake pier at night in 1931. In front, two wooden crates stand broken open, full of silver plate and silver hand mirrors packed in straw; on each crate's side a long plain stencil panel is a broad, flat, plain band of clean paper left completely empty, with no letters, words, numbers or marks in it, wide enough for six words. Below and behind them, at the water's edge, two harbor policemen in navy tunics and wet bottle-green oilskin capes lift a drowned man out of the dark water by the arms: he wears a wet grey suit, no shoes on his bare feet, and his limp open palms are white with ground-in chalk; the crates are the focal point. A lantern hung on a piling at the upper left is the one light source, its light a clear cream, never orange or amber. The ground is the pier's underside and timbers, a pale cream like fresh paper, never peach or apricot; the water a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.the_gray_homburg.png",
+   "sha256": "858979df74effcfd838c9e741b4c578e668e3d562573bcc1f540deddc693355d"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.harbor_cop.png",
+   "sha256": "0ab8e0fb550b6a38326feb3a0af2bd311ce375293696c8826c43798cf7b2ea67"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "6d64852d7a986cc4605cfe29efec64b5a2080ade514239060a97fe5164a226de",
+ "generation_id": "75c6fedd-ccbc-4cf0-84a3-1e3ee1635cf1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T10-59-42-01a25bbf-23a5-7b51-a4d0-3d19b744e705.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bbf-23a5-7b51-a4d0-3d19b744e705/exec-9590affb-8cc2-4a95-89b9-4b45a4a3bdb1.png",
+ "wall_seconds": 55.2,
+ "tool_seconds": 27.8
+}

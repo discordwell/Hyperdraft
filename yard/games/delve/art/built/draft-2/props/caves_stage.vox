@@ -1,0 +1,141 @@
+# The caves of the King's Stair: teal stone, still water, moss that glows, the stair rising.
+model caves_stage
+use palette
+
+part ground
+  box 0 -8 -40  176 8 48  cavegrey cell 8
+  box 0 -88 -40  176 80 48  cave cell 8
+  paint 0 -1 -40  176 1 48  cavegrey
+  box 42 -33 8  3 1 1  moss
+  box 43 -32 8  2 1 1  moss
+  box 122 -20 8  1 1 1  moss
+  box 122 -19 8  1 1 1  moss
+  box 129 -30 8  1 1 1  moss
+  box 129 -29 8  1 1 1  moss
+  box 94 -17 8  3 1 1  moss
+  box 95 -16 8  1 1 1  moss
+  box 37 -21 8  1 1 1  moss
+  box 37 -20 8  1 1 1  moss
+  box 111 -23 8  2 1 1  moss
+  box 112 -22 8  1 1 1  moss
+  box 84 -29 8  2 1 1  moss
+  box 84 -28 8  2 1 1  moss
+  box 5 -42 8  4 1 1  lakeiron
+  box 5 -41 8  1 1 1  lakeiron
+  box 5 -32 8  2 1 1  lakeiron
+  box 6 -31 8  2 1 1  lakeiron
+  box 124 -42 8  2 1 1  lakeiron
+  box 124 -41 8  2 1 1  lakeiron
+  box 60 -44 8  2 1 1  lakeiron
+  box 60 -43 8  1 1 1  lakeiron
+  box 31 -29 8  3 1 1  lakeiron
+  box 33 -28 8  2 1 1  lakeiron
+  box 51 -36 8  2 1 1  lakeiron
+  box 52 -35 8  2 1 1  lakeiron
+  -box 84 -6 -38 72 6 18
+  box 84 -6 -38  72 4 18  water cell 8
+  paint 84 -3 -38  72 1 18  waterdeep
+  box 93 0 -8  1 2 1  cavedeep
+  box 81 0 -5  1 1 1  cavedeep
+  box 6 0 -31  1 1 1  cavedeep
+  box 0 0 -5  1 1 1  moss
+  box 146 0 2  1 1 1  moss
+  box 46 0 6  1 1 1  cavedeep
+  box 85 0 -14  1 2 1  cavedeep
+  box 62 0 -30  1 1 1  moss
+  box 44 0 -9  1 1 1  moss
+  box 174 0 -34  1 2 1  moss
+  box 104 0 -26  1 2 1  moss
+  box 88 0 -5  1 2 1  cavedeep
+  box 170 0 -21  1 1 1  moss
+  box 143 0 -32  1 1 1  cavedeep
+  box 123 0 -33  1 1 1  moss
+  box 66 0 6  1 1 1  moss
+  box 107 0 -21  1 1 1  cavedeep
+  box 17 0 -15  1 2 1  moss
+  box 38 0 -6  1 1 1  cavedeep
+  box 35 0 5  1 2 1  cavedeep
+  box 7 0 -23  1 1 1  moss
+  box 94 0 2  1 1 1  cavedeep
+  box 148 0 -6  1 1 1  moss
+  box 136 0 1  1 1 1  moss
+  box 10 0 -10  5 6 5  stonedeep
+  box 10 6 -10  5 1 5  stonepale
+  box 11 7 -9  3 4 3  lampstone
+  box 12 11 -8  1 1 1  lampstone
+part wall
+  box 0 0 -48  8 72 8  cavedeep cell 8
+  box 8 0 -48  8 56 8  cavedeep cell 8
+  box 16 0 -48  8 72 8  cavedeep cell 8
+  box 24 0 -48  8 72 8  cavedeep cell 8
+  box 32 0 -48  8 56 8  cavedeep cell 8
+  box 40 0 -48  8 64 8  cavedeep cell 8
+  box 48 0 -48  8 64 8  cavedeep cell 8
+  box 56 0 -48  8 72 8  cavedeep cell 8
+  box 64 0 -48  8 64 8  cavedeep cell 8
+  box 72 0 -48  8 56 8  cavedeep cell 8
+  box 80 0 -48  8 64 8  cavedeep cell 8
+  box 88 0 -48  8 72 8  cavedeep cell 8
+  box 96 0 -48  8 72 8  cavedeep cell 8
+  box 104 0 -48  8 56 8  cavedeep cell 8
+  box 112 0 -48  8 56 8  cavedeep cell 8
+  box 120 0 -48  8 56 8  cavedeep cell 8
+  box 128 0 -48  8 56 8  cavedeep cell 8
+  box 136 0 -48  8 64 8  cavedeep cell 8
+  box 144 0 -48  8 56 8  cavedeep cell 8
+  box 152 0 -48  8 72 8  cavedeep cell 8
+  box 160 0 -48  8 64 8  cavedeep cell 8
+  box 168 0 -48  8 56 8  cavedeep cell 8
+  box 20 0 -40  14 6 10  stair cell 8
+  box 32 6 -40  14 6 10  stair cell 8
+  box 44 12 -40  14 6 10  stair cell 8
+  box 56 18 -40  14 6 10  stair cell 8
+  box 68 24 -40  14 6 10  stair cell 8
+  box 80 30 -40  14 6 10  stair cell 8
+  box 92 36 -40  14 6 10  stair cell 8
+  box 104 42 -40  14 6 10  stair cell 8
+  box 116 42 -40  6 6 10  stair
+part roof
+  box -8 50 -60  192 24 70  cave cell 8
+  box -6 40 -20  4 10 4  cavedeep
+  box -5 39 -6  2 1 2  moss
+  box 10 40 -25  4 10 4  cavedeep
+  box 11 39 -6  2 1 2  moss
+  box 18 45 -24  4 5 4  cavedeep
+  box 26 40 -6  4 10 4  cavedeep
+  box 27 39 -6  2 1 2  moss
+  box 34 35 -14  4 15 4  cavedeep
+  box 58 45 -16  4 5 4  cavedeep
+  box 66 45 -6  4 5 4  cavedeep
+  box 74 35 -23  4 15 4  cavedeep
+  box 75 34 -6  2 1 2  moss
+  box 82 35 -11  4 15 4  cavedeep
+  box 83 34 -6  2 1 2  moss
+  box 106 45 -26  4 5 4  cavedeep
+  box 107 44 -6  2 1 2  moss
+  box 114 45 -4  4 5 4  cavedeep
+  box 122 40 -15  4 10 4  cavedeep
+  box 138 40 -11  4 10 4  cavedeep
+  box 139 39 -6  2 1 2  moss
+  box 146 40 -7  4 10 4  cavedeep
+  box 147 39 -6  2 1 2  moss
+  box 154 40 -21  4 10 4  cavedeep
+  box 155 39 -6  2 1 2  moss
+  box 162 40 -14  4 10 4  cavedeep
+  box 157 40 -10  1 10 1  moss
+  box 51 44 -18  1 10 1  moss
+  box 81 41 -7  1 10 1  moss
+  box 27 40 -18  1 10 1  moss
+  box 166 46 0  1 10 1  moss
+  box 114 42 -1  1 10 1  moss
+  box 5 41 0  1 10 1  moss
+  box 113 43 -4  1 10 1  moss
+  box 131 43 -8  1 10 1  moss
+  box 1 0 -40  5 2 1  moss
+  box 24 0 -40  4 2 1  moss
+  box 54 0 -40  4 2 1  moss
+  box 75 0 -40  6 2 1  moss
+  box 102 0 -40  7 2 1  moss
+  box 127 0 -40  5 2 1  moss
+  box 150 0 -40  7 2 1  moss
+  box 173 0 -40  7 2 1  moss

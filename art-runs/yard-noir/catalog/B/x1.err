@@ -1,0 +1,14 @@
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.dots_room.png", "status": "ok", "mode": "RGB", "wall_seconds": 65.0, "tool_seconds": 29.1}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.anchor.png", "status": "ok", "mode": "RGB", "wall_seconds": 70.1, "tool_seconds": 30.0}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.sal.png", "status": "ok", "mode": "RGB", "wall_seconds": 73.4, "tool_seconds": 30.0}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/lead.fish_trucks.png", "status": "ok", "mode": "RGB", "wall_seconds": 51.0, "tool_seconds": 20.7}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/bg.case.closing_time_at_the_anchor.png", "status": "ok", "mode": "RGB", "wall_seconds": 60.5, "tool_seconds": 23.0}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.numbers_man.png", "status": "ok", "mode": "RGB", "wall_seconds": 63.3, "tool_seconds": 30.2}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.last_call.png", "status": "ok", "mode": "RGB", "wall_seconds": 47.5, "tool_seconds": 18.7}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.hill_account.png", "status": "ok", "mode": "RGB", "wall_seconds": 62.3, "tool_seconds": 28.7}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/close.stewards_report.png", "status": "ok", "mode": "RGB", "wall_seconds": 58.1, "tool_seconds": 26.2}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/relic.sleeve_holdout.png", "status": "failed", "code": 2, "error": "no image made; Image generation failed with HTTP 400 (`moderation_blocked`). The safety system flagged the prompt for violence. Request ID `7dfcd73f-3e82-49c2-a004-468924c3e378`. [/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T12-49-50-01a25c23-f7d4-7c80-8e17-fe074d9d70fa.jsonl]"}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/card.sneaky_pete.png", "status": "ok", "mode": "RGB", "wall_seconds": 40.0, "tool_seconds": 17.2}
+{"out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/catalog/B/../../raw/B/staging/bust.road_kid.png", "status": "ok", "mode": "RGBA", "wall_seconds": 48.8, "tool_seconds": 21.9}
+{"jobs": 12, "failed": 1, "skipped": 0}
+exit 1

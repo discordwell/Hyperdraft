@@ -26,18 +26,18 @@ export const laterPeople: readonly PersonDef[] = [
   { id: IDA, name: "Ida Pruitt" },
   { id: ROSA, name: "Rosa Quill" },
   // run-whole.md R2: Benny at the Bell's front door, drawn with his elite idle at bystander scale, no line.
-  { id: BENNY, name: "The envelope's sergeant" },
+  { id: BENNY, name: "Benny Lusk" },
   { id: STRAND, name: "Lt. Abel Strand" },
   // Not "Mayor Hale": the boss case's "Defeat Mayor Hale" names the enemy, who is no bystander (lint 20).
-  { id: HALE, name: "The Honorable Ambrose Hale" },
-  { id: CHAIRMAN, name: "The chairman" },
+  { id: HALE, name: "Mayor Hale" },
+  { id: CHAIRMAN, name: "Matt Gorski" },
   { id: OSTROW, name: "Emil Ostrow" },
   { id: MEN_IN_THE_FORMS, name: "The men in the forms" },
   { id: SHIFT_BOSS, name: "The shift boss" },
   // run-whole.md R12: the Sandhog's idle at bystander scale, no line.
-  { id: OLD_SANDHOG, name: "The old sandhog" },
+  { id: OLD_SANDHOG, name: "The old miner" },
   // run-whole.md R12: painted into the Section Four plate, as Act 1's truck driver is painted into his.
-  { id: TRAPPED_SANDHOG, name: "The trapped sandhog" },
+  { id: TRAPPED_SANDHOG, name: "The trapped miner" },
   { id: FOREMAN, name: "The night foreman" },
   // Story v3 7.3: the county clerk asks the plaintiff's name in Act 3's opening, a speaker only, never in a fight.
   { id: CLERK, name: "The clerk" },

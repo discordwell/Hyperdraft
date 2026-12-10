@@ -35,12 +35,12 @@ const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply(
 const spray = action("spray", "Spray", [attack(3, 3), apply("grit", 1, self)], "gun");
 const reload = action("reload", "Reload", []);
 // First pass (lint 8): 9, not section 7's 10, so a Sandhog beside a Bootlegger stays under Act 2's top of 18.
-const pick = action("pick", "Pick", [attack(9)], "club");
+const pick = action("pick", "Pickaxe", [attack(9)], "club");
 const shoreUp = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
-export const CALL_THE_LINE = action("call_the_line", "Call the Line", [summon(SANDHOG, 1, 1)]);
-export const SIGN = action("sign", "Sign", [attack(8)], "club");
-const rally = action("rally", "Rally", [apply("grit", 1, allEnemies)]);
+export const CALL_THE_LINE = action("call_the_line", "Call a Miner Over", [summon(SANDHOG, 1, 1)]);
+export const SIGN = action("sign", "Picket Sign", [attack(8)], "club");
+const rally = action("rally", "Stir Them Up", [apply("grit", 1, allEnemies)]);
 const nightstick = action("nightstick", "Nightstick", [attack(9)], "club");
 const collect = action("collect", "Collect", [gainBlock(10), apply("grit", 1, self)]);
 const rabbitPunch = action("rabbit_punch", "Rabbit Punch", [attack(8)], "fist");
@@ -58,9 +58,9 @@ export const act2Enemies: readonly EnemyDef[] = [
   // Grows: each Spray adds 1 to every bullet (12, then 16, then 20). Reload is his Hesitate; the drum turning is its tell.
   { id: TORPEDO, name: "Torpedo", acts: [2], role: "gunner", hp: 22, pattern: cycle([], [spray, reload]), triggers: [] },
   // Never grows: the honest man, answered by talk in every case he is in (run-whole.md section 9, Act 2 item 5, kept).
-  { id: SANDHOG, name: "Sandhog", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, shoreUp]), triggers: [] },
+  { id: SANDHOG, name: "Miner", acts: [2], role: "honest man", hp: 30, pattern: cycle([], [pick, shoreUp]), triggers: [] },
   // Grows: the room's Grit, every third turn.
-  { id: PICKET_CAPTAIN, name: "Picket Captain", acts: [2], role: "caller", hp: 24, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
+  { id: PICKET_CAPTAIN, name: "Union Man", acts: [2], role: "caller", hp: 24, pattern: cycle([], [CALL_THE_LINE, SIGN, rally]), triggers: [] },
   // Grows: 1 Grit with every envelope he collects.
   { id: FLATFOOT, name: "Flatfoot on the Take", acts: [2], role: "minion", hp: 20, pattern: cycle([action("look_the_other_way", "Look the Other Way", [])], [nightstick, collect]), triggers: [] },
   // Grows: your next hand, one dead card for each Book Him.
@@ -91,13 +91,13 @@ export const act2Elites: readonly EnemyDef[] = [
   // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
   {
     id: GUS, name: "Gus the Bricklayer", acts: [2], role: "elite", hp: 80,
-    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(8, 2)], "knife"), pour, action("hod", "Hod", [attack(16)], "club")]),
+    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(8, 2)], "knife"), pour, action("hod", "Bricks", [attack(16)], "club")]),
     triggers: [],
   },
   // Grows: 2 Grit every third turn. His opener is a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
-    pattern: cycle([action("have_a_drink_augie", "Have a Drink, Augie", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
+    pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
       action("pistol_whip", "Pistol-Whip", [attack(12), apply("shaken", 2, player)], "club"),
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),

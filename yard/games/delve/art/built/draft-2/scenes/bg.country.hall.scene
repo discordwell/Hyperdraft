@@ -1,0 +1,10 @@
+# The Old Country under the stone sky, the fight's ground. Ore-stars, roots, old doors.
+size 2560 1440
+camera px 14.5 turn 0 pitch 16 ss 2
+origin 0 0.545
+keyline outer 2.4 inner 0.8
+sky #3a2e78 #5a4a9a horizon 0.6
+point 12.5 9 -7.5 #8ff0c0 34 strength 1.4
+point 90 40 -20 #ffd75a 60 strength 0.5
+object ../props/country_stage.vox creases
+

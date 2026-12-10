@@ -4,13 +4,18 @@
 // with the run.
 
 import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
-import { actionKey } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 
 export type JournalEntry = {
   readonly key: string;
   /** The action's name, as `actionNames` gives it: the words the text game prints. */
   readonly name: string;
+  /**
+   * The action as a player says it (protocol `spokenName`: no card number, a foe numbered only beside another of its
+   * name), for the LOG drawer; absent in older saves. The words build's lookers (2026-12-09) read "PLAY GUMSHOE #10 ->
+   * THE RAGMAN 5" there.
+   */
+  readonly said?: string;
   readonly t: ActionType;
   /** The run's act and day when the action was taken. */
   readonly act: ActNo;
@@ -38,19 +43,14 @@ export type JournalEntry = {
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
 };
 
+/** The actions a day off's day ends on: Rest itself, Study's and the shop's. */
+const DAY_OFF_ENDS: ReadonlySet<ActionType> = new Set<ActionType>(["offDuty", "upgrade", "finishStudy", "buyCard", "buyRelic", "removeCard", "leaveFence"]);
+
 /**
- * Whether the newest telling's close scene was already said on its day off's own screen: Rest's beat speaks the rest
- * line and the Fence's host speaks hers. The close card then shows only what was handed on, or nothing (hub look,
- * defect 10: the Rest line played at the cot and again in the card; Sorkin's line again after LEAVE).
+ * Whether the newest telling's close is a day off's: a picture with no words, after which there is no walk home, the
+ * day going straight to the next morning in the office (BUILD-WORDS W4; first-run.new.md 41 and 98).
  */
-export function sceneSaid(journal: readonly JournalEntry[]): boolean {
-  const i = journal.findLastIndex((e) => e.told !== undefined);
-  if (i < 0) return false;
-  const told = journal[i]!;
-  for (let j = i; j >= 0; j--) {
-    const e = journal[j]!;
-    if (e.act !== told.act || e.day !== told.day) return false;
-    if (e.t === "offDuty") return e.key === actionKey({ t: "offDuty", what: "rest" }) || e.key === actionKey({ t: "offDuty", what: "fence" });
-  }
-  return false;
+export function toldDayOff(journal: readonly JournalEntry[]): boolean {
+  const told = journal.findLast((e) => e.told !== undefined);
+  return told !== undefined && DAY_OFF_ENDS.has(told.t);
 }

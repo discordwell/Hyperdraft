@@ -60,7 +60,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M8.2 9.9v3.2M12.8 8.7v4.2M17.4 9.6v3.6M5.4 15.2c2.4-.4 5.4-.4 8.2.3" ${CUT(1.5)}/>`,
     name: "Punch",
     title: "Punch {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   knife: {
     family: "attack",
@@ -70,7 +70,7 @@ export const SYMBOLS = {
     svg: `<g transform="rotate(-45 12 12)"><rect x="-1" y="10" width="8.6" height="4" rx="1.6"/><path d="M8.6 9h8.8c3.2 0 6 1.2 7.4 3-2 2-6 3.2-10.6 3.2H8.6Z"/><path d="M8.1 9.4v5.4" ${CUT(1.2)}/></g>`,
     name: "Blade",
     title: "Blade {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   club: {
     family: "attack",
@@ -80,7 +80,7 @@ export const SYMBOLS = {
     svg: `<g transform="rotate(45 12 12)"><path d="M2.2 7.8h8.8L16 10.6v2.8L11 16.2H2.2a4.2 4.2 0 0 1 0-8.4Z"/><path d="M15.6 10.7h6.4v2.6h-6.4Z"/><circle cx="23" cy="12" r="1.9"/></g>`,
     name: "Club",
     title: "Club {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   hook: {
     family: "attack",
@@ -88,7 +88,7 @@ export const SYMBOLS = {
     svg: `<circle cx="14.4" cy="4.4" r="2.6" ${S} stroke-width="2.2"/><path d="M14.4 7v7.6a5.2 5.2 0 0 1-10.4 0V12.4" ${S} stroke-width="3.2"/><path d="M1.6 13.2 4 7.6l2.4 5.6Z"/>`,
     name: "Hook",
     title: "Hook {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   bite: {
     family: "attack",
@@ -96,14 +96,14 @@ export const SYMBOLS = {
     svg: `<path d="M2.4 5.4C6.6 2 17.4 2 21.6 5.4V8.2h-3.4l-1.6 5.2-1.6-5.2H9l-1.6 5.2-1.6-5.2H2.4Z"/><path d="M2.4 18.6c4.2 3.4 15 3.4 19.2 0v-2.8h-3.2l-1.1 3.4-1.1-3.4H7.8l-1.1 3.4-1.1-3.4H2.4Z"/>`,
     name: "Bite",
     title: "Bite {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   bottle: {
     family: "attack",
     svg: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
     name: "Bottle",
     title: "Bottle {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   gun: {
     family: "attack",
@@ -111,7 +111,7 @@ export const SYMBOLS = {
     svg: `<path d="M1 12c1.4-2.8 4-4.2 7.6-4.2v8.4C5 16.2 2.4 14.8 1 12Z"/><rect x="9.6" y="7.8" width="6" height="8.4" rx=".4"/><rect x="16.4" y="6.8" width="1.8" height="10.4" rx=".4"/><path d="M19.6 8.6h3.4M19.6 12h4M19.6 15.4h3.4" ${S} stroke-width="1.5"/>`,
     name: "Shot",
     title: "Shot {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   flame: {
     family: "room",
@@ -142,7 +142,7 @@ export const SYMBOLS = {
     svg: `<path d="M2 22.4C6.4 15.6 10.4 10.6 17.4 5.2" ${S} stroke-width="2.8"/><path d="M17.4 5.2l3.4-3M17.4 5.2l4.4-.6M17.4 5.2l3.2 3M7.4 22.4c2.6-3.6 6.4-6.8 12.2-8.6" ${S} stroke-width="2"/><path d="M19.6 13.8l3-1.8M19.6 13.8l2.8 1.4" ${S} stroke-width="1.6"/>`,
     name: "Reach",
     title: "Reach {n}",
-    line: "{n} damage to you, before your Block.",
+    line: "",
   },
   // --- a body's own state: Block (rule 78: not a status) and the four statuses
   shield: {
@@ -150,14 +150,14 @@ export const SYMBOLS = {
     svg: `<path d="M12 1.8 20.6 5v6.2c0 5.1-3.6 9.1-8.6 11-5-1.9-8.6-5.9-8.6-11V5Z"/>`,
     name: "Block",
     title: "Block {n}",
-    line: "Stops the next {n} damage. Gone when its owner's turn starts.",
+    line: "Stops the next {n} damage. Whoever has it keeps it until their next turn.",
   },
   exposed: {
     family: "status",
     svg: `<circle cx="12" cy="12" r="8.3" ${S} stroke-width="3.2"/><circle cx="12" cy="12" r="3.6"/>`,
     name: "Exposed",
     title: "Exposed {n}",
-    line: "Takes 50% more from attacks. Drops by 1 at the end of its turn.",
+    line: "Whoever has it takes 50% more from attacks. It drops by 1 when their turn ends.",
   },
   shaken: {
     family: "status",
@@ -165,7 +165,7 @@ export const SYMBOLS = {
     svg: `<circle cx="12" cy="12.2" r="8.4"/><ellipse cx="8.9" cy="10.8" rx="1.5" ry="1.9" fill="var(--cut)"/><ellipse cx="15.1" cy="10.8" rx="1.5" ry="1.9" fill="var(--cut)"/><ellipse cx="12" cy="16.2" rx="1.9" ry="2.2" fill="var(--cut)"/><path d="M6.4 7.8 10 6.2M17.6 7.8 14 6.2" ${CUT(1.5)}/>`,
     name: "Shaken",
     title: "Shaken {n}",
-    line: "Deals 25% less with attacks. Drops by 1 at the end of its turn.",
+    line: "Whoever has it deals a third less with attacks. It drops by 1 when their turn ends.",
   },
   bleeding: {
     family: "status",
@@ -182,7 +182,7 @@ export const SYMBOLS = {
     svg: `<circle cx="12" cy="6.4" r="3.4"/><path d="M7.6 11.4h8.8l-1.2 10.8H8.8Z"/><path d="M2.6 13.6h18.8" ${S} stroke-width="4.2"/><ellipse cx="6.4" cy="11.4" rx="3.2" ry="2.6"/><ellipse cx="17.6" cy="11.4" rx="3.2" ry="2.6"/><path d="M2.6 13.6V5.4M21.4 13.6V5.4" ${S} stroke-width="3.6"/><circle cx="2.6" cy="3.6" r="2.4"/><circle cx="21.4" cy="3.6" r="2.4"/>`,
     name: "Grit",
     title: "Grit {n}",
-    line: "+{n} damage on each hit of its attacks. Lasts the whole fight.",
+    line: "Whoever has it deals {n} more damage with each hit of an attack, until the case ends.",
   },
   // --- drinking's third design (BRIEF 5.3; ui-v2 D18)
   drunk: {
@@ -190,7 +190,7 @@ export const SYMBOLS = {
     svg: `<path fill-rule="evenodd" d="${TUMBLER}"/><rect x="12.6" y="8" width="3.4" height="3.4" rx=".5" transform="rotate(14 14.3 9.7)"/>`,
     name: "Drunk",
     title: "Drunk {n}",
-    line: "As your next turn starts, each Attack you draw misses on {m}% and each card loses its symbols on {d}%. Then one drink wears off.",
+    line: "As your next turn starts, each Attack you draw may miss ({m}%), and each card may lose its symbols ({d}%). Then it drops by 1.",
   },
   miss: {
     family: "drinking",
@@ -217,9 +217,9 @@ export const SYMBOLS = {
     // 2026-12-04 (screen look 2, defect 4): the glass inside the round "no" sign; the struck tumbler and the card with its
     // band crossed (dead) were both a struck shape on a red-rimmed chip and swapped at 15 px.
     svg: `<g transform="translate(12 12) scale(.56) translate(-12 -12.2)"><path fill-rule="evenodd" d="${TUMBLER}"/></g><circle cx="12" cy="12" r="9.6" ${S} stroke-width="2.6"/><path d="M5.2 5.2 18.8 18.8" ${S} stroke-width="2.6"/>`,
-    name: "He refuses",
-    title: "He refuses",
-    line: "Ten drinks in, he won't take another.",
+    name: "No more drinks",
+    title: "No more drinks",
+    line: "At Drunk 10 you can't play a Drink card.",
   },
   // --- the board: who comes, who goes
   arrive: {
@@ -237,7 +237,7 @@ export const SYMBOLS = {
     svg: `<path d="M19.4 9.4A7.8 7.8 0 0 0 5.2 7.6" ${S} stroke-width="2.8"/><path d="M2.6 3.8v6.6h6.6Z"/><path d="M4.6 14.6A7.8 7.8 0 0 0 18.8 16.4" ${S} stroke-width="2.8"/><path d="M21.4 20.2v-6.6h-6.6Z"/>`,
     name: "Comes back",
     title: "{names} come in again",
-    line: "Clear the room and they come back, as often as it is cleared.",
+    line: "Each time you clear the room, they come back.",
   },
   flee: {
     family: "board",
@@ -268,7 +268,7 @@ export const SYMBOLS = {
     svg: `<path fill-rule="evenodd" d="M2.8 6.4h12.4l-1.5 15H4.3Zm1.9 1.8.5 5.2h7.6l.5-5.2Z"/>${ADD}`,
     name: "Pours you one",
     title: "Pours you one",
-    line: "+{n} to your drinks.",
+    line: "Adds {n} to your Drunk.",
   },
   hesitate: {
     family: "board",
@@ -293,7 +293,7 @@ export const SYMBOLS = {
     svg: `<circle cx="12" cy="12.6" r="9.4" ${S} stroke-width="2.6"/><path d="M12 7v5.8l3.8 2.4" ${S} stroke-width="2.4"/><path d="M9.4 1.6h5.2" ${S} stroke-width="2.4"/>`,
     name: "Coming",
     title: "Coming",
-    line: "Nothing lands this turn; something is on its way.",
+    line: "It does nothing this turn. Its move comes later.",
   },
   justIn: {
     family: "board",
@@ -303,7 +303,7 @@ export const SYMBOLS = {
     svg: `<path d="M3.4 3h17.2" ${S} stroke-width="2.4"/><path d="M12 3v5.8" ${S} stroke-width="2.6"/><path d="M6.8 17 8.4 10.2C9.4 8.6 11 9.6 12 8.8 13 9.6 14.6 8.6 15.6 10.2L17.2 17Z"/><path d="M1.6 17.4C5 15.2 19 15.2 22.4 17.4 19.6 20.8 4.4 20.8 1.6 17.4Z"/><path d="M7.6 14.6C10 13.8 14 13.8 16.4 14.6" ${CUT(1.6)}/>`,
     name: "Just in",
     title: "Just in",
-    line: "He came in during your turn, so he does not act this turn. Next turn he does this.",
+    line: "It came in during your turn, so it doesn't act this turn. Next turn it does this.",
   },
   // --- the case
   advance: {
@@ -312,7 +312,7 @@ export const SYMBOLS = {
     svg: `<path d="M17.4 22V2.4" ${S} stroke-width="2.2"/><path d="M18.4 2.4 23.4 5.6 18.4 8.8Z"/><path d="M1.6 14h8.6" ${S} stroke-width="2.8"/><path d="M14.6 14 9.4 9.6v8.8Z"/>`,
     name: "Advance",
     title: "Advance",
-    line: "Fills {n} of {rival}'s boxes. Full: {result}.",
+    line: "Fills {n} more of the red track. When it's full: {result}.",
   },
   rewrite: {
     family: "case",
@@ -322,21 +322,21 @@ export const SYMBOLS = {
     svg: `<path d="M9.2 1.6h5.6v13.2L12 19.6l-2.8-4.8Z"/><path d="M9.4 5h5.2M9.6 14.4h4.8" ${CUT(1.3)}/><path d="M3 22.2h18" ${S} stroke-width="2"/>`,
     name: "Rewrite",
     title: "Rewrite",
-    line: "{step} becomes {to}. Progress on it stays.",
+    line: "{step} turns into {to}. What you've put on it stays.",
   },
   swap: {
     family: "case",
     svg: `<path d="M4 8h14" ${S} stroke-width="2.4"/><path d="M21 8 16 4v8Z"/><path d="M20 16H6" ${S} stroke-width="2.4"/><path d="M3 16l5-4v8Z"/>`,
     name: "Changes a move",
     title: "Changes a move",
-    line: "When this fills, {from} becomes {to}.",
+    line: "When this fills, the move {from} turns into {to}.",
   },
   ko: {
     family: "case",
     svg: `<path d="M12 .8l2.3 5 5.2-2-.9 5.4 5.2 1.6-4.4 3.2 3.3 4.4-5.5.2.6 5.4-4.8-2.6L12 25l-1.9-3.6-4.8 2.6.6-5.4-5.5-.2 3.3-4.4L-.6 10.8l5.2-1.6-.9-5.4 5.2 2Z" transform="translate(0 -.4) scale(1 .98)"/>`,
     name: "Defeat",
     title: "Defeat {name}",
-    line: "Fills once {name} is down, before or after this opens.",
+    line: "Beat {name}.",
   },
   tick: {
     family: "case",
@@ -365,7 +365,7 @@ export const SYMBOLS = {
     svg: `<path d="M15.6 2.4 8.4 21.6" ${S} stroke-width="3.4"/>`,
     name: "Or",
     title: "Either way",
-    line: "Either side fills this step: {ways}.",
+    line: "You can fill this step either way: {ways}.",
   },
   hat: {
     family: "case",
@@ -379,17 +379,17 @@ export const SYMBOLS = {
     family: "case",
     // A case folder tipped on its corner with a tick cut through it, so it never reads as the open book beside it in a tile.
     svg: `<g transform="rotate(-16 12 12)"><path d="M3.2 6.4c0-.9.7-1.6 1.6-1.6h4.6l1.8 2.2h8c.9 0 1.6.7 1.6 1.6v9.8c0 .9-.7 1.6-1.6 1.6H4.8c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M8 13.4l2.6 2.6 5.4-5.4" ${CUT(2.2)}/></g>`,
-    name: "Passed",
-    title: "Passed",
-    line: "Beating everyone here closes the case. Nothing extra for it.",
+    name: "Beat everyone",
+    title: "Beat everyone",
+    line: "That closes the case too. Nothing extra for it.",
   },
   meter: {
     family: "case",
     // Audit 2.1 item 3 (the rival's meter, rule 60): its boxes, three filled and one still open.
     svg: `<rect x="2.6" y="2.6" width="8.4" height="8.4" rx="1"/><rect x="13" y="2.6" width="8.4" height="8.4" rx="1"/><rect x="2.6" y="13" width="8.4" height="8.4" rx="1"/><rect x="14.2" y="14.2" width="6" height="6" rx=".6" ${S} stroke-width="2.4"/>`,
-    name: "The rival's meter",
+    name: "The red track",
     title: "{rival}: {filled} of {size}",
-    line: "Full: {result}.",
+    line: "When it's full: {result}.",
   },
   coin: {
     family: "reward",
@@ -412,7 +412,7 @@ export const SYMBOLS = {
     svg: `<rect x="2.6" y="3.4" width="13.4" height="17.2" rx="1.6"/><path d="M5.4 8.4h7.8M5.4 12h5" ${CUT(1.5)}/><circle cx="16.4" cy="15.8" r="6.2"/><circle cx="16.4" cy="15.8" r="4.4" ${CUT(1.3)}/><path d="M16.4 13.2v2.8l1.8 1.2" ${CUT(1.4)}/>`,
     name: "Hot tip",
     title: "Hot tip",
-    line: "A hot tip: an elite lead tomorrow, for one day.",
+    line: "Tomorrow brings a lead ringed in red, for one day only.",
   },
   // --- you
   heart: {
@@ -420,7 +420,7 @@ export const SYMBOLS = {
     svg: `<path d="${HEART}"/>`,
     name: "HP you lose",
     title: "−{n} if you end now",
-    line: "{sources}; your Block takes {b}.",
+    line: "{sources}. Your Block takes {b}.",
   },
   heal: {
     family: "you",
@@ -433,9 +433,9 @@ export const SYMBOLS = {
   first: {
     family: "you",
     svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
-    name: "Fill this first",
-    title: "Fill this first",
-    line: "This turn's symbols go here before the case.",
+    name: "Optional step first",
+    title: "Optional step first",
+    line: "Your symbols go here first this turn.",
     key: "O",
   },
   next: {
@@ -451,7 +451,7 @@ export const SYMBOLS = {
     svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
     name: "Draw pile",
     title: "Draw pile, {n} unseen",
-    line: "Their order is unknown. Cards seen on top stand under the eye.",
+    line: "You don't know their order, except the cards you've seen on top.",
     key: "D",
   },
   discard: {
@@ -465,9 +465,9 @@ export const SYMBOLS = {
   eye: {
     family: "table",
     svg: `<path fill-rule="evenodd" d="M1.6 12C4.4 6.8 8 4.8 12 4.8s7.6 2 10.4 7.2C19.6 17.2 16 19.2 12 19.2S4.4 17.2 1.6 12Zm10.4 4.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Z"/><circle cx="12" cy="12" r="1.9"/>`,
-    name: "Seen on top",
-    title: "Seen on top, {n}",
-    line: "The next {n} cards you will draw, left to right.",
+    name: "Window",
+    title: "Window, {n}",
+    line: "The cards you've seen on top of your draw pile, drawn left to right.",
   },
   exhaust: {
     family: "table",
@@ -497,7 +497,7 @@ export const SYMBOLS = {
     svg: `<rect x="1.8" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/><rect x="10.6" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/>`,
     name: "Paired",
     title: "Paired",
-    line: "Shares a symbol with a card beside it, so its Paired text applies.",
+    line: "It shares a symbol with the card next to it.",
   },
   // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
   // --- the run screens (screen R4, 2026-12-05): a lead's facts, the days off, the Fence and the run bar, read by eye
@@ -507,7 +507,7 @@ export const SYMBOLS = {
     svg: `<path d="M5.6 1.6h4.8l3 6.2-3.2 2.4Z"/><path d="M18.4 1.6h-4.8l-1.3 2.7 1.7 3.6Z"/><circle cx="12" cy="15.4" r="7.2"/><path d="M12 10.9l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z" fill="var(--cut)"/>`,
     name: "A relic",
     title: "A relic",
-    line: "The case pays a relic as well.",
+    line: "",
   },
   vanish: {
     family: "run",
@@ -515,7 +515,7 @@ export const SYMBOLS = {
     svg: `<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" ${S} stroke-width="2.4"/><path d="M9.2 3.4 12 6.2l2.8-2.8M9.2 20.6 12 17.8l2.8 2.8M3.6 10.8l3.8-1.1-1-3.8M20.4 13.2l-3.8 1.1 1 3.8M3.6 13.2l3.8 1.1-1 3.8M20.4 10.8l-3.8-1.1 1-3.8" ${S} stroke-width="2"/>`,
     name: "Goes cold",
     title: "Goes cold",
-    line: "After its last day it leaves the board.",
+    line: "After its last day it comes off the map.",
   },
   sour: {
     family: "run",
@@ -523,7 +523,7 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it stays {days} more days, harder, and pays no card.",
+    line: "After its last day it gets harder and pays no card. It stays {days} more days.",
   },
   consequence: {
     family: "run",
@@ -563,7 +563,7 @@ export const SYMBOLS = {
     svg: `<path d="M2.8 5.6c0-.9.7-1.6 1.6-1.6h5l2 2.4h8.2c.9 0 1.6.7 1.6 1.6v11.4c0 .9-.7 1.6-1.6 1.6H4.4c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M2.8 10.4h18.4" ${CUT(1.6)}/>`,
     name: "Casebook",
     title: "Casebook",
-    line: "What Augie has learned, and the open leads in full.",
+    line: "What you have learned, and the open leads.",
   },
   log: {
     family: "run",
@@ -571,7 +571,7 @@ export const SYMBOLS = {
     svg: `<path d="M4.6 2.4h10.2l4.6 4.6v14.6H4.6Z"/><path d="M8 10h8M8 13.4h8M8 16.8h5.6" ${CUT(1.5)}/>`,
     name: "Log",
     title: "Log",
-    line: "Everything that happened, day by day.",
+    line: "",
   },
   boot: { family: "symbol", svg: card("boot"), name: "Boot", title: "Boot", line: "Brute strength." },
   lens: { family: "symbol", svg: card("lens"), name: "Lens", title: "Lens", line: "Looking." },
@@ -580,8 +580,8 @@ export const SYMBOLS = {
   book: { family: "symbol", svg: card("book"), name: "Book", title: "Book", line: "Knowing." },
   wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol." },
   // --- a step's pips: one per symbol it asks (ui-v2 D9)
-  pip: { family: "step", svg: `<circle cx="12" cy="12" r="7.4" ${S} stroke-width="2.8"/>`, name: "To place", title: "{placed} of {count}", line: "One pip for each symbol this step needs." },
-  pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One pip for each symbol this step needs." },
+  pip: { family: "step", svg: `<circle cx="12" cy="12" r="7.4" ${S} stroke-width="2.8"/>`, name: "To place", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
+  pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One dot for each symbol this step needs." },
   pipGhost: {
     family: "step",
     // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the disc coming into it; a dashed ring round a disc
@@ -589,7 +589,7 @@ export const SYMBOLS = {
     svg: `<circle cx="12" cy="12" r="7.6" ${S} stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/>`,
     name: "Placed if you end now",
     title: "+{n} if you end now",
-    line: "Your staged spend puts these here at the end of your turn.",
+    line: "Your spend slots put these here when you end your turn.",
   },
 } as const satisfies Readonly<Record<string, SymbolDef>>;
 

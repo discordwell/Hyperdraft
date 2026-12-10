@@ -1,0 +1,7 @@
+# The house by day, at the foot of its hill.
+size plate
+camera px 12.5 turn 0 pitch 9 ss 2
+origin 0.02 0.988
+sky #5f9ee8 #bfe0f8 horizon 0.95
+point 105 8 -21 #ffd890 16 strength 1.2
+object ../props/home.vox fog #a6cdee 30 170 0.5

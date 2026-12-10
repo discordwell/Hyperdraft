@@ -74,6 +74,12 @@ export type Words = {
    */
   readonly junkRefused?: string;
   /**
+   * Whether the log's act line names the act after its number ("ACT TWO: BLACK WATER."): absent or true, it does; false,
+   * the number alone ("ACT TWO."), for a game whose act cards show the number only (Her Mark's words table cuts the acts'
+   * names; the words build's lookers, 2026-12-09, found "ACT TWO: BLACK WATER." in the log).
+   */
+  readonly actNames?: boolean;
+  /**
    * How a foe's acts lead their lines in the narration (HG; ask T5-chassis-text 2): "kind", the first game's, by its kind
    * ("Goon: you take 5.", and a line that names the foe keeps the lead, "Goon: Goon 2 has 2 Grit."); "name", the
    * chassis's, by the name the screen gives it ("Starving Wolf 3: you take 8."), and a line that names it is not led
@@ -81,8 +87,8 @@ export type Words = {
    */
   readonly actorLead?: "kind" | "name";
   /**
-   * How the narration gives a number's new total after a change (HG; ask T5-chassis-text 2): "brackets", the first
-   * game's ("gains 8 Block (8)."); "to", the chassis's ("gains 8 Guard, to 8.", as a mend says it).
+   * How the narration gives a number's new total after a change (HG; ask T5-chassis-text 2): "brackets"
+   * ("gains 8 Block (8)."); "to", the chassis's and the first game's ("gains 8 Guard, to 8.", as a mend says it).
    */
   readonly totals?: "brackets" | "to";
   /**
@@ -99,9 +105,11 @@ export type Words = {
   readonly health?: string;
   /**
    * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
-   * foe): absent, "every", the first game's, whose typed actions name a foe by its name and number; "twins", only a foe
-   * that stands beside another of the same name, as a page's controls name it (protocol `spokenName`). A game whose
-   * actions name no foe says "twins". Typed actions keep the number either way, so the parser reads them.
+   * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside
+   * another of the same name, as a page's controls name it (protocol `spokenName`): "The Ragman", but "Goon 3" beside
+   * "Goon 4". Her Mark says "twins": the words build's lookers (2026-12-09) read "The Ragman 5" in its log as a serial
+   * number. A game whose actions name no foe says "twins". Typed actions keep the number either way, so the parser
+   * reads them.
    */
   readonly foeNumbers?: "every" | "twins";
   /**

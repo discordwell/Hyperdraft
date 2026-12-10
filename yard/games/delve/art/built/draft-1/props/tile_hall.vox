@@ -1,0 +1,9 @@
+# A block of the course in hall: a cut block, its face sunk inside a rim.
+model tile_hall
+use palette
+
+part block
+  box 0 0 0  12 12 12  violet
+  -box 2 2 11  8 8 1
+  box 2 2 10  8 8 1  violetdeep
+  box 0 11 0  12 1 12  violetpale

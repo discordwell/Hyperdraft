@@ -1,7 +1,8 @@
 // Rule 1, a gate for any story: every piece reads as intended in any combination (DESIGN 6.2; B 5.14: "whatever track
 // the players went on ends up being the right one"). Each scene's people, objects and facts are introduced on the spine
 // or in the scene itself, and no sampled run shows a scene before what it names. Every case has a way in and a way out
-// (L111: "each case needs to have some text ... a story transition").
+// (L111: "each case needs to have some text ... a story transition"): since the case card went, the lead card that
+// brings it or its fight's first frame, and its close (types.ts, Scene.opening).
 
 import type { Finding, Reading, StoryRule } from "./rule.ts";
 import { guarded, plural } from "./rule.ts";

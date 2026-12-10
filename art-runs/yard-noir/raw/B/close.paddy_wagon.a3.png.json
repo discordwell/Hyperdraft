@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.paddy_wagon.a3.png",
+ "prompt": "The reference images show the people in this picture: the first shows the thin drifter in the green cap and grey greatcoat. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a slum street at night in 1931. A thin drifter in a green wool cap and a too-big grey greatcoat scrubs his palm hard in a wooden rain barrel by a tenement door, his face set; he is the focal point. Far up the street, a black wagon with no markings drives away up the hill, empty. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across him. The ground is the tenement fronts, a strong bile chartreuse going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.drifter.png",
+   "sha256": "7ff85cf1db6d9305c044770ca5991154c4c0409dfe6312e468e331186036cd0c"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "3dde9cff5d2f7b6c384291c25bd3ccaa74fac6045cf7dd84897bb6090c23df7e",
+ "generation_id": "ee1c5afe-e66d-46cb-990e-4a9fd5efbfc3",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-41-24-01a25be5-4f52-7bc0-8fdd-5c247942857a.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be5-4f52-7bc0-8fdd-5c247942857a/exec-8291239b-4e7e-4bec-a6b2-894b64fa44a3.png",
+ "wall_seconds": 76.1,
+ "tool_seconds": 25.0
+}

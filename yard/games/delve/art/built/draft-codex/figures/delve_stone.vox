@@ -1,0 +1,51 @@
+model Risen_Stone
+use palette
+part boulder pivot 0 8 0
+  ball 0 13 0 11 10.6 8.5 violet
+  -box -12 14 -10 4 12 20
+  box -7 19 -4 8 5 10 lilac
+  box -5 23 -1 6 3 6 violet
+  box -3 25 1 4 2 4 lilac
+  box 1 20 -5 7 3 10 lilac
+  box 7 15 -5 4 5 10 indigo
+  box 5 11 4 5 5 4 indigo
+  box -6 9 6 11 3 3 indigo
+  box -4 9 8 7 2 1 pink
+  box 8 13 2 3 2 3 plum
+  box 10 14 3 1 1 2 pink
+  box 10 14 -4 1 1 2 pink
+  box -4 21 6 5 1 2 orchid
+  box -4 22 5 4 1 2 orchid
+part knee parent boulder pivot 5 11 6
+  ball 5 8 6 3 4 3 indigo
+  box 4 0 3 4 7 5 bluefog
+  box 4 0 3 6 2 5 indigo
+part farside like knee mirror parent boulder
+part heel pivot -6 8 5
+  box -8 0 3 5 10 5 navy
+  box -8 0 3 7 2 5 indigo
+part farheel like heel mirror
+pose idle
+  boulder rz 4
+  knee rz 8
+pose attack
+  boulder rz -29 dx 3 dy -2
+  heel rz -15
+  knee rz 35 dx 2
+  farside rz 25
+pose hit
+  boulder rz 24 dx -3 dy -3
+  knee rz -22
+  farside rz -12
+pose recover from idle
+  boulder dy -1
+pose defeat
+  boulder dy -7 rz 65
+  knee rz 43
+  heel rz -75
+  farheel rz -29
+pose contact
+  boulder rz -42 dx 5 dy -3
+  knee rz 16 dx 3
+  farside rz 15
+  heel rz -17

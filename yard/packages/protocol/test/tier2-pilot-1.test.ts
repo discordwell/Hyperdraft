@@ -35,7 +35,7 @@ describe("wording 3: an action that does nothing is named, with 0 and why (rule 
 
   it("a Scene's Quiet is not named: it never does anything", () => {
     expect(screen(noir, turn2).scene.intent).toBeNull();
-    expect(lines(turn2)).toContain("Scene: The Back Office; does nothing");
+    expect(lines(turn2)).toContain("Scene: Sal's Office; does nothing");
   });
 });
 
@@ -147,7 +147,7 @@ describe("missing information 4: a flag says what it records (rule 103)", () => 
   it("as it is set", () => {
     const obs = observe(noir, newRun(noir, { seed: seed(1), difficulty: "regular" }));
     const events: EventBlock[] = [{ block: "reward", label: "", children: [{ e: "flag", flag: "cufflink" as never }] }];
-    expect(narrate(events, obs, obs)).toEqual(["Flag set: *cufflink*: Augie pocketed the cufflink in the Ashworth study."]);
+    expect(narrate(events, obs, obs)).toEqual(["Flag set: *cufflink*: You took a cufflink off Mr. Ashworth's desk."]);
   });
 });
 
@@ -247,11 +247,13 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
 });
 
 // Regression (tune-midcheck, 2026-12-06): a row shows a named enemy as "the Ragman's yard man (Mugger) 4", and the
-// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken.
+// command typed as the row reads it was refused; only "the Ragman's yard man 4" was taken. Since the first game numbers a
+// foe only beside a twin, its row reads "Fritz Haller (Mugger)", and that was refused too, as "not on the board".
 describe("a target typed as its row shows it", () => {
-  it("is taken with the kind after a cast name, and names the same play", () => {
+  it("is taken with the kind after a cast name, with its number or, where the row shows none, without, and names the same play", () => {
     for (let n = 1; n <= 20; n++) {
-      const s = encounterOf(noir, starter(noir, caseId("the_ledger_cage")), n);
+      // The Anchor's Mugger shows as Fritz Haller (the Debtors carry no names since the words build, BUILD-WORDS W7).
+      const s = encounterOf(noir, starter(noir, caseId("closing_time_at_the_anchor")), n);
       const obs = observe(noir, s);
       const named = actionNames(obs);
       const v = obs.screen;
@@ -259,10 +261,12 @@ describe("a target typed as its row shows it", () => {
       const who = v.enemies.find((e) => e.cast !== null);
       const plain = who === undefined ? undefined : named.find((a) => a.name.endsWith(` -> ${who.cast} ${who.uid}`));
       if (who === undefined || plain === undefined) continue;
-      const row = `${who.cast} (${who.name}) ${who.uid}`;
-      expect(renderObservation(obs)).toContain(row);
-      const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${row}`);
-      expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      const row = `${who.cast} (${who.name})`;
+      expect(renderObservation(obs).split("\n")).toContainEqual(expect.stringMatching(new RegExp(`^ {2}${row.replace(/[()]/g, "\\$&")}: `)));
+      for (const target of [row, `${row} ${who.uid}`, who.cast!]) {
+        const typed = plain.name.replace(` -> ${who.cast} ${who.uid}`, ` -> ${target}`);
+        expect(parseCommand(typed, named, obs)).toEqual({ ok: true, legal: plain.legal });
+      }
       return;
     }
     throw new Error("no named enemy could be targeted");

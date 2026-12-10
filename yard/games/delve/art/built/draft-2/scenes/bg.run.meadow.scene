@@ -1,0 +1,8 @@
+# The run between fights: the meadow's layer, the house on top, your own shaft and tunnels, three ways on.
+size 2560 1440
+camera px 11.6 turn 0 pitch 8 ss 2
+origin 0.125 0.215
+keyline outer 2.2 inner 0.8
+sky #6fb8e8 #bfe6f2 horizon 0.22
+point 88 -52 8 #8ff0c0 46 strength 1.2
+object ../props/run_layer.vox creases

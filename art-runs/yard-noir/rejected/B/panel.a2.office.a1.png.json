@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/panel.a2.office.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this room, the office: its door, desk, lamp and window, the second shows the young woman with the red hair, in the grey tweed coat of her portrait. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: the one-room office of a down-at-heel private detective above a shoe repair, at night in 1931, rain running down the tall window. A small young woman of nineteen with hacked short red hair, in a boy's grey tweed coat wet at the shoulders, stands in the open doorway at the left holding a sheaf of printed notices to her chest, their print soft grey bars with no letters; she is the focal point. Across the bottom, the near side of a scarred oak desk, and on it a banker's lamp with a green glass shade, lit, the one light source, its light a clear white and pale cream across the desk and reaching her; on the green felt blotter lies a small knotted white handkerchief. The ground is the walls' worn wallpaper, a strong muted sage green; the rain on the window glass is a deep peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/bust.dot.png",
+   "sha256": "1a705660f699d5291a0157d948a05cdff568efa90cf9e9868630ebdfd2999735"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/raw/B/office.base.png",
+   "sha256": "c0e892027a5b664a6e7d4393709f3be0dc3b515e153dc55a3233be8f42ee6294"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "0974123c7703ccc66a5b9d08194e721f28569e88a8a8138a344896dcab06b1dd",
+ "generation_id": "593b13f2-8228-460e-99a6-38e0fb69f1d1",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/07/rollout-2026-12-07T19-15-39-01a25338-79f4-79b3-8119-a36fc79efd0e.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25338-79f4-79b3-8119-a36fc79efd0e/exec-5f07c870-d763-405c-a924-1f442c6ee79e.png",
+ "wall_seconds": 60.2,
+ "tool_seconds": 35.9
+}

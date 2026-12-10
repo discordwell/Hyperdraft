@@ -1112,11 +1112,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
           const def = leadDef(game.content, open.lead);
           const info = leadInfo(game, run, open);
           // Rule 105: each flag the lead reads that is set, as the sentence the flag means.
-          const shown = info.flagsShown.map((f) => ` ${game.content.flags[f as FlagId]?.meaning ?? f}`).join("");
+          const shown = info.flagsShown.map((f) => game.content.flags[f as FlagId]?.meaning ?? f);
           return {
             lead: open.lead,
             title: def.title,
-            text: def.text + shown,
+            text: [...(def.text === undefined ? [] : [def.text]), ...shown].join(" "),
             hints: info.hints,
             routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
             lastDay: info.lastDay,

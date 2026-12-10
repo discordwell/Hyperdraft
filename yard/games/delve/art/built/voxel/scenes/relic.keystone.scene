@@ -1,0 +1,5 @@
+# A relic: the keystone, a cut-out.
+size square
+camera px 44 turn 20 pitch 20 ss 2
+origin 0.5 0.66
+object ../props/relic_keystone.vox keyline creases

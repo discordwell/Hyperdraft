@@ -1,0 +1,6 @@
+size card
+camera px 21 turn 27 pitch 21 ss 2
+origin 0.5 0.79
+sky #557eb3 #a4becd horizon 1
+point 9 16 4 #cafac9 27 strength 0.38
+object ../props/pick.vox at -2 0 0

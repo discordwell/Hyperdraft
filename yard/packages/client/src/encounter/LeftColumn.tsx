@@ -67,7 +67,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
         )}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 * u, minWidth: 0 }}>
           {next !== null && (
-            <Aside tip={{ title: `Energy ${next} after this card`, line: `Playing it leaves ${next} of your ${pv.energy}.` }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
+            <Aside tip={{ title: `Energy ${next} after this card`, line: "" }} u={u} reduced={props.reduced} dashed attrs={{ "data-preview": "true", "data-energy-after": next }}>
               → {next}
             </Aside>
           )}

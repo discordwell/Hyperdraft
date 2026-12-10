@@ -465,8 +465,11 @@ export type LeadDef = {
   readonly act: ActNo;
   readonly kind: LeadKind;
   readonly title: string;
-  /** Rule 112's hint text. The hint symbol is computed (rule 113, lint 5), never authored. */
-  readonly text: string;
+  /**
+   * Rule 112's hint text. The hint symbol is computed (rule 113, lint 5), never authored. Absent where the game's own
+   * card says the lead in a picture and a line of its own (the first game's lead cards, BUILD-WORDS W5).
+   */
+  readonly text?: string;
   /** Days open on Regular (2, 4 or 6). Hard subtracts 1, never below 1 (rule 131). */
   readonly lifespan: number;
   readonly cold: ColdOutcome;

@@ -1,0 +1,8 @@
+model cairn
+use palette
+part stone
+  box -7 0 -6 15 4 13 indigo
+  box -5 4 -4 11 4 9 violet
+  box -3 8 -3 7 3 7 lilac
+  box -2 11 -1 4 4 3 star
+  box -5 5 4 10 1 1 orchid

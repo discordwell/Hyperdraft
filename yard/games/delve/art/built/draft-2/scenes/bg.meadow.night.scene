@@ -1,0 +1,9 @@
+# The Long Meadow at night, the fight's ground. Moon and lampstone; blue night over green grass.
+size 2560 1440
+camera px 14.5 turn 0 pitch 16 ss 2
+origin 0 0.545
+keyline outer 2.4 inner 0.8
+sky #1c3c70 #3d7ba0 horizon 0.5 moon 0.8 0.11 40 #e6f0ff stars
+point 12.5 9 -7.5 #8ff0c0 34 strength 1.4
+object ../props/meadow_stage.vox creases
+object ../props/meadow_far.vox at -30 -26 -120 scale 0.7 fog #3d7ba0 40 140 0.5

@@ -268,7 +268,7 @@ export const betweenCases: RunExample = {
 
 /**
  * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins with
- * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
+ * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
  * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
  */
 export const boss: RunExample = {
@@ -292,7 +292,8 @@ export const boss: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
+    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
@@ -342,13 +343,13 @@ export const loftInterest: RunExample = {
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
   }),
   script: [
-    expect({ check: "intent", actor: "scene", is: "Interest due in 5" }, { check: "intent", actor: "Ragman", is: "Open the Ledger: 1 Debtor arrives" }),
+    expect({ check: "intent", actor: "scene", is: "Interest due in 5" }, { check: "intent", actor: "Ragman", is: "Call a Debtor: 1 Debtor arrives" }),
     ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
     // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
     play("D1"), play("D2"), play("D3"), endTurn(),
     expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 12" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Count It Twice: 11 damage twice and gains 2 Grit" }),
+    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 11 damage twice and gains 2 Grit" }),
   ],
 };
 

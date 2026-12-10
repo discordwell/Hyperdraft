@@ -1,0 +1,32 @@
+art check: screens (art-runs/yard-delve/style/voxel/screens): PASS
+  pictures: 20 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  screens: 20 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1024 wide 12.1%); 0 of 20 out: pass
+    1-whole-screen-built-1-the-Long-Meadow-fight.1024x768.png: 4.69 hues, figure band 9.8% at 1024 wide (line 12.1%)
+    1-whole-screen-built-1-the-Long-Meadow-fight.2560x1440.png: 4.77 hues, figure band 7.4% at 2560 wide (line 10.7%)
+    1-whole-screen-built-2-the-Kings-Stair-fight.1024x768.png: 4.15 hues, figure band 11.7% at 1024 wide (line 12.1%)
+    1-whole-screen-built-2-the-Kings-Stair-fight.2560x1440.png: 4.22 hues, figure band 9.2% at 2560 wide (line 10.7%)
+    1-whole-screen-built-3-the-Old-Country-fight.1024x768.png: 4.38 hues, figure band 11.3% at 1024 wide (line 12.1%)
+    1-whole-screen-built-3-the-Old-Country-fight.2560x1440.png: 4.20 hues, figure band 8.4% at 2560 wide (line 10.7%)
+    1-whole-screen-built-4-the-run.1024x768.png: 5.03 hues, figure band 2.7% at 1024 wide (line 12.1%)
+    1-whole-screen-built-4-the-run.2560x1440.png: 4.86 hues, figure band 2.7% at 2560 wide (line 10.7%)
+    1-whole-screen-built-5-the-home.1024x768.png: 4.26 hues, figure band 2.6% at 1024 wide (line 12.1%)
+    1-whole-screen-built-5-the-home.2560x1440.png: 4.19 hues, figure band 2.8% at 2560 wide (line 10.7%)
+    2-built-figures-on-a-drawn-ground-1-the-Long-Meadow-fight.1024x768.png: 5.16 hues, figure band 8.3% at 1024 wide (line 12.1%)
+    2-built-figures-on-a-drawn-ground-1-the-Long-Meadow-fight.2560x1440.png: 4.55 hues, figure band 6.0% at 2560 wide (line 10.7%)
+    2-built-figures-on-a-drawn-ground-2-the-Kings-Stair-fight.1024x768.png: 4.27 hues, figure band 11.2% at 1024 wide (line 12.1%)
+    2-built-figures-on-a-drawn-ground-2-the-Kings-Stair-fight.2560x1440.png: 4.50 hues, figure band 8.4% at 2560 wide (line 10.7%)
+    2-built-figures-on-a-drawn-ground-3-the-Old-Country-fight.1024x768.png: 4.26 hues, figure band 10.7% at 1024 wide (line 12.1%)
+    2-built-figures-on-a-drawn-ground-3-the-Old-Country-fight.2560x1440.png: 3.95 hues, figure band 7.5% at 2560 wide (line 10.7%)
+    2-built-figures-on-a-drawn-ground-4-the-run.1024x768.png: 5.05 hues, figure band 3.0% at 1024 wide (line 12.1%)
+    2-built-figures-on-a-drawn-ground-4-the-run.2560x1440.png: 5.15 hues, figure band 1.9% at 2560 wide (line 10.7%)
+    2-built-figures-on-a-drawn-ground-5-the-home.1024x768.png: 4.10 hues, figure band 1.1% at 1024 wide (line 12.1%)
+    2-built-figures-on-a-drawn-ground-5-the-home.2560x1440.png: 4.05 hues, figure band 1.4% at 2560 wide (line 10.7%)
+  outline: 56 figures on 20 screens, each with a median difference across its edge of at least 14.5 and at most 14.6% of its edge under 10 (the figures the references record); the weakest 17.6, 0.0% under; 0 out: pass
+
+each style's red plus orange, beside the discarded palettes:
+  screens          no cast
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        14.8%  (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren))
+ok

@@ -36,9 +36,11 @@ const METALS: readonly number[] = [...new Set(courseTuning(game).seamMetal)];
 const courseOn = (o: DelveObs): CourseView | null => (o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as CourseView | null) : null));
 
 export const facts: FactsTable<Shape> = {
-  // The game has no rest and no service. The title holds the manifest's title and hook (19 words) and its three
-  // controls; the new-run page the shell's words and its notice about recording.
-  budgets: { title: 24, newRun: 30, run: 24, reward: 30, ending: 20 },
+  // The game has no rest and no service. The title holds the manifest's title and hook and its three controls; the
+  // new-run page the shell's words and its notice about recording. The title's budget is 30 since 2026-12-10 (T6 r4):
+  // the story's third round set the title and a hook of 22 words in game.json, so the page holds 28 or 29 words where
+  // the old hook made 24 enough, and the graphics loop failed on every title frame.
+  budgets: { title: 30, newRun: 30, run: 24, reward: 30, ending: 20 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {

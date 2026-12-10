@@ -78,10 +78,12 @@ describe("the reference states", () => {
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
   });
 
-  it("v2-boss: the Ledger Cage's first turn, the Ragman's line said, a Debtor in front of him", () => {
+  // The words table (2026-12-09) cuts the Loft's own question; the plan's arrival line opens all three forms (BUILD-WORDS
+  // C1; built by the words build's fixer, owner-lines.md day 12).
+  it("v2-boss: the Ledger Cage's first turn, the Ragman's arrival, a Debtor in front of him", () => {
     const e = enc("v2-boss");
     expect(e.turn).toBe(1);
-    expect(e.stage.line?.who).toEqual({ by: "enemy", enemy: "ragman" });
+    expect(e.stage.line?.says).toBe("Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.");
     expect(e.enemies.map((x) => x.enemy)).toEqual(["debtor", "ragman"]);
     expect(e.fightThrough).toBeNull();
   });

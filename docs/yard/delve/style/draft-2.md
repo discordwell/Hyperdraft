@@ -1,386 +1,241 @@
-# Sea-glass and Stone: a painted tabletop
+# The Diorama: a world built of cubes
 
-Style draft-2 for *The Buried Sun* (working id `delve`), stage T6, round 1. It is research.md 4.2's direction A,
-worked out whole as LN15 asks. The game is played as carved, painted figures on a slab of the act's own ground, set
-on a sea-glass table. The run between fights is direction E's cross-section of the ground Wren digs.
+Style draft-2 for *The King Below* (working id `delve`), stage T6, round 4, written 2026-12-10. It replaces round 1's
+draft-2 (the painted tabletop), which this round's send-back (LN48) set aside with the rest of the look.
 
-Everything is under `art-runs/yard-delve/style/draft-2/`:
+**In one line.** Every figure, every block of ground, the cross-section and the house are models of cubes, rendered by
+the built route. The interface is little blocks drawn in code. Nothing on a screen is painted.
 
-| Folder | Holds |
+## On one page
+
+- **The step it takes.** LN48 asks the style stage for the asked step (voxel figures) and one beyond (the whole screen
+  voxel-built). This draft is the step beyond, whole. Its figures alone are the asked step: they stand on any ground.
+- **The direction.** Research 4.2's direction A (a tabletop of sea-glass and stone) made of cubes: a lit diorama. Soft
+  light, a thin indigo keyline round each figure, flat colour on every block, each block a shade off its neighbour.
+- **The places** take their colour from the story (synthesis 5.2, 5.3): the Long Meadow green under a blue night sky
+  over violet soil; the King's Stair teal caves with blue walls, blue water, glowing moss and a violet stair; the Old
+  Country violet stone under a blue stone sky with ore-stars in white, gold and rose. The cast takes colours its ground
+  does not: Wren yellow and rose, the King sea-green and gold.
+- **Cost.** Nothing from the image plan. The 33 pictures render in about 45 seconds. What costs is modelling: about two
+  and a half hours for this draft's six figures and thirteen scenes, iterations included.
+- **Measured.** Red plus orange 0.9% of the cast, 0.1% of the screens. Near-black 7.5% of the cast, 3.0% of the
+  screens. Every composed screen holds 4.0 to 4.8 hues and sits under its width's busy line. No figure loses its
+  outline. Chroma 32.9 (references 11.7 to 33.7), strong colour 78.8% (floor 65.7%).
+- **Where everything is.** Models: `yard/games/delve/art/built/draft-2/`. Renders, screens, scripts and measures:
+  `art-runs/yard-delve/style/draft-2/built/`. The rest of `art-runs/yard-delve/style/draft-2/` is round 1's tabletop,
+  left in place: `art-runs/yard-delve/plants.json` names its `raw/` as the art check's dull plant.
+
+## 1. The style paragraph
+
+*The King Below* is a lit diorama built of cubes. Figures, ground, rocks, trees and the house are all made of small
+cubes and seen from one fixed camera, a little above and to the side. Each figure has a thin indigo outline. Blocks are
+flat colour with no texture; each block is a shade lighter or darker than the next, so a wall of one colour still reads
+as blocks. Shade gathers softly where cubes meet. Each place takes its colour from its sky, grass, stone and water.
+Glowing stones (lampstone, moss, ore) are the only lights. There is no flame, no orange and no black. Figures are
+chunky but rounded: heads, bodies and boulders are built from rounded stacks of small cubes, never one big box, and
+each figure has its own silhouette. Faces are built, not painted: two eye cubes, a nose cube, cheeks.
+
+## 2. The prompt blocks
+
+The treatment is built, so it paints nothing. These blocks are for a picture that must be painted later, and the
+comparison batch (section 11) used them. Never name a game. Describe a creature by its silhouette.
+
+- **Style block** (before every subject): "A small handmade diorama built entirely of cubes, rendered: every figure,
+  rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round
+  each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes
+  its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no
+  black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no
+  square heads and no painted pixel faces. No text, no letters, no interface."
+- **A figure**: the style block, then "Subject: the [figure] from the reference, the same figure, [pose], full body on a
+  flat pale grey-blue ground", with its built render as the reference.
+- **A wide picture**: the style block, then the subject in one or two sentences, with the built render of the same
+  scene as the reference. Section 11 says why a reference is not optional.
+
+## 3. What belongs to one game, and how each rule is held
+
+A world of blocks is the genre's. The founder's own look is not (research.md, "Belongs to one game"; LN7; LN48 keeps
+LN7). The list for a voxel look, and the rule each prompt and model is held to:
+
+| The founder's own | Held here by |
 |---|---|
-| `raw/` | The 27 generated pictures, each with its provenance file (`<picture>.png.json`) |
-| `sprites/` | The figures and keepsakes, matted with `codex_image.py matte` |
-| `finals/` | The cast after the treatment's grade (`scripts/grade.py`): what the screens use |
-| `screens/` | Five screens at 1440x900 and 1024x768, and the three bare fight plates |
-| `measure/` | `measures.json` (every number below), `tables.txt` (the script's printout) |
-| `review/` | Contact sheets: `contact.raw.png` (every picture), `contact.screens.png`, the grade and the vivid trial |
-| `scripts/` | `jobs.py` (every prompt), `turns.py` (takes turns at the shared tool), `sprites.py`, `grade.py`, `paint.py` and `compose.py` (the drawn parts and the screens), `measure_all.py` |
+| The square-headed box figure with a flat pixel face (Steve, Alex) | Heads are rounded stacks of small cubes about 9 cubes high; faces are built cubes; figures are 3 to 4 heads tall |
+| 16-pixel textures on every block | Blocks are flat colour with a per-block shade; materials read by colour and a few proud cubes (an ore vein, a crack) |
+| The grass block: green top on brown dirt sides with a pixel fringe | Grass is a thin mat with tufts on violet soil and blue stone; no brown dirt |
+| Cube trees: a square leaf block on a one-block trunk | Trees are round heaps of leaf cubes on a three-cube trunk |
+| The square sun and square moon; pixel clouds | A round moon with a halo (the renderer's sky); no clouds drawn |
+| First-person view, the hotbar, heart and drumstick rows, pixel lettering, grey bevelled slots | A side diorama camera; our own block tokens and chips in each place's ink; a rounded sans; a drop for health |
+| A struck figure tinted red and knocked back; a puff of white smoke at death | Hit is a recoil pose with a wince; defeat a pose or a fall into blocks; no red tint |
+| The crack overlay on a block being mined; a drop as a small spinning cube | A dug block is taken out of the cross-section |
+| Its creatures (creeper, enderman, zombie, skeleton, spider, slime and the rest) | Risen stones, lake eels, lamp-eaters, the King: each its own silhouette (section 5) |
+| The cyan diamond pickaxe; its ore ladder and colours | Bluesilver is pale blue metal; no cyan gem tool |
+| "Vibrant Visuals", path-traced realistic block light | Flat stylised light: a sky dome, one soft key, one cool rim |
 
-To rebuild: in `scripts/`, run `python3 sprites.py`, then `python3 grade.py`, then `python3 compose.py`, then
-`python3 measure_all.py`. The last one prints the verdict and exits 1 if any line fails.
+The risk the judges should weigh: a grass mat on a cut of soil and stone, seen in section, is still the genre's most
+famous picture. This draft keeps it because the run is your own tunnels in a cross-section (LN28, LN46), and it holds
+the colours and the texture away from the founder's.
 
-## The look in one paragraph
+## 4. The places
 
-Each person and creature is a hand-carved wooden figure, painted all over and standing on a thin round base. Its
-forms are smooth and rounded, with a few large parts, and its paint is chalky with worn pale edges. No bare wood
-shows. The light is high, soft and cool, from the upper left, and casts no hard shadow. Each place's ground is a slab
-of painted stones. The slab sits on a sea-glass table, the one colour every screen shares. Blur, glow, the dark at
-the light's edge and the moonlight on a figure's rim are all drawn in code. The pictures contain none of them. Faces
-are simple painted faces: dot eyes, coral cheeks and peach skin. Act 1's Fell is frost-white flagstone under a
-blue night with green curtains of light. Act 2's Salt is sea-glass and lilac crust lit cold cyan from the pools.
-Act 3's Noon Hall is violet gem-rock under a white glare from everywhere, so nothing there casts a shadow. The sun
-and the splinter stay small and white, with a touch of pale lemon.
+| Place | Ground | Dark and light | Lead hue on its fight screen | Hues held (2560 / 1024) |
+|---|---|---|---|---|
+| The Long Meadow (Act 1) | green grass mat, violet soil, blue stone with pale ore and lampstone in the cut | blue night, a round moon, stars; a lampstone set down glows pale green | azure | 4.33 / 4.30 |
+| The King's Stair (Act 2) | grey-green floor, teal stone, blue walls, still blue water | glow moss hanging from the roof; the King's violet stair climbing through it | violet and cyan | 4.46 / 4.77 |
+| The Old Country (Act 3) | violet flagstones, rose crystals, blue columns and an old door | a blue stone sky with ore-stars in white, gold and rose; roots hanging through | violet | 4.01 / 4.27 |
+| The house (home) | green hill by day, a stone front, slate roof, lampstone by the door | daylight; Keld's forge the one small warm glow | azure | 4.57 / 4.75 |
+| The run (Act 1's layer) | the meadow on top, violet soil rows, blue stone rows, the caves' teal at the bottom | the rock the lamp has not reached is darker; the three ways on are lit | blue | 4.75 / 4.83 |
 
-## 1. The prompt blocks
+The King's Stair is built of his own violet stone: the next act's colour climbing into this one. The run's bottom row
+is the caves' teal for the same reason.
 
-Every prompt is built in `scripts/jobs.py` from these blocks. It asserts that no prompt holds *blocky*, *voxel*,
-*cube*, *pixel*, the founder's name or *lego*. Creatures are described by silhouette and a few large parts.
+## 5. The cast, by silhouette
 
-**Style, for a figure** (`STYLE`):
-
-> Style: a hand-carved, hand-painted wooden figurine, painted as a soft, clean illustration, as if a small toy stood
-> on a games table. Smooth, rounded carved forms with softened edges that catch the light; a few large simple parts
-> and no fine detail. Every surface is painted: matte chalky paint in flat areas of local colour with soft tonal
-> shading. Worn edges show a pale chalk-white undercoat, never bare wood. Soft, even overcast light from high upper
-> left, cool white; gentle shading, no hard shadows, no outlines. Each thing keeps its own paint colour in light and
-> in shade. Palette: sea-glass teal, cyan, chalk white, lilac grey, slate blue and sage green, with small accents of
-> coral pink and pale lemon. No orange, no brown, no tan, no gold, no bare wood, and no black: the darkest tone is a
-> deep slate indigo.
-
-**Style, for a scene** (`SCENE_STYLE`, used for cards and panels) uses the same words for a small tabletop diorama
-seen from slightly above. It adds: "The near and far edges of the scene are softly out of focus, like a photograph of
-a miniature, with the subject sharp."
-
-**Frames.** Each kind of picture has one frame sentence:
-
-- `FIGURE`: a tall picture, the whole figure to the bottom of its base, transparent background; no ground, shadow,
-  glow, smoke, sparks, debris, motion lines or text.
-- `SHEET`: three views at one scale on flat mid-grey.
-- `CARD`: one subject, close, against a ground of one clear colour.
-- `PANEL`: a wide story panel with no speech bubbles.
-- `OBJECT`: a keepsake on a transparent background.
-
-Each figure also gets `BASE` ("It stands on a thin round base painted chalk white").
-
-**Likeness.** A pose is drawn from the model sheet passed by path (`LIKE_SHEET`) with the full appearance block. An
-enemy's attack and hit are drawn from its own idle (`LIKE_IDLE`).
-
-**Appearance blocks.** `WREN`, `STOWE`, `KELD`, `STONE`, `EEL` and `TENDER` are in `jobs.py`. Each names every
-asymmetric detail: Wren's scarf tail over her left shoulder and the caged white shard on its cord; Stowe's bandaged
-right hand and the pail of daylight in his left.
-
-**For the full batch, change two sentences** (section 5, vibrancy). The paint sentence becomes "clear, saturated satin
-paint in flat areas of strong local colour". The palette becomes "strong sea-glass teal, bright cyan, deep slate
-blue, clear lilac, fresh sage green and chalk white, with small accents of coral pink and lemon. Colours are clear and
-saturated, never greyed or dusty." The model sheets are remade in these words, since a pastel sheet holds a
-character's colours whatever the pose prompt says. The trial is in `jobs.py` (`vivid`).
-
-## 2. The pictures
-
-27 pictures were made, all through `python3 yard/tools/art/codex_image.py batch`, three at a time. `turns.py` waited
-before every turn of three until no other image session was running; the waits were 0 to 180 seconds. No job failed.
-The tool never hit a usage limit, and the image tool was present every time.
-
-| LN15 asks | Picture (`raw/`) | Notes |
-|---|---|---|
-| Wren in idle, attack, hit | `char.wren.idle`, `char.wren.attack`, `char.wren.hit` | from `sheet.wren` |
-| Stowe | `char.stowe.idle` | from `sheet.stowe`; the boss on the Noon Hall screen |
-| Act 1's enemy | `char.stone.idle`, `.attack`, `.hit` | a risen stone (story 5.2) |
-| Act 2's enemy | `char.eel.idle`, `.attack`, `.hit` | a salt-eel (story 5.2) |
-| Act 3's enemy | `char.tender.idle`, `.attack`, `.hit` | a cage-tender, a made thing of ripened metal (story 5.2) |
-| A bystander | `char.keld.idle` | Agnes Keld the smith, who stands in the home |
-| Four card pictures | `card.lampstone` (Fell), `card.wall` (Fell), `card.knocker` (Salt), `card.colour.r2` (Noon Hall) | `card.colour` was the first try and was refused (section 8) |
-| Two keepsakes | `relic.bell` (Amos's hand bell), `relic.lamp` (Pip's moss-lamp) | |
-| The intro's well | `panel.intro.well` | Wren winds up the bucket with the splinter in it |
-| One cutscene panel | `panel.call.stowe` | Act 1's call: Stowe climbs up the well with the pail of daylight |
-| Model sheets | `sheet.wren`, `sheet.stowe` | |
-| Vibrancy trial | `trial.vivid.wren.idle`, `trial.vivid.eel.idle` | section 5 |
-
-Every picture was opened and looked at (`review/contact.raw.png`).
-
-## 3. Drawn in code
-
-`scripts/paint.py` holds the palette and every drawn part; `scripts/compose.py` builds the places. Nothing below is
-generated.
-
-- **Palette.** The colours are named in `paint.P`. The darkest, slate indigo `#343A63`, sits above L* 20, so the drawn
-  parts hold no near-black. The table is sea-glass `#5FBFAE`. The accents are coral `#EC8E8B` and lemon `#F3E486`.
-- **Terrain and ground.** Each fight stands on a slab of painted flagstones in perspective. The flagstones share
-  jittered corners, so they do not read as a grid of keys. Every stone has a top face, a side face, a lit upper-left
-  rim and a soft shadow. The slab's front shows the place in section as painted strata.
-- **Backdrops.**
-  - Fell: a night sky, green curtains of light, a round moon, snow-capped ridges, the ridge's standing stones and
-    Wintergill's cottages with moss-lit windows.
-  - Salt: salt shelves with sea-glass crust, glowing brine, and salt hanging from the roof. Far down the wall, one
-    pail of daylight shows on the stair: Maren, waiting.
-  - Noon Hall: six-sided violet columns, the cage with a small white sun, and light broken into violet and green.
-- **Light.** A soft pool of lampstone light covers the board. Past it the ground darkens toward the act's own dark:
-  night blue on the Fell, deep teal in the Salt, never black. The Noon Hall has no dark, only glare. In the Hall no
-  figure casts a shadow, as story 5.3 says. Tilt-shift blur is graded toward the top and bottom of the frame, and the
-  band where figures stand stays sharp.
-- **Item icons.** Slate, quartz, lampstone, bluesilver, the pick, a drystone wall, bread, a coin, a pail of daylight
-  and a whetstone.
-- **Card frames.** A card is a painted tile with a picture window, a cost disc, a name and its effect as a glyph and a
-  number. *Rarity is the frame's paint plus pips on the top edge*, so it reads without colour too:
-  - common: chalk, one pip
-  - uncommon: sea-glass, two pips
-  - rare: lilac, three lemon pips
-
-  No founder ore colour is used.
-- **Intent tokens.** A painted disc on a peg stand over each enemy shows a glyph and a number. Strike is a pick head;
-  guard is a short drystone wall; mend is a cross. A figure at the edge of the light shows its token turned away, a
-  `?` on slate: what stands there cannot be read until it is lit (story 5.3, Act 1). Stowe's token in the Hall is
-  also `?`, because in the glare his moves do not show.
-- **Status chips.** A status is a short stack of painted discs beside a figure's feet, and its height is the count.
-  The kinds drawn are guard, frost, lit and sleep.
-- **Health.** A painted plaque under each figure shows the number and a bar. No heart row is used.
-- **Ending the turn.** Amos's bell hangs on a post beside the board, labelled *Ring*. On the home screen it is
-  labelled *Down*.
-- **The house, the cross-section and the moonlight rim.** The rim is drawn on any figure dimmed past the light, so it
-  keeps its outline (section 5).
-
-## 4. The screens
-
-All five are built by `compose.py` at 1440x900 and 1024x768 (`screens/`).
-
-| Screen | What it shows |
-|---|---|
-| `fight.fell` | Wren near left on the Fell's slab, a risen stone in the light (strike 7), and a second risen stone at the light's edge, dimmed and rimmed, its token turned away. Guard and frost chips, the hand, draw and spent piles, the bell. |
-| `fight.salt` | Wren and two salt-eels (strike 5, guard 6) on sea-glass crust with brine pools; Wren carries a lit chip. |
-| `fight.hall` | Wren, a cage-tender (mend 6) and Aldous Stowe (88 / 96, his move hidden in the glare). There are no shadows. |
-| `run.fell` | Act 1's layer in section under the Fell's night. The well's burnt bore runs down with the Hanging House on its chain. Wren's tunnels are carved hollows joined to the well. The lit cells beside them show their content on a token (a fight, a vein, a cave, a find, a person); unlit cells show only stone. The throat sits at the bottom with the Great Tor's stone hand. Depth bands mark the top, the midpoint, late and the throat. The kit panel holds health, the pack, the keepsakes and the deck. |
-| `home` | The Hanging House opened at the front like a carved toy house, in the well's bore with every floor in section on both walls. It shows the bunk, Keld's hearth holding the splinter's white heat (no flame), the anvil, and the larder raised this act. Keld and Wren stand inside. *Raise one thing* is on the left. The services are along the bottom, and the bell to go down is on the right. |
-
-**Staging.** Figures stand in depth on a board, as pieces on a table. Wren is at the near left. Enemies stand across
-the slab, nearer or farther and larger or smaller. Those in the dark stand past the light's edge. Arrivals come from
-the dark at the light's edge, so this staging can show them where they stand. It is not the reference game's flat line
-of hero and enemies. Whether position matters in a fight is T3's to say. If it does, the flagstones can carry it.
-
-## 5. The measures
-
-Every number comes from the art check's own measure (`yard/tools/art/check/measure.py`), run by
-`scripts/measure_all.py`, except the outline reading, which is that script's own (below). "Direction A's references"
-are the six sets that `docs/yard/delve/research/references/references.json` tags A: Townscaper, Islanders, LEGO
-Builder's Journey, Tiny Glade, Dorfromantik and the tilt-shift photographs (36 pictures). The cast is the two model
-sheets and the fourteen figures.
-
-| Set | n | red + orange | near-black | dominant hue | cyan + azure | chroma | strong colour | edge share, figure band |
-|---|---|---|---|---|---|---|---|---|
-| cast, as made | 16 | 1.9% | 0.0% | blue 4.0% | 0.8% | 10.4 | 10.7% | — |
-| **cast, graded** (what the screens use) | 16 | 2.1% | 0.0% | azure 13.8% | 17.3% | **17.1** | **37.5%** | — |
-| vivid trial | 2 | 3.1% | 0.2% | cyan 9.1% | 12.0% | 12.4 | 21.8% | — |
-| keepsakes | 2 | 2.1% | 0.0% | green 10.2% | 1.7% | 16.4 | 22.9% | — |
-| cards | 4 | 0.5% | 0.1% | blue 20.7% | 20.3% | 19.0 | 48.7% | — |
-| panels | 2 | 0.0% | 0.0% | azure 36.8% | 36.9% | 17.3 | 39.0% | — |
-| screens | 10 | 0.2% | 0.0% | azure 32.5% | 42.7% | 22.7 | 57.0% | 5.8% |
-| bare fight plates | 6 | 0.0% | 0.0% | azure 21.0% | 41.2% | 24.3 | 61.0% | 2.4% (most 4.1%) |
-| direction A's references | 36 | 17.5% | 7.8% | orange 14.1% | 12.8% | 25.0 (p10 16.6, p90 35.6) | 51.1% | 13.3% |
-| all 43 reference sets | 43 | 15.7% | 31.0% | — | — | 20.6 (p10 11.0, p90 28.7) | 37.5% | 14.1% |
-
-| Reference set (A) | red + orange | near-black | dominant | chroma | edge share, figure band |
-|---|---|---|---|---|---|
-| lego-builders-journey | 15.9% | 3.6% | orange | 25.2 | 4.1% |
-| townscaper | 14.8% | 5.0% | red | 21.2 | 27.4% |
-| dorfromantik | 31.4% | 5.7% | orange | 22.8 | 19.6% |
-| islanders | 11.5% | 4.1% | cyan | 31.3 | 6.7% |
-| tiny-glade | 10.6% | 19.3% | blue | 27.1 | 8.8% |
-| tilt-shift | 20.9% | 8.9% | orange | 22.3 | 13.0% |
-
-**Beside the discarded palettes (L58).** The graded cast is 2.1% red plus orange. The first game's discarded
-B-orange batch was 62.3%, and its C batch was 24.2%. Four of the six direction-A reference sets are led by red or
-orange, and this treatment is led by neither.
-
-**Dominant hue by place.** Fell screens are azure (52.6%), Salt screens cyan (24.6%), Noon Hall screens violet
-(31.8%), the cross-section and the home azure. Direction A's target was "cyan plus azure the largest share, red plus
-orange at most 15%". Across the screens cyan plus azure is 42.7% and red plus orange 0.2%.
-
-**The verdict, as `measure_all.py` prints it:**
-
-- Not led by orange: pass. Every set's dominant hue is blue, azure, cyan or green.
-- Red plus orange at most the references': pass (cast 2.1% against 17.5%).
-- Not led by near-black: pass (the most near-black of any set is 0.2%).
-- Cast chroma inside the references' spread: pass (17.1 against 16.6 to 35.6). Strong colour is 37.5%, above the
-  first game's floor of 33.1%.
-- Every figure keeps its outline: pass (lowest median ΔE across an edge is 16.5).
-- Every plate's figure band is no busier than the first game's accepted screens: pass (the busiest plate is 4.1%
-  against 6.55%).
-
-**Three faults found here and fixed in the treatment.**
-
-1. **The cast came back chalky.** It measured chroma 10.4, under both reference spreads. The paint words ("matte
-   chalky", "lilac grey", "slate blue", "sage") grey every figure, and the white subjects (the eel, Stowe's coat)
-   carry almost no colour.
-   - *Fix 1, in code:* `grade.py` multiplies CIELAB chroma by 1.7 outside painted skin's hues and by 1.1 inside them,
-     with lightness unchanged. Faces stay peach and do not drift toward orange.
-   - *Fix 2, at the source:* the vivid words in section 1. The trial lifts the eel from 5.5 to 14.0. Wren rises only
-     from 7.8 to 10.8, because her pastel sheet held her colours; so the sheets are remade in the vivid words.
-   - Even graded, Wren is the palest figure in the cast (chroma 12.3; section 9).
-2. **The risen stone at the light's edge lost its outline.** Dimmed 55% toward the night, its median ΔE across its
-   edge was 10.0, and half its edge was under 10. A moonlight rim drawn in code on any figure past the light, with
-   the dimming at 50%, brought it to 19.9, with 7% of its edge under 10.
-3. **The first board was too busy for the owner's anchor.** Small flagstones, white grain and dark grout put the Fell
-   plate at 7.6% and the Hall plate at 9.5%. That is over the 6.55% of the first game's accepted screens (delve has
-   none yet). Larger stones, no grain and grout near the stones' own value brought every plate to 4.1% or less.
-
-**Outlines.** For each figure stood on a screen, the script takes the CIELAB colour just inside its edge and just
-outside it, as local 9-pixel means over 4-pixel rings, and finds the CIE76 difference along the whole edge. The
-rows below are for 1440x900; 1024x768 is in `tables.txt`.
-
-| Screen | Figure | Median ΔE across its edge | Share of edge under ΔE 10 |
+| Figure | Model | Silhouette | Colours against its ground |
 |---|---|---|---|
-| fight.fell | Wren | 20.2 | 6.8% |
-| fight.fell | risen stone | 17.3 | 14.2% |
-| fight.fell | risen stone at the light's edge | 19.9 | 7.0% |
-| fight.salt | Wren | 19.1 | 14.9% |
-| fight.salt | salt-eel, near | 16.9 | 15.9% |
-| fight.salt | salt-eel, far | 20.0 | 1.6% |
-| fight.hall | Wren | 32.2 | 0.0% |
-| fight.hall | cage-tender | 26.7 | 0.7% |
-| fight.hall | Aldous Stowe | 39.0 | 0.4% |
-| run.fell | Wren | 26.0 | 3.6% |
-| home | Wren | 25.8 | 2.5% |
+| Wren (hero) | `figures/player.vox` | small, a round head under a dark violet bob, a long coat, a pack with a bedroll, a scarf tail, a pick | yellow coat, rose scarf, sea-glass pack, blue trousers |
+| The King (villain) | `figures/delve_stowe.vox` | the largest figure (1.48 of Wren): hunched shoulders, a long robe, a long beard with roots through it, a crown of rough ore lumps, lamp eyes under a heavy brow | sea-green robe with a gold hem, lilac stone skin, pale beard, gold, white and rose ore |
+| A risen stone (Act 1) | `figures/delve_stone.vox` | a boulder on two stumping legs, stub arms, two pale eyes in a crack | lilac stone, lime lichen cap, rime at its foot |
+| A lake eel (Act 2) | `figures/delve_eel.vox` | a coil on the ground and a body rising in an S to a long jaw | violet back, rose belly, a glowing fin |
+| A lamp-eater (Act 3) | `figures/delve_hungry.vox` | a squat body that is mostly mouth, no eyes, two long reaching arms | pale lime, gold light inside the mouth |
+| Keld (bystander) | `figures/smith.vox` | broad and stout, grey hair in a bun, a hammer through her belt | blue shirt, plum apron |
 
-**Every picture.** The as-made and graded cast are both listed. Edges are measured inside the silhouette for a
-figure, and at 300 px wide for a picture.
+**One face, one person.** Every picture of a figure is rendered from its one model, so Wren and the King are the same
+in every pose and every scene they stand in (the intro, the cutscene, the run and the house use Wren's model). The art
+check's likeness finds Wren's and Keld's faces and reads them as two people (0.230). It finds no face on the King, whose
+skin is stone; his crown, beard and robe carry him.
 
-| Picture | Set | red + orange | near-black | dominant | chroma | strong colour | edges |
-|---|---|---|---|---|---|---|---|
-| sheet.wren | cast | 3.3% | 0.1% | orange 3.3% | 6.8 | 3.4% | — |
-| sheet.stowe | cast | 0.4% | 0.0% | yellow 8.7% | 6.8 | 9.0% | — |
-| char.wren.idle | cast | 3.8% | 0.1% | orange 3.6% | 7.8 | 3.8% | 27.9% |
-| char.wren.attack | cast | 1.9% | 0.0% | orange 1.8% | 7.2 | 1.9% | 19.7% |
-| char.wren.hit | cast | 3.6% | 0.1% | orange 3.5% | 7.1 | 3.6% | 25.1% |
-| char.stowe.idle | cast | 2.2% | 0.0% | yellow 7.3% | 7.5 | 9.6% | 18.6% |
-| char.keld.idle | cast | 11.8% | 0.0% | azure 11.7% | 15.8 | 23.8% | 18.4% |
-| char.stone.idle | cast | 0.0% | 0.0% | azure 0.2% | 12.0 | 0.2% | 10.0% |
-| char.stone.attack | cast | 0.2% | 0.0% | azure 0.4% | 12.0 | 0.5% | 10.6% |
-| char.stone.hit | cast | 0.1% | 0.0% | azure 0.3% | 11.5 | 0.3% | 10.1% |
-| char.eel.idle | cast | 0.0% | 0.0% | — | 5.5 | 0.0% | 8.1% |
-| char.eel.attack | cast | 0.0% | 0.0% | yellow 0.1% | 7.2 | 0.1% | 12.7% |
-| char.eel.hit | cast | 0.0% | 0.0% | — | 6.3 | 0.0% | 11.6% |
-| char.tender.idle | cast | 1.2% | 0.1% | blue 19.6% | 17.6 | 38.6% | 27.9% |
-| char.tender.attack | cast | 1.1% | 0.1% | blue 32.5% | 17.9 | 38.6% | 21.7% |
-| char.tender.hit | cast | 1.1% | 0.1% | violet 22.4% | 17.2 | 37.6% | 26.3% |
-| sheet.wren, graded | cast, graded | 3.6% | 0.1% | orange 3.5% | 10.4 | 5.4% | — |
-| sheet.stowe, graded | cast, graded | 0.6% | 0.0% | yellow 10.4% | 9.8 | 11.0% | — |
-| char.wren.idle, graded | cast, graded | 4.2% | 0.1% | orange 4.1% | 12.3 | 12.0% | 28.1% |
-| char.wren.attack, graded | cast, graded | 2.5% | 0.0% | blue 3.2% | 11.6 | 7.0% | 19.9% |
-| char.wren.hit, graded | cast, graded | 4.1% | 0.1% | orange 4.0% | 11.2 | 6.5% | 25.3% |
-| char.stowe.idle, graded | cast, graded | 1.6% | 0.0% | yellow 10.1% | 10.9 | 11.7% | 18.5% |
-| char.keld.idle, graded | cast, graded | 11.9% | 0.0% | azure 44.6% | 24.6 | 65.5% | 18.8% |
-| char.stone.idle, graded | cast, graded | 0.2% | 0.0% | azure 48.3% | 20.5 | 66.1% | 10.5% |
-| char.stone.attack, graded | cast, graded | 0.2% | 0.0% | azure 51.6% | 20.4 | 67.3% | 11.0% |
-| char.stone.hit, graded | cast, graded | 0.3% | 0.0% | azure 40.6% | 19.6 | 59.5% | 10.4% |
-| char.eel.idle, graded | cast, graded | 0.1% | 0.0% | blue 0.8% | 9.3 | 1.6% | 8.2% |
-| char.eel.attack, graded | cast, graded | 0.5% | 0.0% | blue 9.7% | 12.1 | 21.7% | 12.9% |
-| char.eel.hit, graded | cast, graded | 0.7% | 0.0% | blue 6.6% | 10.8 | 9.1% | 11.7% |
-| char.tender.idle, graded | cast, graded | 1.2% | 0.1% | blue 40.2% | 29.8 | 88.1% | 27.8% |
-| char.tender.attack, graded | cast, graded | 1.1% | 0.1% | blue 40.2% | 30.4 | 84.4% | 21.7% |
-| char.tender.hit, graded | cast, graded | 1.1% | 0.0% | blue 34.4% | 29.2 | 83.8% | 26.3% |
-| trial.vivid.wren.idle | trial | 4.5% | 0.4% | orange 4.5% | 10.8 | 6.0% | 31.6% |
-| trial.vivid.eel.idle | trial | 1.7% | 0.0% | cyan 18.3% | 14.0 | 37.5% | 15.3% |
-| relic.bell | keepsake | 4.3% | 0.0% | red 2.6% | 12.6 | 4.4% | 11.5% |
-| relic.lamp | keepsake | 0.0% | 0.0% | green 20.4% | 20.2 | 41.5% | 12.2% |
-| card.lampstone | card | 1.5% | 0.1% | azure 45.7% | 16.5 | 47.6% | 16.1% |
-| card.wall | card | 0.0% | 0.2% | blue 45.9% | 20.7 | 63.3% | 14.1% |
-| card.knocker | card | 0.0% | 0.0% | cyan 10.7% | 14.2 | 19.9% | 9.1% |
-| card.colour.r2 | card | 0.5% | 0.0% | blue 36.0% | 24.6 | 64.2% | 14.6% |
-| panel.intro.well | panel | 0.0% | 0.0% | azure 29.8% | 16.6 | 30.4% | 28.1% |
-| panel.call.stowe | panel | 0.0% | 0.0% | azure 43.9% | 18.0 | 47.6% | 28.9% |
+## 6. What is built, what is drawn in code, what is painted
 
-| Screen (1440x900 / 1024x768) | red + orange | near-black | dominant | chroma | strong colour | edge share, figure band |
-|---|---|---|---|---|---|---|
-| fight.fell | 0.1% / 0.1% | 0% | azure 52.6% / 54.7% | 22.2 / 22.3 | 62.1% / 63.6% | 7.4% / 5.5% |
-| fight.salt | 0.1% / 0.1% | 0% | cyan 24.6% / 25.8% | 17.8 / 17.8 | 29.2% / 29.6% | 5.8% / 4.0% |
-| fight.hall | 0.2% / 0.2% | 0% | violet 31.8% / 31.8% | 26.9 / 27.5 | 64.5% / 66.0% | 6.8% / 4.7% |
-| run.fell | 0.2% / 0.2% | 0% | azure 55.5% / 52.7% | 22.6 / 22.0 | 63.4% / 60.5% | 3.9% / 3.5% |
-| home | 0.2% / 0.3% | 0% | azure 53.5% / 52.9% | 23.8 / 24.1 | 65.5% / 65.7% | 7.9% / 8.2% |
-| plate.fell | 0% / 0% | 0% | azure 63.0% / 62.7% | 23.3 / 23.4 | 70.6% / 71.2% | 4.1% / 2.4% |
-| plate.salt | 0% / 0% | 0% | cyan 35.2% / 35.5% | 19.1 / 19.1 | 36.0% / 36.4% | 2.1% / 1.0% |
-| plate.hall | 0% / 0% | 0% | violet 37.1% / 36.5% | 30.6 / 30.5 | 76.0% / 75.8% | 3.1% / 1.5% |
+- **Built** (models rendered by `pnpm art:build`): the six figures in all their poses; the three fight grounds with
+  their back walls, the run's cross-section, the house; four card pictures (Pick, Drystone Wall, Lampstone, Chisel),
+  two relics (the keystone, a horn), the intro's first picture and Act 1's closing cutscene. 33 pictures.
+- **Drawn in code** (`built/scripts/kit.py`): intent tokens (a floating block with a glyph and a number), status chips,
+  health bars, the course's row of blocks, the Work button, card frames with rarity corner blocks, the top bar, the
+  pack, the run's choice frames and the harder way's mark with what it pays, the home's service buttons. Glyphs are
+  built from little squares: a blow, a wall, a rise, a call, a reach, a crescent, frost, a mouth, a drop, ore, cards.
+- **Painted**: nothing kept. Three comparison pictures are in `built/painted/` (section 11).
 
-A whole screen's edge share includes figures, cards and text. The busyness check reads plates.
-
-## 6. One face a person
-
-**Wren is recognisable across all seven of her pictures by eye:** the sheet, idle, attack, hit, two cards and the
-well panel. Each shows the white cap with its teal band, the indigo bob with a straight fringe, the teal scarf, the
-caged white shard and the lilac quilted coat. The art check's likeness measure found a face in all seven. Each one's
-best match is another Wren picture, 7 of 7. Wren-to-Wren pairs have a median likeness of 0.335 (range 0.14 to 0.61).
-Pairs across people have a median of 0.24.
-
-**Stowe is recognisable across his three pictures by eye:** the sheet, the figure and the call panel. Each shows the
-long chalk-white coat, the lemon cuffs and sash, the white bandage on his right hand, the lemon pail with its white
-cloth, a long lined face and cropped white hair. The measure separates him poorly, though. It found no face in the
-panel, where his face is small and turned. Sheet to figure scores 0.380, but the figure's best match is Wren's attack
-pose (0.409). On carved figures the likeness measure gives a weak reading.
+**The rarity convention.** A card's corner blocks say how rare it is: stone grey for common, bluesilver for uncommon,
+gold with a rose gem block on top for rare. Its border says what it does: bluesilver for a tool, green for a built
+thing, mint for a light. Its cost is a row of blocks along its foot, one a block of the course it takes.
 
 ## 7. The pose plan
 
-The pictures are idle, attack and hit for every figure that fights. Code does the rest. The motions are a carved toy's
-on its base.
+Built poses cost nothing to render, so the plan models every pose it can and leaves only motion to code.
 
-| Beat | Source | How |
+| Figure | Modelled | In code |
 |---|---|---|
-| idle | picture | Code adds a 2 px breathing bob and a slow 1° rock on the base. |
-| attack, wind-up | code | The idle tips back 6° and lifts 4 px over 120 ms. |
-| attack, contact | picture (`attack`) | The frame where the weapon lands: Wren's pick at the full reach of her arms, the tender's tongs open, the eel's open mouth, the stone's fist at full reach. The figure lunges 30 px toward its target. For a figure that raises a weapon, the attack picture is the contact frame and the wind-up is code. |
-| recover | code | A 200 ms tween back to idle with a 3% squash as the base lands. |
-| hit | picture (`hit`) | Code adds an 80 ms chalk-white flash and a 4° rock back on the base. There is no red tint and no knockback (founder rows). |
-| defeat | code | The piece is lifted off the board: it rises 24 px, tilts 8° and fades into the act's dark over 500 ms. It never tips onto its side and leaves no smoke puff (founder rows). |
+| Wren | idle, attack (the wind-up, the pick overhead), contact (the blow lands, pick driven down), hit (thrown back, a wince), recover, defeat (sat down, head bowed) | the move between poses, a squash on contact, a flash in the place's light |
+| The King | idle, attack (both hands over the crown), contact (the hands come down), hit (rocked back, crown knocked askew) | recover, defeat (he goes down on one knee: a pose to add) |
+| Each foe | idle, attack, hit (the stone throws off a chip) | recover; defeat as a fall into its own blocks |
 
-The figures without limbs, the risen stone and the eel, read weakly in their attack and hit pictures (section 8). For
-them the code's lunge and rock carry the beat.
+A figure's parts are named in its model, so a later stage can add a pose in a few lines (`pose recover from idle`).
+The built part of the art check reads every pose against its idle: the least-moved is the King's attack at 20.4% of
+his figure (line 5%).
 
-## 8. Cost, and what the image tool did badly
+## 8. The composed screens
 
-**Cost.** The pictures averaged 54 seconds a call from start to finish, 30 seconds of it in the image tool. At three
-calls at once, that is about three pictures a minute when no other draft is waiting. The research counted about 445 to
-515 pictures with redos for the whole game, with places, terrain and item icons in code (look.md, "Counts"). That is
-about 2.5 to 3 hours of the tool. Two things add to it in this treatment:
+`built/scripts/compose.py` builds each screen from the renders and the drawn parts, at 2560x1440 and 1024x768, into
+`art-runs/yard-delve/style/draft-2/built/screens/`, with figure masks in `screens/masks/` and positions in
+`screens/placements.json`. Figures stand where the slice's client stands them: the hero's box and the foes' centres are
+the client's own (`art-runs/yard-delve/final/print/screens/screens.json`), and every figure is drawn at one cube size.
 
-- Each person and enemy kind needs a model sheet, remade in the vivid words: about one picture more per subject.
-- The grade, the drawn world, the rim, the blur and the light are code and add no pictures.
+| Screen | What it shows |
+|---|---|
+| `fight.meadow.*` | Wren against two risen stones at night: one lit (a blow of 11), one kept by the dark (dimmed, a moonlit rim, an unread block); one more told as coming; a lampstone set down |
+| `fight.caves.*` | Wren against two lake eels by the water, one striking, one walling up, both ravenous; one more coming |
+| `fight.country.*` | Wren against a lamp-eater reaching for 17, and the King behind it calling three of his folk |
+| `run.meadow.*` | the meadow's layer: the house on top, the shaft, Wren at the end of her tunnel, three ways on lit (a find, a vein, a fight), the fight's way marked harder with its pay shown, the rest of the rock shut; the pack down the left (2560 only) |
+| `home.*` | the house in the hill by day, Wren at the door, Keld at her forge, and the five things to do there |
 
-In this draft 1 of 25 pictures was refused (4%). Counting the two weak stone poses I would redo, it is 3 of 25 (12%),
-near the first game's 11% redo allowance.
+Each fight shows the course as a row of five blocks with a Drystone Wall (two blocks wide) and a Pick laid on it,
+the Work button, and a hand of five cards with all three rarities. Intents are a symbol and a number.
 
-**What the tool did badly.**
+**The art check on the screens** (`pnpm yard art check art-runs/yard-delve/style/draft-2/built/screens --game delve`,
+saved in `built/measure/check.screens.txt`): pass.
 
-1. **A sheet as reference can override the scene.** `card.colour` came back as Wren standing on her base against
-   violet, as on her sheet, with no lampstone and no hall. The redo `card.colour.r2` put the scene first, named the
-   pose and said "without a base", and it worked.
-2. **The paint words greyed the cast** (section 5). A pastel sheet keeps a character pastel even when the pose prompt
-   asks for strong colour.
-3. **Limbless figures barely pose.** The risen stone's attack differs little from its idle, and its hit (arms flung
-   up) reads like a cheer. The eel's hit is close to its idle. For these, motion is code's job.
-4. **Facing.** Keld was asked to face screen-left and came back facing screen-right. Code mirrors her for the screens,
-   but the finals tool's consistency rule shows figures unmirrored. In production she is regenerated facing left, or
-   her table entry says she faces right.
-5. **Stronger colour spread into small parts.** The vivid eel's salt mound grew coral and gems, which makes it busier.
-   The vivid words need "one strong colour on each large part; small parts plain".
-6. **Faces drift with age.** Wren's face is carved and simple. Stowe's, and the villagers' in the call panel, are
-   modelled and lined, nearer a clay figure than a carved one. Both still read as one world.
-7. **It did well:** no picture held text, a watermark or a stray piece. Every transparent call returned real alpha,
-   and every matte left one clean piece. The style held across sheets, poses, cards and panels without a model-sheet
-   reference for the enemies.
+| Screen | Hues, 2560 | Figure band, 2560 (line 10.7%) | Hues, 1024 | Figure band, 1024 (line 12.1%) |
+|---|---|---|---|---|
+| Meadow fight | 4.33 | 10.5% | 4.30 | 11.8% |
+| Caves fight | 4.46 | 10.0% | 4.77 | 11.8% |
+| Old Country fight | 4.01 | 9.4% | 4.27 | 10.6% |
+| The run | 4.75 | 4.7% | 4.83 | 5.2% |
+| The home | 4.57 | 7.4% | 4.75 | 7.5% |
 
-## 9. Open in this treatment
+The hue line is 3.83, the least of the accepted screens. Outline: 28 figures; the weakest has a median difference of
+22.0 across its edge and none of its edge under 10.
 
-- **Wren is the palest of the cast** (chroma 12.3 graded). Her coat and trousers are greyed by design. Remaking her
-  sheet in the vivid words is untested beyond one trial picture, which stayed pastel because the old sheet held it.
-- **The grade's K of 1.7 was set on this batch.** A batch made in the vivid words is measured again, and K is set so
-  the cast's chroma lands inside the spread.
-- **Which existing game does this look like?** By my own eye, the board's soft painted stones are nearest to Tiny
-  Glade and Townscaper, both references and neither owned in its stones. Carved figures on round bases read as
-  tabletop miniatures in general. They are not the minifigure shape, not Paper Mario's flat cut-outs and not box
-  figures. No blind looker was asked; the synthesis's panel is the reader.
-- **The staging and the bell** are this treatment's proposals. T3 decides whether position matters.
+## 9. Measures beside the treatment's references
 
-## 10. Names
+`built/scripts/measure_refs.py` reads every render and screen with the art check's own `measure.py` and sets them
+beside the research's measured references (`docs/yard/delve/research/references/references.json`). Full tables:
+`built/measure/tables.txt`.
 
-Every name on these screens is the story's (synthesis section 10) or a plain word: the Fell, the Salt, the Noon
-Hall, the Hanging House, the Throat, Wren, Keld, lampstone, bluesilver, drystone wall, knockers (folk), Pick,
-Coloured Light, Ring, Down. Checked against research.md's "Belongs to one game", none is listed there. No square sun
-or moon, no hotbar, no heart row, no grass-block top and no ten-step crack is drawn. "Block" appears in no prompt and
-on no card.
+| | pictures | red+orange | near-black | lead hue | chroma | strong colour |
+|---|---|---|---|---|---|---|
+| The cast | 20 | 0.8% | 7.6% | violet | 33.1 | 78.9% |
+| Places | 5 | 0.1% | 0.2% | azure | 35.9 | 92.4% |
+| Cards, relics, panels | 8 | 0.0% | 1.7% | azure | 34.1 | 88.2% |
+| Composed screens | 10 | 0.1% | 3.0% | azure | 33.7 | 86.0% |
+| Dioramas, direction A (6 games) | 36 | 17.5% | 7.8% | orange | 25.0 | 51.1% |
+| Bright voxel games (6 games) | 36 | 13.2% | 26.8% | orange | 27.2 | 50.7% |
+| The founder's games (control) | 16 | 15.7% | 29.3% | orange | 19.5 | 34.0% |
+
+Every reference set is led by orange; this treatment is led by cool hues, holds under a tenth of their red plus orange and a
+quarter of the voxel games' near-black, and is more saturated than any of them. By band profile alone, the screens sit
+nearest a bright voxel game (Trove) and the cast nearest Monument Valley; none of the treatment's groups is nearest a
+founder's game. A profile is colour only and says nothing of shape.
+
+**The art check on the renders** (`built/measure/check.final.txt`, parts hue, vibrancy, busyness, consistency,
+likeness, built): pass. Red plus orange 0.9% of the cast; chroma 32.9; strong colour 78.8%; the busiest bare ground
+6.2% against 6.6%; every figure on its baseline. Coverage, read on all parts, fails as any style draft does: six of
+seventeen foes and four of twenty-three cards are modelled (`check.final.all-parts.txt`).
+
+## 10. What the treatment costs at the full count
+
+- **Image plan: nothing.** Every picture is rendered. The plan ending 2026-12-12 (LN22) stops nothing here.
+- **Rendering:** 33 pictures in 41 to 45 seconds; a change renders only what it touched (the stamp in `raw/built.json`).
+  The full catalog (17 foes in 3 poses, the hero and people, 23 cards, 20 places, panels: about 140 pictures) would
+  render in about 3 minutes.
+- **Modelling:** this draft's six figures took about an hour and its thirteen scenes about an hour and a half, through
+  `gen_props.py`. At the full count: eleven more foes and four more people at 20 to 40 minutes each, nineteen card
+  scenes and the remaining places and panels at 10 to 20 minutes each through the generator: about 15 to 25 agent-hours.
+- **Composing:** the screens are a script; a new screen is a function in `compose.py`.
+
+## 11. What the image tool did, and did badly
+
+Three comparison pictures went through `python3 yard/tools/art/codex_image.py batch` (`-j 3`, no other batch running,
+37 to 49 seconds each, none failed), with the style block above. They are kept in `built/painted/raw/` as evidence and
+are not part of the treatment.
+
+- **The intro, with its built render as the reference:** the tool held the look almost exactly, and drew the river the
+  render had lost. A paint-over of a render is the one use this treatment would make of it.
+- **Wren, with her render as the reference:** it set her on an island of scenery instead of the flat ground asked for,
+  so she cannot be cut out, and it made her squarer.
+- **A card from words alone:** it invented a figure of rounded cubes nobody asked for, and drew a moon of square
+  blocks and clouds of pixels, which are the founder's own.
+- **Measured:** its one cast picture reads chroma 33.9, just over the references' band (`check.painted.txt`).
+
+## 12. What is weak
+
+- **The grass on a cut of soil** is the genre's most famous picture (section 3).
+- **The interface is drawn, not built.** Its blocks are drawn in code in the renderer's manner; up close they read
+  flatter than the rendered world.
+- **Figures at the client's sizes** are small at 1024x768; built faces lose their cheeks below about 120 pixels.
+- **The King** shows no face to the likeness check; his robe is a long block from the waist down.
+- **The lamp-eater and the risen stone** are the closest pair in silhouette (86.7%, the built check's listing): both
+  are squat and round. Their colours (lime and gold, lilac and lime) and their acts keep them apart; a later model can
+  stretch the lamp-eater's arms.
+- **The run at 1024x768** has no room for the pack.
+- **The art check's references are the print's** (the game's manifest names them): the numbers in section 9 set this
+  treatment beside its own references, which the check cannot do until a synthesis records them.
+
+## 13. How to make it again
+
+From the graphics lane's root:
+
+```
+python3 art-runs/yard-delve/style/draft-2/built/scripts/gen_props.py
+cd yard && pnpm art:build --game delve draft-2 --raw ../art-runs/yard-delve/style/draft-2/built/raw --out ../art-runs/yard-delve/style/draft-2/built/final
+cd ../art-runs/yard-delve/style/draft-2/built/scripts && python3 compose.py && python3 measure_refs.py && python3 test_built.py
+cd ../../../../../../yard && pnpm yard art check ../art-runs/yard-delve/style/draft-2/built/screens --game delve
+```

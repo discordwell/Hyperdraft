@@ -1,0 +1,22 @@
+{
+ "about": "The words build's W3 and W4 (screens-1) answers to what rekey.ts listed once the office's pages, its caption and the blotter's tooltip lines left the client, 2026-12-09. Applied with node tools/words/rekey.ts --with <this file>. The cuts of the day-1 office's shut labels (Office.tsx:397, :397:2, :406, :406:2) and of the cold open's card's FOLLOW (:253) were retired by hand in chrome.words.json: their strings left the game with that office (W3), and the tool could not tell them from the kept labels of the same words.",
+ "answers": [
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:477",
+   "to": "plan:STORY.md §10.4 [Act 1, the blotter's tooltip]",
+   "old": "I read it to her. Not the last line.",
+   "why": "VOICE rule 6, once: Augie says it on intro panel 4 (new:intro-panel-4:augie); on every later run the paper on the blotter opens to its witness line. Words build W4 (2026-12-09): the blotter's tooltip that built this plan line is gone, so the cut stands on the plan's row."
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:480",
+   "to": "plan:STORY.md §10.4 [Act 2, the blotter's tooltip]",
+   "old": "Keep it, Mr. Sloane. I won't have it in the house.",
+   "why": "VOICE rule 6, once: Ida says it on Act 2's opening panel 1, in her doorway; pointed at, the paper on the blotter opens to its witness line as in Act 1. Words build W4 (2026-12-09): the blotter's tooltip that built this plan line is gone, so the cut stands on the plan's row."
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:204",
+   "new": null,
+   "why": "Words build W4 (2026-12-09): the office's page of words is gone (arrivals are pictures, nothing waits for a click), and with it the page's name for a screen reader."
+  }
+ ]
+}

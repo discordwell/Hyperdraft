@@ -7,7 +7,8 @@ import { profileLine } from "../../src/encounter/LineBubble.tsx";
 import { HOW_SYMBOL } from "../../src/shared/theme/symbols.ts";
 import { strandLine } from "../../src/run/Over.tsx";
 
-const strand = { who: { by: "person" as const, person: "strand" as never }, says: "Raid at midnight, Sloane. Be somewhere else." };
+// Strand's warning as the words table moves it to Section Four's opening (2026-12-09).
+const strand = { who: { by: "person" as const, person: "strand" as never }, says: "This is company business, Mr. Sloane. Go home." };
 
 describe("Acts 2 and 3's look", () => {
   it("grades nothing at k 0, and keeps alpha", () => {
@@ -25,7 +26,7 @@ describe("Acts 2 and 3's look", () => {
   it("swaps Strand's warning after a death in Act 2, and only then (rule 150)", () => {
     expect(profileLine(strand, [])).toBe(strand.says);
     expect(profileLine(strand, [{ act: 1 }, { act: 3 }])).toBe(strand.says);
-    expect(profileLine(strand, [{ act: 2 }])).toBe("Raid at midnight. And stay out of the Cut.");
+    expect(profileLine(strand, [{ act: 2 }])).toBe("This is company business, Mr. Sloane. Go home, and stay out of Number Nine.");
   });
 
   it("draws earth and reach with their own glyphs, not the club's and the fist's", () => {
@@ -33,8 +34,11 @@ describe("Acts 2 and 3's look", () => {
     expect(HOW_SYMBOL.reach).toBe("reach");
   });
 
-  it("counts the tellings in words on the won screen", () => {
-    expect(strandLine(7)).toBe("Seven tellings, Mr. Sloane. This is the one we'll keep.");
-    expect(strandLine(0)).toBe("One telling, Mr. Sloane. This is the one we'll keep.");
+  // The words table (2026-12-09) words Strand's won line without the count, and shows it only on a profile that has lost
+  // a run, whose Room 9 set "keep this one" up (BUILD-WORDS W10).
+  it("gives Strand's line on the won screen to a profile that has lost a run, and to no other", () => {
+    expect(strandLine({ deaths: [{ act: 1 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
+    expect(strandLine({ deaths: [{ act: 2 }, { act: 3 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
+    expect(strandLine({ deaths: [] })).toBeNull();
   });
 });

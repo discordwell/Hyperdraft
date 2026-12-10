@@ -1,0 +1,64 @@
+# A lake eel (Act 2, the caves): a coil on the ground and a long neck of body rising in an S, a violet back, a rose
+# belly, a glowing fin along the spine, a long jaw and pale eyes. Faces +x.
+model delve_eel
+use palette
+
+part coil pivot 0 3 0
+  ball 0 2.5 0  8 2.6 6  eelback
+  -ball 0 3 0  4 3 2.5
+  paint -9 0 -7  18 1 14  eelbelly
+  ball -7 3 -4  2.5 2.5 2.5  eelback
+  box -11 2 -5  3 2 2  eelbackdeep
+  box -13 3 -5  2 1 1  eelfin
+
+part low parent coil pivot 5 4 0
+  ball 5 8 0  2.8 5 2.8  eelback
+  paint 6 4 -3  3 9 6  eelbelly
+  box 3 7 0  1 5 1  eelfin
+
+part mid parent low pivot 5 12 0
+  ball 3 16 0  2.6 5 2.6  eelback
+  paint 5 12 -3  2 9 6  eelbelly
+  box 0 13 0  1 6 1  eelfin
+  box -1 15 0  1 2 1  eelfin
+
+part neck parent mid pivot 3 20 0
+  ball 5 24 0  2.5 4.6 2.5  eelback
+  paint 7 20 -3  1 9 6  eelbelly
+  box 2 22 0  1 4 1  eelfin
+
+part head parent neck pivot 6 27 0
+  ball 8 29 0  3.6 2.6 2.8  eelback
+  box 9 26 -2  5 2 4  eelbackdeep
+  box 10 26 -2  4 1 4  eelbelly
+  box 11 28 -2  3 1 4  maw
+  box 10 30 1  1 1 1  eeleye
+  box 10 30 -2  1 1 1  eeleye
+  box 5 31 0  2 1 1  eelfin
+  box 4 32 0  2 1 1  eelfin
+
+part jaw parent head pivot 9 27 0
+  box 9 25 -2  5 1 4  eelbelly
+
+# idle: risen and swaying, the head held back.
+pose idle
+  low   rz -4
+  mid   rz 6
+  neck  rz -2
+  head  rz 4
+
+# attack: the body thrown forward, the jaw wide.
+pose attack
+  low   rz -18
+  mid   rz -22
+  neck  rz -16
+  head  rz -10
+  jaw   rz -30
+
+# hit: struck, it whips back and curls.
+pose hit
+  low   rz 16
+  mid   rz 20
+  neck  rz 18
+  head  rz 22
+  jaw   rz -10

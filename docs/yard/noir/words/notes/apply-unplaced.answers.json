@@ -1,0 +1,16 @@
+{
+ "rows": [
+  {
+   "key": "yard/packages/client/src/run/Title.tsx:132",
+   "new": "You have a run saved in {title}.",
+   "why": "cold read r1: «what is a run's title?»; {game} is the saved game's title (variantShown(...).title), so the line says the run is in another game. Check A's open list: the line reads the code's own name for the saved game's title, `title` (Title.tsx:125, variantShown(...).title), so apply.ts writes it; a player reads the same words"
+  },
+  {
+   "key": "yard/packages/client/src/shared/app/store.ts:203",
+   "new": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
+   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out. Check A's open list: the reasons are the code's own `where` (store.ts:202), word for word the table's, so apply.ts writes it; a player reads the same words",
+   "was": "«card» came out of its spend slot: it was discarded.",
+   "shown": "«card» came out of its spend slot: it was discarded."
+  }
+ ]
+}

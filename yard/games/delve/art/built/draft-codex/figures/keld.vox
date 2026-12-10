@@ -1,0 +1,38 @@
+model Keld
+use palette
+part body pivot 0 9 0
+  ball -1 13 0 4.4 6.05 6.25 wine
+  box 1 7 -5 3 10 10 canvas
+  box 3 10 -4 2 5 8 wood
+  box 3 12 -1 2 3 3 gold
+  box -3 6 -4 7 2 8 plum
+part head parent body pivot 0 17 0
+  ball 0 21 0 4.5 4.75 4.4 flesh
+  ball -1 22 0 4.45 4.35 4.7 chalk
+  box -3 19 3 3 5 2 silver
+  box -3 19 -5 3 5 2 silver
+  ball -4 23.5 0 3 3 4 silver
+  box 3 21 1 1 1 2 plum
+  box 3 21 -3 1 1 2 plum
+  box 4 19 -1 1 2 2 flesh
+  box 2 21 3 2 1 2 gold
+  box 2 21 -5 2 1 2 gold
+  box 4 18 -1 1 1 2 cheek
+part arm parent body pivot 0 14 5 rz 7
+  ball -1 13 5.1 2.7 3.2 2.6 rose
+  box -2 7 4 4 5 4 flesh
+  box -2 8 4 4 2 4 wine
+part other like arm mirror parent body
+part hammer parent body pivot 0 10 5 loose rz -18
+  box -2 4 5 2 10 2 timber
+  box -5 11 4 7 4 4 slate
+  box -5 12 4 2 2 4 silver
+part foot pivot 0 9 3
+  box -2 1 1 4 8 5 navy
+  box -2 0 1 6 3 5 plum
+part otherfoot like foot mirror
+pose idle
+  body rz -6
+  arm rz 9
+  other rz 35
+  head rz 5

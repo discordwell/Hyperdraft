@@ -1,0 +1,246 @@
+{
+ "fight.meadow.2560x1440.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 398,
+   "y": 254,
+   "w": 208,
+   "h": 480,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 1098,
+   "y": 348,
+   "w": 283,
+   "h": 386,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 1480,
+   "y": 348,
+   "w": 283,
+   "h": 386,
+   "hidden": true
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 2222,
+   "y": 536,
+   "w": 119,
+   "h": 162,
+   "hidden": true
+  }
+ ],
+ "fight.caves.2560x1440.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 398,
+   "y": 254,
+   "w": 208,
+   "h": 480,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 1066,
+   "y": 240,
+   "w": 348,
+   "h": 494,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 1448,
+   "y": 240,
+   "w": 348,
+   "h": 494,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 2209,
+   "y": 491,
+   "w": 146,
+   "h": 207,
+   "hidden": true
+  }
+ ],
+ "fight.country.2560x1440.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 408,
+   "y": 302,
+   "w": 187,
+   "h": 432,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_hungry.idle",
+   "x": 1105,
+   "y": 370,
+   "w": 269,
+   "h": 364,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stowe.idle",
+   "x": 1470,
+   "y": 88,
+   "w": 303,
+   "h": 638,
+   "hidden": false
+  }
+ ],
+ "run.meadow.2560x1440.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 1303,
+   "y": 877,
+   "w": 75,
+   "h": 172,
+   "hidden": false
+  }
+ ],
+ "home.2560x1440.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 1089,
+   "y": 552,
+   "w": 181,
+   "h": 416,
+   "hidden": false
+  },
+  {
+   "picture": "char.smith.idle",
+   "x": 1445,
+   "y": 558,
+   "w": 190,
+   "h": 410,
+   "hidden": false
+  }
+ ],
+ "fight.meadow.1024x768.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 131,
+   "y": 135,
+   "w": 111,
+   "h": 256,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 413,
+   "y": 186,
+   "w": 151,
+   "h": 206,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 573,
+   "y": 186,
+   "w": 151,
+   "h": 206,
+   "hidden": true
+  },
+  {
+   "picture": "char.delve_stone.idle",
+   "x": 909,
+   "y": 286,
+   "w": 63,
+   "h": 86,
+   "hidden": true
+  }
+ ],
+ "fight.caves.1024x768.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 131,
+   "y": 135,
+   "w": 111,
+   "h": 256,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 396,
+   "y": 128,
+   "w": 186,
+   "h": 263,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 556,
+   "y": 128,
+   "w": 186,
+   "h": 263,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_eel.idle",
+   "x": 902,
+   "y": 262,
+   "w": 78,
+   "h": 110,
+   "hidden": true
+  }
+ ],
+ "fight.country.1024x768.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 136,
+   "y": 161,
+   "w": 100,
+   "h": 230,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_hungry.idle",
+   "x": 417,
+   "y": 197,
+   "w": 143,
+   "h": 194,
+   "hidden": false
+  },
+  {
+   "picture": "char.delve_stowe.idle",
+   "x": 568,
+   "y": 47,
+   "w": 162,
+   "h": 340,
+   "hidden": false
+  }
+ ],
+ "run.meadow.1024x768.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 535,
+   "y": 468,
+   "w": 40,
+   "h": 92,
+   "hidden": false
+  }
+ ],
+ "home.1024x768.png": [
+  {
+   "picture": "char.player.idle",
+   "x": 410,
+   "y": 294,
+   "w": 97,
+   "h": 222,
+   "hidden": false
+  },
+  {
+   "picture": "char.smith.idle",
+   "x": 600,
+   "y": 298,
+   "w": 101,
+   "h": 219,
+   "hidden": false
+  }
+ ]
+}

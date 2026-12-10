@@ -26,7 +26,7 @@ describe("a wave with no one in it is not said to come in", () => {
     expect(events.filter((e) => e.e === "arrived")).toHaveLength(2);
     const lines = narrate(r.events, before, observe(noir, r.state));
     expect(lines.filter((l) => l.startsWith("The room is cleared"))).toEqual(["The room is cleared: more come in."]);
-    expect(lines).toContain(`Yard Bull ${enc(r.state).enemies[0]!.uid} arrives (HP 24).`);
+    expect(lines).toContain("Yard Bull arrives (HP 24).");
   });
 
   it("the wine cellar's last wave on its turn with six rats standing brings no one and says nothing", () => {
@@ -57,7 +57,7 @@ describe("a wave with no one in it is not said to come in", () => {
     const r = act(noir, s, spendAction([cardUid(1), cardUid(2)]));
     expect(r.state.screen.screen).not.toBe("encounter");
     const lines = narrate(r.events, before, observe(noir, r.state));
-    expect(lines).toContain("Yard Bull 3 arrives (HP 24).");
+    expect(lines).toContain("Yard Bull arrives (HP 24).");
     expect(lines.some((l) => /enemy 3/i.test(l))).toBe(false);
   });
 

@@ -1,0 +1,893 @@
+# Her Mark: every word a player reads
+
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 2910 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+
+Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
+
+## Totals
+
+### By kind of screen
+
+| Kind of screen | Built: strings / words | Planned | Rules |
+|---|---|---|---|
+| page | 1 / 2 |  |  |
+| tooltip | 459 / 2383 | 8 / 86 |  |
+| notice | 114 / 904 |  |  |
+| screen reader | 36 / 93 |  |  |
+| button | 56 / 132 |  |  |
+| title screen | 3 / 6 |  |  |
+| act card | 4 / 9 | 2 / 9 |  |
+| intro panel | 13 / 84 |  |  |
+| case card | 65 / 238 |  |  |
+| case line | 54 / 510 | 17 / 173 |  |
+| room name | 65 / 157 |  |  |
+| enemy name | 117 / 284 |  |  |
+| step name | 204 / 676 | 15 / 51 |  |
+| case close | 77 / 1110 | 17 / 424 |  |
+| lead card | 113 / 1171 |  |  |
+| label | 152 / 309 | 8 / 37 |  |
+| office passage | 4 / 36 | 3 / 70 |  |
+| intent name | 165 / 377 | 13 / 33 |  |
+| channel passage | 1 / 4 |  |  |
+| case opening |  | 10 / 217 |  |
+| seam panel | 7 / 60 |  |  |
+| act call |  | 1 / 20 |  |
+| rules |  | 2 / 7 | 566 / 9137 |
+| office caption |  | 1 / 10 |  |
+| ending | 6 / 33 | 2 / 21 |  |
+| won screen | 2 / 10 |  |  |
+| loss screen | 7 / 22 |  |  |
+| room 9 | 6 / 71 |  |  |
+| settings | 25 / 104 |  |  |
+| heading | 5 / 9 |  |  |
+| log line | 75 / 341 |  |  |
+| card name | 112 / 232 |  |  |
+| relic name | 56 / 108 |  |  |
+| person name | 28 / 64 |  |  |
+| map | 11 / 24 |  |  |
+| wiki | 38 / 821 |  |  |
+| glossary |  |  | 164 / 1525 |
+| **All** | **2081 / 10384** | **99 / 1158** | **730 / 10662** |
+
+The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **172 strings, 1917 words.** Planned and not built: **99 strings, 1158 words.**
+
+### What one run reads
+
+The run counted is the owner's first run on this build: run `r-a7cea61f` in `yard/playtests/runlogs` (2026-12-09, a new profile, Hard, seed 2841260480), whose content is this content. Its first ten minutes (9.8 by its clock) were: the cold open, Somebody's Been in Her Room; day 2, Sorkin Writes Everything Down; day 3, the fire on Tar Street by The Fire Bell; day 4, a Study. From day 5 the route is this tool's: the midpoint, the elites before their last days, the cook's lead to the wine cellar, a Rest, the water tower, then the boss. Acts 2 and 3 go on by one rule (what must be followed, else a day off every third day, else the lead that closes soonest). The choices, day by day: `follow:a1_8_sorkin_writes_everything_down`, `follow:a1_7b_the_fire_bell`, `offDuty:study`, `follow:a1_midpoint_the_jungle_under_the_viaduct`, `follow:a1_9_big_sal`, `follow:a1_1b_the_cook_wont_go_down`, `follow:a1_10_twelve_dollars_and_a_watch`, `follow:a1_11_the_school_on_cable_street`, `offDuty:rest`, `follow:a1_3_chalk_on_the_water_tower`, `follow:a2_9_section_four`, `offDuty:study`, `follow:a2_4_the_hill_account`, `follow:a2_7_bennys_envelope`, `offDuty:study`, `follow:a2_3b_the_sergeants_game`, `follow:a2_6_pour_night`, `offDuty:study`, `follow:a2_5_the_deacons_furnace`, `follow:a2_midpoint_union_hall_thursday_night`, `follow:a3_3_stop_press`, `offDuty:study`, `follow:a3_1_the_man_in_the_rain`, `follow:a3_6_every_death_in_harrow`, `offDuty:study`, `follow:street_last_car_act3`, `follow:a3_2b_the_kessler_lamp`, `offDuty:study`, `follow:a3_4_ashworths_mirrors`, `follow:a3_midpoint_the_reading_room`.
+
+No fight was played to get these screens: the rules closed each case by its steps as it began and turned the day as they do after any win, so the leads that arrived are the ones this seed gives this route, and every passage is the story's own telling, as the client calls it. A fight's words are read from its first turn (the run bar, its line, the open steps, the enemies, the hand, END TURN), with what its later beats and waves bring.
+
+How the words are counted: every string shown at rest on each screen the route passes, each distinct string counted once however often it shows (a card's name and type on every face, its text the first time it is read); tooltips, which show only on a point or a press, and labels only a screen reader reads are left out. The words "as shown" count every showing.
+
+| | First ten minutes | Act 1 | A whole won run |
+|---|---:|---:|---:|
+| story (narration and speech) | 186 | 558 | 1085 |
+| the screen's own words (buttons, headings, labels, notices) | 59 | 97 | 177 |
+| names (cases, leads, steps, enemies, cards, places) | 117 | 347 | 829 |
+| card and relic text | 113 | 436 | 852 |
+| pencil notes (once a profile) | 74 | 97 | 97 |
+| **Words, each string once** | **549** | **1535** | **3040** |
+| Distinct strings | 107 | 261 | 523 |
+| Words as shown, repeats included | 648 | 1931 | 4391 |
+| Screens | 39 | 115 | 317 |
+
+The whole won run is the built game: its Acts 2 and 3 are the story before the plan (Dry Work, the Last Call cold open, Under Crown Hill), not `STORY.md`'s.
+
+## The first run, through Act 1, in the order met
+
+Each line is a string as the screen shows it, with its kind and its word count. The screens are described in `first-run.md` beside this file.
+
+**1. The title screen** (Act 1, day 1)
+
+- `title screen · 2` HYPERDRAFT YARD
+- `title screen · 2` Her Mark
+- `title screen · 2` Harrow, 1931
+- `button · 2` NEW RUN
+- `button · 1` TUTORIAL
+- `button · 1` WIKI
+- `button · 1` SETTINGS
+- `button · 1` CREDITS
+
+**2. The new-run screen** (Act 1, day 1)
+
+- `button · 1` REGULAR
+- `button · 1` HARD
+- `notice · 18` We record your runs without your name, to balance the game. You can turn this off in Settings.
+- `button · 1` BACK
+
+**3. The first frame of the first case, frozen** (Act 1, day 1)
+
+- `case line · 12` Two fellas went up an hour ago. Said they were her cousins.
+
+**4. Black** (Act 1, day 1)
+
+- (no words)
+
+**5. A painted panel (1 of 4)** (Act 1, day 1)
+
+- (no words)
+
+**6. A painted panel (2 of 4)** (Act 1, day 1)
+
+- `intro panel · 14` I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
+
+**7. A painted panel (3 of 4)** (Act 1, day 1)
+
+- `intro panel · 29` That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?
+
+**8. A painted panel (4 of 4)** (Act 1, day 1)
+
+- `intro panel · 14` I put my X on that paper, and a policeman signed it for me.
+- `intro panel · 9` I read her all of it but my name.
+
+**9. The act card** (Act 1, day 1)
+
+- `heading · 2` ACT ONE
+- `act card · 2` ON ACCOUNT
+
+**10. The case card: Somebody's Been in Her Room** (Act 1, day 1)
+
+- `heading · 4` HARROW, 1931 · DAY 1
+- `case card · 5` Somebody's Been in Her Room
+
+**11. The fight: Dot's Room** (Act 1, day 1)
+
+- `case line · 12` Two fellas went up an hour ago. Said they were her cousins.
+- `step name · 4` Ask who sent them
+- `step name · 3` The loose floorboard
+- `enemy name · 1` Ragpicker
+- `card name · 2` Jab · ATTACK
+- `rules · 3` Deal 6 damage.
+- `card name · 3` Rough Up · ATTACK
+- `rules · 6` Deal 9 damage. Apply 1 Exposed.
+- `card name · 3` Case File · SKILL
+- `rules · 3` Draw 2 cards.
+- `card name · 4` Shot of Rye · SKILL
+- `rules · 4` Gain 1 energy. Drink.
+- `card name · 2` Duck · SKILL
+- `rules · 3` Gain 5 Block.
+- `label · 2` END TURN
+- `notice · 7` Fill the steps to close the case.
+- `notice · 11` Drag a card here to spend it instead of playing it.
+- `notice · 6` Another one comes in next turn.
+
+**12. The fight, later turns** (Act 1, day 1)
+
+- `step name · 3` Down the stairs
+- `enemy name · 3` the Ragman's man
+
+**13. The reward** (Act 1, day 1)
+
+- `label · 2` CASE CLOSED
+- `card name · 2` Telegraphed · ATTACK
+- `rules · 16` Deal 5 damage twice. If your window holds 2 or more cards, deal 5 damage twice.
+- `card name · 2` Applejack · SKILL
+- `rules · 4` Gain 7 Block. Drink.
+- `card name · 4` Follow the Trail · SKILL
+- `rules · 11` Draw cards equal to the number of cards in your window.
+- `button · 1` SKIP
+
+**14. The close** (Act 1, day 1)
+
+- `case close · 15` Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly.
+- `lead card · 4` Sorkin Writes Everything Down
+
+**15. The walk home** (Act 1, day 1)
+
+- (no words)
+
+**16. The office: a passage** (Act 1, day 2)
+
+- (no words)
+
+**17. The office: a passage** (Act 1, day 2)
+
+- (no words)
+
+**18. The office, day 2** (Act 1, day 2)
+
+- `label · 1` 2
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+- `notice · 6` Press the map to go out.
+
+**19. The map** (Act 1, day 2)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+- `notice · 11` Each pin is a lead. You can follow one a day.
+- `notice · 10` Leads ringed in red are harder and pay a relic.
+
+**20. A lead's card: Sorkin Writes Everything Down** (Act 1, day 2)
+
+- `lead card · 4` Sorkin Writes Everything Down
+- `lead card · 14` The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room.
+- `button · 1` FOLLOW
+
+**21. The case card: Sorkin Writes Everything Down** (Act 1, day 2)
+
+- `heading · 4` DAY 2 · THE FLATS
+- `case card · 4` Sorkin Writes Everything Down
+
+**22. The fight: The Back Room** (Act 1, day 2)
+
+- `case line · 12` The girl? Never heard of her. The Ragman? Never heard of him.
+- `step name · 2` Sorkin's tickets
+- `enemy name · 1` Ragpicker
+- `enemy name · 2` The Runner
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Duck · SKILL
+- `card name · 2` Snoop · SKILL
+- `rules · 5` Scry 3. Draw 1 card.
+- `label · 2` END TURN
+- `step name · 5` The runner reaches the Ragman
+- `notice · 6` Close the case before this fills.
+
+**23. The fight, later turns** (Act 1, day 2)
+
+- `step name · 4` Who buys the silver
+- `enemy name · 1` Pickpocket
+- `enemy name · 1` Mugger
+- `enemy name · 1` Goon
+
+**24. The reward** (Act 1, day 2)
+
+- `label · 2` CASE CLOSED
+- `card name · 3` Black Coffee · SKILL
+- `rules · 15` Draw 1 card, plus 1 for each Drunk you have. Your Drunk becomes 0. Exhaust.
+- `card name · 4` Walk It Off · SKILL
+- `rules · 3` Gain 8 Block.
+- `card name · 2` Absinthe · SKILL
+- `rules · 5` Draw 3 cards. Drink 2.
+- `button · 1` SKIP
+
+**25. The close** (Act 1, day 2)
+
+- `case close · 31` The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.
+
+**26. The walk home** (Act 1, day 2)
+
+- (no words)
+
+**27. The office: a passage** (Act 1, day 3)
+
+- (no words)
+
+**28. The office, day 3** (Act 1, day 3)
+
+- `label · 1` 3
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+- `notice · 11` Instead of a case today, you can rest, study or shop.
+
+**29. The map** (Act 1, day 3)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+- `notice · 6` This one goes cold after today.
+
+**30. A lead's card: The Fire Bell** (Act 1, day 3)
+
+- `lead card · 3` The Fire Bell
+- `lead card · 17` Mr. Sloane! Fire on Tar Street, and no engine's come! Dot's friend Lottie is still up there!
+- `button · 1` FOLLOW
+
+**31. The case card: The Fire Bell** (Act 1, day 3)
+
+- `heading · 4` DAY 3 · THE FLATS
+- `case card · 3` The Fire Bell
+- `case card · 4` Smoke Over Tar Street
+
+**32. The fight: The Fire** (Act 1, day 3)
+
+- `step name · 2` Find her
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 3` Case File · SKILL
+- `card name · 2` Duck · SKILL
+- `card name · 3` Rough Up · ATTACK
+- `card name · 2` Jab · ATTACK
+- `label · 2` END TURN
+
+**33. The fight, later turns** (Act 1, day 3)
+
+- `step name · 3` The jammed door
+- `step name · 3` Out the window
+
+**34. The reward** (Act 1, day 3)
+
+- `label · 2` CASE CLOSED
+- `card name · 4` Talk Him Down · SKILL
+- `rules · 14` Apply 1 Shaken. Gain 2 Block, plus 2 for each Shaken on the target.
+- `card name · 3` Inside Man · SKILL
+- `rules · 7` Gain 7 Block. Paired: gain 1 energy.
+- `card name · 2` Flurry · ATTACK
+- `rules · 5` Deal 3 damage 4 times.
+- `button · 1` SKIP
+
+**35. The close** (Act 1, day 3)
+
+- `case close · 19` You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman.
+
+**36. The walk home** (Act 1, day 3)
+
+- (no words)
+
+**37. The office: a passage** (Act 1, day 4)
+
+- (no words)
+
+**38. The office, day 4** (Act 1, day 4)
+
+- `label · 1` 4
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**39. Study** (Act 1, day 4)
+
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Duck · SKILL
+- `card name · 2` Duck · SKILL
+- `card name · 3` Rough Up · ATTACK
+- `card name · 2` Snoop · SKILL
+- `card name · 3` Sweet Talk · SKILL
+- `rules · 3` Apply 3 Shaken.
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 3` Case File · SKILL
+- `card name · 2` Gumshoe · ATTACK
+- `rules · 6` Deal 7 damage. Gain 7 Block.
+- `button · 1` BACK
+- `button · 1` DONE
+
+**40. The close** (Act 1, day 4)
+
+- (no words)
+
+**41. The walk home** (Act 1, day 4)
+
+- (no words)
+
+**42. The office: a passage** (Act 1, day 5)
+
+- (no words)
+
+**43. The office, day 5** (Act 1, day 5)
+
+- `label · 1` 5
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**44. The map** (Act 1, day 5)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+
+**45. A lead's card: The Jungle Under the Viaduct** (Act 1, day 5)
+
+- `lead card · 5` The Jungle Under the Viaduct
+- `lead card · 24` That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.
+- `button · 1` FOLLOW
+
+**46. The case card: The Jungle Under the Viaduct** (Act 1, day 5)
+
+- `heading · 4` DAY 5 · THE FLATS
+- `case card · 5` The Jungle Under the Viaduct
+
+**47. The fight: The Jungle** (Act 1, day 5)
+
+- `case line · 9` They can tell a cop by his shoes, Sloane.
+- `step name · 3` Not a bull
+- `enemy name · 2` Jungle Buzzard
+- `enemy name · 3` the road kid
+- `enemy name · 1` Pickpocket
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 2` Duck · SKILL
+- `card name · 2` Hangover · JUNK
+- `rules · 4` Can never be removed.
+- `card name · 2` Jab · ATTACK
+- `card name · 3` Rough Up · ATTACK
+- `label · 2` END TURN
+- `step name · 4` Learn the chalk marks
+- `notice · 10` This one is optional. It pays if you fill it.
+
+**48. The fight, later turns** (Act 1, day 5)
+
+- `case line · 8` Hers is the third bedroll from the fire.
+- `step name · 2` Dot's bedroll
+- `step name · 4` Out past the bulls
+- `enemy name · 1` Mack
+- `enemy name · 2` Yard Bull
+- `enemy name · 1` Goon
+
+**49. The reward** (Act 1, day 5)
+
+- `label · 2` CASE CLOSED
+- `card name · 2` Rotgut · SKILL
+- `rules · 15` Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.
+- `card name · 3` Inside Job · SKILL
+- `rules · 12` The next card you play this turn has Both. Draw 1 card.
+- `card name · 3` Master Plan · HABIT
+- `rules · 6` Each card you draw is Paired.
+- `button · 1` SKIP
+
+**50. The close** (Act 1, day 5)
+
+- `case close · 18` The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.
+
+**51. The walk home** (Act 1, day 5)
+
+- (no words)
+
+**52. The office: a passage** (Act 1, day 6)
+
+- (no words)
+
+**53. The office, day 6** (Act 1, day 6)
+
+- `label · 1` 6
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**54. The map** (Act 1, day 6)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+
+**55. A lead's card: Big Sal's Back Office** (Act 1, day 6)
+
+- `lead card · 4` Big Sal's Back Office
+- `button · 1` FOLLOW
+
+**56. The case card: Big Sal's Back Office** (Act 1, day 6)
+
+- `heading · 4` DAY 6 · THE FLATS
+- `case card · 4` Big Sal's Back Office
+
+**57. The fight: Sal's Office** (Act 1, day 6)
+
+- `case line · 8` Sloane. You come to pay, or to borrow?
+- `step name · 2` Talk terms
+- `enemy name · 1` Goon
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 2` Hangover · JUNK
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 3` Rough Up · ATTACK
+- `card name · 3` Sweet Talk · SKILL
+- `label · 2` END TURN
+
+**58. The fight, later turns** (Act 1, day 6)
+
+- `case line · 1` Boys.
+- `step name · 2` The ledger
+- `step name · 3` Defeat Big Sal
+- `enemy name · 2` Big Sal
+- `enemy name · 1` Mugger
+
+**59. The reward: a relic** (Act 1, day 6)
+
+- `relic name · 2` Lead Pipe
+- `rules · 11` Whenever an enemy is defeated on your turn, gain 2 Grit.
+- `relic name · 1` Matchbook
+- `rules · 10` Whenever a card you draw becomes Paired, gain 2 Block.
+
+**60. The reward** (Act 1, day 6)
+
+- `label · 2` CASE CLOSED
+- `card name · 4` On the Payroll · HABIT
+- `rules · 18` At the start of your turn, draw cards equal to the number of Paired cards in your hand.
+- `card name · 3` Night Shift · HABIT
+- `rules · 12` Draw 1 more card each turn. Your spend limit is 1 lower.
+- `card name · 3` Inside Job · SKILL
+- `card name · 3` Rumor Mill · SKILL
+- `rules · 9` Apply 2 Shaken and 2 Exposed to all enemies.
+- `card name · 2` Bluff · SKILL
+- `rules · 7` Change an enemy's intent to Hesitate. Exhaust.
+- `button · 1` SKIP
+
+**61. The close** (Act 1, day 6)
+
+- `case close · 17` There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed.
+- `lead card · 3` Ninth Street Shakedown
+
+**62. The walk home** (Act 1, day 6)
+
+- (no words)
+
+**63. The office, day 7** (Act 1, day 7)
+
+- `label · 1` 7
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**64. The map** (Act 1, day 7)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+
+**65. A lead's card: The Cook Won't Go Down** (Act 1, day 7)
+
+- `lead card · 5` The Cook Won't Go Down
+- `lead card · 18` This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?
+- `button · 1` FOLLOW
+
+**66. The case card: The Cook Won't Go Down** (Act 1, day 7)
+
+- `heading · 4` DAY 7 · CROWN HILL
+- `case card · 5` The Cook Won't Go Down
+- `case card · 5` Down in the Wine Cellar
+
+**67. The fight: The Wine Cellar** (Act 1, day 7)
+
+- `case line · 17` I dropped the bottle in the dark when the rats came, and now the door won't open!
+- `step name · 2` Calm her
+- `enemy name · 2` Sewer Rat
+- `enemy name · 1` Goon
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 2` Hangover · JUNK
+- `card name · 3` Sweet Talk · SKILL
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 2` Jab · ATTACK
+- `label · 2` END TURN
+
+**68. The fight, later turns** (Act 1, day 7)
+
+- `step name · 3` Find the bottle
+- `step name · 3` The locked door
+- `step name · 3` Get her out
+
+**69. The reward** (Act 1, day 7)
+
+- `label · 2` CASE CLOSED
+- `card name · 2` Applejack · SKILL
+- `card name · 3` Burned Bridges · ATTACK
+- `rules · 11` Deal 4 damage, plus 4 for each card Exhausted this encounter.
+- `card name · 3` Lucky Break · SKILL
+- `rules · 3` Draw 1 card.
+- `button · 1` SKIP
+
+**70. The close** (Act 1, day 7)
+
+- `case close · 25` Would you speak to Fritz Haller for me? I owe him eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead.
+
+**71. The walk home** (Act 1, day 7)
+
+- (no words)
+
+**72. The office: a passage** (Act 1, day 8)
+
+- (no words)
+
+**73. The office, day 8** (Act 1, day 8)
+
+- `label · 1` 8
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**74. The map** (Act 1, day 8)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+- `notice · 13` Both pins lead to the same case, so you can only follow one.
+
+**75. A lead's card: Twelve Dollars and a Watch** (Act 1, day 8)
+
+- `lead card · 5` Twelve Dollars and a Watch
+- `lead card · 22` Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time.
+- `button · 1` FOLLOW
+
+**76. The case card: Twelve Dollars and a Watch** (Act 1, day 8)
+
+- `heading · 4` DAY 8 · THE FLATS
+- `case card · 5` Twelve Dollars and a Watch
+
+**77. The fight: Under the Viaduct** (Act 1, day 8)
+
+- `case line · 9` Twelve bucks and a watch, flatfoot. Want the time?
+- `step name · 4` Through the payday crowd
+- `enemy name · 1` Pickpocket
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Duck · SKILL
+- `card name · 3` Rough Up · ATTACK
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 2` Duck · SKILL
+- `label · 2` END TURN
+
+**78. The fight, later turns** (Act 1, day 8)
+
+- `step name · 4` Ask who paid him
+- `step name · 3` Defeat the Peacoat
+- `enemy name · 2` The Peacoat
+- `enemy name · 1` Goon
+
+**79. The reward: a relic** (Act 1, day 8)
+
+- `relic name · 2` Dime Novel
+- `rules · 7` Whenever the optional step fills, heal 6.
+- `relic name · 2` Marked Deck
+- `rules · 11` Whenever you spend a Paired card, next turn, draw 1 card.
+
+**80. The reward** (Act 1, day 8)
+
+- `label · 2` CASE CLOSED
+- `card name · 3` Bad Temper · HABIT
+- `rules · 9` At the start of your turn, gain 3 Grit.
+- `card name · 3` Con Artist · HABIT
+- `rules · 13` Whenever you apply a status to an enemy, deal 5 damage to it.
+- `card name · 4` On the Payroll · HABIT
+- `card name · 2` Rotgut · SKILL
+- `card name · 3` Mean Drunk · HABIT
+- `rules · 9` Whenever you play a Drink card, gain 2 Grit.
+- `button · 1` SKIP
+
+**81. The close** (Act 1, day 8)
+
+- `case close · 27` All right, all right! Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle.
+
+**82. The walk home** (Act 1, day 8)
+
+- (no words)
+
+**83. The office: a passage** (Act 1, day 9)
+
+- `office passage · 18` Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.
+
+**84. The office: a passage** (Act 1, day 9)
+
+- (no words)
+
+**85. The office, day 9** (Act 1, day 9)
+
+- `label · 1` 9
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**86. The map** (Act 1, day 9)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+
+**87. A lead's card: The School on Cable Street** (Act 1, day 9)
+
+- `lead card · 5` The School on Cable Street
+- `lead card · 26` My Stanley hasn't been home in nine days, Mr. Sloane. He's a good boy. Then I saw him at the fish market, holding another man's wallet.
+- `button · 1` FOLLOW
+
+**88. The case card: The School on Cable Street** (Act 1, day 9)
+
+- `heading · 4` DAY 9 · THE FLATS
+- `case card · 5` The School on Cable Street
+
+**89. The fight: The Cellar School** (Act 1, day 9)
+
+- `case line · 5` Ma sent you, didn't she?
+- `step name · 3` Past the lookouts
+- `enemy name · 2` Stanley Kowalczyk
+- `enemy name · 1` Pickpocket
+- `card name · 2` Duck · SKILL
+- `card name · 2` Jab · ATTACK
+- `card name · 2` Duck · SKILL
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 3` Rough Up · ATTACK
+- `label · 2` END TURN
+
+**90. The fight, later turns** (Act 1, day 9)
+
+- `case line · 7` Class, we have a visitor. Pockets, please.
+- `step name · 3` Talk Stanley out
+- `step name · 3` Defeat the Professor
+- `enemy name · 2` The Professor
+
+**91. The reward: a relic** (Act 1, day 9)
+
+- `relic name · 2` Telephone Slug
+- `rules · 9` Whenever a step fills, next turn, gain 1 energy.
+- `relic name · 2` Marked Deck
+- `rules · 11` Whenever you spend a Paired card, next turn, draw 1 card.
+
+**92. The reward** (Act 1, day 9)
+
+- `label · 2` CASE CLOSED
+- `card name · 4` Dead to Rights · HABIT
+- `rules · 6` Whenever you scry, gain 2 Grit.
+- `card name · 2` Eureka · HABIT
+- `rules · 7` Each Hunch gives you 1 more wild.
+- `card name · 5` Spit on Your Hands · ATTACK
+- `rules · 7` Deal 7 damage. Spent: gain 1 Grit.
+- `card name · 3` Mutual Friend · SKILL
+- `rules · 8` Apply 2 Exposed, 1 Shaken and 2 Bleeding.
+- `card name · 2` Applejack · SKILL
+- `button · 1` SKIP
+
+**93. The close** (Act 1, day 9)
+
+- `case close · 9` He didn't say a word until his mother's stop.
+- `case close · 10` You won't tell my ma about the wallets, will you?
+
+**94. The walk home** (Act 1, day 9)
+
+- (no words)
+
+**95. The office: a passage** (Act 1, day 10)
+
+- (no words)
+
+**96. The office, day 10** (Act 1, day 10)
+
+- `label · 1` 10
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**97. Rest** (Act 1, day 10)
+
+- `button · 1` BACK
+- `button · 1` REST
+
+**98. The close** (Act 1, day 10)
+
+- (no words)
+
+**99. The walk home** (Act 1, day 10)
+
+- (no words)
+
+**100. The office, day 11** (Act 1, day 11)
+
+- `label · 1` 11
+- `label · 2` A. SLOANE
+- `label · 1` INQUIRIES
+
+**101. The map** (Act 1, day 11)
+
+- `map · 2` The Flats
+- `map · 2` The Narrows
+- `map · 2` Lantern Row
+- `map · 2` The Cut
+- `map · 2` Crown Hill
+- `map · 2` The Pawnshop
+- `button · 1` OFFICE
+
+**102. A lead's card: Chalk on the Water Tower** (Act 1, day 11)
+
+- `lead card · 5` Chalk on the Water Tower
+- `lead card · 24` Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.
+- `button · 1` FOLLOW
+
+**103. The case card: Chalk on the Water Tower** (Act 1, day 11)
+
+- `heading · 4` DAY 11 · THE FLATS
+- `case card · 5` Chalk on the Water Tower
+
+**104. The fight: The Water Tower** (Act 1, day 11)
+
+- `case line · 7` Buy me another and maybe I'll remember.
+- `step name · 3` The chalk mark
+- `enemy name · 3` the gate bull
+- `enemy name · 1` Ragpicker
+- `enemy name · 1` Pickpocket
+- `card name · 4` Shot of Rye · SKILL
+- `card name · 2` Gumshoe · ATTACK
+- `card name · 3` Case File · SKILL
+- `card name · 3` Sweet Talk · SKILL
+- `card name · 2` Duck · SKILL
+- `label · 2` END TURN
+- `step name · 5` Copy it into the notebook
+
+**105. The fight, later turns** (Act 1, day 11)
+
+- `step name · 3` Over the fence
+- `enemy name · 2` Yard Bull
+- `enemy name · 3` the yard boss
+
+**106. The reward** (Act 1, day 11)
+
+- `label · 2` CASE CLOSED
+- `card name · 4` Pick the Lock · SKILL
+- `rules · 8` Draw 1 card. Paired: draw 2 cards instead.
+- `card name · 2` Cross-Check · SKILL
+- `rules · 14` Scry 3. If your window shows 3 or more different symbols, draw 2 cards.
+- `card name · 3` Brass Tacks · ATTACK
+- `rules · 11` Deal 10 damage. If this defeats the target, draw 1 card.
+- `button · 1` SKIP
+
+**107. The close** (Act 1, day 11)
+
+- `case close · 19` Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.
+
+**108. The walk home** (Act 1, day 11)
+
+- (no words)
+
+**109. The case card: The Ragman's Vault** (Act 1, day 12)
+
+- `heading · 4` DAY 12 · THE FLATS
+- `case card · 3` The Ragman's Vault
+
+**110. The fight: The Ragman's Vault** (Act 1, day 12)
+
+- `case line · 16` Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
+- `step name · 3` The vault door
+- `enemy name · 1` Debtor
+- `enemy name · 2` Sewer Rat
+- `card name · 2` Duck · SKILL
+- `card name · 3` Case File · SKILL
+- `card name · 2` Hangover · JUNK
+- `card name · 3` Sweet Talk · SKILL
+- `card name · 4` Shot of Rye · SKILL
+- `label · 2` END TURN
+
+**111. The fight, later turns** (Act 1, day 12)
+
+- `step name · 2` The tickets
+- `case line · 9` Reading my tickets, Mr. Sloane? Every one's a debt.
+- `step name · 4` Read out their debts
+- `step name · 3` Defeat the Ragman
+- `step name · 3` The loft stairs
+- `enemy name · 2` The Ragman
+- `enemy name · 1` Ragpicker
+
+**112. The reward: a boss's relic** (Act 1, day 12)
+
+- `relic name · 2` Desk Drawer
+- `rules · 17` Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn.
+- `relic name · 2` Blank Check
+- `rules · 18` Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.
+- `relic name · 2` Violin Case
+- `rules · 12` Gain 1 more energy each turn. Your spend limit is 1 lower.
+
+**113. The reward** (Act 1, day 12)
+
+- `label · 2` CASE CLOSED
+- `card name · 3` Dutch Courage · SKILL
+- `rules · 14` Gain 1 Grit, plus 1 for each Drunk you have. Double your Grit. Exhaust.
+- `card name · 3` Everybody Freeze · SKILL
+- `rules · 7` Change every enemy's intent to Hesitate. Exhaust.
+- `card name · 3` Crime Scene · SKILL
+- `rules · 18` Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.
+- `button · 1` SKIP
+
+**114. The close** (Act 1, day 12)
+
+- `case close · 18` You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.
+
+**115. The act card** (Act 2, day 1)
+
+- `heading · 2` ACT TWO
+- `act card · 2` BLACK WATER
+- `act card · 1` “undefined”

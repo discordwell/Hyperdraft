@@ -1,0 +1,5 @@
+# A horn-blower's horn.
+size square
+camera px 26 turn 20 pitch 14 ss 2
+origin 0.45 0.66
+object ../props/relic_horn.vox keyline creases

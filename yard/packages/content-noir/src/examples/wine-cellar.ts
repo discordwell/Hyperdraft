@@ -54,7 +54,8 @@ export const wineCellarExample: Example = {
     {
       expect: [
         { check: "turn", is: 1 },
-        { check: "line", is: "Bridget: It locks behind you, mister." },
+        // The words table's line (BUILD-WORDS W1, 2026-12-09).
+        { check: "line", is: "Bridget: I dropped the bottle in the dark when the rats came, and now the door won't open!" },
         { check: "people", are: ["Bridget"] },
         { check: "energy", is: 3 },
         { check: "drunk", is: 0 },
