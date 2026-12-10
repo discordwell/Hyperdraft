@@ -98,9 +98,24 @@ async function playThrough(page: Page, mirror: Mirror, errors: string[], label: 
       await followSeam(page);
       await waitIdle(page);
     }
+    // Between cases the board's leads are read in the case file: home past the close and the walk to the office (Esc),
+    // then the case file open (W4: the office draws its arrivals and opens no page; the leads stand in the file).
+    if (mirror.obs().screen.view === "board") await toCaseFile(page);
     await check(page, mirror, errors, `${label} after ${key} (step ${steps})`, true);
   }
   return steps;
+}
+
+/** From the close or the walk home to the office, then its case file open (the board's leads, each with FOLLOW). */
+async function toCaseFile(page: Page): Promise<void> {
+  for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0; i++) {
+    await page.keyboard.press("Escape");
+    await waitIdle(page);
+  }
+  if ((await page.locator("[data-region=case-file]").count()) === 0) {
+    await page.keyboard.press("f");
+    await waitIdle(page);
+  }
 }
 
 async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, plan: Plan, label: string): Promise<{ result: string; steps: number; screens: Set<string> }> {

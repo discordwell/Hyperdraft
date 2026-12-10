@@ -62,11 +62,42 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const sp = parseSpendPayload(action.payload)!;
       for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
-        await page.locator(`[data-spend="${uid}"]`).first().click();
+        // In an overlapping hand only a card's left strip shows: a person points at its band there.
+        const band = page.locator(`[data-spend="${uid}"]`).first();
+        const box = await band.boundingBox();
+        await band.click(box === null ? {} : { position: { x: 6, y: box.height / 2 } });
       }
       if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
       if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
+      await pressKey(page, key);
+      return;
+    }
+    case "scryPlace": {
+      // The scry panel shows every card at once (the owner, 2026-12-06, BRIEF 5.12) and its DONE carries the arrangement
+      // as the answer: a number picks a card of the kept row, Backspace sends it to the tray, Left moves it earlier.
+      const shown = await page.evaluate(() => {
+        const p = (window as unknown as { __yard: { observation(): { screen: { pending: { window: { uid: number }[]; revealed: { uid: number }[] } } } } }).__yard.observation().screen.pending;
+        return [...p.window, ...p.revealed].map((c) => c.uid);
+      });
+      const want = action.window as readonly number[];
+      let kept = [...shown];
+      const digit = async (n: number) => {
+        for (const ch of n === 10 ? "0" : String(n)) await page.keyboard.press(ch);
+      };
+      for (const uid of shown.filter((u) => !want.includes(u))) {
+        await digit(kept.indexOf(uid) + 1);
+        await page.keyboard.press("Backspace");
+        kept = kept.filter((u) => u !== uid);
+      }
+      for (let i = 0; i < want.length; i++) {
+        const j = kept.indexOf(want[i]!);
+        if (j === i) continue;
+        await digit(j + 1);
+        for (let k = 0; k < j - i; k++) await page.keyboard.press("ArrowLeft");
+        kept.splice(j, 1);
+        kept.splice(i, 0, want[i]!);
+      }
       await pressKey(page, key);
       return;
     }

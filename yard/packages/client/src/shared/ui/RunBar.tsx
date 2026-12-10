@@ -71,7 +71,7 @@ function Days(props: { readonly day: number }) {
   return (
     <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
-        <span key={i} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
+        <span key={i} data-day={i + 1} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
     </span>
   );

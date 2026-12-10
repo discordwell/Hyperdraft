@@ -28,6 +28,7 @@ export type Shown = {
     readonly intents: readonly { readonly uid: number; readonly justIn: boolean; readonly chips: readonly string[] }[];
     readonly spendLimit: number;
     readonly steps: readonly { readonly key: string; readonly filled: boolean }[];
+    /** A scry's new cards as its panel counts them, or null with no scry open (the panel shows every card at once). */
     readonly remaining: number | null;
   };
   readonly leads?: readonly string[];
@@ -67,7 +68,8 @@ export async function shown(page: Page): Promise<Shown> {
         // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
         spendLimit: all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
-        remaining: document.querySelector("[data-remaining]") === null ? null : num(document.querySelector("[data-remaining]"), "data-remaining"),
+        // The scry panel shows every card at once (BRIEF 5.12), its new ones counted «+N» (ScryPanel's Count "new").
+        remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
     } else if (screen !== "title" && screen !== "newRun") {
       out["keys"] = all("[data-action-key]:not([disabled])")
@@ -75,6 +77,7 @@ export async function shown(page: Page): Promise<Shown> {
         .sort();
     }
     if (screen === "board") {
+      out["keys"] = (out["keys"] as string[]).filter((k) => !k.startsWith("offDuty:"));
       out["leads"] = all("[data-lead-id]").map((e) => e.dataset["leadId"]!);
       out["today"] = num(document.querySelector("[data-day][data-today]"), "data-day");
     }
@@ -113,13 +116,15 @@ export function expected(o: Observation, room9: boolean): Shown {
           }),
           spendLimit: s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
-          remaining: s.pending?.choice === "scryPlace" ? s.pending.revealed.length - 1 : null,
+          remaining: s.pending?.choice === "scryPlace" && s.pending.revealed.length > 0 ? s.pending.revealed.length : null,
         },
       };
     case "board":
-      return { screen, ...run, keys, leads: s.leads.map((l) => l.lead), today: o.run.day };
+      // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
+      // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look.
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.leads.map((l) => l.lead), today: o.run.day };
     case "reward":
-      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" ? s.choice.options.map((r) => r.relic) : [] };
+      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":
       return {
         screen,
