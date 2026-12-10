@@ -316,9 +316,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.map-shows-ahead"
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -799,9 +798,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -829,9 +827,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:balance.hard-beatable"
+      "kind": "check",
+      "id": "balance.hard-beatable"
     },
     "proposed": [],
     "otherReading": "Scoped to Four Dollars, as DESIGN 1.5 scopes an owner number. DESIGN 2.8 carries the 25% floor to a new game, so it is read for every game."
@@ -845,9 +842,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -993,9 +989,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1023,9 +1018,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1085,9 +1079,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1134,9 +1127,8 @@
     "scope": "game:four-dollars",
     "alone": "a number of the first game's drinking table; what it teaches every game is P8",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "check",
+      "id": "content.owner-numbers"
     },
     "proposed": []
   },
@@ -1585,9 +1577,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1600,9 +1591,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.player-text-words"
+      "kind": "check",
+      "id": "engine.player-text-words"
     },
     "proposed": []
   },
@@ -1615,9 +1605,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1630,9 +1619,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1798,9 +1786,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1973,9 +1960,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:advisory:content.summons-census"
+      "kind": "check",
+      "id": "content.summons-census"
     },
     "proposed": [
       "60%†"
@@ -2005,9 +1991,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2053,9 +2038,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:balance.hard-beatable"
+      "kind": "check",
+      "id": "balance.hard-beatable"
     },
     "proposed": [
       "25 to 50%†"
@@ -2285,9 +2269,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2315,9 +2298,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2345,9 +2327,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.fire-census"
+      "kind": "check",
+      "id": "content.fire-census"
     },
     "proposed": []
   },
@@ -2375,9 +2356,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "check",
+      "id": "content.owner-numbers"
     },
     "proposed": []
   },
@@ -2390,9 +2370,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2572,9 +2551,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:advisory:content.summons-census"
+      "kind": "check",
+      "id": "content.summons-census"
     },
     "proposed": []
   },
@@ -2904,9 +2882,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:a boss offers only rares, and the chance of a rare rises until one is seen, with its example"
+      "kind": "check",
+      "id": "content.rare-pity"
     },
     "proposed": []
   },
@@ -3413,9 +3390,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.iterations-carried-census"
+      "kind": "check",
+      "id": "content.iterations-carried-census"
     },
     "proposed": []
   },
@@ -3444,9 +3420,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.map-shows-ahead"
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -3505,9 +3480,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.intro-pictured"
+      "kind": "check",
+      "id": "screen.intro-pictured"
     },
     "proposed": []
   },

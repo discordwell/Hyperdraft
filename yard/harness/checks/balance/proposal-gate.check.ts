@@ -80,8 +80,8 @@ export function proposalFaults(rows: readonly ChangeRow[], known: ReadonlySet<st
 
 const check: Check = {
   id: "balance.proposal-gate",
-  rows: ["L64", "L66", "L128", "P2", "P4", "P9"],
-  // A game's own tuning verdict bound to it (the first game's L70 and L115) joins its rows.
+  // L70 and L115, the first game's tuning verdicts, are every game's; a game's own row bound to it joins.
+  rows: ["L64", "L66", "L128", "P2", "P4", "P9", "L70", "L115"],
   gameRows: true,
   level: "data",
   cls: "gate",

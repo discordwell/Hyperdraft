@@ -35,7 +35,9 @@ export function wikiFaults(w: BuiltWiki): Fault[] {
 
 const check: Check = {
   id: "wiki.pages",
-  rows: ["L51", "L101", "L104"],
+  // L54 is read by the wiki's own behaviour check (stated odds within 5 points, every other statement exact) and L103
+  // by its termsLinked check (every glossary term a link with its tooltip, data-tip), both run here.
+  rows: ["L51", "L101", "L104", "L54", "L103"],
   level: "data",
   cls: "gate",
   stages: ["W1", "F5"],

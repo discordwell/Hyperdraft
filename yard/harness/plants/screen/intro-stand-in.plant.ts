@@ -7,7 +7,7 @@ import { picturedIntroFrames } from "./intro-base.ts";
 
 const plant: Plant = {
   id: "screen.intro-stand-in",
-  rows: [],
+  rows: ["B5.24-intro-pictured"],
   what: "a run's introduction of two pages, each drawing a stand-in where its picture should be",
   async make(game, ctx) {
     return { game, ctx: plantRoot(ctx, plant.id, picturedIntroFrames(false)) };

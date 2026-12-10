@@ -17,7 +17,7 @@ export function callingTwo(game: Game): Game {
 
 const plant: Plant = {
   id: "content.two-called-at-once",
-  rows: [],
+  rows: ["B5.13-summons"],
   what: "every enemy calls two of its own kind at once, again and again",
   async make(game, ctx) {
     return { game: callingTwo(game), ctx: { ...ctx, plant: plant.id } };

@@ -85,8 +85,8 @@ export function mapFaults(page: Page): Fault[] {
 
 const check: Check = {
   id: "screen.map-shows-ahead",
-  rows: [ROW],
-  // A game's own row bound to it (the first game's L20, the third game's LN21) joins its rows.
+  // L20 (a choice on the map says what it will ask for) is every game's, as LN22 is; a game's own row bound to it joins.
+  rows: [ROW, "L20"],
   gameRows: true,
   level: "data",
   cls: "gate",

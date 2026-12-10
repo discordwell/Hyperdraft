@@ -7,7 +7,7 @@ import { introFrame } from "./intro-base.ts";
 
 const plant: Plant = {
   id: "screen.intro-text-only",
-  rows: [],
+  rows: ["B5.24-intro-pictured"],
   what: "a run's introduction of one page of words with no picture",
   async make(game, ctx) {
     return { game, ctx: plantRoot(ctx, plant.id, [introFrame()]) };

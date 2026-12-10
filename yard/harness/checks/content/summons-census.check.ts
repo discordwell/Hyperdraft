@@ -74,8 +74,8 @@ export function summonsCensus(game: Game): SummonCensus {
 
 const check: Check = {
   id: "content.summons-census",
-  rows: [],
-  // The first game's summons rows (L126, B5.13-summons, B5.13-weak-caller) join once bound to it.
+  // The summons rows, every game's; a game's own row bound to it joins.
+  rows: ["L126", "B5.13-summons"],
   gameRows: true,
   level: "data",
   cls: "advisory",

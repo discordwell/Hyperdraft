@@ -60,7 +60,7 @@ export function introFaults(pages: readonly Page[]): { readonly faults: Fault[];
 
 const check: Check = {
   id: "screen.intro-pictured",
-  rows: [],
+  rows: ["B5.24-intro-pictured"],
   gameRows: true,
   level: "data",
   cls: "gate",
