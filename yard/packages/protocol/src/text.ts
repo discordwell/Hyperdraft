@@ -390,10 +390,15 @@ export function mapLines(m: MapView): string[] {
     });
     lines.push(`  ${stops.join(" | ")}`);
   }
-  // What each kind holds and pays, once a kind; a kind whose stops differ in pay lists each.
+  // What each kind holds and pays, once a word: kinds a game words alike (its spine's rooms, each a "Fight") are one
+  // entry, and a word whose stops differ in pay lists each.
   const says = new Map<string, Set<string>>();
-  for (const s of m.stops) if (s.says !== "" && s.been === undefined) says.set(s.kind, (says.get(s.kind) ?? new Set()).add(s.says));
-  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([k, v]) => `${m.kinds[k] ?? k}, ${[...v].join(" or ")}`).join("; ")}.`);
+  for (const s of m.stops) {
+    if (s.says === "" || s.been !== undefined) continue;
+    const word = m.kinds[s.kind] ?? s.kind;
+    says.set(word, (says.get(word) ?? new Set()).add(s.says));
+  }
+  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
   if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
   return lines;
 }
@@ -445,7 +450,7 @@ function reward(v: RewardView): string[] {
   const choice =
     v.choice.choice === "card"
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
-      : [v.choice.choice === "prizeRelic" ? "Take a relic, or leave them:" : "Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+      : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : "Take a relic, or leave them:") : "Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose")];
 }

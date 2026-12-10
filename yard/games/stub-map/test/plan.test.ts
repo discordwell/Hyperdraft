@@ -167,8 +167,8 @@ describe("a prize with no fight", () => {
       const obs = observe(game, st);
       expect(obs.screen.view === "reward" && obs.screen.choice.choice).toBe("prizeRelic");
       const text = renderObservation(obs);
-      expect(text).toContain("Take a relic, or leave them:");
-      expect(actionNames(obs).map((n) => n.name)).toContain("leave them");
+      expect(text).toContain("Take it, or leave it:");
+      expect(actionNames(obs).map((n) => n.name)).toContain("leave it");
       const leave = step(game, st, { t: "leaveRelic" });
       const take = step(game, st, { t: "takeRelic", relic: (st.screen.screen === "reward" && st.screen.queue[0]!.choice === "prizeRelic" ? st.screen.queue[0]!.options[0] : undefined)! });
       if (!leave.ok || !take.ok) throw new Error("refused");
