@@ -1,5 +1,5 @@
 // pnpm discover:routes --game <id>|<module>#<export> [--regular] [--out FILE] [--scales <module>#<export>]
-//                      [--workers N] [--runs N] [--fights N] [--quick N] [--seed N] [--line X] [--cache DIR]
+//                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--seed N] [--line X] [--cache DIR]
 //
 // The scaling measure (BRIEF 5.24; src/routes.ts): every scaler in the pool read alone, with the partners that feed it
 // best and among filler, on every boss and elite of the game on Hard, by the lab's pilot; then the routes, and each
@@ -35,7 +35,7 @@ const difficulty: Difficulty = has("--regular") ? "regular" : "hard";
 const workers = Number(flag("--workers") ?? 2);
 const runsEach = Number(flag("--runs") ?? 40);
 const seed = Number(flag("--seed") ?? 1);
-const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick) };
+const shape = { ...ROUTE_SHAPE, fights: Number(flag("--fights") ?? ROUTE_SHAPE.fights), quick: Number(flag("--quick") ?? ROUTE_SHAPE.quick), shortlist: Number(flag("--shortlist") ?? ROUTE_SHAPE.shortlist) };
 const line = Number(flag("--line") ?? TARGETS["routes.line"].value);
 const LEAST = LIMITS["routes.least-decks"].value;
 const out = resolve(flag("--out") ?? (isId ? join("runs", gameArg, "lab", "routes.json") : join("packages", "discover", "out", `${ref.export}-routes.json`)));
@@ -62,7 +62,10 @@ const fightIds = [...new Set([...game.content.acts.flatMap((a) => bossesOf(game,
 const fights = (turns?: number): Fight[] => fightIds.map((c) => ({ case: c, difficulty, ...(turns === undefined ? { hp: start.hp } : { hp: start.hp * shape.stress, turns }) }));
 const shuffles = (n: number): number => Math.max(1, Math.ceil(n / Math.max(1, fightIds.length)));
 const full: Gauntlet = { fights: fights(shape.late[1]), shuffles: shuffles(shape.fights), seedBase: 6_100_000 + 1000 * seed, death: 0 };
-const quick: Gauntlet = { fights: fights(shape.late[1]), shuffles: shuffles(shape.quick), seedBase: 6_300_000 + 1000 * seed, death: 0 };
+// The search's first look: `quick` fights, one a case, the cases spread evenly over the list (every case, shuffled
+// again, when there are fewer cases than that).
+const spread = (all: readonly Fight[], n: number): Fight[] => (n >= all.length ? [...all] : Array.from({ length: n }, (_, i) => all[Math.floor((i * all.length) / n)]!));
+const quick: Gauntlet = { fights: spread(fights(shape.late[1]), shape.quick), shuffles: shuffles(shape.quick), seedBase: 6_300_000 + 1000 * seed, death: 0 };
 const plainG: Gauntlet = { fights: fights(), shuffles: shuffles(shape.fights), seedBase: 6_500_000 + 1000 * seed, death: Math.round(start.hp * 0.4) };
 const pilot: Pilot = { bot: { bot: "t2" }, rules: [] };
 const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), contentHash(game.content));
