@@ -81,3 +81,14 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
   look fell through the base's switch and a figure the scene names again is kept (the base had no such look or kind to
   declare: a type error).
 - The template (harness/scaffold/client/art.tsx) says how a game declares it.
+
+## Item 7: the titles list's fill (done)
+- tools/research/titles.py `fill --dir DIR --list NAME --site SITE --read YYYY-MM-DD PAGE...`: saved pages (HTML list
+  items, or text lines) "<work> - <title>" (hyphen, en or em dash), inline tags joined, entities read, a title with
+  no letter left out, repeats left out, `from` = the site and each page's own title; linted; idempotent.
+- On a scratch copy of the T2 r4 draft-1 seat's eleven saved pages (b/titles): 10,425 titles, lint clean, a second
+  run writes the same bytes; "The Water Tower" is the title "Water Tower" (SCP-2646). Against the seat's own
+  extract (10,361 distinct): 80 only here (placeholders such as "[ACCESS DENIED]", menu items of the pages' side
+  bars, a different split of a work's name), 16 only there (titles with no letter, which no name can equal).
+- tools/research/test_tools.py Fill (3): red on the base tool (2 of 3), green now.
+- T1's text is not this unit's file: the line for the checker is in the report.
