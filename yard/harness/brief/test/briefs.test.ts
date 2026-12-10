@@ -12,6 +12,7 @@ import { DEFAULT_PLAN } from "../../run/bill.ts";
 import { initState, nextRound, Tx } from "../../run/state.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText, numbersIn, writeBriefs } from "../generate.ts";
+import { homeRelative } from "../worker.ts";
 
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 const scratch = mkdtempSync(join(tmpdir(), "yard-n3-briefs-"));
@@ -55,7 +56,8 @@ describe("every brief of every stage", () => {
   });
 
   it("opens with worker.md's first line", () => {
-    for (const b of briefs) expect(b.text.split("\n")[0], b.where).toBe(`Read ${worker}/worker.md before anything else.`);
+    // The brief writes the folder under the home folder as `~` (worker.ts homeRelative), wherever the temp folder is.
+    for (const b of briefs) expect(b.text.split("\n")[0], b.where).toBe(`Read ${homeRelative(worker)}/worker.md before anything else.`);
   });
 
   it("restates no number", () => {
@@ -91,13 +93,30 @@ describe("every brief of every stage", () => {
   });
 
   it("names the ledger rows bound to its stage by a check or an edge", () => {
-    for (const r of index.rows) {
+    // A row scoped to another game binds that game's briefs, not these (the third game's LN12 rows, 2026-12-10).
+    for (const r of index.rows.filter((x) => x.scope === "every-game" || x.scope === "game:four-dollars")) {
       const h = r.holder;
       const stages = h.kind === "edge" ? [h.from, h.to] : h.kind === "check" ? STAGES.filter((g) => (index.checks[g.id] ?? []).some((c) => c.id === h.id)).map((g) => g.id) : [];
       for (const s of stages) for (const b of briefs.filter((x) => x.where.startsWith(`${s} `))) expect(b.text, `${b.where} ${r.id}`).toContain(`\`${r.id}\``);
     }
     const t3 = briefs.find((b) => b.where.startsWith("T3 first"))!;
     expect(t3.text).toContain("`L13-story` (instruction, kept; held by the edge `T2` to `T3`)");
+  });
+
+  // HM (2026-12-10): two games' outside-model drafts shared the session's scratch folder and read each other's exit
+  // file. Every brief, so every stage text a later unit writes, names the command that prints the seat's own folder.
+  it("names its seat's own scratch folder, by game, stage, round, part and seat, and says every scratch file goes there", () => {
+    for (const g of STAGES)
+      for (const [role, part, shape] of rounds(g)) {
+        const cast = castOf(g.id, shape, role);
+        for (const seat of seatsOf(shape, cast)) {
+          const round = role === "first" ? 1 : 2;
+          const text = briefText({ game: "four-dollars", dir, id: g.id, round, part, role, shape, index, worker }, cast, seat).replace(/\s+/g, " ");
+          const where = `${g.id} ${role} p${part} ${seat.name}`;
+          expect(text, where).toContain(`\`pnpm yard stage scratch ${g.id} --game four-dollars --round r${round} --part p${part} --seat ${seat.fanned ? "<your name>" : seat.name}\` prints it`);
+          expect(text, where).toContain("Every scratch file you write goes there and nowhere else");
+        }
+      }
   });
 
   it("says where a fanned seat finds its name, its paths and its report", () => {

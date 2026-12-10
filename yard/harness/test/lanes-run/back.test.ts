@@ -185,7 +185,6 @@ beforeAll(async () => {
     workers: 1,
     skipLoop: true,
     volume: testVolume(root, 100 * GiB),
-    install: () => ({ ok: true, out: "" }),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },

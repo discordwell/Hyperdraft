@@ -1,0 +1,268 @@
+// HM-A (2026-12-10): each game has lanes of its own. On scratch repositories in the OS temp folder:
+//
+//   - two games each hold their gameplay lane at once; one game's second stage on its held lane is still refused
+//   - two games' stage ends that reach the trunk at the same moment lose no commit and move the trunk by fast-forwards
+//   - the shared four of a machine set up before HM, copied from the live files of 2026-12-10, read under this code,
+//     and `stage lanes --adopt` turns them into each game's own in place: dry, twice, and while a lane is held
+//   - a seat's `yard check` in a lane leaves its verdicts outside the lane, and the stage's end passes (T2-lane-verdict)
+//
+// No test creates a worktree, branch, remote or push in the repository it runs from.
+
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { type LaneConfig, commonDir, configPath, everyLane, laneWorktree, readConfig, readRecord, recordPath, spares, writeJson } from "../../run/lanes.ts";
+import { verdictsHome } from "../../run/scratch.ts";
+import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../run/stage.ts";
+import { writeVerdictFile } from "../../run/verdict.ts";
+import { type Scratch, run, scratch, write } from "./scratch.ts";
+
+const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
+
+const made: Scratch[] = [];
+afterAll(() => {
+  for (const s of made) s.remove();
+});
+const fresh = (o: Parameters<typeof scratch>[0] = {}): Scratch => {
+  const s = scratch(o);
+  made.push(s);
+  return s;
+};
+const yard = (args: readonly string[]) => {
+  const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), ...args], { cwd: YARD, encoding: "utf8" });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const yardAsync = (args: readonly string[]): Promise<{ code: number | null; out: string; err: string }> =>
+  new Promise((done) => {
+    const p = spawn(process.execPath, [join(YARD, "harness/bin/yard.ts"), ...args], { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    p.stdout.on("data", (d: Buffer) => void (out += d.toString()));
+    p.stderr.on("data", (d: Buffer) => void (err += d.toString()));
+    p.on("exit", (code) => done({ code, out, err }));
+  });
+const codes = (faults: readonly { code: string }[]) => faults.map((f) => f.code);
+const sha = (cwd: string, rev: string) => run(cwd, ["rev-parse", rev]).trim();
+/** Every file under the machine's lane records, with its text: what adoption writes. */
+const records = (s: Scratch): string => {
+  const dir = join(commonDir(s.repo), "yard");
+  const files = (d: string): string[] =>
+    existsSync(d)
+      ? readdirSync(d, { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile() && !e.name.endsWith(".lock"))
+          .map((e) => `${join(e.parentPath, e.name).slice(dir.length)}\n${readFileSync(join(e.parentPath, e.name), "utf8")}`)
+          .sort()
+      : [];
+  return files(dir).join("\n---\n");
+};
+/** A second game in the scratch trunk, pushed. */
+const secondGame = (s: Scratch, game: string): void => {
+  write(s.repo, `yard/games/${game}/content/cards.ts`, "export const cards = [];\n");
+  run(s.repo, ["add", "-A"]);
+  run(s.repo, ["commit", "-qm", `the ${game} game`]);
+  run(s.repo, ["push", "-q", "origin", "main"]);
+};
+
+describe("each game's own lanes", () => {
+  it("two games each hold their gameplay lane at once; one game's second stage on its held lane is still refused", () => {
+    const s = fresh();
+    secondGame(s, "other");
+    expect(laneWorktree(s.repo, "other", "gameplay")).toBeNull();
+    const demo = startStage({ repo: s.repo, game: "demo", stage: "A3" });
+    const other = startStage({ repo: s.repo, game: "other", stage: "A3" });
+    expect([demo.ok, other.ok], JSON.stringify([demo.faults, other.faults])).toEqual([true, true]);
+    // The other game's lane is made by its first start, beside its other lanes, sparse.
+    expect(other.lines[0]).toMatch(/^other's gameplay lane is made: .* checked out, sparse \(yard, docs\/yard\)/);
+    expect(other.worktree).toBe(join(realpathSync(s.root), "lanes", "other", "gameplay"));
+    expect(other.worktree).not.toBe(demo.worktree);
+    expect(readRecord(s.repo, "demo", "gameplay")).toMatchObject({ state: "held", stage: "A3", branch: "yard/demo/A3" });
+    expect(readRecord(s.repo, "other", "gameplay")).toMatchObject({ state: "held", stage: "A3", branch: "yard/other/A3" });
+    expect(whereStage({ repo: s.repo, game: "other", stage: "A3" })).toBe(other.worktree);
+    // One game's lane still runs one stage at a time.
+    const second = startStage({ repo: s.repo, game: "demo", stage: "A4" });
+    expect([second.ok, codes(second.faults)]).toEqual([false, ["lane.held"]]);
+    expect(second.faults[0]!.message).toBe("demo's gameplay lane is held by its stage A3; a lane runs one stage at a time");
+    // `stage lanes` lists each game's lanes.
+    const lines = yard(["stage", "lanes", "--repo", s.repo]);
+    expect(lines.code).toBe(0);
+    expect(lines.out).toMatch(/^demo +gameplay +held by A3 on yard\/demo\/A3 /m);
+    expect(lines.out).toMatch(/^other +gameplay +held by A3 on yard\/other\/A3 /m);
+    expect(lines.out).toMatch(/^demo +graphics +free /m);
+    expect(lines.out).not.toMatch(/^other +graphics/m);
+  });
+
+  it("two games' stage ends reaching the trunk together lose no commit: the trunk lock takes them one at a time, by fast-forwards", async () => {
+    const s = fresh();
+    secondGame(s, "other");
+    const mine: Record<string, string> = {};
+    for (const game of ["demo", "other"]) {
+      const a = { repo: s.repo, game, stage: "A3" };
+      expect(startStage(a).ok).toBe(true);
+      write(whereStage(a), `yard/games/${game}/content/${game}-a3.ts`, `export const ${game}A3 = 1;\n`);
+      const c = checkpoint({ ...a, unit: "the round", paths: [`yard/games/${game}/content`] });
+      expect(c.ok).toBe(true);
+      mine[game] = c.commit!;
+    }
+    // Both loops run for a while, so the two ends meet at the trunk.
+    s.loop("wait 1500");
+    const ends = await Promise.all(["demo", "other"].map((game) => yardAsync(["stage", "end", "A3", "--game", game, "--repo", s.repo, "--json"])));
+    for (const e of ends) expect(e.code, e.err).toBe(0);
+    const out = ends.map((e) => JSON.parse(e.out.trim().split("\n").at(-1)!) as { state: string; merged: string; lines: string[] });
+    expect(out.map((o) => o.state)).toEqual(["merged", "merged"]);
+    const trunk = sha(s.repo, "main");
+    expect(sha(s.remote, "main")).toBe(trunk);
+    for (const c of Object.values(mine)) expect(spawnSync("git", ["merge-base", "--is-ancestor", c, "main"], { cwd: s.repo }).status).toBe(0);
+    expect(run(s.repo, ["show", "main:yard/games/demo/content/demo-a3.ts"])).toBe("export const demoA3 = 1;\n");
+    expect(run(s.repo, ["show", "main:yard/games/other/content/other-a3.ts"])).toBe("export const otherA3 = 1;\n");
+    // The trunk moved only by fast-forwards: each end's merge holds the trunk before it, so nothing was dropped.
+    const moves = run(s.repo, ["reflog", "--format=%gs", "main"]).trim().split("\n");
+    expect(moves.filter((m) => /^merge /.test(m)).length).toBe(2);
+    for (const m of moves.filter((x) => /^merge /.test(x))) expect(m).toMatch(/Fast-forward$/);
+    // The later end merged the earlier one's stage before its own fast-forward.
+    const later = out.find((o) => o.merged === trunk)!;
+    const earlier = out.find((o) => o !== later)!;
+    expect(spawnSync("git", ["merge-base", "--is-ancestor", earlier.merged, later.merged], { cwd: s.repo }).status).toBe(0);
+    for (const game of ["demo", "other"]) expect(readRecord(s.repo, game, "gameplay")).toMatchObject({ state: "free", last: { stage: "A3", game } });
+  });
+});
+
+/**
+ * The live machine's lane files on 2026-12-10, as the maintainer's trunk holds them before HM: lanes.json with the
+ * shared four, and one record a lane, named by kind alone. The paths and the base commits are the scratch's.
+ */
+function sharedMachine(): { readonly s: Scratch; readonly shared: Readonly<Record<string, string>> } {
+  const shared: Record<string, string> = {};
+  const s = fresh({
+    lanes: (repo, folder) => {
+      for (const l of ["gameplay", "graphics", "words", "harness"]) {
+        shared[l] = join(folder, l);
+        run(repo, ["worktree", "add", "-q", "--detach", shared[l]!, "main"]);
+        shared[l] = realpathSync(shared[l]!);
+      }
+      writeJson(configPath(repo), { trunk: "main", remote: "origin", worktrees: shared });
+    },
+  });
+  secondGame(s, "beast");
+  secondGame(s, "delve");
+  run(s.repo, ["fetch", "-q", "origin"]);
+  const base = sha(s.repo, "main");
+  const lanes = join(commonDir(s.repo), "yard", "lanes");
+  mkdirSync(lanes, { recursive: true });
+  // gameplay: held by beast T2, its story stage; graphics: held by delve T6, its style stage; words: free; harness: none.
+  run(shared["gameplay"]!, ["switch", "-q", "-c", "yard/beast/T2", base]);
+  run(shared["graphics"]!, ["switch", "-q", "-c", "yard/delve/T6", base]);
+  writeJson(join(lanes, "gameplay.json"), { state: "held", lane: "gameplay", stage: "T2", game: "beast", primary: "gameplay", branch: "yard/beast/T2", base, started: "2026-12-10T07:44:47.547Z", since: 1796888687924 });
+  writeJson(join(lanes, "graphics.json"), { state: "held", lane: "graphics", stage: "T6", game: "delve", primary: "graphics", branch: "yard/delve/T6", base, started: "2026-12-10T07:43:01.131Z", since: 1796888672947 });
+  writeJson(join(lanes, "words.json"), { state: "free", lane: "words", last: { stage: "T1", game: "beast", merged: base, ended: "2026-12-10T06:37:24.394Z" } });
+  return { s, shared };
+}
+
+describe("the shared four of a machine set up before HM", () => {
+  it("read under this code: each held lane is its holder's, the free ones are spares, and its stage works where it did", () => {
+    const { s, shared } = sharedMachine();
+    expect(readConfig(s.repo).folder).toBe(realpathSync(join(s.root, "lanes")));
+    expect(readRecord(s.repo, "beast", "gameplay")).toMatchObject({ state: "held", stage: "T2", worktree: shared["gameplay"] });
+    expect(readRecord(s.repo, "delve", "graphics")).toMatchObject({ state: "held", stage: "T6", worktree: shared["graphics"] });
+    expect(readRecord(s.repo, "delve", "gameplay")).toBeNull();
+    expect(whereStage({ repo: s.repo, game: "beast", stage: "T2" })).toBe(shared["gameplay"]);
+    expect(spares(s.repo).map((x) => x.lane)).toEqual(["words", "harness"]);
+    const lines = laneLines(s.repo).join("\n");
+    expect(lines).toMatch(/^beast +gameplay +held by T2 on yard\/beast\/T2 /m);
+    expect(lines).toMatch(/^delve +graphics +held by T6 on yard\/delve\/T6 /m);
+    expect(lines).toMatch(/^spare +words +free;/m);
+    expect(lines).toContain("the shared four are not adopted yet: `pnpm yard stage lanes --adopt`");
+  });
+
+  it("`stage lanes --adopt`: dry writes nothing; then each lane is adopted in place while held; run twice, nothing more", async () => {
+    const { s, shared } = sharedMachine();
+    const before = records(s);
+    const dry = yard(["stage", "lanes", "--adopt", "--dry", "--repo", s.repo]);
+    expect(dry.code, dry.err).toBe(0);
+    expect(dry.out).toContain("would: the shared gameplay lane, held by beast T2 on yard/beast/T2, becomes beast's gameplay lane where it stands, still held");
+    expect(dry.out).toContain("would: the shared graphics lane, held by delve T6 on yard/delve/T6, becomes delve's graphics lane where it stands, still held");
+    expect(dry.out).toContain("would: the shared words lane is free, last beast T1: it stays where it stands as a spare");
+    expect(dry.out).toContain("would: the shared harness lane is free: it stays where it stands as a spare");
+    expect(records(s)).toBe(before);
+
+    const heads = Object.fromEntries(Object.entries(shared).map(([l, w]) => [l, `${sha(w, "HEAD")} ${run(w, ["status", "--porcelain", "--branch"])}`]));
+    const adopt = yard(["stage", "lanes", "--adopt", "--repo", s.repo]);
+    expect(adopt.code, adopt.err).toBe(0);
+    // Nothing a stage holds moved: every worktree on the same head and branch, the held records whole.
+    for (const [l, w] of Object.entries(shared)) expect(`${sha(w, "HEAD")} ${run(w, ["status", "--porcelain", "--branch"])}`, l).toBe(heads[l]);
+    expect(JSON.parse(readFileSync(recordPath(s.repo, "beast", "gameplay"), "utf8"))).toEqual({ state: "held", lane: "gameplay", stage: "T2", game: "beast", primary: "gameplay", branch: "yard/beast/T2", base: sha(s.repo, "main"), started: "2026-12-10T07:44:47.547Z", since: 1796888687924, worktree: shared["gameplay"] });
+    expect(whereStage({ repo: s.repo, game: "beast", stage: "T2" })).toBe(shared["gameplay"]);
+    const c = JSON.parse(readFileSync(configPath(s.repo), "utf8")) as LaneConfig & { worktrees?: unknown };
+    expect([c.worktrees, c.folder, c.trunk, c.remote]).toEqual([undefined, realpathSync(join(s.root, "lanes")), "main", "origin"]);
+    expect(c.loops).toBeDefined(); // the machine's settings kept
+    expect(existsSync(join(commonDir(s.repo), "yard", "lanes", "gameplay.json"))).toBe(false);
+    expect(everyLane(s.repo).map((r) => `${r.game} ${r.lane} ${r.state}`)).toEqual(["beast gameplay held", "delve graphics held"]);
+    expect(spares(s.repo).map((x) => `${x.lane} ${x.worktree}`)).toEqual([`harness ${shared["harness"]}`, `words ${shared["words"]}`]);
+
+    const after = records(s);
+    const again = yard(["stage", "lanes", "--adopt", "--repo", s.repo]);
+    expect(again.code, again.err).toBe(0);
+    expect(again.out).toContain("the lanes are each game's own already: nothing to adopt");
+    expect(records(s)).toBe(after);
+
+    // The held stage carries on where it was and ends; the other game takes a spare for its next stage's lane.
+    const beast = { repo: s.repo, game: "beast", stage: "T2" };
+    write(whereStage(beast), "yard/games/beast/content/t2.ts", "export const t2 = 1;\n");
+    expect(checkpoint({ ...beast, unit: "the story", paths: ["yard/games/beast/content"] }).ok).toBe(true);
+    const end = await endStage({ ...beast, runs: null });
+    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
+    expect(readRecord(s.repo, "beast", "gameplay")).toMatchObject({ state: "free", worktree: shared["gameplay"] });
+    const t3 = startStage({ repo: s.repo, game: "delve", stage: "T3" });
+    expect(t3.ok, JSON.stringify(t3.faults)).toBe(true);
+    expect(t3.worktree).toBe(shared["harness"]);
+    expect(t3.lines[0]).toBe(`delve's gameplay lane is the spare that was the shared harness lane (${shared["harness"]})`);
+    expect(spares(s.repo).map((x) => x.lane)).toEqual(["words"]);
+  });
+
+  it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {
+    const { s, shared } = sharedMachine();
+    const delve = { repo: s.repo, game: "delve", stage: "T6" };
+    write(whereStage(delve), "yard/games/delve/art/hero.txt", "a hero\n");
+    expect(checkpoint({ ...delve, unit: "the style", paths: ["yard/games/delve/art"] }).ok).toBe(true);
+    const end = await endStage({ ...delve, runs: null });
+    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
+    expect(readRecord(s.repo, "delve", "graphics")).toMatchObject({ state: "free", worktree: shared["graphics"], last: { stage: "T6" } });
+    // The other held lane is its holder's still, adopted in place by that end's first record write.
+    expect(readRecord(s.repo, "beast", "gameplay")).toMatchObject({ state: "held", stage: "T2", worktree: shared["gameplay"] });
+    expect((JSON.parse(readFileSync(configPath(s.repo), "utf8")) as { worktrees?: unknown }).worktrees).toBeUndefined();
+  });
+});
+
+describe("a seat's check in a lane (T2-lane-verdict)", () => {
+  it("writes its verdicts outside the lane, under the game's scratch, so the stage's end passes", async () => {
+    const s = fresh();
+    // The run folders tracked, as in the repository: a verdict file in a lane is work the end refuses.
+    write(s.repo, ".gitignore", "");
+    run(s.repo, ["commit", "-qam", "the run folders tracked"]);
+    run(s.repo, ["push", "-q", "origin", "main"]);
+    const a = { repo: s.repo, game: "demo", stage: "T2" };
+    expect(startStage(a).ok).toBe(true);
+    const lane = whereStage(a);
+    write(lane, "yard/games/demo/bible/story.md", "the story\n");
+    expect(checkpoint({ ...a, unit: "the story", paths: ["yard/games/demo/bible"] }).ok).toBe(true);
+    // What `yard check --stage T2 --game demo` does last, run in the lane's yard/ with no --runs (cmd/check.ts).
+    const file = { game: "demo", ran: { stage: "T2" }, at: "2026-12-10T09:00:00.000Z", machine: {}, plan: {}, classes: {}, verdicts: [], refused: [], blocking: [] } as unknown as Parameters<typeof writeVerdictFile>[1];
+    const home = verdictsHome(join(lane, "yard"));
+    expect(home).toBe(join(realpathSync(s.root), "lanes", "demo", "scratch", "checks"));
+    const written = writeVerdictFile(home, file);
+    expect(written.startsWith(`${lane}/`)).toBe(false);
+    const end = await endStage({ ...a, runs: null });
+    expect(end.state, JSON.stringify(end.faults)).toBe("merged");
+    // Where the check wrote before: in the lane's tree, which the end refuses.
+    expect(startStage({ ...a, stage: "T3" }).ok).toBe(true);
+    writeVerdictFile(join(whereStage({ ...a, stage: "T3" }), "yard", "runs"), { ...file, ran: { stage: "T3" } });
+    const refused = await endStage({ ...a, stage: "T3", runs: null });
+    expect([refused.state, codes(refused.faults)]).toEqual(["refused", ["lane.dirty"]]);
+    rmSync(join(whereStage({ ...a, stage: "T3" }), "yard", "runs", "demo"), { recursive: true });
+  });
+
+  it("anywhere but a lane, writes them where it always did", () => {
+    expect(verdictsHome(YARD)).toBe(join(YARD, "runs"));
+  });
+});

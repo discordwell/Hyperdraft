@@ -1,5 +1,6 @@
 // A scratch repository for N2's tests, in the OS temp folder: a bare remote, a trunk checkout with a small `yard/`
-// tree, and the four standing lanes made by `makeLanes`. Nothing here touches the repository the tests run from.
+// tree, the lanes' config (`makeLanes`), and the demo game's four lanes, made as a stage start makes them
+// (game-lanes.ts `ensureLane`). Nothing here touches the repository the tests run from.
 //
 // Git reads a config of the test's own (no hooks, no signing, no LFS filters from the machine's config), set before
 // any git command runs.
@@ -8,6 +9,7 @@ import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { ensureLane } from "../../run/game-lanes.ts";
 import { LANES, type LaneConfig, commonDir, configPath, makeLanes, writeJson } from "../../run/lanes.ts";
 
 export const CONFIG_DIR = mkdtempSync(join(tmpdir(), "yard-n2-git-"));
@@ -99,6 +101,7 @@ export type Scratch = {
   readonly root: string;
   readonly repo: string;
   readonly remote: string;
+  /** The lanes of the game `lanesOf` names (the demo game's unless said), by kind. */
   readonly lanes: Readonly<Record<string, string>>;
   readonly loopFile: string;
   readonly game: string;
@@ -110,8 +113,9 @@ export type Scratch = {
   remove(): void;
 };
 
-/** `lanes`: makes the four lanes in the folder, at the trunk (default: full worktrees, `makeLanes`). */
-export function scratch(o: { readonly lanes?: (repo: string, folder: string) => void } = {}): Scratch {
+/** `lanes`: sets the lanes up in the folder, at the trunk (default: the config, and the demo game's four lanes made).
+ * `lanesOf`: the game whose lanes `lanes` lists. */
+export function scratch(o: { readonly lanes?: (repo: string, folder: string) => void; readonly lanesOf?: string } = {}): Scratch {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-n2-")));
   const remote = join(root, "remote.git");
   const repo = join(root, "repo");
@@ -137,7 +141,14 @@ export function scratch(o: { readonly lanes?: (repo: string, folder: string) => 
   run(repo, ["remote", "add", "origin", remote]);
   run(repo, ["push", "-q", "origin", "main"]);
   run(repo, ["fetch", "-q", "origin"]);
-  (o.lanes ?? ((r: string, f: string) => void makeLanes(r, f)))(repo, join(root, "lanes"));
+  const demoLanes = (r: string, f: string): void => {
+    makeLanes(r, f);
+    for (const l of LANES) {
+      const e = ensureLane(r, "demo", l);
+      if (e.fault !== null) throw new Error(e.fault.message);
+    }
+  };
+  (o.lanes ?? demoLanes)(repo, join(root, "lanes"));
   const loopFile = join(root, "loop-mode");
   process.env["N2_LOOP_FILE"] = loopFile;
   const loops = Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget: 20, what: `the ${l} loop` }]));
@@ -145,7 +156,7 @@ export function scratch(o: { readonly lanes?: (repo: string, folder: string) => 
     root,
     repo,
     remote,
-    lanes: Object.fromEntries(LANES.map((l) => [l, join(root, "lanes", l)])),
+    lanes: Object.fromEntries(LANES.map((l) => [l, join(root, "lanes", o.lanesOf ?? "demo", l)])),
     loopFile,
     game: "demo",
     first,
