@@ -1,0 +1,6 @@
+{
+  "stage": "T1",
+  "verdict": "pass",
+  "why": "I ran tools/tags.py with beast's map over research.md and the eight readers at the lane's head 94d97487c: exit 0, no untagged claim, no unresolved citation. references.json holds 41 measured references, 0 failed. belongs.py lint passes over 7 files, 263 rows. The verifier's seven findings (entries marked usable with unread pictures, two missing tests, six untagged claims, three wording slips) each have a fix and a test in the fixer's report.",
+  "at": "2026-12-10T05:51:32.953Z"
+}

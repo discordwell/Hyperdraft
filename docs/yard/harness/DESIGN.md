@@ -189,6 +189,7 @@ The session's `yard` skill turns that into one command.
 | `pnpm yard new "<sentence>" --stops none` | The same, with no stops. `--stops done` stops only at the end. |
 | `pnpm yard go` | Leaves a stop. Unanswered questions take their stated defaults (L63). |
 | `pnpm yard note` | Takes in what the owner said, at any time (1.4). |
+| `pnpm yard back --to <stage> --note <row>` | The owner's "this is wrong, go back" (1.4): the stage his words bear on is done again, and the stages after it follow. |
 | `pnpm yard direction "looser"` | Builds that step and one beyond, both playable (5.6). |
 | `pnpm yard status` | What is running, each gate's last result, what is stale, when the next stop is expected. |
 | `pnpm yard marks` | Every ledger row with its mark, kept or loose, and its holder. One word changes a mark (1.3). |
@@ -242,6 +243,7 @@ lacks is said in its place. Then, in this order.
 | **Look** | Three or four styles as composed screens, with their measures. | Contact sheets of every screen at every size. | The same, all acts. The wiki. |
 | **Not measured** | The proxies of 3.8. "Motion and sound: not judged." The rows held by prose alone, with their count. How many human runs the numbers have met. How many stages ran for the first time. "Not built for phones." | The same. | The same. |
 | **Questions** | At most five, each with the default that stands. | Open points only. | None. |
+| **If something built is wrong** | How "this is wrong, go back" is taken (1.4), and each time since the last stop the owner sent the run back. | The same. | The same. |
 | **Spoilers (folded shut)** | What model players found strong in the probe pack. | The card table, the best builds, the ladder, upgrade values. | The same, whole run. |
 
 A run with no stops ends on the third page. It is the only thing the owner
@@ -299,7 +301,39 @@ What happens to the stage that owns the touched thing:
 | Pending | Nothing. Its brief is generated at launch and carries the row. |
 | Running | It reads the late-notes file and carries on. |
 | Running, and the note deletes what it is building, or it is generating images in a style just dropped | It is stopped at once through the stop wrapper, which reaps its process tree. Its notes file keeps what it learned. |
-| Done | The sweep of step 6. Stages the sweep does not touch stay finished. |
+| Done | The sweep of step 6. Stages the sweep does not touch stay finished. A kept row or a complaint placed on it reaches nobody there: intake prints which done stages it bears on, the earliest of them, and the one command that takes the run back. |
+
+**Back to a done stage.** The owner may say, after playing, that something built is
+wrong: "the theme and the look are wrong, the mechanic is right". His words go in
+through intake as rows. A done stage reads no new note, so the session then runs
+`pnpm yard back --game <id> --to <stages> --note <rows>`, on his word and never
+on a stage's: a stage's own step back stays on its fail edge (2.5).
+
+- **Again.** Each stage his words bear on opens a new round. Its brief holds his
+  words, the stage's last result as what is being replaced, and what in it he did
+  not fault (`--stands`, and whatever his words do not name). A panel draws fresh
+  drafts.
+- **Following.** Every done or running stage after it opens a round too. Its brief
+  holds what changed before it: his rows, and each earlier stage's old result
+  beside its new one once that exists. It says: your last result stands as your
+  base; change what follows from the change, keep everything else, say what you
+  kept and why, and show your gate again. A panel that follows draws no drafts:
+  its synthesis seat revises the standing synthesis, and its critics (the judges'
+  lenses, seated after it) and its referee read the revision.
+- **Kept.** A stage whose result his words say stands is named with `--keep`, and
+  then it only follows, even when his words bear on it.
+- **Order.** A following stage waits for the stages before it to finish their new
+  rounds, as the graph's needs say, and its lanes merge as for any round. The
+  stops between are reached again. A stage not yet run is left as it is: its brief
+  carries his rows when it launches.
+- **A stage caught running.** Its workflow's result is not read. What its round
+  left in its lane is committed on its branch as that round's, and its next round
+  starts from it.
+- **The record.** The step-back bounds of 2.5 do not bind the owner, and his
+  send-back counts against none of them. One journal row (`step-back`, by the
+  owner) and one decision say who sent the run back and why. `--dry` prints what
+  it would do, stage by stage, and writes nothing. Run twice, the second does
+  nothing.
 
 ### 1.5 What a note becomes, and how strongly it is held
 
@@ -657,7 +691,7 @@ No stage has a token budget (L3).
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
-| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. | The same | Halt. |
+| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. The owner's send-back (1.4) is bound by none of these. | The same | Halt. |
 
 **The progress rule.** "I want to see sort of how good a game you can make by
 going into completely autonomous mode." "I have a lot of accounts. I have a
@@ -1703,15 +1737,56 @@ Why a gate at F6 alone, and a list before it:
 | | Made for each game | Reused |
 |---|---|---|
 | Art, generated | The style packet; the cast, one picture a pose, one face a person; card and relic pictures; backgrounds; the home, the map and its districts, the shop; intro and cutscene panels; the shelf cover | `yard/tools/art/codex_image.py`, matting, finals, review sheets, the catalog builder |
+| Art, built | A built style's look and models, `yard/games/<id>/art/built/<style>/`: figures with parts and poses, grounds, a card's or relic's small scene | The renderer and `pnpm art:build` (`yard/tools/art/built`), the finals, the art check |
 | Art, drawn in code | The game's glyphs, status chips, the rarity mark, the skin's values | Frames, icons, effects, the interface, the skin mechanism |
 | Client | The mechanic's panel and its gesture table, the hub's layout data, skin values, cast and plate tables generated from the manifest, the cue table | The shell: session, run log, timeline, stage, layout, shared UI, the fight screen, generic run scenes, test hooks, the frames runner |
 | Audio | Patches chosen from the shared library, a CC0 shortlist, credits | The synth, the downloader with its licence check, the loudness report |
 
-Images come only through the image tool on the owner's ChatGPT plan, three at
-a time (L37, P14). Art briefs name the existing tools and forbid new pipelines
-(P13). `yard new` adds the game's art folder to the ignore and LFS rules, and
-T0 checks a test picture is an LFS pointer (L93). Real references are kept as
-a source list and their measures. The images are not committed.
+A painted picture comes only through the image tool on the owner's ChatGPT
+plan, three at a time (L37, P14). Art briefs name the existing tools and forbid
+new pipelines (P13). `yard new` adds the game's art folder to the ignore and LFS
+rules, and T0 checks a test picture is an LFS pointer (L93). Real references are
+kept as a source list and their measures. The images are not committed.
+
+**The built route** (B 5.25). A style is built when its folder in the game's art
+folder, `yard/games/<id>/art/built/<style>/`, holds a look (`look.json`): its
+pictures are rendered from models, not painted, and none is spent from the image
+plan. The folder is data, written by hand and read by the tool:
+
+| File | Is |
+|---|---|
+| `look.json` | The style's one look: the hero whose idle sets the scale, the camera's turn and pitch, the light, the keyline in voxels |
+| `palette.vox` | The style's colours, each `#rrggbb` with an optional glow and jitter |
+| `figures/<id>.vox` | A figure: parts of boxes and balls of voxels on pivots, and poses named as the pose plan names them (idle, attack, hit, ...) |
+| `scenes/<file>.scene` | Any other picture by its final's name (`bg.<place>.<name>`, `card.<id>`, `relic.<id>`): its size, camera, sky and lights, and the models standing in it |
+
+The formats head `yard/tools/art/built/model.ts` and `look.ts`. `pnpm art:build
+--game <id> [<style>]` renders every picture the game's catalog plans, and every
+one more the folder models, into the art run's `raw/<style>`, a cut-out's render
+written as its matte too; then the finals tool lays them out by the game's own
+table. So what comes out is what painting gives: the same keys and poses, one
+canvas a character with the feet on its baseline and anchor, the manifest, the
+finals folder the client reads and a freeze copies. A figure is rendered at the
+size its idle has on the stage, so the finals do not resample it; its height is
+its model's beside the hero's unless the art tables state one, and then it is
+rendered at that height, its voxels another size, which the command prints; the
+middle of its feet comes from the model. A figure faces +x in its model, and one
+shown facing left is rendered mirrored with its light, so its face stays lit.
+Each raw picture carries the hash of what made it in `raw/<style>/built.json`,
+and a run renders only what changed. `final/<style>/built.json` marks the batch
+built, for the art check. The renderer is Node alone (no browser, no Blender, no
+GPU): the same inputs give the same bytes.
+
+The style stage may make a treatment built (two or three models rendered with
+`--raw` and `--out` into its folder) and says what is built and what is drawn in
+code. The cast stage and the art batch model and render, look at every picture
+and redo by rule, a looker's sentence becoming a change to the model. The
+catalog writes no image job for a built style, and the top-up renders it.
+
+**A kind of look is anyone's.** One game's own creatures, characters, textures,
+interface, music and names are not. The style stage lists, from its research,
+what belongs to the game a look is of, holds every model to the list, and the
+packet carries it; the art lookers ask it of every picture (the lens `own`).
 
 ### 7.2 Order and budget
 
@@ -1721,6 +1796,9 @@ after staging says who stands where: the pool and Act 1's people and places,
 about 300 (G3). One top-up at the join. Batch 2 for Acts 2 and 3 and the
 cutscenes, about 180. One top-up. A redo allowance. Art is never on the
 critical path.
+
+A built style's pictures are counted the same way and cost no image plan: the
+count is what is modelled and rendered, and a render takes seconds.
 
 The count comes from the content, not from a cap. "Every new monster needs a
 new skin." At A4 the art plan is counted from the game's tables: one picture
@@ -1744,6 +1822,7 @@ or a person is not: a stand-in there fails coverage.
 | Coverage | Every content key has a picture. Every place and panel the game's bible lists is present (L110). A stand-in drawn in code for an enemy or a person fails. | gate |
 | Consistency | Facing, scale drift, matte faults, within the finals tool's limits | gate |
 | Weather | Ambient effects are set by flag, and the share of places that have one is printed. No share is a target: "we just don't want rain all the time! Occasionally is good!" | advisory |
+| Built | On a built style's finals, what a model route can get wrong: a figure off its baseline (a loose tool or tail reaching below its feet, read from the model, which the finals would stand on the baseline), a pose that is its idle again (it changes under a twentieth of its idle's figure), and two figures that are one model with its colours swapped (one silhouette and one layout of colours: "every enemy has a picture of its own", B 5.14) | gate (`art.built`); a painted style's finals are passed with nothing read |
 | The pick | Among treatments that pass, a blind panel holding the references ranks them. Never "the best measures". | reader |
 
 A game's references are the game's: the file its manifest's art names, which
@@ -1777,6 +1856,17 @@ and the line are in the references' accepted block (`record.ts --screens`,
 `--outline`). `art.screens` (T7, G1, G3, F1) and `art.outline` (G1, G3, F1)
 read `<art run>/final/<style>/screens/`, where each art stage composes its
 fights with the pictures it keeps; a stage that composed none fails.
+
+On a built picture the measures read as follows, measured on the three
+prototypes' pictures and the example style's (yard/notes/harness-HK-b.md). Hue
+spread and vibrancy read the palette as they read a painting's. Busyness reads
+a built ground's figure band, but a block world's edges are regular, so its line
+is a built screen the owner accepts, never a painted one. Consistency's matte
+faults cannot happen to a render, and its baseline always holds, since the
+finals stand the lowest pixel there; the built part reads the feet from the
+model instead. Likeness finds a face only in skin-coloured blocks and none in a
+beast or a stone figure, so for a built cast the built part's pairs of
+silhouettes and colour layouts stand in for it.
 
 The finals tool names no game. A game's art table says what it shows and how
 each picture is finished: its own `games/<id>/art/finals.ts`, or for a game

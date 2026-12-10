@@ -1,0 +1,57 @@
+# One palette for the whole world: cold blue and green, and one warm light.
+# colour <key> #rrggbb [glow 0..1] [jitter 0..1]
+
+# knitwear and cloth
+colour knit      #2f9a86
+colour knitdeep  #1f6f66
+colour cream     #e9e4cf
+colour coat      #3d63a0
+colour coatdeep  #2c4a7d
+colour trouser   #34405a
+colour boot      #2b2f40
+colour belt      #232838
+colour mitten    #2f9a86
+
+# people
+colour skin      #eebd9a
+colour skindeep  #d29a7c
+colour hair      #3a2c3a
+colour eye       #141a2a
+colour cheek     #e79a8e
+
+# tools
+colour wood      #8d6f57
+colour wooddeep  #6a5242
+colour iron      #a9c1d6
+colour irondeep  #71889f
+
+# beasts
+colour fur       #4a6590
+colour furdeep   #2c3d60
+colour furpale   #a9bfd3
+colour crystal   #63e6d2 glow 0.45
+colour fang      #eef4f4
+colour gum       #3a2a44
+colour beasteye  #d6fff8 glow 1
+
+# stone, ground, sky
+colour stone     #74879c jitter 0.08
+colour stonedeep #53657b jitter 0.08
+colour stonepale #93a7ba jitter 0.06
+colour moss      #4f9c72 jitter 0.08
+colour mossdeep  #3b7a5e jitter 0.08
+colour snow      #e2edf5 jitter 0.03
+colour soil      #464c62 jitter 0.06
+colour slab      #8fa3b8 jitter 0.04
+colour ore       #4fdcc4 glow 0.35 jitter 0.1
+colour oredeep   #2fa79a glow 0.2 jitter 0.1
+colour pine      #2d6a5a jitter 0.06
+colour pinedeep  #22524a jitter 0.05
+colour bark      #4a4048
+colour star      #e8f4ff glow 1
+colour cave      #121a2b glow 1
+colour bosseye   #bffcf2 glow 1
+
+# the one warm light
+colour lamp      #ffcf7a glow 1
+colour spark     #ffe0a0 glow 1

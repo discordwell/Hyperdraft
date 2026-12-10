@@ -67,6 +67,7 @@
     "art:catalog": "node tools/art/catalog.ts",
     "art:plan": "node tools/art/catalog.ts --plan",
     "art:finals": "node tools/art/finals.ts",
+    "art:build": "node tools/art/built/build.ts",
     "art:record": "node tools/art/check/record.ts",
     "client:music": "pnpm --filter @yard/client music",
     "client:audio-report": "pnpm --filter @yard/client audio-report",

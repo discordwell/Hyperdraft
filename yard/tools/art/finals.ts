@@ -415,8 +415,16 @@ export function makeFinals(o: {
   readonly drawnScale?: Readonly<Record<string, DrawnScale>>;
   /** The plates' stage cuts; the table's for the style when absent. */
   readonly cuts?: Readonly<Record<string, StageCut>>;
+  /**
+   * Heights by content id, over the table's (a character's and a bystander's): the built route's, measured on its
+   * renders, where the model is the truth of a figure's size (tools/art/built/build.ts).
+   */
+  readonly heights?: Readonly<Record<string, Height>>;
+  /** The middle of a figure's feet in its raw picture, by row key, over the one measured from its alpha: the built route's, from the model. */
+  readonly feet?: Readonly<Record<string, number>>;
 }): Report {
   const t = o.table;
+  const heightOf = (id: string): Height | undefined => o.heights?.[id] ?? t.height(id);
   const scenes = o.scenes ?? t.scenes;
   const rows = t.rows((r) => existsSync(join(o.from, `${r.file}.png`)));
   const finishOf = new Map(rows.map((r) => [r.key, t.finish(r, o.style)]));
@@ -469,7 +477,7 @@ export function makeFinals(o: {
         return null;
       }
       if (x.cut !== undefined && x.cut.length > 0) warnings.push(`${r.key}: the figure touches its raw canvas's ${x.cut.join(" and ")} edge (cut by the generator?)`);
-      const feetX = isFigure(r) && t.height(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : x.feet_x;
+      const feetX = isFigure(r) && heightOf(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : (o.feet?.[r.key] ?? x.feet_x);
       const d = drawnScale[r.key];
       if (d === undefined) return { box: x.box, feetX };
       const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
@@ -485,7 +493,7 @@ export function makeFinals(o: {
     for (const r of inputs) if (isFigure(r)) byChar.set(r.contentId, [...(byChar.get(r.contentId) ?? []), r]);
     const aliases = t.aliases ?? {};
     for (const [id, list] of byChar) {
-      const h = t.height(id);
+      const h = heightOf(id);
       if (h === undefined) throw new Error(`no height for ${id} in the game's art table: write one from the story`);
       const figures = new Map<string, Figure>();
       for (const r of list) {
@@ -520,7 +528,7 @@ export function makeFinals(o: {
     const people: Record<string, PersonEntry> = {};
     for (const r of inputs) {
       if (finish(r)!.as.kind !== "person") continue;
-      const p = t.person(r.contentId);
+      const p = o.heights?.[r.contentId] ?? t.person(r.contentId);
       if (p === undefined) throw new Error(`no bystander ${r.contentId} in the game's art table`);
       const f = figure(r);
       if (f === null) continue;
@@ -618,6 +626,33 @@ const facingIn = (words: string | undefined): Facing | null => {
 };
 
 /**
+ * How a data table finishes a picture by its kind: a figure, a bystander, a bust and a relic are cut-outs; a card, a
+ * place and a panel whole at the catalog's size; any other kind is not made. The built route finishes the pictures it
+ * renders beyond the catalog's rows the same way (built/build.ts).
+ */
+export function finishOfKind(kind: string): Finish | null {
+  const CUT_OUT = { matte: true, alpha: true } as const;
+  const FLAT = { matte: false, alpha: false } as const;
+  switch (kind) {
+    case "char":
+      return { ...CUT_OUT, as: { kind: "figure" } };
+    case "person":
+      return { ...CUT_OUT, as: { kind: "person" } };
+    case "bust":
+      return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.bust } };
+    case "relic":
+      return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.relic } };
+    case "card":
+      return { ...FLAT, as: { kind: "flat", size: SIZE.card, shape: true } };
+    case "place":
+    case "panel":
+      return { ...FLAT, as: { kind: "flat", size: SIZE.plate, shape: true } };
+    default:
+      return null;
+  }
+}
+
+/**
  * The finals table of a game whose art tables are data (catalog.ts `GameArt`), or the content alone: every picture its
  * catalog plans but the model sheets (they are painted from, never shown), finished by kind. A figure stands at its
  * `height` share of the hero's idle (1 when not given), facing as its data says (an enemy screen-left, the hero
@@ -658,30 +693,10 @@ export function tableFromArt(l: Loaded, art: GameArt): FinalsTable {
     const r = rowOf(p);
     return r === null ? [] : [r];
   });
-  const CUT_OUT = { matte: true, alpha: true } as const;
-  const FLAT = { matte: false, alpha: false } as const;
   return {
     styles: null,
     rows: () => rows,
-    finish: (r) => {
-      switch (r.kind) {
-        case "char":
-          return { ...CUT_OUT, as: { kind: "figure" } };
-        case "person":
-          return { ...CUT_OUT, as: { kind: "person" } };
-        case "bust":
-          return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.bust } };
-        case "relic":
-          return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.relic } };
-        case "card":
-          return { ...FLAT, as: { kind: "flat", size: SIZE.card, shape: true } };
-        case "place":
-        case "panel":
-          return { ...FLAT, as: { kind: "flat", size: SIZE.plate, shape: true } };
-        default:
-          return null;
-      }
-    },
+    finish: (r) => finishOfKind(r.kind),
     background: (r) => r.kind === "place",
     height: (id) => {
       const d = cast[id];

@@ -1,0 +1,279 @@
+{
+ "unit": "look",
+ "written": "2026-12-10",
+ "rows": [
+  {
+   "id": "look-1",
+   "name": "Fall Guys",
+   "kind": "name",
+   "owner": "a video game (Fall Guys)",
+   "match": ["fall guys"],
+   "instead": "the game's own show, contestants and rounds",
+   "why": "The store names it a party royale of absurd obstacle courses [read: look R9]."
+  },
+  {
+   "id": "look-2",
+   "name": "Fall Guys' contestants and courses",
+   "kind": "look",
+   "owner": "a video game (Fall Guys)",
+   "match": [],
+   "look": "soft jelly-bean figures in costumes tumbling over pink, lavender and sky-blue inflatable obstacles and rainbow tracks",
+   "instead": "contestants and obstacles of the game's own shape; bright studio colour without the bean figure",
+   "why": "Seen on all six of its store screenshots [read: look R9, words mine]."
+  },
+  {
+   "id": "look-3",
+   "name": "Crab Game, and its contestants in numbered tracksuits under a countdown",
+   "kind": "look",
+   "owner": "a video game (Crab Game)",
+   "match": ["crab game"],
+   "look": "low-poly players in matching blue-green tracksuits, a big digital countdown on black panels, children's games played to elimination",
+   "instead": "a countdown and contestants of the game's own design; the tracksuit-and-guard look is a TV series' (format's rows)",
+   "why": "Seen on its store screenshots; the store calls it minigames based on children's games until one player stands [read: look R10]."
+  },
+  {
+   "id": "look-4",
+   "name": "Content Warning's camera viewfinder",
+   "kind": "interface",
+   "owner": "a video game (Content Warning)",
+   "match": [],
+   "look": "a recording frame with its own corner marks and readouts laid over a first-person view of a dark underground or a bright cartoon field",
+   "instead": "a camera frame of the game's own drawing, or none",
+   "why": "Seen on its store screenshots; the store sells it as filming friends to become famous on a video site [read: look R11]."
+  },
+  {
+   "id": "look-5",
+   "name": "Cuphead and Ms. Chalice",
+   "kind": "character",
+   "owner": "a video game (Cuphead)",
+   "match": ["cuphead", "ms chalice"],
+   "instead": "the game's own cast",
+   "why": "The store's first screenshot is a title card naming Ms. Chalice [read: look R21]."
+  },
+  {
+   "id": "look-6",
+   "name": "Cuphead's finish: hand-drawn 1930s cel animation over watercolour backgrounds",
+   "kind": "look",
+   "owner": "a video game (Cuphead)",
+   "match": [],
+   "look": "rubber-hose cartoon bosses with pie-cut eyes, watercolour backdrops, film grain and a jazz-age title card",
+   "instead": "if a 1930s cartoon is wanted, take it from the period's own cartoons, not from this game's finish or characters",
+   "why": "The store says it is inspired by 1930s cartoons and made with that era's techniques, hand-drawn cel animation and watercolour backgrounds [read: look R21]; the period style is older than the game [judged]."
+  },
+  {
+   "id": "look-7",
+   "name": "Bendy and the Ink Machine's sepia ink studio",
+   "kind": "look",
+   "owner": "a video game (Bendy and the Ink Machine)",
+   "match": [],
+   "look": "a cartoon studio in brown and sepia yellow, cartoon cut-outs and posters on wooden walls, black ink dripping",
+   "instead": "the game's own place; no sepia ink studio",
+   "why": "All six store screenshots are sepia, 93% of their saturated pixels orange [read: look R20, words mine] [counted: look.md's measures]."
+  },
+  {
+   "id": "look-8",
+   "name": "Don't Starve's scratchy paper cut-out look",
+   "kind": "look",
+   "owner": "a video game (Don't Starve)",
+   "match": [],
+   "look": "scratchy ink outlines, thin gothic figures like paper cut-outs, brown and olive wilds",
+   "instead": "a line and figure of the game's own",
+   "why": "Seen on its six store screenshots [read: look R22, words mine]; delve's research listed the same look as this series' [read: docs/yard/delve/research/look.md]."
+  },
+  {
+   "id": "look-9",
+   "name": "Five Nights at Freddy's animatronic mascots and pizzeria",
+   "kind": "look",
+   "owner": "a video game (Five Nights at Freddy's)",
+   "match": [],
+   "look": "a brown bear in a top hat and bow tie, a purple rabbit, a yellow chicken in a bib, on a stage of a pizzeria with black-and-white checkered tiles",
+   "instead": "mascots and places of the game's own design (comedy's rows hold the names)",
+   "why": "Seen on its store screenshots; the store calls the three animatronic robots the pizzeria's attraction [read: look R23]."
+  },
+  {
+   "id": "look-10",
+   "name": "Five Nights at Freddy's night clock",
+   "kind": "interface",
+   "owner": "a video game (Five Nights at Freddy's)",
+   "match": [],
+   "look": "the hour of a night shift (1 AM, 2 AM, 3 AM) in a top corner over grainy camera feeds and a map of camera buttons",
+   "instead": "a counter of the game's own: the owner's hundred days (LN7) is the game's clock",
+   "why": "Seen on four of its six store screenshots [read: look R23]."
+  },
+  {
+   "id": "look-11",
+   "name": "Poppy Playtime's two grabber hands",
+   "kind": "look",
+   "owner": "a video game (Poppy Playtime)",
+   "match": ["grabpack"],
+   "look": "two long-reach hands held up in a first-person view, one blue and one red, in a dark toy factory",
+   "instead": "the Beast's own reach and tools",
+   "why": "Seen on its store screenshots; the store names the device the GrabPack [read: look R24]."
+  },
+  {
+   "id": "look-12",
+   "name": "Spooky's Jump Scare Mansion and its little ghost host",
+   "kind": "character",
+   "owner": "a video game (Spooky's Jump Scare Mansion)",
+   "match": ["spooky's jump scare mansion"],
+   "look": "a small, cute white ghost girl leading the player through retro rooms of checkered floors",
+   "instead": "the game's own host",
+   "why": "Seen on its store screenshots; the store sells \"1000 rooms of cute terror\" [read: look R25]."
+  },
+  {
+   "id": "look-13",
+   "name": "Spooky's Jump Scare Mansion's room counter",
+   "kind": "interface",
+   "owner": "a video game (Spooky's Jump Scare Mansion)",
+   "match": [],
+   "look": "ROOM: and a number in yellow capitals in the top right, with pink and teal bars top left",
+   "instead": "a counter of the game's own lettering and place",
+   "why": "Seen on all six of its store screenshots [read: look R25]."
+  },
+  {
+   "id": "look-14",
+   "name": "Inscryption's cabin table",
+   "kind": "look",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "look": "a card table in a dark wooden cabin lit by candles, a game master's eyes glowing in the dark across the table",
+   "instead": "a table and dealer of the game's own; the Beast's cages are not a cabin",
+   "why": "Seen on its six store screenshots, 81% near-black [read: look R18] [counted: look.md's measures]."
+  },
+  {
+   "id": "look-15",
+   "name": "Cult of the Lamb's cute ritual look",
+   "kind": "look",
+   "owner": "a video game (Cult of the Lamb)",
+   "match": [],
+   "look": "round cute woodland animals in red-and-black ritual halls with skulls and candles, and a bright green farm of followers",
+   "instead": "cute and dark of the game's own: comedy in how the Beast sees things, not an occult cult",
+   "why": "Seen on its six store screenshots [read: look R19, words mine]."
+  },
+  {
+   "id": "look-16",
+   "name": "Lobotomy Corporation's cut-away facility",
+   "kind": "look",
+   "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+   "match": [],
+   "look": "a facility cut away into rooms on black, each department framed in its own neon colour, yellow hazard-striped management panels, anime portraits, a DAY counter",
+   "instead": "the game's own facility map; containment rooms drawn in the game's own manner",
+   "why": "Seen on its six store screenshots [read: look R5, words mine]."
+  },
+  {
+   "id": "look-17",
+   "name": "Portal's test chambers",
+   "kind": "look",
+   "owner": "a video game series (Portal)",
+   "match": [],
+   "look": "white square wall panels in a ruined test facility, a blue and an orange portal oval, a round robot core with one glowing blue eye",
+   "instead": "test rooms and machines of the game's own design",
+   "why": "Seen on its six store screenshots [read: look R7, words mine]."
+  },
+  {
+   "id": "look-18",
+   "name": "Lethal Company's helmet view",
+   "kind": "interface",
+   "owner": "a video game (Lethal Company)",
+   "match": [],
+   "look": "a hand-scrawled scanner overlay and a body outline top left, orange suits, a flashlight beam in dark industrial rooms",
+   "instead": "the game's own screen furniture",
+   "why": "Seen on its six store screenshots [read: look R8, words mine]."
+  },
+  {
+   "id": "look-19",
+   "name": "Balatro's table and score",
+   "kind": "look",
+   "owner": "a video game (Balatro)",
+   "match": [],
+   "look": "pixel playing cards on a coloured felt under a screen filter, the felt a different colour each screen, a score shown as chips times mult in big blocky numbers",
+   "instead": "cards, table and counter of the game's own",
+   "why": "Seen on its six store screenshots, each with its own dominant band [read: look R35] [counted: measure_refs.py counts]."
+  },
+  {
+   "id": "look-20",
+   "name": "Luck be a Landlord, and its rent counter",
+   "kind": "interface",
+   "owner": "a video game (Luck be a Landlord)",
+   "match": ["luck be a landlord"],
+   "look": "a pixel slot machine with rent due in a number of spins along the top bar, item choices on navy panels",
+   "instead": "a counter of the game's own",
+   "why": "Seen on its five store screenshots; the store calls it a slot-machine deckbuilder about earning rent [read: look R41]."
+  },
+  {
+   "id": "look-21",
+   "name": "Dicey Dungeons' dice contestants on a game-show stage",
+   "kind": "look",
+   "owner": "a video game (Dicey Dungeons)",
+   "match": [],
+   "look": "contestants turned into giant walking dice, a purple spotlit stage, equipment as bright flat panels with dice slots",
+   "instead": "contestants and stage of the game's own (comedy's rows hold its host)",
+   "why": "Seen on its six store screenshots; the store says you become a giant walking dice [read: look R39]."
+  },
+  {
+   "id": "look-22",
+   "name": "The Jackbox Party Pack and its games: Trivia Murder Party, Quiplash, Guesspionage, Tee K.O., Fakin' It",
+   "kind": "name",
+   "owner": "a video game series (The Jackbox Party Pack)",
+   "match": ["jackbox", "trivia murder party", "quiplash", "guesspionage", "tee k.o.", "fakin' it"],
+   "instead": "the game's own show and rounds; a deadly quiz show is a format, its name is not",
+   "why": "The store lists the five games and calls Trivia Murder Party a deadly quiz show [read: look R14]."
+  },
+  {
+   "id": "look-23",
+   "name": "Pummel Party and Ultimate Chicken Horse",
+   "kind": "name",
+   "owner": "video games (Pummel Party; Ultimate Chicken Horse)",
+   "match": ["pummel party", "ultimate chicken horse"],
+   "instead": "the game's own names",
+   "why": "Store titles [read: look R12, R15]."
+  },
+  {
+   "id": "look-24",
+   "name": "Party Animals' plush brawlers",
+   "kind": "look",
+   "owner": "a video game (Party Animals)",
+   "match": [],
+   "look": "soft plush puppies, kittens and other fuzzy animals brawling with floppy physics",
+   "instead": "the game's own creatures",
+   "why": "Seen on its store screenshots; the store sells fighting friends as fuzzy creatures [read: look R13]."
+  },
+  {
+   "id": "look-25",
+   "name": "The SCP games' titles: SCP: Secret Laboratory, SCP: 5K, SCP: Fragmented Minds",
+   "kind": "name",
+   "owner": "video games (SCP: Secret Laboratory; SCP: 5K; SCP: Fragmented Minds)",
+   "match": ["scp secret laboratory", "scp 5k", "scp fragmented minds"],
+   "instead": "the game's own title",
+   "why": "Store titles [read: look R1, R2, R4]."
+  },
+  {
+   "id": "look-26",
+   "name": "Monster Train, Cultist Simulator, Wildfrost, Slay the Spire, Library of Ruina",
+   "kind": "name",
+   "owner": "video games (Monster Train; Cultist Simulator; Wildfrost; Slay the Spire; Library of Ruina)",
+   "match": ["monster train", "cultist simulator", "wildfrost", "slay the spire", "library of ruina"],
+   "instead": "the game's own title and card names",
+   "why": "Store titles [read: look R34, R36, R37, R38, R40]."
+  },
+  {
+   "id": "look-27",
+   "name": "Cultist Simulator's table",
+   "kind": "look",
+   "owner": "a video game (Cultist Simulator)",
+   "match": [],
+   "look": "small cards laid out on a dark teal baize, round tokens with timers, a tarot-like map card",
+   "instead": "a table of the game's own",
+   "why": "Seen on its six store screenshots [read: look R38, words mine]."
+  },
+  {
+   "id": "look-28",
+   "name": "Ringling Bros. and Barnum & Bailey, and the museum named for the Ringlings",
+   "kind": "brand",
+   "owner": "a circus brand and a museum (Ringling Bros. and Barnum & Bailey; the John and Mable Ringling Museum of Art)",
+   "match": ["ringling", "barnum & bailey"],
+   "instead": "a circus of the game's own naming",
+   "why": "The circus wagons' Commons titles name the circus and the museum that holds them [read: look R28]."
+  }
+ ]
+}

@@ -400,3 +400,19 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - quote: Also I kind of thought this would be more like Minecraft. Maybe we should have the characters look like the visual voxel style. I don't know what the best way to do that would be. You have to render them in Blender or something. It's like a decent roguelike. I just expected more Minecraft reference and less like, "Oh you're underground and chasing down the sun."
 - mark: instruction, kept
 - placed: T6
+
+## LN49
+
+- at: 2026-12-10T03:33:36.682Z
+- by: maintainer
+- rule: From harness unit HI, now on the trunk (yard/notes/harness-HI.md): the graphics lane names its screens tool in the game's manifest ("screens": "yard/games/delve/art/screens.ts" in game.json's art block) so a gate remakes the composed screens itself; client/beats.tsx HOLD.lastFall can go, since the shell's cut now waits for every falling figure. Open items now carry two fields, ask (filed asks' ids) and band (a band check's id). Four shell asks stay open for a later harness unit: T7-tip-on-open, T7-rest-walk, T7-wide-card-words, T7-names-card-size.
+- mark: instruction, kept
+- placed: T7
+
+## LN50
+
+- at: 2026-12-10T06:14:51.099Z
+- by: maintainer
+- rule: When the mechanic stage follows the owner's send-back, it keeps its rules, gives its cards and terms the new world's names, and changes the starter's scaler as LN44 asks.
+- mark: instruction, kept
+- placed: T3

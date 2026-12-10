@@ -44,7 +44,8 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 function seats(id: string): { readonly where: string; readonly text: string }[] {
   const g = stageOf(id);
   const out: { where: string; text: string }[] = [];
-  for (const role of new Set(["first", "band", ...g.fix]))
+  // A round the owner's send-back opens (`yard back`): again, or following, where a panel's critics read its judges' text.
+  for (const role of new Set(["first", "band", ...g.fix, "again", "following"]))
     workOf(id, role).forEach((w, part) => {
       if (!SHAPES.has(w)) return;
       const shape = w as Shape;

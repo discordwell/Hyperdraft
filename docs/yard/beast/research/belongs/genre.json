@@ -1,0 +1,365 @@
+{
+  "unit": "genre",
+  "written": "2026-12-10",
+  "rows": [
+    {
+      "id": "genre-1",
+      "name": "The Federal Bureau of Control and its tower, the Oldest House",
+      "kind": "place",
+      "owner": "a video game (Control)",
+      "match": [
+        "federal bureau of control",
+        "oldest house"
+      ],
+      "instead": "the Foundation's own sites, credited, or a site the game invents",
+      "why": "Control's agency and its building [read: genre R54]."
+    },
+    {
+      "id": "genre-2",
+      "name": "Altered World Events, Altered Items and Objects of Power",
+      "kind": "name",
+      "owner": "a video game (Control)",
+      "match": [
+        "altered world event",
+        "altered item",
+        "object of power",
+        "objects of power"
+      ],
+      "instead": "anomaly, anomalous object",
+      "why": "Control's own terms for its anomalies [read: genre R54, R57]."
+    },
+    {
+      "id": "genre-3",
+      "name": "The Hiss, the Board and the Former",
+      "kind": "creature",
+      "owner": "a video game (Control)",
+      "match": [],
+      "look": "an otherworldly force that possesses staff and rebuilds the building; a black pyramid in a white void",
+      "instead": "beast's own threats",
+      "why": "Control's possessing enemy and its overseer [read: genre R54]; the words are common, so a reader checks them by eye [judged]."
+    },
+    {
+      "id": "genre-4",
+      "name": "Threshold Kids, its puppets Meg and Topher, and Mr. Bones",
+      "kind": "character",
+      "owner": "a video game (Control)",
+      "match": [
+        "threshold kids",
+        "meg and topher"
+      ],
+      "instead": "a children's-show format of beast's own, if the frame wants one",
+      "why": "Control's in-game puppet show and its cast [read: genre R56]."
+    },
+    {
+      "id": "genre-5",
+      "name": "Jesse Faden, Dylan Faden, Casper Darling, Zachariah Trench, Ahti the janitor, Polaris",
+      "kind": "character",
+      "owner": "a video game (Control)",
+      "match": [
+        "jesse faden",
+        "dylan faden",
+        "casper darling",
+        "zachariah trench",
+        "ahti"
+      ],
+      "instead": "beast's own cast",
+      "why": "Control's cast [read: genre R54]."
+    },
+    {
+      "id": "genre-6",
+      "name": "The Ashtray Maze, the Service Weapon, the Arctic Queen",
+      "kind": "name",
+      "owner": "a video game (Control)",
+      "match": [
+        "ashtray maze",
+        "arctic queen"
+      ],
+      "instead": "beast's own places and objects",
+      "why": "Control's named level, weapon and Altered Item [read: genre R54, R57]; 'service weapon' is a common phrase and is checked by eye [judged]."
+    },
+    {
+      "id": "genre-7",
+      "name": "Control's look: a Brutalist concrete government tower whose rooms shift, with live-action training films",
+      "kind": "look",
+      "owner": "a video game (Control)",
+      "match": [],
+      "look": "bare concrete halls and offices of a federal agency, reshaped by a red-lit force; grainy staff training films",
+      "instead": "beast's own facility look, from look.md",
+      "why": "The game's set design and its training videos [read: genre R54]."
+    },
+    {
+      "id": "genre-8",
+      "name": "Lobotomy Corporation, L Corp, the City and its Wings",
+      "kind": "name",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [
+        "lobotomy corporation",
+        "l corp"
+      ],
+      "instead": "beast's own company or site",
+      "why": "The series' company and world [read: genre R50]."
+    },
+    {
+      "id": "genre-9",
+      "name": "Abnormalities, Enkephalin, PE-Boxes and NE-Boxes, E.G.O. gear, the Qliphoth gauge and meltdowns",
+      "kind": "name",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [
+        "qliphoth",
+        "enkephalin",
+        "pe box",
+        "ne box",
+        "e g o gear"
+      ],
+      "instead": "anomaly; beast's own resource and counter names",
+      "why": "The game's names for its monsters, energy, boxes, gear and breach gauge [read: genre R50, R51]; 'abnormality' is a common word and is checked by eye [judged]."
+    },
+    {
+      "id": "genre-10",
+      "name": "The risk ladder ZAYIN, TETH, HE, WAW, ALEPH, with its colours",
+      "kind": "name",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [
+        "zayin",
+        "teth"
+      ],
+      "instead": "the SCP object classes, credited, or a ladder of beast's own",
+      "why": "The game's five-step risk names, taken from Hebrew letters [read: genre R52]; HE, WAW and ALEPH are short or common and are checked by eye [judged]."
+    },
+    {
+      "id": "genre-11",
+      "name": "The Sephirot department heads, Angela the assistant, Cogito, the Ordeals",
+      "kind": "character",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [
+        "sephirah",
+        "sephirot"
+      ],
+      "instead": "beast's own cast and staff",
+      "why": "The game's department heads and recurring names [read: genre R50, R53]; Sephirot is also a real religious term, and LN12 (4) keeps real religion out of the jokes [judged]."
+    },
+    {
+      "id": "genre-12",
+      "name": "Lobotomy Corporation's Abnormality names",
+      "kind": "creature",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [
+        "queen of hatred",
+        "mountain of smiling bodies",
+        "apocalypse bird",
+        "little red riding hooded mercenary",
+        "big and will be bad wolf",
+        "happy teddy"
+      ],
+      "instead": "beast's own enemies",
+      "why": "Named Abnormalities in the game [read: genre R50, R53]."
+    },
+    {
+      "id": "genre-13",
+      "name": "Lobotomy Corporation's loop: work on a contained monster for energy, a shared gauge that sets breach timers",
+      "kind": "mechanic",
+      "owner": "a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company)",
+      "match": [],
+      "instead": "beast's own cage loop, checked against this one by T3",
+      "why": "The game's defining loop: four kinds of work, a daily quota, a gauge that times breaches, monsters that cannot die and are only suppressed [read: genre R50, R51, R53]."
+    },
+    {
+      "id": "genre-14",
+      "name": "D-9341, the player in SCP – Containment Breach, and its staff Dr. Maynard and Agent Skinner",
+      "kind": "character",
+      "owner": "a video game (SCP – Containment Breach)",
+      "match": [
+        "d 9341",
+        "d9341",
+        "dr maynard",
+        "agent skinner"
+      ],
+      "instead": "beast's own hero and cast",
+      "why": "The game's player character and its invented staff [read: genre R34, R40]."
+    },
+    {
+      "id": "genre-15",
+      "name": "The blink bar: a meter that forces the player to blink while a statue closes in",
+      "kind": "mechanic",
+      "owner": "a video game (SCP – Containment Breach)",
+      "match": [],
+      "instead": "beast's own way of showing a thing that moves when unwatched, if it uses one",
+      "why": "The game's central mechanic, built on SCP-173's entry [read: genre R34]. A mechanic row carries no match strings; the bar's names ('blink bar', 'blink meter') are checked by eye [judged]."
+    },
+    {
+      "id": "genre-16",
+      "name": "The S-Nav map device",
+      "kind": "interface",
+      "owner": "a video game (SCP – Containment Breach)",
+      "match": [
+        "s nav"
+      ],
+      "look": "a handheld screen of square rooms; red rings flash with the names of nearby SCPs",
+      "instead": "beast's own map, drawn by the shell",
+      "why": "The game's map item and its screens [read: genre R37]."
+    },
+    {
+      "id": "genre-17",
+      "name": "Light Containment Zone, Heavy Containment Zone and Entrance Zone, as a facility's three parts",
+      "kind": "place",
+      "owner": "video games (SCP – Containment Breach, then SCP: Secret Laboratory)",
+      "match": [
+        "light containment zone",
+        "heavy containment zone"
+      ],
+      "instead": "beast's own floors or wings",
+      "why": "The game's three zones, reused by Secret Laboratory [read: genre R34, R48]."
+    },
+    {
+      "id": "genre-18",
+      "name": "The femur breaker and SCP-106's recall steps with a young lure subject",
+      "kind": "phrase",
+      "owner": "a video game (SCP – Containment Breach), from SCP-106's procedures",
+      "match": [
+        "femur breaker"
+      ],
+      "instead": "",
+      "why": "A step list that sacrifices 'an individual between the age of 10-25' [read: genre R43]; never a joke or a mechanic in beast (LN12 (4)) [judged]."
+    },
+    {
+      "id": "genre-19",
+      "name": "The ending in which the player's retries are read as an anomaly and the player is to be classed an SCP",
+      "kind": "mechanic",
+      "owner": "a video game (SCP – Containment Breach)",
+      "match": [],
+      "instead": "beast's own reason its runs repeat, if the frame gives one",
+      "why": "The Gate A ending's test log [read: genre R40]; a frame that explains retries the same way is a copy [judged]."
+    },
+    {
+      "id": "genre-20",
+      "name": "SCP-087-B, a game-only entry number",
+      "kind": "name",
+      "owner": "a video game (SCP-087-B)",
+      "match": [
+        "scp 087 b"
+      ],
+      "instead": "an entry of beast's own",
+      "why": "The game the same maker made before Containment Breach, named as if it were an entry [read: genre R34]."
+    },
+    {
+      "id": "genre-21",
+      "name": "C.A.S.S.I.E., the site announcer, and its containment lines",
+      "kind": "character",
+      "owner": "a video game (SCP: Secret Laboratory)",
+      "match": [
+        "c a s s i e",
+        "central autonomic service system",
+        "awaiting re containment of"
+      ],
+      "instead": "a site announcer of beast's own, with its own name and its own lines",
+      "why": "The game's announcer and its lines ('contained successfully', 'Awaiting re-containment of') [read: genre R46]; an announcer named Cassie is a copy too and is checked by eye [judged]."
+    },
+    {
+      "id": "genre-22",
+      "name": "Respawn tickets won by escorting captives out",
+      "kind": "mechanic",
+      "owner": "a video game (SCP: Secret Laboratory)",
+      "match": [],
+      "instead": "beast's own reward for a caught thing",
+      "why": "The game's team tickets [read: genre R47]. A mechanic row carries no match strings; 'respawn ticket' is checked by eye [judged]."
+    },
+    {
+      "id": "genre-23",
+      "name": "Contain, extract and collect all the SCPs: a creature-collecting extraction shooter in a breached site",
+      "kind": "mechanic",
+      "owner": "a video game (SCP: Contain and Extract), announced for 2027",
+      "match": [],
+      "instead": "beast's own cage loop, checked against this one by T3",
+      "why": "The nearest announced game to beast's goal [read: genre R63]."
+    },
+    {
+      "id": "genre-24",
+      "name": "Dr. Jack Bright and Dr. Elias Shaw",
+      "kind": "character",
+      "owner": "the SCP Wiki: a character of works removed after their author's ban, and its stand-in",
+      "match": [
+        "jack bright",
+        "dr bright",
+        "elias shaw",
+        "bright shaw"
+      ],
+      "instead": "",
+      "why": "The wiki removed the author's works and asks that the character and its stand-in not be used [read: genre R32]."
+    },
+    {
+      "id": "genre-25",
+      "name": "SCP-963, SCP-1004, SCP-321, SCP-590 and the 'Bright List': pages that now lead to the Bright Works Message",
+      "kind": "name",
+      "owner": "the SCP Wiki: works removed after their author's ban",
+      "match": [],
+      "instead": "",
+      "why": "Each page now redirects to the removal notice [read: genre R32]; numbers are left to entries.py check, so this row's match is empty [judged]."
+    },
+    {
+      "id": "genre-26",
+      "name": "The Factory, a group first written by the banned author",
+      "kind": "name",
+      "owner": "the SCP Wiki: a group whose first author was banned",
+      "match": [],
+      "instead": "",
+      "why": "The groups page footnotes its first author as the banned one [read: genre R7]; I would not use it [judged]. 'The factory' is a common phrase, so a reader checks it by eye."
+    },
+    {
+      "id": "genre-27",
+      "name": "Protocol 12: Class D taken from political prisoners, refugees and other civilians",
+      "kind": "phrase",
+      "owner": "the SCP Wiki: its clearance guide",
+      "match": [
+        "protocol 12"
+      ],
+      "instead": "",
+      "why": "Real counterparts are prisoners and refugees [read: genre R4]; never a joke in beast (LN12 (4)) [judged]."
+    },
+    {
+      "id": "genre-28",
+      "name": "Krylon spray paint, named in SCP-173 and SCP-173-J",
+      "kind": "brand",
+      "owner": "a real company (a spray-paint brand)",
+      "match": [
+        "krylon"
+      ],
+      "instead": "spray paint",
+      "why": "A real brand in the entries' text [read: genre R13, R14]; LN12 (1) bars real product names."
+    },
+    {
+      "id": "genre-29",
+      "name": "Play-Doh and Necco, named in SCP-999",
+      "kind": "brand",
+      "owner": "real companies (a modelling-clay brand and a sweets brand)",
+      "match": [
+        "play doh",
+        "necco"
+      ],
+      "instead": "modelling clay; candy wafers",
+      "why": "Real brands in the entry's text [read: genre R16]; LN12 (1) bars real product names."
+    },
+    {
+      "id": "genre-30",
+      "name": "IKEA, named in SCP-3008",
+      "kind": "brand",
+      "owner": "a real company (a furniture retailer)",
+      "match": [
+        "ikea"
+      ],
+      "instead": "a furniture warehouse",
+      "why": "The entry describes a store 'previously owned by and branded as IKEA' [read: genre R22]; LN12 (1) bars real company names."
+    },
+    {
+      "id": "genre-31",
+      "name": "Ro-Man, the monster of the 1953 film Robot Monster, worn by SCP-2006",
+      "kind": "character",
+      "owner": "a film (Robot Monster, 1953)",
+      "match": [
+        "ro man",
+        "robot monster"
+      ],
+      "instead": "a monster form of beast's own",
+      "why": "SCP-2006's favourite form is a real film's monster [read: genre R15]."
+    }
+  ]
+}
