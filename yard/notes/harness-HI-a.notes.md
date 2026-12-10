@@ -23,3 +23,15 @@ Progress, appended as I go. Continue from here if this file exists.
   uncommitted r5 work rsynced 00:13 UTC (checkpoint 51f123ad0), yard-hi-a merged, own pnpm install.
   On it before records: facts stale (walker 5ff0a7448fd2 vs 1b22157e7936) -> route 0 lines; delve's story
   scenes hold no lines (its words are on its pages).
+- gate on the scratch (merged yard-hi-a at 78dc0b38c + delve game.json art.screens line): built 483480c05217;
+  facts 93.8 s and sweep 89.4 s made again (old formula's ids, once); screens by delve's tool 13.5 s; every gate
+  passes on 250 pages; art.screens band 16 of 20 out (examined 20); words.cold-read-list advisory examined 0.
+  Then a docs-only commit (21e8a9e46): gate 6.8 s total, build 483480c05217 again (bundle names 21e8a9e4, entry
+  index-W1gUuuWg.js), facts/sweep/screens "this tree's, read as they stand". One char in delve intro.ts ->
+  f7258816f004; put back -> 483480c05217.
+- cold read on the scratch, fresh facts: route 173 lines (story 5, no speakers). Speech plant 124 words in one
+  mouth ("one of the people on the screen"). Seated codex, claude-sonnet, claude-haiku; opus replaced (passed the
+  speech: "reads"). --sample 12: 36 answers asked. (live lane before: only sonnet seated, 0 asked.)
+- a8a0fc6e9 item 5: paysOf tip; content seams with closing/opening scenes, act card, safe (telling acts captions);
+  naming checks only with spine. First game content: seams 8 -> 0, optional-step-pays 6 -> 4; refrains and
+  no-text-says-no-effect examine more lines (469, 3980), same findings. Plants act-ends-bare, tip-pays-nothing.
