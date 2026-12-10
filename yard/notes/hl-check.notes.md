@@ -70,3 +70,11 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   offline): 101 and 101 lines, 0 differ (head 11.5 min, trunk 11.4 min, two shards each). Trace gate at the head: 101
   played, 0 differ (15 min, two shards). Wiki built at both: 365 files each (360 pages, 28,438 links checked), diff -r
   empty. pnpm game --game four-dollars --workers 2 running.
+- pnpm game --game four-dollars --workers 2 at d506e0e6c+: 37 of 38 ok; harness tests failed one, bin.test.ts "yard
+  status ... current", because I committed notes while it ran (HEAD moved under the test). Run again alone: 310 of
+  310. Final pnpm game to run again at the last head with no commit during it.
+- Item 5: pnpm game --game stub --workers 2 in the scratch words lane: first run 10 of 34 steps failed in 12 s, every
+  one a vite transform "Failed to load tsconfig ... yard-hk-b/yard/tsconfig.base.json": a stray tsconfig.json another
+  agent left in the shared scratchpad root (its yard-hk-b worktree is gone), found by the upward search from the
+  scratch lanes. Not the harness's. Shielded with my own tsconfig.json in hl/l5 (the other agent's file untouched).
+  Run again: ok, 34 of 34 in 231 s (fast tests 4082).
