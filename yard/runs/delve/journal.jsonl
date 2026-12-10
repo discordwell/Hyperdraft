@@ -750,3 +750,4 @@
 {"at":"2026-12-10T18:34:03.660Z","key":"result|T5|r6|p0","event":"result","stage":"T5","round":6,"part":0,"work":"job","result":"results/T5/r6/p0.json"}
 {"at":"2026-12-10T18:34:03.660Z","key":"hours|T5|r6|p0","event":"agent-hours","stage":"T5","round":6,"hours":0,"from":"no agents"}
 {"at":"2026-12-10T18:34:03.660Z","key":"ready|T5|r6|p1","event":"ready","stage":"T5","round":6,"part":1,"work":"play","role":"following"}
+{"at":"2026-12-10T18:34:15.984Z","key":"started|T5|r6|p1|wf_f3d70bd0-85b","event":"started","stage":"T5","round":6,"part":1,"work":"play","run":"wf_f3d70bd0-85b"}
