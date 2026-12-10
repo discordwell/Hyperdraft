@@ -190,11 +190,11 @@ You were sent: "Two in the morning, a Packard pulls up, city plates. Fella in a 
 
 ## Day 12: the Ragman
 
-**The Ragman**, from the ladder as the fight opens, Dot behind the vault's bars at the back (new):
+**The Ragman**, as the fight opens, up at the back of the vault in the dark where he waits until the noise brings him down; Dot behind her bars beside the vault door (new):
 
 > Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
 
-Not in what you were sent. Act 1's plan opens every form of the boss on it.
+Not in what you were sent. Act 1's plan opens every form of the boss on it. If the runner warned him, he says it on the roofs in the rain, Dot in the last pigeon loft; with neither of Sorkin's tickets nor the runner, in his loft, Dot behind the wire of his cage.
 
 **The Ragman**, as the next steps open:
 
@@ -216,6 +216,68 @@ After the Ragman's close, four painted panels: Dot with her tin of picks, and Au
 
 Not in what you were sent, which ended at the Ragman's close and the ACT TWO card. Act 1's plan closes the act on these panels.
 
+## The lines other runs meet
+
+Your run met these people. Another run starts on another case and follows other leads, and the same people say these lines to Augie. None of them was in what you were sent; each is the words table's. Write over any you want worded another way.
+
+### The other first cases
+
+**The desk sergeant**, standing at the left of the night court as the fight opens:
+
+> Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.
+
+**June Lacey**, in the dock, at the close:
+
+> A gentleman in gray gloves came looking for her, and she ran for the Viaduct.
+
+If the case was fought through: "A gentleman in gray gloves, that's who she ran from, and she went toward the Viaduct. Now I'm going, before they come back."
+
+**A pickpocket of Dot's crew**, as the fight on Fulton Street opens:
+
+> Dot ain't here, mister, and we don't know nothing.
+
+**The girl in Dot's green scarf**, at the close:
+
+> She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every fence in town is after it.
+
+### The other leads' cards
+
+Each is said by the face in the card's corner.
+
+- **The housekeeper**, Down in the Wine Cellar: "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house."
+- **Bridget**, Mr. Ashworth's Letter: "I'm to bring it to Fritz at the Anchor at closing time, if the butler don't burn it first."
+- **Doc Hennessy**, No Name on the Tag: "I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat."
+- **Sal's boy**, Ninth Street Shakedown: "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed." After Sal's close, with "Want a tip? Costs a dollar." in front.
+- **Ida Pruitt**, at the door's glass, Smoke Over Tar Street: "There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?"
+- **The cobbler from downstairs**, The Brakeman's Tab: "The brakeman at the yards saw something under the water tower. He's been drunk ever since."
+- **The cobbler**, The Cigar Box: "Every Friday two hoods clean out the cigar box at the newsstand on Ninth."
+- **The cobbler**, A Wedding Band: "Ida Pruitt pawned her wedding ring at Sorkin's to pay the Ragman."
+- **The cobbler**, The Shell Game: "Nobody ever wins at that shell game on Cable and Ninth."
+- **The cobbler**, Dips on the Trolley: "The motorman on the Cable Street trolley takes a quarter to look the other way."
+- **The neighbor**, Rats in the Coal Cellar: "The furnace has been out all week at 40 Tar Street."
+- **The boy from Tuesday's fire**, The Paddy Wagon: "Old Tuesday sent me. A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force."
+- **The boy from Tuesday's fire**, Coffee in the Jungle: "Old Tuesday sent me. Somebody's been taking the coffee since the new man came."
+- **Doc Hennessy**, The Ragman's Cart: "A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine."
+
+Two cards were changed after you were sent them, because each stays on the board for days: Ninth Street ended "It's Friday.", and the housekeeper's maid went down "an hour ago".
+
+### The other cases' lines
+
+- **Bridget**, if the cellar was fought through, at the close: "Cook will dock me for that bottle, and I owe Fritz Haller eleven dollars besides. Now he wants a letter out of Mr. Ashworth's study instead."
+- **Fritz Haller**, at the Anchor as the fight opens: "Bridget sent you? Then tell her we're square." At the close: "Take it. I can't read it anyhow." Fought through: "All right! It's in my hatband."
+- **The harbor policeman**, at the close of The Packard on Pier Nine: "That's three this month out of the lake with no shoes on."
+- **Doc Hennessy**, at the close of No Name on the Tag: "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag."
+- **The newsstand man**, at the close of Ninth Street Shakedown: "I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring."
+- **The landlady**, if Dot's room was fought through: "Out my window, the both of them, and one of them limping. Ragman's men, I'd say. And who pays for the glass?"
+- **Abe Sorkin**, if his back room was fought through: "Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that?" If his runner got away: his close as on your run, then "And the boy who went out the back while you read? Where do you think he's running?"
+- **The shell man**: "Find the pea, mister. Two bits a look."
+- **The super**, at the coal cellar: "Dollar's yours if you light it. I ain't going down."
+- **The big drunk**: "Nobody talks about Rosie like that. Nobody!"
+- **The drifter**, against the boxcar: "Sloane! Tell him you know me! Tell him I'm all right!" At the close: "I never knew you, Mr. Sloane. I read about you in the paper, when you went up against your captain. Thanks all the same."
+- **A ragpicker**, at the Ragman's cart: "Finders keepers. Dead man don't need a coat."
+- **Old Tuesday**, at the coffee: "That's him, Sloane. He won't listen to me, but he might listen to you."
+- **The motorman**, on the trolley: "Next stop, the car barn. End of the line."
+
 ## The names on this run
 
-You wrote that period talk is fine, so the period names are back: the Jungle Buzzard, the road kid, Mack, the Yard Bull, the gate bull, the steps Not a bull and Out past the bulls, and the relic Telephone Slug. Each portrait or picture shows what the name means: the Yard Bull's railroad badge and lantern, Mack's razor, a slug beside a pay telephone. The buttons and the notes that teach stay plain, so the shop's button still says SHOP.
+You wrote that period talk is fine, so the period names are back: the Jungle Buzzard, the road kid, Mack, the Yard Bull, the gate bull, the steps Not a bull and Out past the bulls, and the relic Telephone Slug. Each portrait or picture shows what the name means: the Yard Bull's railroad badge and lantern, Mack's razor, a slug beside a pay telephone. The buttons and the notes that teach stay plain, so the shop's button says SHOP.
