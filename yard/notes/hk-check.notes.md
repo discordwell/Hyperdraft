@@ -11,3 +11,11 @@ Started 2026-12-09 (local). Branch yard-hk-a; base 43a6fca0a (holds trunk 9bd537
 - [ ] 4. first game unchanged: art check, pnpm game at 2 workers
 - [ ] reports: harness-HK-check.md, harness-HK.md; push
 
+- [x] merged origin/yard-hk-b at 0475b9200: clean; both sides touched cast.ts, roles.ts, DESIGN.md, apart
+- [x] typecheck 31 projects clean; harness unit 29 files 275; briefs 74; intake 69; tools/art 69; tools/art/check 58 + 12 skipped
+- scratch is shared with other agents: my folder is scratchpad/hkc/ (runs1/runs2 there are not mine)
+- 1. real case copy hkc/r-real: `back --to T2,T6 --keep T3 --note LN48 --stands ...` applied; second run "Already"; briefs in hkc/briefs/
+  - T2/T6 again briefs: words quoted, rule pointed to (it names a number), stands listed, T3 kept listed. T6 draft knows it may build.
+  - FINDING a: T3 (kept) is told "change only what the change before it forces"; follow duty and critic duty same; LN48's rule asks the mechanic stages for names and the starter's scaler (LN44), which the change before it does not force. The critic would flag the LN44 change as a finding.
+  - FINDING b: "What changed before it" prints T3 as "following", never "kept": T7 is not told the mechanic stands.
+  - suspect c: two send-backs before the rounds run: a later round's brief finds only the latest back (backOfRound matches round exactly); the first back's words and stages vanish.
