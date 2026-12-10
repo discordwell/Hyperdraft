@@ -194,7 +194,7 @@ it passes.
   holds as Git LFS pointers ("cannot identify image file"); this unit touches neither `tools/art` nor `art-runs`.
 - **Suites at the head** (in that run): tsc clean for `packages/sim`, `harness`, `loops` and `tsconfig.test.json`
   (`packages/core` untouched, clean); the fast tests 4,071 pass (the sim's among them); the harness tests 271 pass
-  (`harness/test/fights.test.ts`: 7); the screen check tests 183 pass (`harder-way.test.ts`: 4); the briefs suite 74
+  (`harness/test/fights.test.ts`: 8); the screen check tests 183 pass (`harder-way.test.ts`: 4); the briefs suite 74
   pass; `yard ledger check` ok. No text digest or trace gate was run apart: this unit does not touch `packages/core`.
 
 ## Open
