@@ -1,0 +1,201 @@
+// `pnpm yard back --game <id> --to <stage>[,<stage>] --note <row id>...`: the owner's "this is wrong, go back"
+// (DESIGN 1.4). The session runs it on his words, after intake has written them as late-note rows; no stage runs it.
+// A done stage reads no new note, so without it his words about a stage already done would reach nobody.
+//
+//   --to <stages>    the stages his words bear on: each is done again, a new round whose brief holds his words, its last
+//                    result as what is being replaced, and what in it he did not fault. A panel draws fresh drafts.
+//   --note <row>     a late-note row that holds his words (repeat it, or join with commas); one at least is the owner's
+//   --keep <stages>  stages whose kept result his words say stands: they only follow, even when named in --to
+//   --stands "<w>"   something in the named stages' last results he did not fault (repeat it)
+//   --why "<line>"   one line of what he said, for the rounds and the decision (default: the rows' rules)
+//   --dry            print what it would do, stage by stage, and write nothing
+//
+// Every stage after a named one that has run goes round "following": its last result is its base; it changes what
+// follows from the change and keeps the rest. A panel that follows draws no drafts. A following stage waits for the
+// stages before it as the graph's needs say, the stops between are reached again, and no step-back bound binds the
+// owner. A stage caught running has its lane's uncommitted work committed on its branch as its round's, and its next
+// round starts from it. The journal and decisions.tsv say who sent the run back and why. Run twice, the second does
+// nothing. Then: `pnpm yard advance --game <id>`.
+//
+// --runs <dir>  --repo <dir> (the trunk's checkout, whose lanes the stages run in)  --now <iso>  --json
+
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { ownerBacks } from "../brief/back.ts";
+import { readLateNotes } from "../brief/late-notes.ts";
+import { STAGES, type StageId, needsOf, stageOf } from "../graph.ts";
+import { appendDecisions } from "../run/decisions.ts";
+import { appendJournal, readJournal } from "../run/journal.ts";
+import { dirtyFiles, readConfig, topOf } from "../run/lanes.ts";
+import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
+import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
+
+export const about = '--game <id> --to <stage>[,..] --note <row> [--keep <stage>] [--dry]: the owner\'s "go back": a done stage again, those after it following';
+
+const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
+
+const list = (values: readonly string[] | undefined): string[] => [...new Set((values ?? []).flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean))];
+
+/** What each moved stage does, in words, one line a stage. */
+function stageLine(s: RunState, b: BackStage): string {
+  const g = stageOf(b.id);
+  const replaces = `round ${b.round} ${b.how === "again" ? "replaces" : "builds on"} round ${b.from} (${b.was})`;
+  const panel = g.work.includes("several");
+  const how =
+    b.how === "again"
+      ? `again: ${replaces}. A new round of the whole stage${panel ? ", drafted fresh" : ""}; its brief holds his words, round ${b.from}'s result as what is replaced, and what he did not fault.`
+      : `following${b.kept ? ", kept" : ""}: ${replaces}. Its last result is its base: it changes what follows from the change and keeps the rest${panel ? "; no drafts: its synthesis seat revises the standing synthesis and its critics read the revision" : ""}${b.kept ? "; his words keep its result" : ""}.`;
+  const stop = g.stop !== undefined ? ` Stop ${g.stop} is reached again.` : "";
+  const st = s.stages[b.id]!;
+  const caught = ["ready", "running", "gating"].includes(b.was) && st.started !== null ? ` It was ${b.was}: its result is not read${st.run && st.run !== "job" && st.run !== "session" ? ` (stop its workflow ${st.run} if this session launched it)` : ""}.` : "";
+  return `  ${b.id.padEnd(3)} ${g.title}: ${how}${stop}${caught}`;
+}
+
+/** The plan's stages in launch order, as the graph's needs say: each wave waits for the one before it. */
+export function launchOrder(plan: BackPlan): string[][] {
+  const ids = plan.stages.map((b) => b.id);
+  const wave = new Map<StageId, number>();
+  for (const id of ids) wave.set(id, Math.max(0, ...ids.filter((o) => o !== id && needsOf(id).has(o)).map((o) => (wave.get(o) ?? 0) + 1)));
+  const out: string[][] = [];
+  for (const id of ids) (out[wave.get(id)!] ??= []).push(id);
+  return out.filter(Boolean);
+}
+
+/** The plan, stage by stage, then the order the stages launch in. */
+export function planLines(s: RunState, plan: BackPlan, words: { readonly notes: readonly string[] }): string[] {
+  const moved = new Set(plan.stages.map((b) => b.id));
+  const before = STAGES.filter((g) => !moved.has(g.id) && !plan.notYet.includes(g.id)).map((g) => g.id);
+  return [
+    `Back to ${plan.to.join(", ")} on the owner's words (${words.notes.join(", ")})${plan.keep.length ? `, keeping ${plan.keep.join(", ")}` : ""}:`,
+    ...plan.stages.map((b) => stageLine(s, b)),
+    ...(plan.notYet.length ? [`  Not run yet, left as they are: ${plan.notYet.join(", ")}. Their briefs carry his rows when they launch.`] : []),
+    `  Untouched: ${before.join(", ") || "none"}.`,
+    `Launch order, as the graph's needs say: ${launchOrder(plan).map((w) => w.join(" and ")).join("; then ")}.`,
+    ...(s.halt !== null ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
+  ];
+}
+
+/**
+ * The line intake prints when the owner's kept words or complaint bear on stages already done (DESIGN 1.4): which done
+ * stages, the earliest of them, and the one command that takes the run back. Nothing when no such row bears on one.
+ */
+export function backHint(s: RunState, game: string, rows: readonly { readonly id: string; readonly mark: string | null; readonly binding: string | null; readonly stages: readonly string[] }[]): string[] {
+  const held = rows.filter((r) => r.binding === "kept" || r.mark === "complaint");
+  const done = STAGES.map((g) => g.id).filter((id) => s.stages[id]?.status === "done" && held.some((r) => r.stages.includes(id)));
+  if (done.length === 0) return [];
+  const bearing = held.filter((r) => r.stages.some((x) => done.includes(x)));
+  return [
+    `${bearing.map((r) => `${r.id} (${[r.mark, r.binding].filter(Boolean).join(", ")})`).join(" and ")} ${bearing.length === 1 ? "bears" : "bear"} on stages already done: ${done.join(", ")}. The earliest is ${done[0]}. A done stage reads no new note, so these words reach nothing there unless the run goes back. On the owner's word, the session runs: pnpm yard back --game ${game} --to ${done.join(",")} ${bearing.map((r) => `--note ${r.id}`).join(" ")} (with --keep <stage> for a stage his words say stands; --dry first prints what it would do).`,
+  ];
+}
+
+export type BackOptions = {
+  readonly dir: string;
+  /** The trunk's checkout, whose lanes the stages run in; null for a run with no lanes on this machine. */
+  readonly repo: string | null;
+  readonly to: readonly StageId[];
+  readonly keep: readonly StageId[];
+  readonly notes: readonly string[];
+  readonly stands: readonly string[];
+  readonly why: string | null;
+  readonly now: string;
+  readonly dry: boolean;
+};
+
+export type BackOut = { readonly done: "sent back" | "already" | "dry"; readonly plan: BackPlan; readonly lines: readonly string[] };
+
+/** Sends the run back (or, dry, says what it would do). Throws, changing nothing, on a request that does not read. */
+export function back(o: BackOptions): BackOut {
+  const run = readRun(o.dir);
+  const s = readState(o.dir);
+  const rows = readLateNotes(o.dir);
+  if (o.notes.length === 0) throw new Error("name the late-note rows that hold the owner's words (--note <row id>): intake writes them (`pnpm yard note apply`)");
+  const missing = o.notes.filter((id) => !rows.some((r) => r.id === id));
+  if (missing.length) throw new Error(`no row ${missing.join(", ")} in late-notes.md: take his words in first (\`pnpm yard note apply\`)`);
+  if (!rows.some((r) => o.notes.includes(r.id) && r.by === "owner")) throw new Error(`none of ${o.notes.join(", ")} is the owner's: only his words send the run back`);
+  // The same words sent back twice do nothing: the send-back is its journal row, applied once the state holds its rounds.
+  // A row the state does not hold yet (a kill between the journal and state.json) is applied as recorded.
+  const key = backKey({ to: o.to.filter((id) => !o.keep.includes(id)), keep: o.keep }, o.notes);
+  const recorded = ownerBacks(readJournal(o.dir)).find((b) => b.key === key);
+  if (recorded !== undefined && recorded.stages.every((b) => (s.stages[b.id]?.round ?? 0) >= b.round))
+    return { done: "already", plan: recorded, lines: [`Already sent back on these words (${o.notes.join(", ")}) to ${recorded.to.join(", ")}: nothing to do. Next: pnpm yard advance --game ${run.game}`] };
+  const plan: BackPlan = recorded ?? backPlan(s, o.to, o.keep);
+  const why = o.why ?? rows.filter((r) => o.notes.includes(r.id)).map((r) => r.rule).join(" ");
+  const lines = planLines(s, plan, { notes: o.notes });
+  if (o.dry) return { done: "dry", plan, lines: [...lines, "Dry: nothing was written."] };
+
+  // A stage caught at work: what its round left in its lane is committed on its branch as that round's, before its
+  // state moves, so the next round starts from it. Run again after a kill, the commit finds nothing new.
+  const t = new Tx(o.now);
+  const said: string[] = [];
+  const lanes = o.repo !== null && (() => { try { readConfig(o.repo); return true; } catch { return false; } })();
+  for (const b of plan.stages) {
+    if (!lanes || stageOf(b.id).lanes.length === 0) continue;
+    const a = { repo: o.repo!, game: run.game, stage: b.id, now: o.now };
+    if (laneStateOf(a) !== "held") continue;
+    const cp = checkpoint({ ...a, unit: `${b.id} r${b.from} sent back`, paths: stagePaths(a) });
+    if (cp.commit !== null) {
+      t.log("stale", `back-checkpoint|${b.id}|r${b.from}|${cp.commit}`, { stage: b.id, round: b.from, commit: cp.commit, what: `the owner sent the run back while it held its lane: what round ${b.from} left there is committed on its branch, and round ${b.round} starts from it` });
+      said.push(`  ${b.id}: what round ${b.from} left in its lane is committed on its branch (${cp.commit.slice(0, 12)}), and round ${b.round} starts from it.`);
+    }
+    if (!cp.ok) said.push(`  ${b.id}: its lane's work was not committed (${cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`).join("; ")}). Commit it on its branch by hand (\`pnpm yard stage where ${b.id} --game ${run.game}\`) before another stage starts in its lane.`);
+    // What the checkpoint could not take, being outside the stage's paths: no other stage starts in the lane while it
+    // is there (the lane's parking refuses it), so it is named now, not at the next advance (HK check, 2026-12-09).
+    else {
+      const c = readConfig(o.repo!);
+      for (const lane of stageOf(b.id).lanes)
+        for (const f of dirtyFiles(c.worktrees[lane]))
+          said.push(`  ${b.id}: ${f} is outside its paths and was not committed. Commit it on its branch by hand or remove it (\`pnpm yard stage where ${b.id} --game ${run.game}\`): no other stage starts in the ${lane} lane while it is there.`);
+    }
+  }
+  sendBack(s, t, plan, { notes: o.notes, stands: o.stands, why });
+  appendJournal(o.dir, t.rows);
+  appendDecisions(o.dir, t.decisions);
+  writeState(o.dir, s);
+  return { done: "sent back", plan, lines: [...lines, ...said, `Sent back. Next: pnpm yard advance --game ${run.game}`] };
+}
+
+export async function main(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: [...argv],
+    options: {
+      game: { type: "string" },
+      to: { type: "string", multiple: true },
+      keep: { type: "string", multiple: true },
+      note: { type: "string", multiple: true },
+      stands: { type: "string", multiple: true },
+      why: { type: "string" },
+      dry: { type: "boolean" },
+      runs: { type: "string" },
+      repo: { type: "string" },
+      now: { type: "string" },
+      json: { type: "boolean" },
+    },
+  });
+  const usage = (why: string) => (console.error(`yard back: ${why}\nusage: pnpm yard back --game <id> --to <stage>[,<stage>] --note <row id>... [--keep <stage>[,<stage>]] [--stands "<what he did not fault>"]... [--why "<line>"] [--dry] [--runs <dir>] [--repo <dir>] [--now <iso>] [--json]`), 2);
+  const game = values.game;
+  if (game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(game)) return usage("--game <id> is needed");
+  const to = list(values.to);
+  if (to.length === 0) return usage("--to names the stage or stages his words bear on");
+  const dir = join(resolve(values.runs ?? join(YARD, "runs")), game);
+  if (!existsSync(join(dir, "run.json"))) return usage(`no run at ${dir}`);
+  const now = new Date(values.now ?? new Date().toISOString());
+  if (Number.isNaN(now.getTime())) return usage("--now is not a time");
+  let repo: string | null = null;
+  try {
+    repo = topOf(resolve(values.repo ?? YARD));
+  } catch {
+    repo = null;
+  }
+  try {
+    const out = back({ dir, repo, to, keep: list(values.keep), notes: list(values.note), stands: values.stands ?? [], why: values.why?.trim() || null, now: now.toISOString(), dry: values.dry ?? false });
+    if (values.json) console.log(JSON.stringify(out));
+    else for (const l of out.lines) console.log(l);
+    return 0;
+  } catch (e) {
+    console.error(`yard back: ${e instanceof Error ? e.message : String(e)}`);
+    return 1;
+  }
+}

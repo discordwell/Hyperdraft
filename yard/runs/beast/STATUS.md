@@ -12,7 +12,7 @@ Lanes: gameplay free, graphics free, words held by T1, harness free.
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | gating | 1 | first | 2.7 h | the session's judgment of its gate (no check is registered) | - Report written: run/results/T1/r1/p0/verifier.md. Late notes at last read: LN6..LN12. |
+| T1 | running | 2 | gap-briefs |  |  | - Report written: run/results/T1/r1/p0/verifier.md. Late notes at last read: LN6..LN12. |
 | T2 | pending | 1 | first |  | needs T1 |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
