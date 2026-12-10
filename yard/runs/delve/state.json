@@ -157,7 +157,7 @@
       }
     },
     "T3": {
-      "status": "ready",
+      "status": "running",
       "round": 4,
       "part": 0,
       "role": "revise",
@@ -165,9 +165,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T12:26:56.329Z",
+      "run": "wf_c50f3a7e-dda",
+      "started": "2026-12-10T12:27:09.047Z",
+      "progress": "2026-12-10T12:27:09.047Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
