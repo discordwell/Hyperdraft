@@ -66,3 +66,4 @@ writes his-runs.* in the same folder: commit only players.* and my scripts.
 - probes3 (Hard rules one at a time, expert, dev[0..500), ~28 s each): no forced elite A1 85% (142/10); Regular's
   heal after a fight (18) 77% (100/8); boss and elite health at 100% 72% (69/2). Rubble off: the override
   `hardJunk=null` is refused by the engine (unknown card null): not measured.
+- 2026-12-09 21:44 final: runlogs re-read (5 delve runs, none new); players.md written; commit 87d185fef pushed.
