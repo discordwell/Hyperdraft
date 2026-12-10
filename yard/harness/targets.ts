@@ -254,7 +254,7 @@ export const TARGETS = {
     quote: "There are two ways of mega scaling: Temper and that guy, and that guy just kind of scales by itself. This feels a little bit like it's solved.",
     rows: ["L122", "L124"],
     on: REFERENCE,
-    note: "Read by `bold.one-route` on at least `routes.least-decks` read decks; its plant is one route that rides every win. The reference game's most-held scaling card sits in 51 to 74% of a character's A20 Heart wins (`routes.share-reference`), printed beside it. The game names no deck as the owner's: a route the starter itself carries rides every deck.",
+    note: "Read by `bold.one-route` on at least `routes.least-decks` read decks; its plant is one route that rides every win. The reference game's most-held scaling card sits in 59 to 74% of a character's A20 Heart wins (`routes.share-reference`), printed beside it. The game names no deck as the owner's: a route the starter itself carries rides every deck.",
   },
   "routes.share-reference": {
     what: "The reference game's most-held scaling card, as a share of one character's winning decks",

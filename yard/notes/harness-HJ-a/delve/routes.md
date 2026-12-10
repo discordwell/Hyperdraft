@@ -15,7 +15,7 @@ The base: 24.83 a turn early, 22.06 late (its own ratio 0.89).
 | Scaler | Reads | Verdict | Alone | Partners | Without it | Filler | Filler's share of its lift | Partners named | Pays from turn | Gives up before | Won as they stand (route / filler) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Burst the Vein | course:ore dug this fight | rides | 1.56 [1.47, 1.65] | 1.56 | 1.66 | 1.61 [1.57, 1.67] | 0% | none | - | - | - |
-| Drive Home | course:fires before it this Work | self-starting | 2.77 [2.65, 2.90] at 2 copies | 36.59 | 8.94 | 2.29 [2.23, 2.36] | 4% | Temper, Temper, Temper | 1 | 0% | 77% / 14% |
+| Drive Home | course:fires before it this Work | self-starting | 2.77 [2.65, 2.90], 2 copies added | 36.59 | 8.94 | 2.29 [2.23, 2.36] | 4% | Temper, Temper, Temper | 1 | 0% | 77% / 14% |
 | Raise the Fold | turns | self-starting | 3.96 [3.82, 4.08] | 10.38 | 6.18 | 4.01 [3.91, 4.11] | 55% | Light the Room | 2 | 7% | 55% / 40% |
 | Light the Room | turns | self-starting | 6.18 [5.84, 6.54] | 12.59 | 4.16 | 6.38 [6.20, 6.59] | 55% | Struck Lode | 2 | 3% | 32% / 40% |
 | Struck Lode | turns | self-starting | 4.16 [3.90, 4.44] | 12.59 | 6.18 | 4.27 [4.13, 4.40] | 40% | Light the Room | 2 | 3% | 32% / 40% |

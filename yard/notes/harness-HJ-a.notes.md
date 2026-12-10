@@ -33,3 +33,19 @@ Progress log (append; continue from here if it exists).
 - Committed: discover measure (14d7831ae), bold checks+plants+test (a9bb93cb7), stage texts (74224c234), DESIGN (42be69e5a), tests (e3855330b). Pushed through a9bb93cb7.
 - Running: noir measure in background, $S/noir2.log (fights 15, quick 6, shortlist 4, runs 30).
 - Still to do: noir result; soak test run; delve final run; report; merge trunk; tsc, suites, pnpm game.
+
+## 22:05 delve arms (96 fights an arm, the measure's shape, controls.ts in scratch; seedBase as the bin's seed 1)
+
+| Deck | Growth from start [90%] | Own ratio | Early | Late |
+|---|---|---|---|---|
+| starter less Drive Home (the base) | 0.89 [0.83, 0.96] | 0.89 | 24.8 | 22.1 |
+| the same with a Pick in its place | 0.87 [0.80, 0.94] | 0.89 | 24.4 | 21.6 |
+| the starter (one Drive Home) | 1.66 [1.56, 1.75] | 1.00 | 41.1 | 41.1 |
+| two Drive Home | 2.34 [2.22, 2.46] | 1.03 | 56.1 | 58.0 |
+| three Drive Home | 2.77 [2.65, 2.90] | 1.02 | 67.2 | 68.7 |
+| base + Temper (no Drive Home) | 7.93 [7.33, 8.60] | 4.11 | 48.0 | 197.0 |
+| starter + Temper | 14.47 [13.49, 15.69] | 3.74 | 96.1 | 359.4 |
+| starter + Temper + Drive Home | 19.95 [18.41, 21.60] | 3.65 | 135.8 | 495.4 |
+
+- 22:05 alone now read at up to three copies while under the line; delve6: DH self-starting at 2 copies added (2.77), partners Temper x3 36.6; routes DH+Temper and Fold+LtR+Lode+Burst, both self-starting; 0 arranged. Committed the result in notes/harness-HJ-a/delve/.
+- 22:05 noir restarted (noir4.log): fights 15, quick 3, shortlist 3, partners 2 (filler draws stay 3 cards), runs 24.
