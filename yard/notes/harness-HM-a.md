@@ -119,7 +119,9 @@ Of the ask's three options, this is the one that keeps a lane's tree to the stag
 
 ## Results at the head
 
-Run at `535c0e127`, the trunk merged in. `TMPDIR` was this unit's scratch folder, so no test wrote to /tmp.
+Run at `535c0e127`, the trunk merged in. Run again at `a32267259`, after the words build reached the trunk (the merge
+was clean): typecheck clean, harness 311, briefs 76, dry run 29, `pnpm game` ok for the first game in 272 s and for the
+stub in 284 s. `TMPDIR` was this unit's scratch folder, so no test wrote to /tmp.
 
 | Run | Result |
 |---|---|
