@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { MapState, MapStop } from "../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../packages/core/src/index.ts";
-import check, { leastChoice, mapCensus, strandedStops } from "../checks/content/map-made.check.ts";
+import check, { leastChoice, mapCensus, strandedStops, unmetRules } from "../checks/content/map-made.check.ts";
 import cannot from "../plants/content/map-cannot-be-met.plant.ts";
 import never from "../plants/content/map-kind-never-met.plant.ts";
 import { LIMITS } from "../targets.ts";
@@ -66,5 +66,27 @@ describe("content.map-made", () => {
     expect(leastChoice(map)).toEqual({ forks: 1, kindForks: 0 });
     // The census over a game's seeds counts what it found.
     expect(mapCensus(stubMap as unknown as Game, 20)).toMatchObject({ maps: 20, faulty: 0, stranded: 0, noChoice: 0 });
+  });
+
+  // HP check: rules a run can never meet passed, because no map shows them: a scene on a row no run reaches or in an
+  // act the game has not, a follow-up whose first piece no stop deals, and a piece whose own row is past the last row.
+  it("fails a scene, a follow-up or a piece's row that no run of the game can ever meet", async () => {
+    const rules = (plan as unknown as Game).content.map!;
+    const scene = (id: string, act: number, row: number) => ({ id, act, row, panels: [[{ when: [], panel: `scene/${id}`, says: null }]] });
+    const broken = (over: object): Game => ({ ...(plan as unknown as Game), content: { ...(plan as unknown as Game).content, map: { ...rules, ...over } } }) as unknown as Game;
+    const cases: [object, RegExp][] = [
+      [{ scenes: [...(rules.scenes ?? []), scene("scaffold_far", 1, rules.rows + 1)] }, /scaffold_far is on row 13, and a run of act 1 reaches rows 1 to 12/],
+      [{ scenes: [...(rules.scenes ?? []), scene("scaffold_act3", 3, 2)] }, /scaffold_act3 plays in act 3, which the game has not/],
+      [{ follows: { ...rules.follows, scaffold_pool_rack: "scaffold_nowhere" } }, /scaffold_pool_rack follows scaffold_nowhere, which no stop of any act deals/],
+      [{ follows: { ...rules.follows, scaffold_nowhere: "scaffold_pool_rack" } }, /the follow-up scaffold_nowhere stands in no kind dealt as the player enters/],
+      [{ caseRows: { ...rules.caseRows, scaffold_pool_rack: rules.rows } }, /scaffold_pool_rack's own row 12 is past the last row of stops \(11\)/],
+    ];
+    expect(unmetRules(plan as unknown as Game)).toEqual([]);
+    for (const [over, says] of cases) {
+      const v = await check.run(broken(over), ctx);
+      expect(v.state, String(says)).toBe("fail");
+      expect(codes(v)).toEqual(["content.map-unmet"]);
+      expect(v.faults!.map((f) => f.message).join("\n")).toMatch(says);
+    }
   });
 });

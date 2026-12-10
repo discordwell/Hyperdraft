@@ -12,10 +12,14 @@
 //   runs. A kind under it is one a player plans for and seldom finds; a kind that never stands is one the rules cannot
 //   place (a weight of 0 with no row of its own, or a pool with no case).
 //
+// - **Rules a run can meet**: a scene plays in an act the game has, on a row a run of it reaches (the first row to the
+//   last fight's); a follow-up stands in a kind dealt as the player enters, after a first piece some stop deals; a
+//   piece's own row is a row of stops. No map shows these, so the census above passes them (HP check).
+//
 // A game whose run has no map passes with nothing examined: the lead board asks nothing of it.
 
 import type { Game, MapRules, MapState, MapStop } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, initialRun, makeMap, mapFaults, minForks, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, initialRun, kindPools, makeMap, mapFaults, minForks, seed } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 
@@ -90,6 +94,35 @@ export function leastChoice(map: MapState): { readonly forks: number; readonly k
   return from(map.stops.filter((s) => s.row === 0));
 }
 
+/**
+ * What the game's map rules ask that no run can ever meet, one line each: a scene in an act the game has not or on a
+ * row no run of its act reaches; a follow-up whose first piece no stop of any act deals (nor any act's boss), or that
+ * stands in no kind dealt as the player enters; a piece whose own row is past the last row of stops.
+ */
+export function unmetRules(game: Game): string[] {
+  const rules = game.content.map;
+  if (rules === undefined) return [];
+  const out: string[] = [];
+  const acts = game.content.acts.map((a) => a.act);
+  for (const x of rules.scenes ?? []) {
+    if (!acts.includes(x.act)) out.push(`the scene ${x.id} plays in act ${x.act}, which the game has not`);
+    else if (!Number.isInteger(x.row) || x.row < 0 || x.row > rules.rows) out.push(`the scene ${x.id} is on row ${x.row + 1}, and a run of act ${x.act} reaches rows 1 to ${rules.rows + 1}`);
+  }
+  const dealt = new Set<string>();
+  const entered = new Set<string>();
+  for (const a of game.content.acts) {
+    for (const [k, pool] of kindPools(game, a.act, rules)) for (const c of pool) (rules.kinds[k]?.dealt === "entered" ? entered : dealt).add(c);
+    dealt.add(a.boss.fallback);
+    for (const v of a.boss.variants) dealt.add(v.case);
+  }
+  for (const [after, first] of Object.entries(rules.follows ?? {})) {
+    if (!dealt.has(first) && !entered.has(first)) out.push(`${after} follows ${first}, which no stop of any act deals`);
+    if (!entered.has(after)) out.push(`the follow-up ${after} stands in no kind dealt as the player enters, so it is never dealt`);
+  }
+  for (const [c, row] of Object.entries(rules.caseRows ?? {})) if ((dealt.has(c) || entered.has(c)) && row > rules.rows - 1) out.push(`${c}'s own row ${row + 1} is past the last row of stops (${rules.rows})`);
+  return out;
+}
+
 /** The census over `seeds` runs: each act's map as a run of that seed makes it. */
 export function mapCensus(game: Game, seeds: number): MapCensus {
   const rules: MapRules | undefined = game.content.map;
@@ -147,6 +180,8 @@ const check: Check = {
     const faults: Fault[] = [];
     const fault = (code: string, path: string, message: string, fix: string): void => void faults.push({ code, path, message, row: ROW, fix });
     const where = "content map";
+    const unmet = unmetRules(game);
+    if (unmet.length > 0) fault("content.map-unmet", where, `the map's rules ask what no run can meet: ${unmet.join("; ")}`, "put each scene on a row of an act the game has (rows count from 0 as the spacing does; the last fight's row is \`rows\`), deal each follow-up's first piece at a stop, put each follow-up in a kind dealt as the player enters, and keep each piece's row on the map");
     if (c.faulty > 0) fault("content.map-fault", where, `${c.faulty} of ${c.maps} maps break the game's own rules after the generator's tries; the first (seed ${c.firstFault!.seed}, act ${c.firstFault!.act}): ${c.firstFault!.faults.slice(0, 3).join("; ")}`, "loosen the spacing or the widths until every seed's map meets them (core run/map.ts mapFaults names each part)");
     if (c.stranded > 0) fault("content.map-stranded", where, `${c.stranded} of ${c.maps} maps hold a stop off every way to the last fight; the first: ${c.firstStranded}`, "every stop must be on a way from the start to the last fight: a row's spacing that leaves a stop no path is the rules' fault");
     if (c.noChoice > 0) fault("content.map-no-choice", where, `${c.noChoice} of ${c.maps} maps have a route with no real choice; the first: ${c.firstNoChoice}`, "widen the rows, or have fewer rows of one stop, so every route forks at least once every three rows and once between kinds");
