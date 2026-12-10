@@ -275,7 +275,8 @@ strongest model.
    to the ledger and appends them to `yard/runs/<game>/late-notes.md`. A row
    held by a check that is not written yet waits on the harness, the one
    writer of checks, and intake files an ask to it; it never waits on the
-   game's stage it bears on, which writes no check.
+   game's stage it bears on, which writes no check. Meanwhile it is told, in
+   the briefs of the stages its reading names (1.5, "Told while it waits").
 6. **Sweep.** Each new or changed check runs over the whole game at trunk,
    now. Where a gate fails, that is a fix item for the lane that owns the
    place. A census makes a list and nothing else: only the instance the owner
@@ -396,6 +397,58 @@ with a mark writes the row to the ledger with the holder `--held` names, and
 of a part of one, or rebinds a row. A note with no mark is a note alone, and
 the command says that nothing holds it once its stage has taken it. The third
 game's LN12, a maintainer's note in four parts, had no row (2026-12-10).
+
+**Told while it waits** (BRIEF 5.27; the HN check, 2026-12-10). Every mark but
+an example is held by a check, and most such checks are not written when the
+owner speaks. The game being built hears a new row through its late notes; the
+next game heard it only once a harness unit built the check: the HN check filed
+an every-game remark for one scratch game and found it in none of a second
+scratch game's briefs. So a row that waits on a check (or a default) is told
+meanwhile:
+
+- **The shape.** The pending holder carries `told`, the lesson's sentence:
+  `{ kind: "pending", unit, then, told }`. It is still pending, so the ledger
+  check lists it with what it waits for, its ask to the harness stands, and
+  `ready` names it once its check is registered. `carry.json` names the stages
+  whose briefs carry the line, as for a brief line.
+- **Intake** writes `told` as the remark's rule and carries it to the reading's
+  stages. A reading that names no stage for a remark that tells (every mark
+  but a direction and a question) is refused, with the list of stages to name:
+  inferring stages from the mark was weighed and set aside, since a mark says
+  how strongly a remark binds and not where its work is (an instruction may be
+  about the map, the pool or the wiki).
+- **`yard note`** tells a new row held pending on a check or a default its
+  rule, carried to `--carry`, else the stage `--placed` names; with neither it
+  is refused before the note is written. `--held "pending:<unit> | then:<what>
+  | told:<line>"` gives a line of its own.
+- **The brief** prints the line with what it waits for and the owner's words
+  (or, when his words hold a number, where they are), once: a row the stage's
+  checks print already is not said again. `yard ledger check` fails a told row
+  that `carry.json` carries to no stage.
+- **Bound.** When a check is bound to the row, the check's stages print it as
+  they print every row a check holds, and the line stays at the other stages
+  it was carried to, naming its check: the stage that decides a thing still
+  hears it where the check that holds it does not run.
+
+What was weighed and set aside:
+
+- **A brief holder whose observation names the census to come.** The row
+  leaves the pending list: the ledger check stops listing what is unbuilt, and
+  nothing says the check is ready to bind when it lands.
+- **A pending holder whose `then` is the brief line.** The grammar exists, but
+  it says the line is what the row becomes, and the check it waits for is
+  lost.
+- **A new holder kind.** Every reader of a pending row (the ledger check, its
+  asks, the census of what a new game is not told, the marks page) would learn
+  a second spelling of "waits on a check".
+- **The rule alone, marked told by its `carry.json` entry.** The holder would
+  not say the row is told, and a missing entry means "every stage" for a brief
+  line.
+
+The every-game rows waiting on 2026-12-10 were read against the stage texts
+that decide them (`yard/notes/ho-a/told.ts`). Twelve were said by no text of a
+stage that decides them and are told there now; the rest are said by those
+texts already, and a brief says no rule twice.
 
 **A census of one game's row.** The harness writes no check for one game, so a
 row that only a census of that game would hold is held by the brief line of

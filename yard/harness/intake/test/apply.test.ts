@@ -207,10 +207,10 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     };
     const g4 = [...brief("G4").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
     // P7 is head.md's Defects line, in every brief, and no longer carried twice (HN, 2026-12-10); LN23, the third game's
-    // map of the Site, is in no brief of the first game's.
-    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L61", "P17"]);
+    // map of the Site, is in no brief of the first game's. L143 waits on its input check and is told meanwhile (HO).
+    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "P17"]);
     const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    expect(w1.sort()).toEqual(["B5.14-tone", "B5.26-licence", "P17"]);
+    expect(w1.sort()).toEqual(["B5.14-tone", "B5.26-licence", "L112", "L84", "P17"]);
   });
 
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {

@@ -414,7 +414,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.promise-examples"
+      "then": "check:gate:engine.promise-examples",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -540,7 +541,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.always-picks"
+      "then": "check:advisory:balance.always-picks",
+      "told": "Imbalance is fine, and cards that are always picked whatever the deck are few."
     },
     "proposed": [
       "3†"
@@ -664,7 +666,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints"
+      "then": "default:death restarts the run; the core has no checkpoints",
+      "told": "Death restarts the whole run."
     },
     "proposed": []
   },
@@ -679,7 +682,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.newcomer-on-regular"
+      "then": "check:advisory:balance.newcomer-on-regular",
+      "told": "A competent first-timer wins about one run in four on Regular."
     },
     "proposed": []
   },
@@ -1173,7 +1177,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.no-clock"
+      "then": "check:gate:content.no-clock",
+      "told": "The game has no timer: nothing counts down and no rule fires on an announced turn."
     },
     "proposed": []
   },
@@ -1204,7 +1209,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.ways-through"
+      "then": "check:gate:content.ways-through",
+      "told": "Lingering in a fight earns nothing, and fighting every enemy is a full way through with no bonus."
     },
     "proposed": []
   },
@@ -1323,7 +1329,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.forms-say-what-selects"
+      "then": "check:advisory:wiki.forms-say-what-selects",
+      "told": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1739,7 +1746,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.starter-deck-page"
+      "then": "check:advisory:wiki.starter-deck-page",
+      "told": "The wiki says what the starting deck is and where its cards stand."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1802,7 +1810,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:band:balance.no-dead-status"
+      "then": "check:band:balance.no-dead-status",
+      "told": "A status that ends with the turn it is applied in is weak, and a status must be worth using."
     },
     "proposed": [],
     "otherReading": "A complaint about two statuses. Then the two are fixed, the band becomes a list, and the grade loses a deciding band."
@@ -2196,7 +2205,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice"
+      "then": "check:gate:engine.one-panel-choice",
+      "told": "A choice among several cards shows them all at once."
     },
     "proposed": []
   },
@@ -2211,7 +2221,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.scry-property"
+      "then": "check:gate:engine.scry-property",
+      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
     },
     "proposed": []
   },
@@ -2226,7 +2237,8 @@
     "holder": {
       "kind": "pending",
       "unit": "S2",
-      "then": "check:gate:screen.input"
+      "then": "check:gate:screen.input",
+      "told": "Opening a choice never moves cards the player has staged."
     },
     "proposed": []
   },
