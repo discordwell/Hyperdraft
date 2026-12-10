@@ -10,8 +10,9 @@ HP-C the balance read of the owner's runs, the speakers on the stop page, `engin
 ## The merge
 
 `origin/yard-hp-b` (4d88949e1, merge ccfd10df9) and `origin/yard-hp-c` (a93bef76f, merge 8510778e2) into `yard-hp-a`.
-`origin/yard-trunk` was d1fa4c423 at every fetch, already in all three. One file was changed by two builders: the
-ledger. Both sides only appended rows (A: `B5.27-map-made`, `B5.27-route-matters`; B: `L61-dress`) and C rebound four
+`origin/yard-trunk` was d1fa4c423, already in all three; it moved once while the check ran (90611f7e9: the second
+game's T5 round 6 records and LN71), merged at 0a84f17c7 with LN71 appended after HP's rows. One file was changed by
+two builders: the ledger. Both sides only appended rows (A: `B5.27-map-made`, `B5.27-route-matters`; B: `L61-dress`) and C rebound four
 (`L26`, `L42`, `L52`, `B5.23-balance-read`); the merged ledger holds the trunk's 261 rows as the trunk left them, the
 three new rows and C's four bindings, read row by row against both sides. `pnpm yard ledger check`: ok.
 
@@ -258,7 +259,17 @@ beast's T7 `art.screens` on its Act 1 close at 1024; both are right, by the owne
 
 ## 8. The first game
 
-PENDING-FIRST
+At the head, with every fix of this check in:
+
+- `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt`: the same text.
+- `node packages/sim/bin/trace.ts --workers 2 --game four-dollars`: TRACE-RESULT.
+- `pnpm game --workers 2 --game four-dollars`: ok in 457 s; fast tests 4,259 passed, 22 skipped; the wiki check 360
+  pages; the harness, intake, screen and story suites inside it green.
+
+Nothing the first game plays or prints changed. HP's core changes are a map's (scenes on a map's day, a prize kind,
+dealing on entry), each read only where the content declares a map; the text game's changes are a map's key and a
+prize's words; the shell's are behind a frame or a dress the first game's own client never declares. Its stop page
+names its 26 speakers now (HP-C), the one change it shows.
 
 ## 9. The live games (read only)
 
@@ -306,4 +317,26 @@ T5-moves-first-turn, LN70-holder and T3-lock-sandbox (in the trunk checkout's wo
 
 ## Runs at the end
 
-PENDING-RUNS
+From `yard/`, at the head with every fix in and the trunk merged twice (the second time 0a84f17c7, the second
+game's T5 round 6 records and LN71), one at a time at 2 workers, `TMPDIR` in the check's scratch. The machine's load
+stood between 20 and 41 throughout (other sessions); the times are under it. Logs: `yard-hp-scratch/check/logs/`.
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 34 projects, all clean but `games/delve/client` and its test (the trunk's own `table.tsx`, above). My first run also failed `games/stub-map` on my own map-words test (an index read), mended in 0b58624a7 |
+| `pnpm yard ledger check` | ok: 265 rows, 80 checks, 140 plants; 69 pending, 11 of them told |
+| `vitest --config harness/test/vitest.config.ts` | 380 passed (371 A, 8 C, map-made's new case) |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/intake/test/vitest.config.ts` (with the stop page's) | 118 passed (C's 116, filed-twice's late note, the balance command) |
+| `vitest --config harness/checks/screen/test/vitest.config.ts` | 215 passed |
+| `vitest --config packages/shell/vitest.config.ts` | 313 passed |
+| `vitest --config tools/art/check/vitest.config.ts`, `tools/art/vitest.config.ts` | 68 passed and 14 skipped (the first game's art is not in this checkout); 74 passed |
+| `vitest run games/stub-map/test packages/protocol/test packages/discover/test/routes-hands.test.ts routes.test.ts` | 274 passed |
+| `pnpm gfx`, `pnpm gfx:input` on the frame fixture | green; 43 passed (B's 41 and the clear-ink spec at two sizes) |
+| `pnpm gfx`, `pnpm gfx:input` on the stub and on the map fixture | green; 37 passed, 6 skipped, each |
+| `pnpm game --workers 2 --game four-dollars` | ok in 457 s (fast tests 4,259 passed, 22 skipped; wiki check 360 pages) |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | TRACE-RESULT |
+| `pnpm game --workers 2 --game stub-map`, `--game stub` | GAME-STUBS |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | DRYRUN |
