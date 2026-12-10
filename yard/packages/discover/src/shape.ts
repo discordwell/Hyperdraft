@@ -18,8 +18,31 @@ function maskFace<F extends CardFace>(face: F, mode: MaskMode): F {
   return out;
 }
 
+/**
+ * Data with every count it reads held at nothing: an amount `per` a count is its base; a hit repeated a set or counted
+ * number of times is one hit of the same total, which reads a hit-bonus status once as any hit does; a lasting effect
+ * (a passive's triggers) is gone.
+ */
+function flat(x: Json): Json {
+  if (Array.isArray(x)) return (x as readonly Json[]).map(flat);
+  if (typeof x !== "object" || x === null) return x;
+  const o = x as { readonly [k: string]: Json };
+  if (typeof o["per"] === "number" && o["of"] !== undefined) return typeof o["base"] === "number" ? o["base"] : 0;
+  const out: Record<string, Json> = {};
+  for (const [k, v] of Object.entries(o)) out[k] = k === "triggers" && Array.isArray(v) ? [] : flat(v);
+  if ((out["op"] === "damage" || out["op"] === "attack") && typeof out["amount"] === "number") {
+    const times = typeof out["times"] === "number" ? out["times"] : 1;
+    if (times !== 1) {
+      out["amount"] = out["amount"] * times;
+      out["times"] = 1;
+    }
+  }
+  return out;
+}
+
 function maskCard(def: CardDef, mode: MaskMode): CardDef {
   if (def.type === "junk") return def;
+  if (mode === "flat") return { ...def, base: flat(def.base as unknown as Json), upgraded: flat(def.upgraded as unknown as Json) } as unknown as CardDef;
   const faces = { base: maskFace(def.base, mode), upgraded: maskFace(def.upgraded, mode) };
   const marks = mode === "noMarks" || mode === "inert" ? { symbols: [] as never } : {};
   return { ...def, ...faces, ...marks } as CardDef;

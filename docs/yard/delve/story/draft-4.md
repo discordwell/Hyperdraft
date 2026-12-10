@@ -1,672 +1,866 @@
-# Dig Quietly: story draft 4
+# Dragon Underfoot: story draft 4
 
-Stage T2 (story, cast and world) of `delve`, round 1, draft 4, written blind on 2026-12-07. It follows LN13's ten
-items in order, with the hook, the title and the villain first (LN12). Frame: the comic one from research §4.1,
-kept because it can carry a last boss when it is played straight (section 1.4 says how). Sources:
-`docs/yard/delve/research/` (research.md, story-sources.md, parity.md), Spire's fifteen screens in
-`yard/harness/reference/parity.json`, DESIGN 6.2 to 6.6, BRIEF 5.14, 5.16 and 5.17, and the story checks in
-`yard/packages/lint/src/story/`. Player-facing lines keep the first game's limits: a case opening 30 words, a
-closing 45, a cutscene panel 12, a cutscene 48 with its act card.
+Stage T2 (story, cast and world) of `delve`, round 3, draft 4, written blind on 2026-12-10 from the owner's send-back
+(LN48, BRIEF 5.25): "I just expected more Minecraft reference and less like, 'Oh you're underground and chasing down
+the sun.'" It replaces round 2's story whole. Section 13 says what it carries from round 2, what it drops, and why.
+
+It follows LN13's ten items, with the hook, the title and the villain first (LN12). Frame: the comic one of research
+§4.1, which is this seat's (LN13), played straight (section 1.3 says how). Sources: `docs/yard/delve/research/`
+(research.md findings 4 to 15 and its list "Belongs to one game", parity.json), Spire's fifteen screens in
+`yard/harness/reference/parity.json`, the mechanic as decided (`docs/yard/delve/mechanic/synthesis.md`), BRIEF 5.14 and
+5.23 to 5.25, late notes LN1 to LN56, the story checks in `yard/packages/lint/src/story/`, and
+`docs/yard/harness/WORDS.md`, which every line a player reads is held to.
+
+## On one page
+
+- **The hook.** Every block under the grass belongs to a dragon, and he hears every one you dig.
+- **To a friend.** "You mine a valley, and the dragon underneath hears every block."
+- **The title.** *Dragon Underfoot*.
+- **The villain.** Old Coil, a wingless dragon so long that he lies coiled at the bottom of the world and can still put
+  his head up through the village green. He calls every block below the grass his own. He comes up on Wren's first
+  night, because she dug through the floor of her new hut, and he says "Put it back."
+- **The premise in three sentences (L14).** Wren walks into a green valley where nobody digs, builds a hut by dark,
+  and digs straight through its floor into blue ore. That night Old Coil puts his head up through the village green,
+  tells her to put it back, and has her hut rolled flat. She keeps digging, so every night something comes up after
+  her, and the only way to stop it is to go down to the bottom and settle it with him.
+- **The run.** Act 1, *The Valley*: build a house, last the nights, dig down past the thing that rolls the valley flat.
+  Act 2, *The Hollows*: caves big enough to have their own wind, a man who went down forty years ago, and Old Coil's
+  young one in a black lake. Act 3, *The Hoard*: the bottom of the world, where the ore turns out to be him.
+- **What it is.** The block-world sandbox as a run: gather, mine, craft, build, last the night, go deeper for better
+  ore. The story is the thinnest thing that gives each of those a reason and the run a last fight. Its intro is three
+  pictures (LN47).
 
 ## 1. The hook
 
 ### 1.1 In one sentence
 
-Himself had the made pressed out of clay to do his work so he would never have to; their work keeps him awake; and
-his cure is to press them all flat and start again.
+Every block under the grass belongs to a dragon, and he hears every one you dig.
 
-### 1.2 In the ten words a player would say to a friend
+### 1.2 As a player would say it to a friend
 
-"You're clay, and your lazy maker wants you quiet. Permanently."
+"You mine a valley, and the dragon underneath hears every block."
 
-### 1.3 The story on one page
+### 1.3 Its stakes fit the tone, and it carries the whole run
 
-**Before the game.** Himself made a world and lay down under it. He does not like work. He made Wenna first, so he
-would never have to make anything else, and Wenna made the rest. The first world was mud, and it crumbled. The
-second was fired and glazed green. Its folk worked day and night, and the noise reached him, so forty years ago he
-pressed it flat, folk and all, and had Wenna lay a third world on top: the Top. The Top's folk are greenware,
-unfired and soft. They do not sleep, so the work goes on all night. Himself sleeps under all three worlds, at the
-Bottom, with the light on.
+The frame is comic, so the joke is in the situation and in the people, never in the danger. The situation: a whole
+valley has kept to its grass for forty years so as not to annoy what lives under it, and the newcomer digs on her
+first afternoon. The danger is plain. What he sends up at night flattens houses and kills people, and the nights get
+worse the more you dig.
 
-**Act 1, Quieter.** Wenna presses Cob from the last lump of clay. Himself says, up through the floor, "Made you so I
-don't have to." The Usher brings his first notice: he has sent up the Noble Rot, for the noise. The Rot comes up at
-night, when the snore stops, and gets into anything wet. Cob and Hob dig down after it. It gets into Hob's feet.
-Cob finds the Rot at the bottom of the Top and scrapes it off the world.
+The hook carries every verb of the theme:
 
-**Act 2, The Dry.** Himself turns the water off. The springs sink, and the made follow them through the bottom of
-the Top onto a flat green floor. Crock says it is an old quarry. Himself sends the Salt Cellar down to salt the
-springs. Fife hears humming under a kiln: Tessa, the last of the Old Floor's folk, alive because she was in the kiln
-when her world was pressed. The floor was a world. Wenna, through a wall below, tells the wall he will do it again.
-The salt cracks Fife silent. Cob breaks the Cellar, and the springs run.
+- **Dig.** It is the offence and the reason to go on. The good ore is deeper, and so is he.
+- **Last the night.** He hears what you dig, and what he hears comes up for you after dark. On the valley's grass a
+  dig is a day's work and the fight is the night after it. Below, it is always night.
+- **Build.** He has your first hut rolled flat on the first night. You build again, and keep building: the house on
+  the hill over your shaft is the run's home, and it grows one thing an act.
+- **Craft.** The smith has had no metal for thirty years, because nobody digs. Everything you bring up he makes into
+  something.
+- **Go deeper.** Each act is one layer further down: the grass and the first caves, the Hollows, the Hoard.
 
-**Act 3, Starting Over.** The snore stops and does not start again. Hob goes down to ask Himself nicely, and the
-Usher brings back his pick. The Damp's ceiling comes down: Himself is pressing the Top flat to start over. Cob goes
-down through the first world's mud, gathering what the made things of three worlds have against him. The Usher
-takes the made's complaint in. Himself gets out of bed for the first time in forty years and has to do it himself.
+The hook's object is the first lump of blue ore Wren dug out of her hut floor (default 11). He asks for it back in the
+first scene. In the last, she puts it back on his hoard, of her own accord, and keeps everything else.
 
-**The end.** One fight wears him out. New terms: days are the made's, nights are his, and no more starting over.
-Two thumbs go on the back of his tablet, and Wenna fires it. That night Fife sings, and Himself sleeps through it.
+### 1.4 How the comic frame is played straight
 
-### 1.4 Why the stakes fit the tone and carry the run
+The seat's test for the comic frame (LN13: comic only if it can carry a last boss):
 
-- **Comic cause, lethal effect.** A maker loses sleep, and his answer is to end a people. The joke is the cause.
-  The stakes are extinction, and nothing in the story undercuts them. This is Atrahasis' own shape: gods make
-  workers of clay so they need not dig, the workers' noise keeps the gods awake, and the gods send plague, then
-  drought, then the end [read: story-sources F27]. Chicken Run and Portal show a comic villain carrying a final
-  confrontation when the threat is real [judged].
-- **It carries the whole run.** Each act is one of his remedies, each worse than the last: a rot, a drought, then
-  the press. The run goes down toward him, so every act is nearer the danger. The last boss is the one person the
-  hook names, and the fight pays the hook off: he made the made so he would not have to, and now he has to.
-- **The test for "straight enough to carry a last boss".** Four rules, held in every line of this draft.
-  1. The stakes are lethal and never undercut. Every remedy kills made folk. Hob dies on the spine.
-  2. The comedy lives only in voices: Himself's idleness, the Usher's notices, made things' complaints. It is never
-     in a fight's outcome, a death or a loss.
-  3. Nobody in the story knows it is funny. Cob narrates in earnest. Lines are said straight.
-  4. The last fight is fought in earnest. Himself can unmake. He loses because he has never worked, which is the
-     hook, not a gag.
-- **Why the owner's rule on hooks is met.** The owner said of the first game's four dollars: "It would make sense if
-  it were a little bit of a parody but this seems to be played completely straight otherwise" [read: BRIEF 5.14].
-  Here the wry note is the story's voice from the first panel to the last, so the hook and the telling agree.
+1. **The danger is never undercut.** No line winks at the player or at the genre. Nobody in the valley thinks a dragon
+   is funny. A night is a night, a flattened house is a flattened house, and a wound costs health.
+2. **The comedy is only in voices.** Nell is furious with the newcomer and keeps sending her bread. Jory has been a
+   smith with nothing to smith for thirty years. Pell sells you back your own ore. Ned has been working up the nerve
+   to give a dragon a piece of his mind for forty years. Old Coil speaks like a man whose garden has been trodden on.
+   Each is funny by being exactly who they are.
+3. **Every loss is paid for on screen.** Wren's first hut and Jory's forge are flattened in the first scene and built
+   again. Ned is dragged into a lake and comes out of it. The valley is flattened in Act 3 and builds again in the
+   ending.
+4. **The last fight is fought in earnest.** Old Coil can win it. Every turn he does something the player must answer
+   (LN45 (1)): he calls his brood up in ranks in front of him, he drags his hoard over his coils, he strikes out of the
+   dark of his coils, and the daylight coming down Ned's shaft is the clock in Wren's favour.
 
-## 2. Titles
+**Why this frame and not another.** The owner allowed a frame that is "a little bit of a parody" if it is consistent
+(BRIEF 5.14, on the four dollars). The founder's own world is deadpan: it plays straight a world where you gather
+wood with your hands and carry a mountain in your pockets. A dry comic voice keeps the owner's verbs in front and the
+story small, which is what LN48 asks. The yard's third game (the Beast, BRIEF 5.26) is broad parody; this one is dry
+and never plays its danger for a laugh, so the two do not overlap.
 
-Each title was searched on 2026-12-07: a general web search, then one limited to Goodreads, Amazon, IMDb, Steam,
-itch.io and MobyGames. A search is not a trademark check.
+### 1.5 Three hooks weighed, one picked
 
-| Title | What it says | Found | Verdict |
-|---|---|---|---|
-| **Dig Quietly** | The two words on Himself's tablet: the impossible order the whole story turns on. A digging game where noise matters, said in two words. | No game, film or book by that title. The phrase appears as a tip in a prison-escape app's store listing and as the tagline of an itch.io tunnel game. | **The pick.** |
-| Keep It Down | The demand, and the direction. | Two itch.io jam games. One is about doing chores without waking a sleeping baby: the same premise. | Rejected: taken on the same premise. |
-| Greenware | The potter's word for unfired clay, which is what the made are. | No work found. | Rejected as the title: most players do not know the word, so it does not carry the hook. Kept as the made's word for themselves. |
-| Deadwork (research's working name) | A mine's word for work that pays nothing. | No work found. | Rejected: it reads grim and the word is opaque. |
+| Hook | Why not |
+|---|---|
+| "Every night something comes up out of the ground, a little bigger than last night. Dig down and find out who's sending it." | The sandbox loop, but the villain is a question until Act 3, and DESIGN 6.2 default 4 wants him met in Act 1. Nobody would repeat it. |
+| "The valley's nights are small because nobody digs. You dig." | Funny and true, but it hides what's down there. A friend asks "so what happens?" |
+| **"Every block under the grass belongs to a dragon, and he hears every one you dig."** | Picked. It says the place, the verb, the danger and the rule that bills greed later, which is the mechanic's own noise. |
 
-**The pick: Dig Quietly.** No identifier in code or content carries it or the hook (LN12): section 11 gives role ids.
+## 2. The title
+
+Three titles, each searched on the web on 2026-12-10 as a quoted phrase for games, books and films.
+
+| Title | What the search found | Verdict |
+|---|---|---|
+| ***Dragon Underfoot*** | No game, book or film of that title. Near it: *Underfoot*, a small tabletop game on itch.io with no dragon. | **The pick.** It says the hook: the dragon is under your feet the whole run, and after the turn he is the ground itself. "Underfoot" also means "in the way", which is what Wren is to him. |
+| *Don't Dig Here* | No work of that title. Near it: *Don't Dig Up the Dead* and *NO DIGGING*, both small itch.io games. | Second. It is what Nell shouts in the first scene, and the whole game disobeys it. It does not say the dragon. |
+| *Keep Digging* | **Taken.** A 2025 co-op digging and crafting game on Steam, of this game's own genre, and several smaller games. | Rejected. |
+| *Under the Grass* | No work of that title. Near it: *In the Tall Grass* (a film and a novella). | Third. Quiet and true, and less to repeat. |
+
+**Neither the title nor the hook is in any identifier (LN12).** The title is the manifest's `title`; the hook sentence
+is the manifest's `hook`, beside it. Every key in the bible names a role: `player`, `villain`, `reeve`, `smith`,
+`trader`, `brother`, `boss-1`, `boss-2`; facts are `villain.owns`, `villain.hears`, `turn`, `kit.fixed`; the hook's
+object is `obj.hook`. No key carries "dragon", "underfoot", "coil" or "hoard". Changing the title is one string; changing
+the hook is prose.
 
 ## 3. The villain, and why each boss must fall
 
-### 3.1 Himself
+### 3.1 Old Coil
 
-- **Who.** The maker of three worlds. The made never say his name. They call him Himself, as a house calls its
-  master. He signs his notices with a thumbprint.
-- **What he wants.** To sleep, and never to have to do anything himself again.
-- **What he fears.** Having to do it himself.
-- **His line.** "Made you so I don't have to." He says it once, in the first scene. He did not make Cob: Wenna did.
-- **Met in Act 1.** In the intro, as a voice up through the floor, before the player does anything.
-- **How he runs every act.** He never comes up. He sends remedies, and the Usher carries his notices. Each boss is a
-  remedy he sent, and every run hears him send it (the ties in section 11).
-- **Silhouette.** A vast soft sleeper in a nightshirt, sitting up. A quilt of pressed worlds over his knees. Hands
-  like spades he has never used, thumbs the size of doorsteps. Grey-violet. No box in him anywhere.
+- **Who.** A dragon without wings, plated in blue and violet, so long that he lies coiled at the bottom of the world
+  and can still reach his head up through the valley's turf. Nobody in the valley knows how old he is. They call him
+  Old Coil and do not like saying it.
+- **What he wants.** Every block back where it was, and quiet. He calls the ore below the grass his, and he is more
+  right than anyone knows (the turn, 7.5).
+- **What he fears.** Daylight. He and everything that comes up for him keep to the night, which is why the valley's
+  danger comes after dark.
+- **His lines.** "Put it back." "Flatten it." "Dig again and I'll hear you." "I can hear you, little digger."
+- **When he is met.** On every run, in Act 1's second scene, Wren's first night. His head comes up through the village
+  green and he speaks to her. Nell names him.
+- **How he is in every act.** Act 1: the Leveller rolls flat whatever he tells it to, and he speaks up through the
+  green. Act 2: his young one keeps the way down for him, and his things come up the caves. Act 3: his brood, his
+  coils, his hoard, and him.
+- **How he ends.** Beaten, not killed. Daylight comes down Ned's old shaft and lies across him, and he says "Fine. Keep
+  what you've dug, and dig quietly," and sleeps. The valley needs him alive, as Ned says at the fight: "He's all the
+  iron there is" (7.5). It is the deep given new terms, not destroyed (research finding 14).
 
-### 3.2 Each boss, and the words the player reads before the fight
+### 3.2 The chain from each boss to Old Coil
 
-Every line below is on the spine, so every run sees it before the boss.
+Every run hears each link on the spine (DESIGN 6.2 default 4).
 
-| Act | Boss | Its tie to Himself (read early) | What it did to someone the player cares about (read before the fight) |
-|---|---|---|---|
-| 1 | **The Noble Rot.** A grey bloom sitting in state at the bottom of the Top, furred like a dowager's stole, puffballs round her like a court. | The Usher, at the call: "Himself requests quiet. He has sent up the Noble Rot, for the noise." | Act 1's late scene: "The Rot got into Hob's feet on the way down. He sat down in the tunnel and couldn't get up." Hob: "Go on. She's at the bottom. I'll keep the tunnel wet." |
-| 2 | **The Salt Cellar.** A salt cellar the size of a house, celadon glaze, on three bowed legs, shaking salt from a pierced crown. It rattles when it walks. | The Usher, in Act 2's opening cutscene: "Himself has sent the Salt Cellar down. Patience, please." | Act 2's late scene: "The salt got into Fife on the way down. He cracked along the back, and nothing came out when he breathed." |
-| 3 | **Himself.** | He is the villain. | Act 3's opening cutscene: the Usher comes up at dawn with Hob's pick: "Returned. Himself says the Top is going flat." Act 3's call, Tessa: "He's put Hob back in the heap. He'll do the Top next." |
+| Boss | Answers to Old Coil by | The line every run hears |
+|---|---|---|
+| The Leveller (Act 1) | serves | Old Coil, Act 1's call: "Flatten it." The Leveller comes up out of the hill and rolls over the hut. |
+| The Whelp (Act 2) | serves | Ned, Act 2's call: "That's the Whelp down there in the lake, his young one. It keeps the way down for him." |
+| Old Coil (Act 3) | the villain | — |
 
-At each boss's door, Cob says the reason once more: "Himself sent you up for the noise. You've had Hob's feet."
-"Himself sent you down to dry us. You cracked Fife." And to Himself: "You made us so you wouldn't have to. Tonight
-you have to."
+### 3.3 Why each boss must fall, in the words the player reads before the fight
+
+- **Act 1, the Leveller.** A pill bug the size of a barn that rolls up into a ball and flattens whatever Old Coil hears.
+  - *Old Coil* (the call, every run): Old Coil: "Flatten it." The Leveller rolls over Wren's hut and Jory's forge.
+    Nell: "The Leveller. It hasn't been up in forty years."
+  - *Ned's Shaft* (the midpoint): "Round tracks run up the old shaft. Something rolls up it at night."
+  - At the fight: "The Leveller uncurls in its den. It's bigger than the house it flattened." Wren: "You flattened my
+    house."
+- **Act 2, the Whelp.** Old Coil's young one: pale, blind and as long as a barn, living in a lake in the dark. It keeps
+  the way down.
+  - *Down to the Hollows* (the opening cutscene): Nell: "Ned always said Old Coil keeps a young one down there, in a
+    lake."
+  - *Ned* (the call): "That's the Whelp down there in the lake, his young one. It keeps the way down for him."
+  - *The Lake* (the midpoint): the Whelp comes up out of the water and drags Ned under.
+  - At the fight: "The Whelp rises out of the lake with Ned on its back, hanging on by its gills."
+- **Act 3, Old Coil.**
+  - *The Hoard* (the opening cutscene): Old Coil, up through the stone: "I can hear you, little digger. Come down and
+    put it all back."
+  - *Nell Comes Down* (the call): Nell: "Every night since you went under, his things have come up. Your house is the
+    only one still standing."
+  - At the fight: "Old Coil lifts his head off the hoard. The hoard moves with him."
 
 ## 4. The cast
 
-Eight recurring people, one villain among them. Each has a want, a fear and a line that plays on the spine. Each is
-drawn once, in one look (rule 9).
+Eight people, as LN13 asks. Six carry the story across acts. The Leveller belongs to Act 1 and the Whelp to Act 2.
 
-| Person | Role | Want | Fear | Line | Introduced by, where | Silhouette |
-|---|---|---|---|---|---|---|
-| **Cob** | the player; the narrator | To do the job well, then to keep their shape. | Being put back in the heap. | "Wenna pressed me last night, from the last lump of clay." | the intro, by their own narration | Small and round-shouldered, pale blue-grey clay, a thumbprint where a heart would be, a pick over one shoulder. |
-| **Himself** | villain; Act 3's boss | To sleep, and never do anything himself. | Having to do it himself. | "Made you so I don't have to." | the intro, by his own voice | Section 3.1. |
-| **Wenna** | ally; the potter | For one thing she made to last. | Being made to press her own work flat again. | "I don't tell you things. I tell the wall." | the intro, by Cob | Tall and thin, wet to the elbows, a slip-grey apron; always looking down at her hands. |
-| **Hob** | ally; the first of the Top's made | To dig one hole all the way to the bottom. | Drying out before he does. | "Wet your hands. Then dig." | Act 1's call, by Wenna | Twice Cob's size, lumpy with forty years of patches in different clays, slow. |
-| **Fife** | recurring; a whistle-bird | To sing out loud, once, at night. | The stopper. | "I can't help it. I'm hollow." | the Damp, Act 1, by Hob, who made him from a scrap: the first thing a made thing ever made | A small round clay bird with finger-holes along its back and a beak like a mouthpiece. |
-| **Crock** | recurring; the trader | To be emptied and set down. | A crack. | "Everything in me's for sale. Mind the lip." | the Damp, Act 1, by Hob | A big round-bellied jar on short legs, a lid for a hat, a narrow neck. Fired; he came up from the Old Floor forty years ago. |
-| **The Usher** | recurring; Himself's servant | One afternoon off. | Himself's temper. | "Himself requests quiet." | Act 1's call, by the narration | Tall, thin and bottle-necked, a stopper for a head, long arms, a tray for notices. Pale glaze. |
-| **Tessa** | recurring; the last of the Old Floor's folk | For someone to say her people's names. | That it happens to yours. | "He said ours were too loud as well." | Act 2's midpoint, by Fife, who hears her humming | An old woman glazed celadon green, crazed all over with fine cracks, hard and shiny. |
+| Person | Key | Role | Wants | Fears | A line of theirs | Introduced by, where | Acts |
+|---|---|---|---|---|---|---|---|
+| **Wren** | `player` | the player, 24, a miner new to the valley | a house of her own, and the best ore under it | being sent back over the hill with nothing | "I'm only going down a little way." | the narrator, the first scene | 1, 2, 3 |
+| **Old Coil** | `villain` | the villain, a wingless dragon at the bottom of the world | every block back where it was, and quiet | daylight | "Put it back." | Nell, Act 1's call | 1, 2, 3 |
+| **Nell** | `reeve` | the village's reeve, 63, Ned's sister | the valley quiet, and her brother home | the big nights coming back | "Nobody digs in this valley." | the narrator, the first scene | 1, 2, 3 |
+| **Jory** | `smith` | the village smith, 50; thirty years with no metal | real metal to work | that his hands have forgotten how | "Bring me anything that rings." | the narrator, *The House Again* | 1, 2, 3 |
+| **Pell** | `trader` | a river trader, 35; sells from Wren's porch | to get rich off the only person digging | holes | "I don't do holes." | the narrator, *Pell's Raft* | 1, 2, 3 |
+| **Ned** | `brother` | Nell's brother, 66; went down after Old Coil forty years ago and never came back up | to give Old Coil a piece of his mind, and then to go home | his sister | "Is Nell still cross?" | Nell, *The House Again* | 1 (named), 2, 3 |
+| **The Leveller** | `boss-1` | Act 1's boss; a pill bug the size of a barn | everything flat | being rolled onto its back | — | Nell, Act 1's call, as Old Coil sends it | 1 |
+| **The Whelp** | `boss-2` | Act 2's boss; Old Coil's young one, pale and blind | to keep the way down | light | — | Nell, Act 2's opening | 2 |
 
-**Who introduces whom.** Cob introduces Wenna and Himself in the intro. Wenna introduces Hob. Hob introduces Fife and
-Crock. The Usher comes with his first notice. Fife introduces Tessa. The two bosses are named by the Usher's notices.
+**Who introduces whom.** The narrator introduces Wren and Nell; Nell introduces Old Coil, the Leveller (as Old Coil
+sends it), Ned and the Whelp; the narrator introduces Jory and Pell. Ned names the Whelp to Wren's face in Act 2's call.
 
-**Who leaves.** Hob goes down at the close of Act 2 and does not come back. He speaks in no scene after it.
+**Named, not cast.** The valley's people (the Fenwicks, the Tanners, the miller), named only in their own scene. The
+knockers: small folk of the rock, two feet tall, who knock to show a vein and take a crust for it (folk and public:
+research.md, "Belongs to one game", preamble). Old Coil's brood: what lives in his coils.
 
-**Voice.** Cob speaks short and literal. Himself speaks like a lord in bed. Wenna speaks to walls. Hob speaks in
-orders of three or four words. Fife speaks loud and sorry. Crock speaks like a shop. The Usher speaks in notices.
-Tessa speaks plainly about the worst thing.
+**Who leaves.** The Leveller at the end of Act 1: it rolls onto its back and lies still. The Whelp at the end of Act 2:
+it sinks to the bottom of its lake. Nobody else leaves. Ned comes up in the ending with Nell, arguing. Nobody dies on
+screen, and no child is on screen.
+
+**Voices.** Wren says little and means it. Nell scolds and then feeds you. Jory talks about metal the way other people
+talk about weather. Pell prices everything, including advice. Ned is cheerful, forty years out of practice at company,
+and frightened only of his sister. Old Coil is short, slow, and offended.
 
 ## 5. The world
 
-### 5.1 Why the world is made of blocks
+### 5.1 How the world works
 
-Wenna pressed it from moulds, a block at a time, as she pressed the made. The world's blocks and the made come out
-of the same moulds. That is why anything can be dug out and anything can be built back. Each layer of the world is
-an older world, pressed flat. Digging down is reading back through Himself's attempts.
+- **Blocks.** The world is cut and stacked in blocks (LN16): turf, soil, stone, ore, all of it comes away a block at
+  a time, and everything built stands block on block. Nobody in it remarks on this.
+- **The valley and the bargain.** A green valley with a river, a village of plank houses, sheepfolds, a mill and an
+  old oak. Forty years ago Ned dug down after Old Coil, and that year the nights were so bad that the village swore
+  never to dig again. Since then the nights have been small: a wolf, a bad smell from a hole. The village lives on
+  what grows. Its smith works wood and flint.
+- **The night.** Things come out where it's dark. On the grass that means after sundown, and they go back down at first
+  light. Below the grass it is always dark, so they are always out, except where a light is.
+- **What he hears.** Every block that is dug. The more you dig, the more he sends, and the bigger it is.
+- **Ore.** The deeper, the better: bluesilver near the grass, moonsteel in the Hollows, nightsilver at the bottom (5.4).
+  Ore grows back where a vein was dug, given years. Nobody knows why until Act 3 (7.5).
 
-### 5.2 Three places
+### 5.2 Three places, three depths
 
-No place takes its colour from wood, earth or flame. Colour comes from glaze, sky, water and glow. No place is led
-by red, orange or near-black (finding 7; LN9 is T6's to measure).
+The ground colours go round the wheel: green and sky blue, then teal and cyan, then violet. None is led by wood, earth
+or flame (finding 7, LN9). Each place's light comes from sky, water, moss or crystal.
 
-| Act | Place | Ground | Light | Night | Lead hue | What lives there | Why it fights |
-|---|---|---|---|---|---|---|---|
-| 1 | **The Top**, the newest world | Pale kaolin white and blue-grey clay, with marks painted on in cobalt, like blue-and-white ware. | Open daylight under a pale painted sky. | The sky goes deep cobalt. The made carry glow-sherds: shards of an old glaze that drink the day and give back a pale cyan. | Cobalt blue on white | The made; Wenna's made beasts (an ox, sheep, a dog, a mule); and the Rot's things: puffballs, spore-kites, grey fuzz, beasts gone grey. | Himself sent the Rot up for the noise. It rides anything wet and goes where the noise is. |
-| 2 | **The Old Floor**, the second world, pressed flat | Celadon green glaze, flat for miles, crazed with fine cracks. Doors an inch thick lie in it. | Pale aqua light off the springs, then salt-white glitter when the springs go dry. | The glaze holds a dim green. | Celadon and teal, with salt white | Tessa; the brittle (crazed glazed made things); a heron, a tortoise and a watchman of the old world; and salters, crab-like crystals of salt. | The salters were sent to dry every wet thing. The Old Floor's fired things guard their flattened homes from noise: they were pressed for it once. |
-| 3 | **The Bottom**, the first world and his room under it | Grey slip underfoot; walls glazed aubergine violet and turquoise, the colours of Himself's own first pots. | Himself's night-lights, pale violet; turquoise glaze-glow. | No night: he is up. His lamps turn toward a noise before anything comes for it. Darks are plum and indigo, never black. | Violet and turquoise | The first made, of mud, half shaped; reclaimers, made to grind things back to clay; Himself's household (his lamps, his jug, his pillow, his press); the Usher. | The press has started. Reclaimers take made things back to the heap. The household keeps his sleep. The first made want a shape and reach for yours. |
+| Act | Place | Ground | Light | What lives there | Why it fights |
+|---|---|---|---|---|---|
+| 1, *The Valley* | The valley's grass and what lies just under it: soil, clay, the first caves, the Leveller's den | Green turf on grey stone; blue sky; the river's blue | By day, the sun. By night, the moon and stars, the village's windows, and whatever light Wren carries. Bluesilver glints blue in the walls. | Wolves off the hills. A bear woken early by the shaking. Turfbacks, hunched heaps of turf that climb out of the ground at night. Puffballs, pale round things that swell on the green and burst. Flint-throwers, long-armed things that throw chipped flint from the dark. Gnawers, that come up through floors. The Leveller. | Old Coil hears the digging and sends them up after dark. The wolves and the bear are only hungry, and the shaking drove them down off the hills. |
+| 2, *The Hollows* | Caves under the valley's rock: rooms big enough to have their own wind, glow-moss on the walls, a black lake at the bottom | Grey-blue stone; teal moss; black water | Glow-moss, green-teal, on every wall that is damp. Glowworms on some ceilings like a night sky. The lake gives back whatever light is on it. | Bats. Blind crawlers. Eels and a shell-beast in the lake, and a serpent. Spinebacks. The Whelp. Ned. Knockers, who are not enemies. | Things that have lived in the dark all their lives come at a light. The Whelp keeps the way down for its father. |
+| 3, *The Hoard* | The bottom of the world: warm violet rock, steam, and Old Coil's coils | Violet and indigo; plates of ore laid like slates on a roof | Crystal that glows violet. Steam from hot springs, white. No daylight, until the end. | Old Coil's brood: coil-lice that crawl out between his plates, shed-walkers (old skins of his, standing up), hoard-biters with mouths full of ore. Old Coil. | They are his and they live on him. They come at anything that comes near. |
 
-**Materials, a ladder with no metal in it** (A3 orders and prices it): blue clay and cobalt from the Top's seams;
-sherd and celadon glaze-stone from the Old Floor; first clay, the stuff Wenna was made from, from the Bottom's seams.
-First clay is the last step and the spike's material. The gem tier is not cyan (it is not a gem at all).
+### 5.3 The night, the dark and the light, by place
 
-**Night.** Night falls when Himself lies down. Over the Top the light goes down first. Underground the made know
-night by the snore that comes through the stone: a slow, steady rumble, dust shivering off the walls in time. When
-the noise is too much, the snore stops. That silence is the tell: what he sent is coming up. Morning is when he
-turns over and the snore fades. By day he lies awake and minds nothing: he wants the work done. In Act 3 the snore
-stops for good. He is up, and he minds every sound; there the tell is his lamps turning toward the noise.
+The story names what the dark does in each place, so a light is a thing the player spends and can see that he has
+(LN43, LN53). The rule and its numbers are T3's. The column on the right is a line every run hears.
 
-**Words for the chassis's things** (X3's table decides; these are this world's):
+| Act | The dark here | What it does in a fight | The answer | The line |
+|---|---|---|---|---|
+| 1, the Valley | Night past the light | Things behind the front come out of the dark unseen, and you cannot tell what they will do until they are lit | A mosslamp set down: what it lights, you can read, and a night thing caught by it flinches | Nell, *The House Again*: "If you're going down, keep a light by you. They come out where it's dark." |
+| 2, the Hollows | The caves' dark | What has lived all its life in the dark is starving, and hits harder | A light set down calms what it falls on | Ned, *Ned*: "Down here they've never seen a light. Show them one and they calm down." |
+| 3, the Hoard | The black inside his coils | Nothing in his coils shows what it will do | A light: and at his fight, the lamp of the kit (7.4), and at last the daylight down Ned's shaft | Jory, *The Last Raise*: "Ned says it's black as the inside of a boot down there. Take every light you've got." |
 
-| Generic | In this world |
-|---|---|
-| health | wet (a made thing cracks when hit and is mended by wetting) |
-| the engine's `block` (shield) | shore, as in shoring up a face; "block" names the wrong thing in a block world |
-| gold, coin | sherds |
-| torch | a glow-sherd lamp |
-| furnace | a kiln (a fitting; never a light source) |
-| crafting table | the bench |
-| upgrade | the wheel |
-| a store at home, the shop | Crock |
-| bed, a safe night | the Damp |
-| ore | a seam |
+**Daylight.** Old Coil and everything he sends can't stand the day: on the grass they go back down at first light. At
+the last fight Nell and Jory dig out the top of Ned's old shaft, which runs straight from the hill to the hoard, and
+around a turn, with a tell (dust falling, then a grey light growing), daylight reaches the bottom. That is the "something
+with the sun" the owner asked about (LN45 (1)): the fight's clock, running in Wren's favour. Its form is T3's and A4's.
+
+**Lights in this world.** Daylight; the moon and stars; glow-moss, in mosslamps (a jar of it); glowworms; violet
+crystal; the village's windows. There is no torch, candle or fire anywhere a picture shows a light. The forge's heat is
+a white glow at the anvil's mouth, kept small. A block world's torches pull every picture toward orange on black, the
+fault the owner named (finding 7).
+
+### 5.4 Materials, proposed for A3's ladder
+
+The mechanic's tiers keep their shape; their names come from this world (A3 decides).
+
+| Tier | Name | Where | Colour |
+|---|---|---|---|
+| bare | flint | the valley's fields | grey-black |
+| slate (the starter's) | slate | the valley's rock | blue-grey |
+| bluesilver | bluesilver | veins just under the valley | blue, with a white glint |
+| salt-iron | **moonsteel** | the Hollows | pale white with a green sheen, like the moon on water |
+| roots-metal | **nightsilver** | only in the Hoard | violet-black with white flecks, like a night sky |
+
+The ladder darkens as you go down, from day sky to moon to night sky, so a card's tier reads as its depth. Nightsilver
+is found only at the bottom, so the last tier's jump has its reason in the world (finding 11). None of the names is the
+founder's ladder or its colours: no wood-to-netherite order, and no cyan gem tier (research.md D8; "Belongs to one
+game").
+
+### 5.5 What lives here, by silhouette
+
+The figures are built from cubes and rendered (LN48, BRIEF 5.25), so each kind is described by its shape, for the style
+stage and the model route. Every kind is the game's own, and none is one of the founder's creatures under a new name
+(section 10).
+
+| Kind | Place | Silhouette |
+|---|---|---|
+| Starving wolf | Valley | a lean wolf, ribs showing, head low |
+| Woken bear | Valley | a bear standing up, too thin for the time of year |
+| Turfback | Valley | a hunched heap of turf on short thick legs, grass still growing on its back |
+| Puffball | Valley | a pale round fungus on a stalk, swelling and brightening before it bursts: the tell is in the picture |
+| Flint-thrower | Valley | long arms, short legs, a stoop, a fist of flints |
+| Gnawer | Valley | a low burrowing thing with front teeth like spades |
+| The Old Boar | Valley, elite | a boar as big as a cart, tusks like hooks |
+| The Leveller | Valley, boss | a barn-sized pill bug: grey-blue plates, many legs; rolls into a ball |
+| Bat swarm | Hollows | a cloud of small bats |
+| Blind crawler | Hollows | pale, flat, many-legged, eyeless |
+| Lake eel | Hollows | a long white eel |
+| Shell-beast | Hollows | a coiled shell as big as a cart, a soft body in it |
+| Spineback | Hollows | a crawler with long spines along its back that it throws |
+| Lake serpent | Hollows, elite | a long serpent, pale, its head the size of a door |
+| The Whelp | Hollows, boss | Old Coil's young: pale, blind, frilled gills behind its head, short legs, long body (the folk belief that a cave salamander is a dragon's young, in a shape of our own) |
+| Coil-louse | Hoard | flat, pale, plated, many-legged, the size of a dog |
+| Shed-walker | Hoard | an old skin of Old Coil's standing up empty, plates and all |
+| Hoard-biter | Hoard | a squat thing that is mostly mouth, its teeth crusted with ore |
+| Old Coil | Hoard, boss | a wingless dragon: a long body in coils, overlapping blue-violet plates, a heavy jaw, small bright eyes; no horns that branch, no frill |
+
+### 5.6 What is left out, and why
+
+- **No sun tale.** No buried or caged sun, no splinter, no endless night, no morning's pieces (LN48). The sun is the
+  ordinary sun, and what it does is send the night's things back down.
+- **No colliery** (LN8, finding 14). No coal, company, scrip, union, strike or shift. The word "flood" is not used.
+- **Not "dug too deep and woke a demon"** (finding 14; Moria, Dwarf Fortress). Old Coil is not woken by depth. He has
+  always been there, and he hears a hole in a hut floor on the first day as well as anything at the bottom.
+- **No living devotion as a villain** (finding 14). The shapes are public folk: a dragon on a hoard woken by a theft
+  (*Beowulf*), a cave salamander as a dragon's young (Slovenian folklore of the olm), mine knockers who take a crust,
+  the belief that whistling below brings trouble, a deep beaten by new terms rather than destroyed (*Popol Vuh*). No
+  name is taken from any of them.
+- **No core at the centre** (D10). The dragon is the bottom of the descent, not a hub.
 
 ## 6. The run between fights
 
-### 6.1 What moving through this world is
+### 6.1 Moving through this world: down, by your own tunnel
 
-One descent through three layers, each an older world than the one above. An act is one layer.
+The run goes **down through layers**, one an act: the valley's ground, the Hollows, the Hoard (finding 4). It keeps
+the run layer the story decided in round 1 and A1 built (LN28), with the owner's visual pass (LN46).
 
-- **The face.** The screen between fights is the layer cut through like a slice of cake. The Damp is at the top,
-  and the boss's hollow is at the bottom; both are always shown. Between them is solid and dark.
-- **You move by digging.** You pick any block that touches an opening you have made. Your lamp lights the blocks
-  touching your openings, so you see one block ahead: a glint (a seam), scratching (a nest), an echo (a hollow), a
-  sealed edge (a sealed room), damp (a spring). Further in you see nothing.
-- **Each dug block is a step.** Plain: a little material. A seam: a loud dig that always pays. A nest: a fight. A
-  hollow: a scene with choices. A sealed room: an elite. A spring: water. A sealed pot: a cache.
-- **Din.** Every dig and every fight makes din. By day din does no harm: Himself lies awake and wants the work done. At night it can
-  wake him. Then the snore stops, and what he sent comes up through your openings, at the opening nearest your
-  noise, around the next step. Nothing is counted down: the tell is the silence (L75; finding 6's hound form).
-- **Night comes after some digs.** The light goes down first. How many digs, and how much din wakes him, are T3's.
-- **Home is the Damp,** a low room at the top of the layer, hung with wet cloths. Sound dies in it, so a night there
-  is safe. Rest, the wheel, the bench and Crock are there, in every act (B 5.14). You can walk back up your own
-  tunnel at any time; the deeper you are, the longer the walk. What a return costs is T3's, and whether it stays
-  scarce (L24) is T5's to measure.
-- **At each seam** the made pack the Damp's cloths into Crock and dig it again at the top of the next layer down.
-  The din starts again at nothing.
+- **A dig.** Wren stands at the end of her tunnel. Three ways on are open: left and down, straight down, right and
+  down. The rock to either side is too hard for her pick, and the picture shows it shut. Going back up her own tunnel
+  costs nothing.
+- **What a way shows before it is chosen.** Tracks and eyes in the dark (a fight). A glint in the wall (a vein: more
+  ore, and louder). A draught (a cave). A small thing half buried (a find). A voice (a person). Plain stone.
+- **The harder way.** One of the three is marked: bigger tracks, bones, a den's mouth. It shows what it pays beside it,
+  a brighter glint or a buried chest, before it is chosen. A harder fight pays more, and the page says so first
+  (LN45 (3), LN46).
+- **Day and night.** On the valley's grass a dig is a day's work, and the fight is the night after it: what comes up
+  out of the ground after dark. Below the grass it is always night. Nothing counts down. The sky is drawn by the place,
+  never as a clock (L75).
+- **What digging costs: it is heard.** Every block Wren opens is heard below. The more she has opened in an act, the
+  more comes up in each fight after, and the bigger it comes. One count an act, no number shown, never taking back
+  what was dug (the mechanic's noise, 2.10). A vein rings louder than plain stone. A diver reaches the boss with a
+  light pack and quiet nights; a sweeper finds more and fights heavier.
+- **The spine is set by depth.** The bible's days order depth bands, not digs. The midpoint plays the first time Wren
+  reaches an act's middle band; the boss waits at the bottom: the Leveller's den, the lake, the hoard.
+- **The pool is set by place.** Pool pieces sit at or below the depth the bible gives them. A follow-up opens only next
+  to the piece it follows.
 
-### 6.2 What the player carries, and what can be lost
+### 6.2 The home: Wren's house
 
-- **Carried between fights:** wet (health; cracks stay until the Damp mends them), the kit, sherds, materials,
-  Himself's tablet, the din of this act, the tunnel back up, and the fittings built at the Damp for this act. In
-  Act 3 also Hob's pick and the grievances (section 7.4).
-- **Lost:** wet, to cracks. The run, to a lost fight: "Back to the clay." A new run starts at the pressing (L42).
-- **Never taken:** nothing in the pack is taken from the player. Din bills later, as what comes up at night, and
-  never takes a haul (L62; finding 10's partial bill).
+Wren builds a hut on the hill on the first afternoon and digs through its floor. Old Coil has it rolled flat that
+night. In the morning she and Jory build it again over the hole: the house at the head of her shaft, the home for the
+whole run. Jory rigs a winch over the shaft, so home is always one ride up.
 
-### 6.3 How it differs from the first game's lead board and from Spire's map
-
-| | Four Dollars' lead board | Spire's map | Dig Quietly's face |
+| Service | Who | What it costs | Every act |
 |---|---|---|---|
-| What is offered | A board of leads, a few at a time, that go cold | The whole act's branching rooms, typed with icons, at once | A solid layer you open yourself, seen one block ahead of each opening |
-| What a choice is | Which lead today | Which branch next | Which block next, and whether to dig the loud seam beside it |
-| What pushes | Days pass and leads go cold | Nothing; floors climb | The din you choose to make, and what it brings up at night |
-| The goal | The act's last day | The boss at the top | The boss at the bottom, always shown; how directly you dig is yours |
-| Home | The office, between cases | None; a rest room on a path | The Damp, at the top, reached back up your own tunnel |
+| Rest | the bunk; Nell sends a loaf up the hill when each act opens | bread from the pack | yes (B 5.14) |
+| The forge: make and raise | Jory, in the back room (his own forge was flattened) | what was dug; the result shown before taking (L118) | yes (B 5.14) |
+| Raise one thing on the house | Jory, from what was dug | what was dug | once an act, at any visit in the act |
+| Trade, and card removal | Pell, on the porch | coin; looking and leaving are free | yes |
+| The deck and the pack | Wren's bunk | — | yes |
 
-It is not Dome Keeper's loop either: there the home is defended between digs. Here the home is safe because it is
-quiet, and a night is held wherever the player is caught out.
+**The house grows.** Each act, on any visit home, the player chooses one thing to raise on the house from what was
+dug. It stands from then on, drawn on the house in the run's picture. There are four and three acts, so one is never
+raised. What each does in numbers is T3's and A4's (mechanic 4.3).
 
-**What it costs.** A run layer behind an interface is L (research finding 4): about 1,600 lines of run code, board
-features and client screens. The cheap option, the lead board under new words, is the one LN8 refuses.
-
-### 6.4 The genre's named moments, staged
-
-| Moment (finding 15) | Where |
-|---|---|
-| The first night | Act 1's cold open: the snore stops for the first time. |
-| The first rare find | A blue seam in the Top. |
-| The cave that opens into a vast room | Act 2's opening: digging through the bottom of the Top onto the Old Floor. |
-| Greed at depth | Digging on into the night instead of walking home. |
-| The full pack carried home | Walking a heavy pack back up the tunnel to the bench. |
-| The base that grew | The Damp's fittings, built and kept for the act. |
-| Losing everything to lava | Absent: nothing in the pack is ever taken. |
-
-## 7. The spine and the pool
-
-Depth is the story's day: 0 is the act's opening cutscene, 0.5 its call, 12 the boss and 13 the closing. A spine
-scene sits in a band that spans the layer's whole width, so every route breaks through it. Pool pieces sit off the
-straight line; a run sees the ones it digs into. Every pool piece names only people and things the spine has
-introduced by then, or introduces them itself. Each gives its own reason for the fight. Each optional step pays.
-
-### 7.1 Act 1, Quieter (the Top)
-
-**The spine.**
-
-| Depth | Scene | Lines (speaker: words) | Introduces | States |
-|---|---|---|---|---|
-| 0 | The Pressing (the intro; section 8) | | Cob, Wenna, Himself, his tablet | Himself had the made made so he would never work. |
-| 0.5 | The First Notice (call) | Narration: "The Usher came up the stair at noon with a notice on a tray." Usher: "Himself requests quiet. He has sent up the Noble Rot, for the noise." Wenna: "Go down with Hob. He knows the face." Hob: "Wet your hands. Then dig." | the Usher (narration), Hob (Wenna) | The made's work keeps Himself awake. The Rot serves Himself. |
-| 1 | The First Night (cold open; one of three) | See below. | | At night Himself sleeps; when noise wakes him, what he sent comes up. |
-| 1.5 | The Damp (home) | Narration: "The Damp: a low room under the Top, hung with wet cloths. Sound dies in it." Hob: "That's Fife. I made him from a scrap. Don't tell Himself." Fife: "I can't help it. I'm hollow." Hob: "And that's Crock. He swaps." Crock: "Everything in me's for sale. Mind the lip." | Fife (Hob), Crock (Hob) | Sound dies in the Damp. |
-| 6 | The Hard Band (midpoint) | Opening: "Halfway down, the clay turned to glaze: a hard green band right across the Top. It rang hollow when I hit it." *(hint)* Hob: "Old kiln floor. Wenna fired here once." *(its cover)* Close: "We broke through. Below it the Rot was thick as felt. I could hear him snoring better from here." | | |
-| 10 | Hob's Feet (late) | Opening: "The Rot got into Hob's feet on the way down. He sat down in the tunnel and couldn't get up." Hob: "Go on. She's at the bottom. I'll keep the tunnel wet." Close: "I left him the last wet cloth and went down." | | The Rot got into Hob's feet. |
-| 12 | The Noble Rot (boss) | Opening: "At the bottom of the Top she sat in state, furred grey, puffballs round her like a court. Everything wet went to her." Cob: "Himself sent you up for the noise. You've had Hob's feet." Close: "She came apart like old bread. I carried Hob up on my back. He was heavier than he looked, and he looked heavy." | | |
-| 13 | Stiff as Boards (closing; section 8) | | | Himself turned the water off. |
-
-Optional steps on the spine: the Hard Band, *dig the blue seam in the band* (sherds); Hob's Feet, *scrape Hob's
-feet* (a heal: he gives you his water skin).
-
-**The three cold opens** (a run sees one). Each states the night rule and carries one hint with its cover.
-
-| Cold open | Opening | Close |
+| Raised thing | What it is | What it serves |
 |---|---|---|
-| The Ox at the Edge | First night. The snore came up through the floor, steady. Then it stopped, and Wenna's hauling ox came out of the dark, grey to the horns. | Hob scraped the grey off his hands. "Rot. It comes up when he wakes." Under the ox lay a flat sherd with a face pressed in it. *(hint)* "Wenna's seconds," he said. *(cover)* |
-| Puffballs in the Well | First night. The snore stopped mid-breath. Grey balls swelled up out of the Damp's well, fat and quiet, every one of them swelling. | They burst, but we'd seen them swell. Hob: "That's the Rot. He sent it." In the well's mud, a flat sherd with a face. *(hint)* "Wenna's seconds." *(cover)* |
-| Fuzz on the Face | First night. When the snore stopped, a grey fuzz came over the face we'd dug, eating the picks we'd left in it. | We scraped the face clean. Hob: "Rot. Up from under, when he stirs." Behind the fuzz, a flat sherd with a face. *(hint)* "Wenna's seconds. She dumps them under the Top." *(cover)* |
+| The roof lamp | a mosslamp on a pole over the shaft | light: the light reaches one way further, and the rim of a fight shows more of what is coming |
+| The garden | a vegetable patch behind the house | rest: a rest restores more, and food keeps |
+| The workbench | a long bench beside Jory's forge | the forge: two pieces worked a visit |
+| Pell's shelves | a wall of shelves on the porch | trade: a wider stock |
 
-**The pool** (12 pieces and 2 elites; the largest, L15).
+**What Jory makes from what was dug.** Edges from ore (picks, mattocks, chisels: the ladder of 5.4); lights from
+glow-moss (mosslamps, glowpots); walls, props and hones from slate. He raises any card a tier with ore. There is no
+recipe grid and no typed list of parts filled by matching cards (LN3). Jory, at *The House Again*: "Bring me anything
+that rings."
 
-| Piece | From | Opening | Close | Optional step (pays) |
-|---|---|---|---|---|
-| The Loud Ones | 2 | Six of the made were singing at the face. Nobody had told them. The snore stopped before I got there. | We got the grey off them. They went home quiet. One asked me what the tablet said, and I showed him. | Hush them before the snore stops (a tip: a sealed room lit on the face) |
-| A Blue Seam | 2 | A seam of blue ran through the wall, the good blue Wenna paints with. Digging it rang like a bell. | I got most of it. The rest I left in the wall. It was waking him. | Dig the seam out (sherds) |
-| Spore-Kites | 3 | Flat grey things drifted up the tunnel on the night air and settled on anything wet. | We netted the last of them in a cloth and wrung it out over the edge. | Net one whole (a card) |
-| A Door in the Clay | 3 | There was a door in the clay, hinges and all, two lengths down. *(hint)* Hob: "Somebody's cellar. Wenna built a lot." *(cover)* | Behind it was a room as flat as a page, and the Rot all over it. | Read the lintel (a tip) |
-| Behind the Door (follows A Door in the Clay) | 4 | Back through the door. On the wall of the flat room, a map scratched in the glaze. | It showed the bottom of the Top, and a hollow where something sat. Hob said the map was old. It was right. | Copy the map (a tip: the boss's hollow and one sealed room lit) |
-| Rot in the Rack | 4 | The Rot got into the tool rack at the Damp's door. The picks were furred to the handle and swinging. | We scraped them. Two were too far gone. Crock took them for scrap. | Save the good picks (a card) |
-| Hob's Old Pick | 5 | In a rotten pocket I found a pick worn to a nub, HOB scratched in the handle. Grubs had nested in it. | Hob turned it over a long time. "Forty years I swung that," he said. "Never once put it down." He lost it in a fall last spring. | Hear the pick out (a piece: the tools' grievance, carried into Act 3; and sherds) |
-| Fife Sings | 3 | Fife got out at night and sang on the roof of the Damp. The snore stopped in the middle of a breath. | We got him in. He said sorry. It came out as a whistle. | Wrap Fife in a wet cloth (a heal) |
-| The Grey Flock | 5 | Wenna's clay sheep had gone grey and loud, bleating up and down the Top at midnight. He'd hear that. | We walked the quiet ones home. Wenna counted them twice. | Bring the flock home (sherds) |
-| The Warm Spring | 6 | A warm spring came up through the floor, and the Rot loved it. | We scraped the spring clean, and I sat in it until I was soft again. | Clear the spring (a heal) |
-| The Second Notice | 7 | The Usher came up the stair with another notice. The snore had stopped behind him, and things came up after him. The notice said: "Keep it up. Keep it down." | He thanked me for walking him back to the stair. He said nobody had ever walked him anywhere. | Walk the Usher to the stair (a tip) |
-| The Top Sinks | 8 | A stretch of the Top sank in the night with three of the made under it. The noise of it stopped the snore. | They came out grey with dust. "It's always sinking," one said. "That's the job." | Dig them out (a card) |
-| The Grey Dog (elite) | 4 | Wenna's dog had gone grey and huge in a sealed room, and it howled. Every howl, the snore caught. | It lay down at the end the way a dog does. Wenna came and sat with it. | Keep the howl down (a rare card; the elite's own reward is separate) |
-| The Mule with Baskets (elite) | 7 | A made mule, grey to the hooves, was carrying two baskets of puffballs toward the Damp. | We took the baskets off it first. Then it was just a mule. | Take the baskets whole (sherds) |
+### 6.3 What the player carries, and what can be lost
 
-### 7.2 Act 2, The Dry (the Old Floor)
+- **Carried between fights.** Health; the deck (tools, moves and what Jory made); the pack: ore by its metal, bread,
+  glow-moss; coin for Pell; keepsakes (the relics); the first lump; what is raised on the house; and the act's tunnel,
+  which is the player's own map. In Act 3, also the kit (7.4).
+- **What can be lost.** Health, and the run when it reaches nothing (L42). The pack is never taken: a haul is progress
+  (L62), and a base lost piece by piece brings a death spiral (finding 8). What digging costs is billed in later
+  fights, so in health.
 
-**The spine.**
+### 6.4 How this differs from the first game's lead board and from Spire's map
 
-| Depth | Scene | Lines | Introduces | States |
-|---|---|---|---|---|
-| 0 | A Floor Under the Floor (opening; section 8) | | | The Salt Cellar serves Himself. |
-| 0.5 | Follow the Dry (call) | Narration: "We dug the Damp into a flat house on the Old Floor. Its door was an inch thick and wide as a field." *(hint)* Crock: "Big tiles, these." *(cover)* Hob: "Wenna's been called down. I'll keep the Damp." Hob: "The springs sink toward the salt. Follow the dry." | | Himself called Wenna down. |
-| 1 | The First Dry Night (cold open; one of two) | See below. | | |
-| 1.5 | The Damp, Dry (home) | Narration: "The cloths were dry. Hob wet them from his skin, a little each." Crock: "I've a barrel in me. It's not for sale." Fife: "It's too quiet down here. I don't like it." | | |
-| 6 | Through the Wall (midpoint; the turn) | Opening: "Fife heard humming under an old kiln. Inside sat an old woman glazed green, crazed all over with fine cracks." Tessa: "I was in the kiln when he pressed us. Every one but me." *(the turn: nothing explains it)* Tessa: "He said ours were too loud as well." Wenna, up through the wall: "Wall, I'm only telling you. He'll do it again." Close: "So the floor we'd been walking on was people. I didn't say anything for a while. Then I dug." | Tessa (Fife) | The Old Floor was a world, and Himself pressed it flat with its folk and had the Top made on it. He will do it again. |
-| 10 | Fife's Crack (late) | Opening: "The salt got into Fife on the way down. He cracked along the back, and nothing came out when he breathed." Hob: "Bring him back wet." Close: "I put him in my pocket, where it was damp, and went down." | | The salt cracked Fife silent. |
-| 12 | The Salt Cellar (boss) | Opening: "It stood in the last spring on three bowed legs, shaking salt from its crown. It rattled when it walked." Cob: "Himself sent you down to dry us. You cracked Fife." Close: "It went over and broke. Salt everywhere. Under it the spring ran clear, and I put Fife in it." | | |
-| 13 | Starting Over (closing; section 8) | | | Hob is gone from here on. |
+| | Four Dollars' lead board | Spire's map | This run layer |
+|---|---|---|---|
+| What appears | One new lead a day, at random, in a district | The act's whole graph at once | Three ways on from the end of your tunnel, each showing what is in it |
+| What decays | Leads go cold and sour | Nothing | Nothing |
+| What a choice costs | Days | Nothing beyond the room | Noise: each block you open makes later fights heavier |
+| How you read a choice | A hint symbol on the lead | A room icon | What the way shows: tracks, a glint, a draught, a voice; the harder way marked with its pay |
+| How you move | Pick a lead; days pass | Up one node a floor, never back | Down, by your own tunnel; back up it for nothing |
+| Rest, upgrade, shop | The office and the city | Nodes on the map | Always at the house, never in the ground |
+| What you build | Nothing | Nothing | The house, one thing an act, seen standing |
+| Who draws the map | The game | The game | You do: its shape is the record of your run |
 
-Optional step on the spine: Through the Wall, *help Tessa out of the kiln* (a card: she gives Cob a fired cup).
+## 7. The spine, the pool, and three runs
 
-**The two cold opens.**
+The spine is what every run sees, act by act (L15). The pool sits around it, Act 1's largest (15, 11, 8). Every piece
+opens with a line that says why Wren is there and closes with one that leads out (L111). Every pool piece names only
+people the spine has introduced by its depth, or people it introduces itself. Every optional step pays something at once
+(B 5.14). Lines are said as their speakers would say them (WORDS.md); a fact the plan needs is in the picture or comes
+out in talk.
 
-| Cold open | Opening | Close |
-|---|---|---|
-| Salt in the Springs | First night on the Old Floor. The snore stopped, and salters came up the springs, white and clicking, crusting every wet thing. | We scraped the crust off the spring. In the glaze under it were thumbprints the size of doors. *(hint)* Crock: "Wenna's. She pressed the tiles by hand." *(cover)* |
-| The Brittle | Our first night down there. When the snore stopped, glazed things came out of the flat houses, crazed all over, all edges. | They broke into green edges, and Crock kept the best. Under them, thumbprints the size of doors. *(hint)* Crock: "Wenna's. She did the tiles by hand, that lot." *(cover)* |
+### 7.1 Act 1, *The Valley*
 
-**The pool** (9 pieces and 2 elites).
+**Spine.**
 
-| Piece | From | Opening | Close | Optional step (pays) |
-|---|---|---|---|---|
-| The Flat Houses | 2 | Glazed things came out of the flat houses at the sound of my pick, crazed all over, guarding doors that opened on nothing. | They broke into edges. I shut the doors behind them. | Put one back together (a card) |
-| A Crusted Spring | 2 | Salters were crusting over a spring, white and clicking, drinking it as they went. | We knocked the crust off. Under it the water was still there. Just. | Save the spring (a heal) |
-| The Heron | 3 | In a dry pool stood a heron of green glaze, spearing anything wet. It looked at my hands. | When it was down it talked. "Forty years in a dry pool," it said. "Made to stand and be looked at. Never once fed." | Let it talk (a piece: the beasts' grievance, carried into Act 3) |
-| A Green Seam | 3 | A seam of green glaze-stone, hard and loud. Every stroke went down the stone like a dropped plate. | I took what I could carry. The rest is still there, ringing. | Dig the seam out (sherds) |
-| A Flat Street | 4 | A street pressed an inch thick, its doors still on, and a hum under it. *(hint)* Crock: "Wind in the cracks." *(cover)* | I lifted a door. Under it was more flat. | Lift a door (a tip) |
-| Under the Street (follows A Flat Street) | 7 | Back to the flat street. Now I knew what the hum was. Salters had found it first. | Tessa came and stood on the street a while and said names. | Write the names down (a card) |
-| The Cold Kiln | 5 | An old kiln, cold for forty years, with salters nesting in its mouth and something still inside. | Inside, a row of cups, fired and whole. Crock said they were worth a lot. | Take the cups (sherds) |
-| The Salt Sled | 8 | The Usher was walking a sled of salt toward the last spring, with salters for an escort. He looked tired. | He left the sled where it stood. "I'm only carrying it," he said. "Nobody saw me." | Tip the sled into the dry (a heal) |
-| Dry Hands | 9 | My hands had started to crack. There was a puddle in a pressed house, and things guarding it. | I put both hands in it and stayed until they were soft. | Fill the skin (a heal) |
-| The Watchman (elite) | 4 | A glazed watchman was still walking his round, forty years after it was pressed flat. He took me for a thief. | He fell in pieces and kept calling the hour. There is no hour down here. | Hear his round out (a tip) |
-| The Salt Tortoise (elite) | 8 | A glazed tortoise the size of a house was hauling salt to the springs, and it did not stop for anything. | When it stopped, it slept. It hadn't, it said, in forty years. | Unhitch it whole (sherds) |
+| Slot | Day | Scene | Picture, and what is said |
+|---|---|---|---|
+| intro | 0 | *A Roof by Dark* | Two pictures. Wren walks down into the valley with a pick and a pack: green turf, a river, plank houses. Narrator: "You came over the hill with a pick and a pack, looking for stone nobody had dug." Then: a hut on the hill at sundown, a hole through its floor, blue ore glinting. Narrator: "By dark you had a roof, and under its floor you found blue ore." An old woman running up the hill. Nell: "Stop that digging! Nobody digs in this valley." |
+| call | 0.5 | *Old Coil* | The third picture. Night. The village green splits, and a long plated head comes up out of it; Wren, at her door, has the lump in her fist. Nell: "That's Old Coil. Everything under the grass is his." Old Coil: "Put it back." Old Coil: "Flatten it." A thing like a pill bug the size of a barn rolls up out of the hill, over the hut and over the smithy. Nell: "The Leveller. It hasn't been up in forty years." Old Coil: "Dig again and I'll hear you." He goes back down. Nell: "He can't stand the day, but he'll be back every night you dig." Then the run's opening choice: Nell, Jory and the neighbours each push one thing at Wren: bread, an edge, a purse (section 9, Spire row 2). *(Old Coil claims the ore; he hears digging; the Leveller is his; it flattened the hut and the forge; daylight sends them down.)* |
+| office | 0.7 | *The House Again* | Morning. Wren and Jory build the house again over the hole. Jory: "It got my forge too. I'll set up in your back room, if you're digging." "Thirty years I've been smith to a village that won't dig. Bring me anything that rings." Nell: "My brother Ned went down after him forty years ago. Nobody's dug since." "If you're going down, keep a light by you. They come out where it's dark." Wren: "I'm only going down a little way." Wren, turning the lump over: "It's still warm." Jory: "Metal holds the heat of your hand." *(Ned went down; the dark rule.)* |
+| office | 0.8 | *Pell's Raft* | A raft comes down the river, stacked with crates. Pell: "I heard somebody's digging. I sell to people who dig." "I don't do holes." She sets her crates out on Wren's porch. |
+| cold open (one of three) | 1 | *The First Night* / *Wolves at the Fold* / *Puffballs on the Green* | Opens: "Night. Things are climbing out of the ground all round the house." / "Wolves at Nell's sheepfold. They came down off the hill when the ground started shaking." / "Pale round things have come up all over the green, and they're swelling." Closes: "At first light they go back down their holes." / "The fold holds, and Nell brings you a loaf, still cross." / "The green's full of holes where they burst." |
+| midpoint | 6 | *Ned's Shaft* | Opens: "Your pick breaks into an old shaft, cut straight down by hand." A pick, a dead lamp, and words scratched in the wall: *Gone down after him. Back by supper. Ned.* Wren: "Forty years late for supper." "Round tracks run up the old shaft, as if something rolls up it at night." A fight in the shaft. Closes: "Far down the shaft, something big rolls over in its sleep." |
+| late | 10 | *The Leveller's Road* | Opens: "A round tunnel, worn smooth, and everything in it rolled flat: a cart, a fence, half a barn." A fight. Closes, Wren: "It's coming back up. I can feel it in my feet." |
+| boss | 12 | *The Leveller* | Opens: "The Leveller uncurls in its den. It's bigger than the house it flattened." Wren: "You flattened my house." Closes: "It rolls onto its back and can't get up." |
+| cutscene | 13 | *Flat on Its Back* | Section 8. Holds the first thing nothing explains. |
 
-### 7.3 Act 3, Starting Over (the Bottom)
+**Pool** (15 pieces). An elite pays a keepsake as its reward.
 
-**The spine.**
-
-| Depth | Scene | Lines | Introduces | States |
-|---|---|---|---|---|
-| 0 | Returned (opening; section 8) | | the cloth, Hob's pick | Himself is pressing the Top flat to start over. |
-| 0.5 | The Heap (call) | Tessa: "He's put Hob back in the heap. He'll do the Top next." Tessa: "His room's under the first world. Mind the mud." Fife: "I'll be quiet. For Hob." | | Himself put Hob back in the heap. |
-| 1 | No Snore (cold open; one of two) | See below. | | |
-| 1.5 | The Damp at the Bottom (home) | Narration: "We dug the Damp into a pocket of slip. It was the first room wet enough." Crock: "Last of the water's in me. Take it. I've been full long enough." | | |
-| 6 | Wenna at the Press (midpoint) | Opening: "Wenna stood at his press with slip to her elbows, turning it because she was made to." Wenna: "I don't tell you things. I tell the wall." Wenna: "Wall, his door's behind the press. He sleeps with the light on." Close: "She didn't look at me. She turned the press a little slower." | | |
-| 10 | Everybody Down (late) | Opening: "The Top's made came down our tunnel ahead of the press, all of them, as quiet as they could be." Tessa: "Say their names to him. Ours as well." Close: "Behind the press was a door, and the Usher in front of it, holding his tray." | | |
-| 12 | Himself (boss) | Opening: "The Usher took our cloth in on his tray. Himself sat up in bed for the first time in forty years." Cob: "You made us so you wouldn't have to. Tonight you have to." Himself: "I'm not getting up for this." Close: "He got up. He fought like somebody who had never done it. Then he sat on the bed. 'Usher,' he said, 'take the afternoon off.'" | | |
-| 13 | Terms (the ending; section 8) | | | New terms: days are the made's, nights are his, no more starting over. |
-
-Optional step on the spine: Wenna at the Press, *hold the press while she rests* (a heal).
-
-**The two cold opens.**
-
-| Cold open | Opening | Close |
-|---|---|---|
-| Reclaimers at a House | No snore at all now. Reclaimers were taking a pressed house back to clay, a mouthful at a time. They heard my pick. | They went down grumbling. The heap they had been feeding was as tall as the Top. |
-| The First Made | Still no snore. The first world's made came up out of the slip, half shaped, reaching for mine. | They slid back into the slip. One left a thumbprint on my arm, like a question. |
-
-**The pool** (7 pieces and 2 elites). A find goes into the kit as section 7.4 says; it is not an optional step.
-
-| Piece | From | Opening | Close | Find | Optional step (pays) |
+| Piece | Day | Kind | Opens | Closes | Optional step, and what it pays |
 |---|---|---|---|---|---|
-| The Heap (follows Reclaimers at a House) | 3 | The heap where reclaimed clay waits. Somewhere in it was Hob. Reclaimers guarded it. | I dug one handful out and put it in my pocket. It was warm. | | Take the handful (a card) |
-| The Grinders | 2 | Reclaimers were grinding a seam of the first world to powder. They turned to me with their mouths still going. | When they were down they grumbled the same thing: made to grind, never once fed. | beasts | Let them lie (sherds) |
-| A Heap of Tools | 3 | Tools of three worlds lay in a heap, thrown down when their folk were pressed. They swung at any sound. | I picked up the oldest. It said what the others said: worked day and night, never once put down. | tools | Sort the good ones (a card) |
-| The Spare Lamp | 5 | One of Himself's night-lights had wandered off from his room and was glaring violet at everything it looked at. | When it dimmed, it said it had never once been turned off. | lights | Shade it (a heal) |
-| The Jug | 7 | One of Himself's water jugs was down here, full of three worlds' springs, and it did not want visitors. | It spilled at the end. "Filled and filled," it said. "Never asked." | vessels | Drink (a heal) |
-| A Seam of First Clay | 4 | A seam of first clay, the stuff the first made were made from, soft as butter and loud as a drum. | I took an armful. Wenna was made from this. | | Dig the seam out (sherds, and first clay) |
-| The Pillow | 8 | A pillow the size of a hill came down the passage. Wherever it lay, nothing made a sound again. | We cut it open. It was stuffed with forty years of quiet. | | Take the stuffing (a card) |
-| The Lamp-Keeper (elite) | 4 | A long-armed made thing that tends Himself's lamps came out with a lamp in each hand. | It set the lamps down at the end. Its complaint was theirs: never once turned off. | lights | Snuff the lamps (a rare card) |
-| The Press-Hands (elite) | 8 | The press's own hands came down the passage ahead of it, flat and heavy, pressing anything that moved. | They lay flat when they stopped. Tools, all of them, and tired. | tools | Fold them (a tip) |
+| *The Shepherd's Hut* | 2 | fight (wolves) | "A shepherd has shut herself in her hut, and wolves are scratching at the door." | "She gives you a loaf for the road down." | Walk her to the village: healing |
+| *The Mill Floor* | 2 | fight (gnawers) | "Something came up through the mill floor last night, and it's still in there." | "The miller nails a board over the hole and doesn't look at you." | Carry his sacks up to the loft: coin |
+| *Puffballs in the Barn* | 2 | fight (puffballs) | "The Fenwicks' barn is full of pale round things, swelling." | "The barn's a mess, but it's standing." | Shovel the last one out before it bursts: a card |
+| *The Fenwicks' Gate* | 3 | follow-up of *Puffballs in the Barn*, no fight | "Mrs Fenwick is waiting at her gate with a basket." | "Eggs, bread, and a jar of something she won't name." | Take the basket: healing |
+| *A Blue Vein* | 3 | fight (turfbacks, woken by the noise) | "A vein of bluesilver as thick as your arm. Your pick rings on it." "It runs in a long curve, like something lying down." "Veins bend round the hard rock, that's all." | "The ringing brought them up. The vein is yours." | Dig out the whole vein: coin |
+| *The Woken Bear* | 3 | fight | "The shaking woke the bear early, and it's hungry." | "It goes back to its den, slowly." | — |
+| *Knocking* | 4 | no fight | "Something knocks in the rock ahead, three and three." | "A small hand takes the crust, and the knocking moves off toward a vein." | Leave a crust: coin |
+| *The Old Boar* | 4 | elite | "A boar as big as a cart has dug in under the old oak, and it won't let anyone past." | "It won't be digging anything up again." | — |
+| *The Cave Mouth* | 4 | fight (turfbacks) | "The ground drops into a cave. Cold air comes up out of it, and something's breathing down there." | "There's a glint at the back of the cave." | Chip out the glint: a card |
+| *Flint-Throwers* | 5 | fight | "Flints come whistling out of the dark." | "They'd piled up a heap of flints, all of them sharp." | Take the best of the flints: a card |
+| *Glow-Moss* | 5 | no fight | "A cave wall furred with moss that glows green." | "Your hands glow for an hour after." | Scrape some into a jar: a card |
+| *The Tanners' Farm* | 6 | fight (gnawers) | "Last night the Leveller rolled over the Tanners' farm. Things are still coming up out of the holes." | "The Tanners start stacking what's left." | Help them stack it: healing |
+| *Ned's Tally* | 7 | no fight | "On a cave wall, rows and rows of scratched marks, and the name Ned." | "The marks stop where the cave goes down." | Count them: a tip |
+| *The Gnawers' Warren* | 8 | elite | "A warren of gnawers under the long field. The biggest has teeth like spades." | "The warren goes quiet." | — |
+| *Pell's Crates* | 9 | no fight | "A crate of Pell's has gone down a sinkhole, and she won't go in after it." | "She pays you, and complains about the price." | Haul the crate up: coin |
 
-### 7.4 The collectible: grievances
+**Links (L14).** *Puffballs in the Barn* leads to *The Fenwicks' Gate*. *Ned's Tally* (Act 1) and *Ned's Shaft* (the
+spine) lead to Ned in Act 2; either reads alone, since the spine has already named him. *Ned's Shaft* is the shaft the
+daylight comes down at the end.
 
-The made things of three worlds have something against Himself, and Cob carries it down. At his bed each one is read
-out, and his own made things of that kind hear it and stop.
+### 7.2 Act 2, *The Hollows*
 
-| Kind | Read at the last fight (12 words or fewer) | What stops |
+**Spine.**
+
+| Slot | Day | Scene | Picture, and what is said |
+|---|---|---|---|
+| cutscene | 0 | *Down to the Hollows* | Section 8. *(The Whelp is Old Coil's, in a lake below.)* |
+| call | 0.5 | *Ned* | Opens: "A man with a beard down to his belt is frying a cave fish on a hot stone." Ned: "Is Nell still cross?" Wren: "Furious." Ned: "Good. Then she's well." "That's the Whelp down there in the lake, his young one. It keeps the way down for him." "Forty years I've been working up to giving him a piece of my mind." "Down here they've never seen a light. Show them one and they calm down." "Dig a vein out and come back in ten years, and it's grown back." "Like moss, I suppose." *(The Whelp serves Old Coil; the dark rule; a hint.)* |
+| cold open (one of three) | 1 | *Lake Eels* / *The Shell-Beast* / *Blind Crawlers* | Opens: "White eels come up out of the shallows at your light." / "A shell as big as a cart, and something in it, comes up the shore." / "Pale flat things with no eyes come pouring out of a crack." Closes: "The shallows go still." / "It pulls back into its shell and stays there." / "The crack goes quiet." |
+| office | 1.5 | *Supper at Wren's* | Wren rides the winch up to the house. Jory, with moonsteel: "Moonsteel. I've only ever seen it on old knives." Nell: "You found Ned and left him down there?" Wren: "He won't come up till it's done." Nell: "Forty years, and he's still stubborn." Wren: "The moonsteel's warmer than the blue." Jory: "Deeper's warmer. Every miner knows that." Pell: "Moonsteel? I'll take all you've got." |
+| midpoint | 6 | *The Lake* | Opens: "The caves open into one so big it has its own wind. At the bottom is a black lake." The Whelp comes up out of the water and drags Ned under. A fight on the shore. Closes: "Out on the lake, Ned's lamp is floating, still lit." *(The Whelp took Ned.)* |
+| late | 10 | *The Whelp's Shore* | Opens: "Shed skins on the shore, as big as sails, crusted with moonsteel." Wren: "It's as if it grew the moonsteel." "Or it rolls in the veins, like a pig in mud." A fight. Closes: "Something pale is coming up through the water." |
+| boss | 12 | *The Whelp* | Opens: "The Whelp rises out of the lake with Ned on its back, hanging on by its gills." Ned: "Don't mind me! Mind its tail!" Wren: "Let him go." Closes: "The Whelp sinks to the bottom of the lake, and Ned swims for the shore." |
+| cutscene | 13 | *Ned on the Shore* | Section 8. |
+
+**Pool** (11 pieces).
+
+| Piece | Day | Kind | Opens | Closes | Optional step, and what it pays |
+|---|---|---|---|---|---|
+| *Bats* | 2 | fight | "A ceiling of bats, and your light wakes them." | "The last of them flaps off into the dark." | — |
+| *Ned's Old Camp* | 2 | no fight | "Ned's old camp in a dry cave: a bed of moss, a fishing line, a tin whistle." | "Ned doesn't whistle down here. He says it brings things." | Take the whistle: a piece of the kit (whistle), carried into Act 3 |
+| *The Knockers' Toll* | 3 | no fight | "Knockers block a cut, two feet high and not a bit afraid. They want their due." | "They knock you round to a richer vein." | Pay them a crust: coin |
+| *A Moonsteel Vein* | 3 | fight (crawlers, woken by the noise) | "A vein of moonsteel, pale as the moon on water." | "The ringing brought them. The vein is yours." | Dig out the whole vein: coin |
+| *The Glowworm Ceiling* | 4 | no fight | "A ceiling of glowworms, like the night sky back home." | "You lie there longer than you meant to." | Lie down a while: healing |
+| *The Shed Skin* | 4 | fight (crawlers) | "A shed skin hangs from the roof like a curtain, and something's living in it." "It clinks when you touch it, like a sheet of metal." "The Whelp's old skin. It must have rolled in a vein." | "The skin's empty now." | Cut a shield from it: a piece of the kit (shed), carried into Act 3 |
+| *The Lake Serpent* | 5 | elite | "Something long in the lake has smelled your light." | "It goes back under, in pieces." | — |
+| *Spinebacks* | 5 | fight | "Spines come rattling off the walls before you see what threw them." | "They curl up in the cracks." | — |
+| *The Old Workings* | 6 | fight (lake eels) | "Old workings, half under water, cut long before Ned's time. Something swims in them." | "Whoever cut these, they knew where the ore was." | Pull out an old pick: a card |
+| *Ned's Fishing Hole* | 7 | no fight | "Ned's fishing hole. He's left a line in it." | "Cave fish, white and bony. Better than nothing." | Check the line: healing |
+| *The Old Crawler* | 8 | elite | "The oldest of the crawlers, big as a cart, blocks the only dry way round the lake." | "It drags itself back into its crack." | — |
+
+**Links.** *Ned's Old Camp* and *The Shed Skin* each carry a piece of the kit into Act 3. *The Shed Skin* shows, before
+the turn, an old skin of the Whelp's crusted with ore.
+
+### 7.3 Act 3, *The Hoard*
+
+**Spine.**
+
+| Slot | Day | Scene | Picture, and what is said |
+|---|---|---|---|
+| cutscene | 0 | *The Hoard* | Section 8. *(Old Coil is below, and wants it all back.)* |
+| call | 0.5 | *Nell Comes Down* | Opens: "Nell comes down the shaft in the winch bucket with her eyes shut." Nell: "Every night since you went under, his things have come up. Your house is the only one still standing." "Forty years, Ned." Ned: "I got held up." Nell: "Every night the whole valley heaves, like something turning over in bed." Ned: "That's the rock settling." Nell: "Finish it, both of you, and come home." *(Old Coil's harm to the valley.)* |
+| cold open (one of three) | 1 | *Coil-Lice* / *Shed-Walkers* / *Hoard-Biters* | Opens: "Pale flat things crawl out from between the plates of the rock." "Rock splits in plates this deep." / "Empty skins, standing up and walking, plates and all." "Something down here sheds, that's all." / "Things with mouths full of ore come at your light." "Some things eat ore, down here." Closes: "They crawl back between the plates." / "They fold up and lie still." / "They go back to their chewing." |
+| office | 1.5 | *The Last Raise* | Wren rides up to the house. Jory, with nightsilver: "Nightsilver. Nobody's ever brought any up." "This comes off in plates, like slates off a roof." "Deep rock splits that way." Pell: "I'm not coming down there. Bring it up and I'll sell it." Jory: "Ned says it's black as the inside of a boot down there. Take every light you've got." Jory: "Last thing she'll take, this house. Make it count." |
+| midpoint | 6 | *What the Ore Is* | Opens: "At the bottom of the rock, the ore lies in plates as big as doors, one over another." Ned: "It isn't his ore. It's him. Every vein in the valley is a skin he shed." "That's why he hears every block. It's like pulling his hair." "Then only his own scale will cut him." Wren prises a fresh plate loose. A fight: the brood come for the noise. Closes: "The plate is still warm. Jory can make a pick of it." *(The turn; the fixed piece.)* |
+| late | 10 | *The Coils* | Opens: "The floor moves. You're standing on him." A fight. Closes: "Far up Ned's old shaft, a speck of grey: Nell and Jory are digging out the top." |
+| boss | 12 | *Old Coil* | Opens: "Old Coil lifts his head off the hoard. The hoard moves with him." Old Coil: "Every block. I want every block back where it was." Wren: "You flattened the whole valley." Ned: "Don't kill him, mind. He's all the iron there is." Then one line for each piece of the kit (7.4). Closes: "Daylight comes down Ned's shaft and lies across him." |
+| ending | 13 | *Morning in the Valley* | Section 8. |
+
+**Pool** (8 pieces). Two rooms give a piece of the kit when the kit lacks that kind and has room; both elites always
+give theirs.
+
+| Piece | Day | Kind | Opens | Closes | Optional step, or what it gives |
+|---|---|---|---|---|---|
+| *The Hot Spring* | 2 | no fight | "A pool steaming in the rock, blue and clear." Wren: "The water's full of tiny blue flakes." "Hot water eats at the rock." | "You come out warmer than you've been in weeks." | Bathe: healing |
+| *The Crystal Room* | 3 | fight (coil-lice) | "A room of violet crystal, humming." | "One crystal keeps on glowing when you pick it up." | gives the lamp |
+| *The Lost Picks* | 4 | no fight | "A heap of picks, hundreds, from everyone who ever came down to argue with him." "Every one is bent, as if it hit something that hit back." "Bad steel bends." | "You pick out the best of them." | Take the best one: a card |
+| *The Echo Gallery* | 4 | fight (shed-walkers) | "Every sound in here comes back a dozen times." | "Somebody left a whistle on a ledge, a long time ago." | gives the whistle |
+| *The Brood Nest* | 5 | elite | "Coil-lice the size of dogs, nesting in an old skin of his." | "The skin they nested in is yours now." | gives the shed, always |
+| *A Nightsilver Vein* | 5 | fight (hoard-biters, woken by the noise) | "A vein of nightsilver, black with white flecks, like a clear night." | "The ringing brought them. The vein is yours." | Dig out the whole vein: coin |
+| *The Steam Vents* | 6 | fight (hoard-biters) | "Steam roars out of the rock in bursts, and something's feeding by the vents." | "The vents go on roaring." | Fill your flask from the clean vent: healing |
+| *The Gem-Biter* | 7 | elite | "The biggest hoard-biter sits on one stone that won't stop shining." | "The stone it sat on is yours." | gives the gem, always |
+
+### 7.4 The collectible: the kit for the last fight
+
+The genre's own ritual is getting ready for the last fight: what you carry down decides how it goes. This is the
+owner's ritual rule (BRIEF 5.14), in this world's things.
+
+- **The fixed piece.** A pick made from Old Coil's own scale, which Wren prises loose at Act 3's midpoint on every run
+  and Jory makes up at the next visit home. Without it nothing cuts him (*What the Ore Is*: "Then only his own scale
+  will cut him").
+- **The four kinds.** Each is one small thing, drawn in code.
+
+  | Kind | What it is | Where it is found |
+  |---|---|---|
+  | lamp | a crystal that keeps glowing | *The Crystal Room* |
+  | shed | a shield cut from a shed skin | *The Shed Skin* (Act 2, carried); *The Brood Nest* (elite) |
+  | gem | a stone that won't stop shining | *The Gem-Biter* (elite) |
+  | whistle | a tin whistle | *Ned's Old Camp* (Act 2, carried); *The Echo Gallery* |
+
+- **The dealing rule.** The kit holds the scale-pick outside the cap and **at most three** other pieces, one of each
+  kind. A room gives its piece when the kit lacks that kind and has room. An elite always gives its piece; when the kit
+  is full, the player chooses which piece to leave behind for it (LN54's change 4, as the player's choice). If the kit
+  holds fewer than two pieces when Wren reaches the hoard, "his coils give up what's caught in them" and tops it to
+  two. So every run ends with three or four pieces, the scale-pick counted, and **no run carries all four kinds**: at
+  least one of his moves is live in every last fight, and two in a thin run (LN54: on the build the owner played,
+  every run reached him holding the whole kit and he dealt nothing).
+- **What each piece does at the last fight.** Each kind takes one of his moves off his side for the fight. The lines
+  are fixed; the numbers are T3's and A4's, and T3 may change which move each takes, not the kinds.
+
+| Kind | The line at the fight | What it takes off his side |
 |---|---|---|
-| the made (fixed: every run) | "From the made: we'd like to keep our shape." | The Usher must take any complaint in: the door opens. |
-| tools | "From the tools: worked day and night, and never once put down." | His press stops. |
-| lights | "From the lights: never once turned off." | His lamp goes out. |
-| beasts | "From the beasts: made to grind, and never once fed." | His reclaimers lie down. |
-| vessels | "From the vessels: filled and filled, and never asked." | His jug spills: he cannot drink to mend. |
+| scale-pick (every run) | "Your pick of his own scale bites where nothing else would." | why the fight can end |
+| lamp | "The crystal lights his coils, and you can see what he'll do." | his moves hidden in the dark of his coils |
+| shed | "His tail comes down on the shed, and the shed holds." | one blow, once |
+| gem | "You hold up the gem. He can't take his eyes off it, and his coils loosen." | the hoard he drags over himself |
+| whistle | "You blow the whistle up the shaft, and half his brood go climbing after the sound." | half the brood he calls up in ranks |
 
-- **The fixed piece.** The Damp's cloth, every made thumb on it. Crock hands it over in Act 3's opening cutscene.
-  It is outside the cap.
-- **Carried in.** Two optional steps of earlier acts put a piece in the kit when Act 3 starts: Hob's Old Pick
-  (tools) and The Heron (beasts).
-- **Finds.** About every other piece of Act 3 gives one (section 7.3). An elite's find always goes in. Another's goes
-  in only when the kit lacks that kind and has room.
-- **The count.** Cap 3 besides the cloth. If the kit holds fewer than 2 at the boss, the boss tops it up with a kind
-  it lacks, "found on the way down". So every run ends with 3 or 4, the cloth counted.
-- **Why any handful reads as intended.** The finale names kinds, never sources. Each kind's complaint is the same
-  wherever it was heard, because Himself treated every tool, light, beast and vessel the same way.
+- **Why the path is always the right one.** The ending names kinds, never where they came from (section 8). A run with
+  the lamp and the whistle gets a lamp at the bottom of the shaft and Ned whistling on the way up; a run with the shed
+  and the gem gets a shed over Jory's forge and Pell's bargain.
+- **To be measured.** The lint's collectible rule over 1,000 routes, when the synthesis writes the bible: three pieces
+  and four must both be real outcomes, as round 2's were (272 and 728). It is not run here: this draft writes no
+  bible.
 
-What each piece does to the fight's rules is T3's. The story promises only that each read takes one of his made
-things off his side.
+### 7.5 The turn, and how it is teased
 
-### 7.5 Three sample runs, as a player would tell them
+- **The turn (defaults 2 and 7).** The ore is Old Coil. Every vein in the valley is a skin he shed, and that is why he
+  hears every block. Ned says it at Act 3's midpoint, on every run. It turns the hook from greed into something
+  stranger without a wink: the player has been mining the villain all run, and it changes how the fight ends. Ned at
+  the fight: "Don't kill him, mind. He's all the iron there is."
+- **The first thing nothing explains** comes at Act 1's close, on every run: when the Leveller goes still, "the blue
+  vein in the wall beside it shivers, like skin." Nobody in the scene explains it.
+- **The hints, each with its plain cover in the same scene, rising by act before the statement.**
 
-**The greedy one.** "I dug every blue seam I saw in the Top, so the snore stopped nearly every night and I held a
-lot of nights out in the tunnel. The Grey Dog nearly had me. I found Hob's old pick and let it talk. The Rot had got
-Hob's feet, and she was sitting at the bottom like a duchess. On the Old Floor I went straight down. The watchman
-thought I was a thief. Then Fife found Tessa in a kiln, and that's when it clicked: we'd been walking on the last
-lot. The salt cracked Fife, I broke the Cellar and dunked him, and then Hob went down to ask nicely and came back as
-a pick. At the Bottom I had the cloth, the pick's complaint from Act 1, the Lamp-Keeper's lights and the jug. I read
-the lights first so he fought in the dark, then the press stopped. He sat down on the bed and gave up. Fife sang that
-night and he slept through it."
+| Act | Where | The hint | Its cover |
+|---|---|---|---|
+| 1 | *The House Again* (spine) | Wren: "It's still warm." | Jory: "Metal holds the heat of your hand." |
+| 1 | *A Blue Vein* (pool) | "It runs in a long curve, like something lying down." | "Veins bend round the hard rock, that's all." |
+| 1 | *Flat on Its Back* (closing) | "The blue vein in the wall beside it shivers, like skin." | none: the first thing nothing explains |
+| 2 | *Ned* (spine) | Ned: "Dig a vein out and come back in ten years, and it's grown back." | Ned: "Like moss, I suppose." |
+| 2 | *Supper at Wren's* (spine) | Wren: "The moonsteel's warmer than the blue." | Jory: "Deeper's warmer. Every miner knows that." |
+| 2 | *The Shed Skin* (pool) | "It clinks when you touch it, like a sheet of metal." | "The Whelp's old skin. It must have rolled in a vein." |
+| 2 | *The Whelp's Shore* (spine) | Wren: "It's as if it grew the moonsteel." | "Or it rolls in the veins, like a pig in mud." |
+| 3 | *The Hoard* (opening) | "The rock turns violet, and warm, and now and then it moves." | none |
+| 3 | *Nell Comes Down* (spine) | Nell: "Every night the whole valley heaves, like something turning over in bed." | Ned: "That's the rock settling." |
+| 3 | the cold opens (spine, one of three) | "crawl out from between the plates" / "empty skins, standing up" / "mouths full of ore" | "Rock splits in plates this deep." / "Something down here sheds, that's all." / "Some things eat ore, down here." |
+| 3 | *The Last Raise* (spine) | Jory: "This comes off in plates, like slates off a roof." | Jory: "Deep rock splits that way." |
+| 3 | *The Hot Spring* (pool) | Wren: "The water's full of tiny blue flakes." | "Hot water eats at the rock." |
+| 3 | *The Lost Picks* (pool) | "Every one is bent, as if it hit something that hit back." | "Bad steel bends." |
+| 3 | *What the Ore Is* (spine) | the turn, stated | — |
+| 3 | *The Coils* (spine) | "You're standing on him." | after the turn |
 
-**The quiet one.** "I went home to the Damp every night and only dug what I needed. Hardly any night fights. I never
-found the door. On the Old Floor I let the heron talk. The Bottom was short: I only hit the Grinders. So at the
-end I had the cloth, the beasts, and a kind I didn't find myself, tools found on the way down. His reclaimers lay
-down and his press stopped, and he still had his lamp and his jug. Hardest fight of the run. Same ending."
+Before the statement, the whole bible holds 3, 4 and 8 hints by act (each of Act 3's three cold opens counts once).
+Every hint before Act 1's close has its cover, as `story.turn-teased` asks; the two after it with none (Act 3's opening,
+*The Coils*) come after the first thing nothing explains. **On the spine alone every run hears 2, 3 and 4**
+(Act 1: the house and the closing; Act 2: the call, the house and the shore; Act 3: the opening, the call, its cold
+open and the house). Round 2's referee found that per run Act 3 often heard no more than Act 2 (its reading 1); here
+the spine alone rises, and every run's cold open in Act 3 carries one.
 
-**The one that took the side tunnels.** "In Act 1 I went through the door in the clay, came back for the map, and it
-showed me the Grey Dog's room, so I went and got it. On the Old Floor I hit the flat street before I knew anything,
-and Crock said the hum was wind. After Tessa I went back, and she stood on it and said names. At the Bottom I dug
-out the heap and kept a handful of Hob. I had the cloth, the Press-Hands, the spare lamp and the jug. Four
-complaints. He hardly had anything left to fight with."
+### 7.6 Three runs, as players would tell them
 
-In each, the same spine is told: the made were made to work, the work keeps him up, he sends a remedy, the floor
-was a world, he took Hob, he is pressing the Top. The pieces each run found are the right ones because each kind
-speaks for all its kind.
+**A careful run, on Regular.** "I built a hut and dug straight through the floor, and that night a dragon put its head
+up through the village green and told me to put the ore back. Then a giant woodlouse rolled my hut flat. The smith
+moved in with me. First night it was wolves at the sheepfold. I went sideways a lot: a barn full of puffballs, then
+the farmer's wife gave me eggs; a blue vein, and the noise brought turfbacks up. By the bottom of the act the nights
+were packed. I found an old shaft with a note, 'back by supper', from forty years ago. I put the woodlouse on its back.
+In the caves I found Ned, the guy who wrote the note, frying a fish. I took his whistle and cut a shield off a shed
+skin. Then the whelp dragged him into the lake, and he was riding it when I fought it. At the bottom Ned worked out
+the ore is the dragon. I had the shield, the whistle and the glowing crystal, so I could see what he'd do and half
+his bugs went up the shaft after the whistle. Daylight came down Ned's shaft and he went to sleep. I put my first lump
+back on the pile."
 
-## 8. The cutscenes and the ending
+**A fast run, on Hard.** "Straight down every time, so the nights stayed light. Puffballs on the first night. I took
+the harder way once for a better vein and the old boar nearly had me. Left Ned's camp alone. In the Hoard I only beat
+the gem-biter, and his coils gave up a shed when I got to him, so it was the gem, the shed and the pick. Old Coil kept
+hiding in his coils and calling up rank after rank of lice. Hardest fight of the run. When the light came down the shaft he let go. My ending was Pell selling
+the gem and buying it back."
 
-Each panel is 12 words or fewer; each cutscene 48 or fewer with its act card. Counts are in brackets.
+**A thin run.** "I got the first night, the bear and the knockers, and the warren elite. I never found Ned's
+tally marks, so all I knew of him was what Nell said and his note in the shaft. In the caves I paid the knockers and fought the
+serpent, and nothing carried down. In the Hoard I took a beating at the steam vents and found nothing before the coils.
+His coils gave me two things anyway, the shed and the whistle. Short kit, hard fight. Ned told him off, which was
+forty years overdue, and then we all climbed up and Nell shouted at both of us."
 
-**Before Act 1: The Pressing.** Act card: "Act One: Quieter" [3].
-1. Cob: "Wenna pressed me last night, from the last lump of clay." [11]
-2. Himself, up through the floor: "Is that another one?" [4]
-3. Wenna: "The last one, sir. A digger." [6]
-4. Himself: "Good. Made you so I don't have to." [8]
-5. Cob: "She gave me his tablet. Two words on it. Then he snored." [12]
-   The tablet, drawn: DIG. QUIETLY. [2]
-Total 46. Then Wenna's gift: one of a few things for the road, each saying what it costs (the run's opening choice).
+Each telling holds together. None needs a piece another run had, and the spine gives each the same story: the dragon
+on the first night, the house, the Leveller, Ned, the Whelp, the ore that is him, and the daylight.
 
-**Act 1 closes: Stiff as Boards.**
-1. Cob: "The Rot came off Hob's feet like crust off a loaf." [11]
-2. Usher: "Himself thanks you for your patience. The water is off." [10]
-3. Cob: "By morning the Damp's cloths were stiff as boards." [9]
-Total 30.
+## 8. The seams and the ending
 
-**Act 2 opens: A Floor Under the Floor.** Act card: "Act Two: The Dry" [4].
-1. Hob: "Water goes down. So do we." [6]
-2. Cob: "We dug through the bottom of the Top. There was a floor." [12] *(hint)*
-3. Crock: "Old quarry. Pressed for tiles. Mind the edges." [8] *(cover)*
-4. Usher: "Himself has sent the Salt Cellar down. Patience, please." [9]
-Total 39.
+Each seam plays in this order: the boss's close, the rewards, a closing cutscene with its picture, a heal (full on
+Regular, near-full on Hard; A6 sets the share), an act card, an opening cutscene, then the house. No fight comes before
+the house (B 5.14, DESIGN 6.3). Each act's end gets a picture (LN47). The story's budget for a cutscene, its screens
+together with the act card, is 60 words (`limits.cutsceneWords`); no sentence has a budget (WORDS.md rule 6).
 
-**Act 2 closes: Starting Over.**
-1. Cob: "The Cellar broke. The springs ran. Fife drank and whistled." [10]
-2. Cob: "Then the snoring stopped, and didn't start again." [8]
-3. Wenna, through the wall: "Wall, he's oiling the press. He's starting over." [8]
-4. Cob: "Hob went down to ask him nicely." [7]
-Total 33.
+**Between Acts 1 and 2: closing, *Flat on Its Back*** (picture: the Leveller on its back in its den, Wren's light on
+the wall; 34 words)
 
-**Act 3 opens: Returned.** Act card: "Act Three: Starting Over" [4].
-1. Cob: "The Usher came up at dawn with Hob's pick." [9]
-2. Usher: "Returned. Himself says the Top is going flat." [8]
-3. Cob: "The Damp's ceiling came down an inch while we watched." [10]
-4. Crock: "Take the cloth. Everybody's thumb is on it." [8]
-Total 39.
+1. "The Leveller rolls onto its back, legs going, and then it's still."
+2. "The blue vein in the wall beside it shivers, like skin."
+3. Nell, far up the shaft: "Is it done down there?"
+4. Wren: "It's done. I'm going on down."
 
-**The ending: Terms.**
-1. Cob: "Himself had never done a day's work. One fight wore him out." [12]
-2. Himself: "Fine. Days are yours. Nights are mine." [7]
-3. Wenna: "And no more starting over. Thumb here, sir." [8]
-4. Cob: "Two thumbs on the back of his tablet. Wenna fired it." [11]
-5. Cob: "That night Fife sang. Himself slept right through it." [9]
-Total 47. Then the credits, and the run summary. The world goes on.
+**Act card:** *Act Two: The Hollows*
 
-**Each seam, in order** (default 8): the boss's close; the rewards; the closing cutscene; a heal (this draft
-proposes all missing wet on Regular and nine tenths on Hard; T3 and A1 set it); the act card; the opening cutscene;
-the Damp, dug again a layer down (the safe place); then the cold open. No fight comes between a boss and the Damp.
+**Opening, *Down to the Hollows*** (picture: green-lit caves below, a pale shape in black water; 40 words with the
+card)
 
-**What ends the deep.** Not a clearing: new terms (K40, the Popol Vuh's ending, F51). Himself is beaten, not
-destroyed. The made keep their days; he keeps his nights; nobody starts over. The only thing fired is the terms.
+1. "Under the Leveller's den the rock opens into caves, lit green by moss."
+2. Nell: "Ned always said Old Coil keeps a young one down there, in a lake."
+3. "Far below, something pale turns over in black water."
 
-## 9. The screens
+**Between Acts 2 and 3: closing, *Ned on the Shore*** (picture: Ned soaked on the shore, the lake still; 34 words)
 
-Spire's fifteen (`yard/harness/reference/parity.json`) and the founder's seventeen (`parity.md`). Each is marked
-ours, changed (with what it becomes), or absent (with the reason).
+1. "The Whelp sinks to the bottom of the lake, and Ned crawls out onto the shore."
+2. Ned: "Right. Supper first, then him."
+3. Ned: "My old shaft goes straight down to him, you know. I dug it."
 
-### 9.1 Spire's fifteen
+**Act card:** *Act Three: The Hoard*
 
-| Screen | Mark | In Dig Quietly |
+**Opening, *The Hoard*** (picture: violet rock in plates, steam, a coil vanishing into the dark; 32 words with the
+card)
+
+1. "Past the lake, the rock turns violet, and warm, and now and then it moves."
+2. Old Coil, up through the stone: "I can hear you, little digger. Come down and put it all back."
+
+**The ending, *Morning in the Valley*.** The fixed panels:
+
+1. "Daylight comes down Ned's old shaft and lies across Old Coil."
+2. Old Coil: "Fine. Keep what you've dug, and dig quietly."
+3. "He curls up in the light and goes to sleep."
+4. "You put the first lump back on his hoard, and climb up into the day."
+
+Then one panel for each kind the run carried:
+
+- lamp: "The crystal stays at the bottom of the shaft, so it's never quite dark down there."
+- shed: "Jory hangs the shed over his forge."
+- gem: "Pell sells the gem, then buys it back for twice as much."
+- whistle: "Ned whistles all the way up the shaft."
+
+Then the last three:
+
+5. "Nell and Ned walk up the hill, arguing."
+6. "The valley builds again, and everybody digs a little, quietly."
+7. "Your house stands on the hill, with everything you raised on it."
+
+The picture behind the last panel is the house as this run raised it, drawn in code, so two runs end on different
+houses. The ending accounts for everyone a boss harmed: Wren's house and Jory's forge stand, Ned comes up, and the
+valley is built again (round 2's threads test, in this story's people).
+
+## 9. The screen list against both parity tables
+
+Each line is marked **ours**, **changed** (with how), or **absent** (with the reason), as DESIGN 6.6 asks. The
+synthesis writes these marks to `yard/games/delve/bible/screens.json`, which `parity.screen-list` reads.
+
+**Slay the Spire's fifteen** (`yard/harness/reference/parity.json`).
+
+| # | Screen | Mark |
 |---|---|---|
-| Title and character select | changed | One hero, Cob. The title, Regular or Hard, and the switch for recording runs. No character select: the story is Cob's. |
-| Neow (run start) | changed | The Pressing, then Wenna's gift: one of a few things for the road, each stating its cost. |
-| Map | changed | The face (section 6): a layer opened block by block, the Damp and the boss always shown, one block ahead lit. |
-| Top bar | ours | Wet, sherds, the kit, the tablet, pocket things, and the snore shown as a picture and a sound, never a number. No clock. |
-| Combat | ours | Intents as a glyph and a number (L74). The stage is T3's and T7's. |
-| Card reward | ours | One of three, or skip. Rarity on every face. A boss offers only rares. |
-| Combat rewards | ours | Sherds, materials, a card choice, a find; each taken or left. |
-| Rest site | changed | The Damp: wet down (rest) and the wheel (upgrade, with the upgraded face shown before paying), in every act. |
-| Merchant | changed | Crock at the Damp: look, buy nothing and leave. He takes one card off your hands a visit. |
-| Event (? room) | changed | A hollow dug into: a short scene whose choices state cost and gain. |
-| Treasure | changed | A sealed pot in the face: open it, take or leave what is inside. |
-| Boss relic choice | ours | After each boss, one of three of its leavings. |
-| Deck view | ours | The kit, with the upgraded face on a peek (L118). |
-| Death and victory | changed | Death: "Back to the clay," and what cracked you. Victory: the ending, then the run's summary. |
-| Run history and compendium | ours | Every run recorded (B 5.13); every card and leaving seen. |
+| 1 | Title and character select | **changed.** One player, Wren, so no character select. Regular or Hard, continue, and the run's seed. |
+| 2 | Neow (run start) | **changed.** After Old Coil's call, Nell, Jory and the neighbours each push one thing at Wren: bread, an edge, a purse. She takes one. Some carry a cost. No blessing-giver. |
+| 3 | Map | **changed.** The end of Wren's tunnel: three ways on, the rock either side shut, each way showing what is in it, the harder way marked with its pay (6.1, LN46). Not shown whole; no legend of room icons. |
+| 4 | Top bar (every screen) | **ours.** Health, coin, the pack (ore by metal, bread), keepsakes, the act and the depth. No potion belt: bread is in the pack. |
+| 5 | Combat | **ours.** The turn is the course (T3). Intents are shown unless the place's dark hides them, and a light answers it (5.3). No timer. |
+| 6 | Card reward | **ours.** Pick one or skip; the raised face can be seen; a rarity mark; a boss offers only rares, and the chance of a rare rises until one is seen (B 5.14). |
+| 7 | Combat rewards | **ours.** Coin, ore, bread, a keepsake and a card reward, each taken or left. The harder way pays more (LN45 (3)). |
+| 8 | Rest site | **changed.** Rest is the bunk in Wren's house and costs bread. Making and raising are Jory's forge, shown before taking. Once an act a thing is raised on the house (6.2). None is a place in the ground. |
+| 9 | Merchant | **changed.** Pell's crates on Wren's porch. Looking and leaving are free, and she removes cards. |
+| 10 | Event (? room) | **changed.** Caves, finds and people met in the tunnel: the pool pieces of section 7, each with an optional step that pays. |
+| 11 | Treasure | **changed.** Veins and caches in the tunnel, taken or left. A vein rings louder than plain stone (6.1). |
+| 12 | Boss relic choice | **ours.** After each boss, one of three keepsakes, or none. |
+| 13 | Deck view | **ours.** |
+| 14 | Death and victory | **ours, in our words.** Death names what got Wren and how deep she was. Victory is *Morning in the Valley*, built from the kit and the house, then the run's summary. |
+| 15 | Run history and compendium | **ours.** Every run is recorded (B 5.13). The wiki is the compendium. |
 
-Potions (Spire's consumables, K8): **ours, renamed**: pocket things (a wet rag, a glow-sherd, a pinch of grog), held
-on the top bar. T3 may fold them into the bench and say why.
+**The founder's seventeen** (`docs/yard/delve/research/parity.json`).
 
-### 9.2 The founder's seventeen
-
-| Screen | Mark | In Dig Quietly |
+| # | Screen | Mark |
 |---|---|---|
-| Starting a world | changed | Regular or Hard and the recording switch. No modes: a death ends the run (L42). |
-| First-time hints | changed | Hob's few orders in Act 1's first fights ("Wet your hands. Then dig."), then none. |
-| The world, with its bar and meters | changed | The face's top bar (9.1). Like the founder's, no clock: the time is read from the light and the snore. |
-| Inventory and its small grid | changed | The pack and the kit, opened from the top bar. No grid. |
-| Crafting table and recipe book | changed | The bench at the Damp. It shows what can be made from what you carry, and shows a make you are short for, before you spend. Whether a make fills a typed list is T3's tripwire 18 (LN3). |
-| Furnace | absent | Nothing waits: no rule turns on time passing (L75). A kiln may be a fitting, but it bakes nothing over time. |
-| A chest | absent | Nothing carried is ever lost, so nothing needs a safe store. Crock holds the Damp's things between layers. |
-| Sleeping and the night | changed | The made do not sleep. A night at the Damp is safe because sound dies in it; nothing skips the night. |
-| Death and respawn | changed | Death ends the run, with what cracked you. Wenna presses another Cob, and a new run starts at the pressing. |
-| Goals screen | absent | The face always shows the act's goal at the bottom, and the story answers "what now". Counts live in the run's summary. |
-| The map | changed | The face is the map, and it fills as you dig, as the founder's fills as you walk. |
-| Enchanting | absent | No gamble on a half-seen prize: the wheel shows the whole upgraded face and its price first (L118). |
-| The anvil | changed | The wheel: improve one card, result and cost shown before you take it. |
-| Trading | changed | Crock: one trader, prices shown, no ranks. |
-| Smithing: the ladder's top step | changed | First clay from the Bottom raises a tool card and keeps what it had. The spike is A3's to price. |
-| Winning: the closing text and credits | ours | The ending cutscene (47 words), then the credits. The world goes on under new terms. |
-| Pause and statistics | ours | Pause; the run's counts (blocks dug, nights held, things made, complaints read). |
+| 1 | Starting a world | **changed.** Difficulty and a seed to share. Death always ends the run, so there is no one-life switch, and there is no world type. |
+| 2 | First-time hints | **ours.** Hints inside the first dig and the first night. Each goes when done and never shows again on that device. |
+| 3 | The world, with its bar and meters | **changed.** Health, bread, ore, coin and the act stay on screen. No clock. What the act's digging has stirred shows as what moves at the edge of the light, never as a number. |
+| 4 | Inventory and its small grid | **changed.** The deck and the pack, read at a glance from the house. No crafting grid: a typed recipe is the first game's symbols again (finding 1, LN3). |
+| 5 | Crafting table and recipe book | **changed.** Jory's forge lists everything he can make now from what is in the pack (edges from ore, lights from glow-moss, walls, props and hones from slate) and every raise, greys out what is short, says what is missing, and shows the result before taking. The workbench, once raised, lets him work two a visit. No grid and no recipe shape. |
+| 6 | Furnace | **absent as a screen; its job is kept.** Smelting is part of Jory's forging, with no wait: a wait needs a clock between digs, and there is none (L75). The furnace's job in a fight, improving the thing beside it, is the hone. |
+| 7 | A chest | **absent.** Nothing carried is ever lost (6.3), so nothing needs a safe store. The house holds everything. |
+| 8 | Sleeping and the night | **changed.** On the valley a dig is a day and its fight is the night after it; no bed skips a night, because the night is the fight. The need the bed serves (stop, be safe, a place a run comes back to) is the house's bunk. |
+| 9 | Death and respawn | **changed.** Death ends the run (L42) and the screen names the cause. No respawn and no run back to dropped things. |
+| 10 | Goals screen | **absent.** The first night names the goal (Old Coil, below), and depth shows the way. The spine answers "what now?" |
+| 11 | The map | **ours.** As the founder's map is filled by walking, this one is filled by digging: the tunnel is the map. |
+| 12 | Enchanting | **absent.** A half-seen gamble on power breaks look-before-spending (L118, B 5.9). Every raise is shown whole. |
+| 13 | The anvil | **changed.** Jory raises one card a tier at a time and shows the result and its price before taking. Whether the price rises is A3's. |
+| 14 | Trading | **changed.** Pell, in one currency, coin. Her stock changes by act. No ranks. |
+| 15 | Smithing: the ladder's top step | **ours, in our words.** Nightsilver, found only in the Hoard, raises a card past moonsteel with the ladder's one jump; and the run's last tool is a pick made from Old Coil's own scale. The card keeps its raises. |
+| 16 | Winning: the closing text and credits | **ours.** *Morning in the Valley*, then the credits, then the title. |
+| 17 | Pause and statistics | **ours.** Pause, and the run's counts: blocks dug, nights lasted, fights, the deepest row, the kit carried. |
 
 ## 10. Every proper name, checked
 
-Against the list "Belongs to one game" at the end of `research.md`, then searched on 2026-12-07 as section 2 says.
+Each name was read against research.md's "Belongs to one game" list and the first game's own list. The names marked
+"searched" were searched on the web on 2026-12-10 as quoted phrases.
 
-| Name | What it is | On the list | Found elsewhere | Verdict |
-|---|---|---|---|---|
-| Dig Quietly | the title | no | Section 2. | keep |
-| Himself | the villain | no | No villain or character of that name found. Ordinary Irish and British usage for the master of a house. | keep |
-| Cob | the player | no | Vintage Story has a building block called cob; cob is a real building clay, so the word is generic. No character found. | keep; flag for T6's "which game is this" looker |
-| Wenna | the potter | no | A Cornish given name. A boss called Morwenna appears in a comment about an unnamed indie game. | keep |
-| Hob | the mentor | no | A folk word (research: folk words are public). | keep |
-| Fife | the whistle-bird | no | A small flute; generic. | keep |
-| Crock | the trader | no | A generic word for a storage jar. | keep |
-| Tessa | the survivor | no | A given name. | keep |
-| the Usher | Himself's servant | no | A role. Poe's Usher is a family name. | keep |
-| the Noble Rot | Act 1's boss | no | The real name of a grape mould. No boss or character found. | keep |
-| the Salt Cellar | Act 2's boss | no | A common object. Salt and Sanctuary and Salt and Sacrifice use salt as money; neither has a salt cellar. | keep |
-| the made; greenware | the people | no; "golem" is avoided on purpose (Iron Golem is the founder's) | Pratchett's golems are not called the made. | keep |
-| the Top, the Old Floor, the Bottom | the places | no; not the Overworld or the Nether | plain words | keep |
-| the Damp | home | no | plain word | keep |
-| glow-sherd, salters, the brittle, reclaimers, puffballs, spore-kites, the first made | things of the world | no | coined or plain. A puffball swells where it can be seen before it bursts (D11: never a silent stalker). | keep |
-| the din, the snore | night's pressure and its tell | no; not Clank!'s noise name | noise as a mechanic is generic | keep |
-| sherds, shore, the bench, the wheel, the face, a seam | the chassis's things | no | plain words | keep |
-| Quieter, The Dry, Starting Over | the acts | no | plain words | keep |
-
-**Kept out on purpose.** From the founder: golems, a bed that skips the night, light levels as the spawn rule,
-bedrock, box-built creatures, and a ladder of wood, stone, iron, gold and diamond. From the myths: no name of
-Atrahasis' gods or hero, no name from the Popol Vuh, no translator's English wording. From Four Dollars: no colliery,
-scrip, union or flood (finding 14; the noun count is zero), and none of its names.
-
-**The nearest works, and what keeps this one apart.**
-
-| Work | What is near | What keeps this apart |
+| Name | What it is | Result |
 |---|---|---|
-| The Neverhood (1996) | A world of clay made by a creator; a clay hero | Its creator is good and lies inert; here the maker is the villain and awake. No plasticine look: this world is glazed ware. None of its names. |
-| The LEGO Movie (2014) | A made block world and the maker above it | No glue or fixing in place, no ordinary builder of a prophecy, no human hand from outside. |
-| Pratchett, *Feet of Clay* | Made workers of clay | No words in a head that give life; no golems. |
-| Don't Wake God (Steam, 2023) | Keep a sleeper asleep | There the sleeper must not wake; here the sleeper is the villain, and the noise is the work he ordered. |
-| Dome Keeper | Dig, then hold at home | Here the home is quiet, not defended. |
+| *Dragon Underfoot* | the title | Clear, searched (section 2). |
+| Wren | the player | Carried from round 2 (checked there). A common bird name. |
+| Old Coil | the villain | Clear, searched: no dragon or game character of that name. A wingless coiled dragon is not the founder's last boss (owned: the Ender Dragon on an island of pillars with healing crystals, the End). He flies nowhere, has no crystals and no island, and lies in a cave. Not Terraria's segmented burrowing worm (Eater of Worlds): he is one body and does not burrow across the fight. |
+| the Leveller | Act 1's boss | Clear, searched: no game boss of that name found. A rolling pill bug is no listed creature. |
+| the Whelp | Act 2's boss | A plain word. Not the founder's deep creature (owned: the Warden, blind and drawn by vibration): the Whelp is a salamander-shaped young dragon in a lake, and nothing in its rule is about hearing. |
+| Nell, Ned, Jory, Pell | the reeve, her brother, the smith, the trader | Common short names, on neither list. Not the first game's Augie, Dot, Ida Pruitt, the Ragman or the Mayor, and not round 2's cast. |
+| the Valley, the Hollows, the Hoard | the three places | Plain words. "The Hollows" is not Hollow Knight's Hallownest. *Hoard* (2010) is a game title; as a place's plain name it is not taken from it. |
+| the Fenwicks, the Tanners | valley families, in their own scenes | Common surnames. "Pruitt" (the first game's) avoided. |
+| bluesilver | Act 1's ore | Round 2's coinage, kept. |
+| moonsteel | Act 2's ore | Clear, searched: no game ore of that name found. Drawn pale white with a green sheen, never cyan (the founder's cyan gem tier). |
+| nightsilver | Act 3's ore | Clear, searched. Chosen over **starmetal**, which is taken many times over (New World, Return to Moria, Conan Exiles, EverQuest, Avowed). |
+| flint, slate | the lowest tiers | Plain stone names. The founder's ladder (wood, stone, iron, gold, diamond, netherite in that order and colours) is not used. |
+| Turfback | a valley creature | Chosen over **Mossback**, searched: a minor tower-defence enemy, and *Shroom and Gloom*'s Moss Boss (that game is on the owned list) is too near. |
+| Puffball | a valley creature that bursts | A real fungus. The list allows "a creature that bursts, with its own look and a shown tell, never a silent stalker" (D11): it stands on the green and swells, and the swelling is its tell. Not the founder's green four-legged stalker. |
+| Flint-thrower, Gnawer, the Old Boar, Spineback, blind crawler, lake eel, shell-beast, lake serpent | creatures | Plain descriptions. The flint-thrower is not a bone archer (the founder's skeleton, held by the genre as folk stock, D9): it is a long-armed thing that throws flint. No zombie, skeleton, spider, slime, bat-phantom or silverfish shape. |
+| coil-lice, shed-walkers, hoard-biters, the brood | Act 3's creatures | Plain words. No creature hides in a block (the founder's silverfish). |
+| knockers | the small folk of the rock | Folk and public (the list's preamble). Not Pratchett's Knockermen. |
+| glow-moss, mosslamp, glowpot, glowworms | the lights | Plain words. No torch, lantern or glowstone (the founder's, owned). Not *As We Descend*'s Lantern. |
+| drystone wall, cairn, hone, prop | the things built in a fight | Plain words, as round 2 checked them; "hone", not Backpack Hero's Whetstone. |
+| the roof lamp, the garden, the workbench, Pell's shelves | what can be raised on the house | Plain words. "A workbench" is the list's own generic for the founder's crafting grid. No room-and-furniture rule brings anyone to live in the house (Terraria's housing rule, owned). |
+| the winch | the way home up the shaft | A plain word. |
+| the first lump; the scale-pick; the lamp, the shed, the gem, the whistle | the hook's object and the kit | Plain words. Not the first game's bell, candle, chant or book. |
 
-## 11. As data, for the synthesis
+**Overlap with Four Dollars' Act 2** (finding 14). No line of this story uses colliery, scrip, union, flood, coal,
+company, strike, sluice, mayor or shift.
 
-The synthesis writes `yard/games/delve/bible/story.ts` in the shape of `yard/packages/lint/src/story/types.ts`.
-Ids are roles, so the title, the hook and the names can change cheaply (LN12): `player`, `villain`, `potter`,
-`mentor`, `bird`, `jar`, `servant`, `survivor`, `boss1`, `boss2`; objects `tablet`, `cloth`, `mentor-pick`.
+**Two phrases kept away from.** The founder's community has its own sayings, and the research list owns one of them
+("punch a tree"). By the same rule, no line here says "never dig straight down", though Ned did.
 
-**Facts, with ties and harms.**
+## 11. The theme's four verbs, in this world's words (LN4)
 
-| Id | Says | Tie or harm | First stated (every run) |
+| Verb | In the story | In the mechanic (as decided, names from section 12) | On the screen |
 |---|---|---|---|
-| made | Himself had the made made so he would never work. | | a1.open |
-| noise | The made's work keeps Himself awake. | | a1.call |
-| rot-sent | Himself sent the Noble Rot up for the noise. | boss1 serves villain | a1.call |
-| night | At night Himself sleeps; when noise wakes him, what he sent comes up. | | a1.cold (every member) |
-| damp | Sound dies in the Damp. | | a1.home |
-| rot-hob | The Rot got into Hob's feet. | harm: boss1 to mentor | a1.late |
-| water-off | Himself turned the water off. | | a1.close |
-| cellar-sent | Himself sent the Salt Cellar down. | boss2 serves villain | a2.open |
-| potter-called | Himself called Wenna down. | | a2.call |
-| turn | The Old Floor was a world; Himself pressed it flat with its folk and had the Top made on it. | | a2.mid |
-| again | Himself will do it again. | | a2.mid |
-| salt-fife | The salt cracked Fife silent. | harm: boss2 to bird | a2.late |
-| press | Himself is pressing the Top flat to start over. | | a3.open |
-| hob-taken | Himself put Hob back in the heap. | harm: villain to mentor | a3.call |
-| terms | Days are the made's, nights are his, and nobody starts over. | | a3.end |
+| Dig | The offence and the reason to go on; every block is heard; the ore is better deeper, and is him | The seam's face at the course's end; a pick there digs; digging is heard and billed in later fights; the ore buys tiers at Jory's forge | A dug block is a block taken out; the tunnel is the map |
+| Craft | Jory, thirty years with no metal, makes everything you bring up into something | Tiers bought with ore; edges, lights and built things made from what was dug; the last tool from Old Coil's own scale | A card's face shows its metal |
+| Build | The hut on the first afternoon, flattened that night; the house built again and raised one thing an act | Built things keep their block for the fight: a drystone wall, a cairn, a hone, a mosslamp, a spike | Stacked blocks on the course; the house with what was raised |
+| Survive the night | On the grass, the night after each dig; below, the dark that is always there; daylight at the end | Each place's dark does one thing and a light answers it; arrivals come out of the dark around a turn with a tell | The night sky over the valley; what is past the light drawn dark; daylight down the shaft at the last fight |
 
-**The spine.** Villain: `villain`. Bosses: act 1 `boss1` at `a1.boss`, why `rot-sent`, `rot-hob`; act 2 `boss2` at
-`a2.boss`, why `cellar-sent`, `salt-fife`; act 3 `villain` at `a3.boss`, why `hob-taken`, `press`. `must`: `made`,
-`noise`, `night`, `turn`, `again`, `press`. The turn: fact `turn`, scene `a2.mid`.
+## 12. Names for the mechanic's things (LN50)
 
-**Scenes.** Keys `a<act>.<word>`, as sections 7 and 8 name them: `a1.open` (cutscene, 0), `a1.call` (0.5),
-`a1.cold.ox`, `a1.cold.well`, `a1.cold.face` (cold-open, 1, group `a1.cold`), `a1.home` (office, 1.5), `a1.mid`
-(midpoint, 6), `a1.late` (10), `a1.boss` (12), `a1.close` (cutscene, 13), and the same for acts 2 and 3; `a3.end`
-(ending, 13). Pool keys follow each piece's name. Follow-ups: `a1.behind` follows `a1.door`; `a2.under` follows
-`a2.street`; `a3.heap` follows `a3.cold.reclaim`. Elites: `a1.dog`, `a1.mule`, `a2.watch`, `a2.tortoise`,
-`a3.keeper`, `a3.hands`. `fight: false` on every cutscene and home scene.
+LN50: the mechanic stage keeps its rules and gives its cards and terms the new world's names. These are this draft's
+names for every term the mechanic and the built game carry from the sun tale. Every rule is unchanged.
 
-**Hints** (default 7), with their covers in the same scene: act 1, five (each cold open's sherd, the Hard Band, the
-Door in the Clay); act 2, eight (the opening's floor, the call's door, each cold open's thumbprints, the Flat Street,
-and Tessa's and Wenna's lines at the turn, which have no cover); act 3, nine after the turn, none needing a cover
-(the opening, the call, both cold opens, the Heap, A Heap of Tools, the press, Everybody Down, the boss's opening).
-The count rises 5, 8, 9.
-
-**Objects.**
-
-| Id | Name | Hook words | Held at 1-2 | Held at 2-3 | Held at the end |
-|---|---|---|---|---|---|
-| tablet | Himself's tablet | "dig. quietly", "his tablet" | Cob | Cob | the Damp's wall, fired with the terms |
-| cloth | the Damp's cloth | | | | Himself (the Usher took it in) |
-| mentor-pick | Hob's pick | | | | Cob |
-
-**Collectible.** Act 3; kinds `made`, `tools`, `lights`, `beasts`, `vessels`; fixed: kind `made`, scene `a3.open`,
-name "the Damp's cloth, every thumb on it"; cap 3; floor 2; promised 3 to 4; carried `a1.oldpick` (tools) and
-`a2.heron` (beasts); finds as section 7.3, elites `a3.keeper` (lights) and `a3.hands` (tools).
-
-**Chronology** (years from the making of the Top): the Old Floor pressed and the Top made, 0; Hob pressed, 0;
-Himself to bed, 0; Crock up from the Old Floor, 0; now, 40; Cob pressed, 40. Every "forty years" in a line agrees.
-
-**Limits:** panel 12 words, cutscene 48. **Seams:** section 8's order.
-
-**Pictures** (rule 9): one painting each for the eight people, the Noble Rot and the Salt Cellar; one each for every
-enemy kind in sections 5 and 7 (the grey ox, the grey sheep, the grey dog, the mule, puffballs, spore-kites, the
-fuzz, the brittle, salters, the heron, the watchman, the tortoise, reclaimers, the first made, the lamp, the jug,
-the pillow, the Lamp-Keeper, the Press-Hands). A stronger form is a new enemy with its own picture.
-
-## 12. Decided in this seat
-
-**The defaults of method (DESIGN 6.2).** All ten taken.
-
-| Default | Taken | How |
+| Now | This world | Note |
 |---|---|---|
-| 2, a genre turn on the spine | yes | The Old Floor was a world, pressed flat; he will do it again (a2.mid). |
-| 3, each boss's reason felt | yes | Section 3.2: Hob's feet, Fife's crack, Hob taken. |
-| 4, one villain behind every act | yes | Both bosses are his remedies, said by the Usher on the spine. |
-| 5, recurring people with wants and placed lines | yes | Section 4. |
-| 6, a collectible | yes | Grievances, section 7.4. |
-| 7, the turn teased, never sprung | yes | Hints with covers in Acts 1 and 2, rising by act; the covers are the folk record's kind (F48): rubbish, an old floor, a quarry, wind in the cracks. |
-| 8, cutscenes at the seams, a heal, no forced fight | yes | Section 8. |
-| 10, an optional step pays | yes | Every one in section 7 names its pay. |
-| 11, one object carries the hook | yes | Himself's tablet, from the first panel to the last. |
-| 12, refrains once a speaker | yes | Each catch line is said once by its speaker; others may echo it (Cob turns Himself's line on him at the boss). |
+| the Fell / the Salt / the Noon Hall | the Valley / the Hollows / the Hoard | the course's lengths 4, 5, 6 stand |
+| bare, slate, bluesilver, salt-iron, roots-metal | flint, slate, bluesilver, moonsteel, nightsilver | 5.4; the jump to nightsilver stands |
+| Keld's forge | Jory's forge | |
+| the Hanging House | Wren's house | |
+| the lampstone lantern / the larder / the workbench / Tansy's shelves | the roof lamp / the garden / the workbench / Pell's shelves | |
+| Lampstone (card) | Mosslamp | a jar of glow-moss; same rule |
+| Pail of Daylight (card) | Glowpot | a pot of glow-moss smashed open; Jory makes it from glow-moss, never taken from anyone |
+| Drystone Wall, Cairn, Hone, Set a Prop | unchanged | plain words of this world too |
+| Temper, Raise the Fold, Light the Room, Struck Lode | unchanged | the fold is Nell's sheepfold |
+| rime | mud | what a turfback leaves on the course's blocks; same rule |
+| Ravenous | Ravenous | the Hollows' starving things |
+| the glare (Noon Hall) | the dark in his coils | same rule: no intent shows unless lit |
+| bread, sent by Amos | bread, sent by Nell | |
+| night things | night things | the rule is unchanged; which kinds are night things is A4's (the flint-thrower takes the Noonman's place, which was not one) |
+| Starving Wolf, Woken Bear | unchanged | |
+| Risen Stone | Turfback | |
+| Noonman | Flint-thrower | |
+| The Thaw (elite) | The Old Boar | |
+| The Great Tor | The Leveller | its batter fits it: it rolls over walls |
+| Salt-Eel, Coiled Shell-Beast, Road-Crawler, Sea Serpent | Lake Eel, Shell-Beast, Blind Crawler, Lake Serpent | |
+| Stair Watch | Spineback | its reach fits: it throws spines over walls |
+| Maren | The Whelp | |
+| Household, Cage-Tender, Heat-Hungry | Coil-Louse, Shed-Walker, Hoard-Biter | |
+| Aldous Stowe | Old Coil | |
+| the kit: warmth, song, colour, dew; the pin | the kit: shed, whistle, lamp, gem; the scale-pick | at most three, so one of his moves stays live (7.4) |
 
-**Research's forks settled here.** K1, the run layer: one descent through layers, opened as a face (section 6).
-K2, tone: comic, played straight (1.4). K3, the material: clay and glaze, no coal. K4, the villain: a person. K5,
-the collectible: grievances. K6: descent. K7: invented names and public folk words. K8: pocket things, which T3 may
-fold. K14 and K36, what night is: Himself asleep; its tell is the snore stopping; how each place looks at night is in
-5.2. K40, the ending: new terms. D10: no core at the start; the home is the Damp at the top of each layer.
+Wolves at the Fold, the first fight, keeps its name: it is Nell's sheepfold now.
 
-## 13. What later stages inherit
+## 13. What this round carried, what it dropped, and why
 
-- **T3.** Noise is the story's offence, so a risk that bills later as arrivals has a reason in the world (LN10's
-  seam, finding 10). The tell for an arrival is the snore stopping. The home is muffled, not defended. The bench
-  makes and the wheel improves, between fights. First clay is the spike's material. Nothing in this story needs
-  energy or a typed list.
-- **T6.** Three places around the wheel: cobalt on white, celadon and salt white, violet and turquoise. Glaze,
-  sky, water and glow give the colour; no flame lights anything. Creatures by silhouette: section 4 and the tables
-  of section 7. The Neverhood's plasticine look is the nearest to avoid.
-- **A4.** The named moments of 6.4 as encounters; the enemy kinds of section 7, each with its own picture; arrival
-  plans whose quiet turn is the snore and whose last wave is what the silence brings.
-- **The synthesis.** Section 11 maps every part onto the story type. The story checks cannot read delve until ask
-  `T1-story-table` is closed.
+The owner faulted the theme and the look, not the mechanic, Act 1's curve on Hard, or T3's result (the send-back).
+
+**Carried.**
+
+- **The run layer.** Your own tunnel down, one layer an act; three ways on with the rock either side shut (LN46); the
+  harder way marked with its pay (LN45 (3)); noise billed later as one count an act; going back up for nothing; nothing
+  carried lost but health. Round 1 decided it, A1 built it, and nothing in the owner's words faults it.
+- **The home that grows.** One thing raised an act from four, seen standing (LN14 (3)), now on a house on a hill.
+- **Crafting as making** (LN14 (4)): edges from ore, lights from glow-moss, walls, props and hones from slate.
+- **A dark in each place and a light that answers it** (LN14 (5)), kept as the mechanic's three rules under new names.
+- **The kit's shape**: a fixed piece and at most three of four kinds, carried pieces from Act 2, elites always giving,
+  a floor at the boss, one line each at the fight. Changed only so no run holds all four (LN54).
+- **The method**: the turn teased from Act 1's close and stated at Act 3's midpoint; covered hints rising by act, now
+  on the spine alone too; every seam's closing, heal, card, opening, house; every optional step paying; every person a
+  boss harmed accounted for in the ending (round 2's Pip thread, now Ned's).
+- **Names that are this world's too**: Wren; slate and bluesilver; the drystone wall, cairn, hone and prop; Temper,
+  Raise the Fold, Light the Room, Struck Lode; Ravenous; wolves at the fold; the bear; the lake's eels, shell-beast and
+  serpent; the knockers.
+
+**Dropped, all for LN48** ("less like 'Oh you're underground and chasing down the sun'"). The buried sun and its
+splinter; the endless night; the morning's pieces and the eastern door; Aldous Stowe and his grief; Hester, Amos,
+Keld, Marl, Tansy, Maren and Pip; the Great Tor; the Fell, the Salt, the Roots and the Noon Hall; lampstone, the pail
+of daylight, the Noonmen, the household, the cage-tenders and the heat-hungry; salt-iron and roots-metal; the house
+hung on a chain in a well. Each of them existed to serve the sun tale.
+
+**New.** Act 1 is on the grass under the sky, with a house built on the first afternoon and a night after every dig:
+the sandbox's first days, which the owner's verbs ask for and the founder's players remember most (finding 15: the
+first night, the first rare find, the vast cave, the base that grew). A dragon at the bottom. A smaller story: three
+pictures to open it (LN47), short seams, and a cast who are funny by being themselves.
+
+## 14. Decided here
+
+**The defaults of method (DESIGN 6.2). All ten are taken.**
+
+| # | Default | Taken | How |
+|---|---|---|---|
+| 2 | A genre turn named on the spine | yes | "The ore is him", stated at Act 3's midpoint, in `spine.must`. |
+| 3 | Each boss's reason felt before the fight | yes | Wren's hut and Jory's forge (Act 1, the call), Ned (Act 2, the midpoint), the valley (Act 3, the call). |
+| 4 | One villain behind every act | yes | The Leveller and the Whelp each serve Old Coil, said on the spine. |
+| 5 | Recurring people with wants and placed lines | yes | Section 4. Every cast line plays in a scene. |
+| 6 | A collectible that makes the path the right one | yes | The kit (7.4): 3 or 4 pieces, never all four kinds. |
+| 7 | The turn teased, never sprung | yes | The vein shivers at Act 1's close; covered hints rise by act. |
+| 8 | Cutscenes at each seam, a near-full heal, no forced fight | yes | Section 8, each act's end with a picture. |
+| 10 | An optional step pays | yes | Coin, healing, a card, a tip or a piece of the kit, at once. |
+| 11 | One object carries the hook | yes | The first lump: asked for in the first scene, put back in the last. |
+| 12 | Refrains once a speaker | yes | "Put it back" is said once; Old Coil's last fight line and his ending line are new sentences. |
+
+**Choices the owner might have been asked about.** Each can be undone; the last column says how.
+
+| Choice | Alternative | Why this one | How to overrule it |
+|---|---|---|---|
+| A comic frame, played straight | Warm, eerie or grand (the other seats) | The seat's frame (LN13); the owner allowed a consistent parody (B 5.14); the founder's world is deadpan; it keeps the story small (LN48) | Pick another draft at the synthesis |
+| A dragon at the bottom, met on the first night | A villain who is a person; nights with no one behind them | The genre's own last fight is a dragon; DESIGN 6.2 default 4 wants a villain met early; the hook needs someone who hears | Replace Old Coil and his two lines in the call; the Leveller and the Whelp then serve the new villain |
+| Act 1 on the grass, with a night after every dig | Act 1 underground in an endless night (round 2) | LN48's verbs: build, last the night; finding 15's first night; vibrancy on the first screen the owner sees | Move Act 1's fights below; the hut and the house stay |
+| The ore is him (the turn) | No turn (default 2 not taken) | One line at Act 3's midpoint pays the whole run's digging and decides the ending; its hints are a few short lines | Drop `turn` from `spine.must`, cut *What the Ore Is*'s first two lines and the hints of 7.5 |
+| Beaten, not killed | Old Coil killed | Finding 14 (the deep given new terms); the turn makes him the valley's iron; a comic ending that is not a wink | Rewrite the ending's panels 2 to 4 |
+| At most three kinds in the kit | All four can be held (round 2's cap held three of four as well; the built game gave all four) | LN54: with the whole kit none of his moves was live | Raise `cap` to 4 in the bible |
+| Daylight down Ned's shaft as the last fight's clock | No clock | The owner's own direction (LN45 (1)); a clock in the player's favour, around a turn with a tell, meets L75 | T3 or A4 drops it; the ending's first panel stays true as a picture |
+| The first lump put back in the last panel | Wren keeps it | The hook's object answers his first line | Cut ending panel 4 |
+| Wren keeps her name | A new name | Not faulted; the client and content already use it | One string a line |
+| Nightsilver, not starmetal | Starmetal | Starmetal is taken five times over | — |
+
+## 15. Left for later stages
+
+- **The synthesis.** The winner as data, `yard/games/delve/bible/story.ts`, in the shape of `types.ts`; the marks of
+  section 9 as `bible/screens.json`; the hook beside the title in `game.json`; the voice page,
+  `docs/yard/delve/words/VOICE.md` (LN41), whose period and trade this draft proposes as: a green valley of farmers
+  and one miner, with a smith and a river trader; its words: lode, vein, seam, prop, knockers, reeve, whelp, a crust,
+  the fold. None is a word the game puts on a control.
+- **T3 (LN50).** The names of section 12 on the cards and terms, the rules unchanged; daylight down the shaft as the
+  last fight's clock, if it takes it; which of Old Coil's moves each kind takes.
+- **T6.** Ground and light by act (5.2, 5.3): green and sky, teal and cyan, violet. No torches. The figures by
+  silhouette (5.5) for the voxel route (LN48). The house drawn with what was raised on it.
+- **A1.** The run page as 6.1 tells it: three ways on, the rock either side shut, the harder way marked with its pay;
+  the night after each dig on the valley's grass.
+- **A3.** The ladder (5.4) and what Jory makes from each material.
+- **A4.** The kinds by act (5.5), each with its own picture; the pool's depths; the last fight's moves (LN45 (1), LN54).
+- **G1.** The three intro pictures (*A Roof by Dark*, *Old Coil*), each act's end picture, and the run page's
+  pictures (LN47), built from models.
+- **The words.** Every line here is rewritten by the stage that first puts it on a screen, read cold (LN34).

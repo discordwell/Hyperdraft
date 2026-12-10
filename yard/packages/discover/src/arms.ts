@@ -17,7 +17,7 @@ export function buildKey(b: Build): string {
 }
 
 function gauntletKey(g: Gauntlet): string {
-  return `${g.seedBase}:${g.shuffles}:${g.death}:${g.fights.map((f) => `${f.case}/${f.difficulty}/${f.hp}`).join(",")}`;
+  return `${g.seedBase}:${g.shuffles}:${g.death}:${g.fights.map((f) => `${f.case}/${f.difficulty}/${f.hp}${f.turns === undefined ? "" : `/t${f.turns}`}`).join(",")}`;
 }
 
 /** One game, one default gauntlet and pilot, and a cache of every arm played. */

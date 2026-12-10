@@ -3,19 +3,19 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 35 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T5 5.3 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9, T6 2.8 of 8.9
+Bill: 36.5 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T5 5.3 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9, T2 2.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 50 rows; 38 taken, 12 placed, 0 open, 0 red.
-Lanes: gameplay held by T2, graphics free, words held by beast T1, harness free.
+Late notes: 59 rows; 49 taken, 10 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T6, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
-| T2 | running | 3 | again |  |  | - Report written: results/T2/r2/p0/revise.md. Final late-notes read: LN1..LN14. Finishing. |
-| T6 | pending | 4 | again |  | needs T2 | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
-| T3 | pending | 3 | following |  | needs T2, T6 | - DONE. |
+| T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
+| T6 | running | 4 | again |  |  | - Report written: results/T6/r3/p0/revise.md. Final late-notes read: LN1..LN18, no new rows. Finishi |
+| T3 | pending | 3 | following |  | needs T6 | - DONE. |
 | T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
 | T7 | pending | 8 | following |  | needs T5, T6 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
@@ -44,13 +44,15 @@ Lanes: gameplay held by T2, graphics free, words held by beast T1, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 4 to the harness, 8 a stage must close, 1 with no stage named
+## Open asks: 6 to the harness, 8 a stage must close, 1 with no stage named
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T7-tip-on-open (to harness, about yard/packages/shell/src/ui/Tip.tsx): A tooltip opens by itself when a page changes under a pointer that has not moved: the shell's useTip opens on onPointerEnter (pac
 - T7-rest-walk (to harness, about yard/packages/shell/src/stage/director.ts): When a Work ends, the foes that walk to new places show no plate, health or intent for the first 0.15 to 0.22 s after the pa
 - T7-wide-card-words (to harness, about yard/packages/shell/src/ui/card/Card.tsx): A laid card two or three blocks wide draws its words smallest on the screen: the shell's Card sets its picture window t
 - T7-names-card-size (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, every glyph name on a card face is 6.82 px at 1024 by 768 and at 1440 by 900 (Width, Tier, Wall, Fires t
+- T2-intro-pictures (to harness, about yard/packages/shell/src/game.ts): The story's introduction is three pictures, each with a sentence or two under it (docs/yard/delve/story/synthesis.md section 8; L
+- T2-title-plant (to harness, about yard/packages/shell/test/no-game.test.ts): packages/shell/test/no-game.test.ts plants delve's old title in its own text ('// the Buried Sun') and expects namesIn to r
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p

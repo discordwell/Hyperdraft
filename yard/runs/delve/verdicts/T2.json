@@ -3,28 +3,79 @@
   "ran": {
     "stage": "T2"
   },
-  "at": "2026-12-08T09:16:35.199Z",
+  "at": "2026-12-10T07:43:03.762Z",
   "machine": {
-    "mechanicsHash": "5189ed50f4ece745",
-    "contentHash": "1d26f8d31dd0692f",
-    "commit": "45bf5abb66e4",
-    "load": 9.4
+    "mechanicsHash": "de63f24785df5e84",
+    "contentHash": "bcb6d3d98d2a7de2",
+    "commit": "9f8f3fd5ec62",
+    "load": 10.84
   },
   "plan": {
-    "source": "counts derived from the content (games/delve/plan.ts does not exist)",
+    "source": "yard/games/delve/bible/plan.ts",
     "counts": {
-      "cards": 6,
-      "relics": 0,
-      "enemies": 1,
-      "cases": 3,
-      "people": 0,
-      "leads": 3,
-      "flags": 0,
-      "acts": 1,
-      "starterDeck": 10
-    }
+      "acts": 3,
+      "places": 3,
+      "people": 7,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 26
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+    ]
   },
   "classes": {
+    "parity.screen-list": "gate",
     "story.boss-reason-felt": "advisory",
     "story.cast-wants": "advisory",
     "story.collectible": "advisory",
@@ -41,6 +92,22 @@
   },
   "verdicts": [
     {
+      "check": "parity.screen-list",
+      "state": "pass",
+      "examined": 32,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
+      },
+      "evidence": "32 of 32 lines marked, from yard/harness/reference/parity.json (15) and docs/yard/delve/research/parity.json (17)"
+    },
+    {
       "check": "story.boss-reason-felt",
       "state": "pass",
       "examined": 3,
@@ -49,28 +116,28 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 3, found 0\n  the Great Tor: \"The Great Tor tore the first house off its chain, with Pip inside.\"\n  Maren: \"Maren took Marl down the stair for Stowe.\"\n  Aldous Stowe: \"Nobody in the Noon Hall has slept since the sun went under; Hester is among them.\"\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 3, found 0\n  the Great Tor: \"On the first night the Great Tor walked over Keld's cottage.\"\n  the Mason: \"The Mason took Marl down the stair.\"\n  the King: \"The King's things came up through the open door and took the roof off the house.\"\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.cast-wants",
       "state": "pass",
-      "examined": 10,
+      "examined": 7,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 10, found 0\n  9 recurring people: player, villain, mother, winder, friend, smith, surveyor, trader, boss-2\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no wants\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 7, found 0\n  5 recurring people: player, villain, smith, trader, surveyor\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no wants\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.collectible",
@@ -81,28 +148,28 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 1000, found 0\n  pieces at the finale over 1000 routes: 3: 272, 4: 728; 10 different finales\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no collectible, spine\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 1000, found 0\n  pieces at the finale over 1000 routes: 1: 4, 2: 46, 3: 217, 4: 437, 5: 296; 16 different finales\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no collectible, spine\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.dates-agree",
       "state": "pass",
-      "examined": 4,
+      "examined": 1,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 4, found 0\n  4 dated mentions in 235 lines read against the chronology (312; 2 events)\ncontent: examined 0, found 0\n  0 dated mentions in 9 lines read against the chronology (312; 2 events)\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 1, found 0\n  1 dated mention in 170 lines read against the chronology (50; 1 event)\ncontent: examined 0, found 0\n  0 dated mentions in 80 lines read against the chronology (50; 1 event)\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.hook-object",
@@ -113,124 +180,150 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 2, found 0\n  2 named objects over 3 seams and the end; the hook named 10 times\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no objects\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 2, found 0\n  2 named objects over 3 seams and the end; the hook named 9 times\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no objects\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.optional-step-pays",
       "state": "pass",
-      "examined": 20,
+      "examined": 25,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 20, found 0\n  20 optional steps; pays by kind: heal 7, gold 6, card 3, tip 3, piece 1\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 25, found 0\n  25 optional steps; pays by kind: card 8, gold 7, heal 5, tip 4, piece 1\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.pieces-read-as-intended",
       "state": "pass",
-      "examined": 115,
+      "examined": 119,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names, and every case has a way in and a way out.\nbible: examined 115, found 0\n  ways in and out: 51 cases read\n  names: 64 scenes over 1000 sampled runs\n  act 1: 11 spine, 15 pool (1 linked as follow-ups)\n  act 2: 10 spine, 10 pool (1 linked as follow-ups)\n  act 3: 10 spine, 8 pool (0 linked as follow-ups)\n  who introduces whom (10): narrator > player, narrator > winder, winder > villain, narrator > mother, villain > boss-2, narrator > boss-1, winder > smith, winder > friend, narrator > trader, smith > surveyor\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no openings\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names, and every case has a way in and a way out.\nbible: examined 119, found 0\n  ways in and out: 53 cases read\n  names: 66 scenes over 1000 sampled runs\n  act 1: 11 spine, 16 pool (2 linked as follow-ups)\n  act 2: 10 spine, 11 pool (1 linked as follow-ups)\n  act 3: 10 spine, 8 pool (0 linked as follow-ups)\n  who introduces whom (7): narrator > player, narrator > villain, narrator > boss-1, narrator > smith, smith > trader, narrator > surveyor, surveyor > boss-2\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no openings\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.refrains",
       "state": "pass",
-      "examined": 317,
+      "examined": 195,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 317, found 0\n  317 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: examined 0, found 0\n  0 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 195, found 0\n  195 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: examined 0, found 0\n  0 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.seams",
-      "state": "pass",
-      "examined": 2,
+      "state": "fail",
+      "examined": 4,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 0, found 0\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "entries": [
+        {
+          "path": "content:seam 1-2: no closing cutscene caps act 1"
+        },
+        {
+          "path": "content:seam 1-2: no opening cutscene sets up act 2"
+        },
+        {
+          "path": "content:seam 1-2: act 2 starts with no safe place before its first case"
+        },
+        {
+          "path": "content:delve_fight_8: Salt-Eels is a forced fight between act 1's boss and the next safe place"
+        },
+        {
+          "path": "content:seam 2-3: no closing cutscene caps act 2"
+        },
+        {
+          "path": "content:seam 2-3: no opening cutscene sets up act 3"
+        },
+        {
+          "path": "content:seam 2-3: act 3 starts with no safe place before its first case"
+        },
+        {
+          "path": "content:delve_fight_15: The Household is a forced fight between act 2's boss and the next safe place"
+        }
+      ],
+      "evidence": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 2, found 8\n  seam 1-2: boss-close > rewards > heal 100%/75% of missing HP > act-card > case\n  seam 2-3: boss-close > rewards > heal 100%/75% of missing HP > act-card > case\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.spine-must",
       "state": "pass",
-      "examined": 21,
+      "examined": 17,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, appears on lines every run sees.\nbible: examined 21, found 0\n  18 facts every run must see, 3 bosses\n  act 1: 61 spine lines\n  act 2: 41 spine lines\n  act 3: 55 spine lines\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.\nbible: examined 17, found 0\n  14 facts every run must see, 3 bosses\n  act 1: 33 spine lines\n  act 2: 28 spine lines\n  act 3: 39 spine lines\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.turn-on-spine",
       "state": "pass",
-      "examined": 1,
+      "examined": 0,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 1, found 0\n  the turn: The sun is alive: Stowe has caged a traveller, not a lamp., at a1.close\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 0, found 0\n  default 2 is dropped in the bible: the owner asked for the block-world sandbox itself and a tale that shrinks to a line (LN48); a genre turn needs story text in every act\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.turn-teased",
       "state": "pass",
-      "examined": 15,
+      "examined": 0,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
-      "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 15, found 0\n  hints by act: 1: 3, 2: 4, 3: 8\n  a1.house: \"It's warmer when I talk to it.\" (cover: Keld: metal holds heat, girl.)\n  a1.knocking: \"The splinter turns toward the knocking.\" (cover: Rock settles in the cold.)\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no hints, spine\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+      "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 0, found 0\n  default 7 is dropped in the bible: there is no genre turn to tease (default 2 is dropped, LN48)\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no hints, spine\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     },
     {
       "check": "story.villain-graph",
@@ -241,10 +334,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "5189ed50f4ece745",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "45bf5abb66e4",
-        "load": 9.4
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "9f8f3fd5ec62",
+        "load": 10.84
       },
       "evidence": "story rule default 4 (a default of this story's method; advisory: a list, it blocks nothing): The graph of who pays, stakes or answers to whom, from lines every run sees, has a path from every boss up to the villain.\nbible: examined 3, found 0\n  boss-1 serves villain\n  boss-2 serves villain\ncontent: not read: delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as delve's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
     }

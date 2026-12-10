@@ -1,0 +1,174 @@
+// The harder way, marked and its pay drawn (BRIEF 5.24, the owner: "I don't know what the hard fight is"; "does that
+// give you any reward?"). On every recorded page where the player chooses among ways on (the run page between fights),
+// read from the frame facts of either version (screen.ts):
+//
+// - **A way on** is a control that follows a lead: on a shell page, one whose action key is `follow:<lead>` or walks on
+//   (`walkBeat`); on the first game's own client, a lead's pin (`data-pin`). It is harder when its lead is the game's
+//   elite (by the content's own word for it: the lead's kind, its case's tier).
+// - **What a way draws** is its control and everything drawn in its column beside it (its card: the lead's face, its
+//   facts, the text over it), each thing given to the nearest way it stands over or under (`drawnBy`).
+// - **Marked**: the harder way draws the game's own word for an elite on the board (core text/words.ts `eliteLead`) or
+//   "elite", as words or an attribute, and no plain way does. A mark drawn only as a picture, with no word in its label,
+//   its tooltip's title or its attributes, is not seen (the second game's elite glyph).
+// - **Its pay drawn**: the way's words hold one of the words of what the harder way pays beyond a plain one
+//   (packages/sim/src/fight-pay.ts `payWords`: its spendable gold, a named thing it gives, the game's word for a power
+//   where it gives a take). A harder way that pays nothing more has nothing to draw, and fails.
+// - **One way is one choice** (docs/yard/harness/WORDS.md rule 8): a shell page that offers a single way on and nothing
+//   else legal is a page with one choice. The first game's own client lists nothing legal on its pages, so it is not read
+//   for this.
+//
+// A harder way is read on a page that offers it beside a plain one. A game whose content has a harder fight and whose
+// recorded pages never offer one that way has not shown it: that fails too.
+
+import type { Game, LeadId } from "../../../packages/core/src/index.ts";
+import { wordsOf as wordsOf$ } from "../../../packages/core/src/index.ts";
+import type { Check, Fault, Verdict } from "../types.ts";
+import type { Page } from "./facts.ts";
+import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
+import type { ControlFact } from "./screen.ts";
+import { screenOf } from "./screen.ts";
+
+const ROW = "B5.24-harder-shown";
+
+/** A way on drawn on a page: its control, its lead (null to walk on), and whether the game marks it harder. */
+export type Way = { readonly control: ControlFact; readonly lead: string | null; readonly harder: boolean };
+
+export function waysOn(game: Game, controls: readonly ControlFact[]): Way[] {
+  const out: Way[] = [];
+  const isHarder = (lead: string): boolean => {
+    const l = game.content.leads[lead as LeadId];
+    if (l === undefined) return false;
+    const c = l.target.kind === "case" ? game.content.cases[l.target.case] : undefined;
+    return l.kind === "elite" || c?.tier === "elite";
+  };
+  for (const c of controls) {
+    const key = c.attrs["action-key"];
+    const pin = c.attrs["pin"];
+    if (key !== undefined && key.startsWith("follow:")) {
+      const lead = key.split(":")[1]!;
+      out.push({ control: c, lead, harder: isHarder(lead) });
+    } else if (key === "walkBeat") out.push({ control: c, lead: null, harder: false });
+    else if (key === undefined && pin !== undefined) out.push({ control: c, lead: pin, harder: isHarder(pin) });
+  }
+  return out;
+}
+
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** Something drawn on the page with words: a control or label (its words, label and tooltip's title), or a run of text. */
+type Drawn = { readonly box: Box; readonly words: string; readonly attrs: Readonly<Record<string, string>> };
+
+const overlapX = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+const gapY = (a: Box, b: Box): number => Math.max(0, Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h));
+
+/**
+ * What a way draws: its control, and everything drawn in its column next to it (its card: the lead's face, its facts,
+ * the run of text over it), each thing given to the way whose control it stands over or under, at most twice that
+ * control's height away. The first game draws a lead's pay and its elite's ring beside the FOLLOW button, in labels
+ * with tooltips; a shell page may draw them inside the control.
+ */
+function drawnBy(ways: readonly Way[], s: { readonly controls: readonly ControlFact[]; readonly text: readonly { readonly text: string; readonly box: Box }[] }): Map<Way, Drawn[]> {
+  const out = new Map<Way, Drawn[]>(ways.map((w) => [w, [{ box: w.control.box, words: [w.control.text, w.control.aria ?? "", w.control.attrs["tip"] ?? ""].join(" "), attrs: w.control.attrs }]]));
+  const mine = new Set(ways.map((w) => w.control));
+  const things: Drawn[] = [
+    ...s.controls.filter((c) => !mine.has(c)).map((c) => ({ box: c.box, words: [c.text, c.aria ?? "", c.attrs["tip"] ?? ""].join(" "), attrs: c.attrs })),
+    ...s.text.map((t) => ({ box: t.box, words: t.text, attrs: {} })),
+  ];
+  for (const t of things) {
+    let best: Way | null = null;
+    let bestGap = Infinity;
+    for (const w of ways) {
+      const b = w.control.box;
+      if (overlapX(t.box, b) < Math.min(t.box.w, b.w) / 2) continue;
+      const g = gapY(t.box, b);
+      if (g <= 2 * b.h && g < bestGap) [best, bestGap] = [w, g];
+    }
+    if (best !== null) out.get(best)!.push(t);
+  }
+  return out;
+}
+
+/** The words a way draws, lower case, as single words, with its lead's title taken out. */
+function wordsOf(game: Game, w: Way, drawn: readonly Drawn[]): Set<string> {
+  const title = w.lead === null ? "" : (game.content.leads[w.lead as LeadId]?.title ?? "").toLowerCase();
+  const all = drawn.map((d) => d.words.toLowerCase()).join(" ");
+  return new Set((title === "" ? all : all.split(title).join(" ")).split(/[^\p{L}\p{N}]+/u).filter((x) => x !== ""));
+}
+
+/**
+ * The words that mark a way harder: the game's own word for an elite on the board (core text/words.ts `eliteLead`) and
+ * the plain word "elite", as words drawn or an attribute's name or value. Not "hard": the first game's soured leads say
+ * a case grew harder, and a plain way would read as marked.
+ */
+function markWords(game: Game): string[][] {
+  return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite"])].map((m) => m.toLowerCase().split(/\s+/));
+}
+
+function marked(game: Game, words: Set<string>, drawn: readonly Drawn[]): boolean {
+  const attrs = drawn.flatMap((d) => Object.entries(d.attrs).flatMap(([k, v]) => [k.toLowerCase(), v.toLowerCase()]));
+  return markWords(game).some((m) => m.every((x) => words.has(x)) || attrs.some((a) => a === m.join(" ") || a === m.join("-")));
+}
+
+const check: Check = {
+  id: "screen.harder-way",
+  rows: [ROW],
+  level: "data",
+  cls: "gate",
+  stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
+  plants: ["screen.harder-way-unmarked"],
+  reads: ["facts"],
+  least: () => 1,
+  async run(game, ctx): Promise<Verdict> {
+    const got = await openFacts(ctx);
+    if (!("set" in got)) return noFacts(check.id, ctx, got);
+    const { fightPays, payWords, seen } = await import("../../../packages/sim/src/index.ts");
+    const pays = fightPays(game);
+    const payOf = (lead: string | null) => {
+      const t = lead === null ? undefined : game.content.leads[lead as LeadId]?.target;
+      return t?.kind === "case" ? pays.find((p) => p.case === t.case) : undefined;
+    };
+    const hasHarder = pays.some((p) => p.tier === "elite");
+    const faults: Fault[] = [];
+    let choicePages = 0;
+    let harderShown = 0;
+    for (const page of got.set.pages() as Iterable<Page>) {
+      const s = screenOf(page.facts);
+      const ways = waysOn(game, s.controls);
+      if (ways.length === 0) continue;
+      choicePages++;
+      // A shell page lists what is legal on it; the first game's own client does not, and its case file shows one lead's
+      // follow beside the map's pins, so only a shell page is read for one way.
+      const legal = "legal" in page.facts && Array.isArray(page.facts.legal) ? page.facts.legal.length : null;
+      if (ways.length === 1 && legal !== null && legal <= 1)
+        faults.push(pageFault("screen.one-way", page, `the page offers one way on (${ways[0]!.control.aria ?? ways[0]!.control.text}) and nothing else: a page with one choice`, ROW, "go straight on with no page, or offer another way"));
+      const plain = ways.filter((w) => !w.harder);
+      // A harder way is read where the page offers it beside a plain one: a choice among ways.
+      if (plain.length === 0) continue;
+      const drawn = drawnBy(ways, s);
+      const plainMarked = plain.some((p) => marked(game, wordsOf(game, p, drawn.get(p)!), drawn.get(p)!));
+      for (const w of ways.filter((x) => x.harder)) {
+        harderShown++;
+        const name = w.control.aria ?? w.control.text;
+        const mine = drawn.get(w)!;
+        const words = wordsOf(game, w, mine);
+        if (!marked(game, words, mine) || plainMarked)
+          faults.push(pageFault("screen.harder-unmarked", page, `the harder way ${name} draws no word or mark saying it is harder (${markWords(game).map((m) => `"${m.join(" ")}"`).join(", ")})${plainMarked ? ", or a plain way draws one too" : ""}`, ROW, "mark the harder way where a glance sees it, in words its label or tooltip title says as well"));
+        const pay = payOf(w.lead);
+        if (pay === undefined) continue;
+        const plainPays = plain.map((p) => payOf(p.lead)).filter((p) => p !== undefined);
+        // The words of what it pays beyond the plain ways on the page.
+        const beyond = payWords(game, pay.pay).filter((t) => !plainPays.some((p) => payWords(game, p.pay).includes(t)));
+        if (beyond.length === 0) {
+          const parts = seen(pay.pay);
+          faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} pays nothing beyond a plain way that a word could draw (${Object.entries(parts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing"})`, ROW, "pay the harder fight something a player sees (fights.harder-pays), and draw it on its way"));
+        } else if (!beyond.some((t) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).every((x) => x === "" || words.has(x))))
+          faults.push(pageFault("screen.harder-pay-undrawn", page, `the harder way ${name} does not draw what it pays beyond a plain way (${beyond.join(", ")})`, ROW, "draw the pay on the way before it is taken: its number or its name, with a tooltip"));
+      }
+    }
+    if (hasHarder && harderShown === 0)
+      faults.push({ code: "screen.harder-unseen", path: "frames", message: `the game has a harder fight, and none of the ${choicePages} recorded pages that offer ways on offers it`, row: ROW, fix: "record a frame of the run page with the harder way on offer" });
+    const said = [`${choicePages} pages offer ways on; a harder way on ${harderShown} of them`];
+    return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: choicePages };
+  },
+};
+
+export default check;
