@@ -80,7 +80,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "rival", name: "Rival", kind: "term", glyph: "meter", short: "A meter of boxes beside the case, filled by named enemies' Advance intents; a Scene that drains takes boxes off it. Full, its result happens once.", forms: ["rivals?", "rival's"], rules: [60, 61, 62] },
   { id: "advance", name: "Advance", kind: "term", glyph: "advance", short: "An intent that fills a rival's boxes.", forms: ["Advance"], rules: [60, 62] },
   // Traits (rule 188; story v2 BUILD R6, Her Mark stage 4, wave b): each trait's line is its tooltip, as the content says it.
-  { id: "trait", name: "Trait", kind: "term", short: "A mark an enemy carries where statuses sit, with no count. It never changes and does nothing by itself.", forms: ["traits?"], rules: [188] },
+  { id: "trait", name: "Trait", kind: "term", short: "Something an enemy carries where statuses sit, with no count. It never changes and does nothing by itself.", forms: ["traits?"], rules: [188] },
   { id: "amphibious", name: "Amphibious", kind: "term", short: "A trait: the water doesn't hurt him.", forms: ["Amphibious"], rules: [188] },
   { id: "diving-dress", name: "Diving Dress", kind: "term", short: "A trait: the water can't reach him.", forms: ["Diving Dress"], rules: [188] },
   { id: "flee", name: "Flee", kind: "term", glyph: "flee", short: "An enemy that flees leaves the fight and counts as defeated.", forms: ["flees?", "fled"], rules: [58] },
