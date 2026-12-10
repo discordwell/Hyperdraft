@@ -405,6 +405,12 @@ export type Replayer<G extends GameShape> = {
    * its fall lands on, or null), as the stage runs it; null with no stage. A cut waits for every going under way.
    */
   setGoing(going: ((who: FigureId, how: "fall" | "flee", kill: number | null) => number) | null): void;
+  /**
+   * Whether every figure stands where the scene puts it, as the stage runs it; null with no stage. A replay whose cues
+   * have all run stays busy until it does, `REST_HOLD_MS` at most (timeline.ts), so the page reports rest only once
+   * the last walk has ended.
+   */
+  setPlaced(placed: (() => boolean) | null): void;
   /** Folds that did not end on the expected view, newest last. */
   readonly errors: readonly string[];
 };
@@ -531,7 +537,7 @@ export type StageProps = {
   readonly tokens: ShellTokens["stage"];
   readonly clock: Clock;
   /** The cues as they land, the replay's clock, and where the stage says how far a blow must travel. */
-  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing">;
+  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing" | "setPlaced">;
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;

@@ -650,6 +650,84 @@ describe("the trunk into a held lane", () => {
     expect(readFileSync(installed, "utf8")).toBe("x");
   });
 
+  // 2026-12-10 (T1-lane-deps): the third game's words lane was installed before the trunk gained the shell package, then
+  // moved to the trunk at its stage's start with nothing installed; 11 of its loop's 35 steps failed on an unchanged tree.
+  const LOCKED = "const fs=require('fs');fs.mkdirSync('node_modules/.pnpm',{recursive:true});fs.copyFileSync('pnpm-lock.yaml','node_modules/.pnpm/lock.yaml');fs.mkdirSync('runs',{recursive:true});fs.appendFileSync('runs/installed.txt','x')";
+  it("installs a lane's packages at its stage's start when they are not its lockfile's, and not again once they are", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", LOCKED] });
+    trunkCommit(s, ".gitignore", "yard/runs/\nnode_modules/\n");
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: 9\nimporters:\n  packages/sim: {}\n");
+    const installed = join(s.lanes["gameplay"]!, "yard/runs/installed.txt");
+    const r = startStage(at(s, "A3"));
+    expect(r.ok).toBe(true);
+    expect(r.lines.some((l) => /^the gameplay lane's packages were not its lockfile's: \S+ -e .* ran in [\d.]+ s$/.test(l))).toBe(true);
+    expect(readFileSync(installed, "utf8")).toBe("x");
+    expect(startStage(at(s, "A3")).ok).toBe(true);
+    // The trunk gains a workspace package: its lockfile moves, and the lane's next merge installs it.
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: 9\nimporters:\n  packages/shell: {}\n  packages/sim: {}\n");
+    expect((await trunkIntoHeld(at(s, "A3"))).kind).toBe("merged");
+    expect(readFileSync(installed, "utf8")).toBe("xx");
+    expect(await trunkIntoHeld(at(s, "A3"))).toEqual({ kind: "current" });
+    expect(readFileSync(installed, "utf8")).toBe("xx");
+  });
+
+  it("`stage lanes --install` installs each lane whose packages are not its lockfile's and keeps the rest", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", LOCKED] });
+    trunkCommit(s, ".gitignore", "yard/runs/\nnode_modules/\n");
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: 9\n");
+    // The words lane at the trunk, its packages not installed; the other three at the scratch's first commit, which has
+    // no lockfile, so nothing to install.
+    run(s.lanes["words"]!, ["switch", "-q", "--detach", "main"]);
+    const { main } = await import("../../cmd/stage.ts");
+    const out: string[] = [];
+    const log = console.log;
+    console.log = (m: string) => void out.push(m);
+    try {
+      expect(await main(["lanes", "--install", "--repo", s.repo])).toBe(0);
+    } finally {
+      console.log = log;
+    }
+    expect(out.slice(0, 4).map((l) => l.replace(/ran in [\d.]+ s/, "ran"))).toEqual([
+      "gameplay: kept, its packages are its lockfile's",
+      "graphics: kept, its packages are its lockfile's",
+      expect.stringMatching(/^the words lane's packages were not its lockfile's: \S+ -e .* ran$/),
+      "harness: kept, its packages are its lockfile's",
+    ]);
+    expect(readFileSync(join(s.lanes["words"]!, "yard/runs/installed.txt"), "utf8")).toBe("x");
+    expect(existsSync(join(s.lanes["gameplay"]!, "yard/runs/installed.txt"))).toBe(false);
+  });
+
+  // The HL check (2026-12-10): a lane one of whose workspace packages had lost its node_modules (its shell's, as the
+  // words lane's was) kept its lock copy, so `--install` said "kept" while `tsc -p packages/shell` failed on 'vite/client'.
+  it("`stage lanes --install` installs a lane whose workspace package lost its node_modules, though its lock copy is the lockfile's", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", `${LOCKED};fs.mkdirSync('packages/shell/node_modules',{recursive:true})`] });
+    trunkCommit(s, ".gitignore", "yard/runs/\nnode_modules/\n");
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    devDependencies:\n      typescript:\n        specifier: 5.0.0\n        version: 5.0.0\n\n  packages/core: {}\n\n  packages/shell:\n    dependencies:\n      react:\n        specifier: 18.3.1\n        version: 18.3.1\n\npackages:\n\n  react@18.3.1: {}\n");
+    run(s.lanes["words"]!, ["switch", "-q", "--detach", "main"]);
+    const { main } = await import("../../cmd/stage.ts");
+    const install = async (): Promise<string> => {
+      const out: string[] = [];
+      const log = console.log;
+      console.log = (m: string) => void out.push(m);
+      try {
+        expect(await main(["lanes", "--install", "--repo", s.repo])).toBe(0);
+      } finally {
+        console.log = log;
+      }
+      return out[2]!.replace(/ran in [\d.]+ s/, "ran");
+    };
+    const installed = join(s.lanes["words"]!, "yard/runs/installed.txt");
+    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    // Installed: every package with dependencies has its node_modules; packages/core, with none, needs no folder.
+    expect(await install()).toBe("words: kept, its packages are its lockfile's");
+    rmSync(join(s.lanes["words"]!, "yard/packages/shell/node_modules"), { recursive: true, force: true });
+    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    expect(readFileSync(installed, "utf8")).toBe("xx");
+  });
+
   it("a lane whose packages cannot be installed after the merge says so", async () => {
     const s = fresh();
     s.config({ install: [process.execPath, "-e", "console.error('no such package');process.exit(3)"] });

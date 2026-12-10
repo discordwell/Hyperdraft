@@ -18,6 +18,7 @@ import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, shakeAt } from "./rig.ts";
 import { ACT_LEAD, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
+import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 
 /** A figure's part in the picture: a fighter, a bystander (in the picture, not in the fight), or one still to come. */
 export type FigureKind = StageFigure["kind"];
@@ -599,6 +600,7 @@ export class Director {
       // A hair's shift (the page laying the stage out again) ends the move under way there, or lands at once: never a
       // new eased slide, which restarted many times a second crept a figure along for seconds.
       else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
+      else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) this.homeTo(r, x, t);
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
@@ -977,6 +979,24 @@ export class Director {
   private stride(r: Rig, t0: number, ms: number, steps: number): void {
     const squash = Math.max(STRIDE.squash, CLASS[r.weight].bob.squash);
     r.walk = { t0, t1: t0 + ms, period: ms / steps, amp: this.lv(STRIDE.bob[r.weight]) * this.scale(), squash };
+  }
+
+  /**
+   * A figure coming home from a blow whose place the scene moves: it walks from where it is straight to the new place,
+   * the walk home and the walk on as one move, there no sooner than the fallen have gone. Regression (ask T7-rest-walk,
+   * the second game's slice, 2026-12-10): after its blow the last foe walked back to its old place (x 810), stood, and
+   * then walked on to its new one (x 650).
+   */
+  private homeTo(r: Rig, x: number, t: number): void {
+    const start = Math.max(t, r.walk!.t0);
+    const from = r.slot.at(start) + r.lunge.at(start);
+    const ms = Math.max(beat.slide, walkMs(x - from, this.width), this.exitsEnd() - start);
+    const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
+    const gait = strides(steps);
+    r.slot.to(start, ms, x, gait);
+    r.lunge.to(start, ms, 0, gait);
+    this.stride(r, start, ms, steps);
+    r.homing = start + ms;
   }
 
   /** How long a figure takes to walk back from where its blow took it: a walk's pace, never under 200. */
@@ -1526,6 +1546,30 @@ export class Director {
       if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.set(r.who, r.slot.final());
     }
     return [...this.standing.keys()].sort();
+  }
+
+  /**
+   * Whether every figure stands where the scene puts it at `t`, its parts shown: none walking to a new place, coming
+   * home from a blow, fading in or going, and a figure that came to its place has stood there while its parts fade in
+   * (`ARRIVE_FADE_MS` of stage time); at off, where every figure stands in its place at once, a fallen one is not waited
+   * for. The page's rest waits for it (Replayer.setPlaced). Regression (ask T7-rest-walk,
+   * the second game's slice, 2026-12-10): when a Work ended and the foes closed up, the page reported rest while the
+   * last walk ran on, so a foe stood with no plate, health or intent for 0.15 to 0.22 s of the turn (`present` waits
+   * for it there).
+   */
+  placed(t: number): boolean {
+    for (const r of this.rigs.values()) {
+      // At off nothing waits for a fall (the maintainer's ruling on ask T7-off-pace).
+      if (r.leaveAt !== null) {
+        if (!this.reduced && t < r.leaveAt) return false;
+        continue;
+      }
+      if (!r.slot.still(t) || Math.abs(r.slot.at(t) - r.slot.final()) >= 0.5) return false;
+      // Home from a blow within half a pixel: the walk home's last ease is not waited for.
+      if (Math.abs(r.lunge.at(t) - r.lunge.final()) >= 0.5 || !r.alpha.still(t)) return false;
+      if (t < Math.max(r.slot.endsAt(), r.alpha.endsAt()) + ARRIVE_FADE_MS) return false;
+    }
+    return true;
   }
 
   /**

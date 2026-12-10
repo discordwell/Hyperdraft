@@ -1,651 +1,1266 @@
-# Holing Through: the story (T2 draft-2, the eerie frame)
+# Walls Before Dark: the story (T2 round 3, draft-2, the eerie frame)
 
-Stage T2 (story, cast and world) for `delve`, round 1, draft-2, written blind on 2026-12-08. It takes the eerie frame of
-`research/research.md` section 4.1 and changes it where the research flags a risk (section 14 below). It holds the ten
-parts LN13 asks for, in LN13's order after the first section. The synthesis writes the winner as
-`yard/games/delve/bible/story.ts`; section 15 says how this draft maps onto `packages/lint/src/story/types.ts`.
+Stage T2 (story, cast and world) for `delve`, round 3, draft-2, written blind on 2026-12-10. The owner sent the
+story back (LN48, BRIEF 5.25): the game should be the block-world sandbox itself (gather, mine, craft, build, last
+the night, go deeper for better ore), and the tale of a buried sun goes or shrinks to a line. This draft is new from
+his words. It takes the eerie frame LN13 gives this seat, plays it straight, and keeps the tale to one line. The
+mechanic stands (the course, Work, built things, the seam, the noise, the forge's ladder), and so does Act 1's
+curve on Hard: every foe of the slice keeps its kind and rules, and only its name and picture change (section 12).
 
-Player-facing lines keep the first game's limits: a cutscene panel 12 words, a cutscene 48 with its act card, a case
-opening 30, a closing 45.
+Appendix A is this story as data in the shape of `yard/packages/lint/src/story/types.ts`. All fifteen story rules
+of `packages/lint/src/story` were run on it from a scratch copy: 0 findings (section 14). Appendix B is the screen
+marks: 32 of 32 parity lines marked, none stray.
 
----
+## On one page
 
-## 1. The hook, the title and the villain
+- **The hook.** Every night something comes up out of the ground and takes another house from Sallow, and you have
+  just built yours there.
+- **To a friend, in ten words.** "Something takes a house a night. I just built mine."
+- **The title.** *Walls Before Dark*.
+- **The villain.** The Mason: a tall, pale, polite man who lives under the valley. His own village fell in long ago.
+  He is building it again down there, out of Sallow's houses, and his mommets (things of cut stone) come up after
+  dark to fetch them. He climbs out of the ground on Wren's first night, runs his hand along her wall and says,
+  "That's good work."
+- **The premise in three sentences (L14).** For a year Sallow's houses have gone one a night: things of cut stone
+  come up out of the ground after dark and carry them down. Under the valley the Mason, whose own village fell in long
+  ago, is building it again out of Sallow's. Wren has just built the newest house in Sallow, and it is the last one he
+  needs.
+- **The run.** Act 1, *Sallow*: build walls, last the nights, and break the giant that carries the houses down the
+  pit. Act 2, *The Meres*: go down through the hole cut in your own floor into the lake caves, and stop what cut it.
+  Act 3, *Low Sallow*: at the bottom is Sallow again, every stolen house set out neat, and an empty plot where yours
+  goes. Take his tools off his bench, then take him.
+- **What it costs.** Every block you cut is heard below, and the louder you dig the more comes up after you. A
+  thin handful of his tools makes a harder last fight.
 
-**The hook, in one sentence.** Something under the hill town of Saltcote is digging up toward it, a little higher every
-night, and you are the digger hired to go down and meet it before it breaks through.
+## 1. The hook
 
-**In the ten words a player would say to a friend:** "Something's digging up to the town. You dig down first."
+**One sentence.** Every night something comes up out of the ground and takes another house from Sallow, and you have
+just built yours there.
 
-**Why the stakes fit the tone.** The eerie frame needs a threat that is slow, unseen and close. Knocking under a
-kitchen floor, each night a little higher, is all three. The stakes are a whole town and everyone the player meets in
-it, not a sum or a single life, so they hold against a last boss. Nothing in the hook winks.
+**Ten words.** "Something takes a house a night. I just built mine."
 
-**Why it carries the whole run.** The hook is the run's shape. Each act is one depth further down toward the thing
-digging up. Each boss is someone helping it climb. The last fight is at the meeting point, where the two tunnels hole
-through. The title is the miners' word for that moment. The cost is the player's own: the top half of the road the
-Borer climbs is the tunnel the player dug down, and Fell says so at the last fight ("You dug the top half. I only drew
-it."). A player who loses in Act 2 can still say what the game was about, and a player who wins has seen the hook paid
-off at the exact place it pointed to.
+**The whole tale is that line.** LN48 asks for little story. The hook is the tale: a player who reads nothing else
+knows why the nights matter (that is when they come), why to dig (down to where the houses go), why to build (your
+house is the thing at stake) and why to go deeper (the better ore, and him). Everything else is said by pictures:
+square holes where houses stood, frost where the mommets walked, and at the bottom the stolen village rebuilt.
 
-**Two hooks I weighed and set aside.**
-- "The town's board counts one more worker home every morning than went down." This is eerie and quick to say, but it is
-  an impostor story. It needs townsfolk who are secretly things from below, which pulls toward a double of a known face
-  and puts the art rule "one face, one person" under strain. The digging hook keeps the threat below the floor.
-- "The knocking has stopped." The warm frame's premise (4.1 A). It names a loss, not a threat, and its stakes do not
-  rise act by act.
+**Its stakes fit the tone.** The eerie frame wants a threat that is quiet, close and not quite explained. A village
+going missing one house a night, cut out clean, is all three. The stake is the player's own home, the thing a
+block-world player cares about most (research finding 15: "the base that grew"). It never grows into a world-ending
+threat, and it does not need to: the last fight is for your house.
 
-**The title.** Three were checked against games, films and books on 2026-12-08 (web searches, standard and extended,
-and site searches of Steam, IMDb, Goodreads, BoardGameGeek and itch.io).
+**It carries the whole run.** All of the theme's verbs serve it.
 
-| Title | What it means | Found as an existing work | Verdict |
-|---|---|---|---|
-| **Holing Through** | The miners' and tunnellers' word for the moment two tunnels, dug from both ends, meet | None. The phrase turns up only as a tunnelling term and in "post-holing through snow" | **Picked.** It names the hook's last scene and the threat at once, and it is searchable |
-| The Sill | The pale seam the town swore never to cut | None as a game, film or book; the name is a houseplant retailer's brand, so it searches badly | Kept as Act 3's place name |
-| Inbye | Mining dialect: toward the face, away from the shaft | None | Too obscure to say aloud; needs teaching before it means anything |
+| Verb | Why the hook asks for it |
+|---|---|
+| Build | Your house is what he wants. You raise it up one thing an act, and you build walls in every fight. |
+| Last the night | They come after dark. In Sallow every fight is a night. |
+| Dig | The houses go down the pit, so you go down after them, and every block you cut is heard. |
+| Craft | Keld makes what you dig into edges, lights and walls. Cold iron holds an edge against his stone. |
+| Go deeper | The better ore is deeper, and so is he. The last tier's metal is found only in his village. |
 
-The title is the game's display name only. No identifier in code or content carries it or the hook (LN12): the game's id
-stays `delve`, and story ids name roles (`surveyor`, `banksman`, `act1-boss`), never `holing` or `saltcote`.
+**Played straight** (the eerie frame's test):
 
-**The villain: Orrin Fell, the town surveyor.** Sixty-four, thin, exact, gentle, never out of doors by day. Forty years
-ago he was the youngest of twelve who went below the sill against the town's old terms. Only he came up. Since then he
-has drawn every plan of the hill, and the town trusts his sheets more than its own eyes. He is met on the first day of
-every run: he hands the player the map. What he wants is to finish it. Under the sill he saw a people and a country, and
-he has spent forty years drawing them a road up into Saltcote, because he believes they should have the sky. He fears
-dying above ground with the last sheet blank.
+1. Nothing winks at the genre. Nobody in Sallow knows the world is made of blocks; they know that houses go.
+2. Nothing is explained that does not need to be. The Mason gets one line of why. The mommets get none.
+3. Every loss is paid for on screen. Garth's house is taken and he moves in with Wren; Keld's smithy is taken and
+   her forge stands in Wren's yard; Wren's floor is cut through and becomes her way down.
+4. The last fight is fought in earnest. His ranks come out of the houses on every run, and no handful of his tools
+   stops them.
 
----
+**Hooks weighed and set aside.**
 
-## 2. The premise in three sentences (L14)
+| Hook | Why not |
+|---|---|
+| "Stone things come up every night, and somebody down there is making them." | A monster maker is lore to explain, and the player's stake is nobody in particular. Kept inside this hook: the Mason makes the mommets. |
+| "Every time you dig, something under the hill hears it." | The noise rule as a story. Sharp, but the stake is only the player's skin, and it carries no last fight. Kept as a world fact (5.1). |
+| "Everyone in Sallow went down, and you're the only one who stayed." | A people-taken-below story is the buried sun's shape again, which the owner just sent back. |
 
-Saltcote has dug its salt hill for three hundred years, under old terms with the Folk Below: dig to the sill and no
-further, bring every light back up, give back a tenth. This autumn the knocking came back under the cellars, a little
-higher every night, and nobody in town will go down. The town hires an outside well-digger, Merryn Tull, who digs down
-through the town cuts, the shut White Halls and the country under the sill to meet what is digging up, and finds the
-town surveyor has drawn it the way.
+## 2. The title
 
----
+Three titles, each searched on 2026-12-10 as a quoted phrase for games, films and books.
 
-## 3. The world
+| Title | What the search found | Verdict |
+|---|---|---|
+| ***Walls Before Dark*** | No game, film or book of that title. Nearest: *All Walls Must Fall* (a spy tactics game). | **The pick.** It is the genre's first lesson, the one every block-world player learns on their first night, and Garth says it in the first scene. It reads as a building game and a night game at once, and it gives nothing away. |
+| *Low Sallow* | No work of that title. Near it: *Sallow-Séance* (a tabletop horror-comedy on itch.io), *Fallow* (a game). | Second. The best eerie title, but it names Act 3's reveal and says nothing about building. Kept as Act 3's name. |
+| *What Comes Up* | No work of that title found. | Third. Eerie but vague, and its word "what" is in a fact key of the bible (`kit.what`), which the names test would refuse. |
 
-### 3.1 Light, night and the terms
+**No identifier carries the title or the hook (LN12).** Every key in Appendix A names a role: people are `player`,
+`villain`, `elder`, `smith`, `trader`, `boss-1`; facts are `hook.takes`, `villain.harm`, `kit.fixed`, `turn`; scenes
+are act and slot. Run against `games/delve/test/story.test.ts`'s rule, no key of this bible and no key of the pack as
+it stands carries a word of *Walls Before Dark* (section 14). The title and the hook go in `game.json` beside each
+other, as now.
 
-- **No flame below.** Saltcote burns nothing after dark. Its lamps hold **daystones**: pale stones set out in the sun all
-  day on the Lamp House roof. A daystone gives back a day's light, green-white, and dims as the night goes on. The
-  town's windows glow that colour at night.
-- **The town's rule, and the true one under it.** The town says flame is banned below because of bad air. Caddock, the
-  old hewer, says the Folk Below will not walk where daylight has been since dawn, and a daystone carries daylight down.
-  Flame is not daylight, so flame keeps nothing off. Both are said in Act 1; only the second is true.
-- **What night is.** On the surface, night is the real night: fog and moon, blue-violet, never black. Below, it is always
-  night except where a daystone burns. So a night below comes when the stones dim. In a fight the tell is the lamps
-  thinning and knocking starting; arrivals come around then, never on an announced turn (L75). Nothing counts down.
-- **The terms.** Dig to the sill and no further. Bring every light back up. Give back a tenth of the salt, left at the
-  sill. The town stopped giving the tenth generations ago and nobody alive remembers why. That is the Folk Below's
-  grievance, and it is real: the ending does not pretend the town was blameless.
-- **The Shutting.** Forty years ago a crew of twelve cut through the sill on a captain's order. That night the White Halls
-  went quiet. Three days later Orrin Fell came up alone, unhurt, with a sheet of the country below that nobody could
-  have drawn. The cut through the sill was found closed, as if it had never been made. The town walled the halls off with
-  a stopping and has not gone down since.
+## 3. The villain, and why each boss must fall
 
-### 3.2 The three acts as three depths
+### The Mason
 
-Colour comes from sky, fog, stone, salt and glow, never from wood, earth or flame (finding 7, LN9). Darks are indigo and
-plum, never near-black. Each act's lead hue sits on a different part of the wheel.
+- **Who.** A tall, thin, pale man in a long coat white with stone dust, a mason's square in his belt. Unhurried,
+  courteous, never angry. Nobody in Sallow knows his name; Garth calls him the Mason.
+- **Why, in his own words.** "Mine fell in, a long time ago. I'm putting it back." His village was under the valley,
+  and its roof came down. He has been building it again ever since, and the stone he uses is Sallow.
+- **What he wants.** To finish. Every house that went is down there; the last one he needs is Wren's.
+- **What he fears.** The roof coming in again.
+- **His lines.** "That's good work." (Act 1, to Wren's wall.) "Mine fell in, a long time ago. I'm putting it back."
+  (Act 3.) "It's very good. I'll need it." (At the fight.) "Don't. It fell in once." (The ending.)
+- **When he is met.** Act 1's call, on every run: the first night. Behind the stone things a tall man climbs out of
+  the ground, runs his hand along Wren's half-built wall, says "That's good work," and goes back down.
+- **How he is in every act.** Act 1: his mommets take houses, and his Hodman carries them down the pit. Act 2: his
+  Cutter cuts under Sallow, and his square-cut diggings lead down. Act 3: his village, his workshop, him.
+- **How he ends.** Beaten, not killed. Wren holds the keystone of his roof, and he begs her not to pull it. She sets
+  it back: "Keep yours. Leave ours alone." He sits down in his empty village and the mommets stand still. The deep
+  is given terms, not destroyed (research finding 14: a bargain with the deep is not spent).
 
-| Act | Place | Ground colour | Its light | What lives there | Why it fights |
-|---|---|---|---|---|---|
-| 1, **The Downs** | Saltcote on Callow Down: the chalk hill, the town, its shallow workings (the town cuts) | Chalk white, sage turf, blue-grey flint | Overcast sky by day; fog and moon by night; daystones green-white | Barrow-hares, chalk-worms, salt-crabs, the White Hare; Jago Treen's night crew | The animals come up the old shafts at night because something is coming up behind them. Treen's crew fights because Fell pays them |
-| 2, **The White Halls** | The town's old salt workings, shut forty years | Milk-white salt banded with slate-blue halite | Daystone light through salt walls: ice-blue and pearl | The Hushed (townsfolk who followed Fell down and keep silence); lickers; the first Tappers and Snuffers | The Hushed guard Fell's work and believe the lost are waiting below. The Folk Below's first comers are scouting the road |
-| 3, **Under the Sill** | The country below the pale seam: the Folk Below's own | Malachite and verdigris green, with violet crystal | Their own glow: cold green fox-fire on the walls, violet from the crystal | Tappers, Snuffers, the Quiet Hall's elders, the Borer, Fell | You are a digger in their country, and Fell has told them the town is theirs by the terms the town broke |
+### The chain from each boss to him
 
-**The Folk Below** are a people, not monsters. In Acts 1 and 2 they are only heard. In Act 3 they are seen: small, quiet,
-long-fingered, lit faintly from inside like salt held to a lamp. They copy what they see, which is why their tunnels are
-cut square like a town's. The town never names them; old people say "them below".
+| Boss | Answers to the Mason by | The line every run hears |
+|---|---|---|
+| The Hodman (Act 1) | serves | Garth, Act 1's midpoint: "The Mason made it to carry houses down this pit." |
+| The Cutter (Act 2) | serves | Garth, Act 2's call: "What cut your floor is the Cutter. The Mason keeps it cutting under Sallow." |
+| The Mason (Act 3) | the villain | — |
 
-**Kinds that fight** (A4 gives each its picture, with idle, hit and attack poses; none is built from boxes):
-- **Tapper.** A small digger of the Folk Below that copies the player's last move.
-- **Snuffer.** Drinks a daystone's light; where it has fed, the dark is theirs.
-- **The Borer.** The great digging beast of the Folk Below, the size of a street. It climbs Fell's road.
-- **The Hushed.** People. They fight with picks and salt axes and do not speak.
-- Act 1's animals: **barrow-hare**, **chalk-worm**, **salt-crab**, and the **White Hare** (miners' folklore: a white
-  hare seen near a mine foretells a fall).
+### Why each boss must fall, in the words read before the fight
 
-### 3.3 Materials (for A3 to take or change)
-
-The tool ladder by depth: **flint** (the chalk downs), **bronze** drawn in its weathered verdigris, **halite steel**
-(steel quenched in brine from the halls, blue-grey), and **sillstone**, cut from the pale seam itself, drawn lilac-white.
-Sillstone is the spike: the hardest edge in the game, cut from the one thing the town swore not to cut, and every cut is
-heard below. Pim sells it in Act 3 with the warning in the shop's own words. No tier is drawn cyan, and the order is
-none of the founder's (D8).
-
----
+- **Act 1, the Hodman.** A giant mommet built to carry, with a mason's hod on its shoulder.
+  - Act 1's midpoint, Garth: "Last night the big one took my house. We call it the Hodman." "Seventy years in
+    Sallow, and now I've no roof."
+  - At the fight: "The Hodman climbs out of the pit with an empty hod. It has come for your house." Wren: "You took
+    Garth's house. You're not having mine."
+- **Act 2, the Cutter.** A long, low mommet with picks for forearms, that cuts the ground out from under a house.
+  - Act 2's opening: "That night, something cuts up through the floor of Wren's house."
+  - At the fight: "The Cutter is cutting up toward Sallow again. It's the one that came through your floor."
+- **Act 3, the Mason.**
+  - Act 1's house scene, Keld: "They took my smithy the night before you came. Anvil and all."
+  - Act 3's opening: the empty plot with four corner stones laid. Wren: "That's where mine goes."
+  - Act 3's call: "Yours is the last one I need."
+  - At the fight: "The Mason is laying the first stones of your house on the empty plot."
 
 ## 4. The cast
 
-Nine named people: the player and eight more. Ages are now; the Shutting was forty years ago.
+Seven people and one passer-by. LN13 asked for about eight; LN48 asks for little story, so the cast is the
+smallest that still has a villain, a reason for each boss and somebody at home.
 
-| Person | Role | Age | Want | Fear | A line | First met | Introduced by |
+| Person | Key | Role | Wants | Fears | A line of theirs | Introduced by, where | Acts |
 |---|---|---|---|---|---|---|---|
-| **Merryn Tull** | The player: a well-digger from the coast, hired because no one local will go down | 30 | At first the fee; from Act 1's end, to keep Saltcote above ground | Being shut in | "Ground's ground. It does what you let it." | The intro | The narrator |
-| **Orrin Fell** | The villain: the town surveyor | 64 | To finish the map: a road from the country below into Saltcote | Dying above ground with the last sheet blank | "Every map is a promise. I keep mine." | Act 1, the hire | Hester |
-| **Hester Vosper** | Banksman: keeps the shaft head, the board of tokens and the bell | 58 | Every token back on its hook by dusk | The bell rung from below | "One, stop. Two, lower. Three, raise. There is no four." | Act 1, the hire | The narrator |
-| **Dov Anning** | Onsetter: rides the cage, keeps the station at each level (the home) | 19 | To be trusted with the shaft when Hester stops | The dark between stations | "Lamp's lit, cage is down, kettle's on. That's a station." | Act 1, the station | Hester |
-| **Agnes Kitto** | Lampwright: suns the daystones on the Lamp House roof and sends them down | 47 | To know why the stones dim faster each night | The stones going dark for good | "A stone holds what you give it. Give it a whole day." | Act 1, the station | Dov |
-| **Caddock** | The old hewer: worked the White Halls before the Shutting; knows the terms | 71 | That the town remembers the terms | That he was wrong to keep quiet about what came up with Fell | "Knock once, they listen. Never knock three times." | Act 1, midpoint | Agnes |
-| **Pim Sallow** | Chandler: rides down on the cage with a crate (the shop) | 52 | To get rich on fear | Being left below when the cage goes up | "Everything's for sale till the bell rings." | Act 1, the station | Dov |
-| **Jago Treen** | Captain of the day cuts; Act 1's boss | 44 | Double pay, and the halls' salt for his own | Fell's work coming to nothing, and with it his pay | "Day cuts are mine. Night's nobody's." | Act 1, the hire | Hester |
-| **Verity Sayle** | Widow of one of the twelve; leads the Hushed; Act 2's boss | 62 | Thomas back, or to go down to him | That the knocking is not him | "Thomas knocks for me, most nights." | Act 1, midpoint | Caddock |
+| **Wren** | `player` | the player, 22; came to Sallow because the land was cheap, and built a house | a house of her own that stays where she built it | having nowhere to go back to | "This one's mine. I'm staying." | the narrator, the first scene | 1, 2, 3 |
+| **The Mason** | `villain` | the villain; lives under the valley | to finish the village he is building below | the roof coming in again | "That's good work." | Garth, the first night | 1, 2, 3 |
+| **Garth** | `elder` | the last one left in Sallow, 70; a builder all his life | Sallow with people in it again | being the last one left | "You'll want walls up before dark." | the narrator, the first scene | 1, 2, 3 |
+| **Keld** | `smith` | Sallow's smith, 50; her smithy was taken, so her forge stands in Wren's yard | a forge of her own again, and an edge that cuts his stone | her hands going idle | "Bring me what you dig, and I'll make it into something." | Garth, the house scene | 1, 2, 3 |
+| **Tansy** | `trader` | a pedlar, 30, with a donkey and a cart; trades by day | somewhere on her road to stop for the night | being caught on the road after dark | "I'm gone before dark, mind." | the narrator, her cart | 1, 3 |
+| **The Hodman** | `boss-1` | Act 1's boss; a giant mommet that carries houses | a full hod | a new light | — (mommets never speak) | Garth, Act 1's midpoint | 1 |
+| **The Cutter** | `boss-2` | Act 2's boss; the mommet that cuts under houses | to cut | nothing | — | Garth, Act 2's call | 2 |
+| *the old miner* | `hermit` | a passer-by in one Act 2 piece | to be let alone | going back up | "Up top is where they take things." | the narrator, *The Old Miner* | 2 |
 
-Minor people: Old Wynn the shepherd (two linked cases), Mrs. Bray of Weir Row, the sexton, Nan Dyer the
-flint-knapper and the Wheatsheaf's landlord (one case each), and Mal Corey, Treen's second (the late case, and a Hard elite). Thomas Sayle, Verity's husband, is named but
-never shown.
+**Who introduces whom** (as the lint prints it): the narrator introduces Wren and Garth; Garth introduces the Mason,
+Keld, the Hodman and the Cutter; the narrator introduces Tansy and the old miner.
 
-**Who is gone, and where.** Caddock walks down alone on the night between Acts 1 and 2; his token is gone in Act 2's
-opening and he never speaks again. His lamp and slate are found in Act 3. Fell goes down with the Folk Below in the
-ending. Nobody else dies on screen. No child appears or is spoken of as present.
+**Carried from the last round.** Wren, Keld and Tansy keep their names, with new lives: none of the three was faulted,
+and the slice, the pack and the forge's words already use them. Everyone else of the last round goes with the sun.
 
-**Refrains, once each speaker.** Hester's bell code. Dov's "That's a station." Caddock's "Never knock three times."
-Agnes's "Give it a whole day." Pim's "till the bell rings." Fell's "Every map is a promise."
+**Who leaves.** The Hodman at Act 1's close, in pieces. The Cutter at Act 2's close, still, with its picks in the
+roof. Nobody dies on screen, and no child is on screen.
 
----
+**Named, not cast.** The mommets (the Mason's things of cut stone), the people of Sallow who left, and the knockers
+of one pool piece, heard and never seen (folk and public: research.md's list, preamble).
 
-## 5. The spine, and why each boss must fall
+## 5. The world
 
-Each act has a fixed spine every run sees (L15): an opening, the station, a cold open, a midpoint, a late case, the boss
-and a closing. Days are digs; an act runs about thirteen (finding 16's "about a dozen" fights).
+### 5.1 How it works
 
-The ties every run hears (default 4): Treen answers to Fell (Act 1, late). Verity serves Fell (Act 2, midpoint). Fell is
-Act 3's boss.
+- **Sallow.** A green valley with a village, a mill, a sheepfold, a birch wood, a spring and a hill. For a year its
+  houses have gone one a night. In the morning there is a square hole where a house stood, cut clean, with frost
+  round the edge. People left. The land went cheap.
+- **Mommets.** Things of cut stone, pinned together with metal, with a pale glint in the chest. They are made: the
+  Mason makes them, and they look made because they are (this is where the voxel look has its reason, section 12).
+  They come up after dark. They come to the sound of a pick on stone, loudest on ore. A new light stops them for a
+  moment. Where they walk they leave frost.
+- **Fetchers.** Mommets with a lamp in the chest, sent up for metal: hinges, nails, a mill's iron, a smith's tools.
+  They carry their own light, so a new light does not stop them.
+- **Below.** Under the hill are the Meres, caves of still lakes. Under the Meres, cut square, are his diggings. At
+  the bottom is Low Sallow.
+- **Quickmetal.** The pale glint in a mommet's chest. It is what makes them walk, and it is found only in Low Sallow.
+- **Every block cut is heard.** The Mason's things come to the sound (the noise rule, 6.1).
+- **Lights.** Moonlight; lampstone, the pale green-white stone of the hill's quartz seams, which Sallow uses for its
+  lamps; the lichen on the Meres' lake beds, cyan; the Mason's white lamps, set in every wall of Low Sallow. The one
+  flame in the game is Keld's forge in Wren's yard, a small warm glow at home, never the lead of a scene.
 
-### 5.1 Act 1, The Downs: Jago Treen
+### 5.2 Three places
 
-**Why Treen must fall, in words the player reads before the fight:** "Treen's crew is cutting through the old stopping
-that shut the White Halls, at night, on Mr. Fell's sheets. They took Caddock down to listen for it."
+The ground colours go round the wheel: night blue and moss green, then teal and cyan, then violet. None is led by
+wood, earth or flame (research finding 7, LN9's colour rule, which LN48 keeps).
 
-| Day | Scene | Slot | What happens | Lines that carry the spine |
-|---|---|---|---|---|
-| 0 | The intro | intro | Cutscene (section 8) | States the hook |
-| 0.5 | **The Hire** | call | The shaft head at dawn. Hester hires Merryn and offers an advance: one of three. Fell hands over the first sheet. Treen sizes Merryn up | Hester: "Nobody stays below after dark. That's the first rule here." Hester, of the bell: "One, stop. Two, lower. Three, raise. There is no four." Hester: "Jago Treen's crew does the day cuts. Mr. Fell keeps the plans." Treen: "Day cuts are mine. Night's nobody's." Fell: "Orrin Fell. I've drawn every cut under this town. Your first sheet." Merryn: "Ground's ground. It does what you let it." Fell: "Every map is a promise. I keep mine." A chalked cross sits under the square on the sheet; Fell: "Not surveyed yet. Old cuts, no plans." (hint, with that cover) |
-| 0.75 | **The Station** | office | The home's first showing: the cage, the cot, the forge, Pim's crate, Agnes's stones | Dov's refrain. Agnes: "A stone holds what you give it. Give it a whole day." Agnes: "Flame's no good below. Only a day's light keeps the dark honest." Pim: "Everything's for sale till the bell rings." A slow knock under the floor; Dov: "Timber settling. Cold does that." (hint, with cover) |
-| 1 | **Cold open**, one of three | cold-open | (a) The Chapel Undercroft, (b) Weir Row, (c) The Lamp House Yard (section 6.1). Each is the first dig and the first fight, and each hears the knocking with a plain cover | |
-| 6 | **The Old Hewer** | midpoint | Agnes takes Merryn to Caddock at the deepest of the town cuts. Verity is there, listening. Dusk comes on during the talk, the stones thin, and barrow-hares come up the cut | Caddock: "Forty years since they shut the halls. Twelve went below the sill. One came up." Caddock: "Orrin Fell. Twenty-four, and not a scratch on him." Caddock gives the terms, then: "Knock once, they listen. Never knock three times." Caddock: "That's not timber. Timber doesn't keep time." Agnes: "Water in loose stones, Caddock. You taught me that." (hint, cover) Verity: "Thomas knocks for me, most nights." Agnes, low: "Grief hears what it wants." (hint, cover) |
-| 10 | **The Night Crew** | late | At dusk Caddock's token is gone from the board. Lamps move in the town cuts after dark: Treen's crew. A fight with the night crew | Hester: "Nobody signs out after dark." Mal Corey: "The old man knows where the stopping runs. We took him down to listen." Treen: "Mr. Fell draws it. We dig it. Pay's good." |
-| 12 | **Treen at the Face** | boss | The deepest face of the town cuts. Treen holds Caddock to the rock with a lamp. Behind them, the old stopping, half cut | Opening: "Treen holds Caddock to the stopping that shut the halls, listening for the soft place." Treen: "He says it's close. Fell pays double tonight." Caddock: "Don't let him through." |
-| 13 | Closing | cutscene | Section 8 | The first thing nothing explains: three knocks answer |
-
-### 5.2 Act 2, The White Halls: Verity Sayle
-
-**Why Verity must fall, before the fight:** "Verity's people cut the pillars under Weir Row, and the Lamp House went into
-the ground with Agnes inside. If the last pillar under the square goes, Saltcote drops into the halls."
-
-| Day | Scene | Slot | What happens | Lines that carry the spine |
-|---|---|---|---|---|
-| 0 | Opening | cutscene | Section 8: three tokens gone, the halls open | Names Verity |
-| 0.75 | **The Halls Station** | office | Dov sets the station at the halls' level; Pim comes down; Agnes's note in the crate | Dov: "Halls level. Mind the salt, it bites." Agnes's note: "Stones dim faster down there. Bring one back so I can see why." Small square cuts in the station wall; Dov: "Old hand-cuts. The halls are full of them." (hint, cover) |
-| 1 | **Cold open**, one of two | cold-open | (a) The First Hall, (b) The Quiet Gallery (section 6.2). Each meets the Hushed and says they knock to talk | A slate: "We keep silence. We knock to talk." (the plain cover for every knock in Act 2) |
-| 6 | **Verity's Table** | midpoint | A table set for two in a side hall. Verity pours tea for an empty chair, then her people close in | Verity: "Mr. Fell says Thomas is below, waiting. Forty years this winter." Verity: "He's drawn the way. We only have to clear it." A knock under the table, two then one; Verity: "My people. They work late." (hint, cover) |
-| 10 | **The Robbed Pillars** | late | The pillars under Weir Row cut thin as wrists. Above, a crack: the Lamp House goes down. Merryn digs Agnes out of a salt pocket, alive, her arm broken. A fight with the cutters | Agnes: "They cut the pillars on her word. The whole town stands on sticks." Small figures cut the salt the way Merryn does and stop when looked at; Agnes: "The Hushed. They copy diggers to learn." (hint, cover) |
-| 12 | **Verity at the Last Pillar** | boss | The last pillar under the square. The Hushed cut one blow at a time, in silence | Opening: "Under the square, Verity's people cut the last pillar, one blow each, in silence." Verity: "When it falls, the town comes down to Thomas. All of us." Between blows, a knock answers from below; Verity: "My people under us, cutting too." (hint, cover) Close: Verity: "He said they'd kept Thomas for me." |
-| 13 | Closing | cutscene | Section 8: the hole in the sill; Fell's voice | The turn is overt: "They've been talking to you all the way down." |
-
-### 5.3 Act 3, Under the Sill: Orrin Fell
-
-**Why Fell must fall, before the fight:** "Fell sent Caddock down to speak for him, and Caddock did not come back.
-Tonight, on Fell's last sheet, the Borer holes through under Saltcote's square."
-
-| Day | Scene | Slot | What happens | Lines that carry the spine |
-|---|---|---|---|---|
-| 0 | Opening | cutscene | Section 8: the bell rings four times; Fell's last sheet pinned in the station | Names Fell and the holing |
-| 0.75 | **The Low Station** | office | The last station, below the sill. Pim sells sillstone. Agnes's last stones come down | Dov: "Last station. Below here there's no rope." Pim: "Sillstone. Best edge you'll ever hold. Every cut, they hear." Agnes's note: "These are all the sun we had. Bring them back lit." Far off, knocks answer each other like people at work (overt hint) |
-| 1 | **The Green Below** | cold-open | The rock turns green, lit by its own glow. Something small copies Merryn's cuts. The first fight with the Folk Below seen | |
-| 6 | **Caddock's Lamp** | midpoint | A lamp on a ledge, still lit: Caddock's. Beside it his slate, knocked full of holes: the old terms, knocked the way they speak. A note in Fell's hand. Snuffers come for the lamp | Note: "Sent ahead to speak for us. O.F." Merryn: "He went down to give them the terms. Fell let him." The slate is the kit's fixed piece (section 7) |
-| 10 | **The Borer's Road** | late | A tunnel wide as a street climbs toward the sill, its walls cut square like a town's. Each knock of the Borer shakes salt from above | Fell's voice: "It's only following my sheet. It wants to see the sky." |
-| 12 | **Fell at the Holing** | boss | Where the two roads meet. Fell waits with his last sheet open; the Borer knocks above him. Merryn builds a stopping across the road from what the run brought down (section 7) | Fell: "I was twenty-four. I came up alone. I've drawn their way up ever since." Fell: "You dug the top half. I only drew it." Fell: "You'd wall them out of the sun?" Narrator: "Set the terms first. Then what you carried, block by block." Close: Fell: "Let me go down with them, then." |
-| 13 | The ending | ending | Section 8 | |
-
-**The genre turn (defaults 2 and 7).** The knocking is speech: the Folk Below are a people, and they knock to talk.
-Act 1 teases it with plain covers said in the same scene (timber, water in loose stones, grief, wind on the rope, pipes,
-hares before frost). Act 1's closing holds the first thing nothing explains: three knocks answer Merryn's three. Act 2
-covers its knocks with the Hushed, who really do knock to talk, so every knock in the halls has an innocent reading until
-Fell's voice at Act 2's close. Act 3 is overt. The hint count rises by act (section 13).
-
----
-
-## 6. The pool around the spine
-
-Every pool case states its own fact in its opening, names only people met on the spine before its first day or in
-itself, and has a way in and a way out. The reason each fight happens is from `story-sources.md` section 9. Every
-optional step pays at once (section 13, default 10). Act 1's pool is the largest (L15).
-
-### 6.1 Act 1, The Downs: the cold opens and fourteen pool cases
-
-The cold opens (one a run, day 1):
-- **The Chapel Undercroft.** In: "Knocking under the chapel floor since Sunday. The sexton wants it found before the
-  bells." Chalk-worms come up a crack. Hint: the knocks keep time; the sexton: "Old timbers. They creak in time."
-  Out: "You fill the crack with flint. The knocking stops, then starts again, farther down."
-- **Weir Row.** In: "Mrs. Bray's kitchen floor dropped a hand's depth in the night. Her dresser stands in a hole."
-  Barrow-hares in the hole. Hint: the hole's sides are cut square; Mrs. Bray: "My grandad dug a cellar there. Must be
-  his." Out: "The floor is shored. Mrs. Bray puts the kettle on, and doesn't sit down."
-- **The Lamp House Yard.** In: "Agnes Kitto's sunning yard has a hole in it, and the stones nearest it have gone dim."
-  Hint: the dimming runs in a line toward the hole; Agnes: "Cold ground drinks light. Every frost." Optional: *Save a
-  stone*: a daystone goes in the kit for Act 3. Out: "Agnes counts her stones. One short, and she says nothing."
-
-| Case | Slot, from day | Reason | Way in | Way out | Optional step: pays |
+| Act | Place | Ground | Light | What lives there | Why it fights |
 |---|---|---|---|---|---|
-| The Barrow Flock | pool, 2 | It came up at nightfall | "Old Wynn's sheep walked into a shaft on the downs at dusk. Something walked out after them." | "You cap the shaft with flint. Wynn counts his ewes twice." | *Cap it with flint*: gold |
-| Wynn's Hut | follow-up of the Barrow Flock, 3 | It came up at nightfall | "Wynn won't leave his hut, and the things from the shaft won't leave it alone." | "Dawn. Wynn opens the door and gives you his last cheese." | *Hold till dawn*: a heal |
-| Cross Lane Well | pool, 2 | The dig broke into it | "The bucket at Cross Lane came up full of salt, its rope chewed through." | "Clean water again. The salt came from somewhere far below." | *Dig the glint*: gold |
-| Pim's Charms | pool, 2; no fight | A choice | "Pim sold tin knock-charms all week. Tonight the buyers want their money back." | "Pim pockets what's left and calls it a lesson." | *Make Pim pay up*: gold; or *take a charm*: a card |
-| The Flash on Mill Street | pool, 3 | The roof came in | "A crater opened on Mill Street overnight. A cart and its horse are at the bottom." | "Horse up, cart up. The crater keeps the rest." | *Prop the edge*: a heal |
-| The Thin Pillar | follow-up of the Flash, 4 | Someone contests the claim | "Under the flash, an old pillar cut thin. Fresh pick marks, and Treen's men, who don't want you here." | "Treen's men run. The pillar stands, for now." | *Shore it*: a card |
-| Treen's Tally | pool, 4 | Someone contests the claim | "Two of Treen's men say your cut is theirs, and mean to keep it." | "They go. Your cut stays yours." | *Dig the glint*: gold |
-| The Bell at Noon | pool, 3; no fight | A choice | "The shaft bell rings at noon, three times, and nobody's hand is on the rope." Hester: "Wind on the rope." (hint, cover) | "Hester ties the rope off and doesn't look at you." | *Sit with Hester*: a tip |
-| The Chalk Pit | pool, 2 | The dig broke into it | "Nan Dyer knaps flint in the old chalk pit. Her pit broke into a cut nobody dug." | "Nan shows you how to strike a better edge." | *Learn the edge*: a card |
-| The Salt Cellar | pool, 5 | The noise called it up | "At the Wheatsheaf the landlord tapped a cask in the salt cellar. Something tapped back." The landlord: "Pipes." (hint, cover) | "Quiet again. The landlord swears off tapping." | *Fill a sack for the road*: salt goes in the kit for Act 3 |
-| The Dim Stones | pool, 5 | The air turned | "In one cut the stones go dim in minutes. Agnes wants to know why." | "Dead air, pooled low. Agnes keeps the dimmest stone." | *Bring Agnes the stone*: a tip |
-| **The White Hare** | elite, 5 | It came up at nightfall | "A white hare the size of a dog runs the downs at night. Miners say it means a fall." Hint: it stops at the shaft head and listens; Hester: "Hares listen before frost." | "The hare is gone. The downs are very quiet." | *Follow its track*: gold |
-| **The Old Adit** | elite, 4 | The dig broke into it | "A tunnel into the hillside, older than the town. Something lives at the end of it." | "Salt-crab shells, and a wall of square cuts nobody made." | *Dig the glint*: gold |
-| **Mal Corey** | elite, Hard only, 8 | Someone contests the claim | "Treen's second, Mal Corey, waits in your cut with a crowbar and two friends." | "Corey limps off toward the town cuts." | *Search his bag*: gold |
+| 1, *Sallow* | **Sallow**: the valley's surface (the fold, the mill, the birch wood, the empty houses, the spring) and the hill under it, down to the pit | Moss-green turf over blue-grey slate; frost white where mommets walked; a night-blue sky | Moonlight; lampstone; every fight is after dark | Starving wolves (the flocks are gone, so they come to the houses); a bear the mommets cut through to; mommets; fetchers; something thawing in an ice cave in the hill; the Hodman | Hunger. The Mason sends his mommets up for houses and his fetchers for metal, and they come to the sound of digging. |
+| 2, *The Meres* | **The Meres**: caves of still lakes under the hill, and the Mason's square-cut diggings below them | Teal and sea-green stone; still water lit cyan from below | Lichen glowing on the lake beds; past it, the caves' dark | Blind white eels; shellbacks; crawlers; the Great Eel in the deepest mere; watch mommets with lamps in their chests; the Cutter and its crew | Cave things are hungry and bold in the dark. His mommets work his diggings and keep strangers off. |
+| 3, *Low Sallow* | **Low Sallow**: the bottom, where every stolen house of Sallow stands again, set out neat and empty, around his workshop | Dressed stone in violet and lilac, every block cut square | White lamps in every wall, so nothing casts a shadow | House mommets that keep the empty streets; menders, big mommets that mend his walls and him; the Blind, pale eyeless things of the deep that feel the ground shake | His mommets keep his village whole and keep him whole. The Blind come to the noise. |
 
-### 6.2 Act 2, The White Halls: the cold opens and eleven pool cases
+**The deeper, the neater.** Sallow is mossy and uneven. The Meres are wild caves with his square cuts in them. Low
+Sallow is all straight lines. The look's arc is the story's: what is made by hand above, what he makes below.
 
-The cold opens (one a run, day 1), each meeting the Hushed:
-- **The First Hall.** In: "The first hall is white and very quiet. People sit along the walls, not speaking." They knock
-  to each other, two then one; a slate: "We keep silence. We knock to talk." (hint, cover) Lickers come out of a side hall.
-- **The Quiet Gallery.** In: "A gallery of lamps hung in rows, every one lit, nobody tending them." Hint: the lamps are
-  carved from salt; a slate: "We carve them for the twelve. We knock to talk." Snuffers come for the lamps.
+### 5.3 The dark and the light of each place
 
-| Case | Slot, from day | Reason | Way in | Way out | Optional step: pays |
+The mechanic's rules by place (its section 2.11) stand. This is the story under them, with the line every run hears.
+
+| Act | The dark here | What it does in a fight | Your light | What a light set down does | The line |
 |---|---|---|---|---|---|
-| The Salt Stair | pool, 2 | The roof came in | "A stair cut in salt runs down to the lower halls. Three steps from the top, it gives." Under the steps, someone is cutting new ones; Dov: "Salt cracks as it dries." (hint, cover) | "You cut new steps. The stair holds." | *Cut a handhold*: a heal |
-| The Carved Hall | pool, 2 | Someone contests the claim | "The Hushed carve Saltcote's founders in salt here, and don't want them seen." Hint: the faces are fresh; a slate: "We recarve them every year." | "The Hushed go back to their carving." | *Read the founders' names*: a tip |
-| The Hushed Kitchen | pool, 3; no fight | A choice | "The Hushed eat in silence round a salt stove. They offer you bread and a slate." | "You leave fed. Nobody said a word." | *Take the salt bread*: a heal, and salt goes in the kit for Act 3 |
-| The Pillar Cutters | pool, 3 | Someone contests the claim | "Four of the Hushed cut at a pillar, one blow each, in turn." | "The pillar holds. The cutters' marks are numbered." | *Shore it*: a card |
-| **The Pillar Captain** | elite, follow-up of the Cutters, 5 | Someone contests the claim | "The Hushed's best cutter waits at the next pillar, axe up." | "The axe stays in the salt. You can't pull it out." | *Dig the glint*: gold |
-| The Halls Board | pool, 4 | A choice, then the Lickers | "The halls kept their own board. Twelve hooks are empty. One token hangs alone, stamped O.F." | "You lift the board from its pegs. It is lighter than it looks." | *Bring the board up*: a token goes in the kit for Act 3 |
-| The Old Lamp | pool, 5 | A choice | "A lamp, still lit, on a hook no one has touched in forty years." Hint; Dov: "A good stone holds a long time." (cover) | "You carry it. It doesn't dim." | *Take it to Agnes*: a card |
-| The Lickers | pool, 2 | It came up at nightfall | "Long pale beasts lick the walls of the lower hall, and the walls are thinning." | "The walls stop thinning." | *Dig the glint*: gold |
-| The Lower Station | pool, 6 | The noise called it up | "The old cage hangs stuck at a lower station. Its bell is ringing on its own." Dov: "Rope's swinging. That's all." (hint, cover) | "You tie the bell off. The rope keeps swinging." | *Free the cage*: gold |
-| **The Copying Room** | elite, 4 | A made thing turned | "A room of tools carved in salt: picks, lamps, a cage. Small hands are using them." A slate: "Our carvings. Left out." (hint, cover) | "The salt tools crumble when you touch them." | *Take a salt pick*: a card |
-| **The Long Hall** | elite, Hard only, 7 | It came up at nightfall | "The longest hall. Its lamps go out, one by one, ahead of you." | "The lamps behind you are lit again." A slate on the floor: "We keep the lamps." (hint, cover) | *Relight the hall*: a heal |
+| 1, Sallow | the night | What stands behind the first thing cannot be seen, and its blows get past your guard | lampstone | Shows it; a night thing caught by a new light stops for a moment | Garth: "Keep a light by you after dark. They don't like a new light." |
+| 2, the Meres | the caves' dark | Cave things are bold in it and bite harder | lampstone | A cave thing in the light backs off | Garth: "Things down there are bold in the dark. Light them and they back off." |
+| 3, Low Sallow | no dark: his lamps light everything from every side, so nothing casts a shadow | Nothing shows what it will do | lampstone, from one side | Throws its shadow, and the shadow shows the move | Garth: "Nothing down there throws a shadow. Set your own light and watch theirs." |
 
-### 6.3 Act 3, Under the Sill: nine pool cases, and what each puts in the kit
+**Night things** are what comes out after dark: Sallow's wolves, bears, mommets and the ice-cave thing, and the
+Meres' eels, shellbacks and crawlers. Fetchers and watch mommets carry their own lamps and are not. Low Sallow is
+never dark, so nothing there is a night thing.
 
-Every Act 3 scene, these nine and the spine's seven, carries at least one line of knocking with no cover: near by, knocks
-pass back and forth, two then one, the Folk Below talking. In Act 3 only the Tenth and the three elites put a block in
-the kit; the others pay through their optional step. That keeps "fewer" a real outcome (section 7).
+### 5.4 Materials
 
-| Case | Slot, from day | Reason | Way in | Way out | Find (section 7), or optional step: pays |
+| Material | Where | What it is |
+|---|---|---|
+| slate | Sallow | the hill's stone; the starter's tier |
+| bluesilver | Sallow | the hill's ore, blue-white |
+| cold iron | the Meres | grey-green ore, cold to the touch; holds an edge against his stone |
+| quickmetal | Low Sallow only | pale, and faintly moving; what makes the mommets walk. The ladder's last step and its jump (the reason it is twice the step before: it is alive, near enough) |
+| lampstone | Sallow's quartz seams | pale green-white stone that keeps a little light |
+| greenstone | the Meres | the caves' stone, for walls and props |
+
+The ladder is bare, slate, bluesilver, cold iron, quickmetal. It avoids the founder's ladder and its colours
+(research D8): no wood, no gold, no cyan gem.
+
+### 5.5 What is left out, and why
+
+- **The sun, the well, the night that stayed, and every person of the last round but three.** LN48.
+- **No colliery** (LN8, finding 14): no coal, company, scrip, union, strike or flood. The still lakes of the Meres
+  never rise.
+- **No living devotion, and no myth named.** The knockers are folk and public. "A precious metal dug too deep wakes
+  a demon" is not this story: nobody woke the Mason, and he is no demon.
+- **No ghost of the player** (research list: Herobrine). The Mason copies houses, never Wren.
+- **No world being ended.** The stake stays a village and a house.
+
+## 6. The run between fights
+
+### 6.1 Moving through this world: down, by your own tunnels
+
+The run goes **down through layers**, one an act, as the run layer A1 built (LN28, LN46).
+
+- **The layer.** Each act is one slice of ground, drawn as a cross-section. In Sallow the top row is the valley's
+  surface, reached on foot from the house: the fold, the mill, the birch wood, an empty house, the spring. Under it
+  is the hill, and the pit runs down its middle. In the Meres and Low Sallow the slice is all below.
+- **A dig.** From where her tunnel ends, Wren has three ways on: left, down or right. The rock to either side of the
+  three stays shut. Going back up her own tunnels costs nothing, and her tunnel always leads home.
+- **What the light shows.** Each of the three ways shows what is in it: a fight, a vein, a cave, a find, a person, or
+  plain ground. A way that rings with ore, or shows the track of something big, is the harder way, and shows what it
+  pays before it is chosen: the vein's ore, a keepsake (LN46, LN45 (3)).
+- **Day and night in Sallow.** In Act 1 each dig is a day's work and its fight is that night: dig by day, fight
+  after dark. No count of days is kept or shown (L75). Below, in the Meres it is always dark past the lichen, and in
+  Low Sallow it is never dark.
+- **The spine is set by depth.** The first time Wren reaches the middle band of an act, its midpoint plays; the late
+  band plays the late case; the boss waits at the bottom. The bible's days order depth bands, not a count of digs.
+- **The pool is set by place.** Pool pieces sit in cells at or below the depth the bible gives them.
+- **The noise is billed later.** Every block Wren cuts is heard below, a pick on ore loudest. The more she has cut
+  in an act, the more comes up after her in each fight after. One count an act, no number shown, nothing ever taken
+  back (the mechanic's 2.10, unchanged). The story's reason: the Mason's things come to the sound.
+
+### 6.2 The home: Wren's house
+
+Her house on the hill above Sallow, at the head of her shaft. It starts as four walls and a roof. In Act 2 the hole
+the Cutter cut through its floor becomes her way down, under a trapdoor.
+
+| Service | Who | What it costs | Every act |
+|---|---|---|---|
+| Rest | the bed | a loaf of bread from the pack | yes |
+| Make and raise a tier | Keld, at her forge in the yard | what was dug; shown before it is paid (L118) | yes |
+| Raise one thing on the house | Garth, from what was dug | what was dug | once an act |
+| Trade, and a card taken out | Tansy's cart | coin; looking and leaving are free | yes |
+| The deck and the pack | the chest by the bed | — | yes |
+
+**The house is built up over the run** (LN14 (3), research finding 15's "base that grew"). One thing is raised each
+act, from four; it stands from then on, seen on the house at the top of the cross-section. Three acts, four things:
+one is never raised. What each does is the mechanic's 4.3, unchanged; only the names are new.
+
+| Raised thing | What it is | What it serves |
+|---|---|---|
+| The lamp tower | a lampstone light on a tower over the house | light: the layer below shows more |
+| The garden | a walled plot Garth works | rest: bread keeps, and a rest restores more |
+| The workshop | a lean-to beside Keld's forge | the forge: Keld works two pieces a visit |
+| Tansy's porch | a porch where her cart can stand overnight | trade: a wider stock, and one card taken out free an act |
+
+**People come to it.** Keld's forge is in the yard from the first morning. Garth moves in at Act 1's midpoint, when
+the Hodman takes his house. Tansy stops overnight in the ending. The base that grows is the village coming back.
+
+**What Keld makes from what was dug.** Edges from ore (picks, mattocks, chisels at the ore's tier), lights from
+lampstone, walls, props and hones from slate and greenstone, or one tier on any card. No recipe grid and no list of
+parts (LN3). A Flashstone is never made: it is the lamp out of a fetcher's chest.
+
+### 6.3 What the player carries, and what can be lost
+
+- **Carried.** Health; the deck; the pack (ore by kind, lampstone, slate, greenstone, bread); coin; keepsakes; the
+  little stone house (from Act 1's close); in Act 3, the tools taken off his bench; and the act's tunnels.
+- **Lost.** Health, and the run when it reaches nothing (L42). The pack is never taken (L62; finding 8's death
+  spiral). What digging costs is billed in later fights, so in health.
+
+### 6.4 How this differs from the first game's lead board and from Spire's map
+
+| | Four Dollars' lead board | Spire's map | This run layer |
+|---|---|---|---|
+| What appears | One new lead a day, at random | The whole act's graph at once | Nothing appears: the ground is set; your light shows the three ways on |
+| What decays | Leads go cold | Nothing | Nothing |
+| What a choice costs | Days | Nothing beyond the room | Noise: every block cut makes later fights heavier |
+| How you read a choice | A hint symbol | A room icon | What is in the way, and the harder way's mark and pay |
+| How you move | Pick a lead | Up one node along fixed edges | Dig left, down or right; go back up your own tunnels for nothing |
+| Rest, upgrade, shop | The office and the city | Nodes on the map | Always at your house, never in the ground |
+| What you build | Nothing | Nothing | Your house, one thing an act, and a village that gathers round it |
+| Who draws the map | The game | The game | You do. Its shape is your run. |
+
+## 7. The spine, the pool, and three runs
+
+The spine is what every run sees (L15); the pool sits around it, Act 1's largest: 15, 10, 8. Every case opens with
+a line that says why Wren is there and closes with one that leads out (L111). Every line is written to
+`docs/yard/harness/WORDS.md`: what the speaker would say aloud, understood by someone who has seen only the game, in
+plain sentences. A picture carries what it can.
+
+### 7.1 Act 1, *Sallow*
+
+**Spine.**
+
+| Slot | Day | Scene | What it says |
+|---|---|---|---|
+| intro | 0 | *Sallow* | Three pictured screens (section 8). "Nobody would tell Wren why the land in Sallow was so cheap." "After dark, things come up out of the ground. Every night, another house goes." Garth: "You'll want walls up before dark." |
+| call | 0.5 | *The First Night* | "Behind the stone things, a tall man climbs out of the ground." "He runs his hand along her wall." The Mason: "That's good work." "He goes back down, and they go with him." Garth: "That's the Mason, and those are his mommets. Every house he looks at, they take." Wren: "This one's mine. I'm staying." Then the run's opening choice: Garth opens his shed, and Wren takes one of a pick, bread or a lampstone. |
+| office | 0.7 | *Walls Up* | Garth: "This is Keld. She was our smith." Keld: "They took my smithy the night before you came. Anvil and all." "Bring me what you dig, and I'll make it into something." Garth: "Keep a light by you after dark. They don't like a new light." |
+| office | 0.8 | *Tansy's Cart* | "A pedlar's cart comes up the valley road behind a donkey." Tansy: "I'll trade with anyone. I'm gone before dark, mind." |
+| cold open (one of three) | 1 | *Wolves at the Fold* / *Stone at the Door* / *Fetchers at the Mill* | Opens: "Wolves at the fold, after the last of Garth's sheep." / "Mommets at your door, feeling along the stones." / "Lamps moving at the old mill: fetchers, mommets with lamps in their chests, after the mill's iron." Closes: "The fold holds. The wolves go back up the hill." / "They come apart where they stand. There's frost on your door." / "They go back down with nothing. The millwheel keeps its pins." |
+| midpoint | 6 | *The Pit* | Opens: "Where Sallow's inn stood there's a pit, cut square, going straight down." Garth: "Last night the big one took my house. We call it the Hodman." "Seventy years in Sallow, and now I've no roof." "It stood and looked at my house a long while first." (cover: "Thieves look before they take.") "The Mason made it to carry houses down this pit." "I'll stop at yours, if you'll have me." A fight. Closes: "Far down the pit, something big is climbing." |
+| late | 10 | *The Pit's Edge* | Opens: "Your tunnel breaks into the side of the pit. Frost all round it, and mommets climbing." A fight. Closes, Wren: "It's coming. I can hear the stones knocking in its hod." |
+| boss | 12 | *The Hodman* | Opens: "The Hodman climbs out of the pit with an empty hod. It has come for your house." Wren: "You took Garth's house. You're not having mine." Closes: "It comes apart into the stones it carried." |
+| cutscene | 13 | *What It Carried* | Section 8. Holds the first thing nothing explains. |
+
+**Pool** (15). Every optional step pays at once (B 5.14). An elite pays a keepsake.
+
+| Piece | Day | Kind | Opens | Closes | Optional step, and what it pays |
 |---|---|---|---|---|---|
-| The Green Gallery | pool, 2 | The dig broke into it | "Your cut opens into a gallery whose walls glow green. Tappers are cutting it wider." | "You cut through. The Tappers don't follow." | *Dig the glint*: gold |
-| The Crystal Throat | pool, 3 | The roof came in | "A passage of violet crystal, narrowing. The rock above it creaks." | "The roof settles. The way down is clear." | *Prop the roof*: a heal |
-| The Lost Lamps | pool, 2 | A guardian takes its due | "Town lamps, dozens of them, hung in a cave. The Folk Below have kept them lit." | "You leave them burning. One knock follows you out." | *Trim the lamps*: a card |
-| The Tenth | pool, 4 | A guardian takes its due | "A cave stacked with old salt bricks, each stamped with Saltcote's mark: the tenth, given back once." | "You take a brick. Nobody stops you." | find: salt, "from the tenth" |
-| Eleven Lamps | pool, 5 | A guardian takes its due | "On a ledge, eleven lamps in a row, long dark. A token under each." | "You leave the lamps and the tokens. Hester can come for them." | *Light them again*: a card |
-| The Fox-fire Stair | pool, 2 | It came up at nightfall | "A stair of glowing stone. The glow goes out where your foot falls." | "You reach the bottom lit by your own stone." | *Rest on the landing*: a heal |
-| **The Quiet Hall** | elite, 4 | A guardian takes its due | "Where the Folk Below gather. When you walk in, they all knock at once." | "They let you pass. One lamp is left burning for you." | find: daystone, "from the Quiet Hall" |
-| **The Borer's Wake** | elite, 7 | The dig broke into it | "Rubble the size of houses, and the Borer's young, feeding on what it cut." | "In the rubble, a clean block of sill." | find: sillstone, "from the Borer's wake" |
-| **The Second Saltcote** | elite, 5 | A made thing turned | "A street cut in the rock: Saltcote, copied house by house from Fell's sheets." | "Their board hangs by the copied shaft. One token is real." | find: token, "from the second Saltcote" |
+| *The Trapper's Camp* | 2 | fight | "A trapper's camp in the birch wood, still warm, with nobody in it." | "You take his snares. Wolves come to the smell of them." | Reset his snares: healing |
+| *The Birch Wood* | 2 | fight | "Wolves in the birch wood, between you and home." | "They slink off. You carry an armful of wood home." | Cut a second armful: coin |
+| *The Trapper's Cache* | 3 | follow-up of the camp, no fight | "His snares all point one way: to a cairn, and a cache under it." | "Coin and a good knife, wrapped in oilcloth." | Open the cache: coin |
+| *Bluesilver* | 3 | fight (mommets, come to the ringing) | "A vein of bluesilver in the hill. Your pick rings on it." | "The ringing brought them. The vein is yours." | Dig the whole vein: coin |
+| *Bear in the Hill* | 3 | fight | "The mommets cut through a bear's den, and it woke angry." | "It was only hungry. It goes back to sleep for good." | — |
+| *The Ice Cave* | 4 | fight | "Your pick opens a cave of blue ice. Something in it is thawing." | "It stops moving. The ice keeps the rest." | Chip out what the ice kept: a card |
+| *Knocking* | 4 | no fight | "Something knocks in the rock ahead, three and three." | "In the morning the crust is gone, and there's ore where it was." | Leave it a crust: coin |
+| *The Measurer* | 4 | elite | "A tall mommet going from house to house, holding a notched stick against the walls." "It holds the stick to every wall and window, the way a builder would." (cover: "Garth says it's feeling for the weak ones.") | "It breaks across the lane. Its stick is notched all over." | — |
+| *The Empty House* | 5 | fight | "A house still standing, door open, table laid for four. Mommets at the windows." | "Nobody comes back for supper. You take the lamp off the table." | Take the lamp: a card (a Lampstone) |
+| *The Dropped Lamp* | 5 | fight | "A fetcher's lamp lies in a tunnel, still lit. Mommets stand off from its light." | "You take the lamp. They don't follow you." | Carry the lamp home: a card (a Flashstone) |
+| *A Note Under the Door* | 5 | no fight | "In the morning there's a note under your door, in very neat writing: Good work. Change nothing." | "Garth reads it twice and tears it up." | — |
+| *The Old Level* | 6 | fight | "A miners' level in the hill, cut by hand long ago. Something gnaws in it." | "Their marks on the wall point deeper." | Read the old marks: a tip |
+| *The Frozen Spring* | 7 | fight | "Sallow's spring, frozen hard where the mommets walked past it." | "The water runs again, a little." | Cut the spring free: healing |
+| *The Lamp-Bearer* | 7 | elite | "A big fetcher with six lamps in its chest, come for Keld's tools." | "It goes back down the pit with nothing." | — |
+| *Straight Down* | 8 | fight | "You dug straight down, and the floor dropped you into a den of wolves." | "Next time, you'll dig down in steps." | — |
 
-### 6.4 Links between encounters (L14)
+**Links (L14).** The camp leads to its cache. *Bluesilver* shows what the noise is before any rule names it. *The
+Measurer* and *A Note Under the Door* each read alone, and together they say he is studying houses.
 
-- The Barrow Flock leads to Wynn's Hut; the Flash on Mill Street to the Thin Pillar; the Pillar Cutters to the Pillar
-  Captain.
-- Act 1's Salt Cellar and Act 2's Hushed Kitchen and Halls Board put pieces in Act 3's kit; the Lamp House Yard does too.
-- Treen's men in the Thin Pillar and Treen's Tally are the crew that digs at night in the late case. The square cuts in Weir Row, the Old
-  Adit and the Copying Room are the Folk Below's, which Act 3 shows. The Old Lamp, the Lost Lamps and Eleven Lamps are
-  the same habit of theirs: they keep what came down lit.
+### 7.2 Act 2, *The Meres*
 
----
+**Spine.**
 
-## 7. The collectible: the stopping
-
-**What it is.** At the holing point Merryn builds a stopping, a wall across the Folk Below's road, from what the run
-brought down. Forty years ago the town shut the halls with a stopping; Treen cut it; the run ends by building a new one,
-on new terms. It is the block world's own verb, build, spent at the last boss.
-
-**The kinds.**
-
-| Kind | What the block is | Where it comes from | What it does in the last fight (A4 numbers it) |
+| Slot | Day | Scene | What it says |
 |---|---|---|---|
-| **The terms** (fixed) | Caddock's slate, the old terms knocked in holes | Act 3's midpoint, every run | It is why the fight can end: when Fell falls, the Folk Below stop |
-| **Sillstone** | A cut block of the pale seam | Act 3's Borer's Wake (elite); otherwise cut on the last stretch down | A wall block that takes the Borer's blows |
-| **Daystone** | A stone holding a day's light | Act 1's Lamp House Yard (optional step); Act 3's Quiet Hall (elite) | Lights Fell's sheet: his hidden moves show |
-| **Salt** | A brick of the hill's salt: the tenth, given back | Act 1's Salt Cellar and Act 2's Hushed Kitchen (optional steps); Act 3's Tenth | A line the Tappers will not cross: one wave held back |
-| **Token** | A brass token from a board: a name the town keeps | Act 2's Halls Board (optional step); Act 3's Second Saltcote (elite) | Hester's bell: Dov comes down the cage once |
+| cutscene | 0 | *The Hole in the Floor* | Section 8. *(The Cutter cut through Wren's floor.)* |
+| call | 0.5 | *Down the Hole* | "The hole opens into a cave so big your light doesn't reach the far side." Garth: "The Meres. Lakes all the way down, and still as glass." "What cut your floor is the Cutter. The Mason keeps it cutting under Sallow." |
+| cold open (one of three) | 1 | *Eels in the Mere* / *Crawlers on the Shore* / *Watch on the Shelf* | Opens: "White eels come up out of the still water toward your light." / "Crawlers on the lake shore, feeling for you in the dark." / "Mommets with lamps in their chests, keeping watch on a shelf of rock." Closes: "The water goes still again." / "They scatter back into the cracks." / "Their lamps go out one by one." |
+| office | 1.5 | *A Lid on the Hole* | Keld: "Bring me the iron from down there. It holds an edge against his stone." Garth: "Things down there are bold in the dark. Light them and they back off." Wren: "Every stone on the cart tracks down there is cut the same size." (cover: "Masons square their stone to stack it.") |
+| midpoint | 6 | *Square Cuts* | Opens: "The caves end at a wall cut dead square. Past it, steps go down." Garth: "Nobody cuts that neat but him." A fight. Closes: "Far down the steps, a hammer knocks, slow and steady." (cover: "Water dripping, Garth says.") |
+| late | 10 | *Under Sallow* | Opens: "A gallery cut up into the roof, right under where Sallow should be." Wren: "There are chalk marks on the roof, like the plan of a street." (cover: "Miners mark where they've been.") A fight. Closes: "The Cutter's picks are going, close by." |
+| boss | 12 | *The Cutter* | Opens: "The Cutter is cutting up toward Sallow again. It's the one that came through your floor." Closes: "Its picks stop in the roof." |
+| cutscene | 13 | *The White Stair* | Section 8. |
 
-**The dealing rule** (in the harness's collectible shape). The kit holds the fixed slate outside the cap, and at most
-three other blocks, one of each kind. A block carried from an optional step in Act 1 or 2 goes in when Act 3 starts. In
-Act 3 an elite's block always goes in, replacing a same-kind block or the oldest non-elite one; the Tenth's salt goes in
-only when the kit lacks salt and has room. If the kit is thin at the boss, Fell's last sheet shows where sill and salt
-lie by the holing, and Merryn cuts what is missing on the way: the boss tops the kit up to two blocks besides the slate.
-So every finale holds the slate and two or three blocks: **three or four pieces, every run**.
+**Pool** (10).
 
-**Measured.** The harness's own collectible check (`packages/lint/src/story/collectible.ts`, 1,000 routes, its seed 7,
-each optional step taken half the time), run on a skeleton of this draft's scenes (every slot, day, group, follow-up and
-Hard flag in sections 5 and 6) and this kit: no finding; **3 pieces in 296 routes, 4 in 704; 10 different finales.**
-With a block on every Act 3 pool case, as I first drew it, the split was 36 and 964: "fewer" almost never happened,
-against the owner's "sometimes you have more components, sometimes you have fewer" (B 5.14). So in Act 3 only the Tenth
-and the elites give a block.
+| Piece | Day | Kind | Opens | Closes | Optional step, and what it pays |
+|---|---|---|---|---|---|
+| *A Lamp on the Water* | 2 | fight (eels) | "A lampstone floating on the lake, tied to a raft. Eels around it." | "Wet footprints go up the shore." | — |
+| *The Old Miner* | 3 | follow-up of the raft, no fight | "An old miner living on a dry ledge. He came down years ago and stayed." He says: "Up top is where they take things. Down here they leave you be." | "He gives you a cold iron pick he doesn't need." | Share your bread: a card |
+| *The Worn Track* | 3 | fight (crawlers) | "A track worn smooth in the cave floor, by things carrying stone." "Every stone that went down it was cut to the same size." (cover: "That's how a mason stacks them.") | "Crawlers were following it. So are you." | — |
+| *A Little Mill* | 4 | no fight | "On a ledge sits a stone mill the size of your hand, just like Sallow's." "Its wheel turns when you blow on it." (cover: "Some miner carved it to pass the time.") | "You take it home for Garth." | Take it to Garth: a tip |
+| *The Shell* | 4 | fight | "A shell as big as a cart, coiled on the shore, and something living in it." | "Empty now. Its pearl glows like the lakes." | Take its pearl: coin |
+| *His Chisel* | 5 | fight (mommets) | "A mommet cutting steps with a fine steel chisel." | "It drops the chisel. The handle is worn to a man's hand." | Keep the chisel: a tool for Act 3's kit |
+| *The Great Eel* | 5 | elite | "Something long sleeps in the deepest mere. It isn't sleeping now." | "It sinks back down, in pieces." | — |
+| *The Clear Lake* | 6 | no fight | "A lake lit from below by its own lichen, clear to the bottom." | "You come up cold, with the pick." | Dive for the pick on the bottom: a card |
+| *The Watch Stair* | 7 | fight (watch mommets) | "Watch mommets on a stair, lamps lit in their chests." | "They run down the stair to tell him." | — |
+| *The Cutter's Crew* | 8 | elite | "Six mommets cutting a gallery up toward Sallow, and a big one driving them." | "The gallery stops. Their picks lie where they fell." | — |
 
-**The finale names kinds, never sources.** "Set the terms first. Then what you carried, block by block." Each block's
-tooltip names where it came from ("Salt, from the tenth"; "Token, from the second Saltcote").
+**Links.** The raft leads to the old miner. *His Chisel* carries a tool into Act 3. *A Little Mill* and *The Worn
+Track* each read alone as a cave oddity, and together they say someone is building.
 
----
+### 7.3 Act 3, *Low Sallow*
 
-## 8. The cutscenes and the ending
+**Spine.**
 
-Panels at most 12 words, a cutscene at most 48 with its act card. Counts below include the speakers' names, which the data holds apart, so they run high.
-
-**The intro (before Act 1).** (42 words with the act card)
-1. Saltcote has dug its hill for three hundred years.
-2. This autumn the knocking came back under the cellars.
-3. Something is digging up. Every night, a little higher.
-4. Nobody in town will go down. So they sent for you.
-- Act card: *Act 1: The Downs*
-
-**Between Acts 1 and 2.** In order: Treen's close, the rewards, the closing, a heal (full on Regular, 80% of missing
-health on Hard), the act card, the opening, the station, then the cold open. No fight comes between Treen's close and the
-station.
-
-*Closing* (41 words). The first thing nothing explains is panel 5.
-1. Treen's coat holds a sheet in Mr. Fell's neat hand.
-2. A line climbs from the bottom of it to a chalked cross.
-3. The cross is under Saltcote's square.
-4. Caddock: "Don't." You knock three times on the stopping.
-5. Three knocks come back.
-
-*Opening* (46 words with the act card)
-- Act card: *Act 2: The White Halls*
-1. At dawn, three tokens are gone from the board.
-2. Hester: "Caddock's. Mr. Fell's. Verity Sayle's."
-3. Hester: "Nobody signed them out."
-4. The old shaft to the White Halls stands open.
-5. Dov: "Cage is ready. I'll set the station."
-6. Hester: "Bring them up."
-
-**Between Acts 2 and 3.** The same steps.
-
-*Closing* (47 words). The turn becomes overt.
-1. Verity sits by the pillar, her pick at her feet.
-2. Under the pillar runs the sill, the pale seam.
-3. Someone has cut a hole through it from below.
-4. Green light comes up. And a voice you know.
-5. Fell: "They've been talking to you all the way down."
-
-*Opening* (44 words with the act card)
-- Act card: *Act 3: Under the Sill*
-1. The bell at the shaft head rings four times.
-2. Dov: "There's no four. That's not Hester."
-3. Fell's last sheet is pinned to the station wall.
-4. Under the square, a chalked cross: "Holing through."
-5. Dov: "Then we dig down first."
-
-**The ending.** (48 words)
-1. You set the last block. You knock the terms.
-2. Fell steps through before it closes. He doesn't look back.
-3. At dawn Hester hangs the tokens. Two hooks stay empty.
-4. Fell's last sheet goes up beside them, bottom blank.
-5. Far down, once a night, one knock. The terms, kept.
-
-The deep is not cleared; it is given new terms (K40), as the Popol Vuh's underworld is (research finding 14). The town
-pays its tenth again; the two empty hooks are Caddock's and Fell's; the map is never finished. After the ending come the
-credits and the run's summary.
-
----
-
-## 9. The run between fights
-
-**What moving through this world is: one descent, three depths.** Each act is one sheet of Fell's survey: a
-cross-section of the hill at that depth. The player starts at the station where the cage lands and digs a route across
-and down the sheet, one pocket a day: sideways along a drift, or down through a winze. The boss's place is on the sheet
-from the start, marked with Fell's chalked cross at the bottom. Between acts the cage carries the player down to the next
-level's station.
-
-**What the sheet shows.** Only what can be heard or seen from the lit end of the tunnel: knocking (something to fight), a
-glint (ore: an optional seam), a lamp (a person), a draft (a hollow: a choice, or a quick way down), a cold patch (an
-elite). Pockets beyond the lit tunnel show nothing. Fell's lines are drawn faintly on the sheet too; in Act 3 the Folk
-Below's road appears on it a little higher each night.
-
-**The home: the station.** In every act the cage stops at a station: Dov's kettle, the cot (rest), the forge (raise a
-tool a tier, or upgrade a card, with the result and its price shown before paying), Pim's crate (the shop: look, buy or
-leave), the bell to the surface (each act's call comes down it), and the board (the kit, shown as blocks). The station is
-the safe place every seam ends at. It is not a centre the world spreads from (D10): there are three stations, one a
-depth, and the player leaves each behind.
-
-**What the player carries:** health, the pack (the deck), the belt (one-use things: a charge, a daystone chip to throw,
-a pinch of salt), pay (the one currency), the stock of daystones (light), the kit, and the route dug so far.
-
-**What the player can lose:** health, and light. A lamp put out on the route leaves a dark stretch, and the next night
-comes along it heavier. Nothing takes back a card, a tool tier, pay or a kit block (L62, L7). Death ends the run.
-
-**How it differs from the first game's lead board.** The lead board lists leads on a district map, each a case that
-can go cold. Here nothing goes cold and there is no list: the route is spatial, each dig must touch what is already dug,
-what lies beyond is only heard, and the tunnel the player cut stays and matters, because night arrivals come along it.
-
-**How it differs from Spire's map.** Spire shows a whole pre-drawn graph of typed rooms. Here the player cuts the route
-through rock, the marks are sounds and are uncertain, and the choice is also how deep and how long a dark road to leave
-behind. Going deep fast reaches more finds and the boss sooner, and leaves a longer road for the night. That trade is
-the hook made into a route: every tunnel you dig down is a road they can climb.
-
-**Engine size.** A run layer behind an interface is L (`engine-costs.md` section 6; research finding 4), and the depth
-choice lands before A4 (engine section 7). The lead board renamed would be cheaper and reads as a reskin (binds section
-4), so this draft pays for the L.
-
----
-
-## 10. Three runs, as a player would tell them
-
-**Run one (three pieces).** "I came in through the chapel, knocking under the floor; the sexton said it was old timbers. The
-old hewer told me never to knock three times. I knocked, at the end of Act 1, on the wall Treen was cutting, and
-something knocked back. In the halls I took their old board up the stairs, the one with twelve empty hooks, and there
-was a room where little hands were using salt copies of my tools. Under the sill I found Caddock's lamp, still lit, and
-Fell's note. There was a cave of lost town lamps, still burning, and then a whole copy of Saltcote cut in the rock; the
-token on their board was real, so it went in place of the old one. At the end I set Caddock's terms, that token, and a
-block of sill I cut on the last stretch down. Fell went through before the wall closed."
-
-**Run two (three pieces, a different finale).** "Weir Row first: a kitchen floor dropped into a hole with square sides.
-Treen's men tried to take my cut twice. I filled a sack of salt in a pub cellar where something tapped back at the
-landlord. In the halls I ate with the Hushed and stopped them cutting a pillar, then fought their captain. Below, I fought
-Tappers in a green gallery and found a clean block of sill in the Borer's rubble. My stopping was the terms, the salt
-from that pub cellar and the Borer's sill. Same ending, different wall."
-
-**Run three (four pieces, on Hard).** "I saved one of Agnes's stones from the hole in her yard. Mal Corey jumped me with
-a crowbar. In the halls I carried their old board up, and a whole hall's lamps went out ahead of me and were lit again
-behind me. Under the sill I took a brick from the tenth, the salt the town used to give back. The elders in the Quiet
-Hall knocked all at once and left a lamp for me, so Agnes's stone came out of my kit for theirs. My wall had the terms,
-their daystone, the old halls' token and the tenth's salt."
-
-Each telling holds the hook (something digging up), the villain on every act (Fell's sheet, Fell's promise to Verity,
-Fell at the holing), each boss's reason before the fight, and a kit that reads as the right one.
-
----
-
-## 11. The screens, against both parity tables
-
-Marked **ours** (present, as the reference has it), **changed** (present, our way), or **absent**, with the reason.
-
-### 11.1 Spire's fifteen (`yard/harness/reference/parity.json`)
-
-| Screen | Mark | Delve |
-|---|---|---|
-| Title and character select | changed | Title, Regular or Hard, one figure (Merryn); her starting pack and belt shown. No character select: one digger |
-| Neow (run start) | changed | The Hire: Hester's advance, one of three |
-| Map | changed | Fell's survey sheet, one an act (section 9): the route is dug, marks are sounds, the boss's cross shows from the start, open from any screen |
-| Top bar | ours | Health, pay, belt, keepsakes, depth, difficulty, daystones, the kit; hover any for its text |
-| Combat | ours | Intents as glyphs with numbers; hover for text; statuses under each body; no timer. The turn itself is T3's |
-| Card reward | ours | One of three or skip; inspect with the upgrade shown; rarity by a mark (T6); a boss offers only rares |
-| Combat rewards | ours | Take each, leave any |
-| Rest site | changed | The station: rest at the cot or use the forge, with the result shown before paying and a cancel |
-| Merchant | changed | Pim's crate at the station: enter, look, leave; cards, keepsakes, belt things; removal once a visit |
-| Event (? room) | ours | Lamps and drafts on the sheet: a short scene with two to four choices, each stating its cost and gain |
-| Treasure | changed | A glint: an optional seam in a fight that always pays, take or leave |
-| Boss relic choice | ours | One of three boss keepsakes, or skip |
-| Deck view | ours | Every card, the upgrade toggle, sort |
-| Death and victory | ours | The run summary; on death, Hester hangs your token back |
-| Run history and compendium | ours | Past runs, and every card and keepsake seen |
-
-### 11.2 The founder's seventeen (`docs/yard/delve/research/parity.json`)
-
-| Screen | Mark | Delve |
-|---|---|---|
-| Starting a world | changed | Start a run: Regular or Hard, a seed shown and replayable. One life always; no modes or world types |
-| First-time hints | changed | A short chain of hints in the first sheet and first fight, gone after Act 1's first day |
-| The world, with its bar and meters | changed | The fight screen and the top bar. No clock: night is read from the lamps' glow and the knocking |
-| Inventory and its small grid | changed | The pack view and the belt. No grid: a recipe of typed inputs is the first game's mechanic (finding 1, LN3) |
-| Crafting table and recipe book | changed | The need (each find points to the next thing to make) is met at the forge, which shows what a raise makes and its price before paying, and by every card's upgraded face shown anywhere (L118) |
-| Furnace | changed | The forge at the station. No fuel waiting: the founder's wait is a clock |
-| A chest | absent | Nothing carried is ever dropped (L62), so a safe store answers no need |
-| Sleeping and the night | changed | The cot heals. Night is not skipped: it comes as arrivals in a fight, with a tell |
-| Death and respawn | changed | Death ends the run and says what did it; there is nothing to run back for |
-| Goals screen | absent | A run has a written story and an end; "what now?" is answered by the sheet's cross and each act's call down the bell |
-| The map | changed | Fell's survey: filled by digging, and it shows what is below ground, which the founder's map does not |
-| Enchanting | absent | A gamble on a half-seen offer goes against looking before spending (L118, L119); the forge shows the whole result |
-| The anvil | changed | The forge raises one tool and keeps its upgrades, showing the result and price first |
-| Trading | changed | Pim's crate: one currency, no ranks |
-| Smithing, the ladder's top step | changed | Sillstone raises a tool and keeps its upgrades; it is found only below the sill, and every cut is heard there |
-| Winning: closing text and credits | ours | The ending cutscene, the credits, then the run summary |
-| Pause and statistics | ours | Pause, options, and the run's counts |
-
-**Consumables (K8).** Present, as the belt: one-use things that fit the world (a charge, a daystone chip, salt). Which
-ones, and whether light is the risk resource, are T3's.
-
----
-
-## 12. Every proper name, against "Belongs to one game"
-
-Checked against every row of the list at the end of `research.md`, against Four Dollars' docs and content by grep
-(`docs/yard/noir`, `content-noir/src`), and by web search for the title and "daystone".
-
-| Name | Closest row on the list | Verdict |
-|---|---|---|
-| Holing Through | none | Ours; no existing work found |
-| Saltcote, Callow Down, Weir Row, Mill Street, Cross Lane, the Wheatsheaf | none | Ours. Generic English place words |
-| The town cuts, the White Halls, the Sill, Under the Sill | The Nether, Overworld, the Deep Dark, Deepslate, the Underdark | Ours. None uses those words; "the deep dark" is never written |
-| The Shutting, the terms, the tenth, the stopping, the station, the cage, banksman, onsetter, the board, tokens | none | Mining words (`story-sources.md` section 3) and folklore (the tenth at Ransom Mine, research finding 14). Public |
-| Daystone | Darkest Dungeon's light meter; the founder's numbered light levels | Ours. Light kept by stored sunlight, not a meter or a spawn level. No work found by that name |
-| Sillstone, halite steel, flint, bronze | The founder's ladder and the cyan gem; Netherite | Ours. Order and colours differ; no tier is cyan |
-| Merryn Tull, Hester Vosper, Dov Anning, Agnes Kitto, Caddock, Pim Sallow, Jago Treen, Verity Sayle, Thomas Sayle, Wynn, Nan Dyer, Mal Corey, Mrs. Bray | Four Dollars' cast | Ours. Grep found Quill (Rosa Quill), Lusk (Benny Lusk), Pell, Ruth and Vane in Four Dollars; all were changed |
-| Orrin Fell | Four Dollars has "fell" only as a verb | Ours |
-| The Folk Below, "them below" | Knockermen (Pratchett), the Tommyknockers (King), Core Keeper's Cavelings | Ours. "Knockers" is public but has a crude second meaning in English, so it is not used |
-| Tapper, Snuffer, the Borer | Drill Core's Terrabors; Dig Dug | Ours. "Tapper" is also the title of a 1983 arcade game about a bar; no creature, kept |
-| The Hushed | none | Ours |
-| Barrow-hare, chalk-worm, salt-crab, lickers | Silverfish; spiders | Ours. Organic, each its own picture |
-| The White Hare | none | Folk omen: a white hare seen near a mine foretells a disaster (general knowledge of Cornish lore, not read in T1's sources; the naming pass checks it). Public |
-| The Second Saltcote | none | Ours. "Under-Town" was dropped as too near Undertale |
-| The Forge, the cot, Pim's crate | Spire's Smith and campfire; the founder's anvil and furnace | Ours. "Smith" and "anvil" are not used |
-| The Hire | Neow | Ours |
-| The bell code (one stop, two lower, three raise) | none | Shaft signals by bell are real practice and vary by mine; this code is ours |
-| Words avoided | Warden (the founder; Into the Restless Ruins), the Neighbours (Hello Neighbor), the Floor, cases, leads, Study (Four Dollars), the rain | In no player-facing line. "Case" is the harness's data word for an encounter and appears in this document only |
-
----
-
-## 13. The defaults of method (DESIGN 6.2), and the gates
-
-All ten defaults are taken. Taking them is what B 5.14 binds for one villain, a recurring cast, cutscenes and optional
-steps that pay (`what-binds.md` section 5 item 1).
-
-| # | Default | Taken | Where it shows |
+| Slot | Day | Scene | What it says |
 |---|---|---|---|
-| 2 | A genre turn on the spine | yes | The turn fact ("the Folk Below are a people; the knocking is them talking") is stated in Act 2's closing, which every run sees |
-| 3 | Each boss's reason felt before the fight | yes | Treen took Caddock (Act 1 late, day 10); Verity's people sank the Lamp House with Agnes in it (Act 2 late, day 10); Fell sent Caddock down (Act 3 midpoint, day 6). All before the fight, all on the spine |
-| 4 | One villain behind every act | yes | Treen answers to Fell (Act 1 late). Verity serves Fell (Act 2 midpoint). Fell is Act 3's boss |
-| 5 | Recurring people with wants and placed lines | yes | Section 4: each recurring person has a want, a fear and a placed line. Caddock speaks last in Act 1's closing; Fell's last words are in Act 3's boss close |
-| 6 | A collectible makes the path the right one | yes | Section 7: three or four pieces every run, kinds differ by route |
-| 7 | The turn teased, never sprung | yes | Act 1: 11 hint lines over all its scenes; the 10 before the closing each have a cover said in the same scene, and the closing's "Three knocks come back." is the first with none. Act 2: 13, covered (mostly by the Hushed) until its closing. Act 3: at least 16, one in each of its scenes, overt. The count rises act by act |
-| 8 | Cutscenes at the seams, a heal, no forced fight after a boss | yes | Section 8: closing, heal, act card, opening, station, every seam |
-| 10 | An optional step that pays | yes | Every optional step in section 6 pays gold, a heal, a card, a tip or a piece |
-| 11 | One object carries the hook | yes | **Fell's survey.** Merryn takes the first sheet at the Hire; holds it at the seam into Act 2 and the seam into Act 3 (with Treen's sheet and the last sheet added); at the end she leaves the last sheet with Hester, its bottom left blank. The hook's words ("holing through", "the cross under the square") appear only where the survey is in the scene |
-| 12 | Refrains once a speaker | yes | Section 4's list |
+| cutscene | 0 | *Low Sallow* | Section 8. *(The turn, stated in a picture; his stakes.)* |
+| call | 0.5 | *The Mason at Home* | "The Mason comes out of Garth's house, dusting off his hands." The Mason: "Mine fell in, a long time ago. I'm putting it back." "Yours is the last one I need." Garth: "He's even put my chair back where it was." |
+| cold open (one of three) | 1 | *House Mommets* / *Two Menders* / *The Blind* | Opens: "Mommets sweeping a street nobody walks on." / "Two menders, setting stones back into a wall you cracked." / "Pale things with no eyes, come up from below to feel the ground shake." Closes: "The street is swept and empty again." / "The wall stays cracked." / "They go back down into the cracks." |
+| office | 1.5 | *His Tools* | Keld: "Every tool you take off his bench is one he can't use on you." "That pale metal down there is quickmetal. It's what makes them walk." Garth: "Nothing down there throws a shadow. Set your own light and watch theirs." Tansy: "I've never stopped anywhere a whole night. I might, here." |
+| midpoint | 6 | *The Keystone* | Opens: "In Low Sallow's square stands the pillar that holds his roof up." "Even the pump in the square is Sallow's, handle and all." Garth: "Pull that keystone, and his whole Sallow comes down." "Wren works the keystone loose. The roof creaks and holds." A fight. Closes: "Menders come running to set it back." *(The kit's fixed piece.)* |
+| late | 10 | *His Workshop* | Opens: "His workshop, with a plan of every house in Sallow pinned to the walls." Wren: "Mine's on the wall too, with every stone counted." A fight. Closes, Garth: "He's in there. He's started on yours." |
+| boss | 12 | *The Mason* | Opens: "The Mason is laying the first stones of your house on the empty plot." The Mason: "It's very good. I'll need it." Wren: "You can't copy it. It isn't finished." Then one line for each tool the kit holds (7.4). Closes: "He puts his tools down." |
+| ending | 13 | *Morning* | Section 8. |
 
-**The gates for any story.** Rule 1 (pieces read as intended): every pool case names only spine people met before its
-first day (Caddock and Verity, met on day 6, appear in no Act 1 pool case; Act 2's pool names Fell only by his token).
-Rule 2 (the spine holds what must be seen): the hook, the terms, the Shutting, each boss's reason, the two ties and the
-turn are all in spine lines. Rule 9 (a picture each): every kind in section 3.2 and every person in section 4 is its own
-picture; the Hushed are a kind with members, not a person. Rule 10 (no text says a thing does nothing): no line does.
-Rule 12 (dates agree): the Shutting is forty years ago everywhere; Fell 24 then and 64 now; Caddock 31 then and 71 now;
-Verity 22 then and 62 now; the town three hundred years.
+**Pool** (8). Two rooms and both elites give a tool; the rest pay through their optional steps.
 
----
+| Piece | Day | Kind | Opens | Closes | Optional step, or what it gives |
+|---|---|---|---|---|---|
+| *Garth's House* | 2 | fight (house mommets) | "Garth's house, down to the crack in the step. Mommets inside, keeping it tidy." "Even the crack in the step is there." | "Garth sits in his own chair a moment, then gets up." | Let Garth sit a while: healing |
+| *Keld's Smithy* | 4 | fight (menders) | "Keld's smithy, anvil and all, cold and swept." | "You can't carry the anvil. You take her best tongs back for her." | Take her tongs: a card |
+| *The Lamp Room* | 5 | fight | "A room full of lamps, all lit, all the same." | "One lamp has his marks on it. You take it." | gives his **lamp** |
+| *The Big Mender* | 5 | elite | "The biggest mender, with a mallet that isn't stone." | "It falls. The mallet in its hand is his." | gives his **mallet**, always |
+| *The Inn* | 5 | fight (house mommets) | "Sallow's inn, tables laid and every chair empty. Mommets wipe the tables." "Every cup is the right way up, the way Sallow's innkeeper kept them." | "Nobody has ever eaten here." | Search the cellar: coin |
+| *The Measuring Room* | 7 | fight | "Rods and strings across a room, measuring a house that isn't there." Wren: "It's my house they're measuring. The door's where my door is." | "His measure hangs on a nail, notched to the last inch." | gives his **measure** |
+| *The Crack in the Street* | 7 | fight (the Blind) | "A crack in the street, and pale things climbing out of it toward the noise." | "They go back down. The street stays cracked." | — |
+| *His Foreman* | 8 | elite | "The oldest mommet he has, working with his second chisel." | "It stops. The chisel in its hand is his." | gives his **chisel**, always |
 
-## 14. Against the research and the owner's rows
+### 7.4 The collectible: his tools
 
-- **Not a colliery (finding 14, LN8, K3).** The mine is salt and hard rock. No coal, scrip, company, union, strike,
-  special police, flood or divers. Research frame B's lost shift that "still works" below was dropped: it is a deep
-  shift that comes up wrong, which is Four Dollars' Act 2. Here nobody comes up wrong; one man came up, and what changed
-  in him is what he believes.
-- **The noun count against Four Dollars' Act 2.** Section 16 gives it.
-- **One villain, met early (finding 15, B 5.14).** Fell is met on the first day, on screen in every act, and fought last.
-- **No ghost-double of the player** (the founder's fan lore). The Folk Below copy the town's work, not Merryn; the Second
-  Saltcote copies houses, not people.
-- **No core at the start (D10).** The home is a station a depth, left behind each act.
-- **A creature that bursts** is not needed by this story; if A4 adds one it shows its tell (D11).
-- **Hook first (LN12).** Section 1 opens with the hook, the title and the villain, for the theme stop's page.
-- **No clock (L75).** Arrivals come as the stones thin and the knocking starts, around a turn, never on an announced one.
-  Act 3's road climbing on the sheet is shown as marks that move around nights, not a count.
-- **LN10's bench sketch.** This story gives it what it needs without choosing it: a wall that takes blows (sillstone), a
-  light that shows hidden intents at night (daystone), a forge between fights, and an optional seam whose noise brings
-  arrivals (the glint; "every cut, they hear"). It equally fits any T3 draft with digging, building and night arrivals.
+- **What they are.** The tools the Mason makes and mends with. Keld says it in Act 3's house scene, on every run:
+  "Every tool you take off his bench is one he can't use on you." Four kinds, each one small object a voxel model
+  can show: his **chisel**, his **mallet**, his **lamp**, his **measure**.
+- **The fixed piece.** The keystone of his roof, worked loose at Act 3's midpoint on every run. It is why the fight
+  can end: with it in her hand, Wren can bring his whole village down, and he knows it.
+- **The dealing rule** (the last round's, which passed, with new things in it). The kit holds the keystone outside
+  the cap and at most three tools, one of each kind. *His Chisel* in Act 2 can carry the chisel in. In Act 3 the Lamp
+  Room and the Measuring Room give theirs when the kit lacks that kind and has room; the Big Mender and his Foreman
+  always give theirs, replacing the oldest ordinary tool if they must. If the kit holds fewer than two tools when Wren
+  reaches him, his workshop gives the rest. So every run ends with three or four pieces, the keystone counted.
+- **Measured.** Over 1,000 routes (seed 7, each optional step taken half the time): **366 end with three pieces and
+  634 with four, over 10 finales.** Setting the Lamp Room at day 5 and the Measuring Room at day 7 made a thin kit a
+  real outcome (843 routes had four when both sat at days 3 and 4).
+- **What each takes off his side at the fight.** Each tool weakens one of his things; none stops one outright, and
+  his ranks come out of the houses on every run (LN45 (1): the last boss acts every turn; LN54: the last round's kit
+  made every one of his moves dead). Which number each changes is the mechanic's and A4's; the kinds and lines are
+  the story's.
 
----
+| Tool | The line at the fight | What it takes off his side |
+|---|---|---|
+| keystone (every run) | in Wren's hand: why the fight can end | — |
+| chisel | "He reaches for his chisel. The ones he calls come out half cut." | the ranks he calls out of the houses come weaker |
+| mallet | "Without his mallet, nothing of his mends." | his mending, and his menders' |
+| lamp | "You hold up his own lamp, and his shadow shows what he'll do." | his hidden moves in the glare |
+| measure | "He reaches for his measure. It isn't there, and his first blow goes wide." | one great blow, once |
 
-## 15. For the synthesis: this draft as `story.ts`
+- **Why the path is always the right one.** At the end each tool Wren took is put to work rebuilding Sallow up top,
+  and the last picture shows exactly those (section 8). A run with the chisel and the lamp gets Keld's forge with his
+  chisel over it and his lamp over Wren's door.
+- **LN54's second option fits the story.** If A4 takes the balance read's change 4 (one piece given up, chosen by
+  the player), the story's form is: at the fight the Mason asks for one tool back, and the player chooses which. No
+  line is written for it until A4 decides.
 
-- **Slots.** The station is the `office` slot (day 0.75, takes no day). Cold opens are `cold-open` with `group` set
-  (Act 1 three, Act 2 two). Follow-ups use `follows`. Hard-only elites set `hard: true`.
-- **Facts and ties.** `hook`, `terms`, `shutting`, `treen-cuts-stopping`, `treen-took-caddock` (harm: treen to
-  caddock), `treen-answers-fell` (tie: treen answers to fell), `verity-serves-fell` (tie: verity serves fell),
-  `verity-sank-agnes` (harm: verity to agnes), `last-pillar`, `fell-sent-caddock` (harm: fell to caddock), `holing`,
-  `turn`. `spine.must` holds `hook`, `terms`, `shutting` and `turn`; the bosses' `why` add the rest.
-- **The turn.** `{ fact: "turn", scene: "act1-closing" }`. Hint lines carry `hint: { cover }`; the closing's "Three
-  knocks come back." carries `hint: { cover: null }`.
-- **Seams.** `boss-close`, `rewards`, `closing`, `heal` (regular 1, hard 0.8), `act-card`, `opening`, `safe` (the
-  station), `case` (the cold open).
-- **Objects.** `survey` (the hook object, held by Merryn at 1-2 and 2-3, by Hester at the end); `slate` (Caddock's).
-- **Collectible.** `act: 3`, `kinds: [terms, sillstone, daystone, salt, token]`, `fixed: { kind: terms, scene:
-  act3-midpoint }`, `cap: 3`, `floor: 2`, `promised: [3, 4]`, `carried` from the Lamp House Yard (daystone), the Salt
-  Cellar (salt), the Hushed Kitchen (salt) and the Halls Board (token); `finds`: the Tenth (salt), and the elites the
-  Quiet Hall (daystone), the Borer's Wake (sillstone) and the Second Saltcote (token). This is the shape section 7
-  measured.
-- **Meetings.** The Hire meets Hester (narrator), Fell and Treen (Hester). The Station meets Dov (Hester), Agnes and
-  Pim (Dov). The Old Hewer meets Caddock (Agnes) and Verity (Caddock). The Night Crew meets Mal Corey (Treen); his Hard
-  elite meets him itself. Every minor person is met in the one case they are in.
-- **Gone.** Caddock at Act 2's opening; Fell at the ending.
-- **Limits.** `panelWords: 12`, `cutsceneWords: 48`. Chronology: `now` is year 0; the Shutting is −40.
-- **Ids.** Role ids, never the title or the hook (LN12).
+### 7.5 The turn, and how it is teased
 
----
+- **The turn.** He is not taking Sallow to have it. He is building it again, down below, house for house, and yours
+  is the last. Stated at Act 3's opening in one picture and two lines, on every run.
+- **The first thing nothing explains** comes at Act 1's close, on every run: in the bottom of the Hodman's hod sits a
+  little stone house, carved down to the last window. It is Wren's. Nobody explains it.
+- **The hints, each with its plain cover before the turn, rising by act: 3, 5, 7** (Act 3's come after the turn and
+  need none). On the spine alone they run 2, 3, 4, so the rise holds on a run that sees no pool piece. Counted run by
+  run over 1,000 sampled runs, the hints a player hears rise act by act on 904 runs; Act 3 hears as many as Act 2 on
+  64 and fewer on none.
 
-## 16. The overlap count with Four Dollars' Act 2
-
-Measured on 2026-12-08: `grep -oiw` over `docs/yard/noir/story-v2/STORY.md` sections 5.2, 6.2 and 9 (Act 2's outline,
-cases and water; 2,949 words) and over sections 1 to 10 of this draft (8,273 words).
-
-| Noun | Four Dollars' Act 2 | This draft | Reading |
+| Act | Where | The hint | Its cover |
 |---|---|---|---|
-| scrip, colliery, flood, union, coal, company, police, divers, diving, lake | 65 in all | 0 | The spent material is absent |
-| shift | 12 | 0 | Frame B's "lost shift" dropped; the late case is the Night Crew |
-| glass | 8 | 0 | No black glass; the lamp case is the Old Lamp |
-| water | 30 | 3 | Two folk covers ("water in loose stones") and one well |
-| deep | 11 | 3 | Adjective use; "the deep" names no place here |
-| black | 11 | 2 | Both say "never black" |
-| miner, miners | 14 | 4 | Folklore attributions ("miners say") |
-| strike | 3 | 1 | The verb: striking a flint edge |
-| shaft, cage, bell, captain, mine, pit | 23 | 52 | Any mine's words, used much more here |
-| lamp, lamps, hall, salt, night | 22 | 138 | This story's own centre: light, the halls, salt and the night |
+| 1 | *The Pit* (spine) | Garth: "It stood and looked at my house a long while first." | "Thieves look before they take." |
+| 1 | *The Measurer* (pool) | "It holds the stick to every wall and window, the way a builder would." | "Garth says it's feeling for the weak ones." |
+| 1 | *What It Carried* (closing) | "In the bottom of its hod sits a little stone house, carved down to the last window." | none: the first thing nothing explains |
+| 2 | *A Lid on the Hole* (spine) | Wren: "Every stone on the cart tracks down there is cut the same size." | "Masons square their stone to stack it." |
+| 2 | *Square Cuts* (spine) | "Far down the steps, a hammer knocks, slow and steady." | "Water dripping, Garth says." |
+| 2 | *Under Sallow* (spine) | Wren: "There are chalk marks on the roof, like the plan of a street." | "Miners mark where they've been." |
+| 2 | *The Worn Track* (pool) | "Every stone that went down it was cut to the same size." | "That's how a mason stacks them." |
+| 2 | *A Little Mill* (pool) | "Its wheel turns when you blow on it." | "Some miner carved it to pass the time." |
+| 3 | *Low Sallow* (opening) | the turn, stated | — |
+| 3 | *The Mason at Home* (spine) | Garth: "He's even put my chair back where it was." | after the turn |
+| 3 | *The Keystone* (spine) | "Even the pump in the square is Sallow's, handle and all." | after the turn |
+| 3 | *His Workshop* (spine) | Wren: "Mine's on the wall too, with every stone counted." | after the turn |
+| 3 | *Garth's House*, *The Inn*, *The Measuring Room* (pool) | the crack in the step; the cups; "The door's where my door is." | after the turn |
 
-So Act 2's colliery is not retold. What the two share is the vocabulary of any shaft mine, which this draft leans on far
-more, and its own nouns (sill, stopping, terms, tenth, token, board, station, daystone, sheet) do not appear in Four
-Dollars' Act 2 at all.
+### 7.6 Three runs, as players would tell them
 
----
+**A careful run, on Regular.** "The old man said get walls up before dark. First night, this tall guy climbs out of
+the ground behind a bunch of stone things, pats my wall and says it's good work. Creepy. Wolves at the fold first. I
+dug sideways a lot: a trapper's camp with nobody in it, then his cache, then a bluesilver vein that brought the
+mommets running. A tall mommet was going round measuring houses with a stick. Then the big one with the hod took
+Garth's house, and Garth moved in with me. I built a garden. When I broke the Hodman there was a little stone model
+of my house in its hod. That night something cut up through my floor. Down the hole there's a cave so big my light
+didn't reach the other side, all lakes. I took the Mason's chisel off a mommet down there. After the Cutter there's a
+white stair, and at the bottom of it is Sallow. All of it, rebuilt, and an empty plot where mine goes. I got his lamp
+and his mallet. He couldn't mend anything and I could see what he was going to do. In the morning Keld hung his
+chisel over her forge and his lamp went over my door."
 
-## 17. What is open
+**A fast run, on Hard.** "I dug straight down and fell into a den of wolves. Didn't dig much after that, so the
+fights stayed light. Fetchers at the mill the first night. Found a note under my door: good work, change nothing.
+The Hodman nearly had me. In the caves I fought the Great Eel and the Cutter's crew. In Low Sallow I only got the big
+mender's mallet, and his workshop had his measure. His mommets kept coming out of the houses and I couldn't see a
+thing he was going to do. Same ending: Garth fixing doors with his mallet, and the new houses going up straight."
 
-- The mechanic is T3's. This story fixes the night's shape (stones thin, knocking, arrivals around a turn) and the
-  finale's blocks, not their numbers.
-- The run layer is L. If T3 or the build plan cannot afford it, the fallback is the same sheets with fixed routes
-  between pockets, which keeps the story and loses the dark-road trade.
-- The look of the Folk Below, the Borer and the Hushed is T6's and G1's: silhouettes, not boxes.
-- The parity marks are by hand until a check reads a game's own table (ask `T1-parity`), and the story gates cannot read
-  delve's telling until the harness lists delve (ask `T1-story-table`).
+**A thin run.** "Mommets at my door the first night. The ice cave, then something knocking in the rock; I left it a
+crust and got ore. Never found anything of his in the caves. In Low Sallow I fought through Garth's house, and he sat
+in his own chair for a minute, which got me. I got Keld her tongs back. I didn't find his tools before the end, so
+his workshop gave me two. Hard fight. Morning anyway, and Tansy finally stopped the night."
+
+Each telling holds together without a piece another run had, and the spine gives each the same story: the houses
+going, the Mason, the pit, the hole in the floor, Low Sallow, the morning.
+
+## 8. The intro, the seams and the ending
+
+**The intro: three pictured screens (LN47).** Few words, no painted words. Then the first night is a fourth picture.
+
+1. *Picture:* a green valley at evening, a village with square gaps where houses stood, Wren on the road with a pack
+   and a pick. "Nobody would tell Wren why the land in Sallow was so cheap."
+2. *Picture:* night; stone figures climbing out of a square hole; a house going down in pieces; frost on the grass.
+   "After dark, things come up out of the ground. Every night, another house goes."
+3. *Picture:* morning; Wren laying her first wall on a bare hilltop; an old man at the last door in Sallow. Garth:
+   "You'll want walls up before dark."
+
+**Each seam** plays the boss's close, the rewards, a closing cutscene, a heal (full on Regular, near-full on Hard;
+A6 sets the share), the act card, an opening cutscene, then Wren's house. No fight comes before the house. Each
+cutscene with its act card is inside 48 words (the seams check counts them).
+
+**Between Acts 1 and 2: closing, *What It Carried*** (34 words)
+
+1. Its stones are Sallow's: a door, a chimney, Garth's front step.
+2. In the bottom of its hod sits a little stone house, carved down to the last window.
+3. Wren: "That's mine."
+4. Garth: "Then he wants yours next."
+
+**Act card:** *Act Two: The Meres*
+
+**Opening, *The Hole in the Floor*** (42 words with the card)
+
+1. That night, something cuts up through the floor of Wren's house.
+2. In the morning there's a square hole, and cold air coming up it.
+3. Keld: "Cut as clean as cheese. No mommet did that."
+4. Garth: "It went back down. It'll come again."
+
+**Between Acts 2 and 3: closing, *The White Stair*** (33 words)
+
+1. The Cutter goes still. Behind it a stair goes down, every step the same, lit white from below.
+2. Garth: "Nobody lights a stair unless he wants it used."
+3. Wren turns the little stone house over in her hands.
+
+**Act card:** *Act Three: Low Sallow*
+
+**Opening, *Low Sallow*** (44 words with the card)
+
+1. At the bottom of the stair is Sallow: every house that went, set out neat and empty.
+2. Garth: "That's my house. And Keld's smithy, anvil and all."
+3. In the middle there's an empty plot, with four corner stones laid.
+4. Wren: "That's where mine goes."
+
+**The ending, *Morning*.** The fixed panels:
+
+1. Wren holds up the keystone.
+2. The Mason: "Don't. It fell in once."
+3. Wren: "Keep yours. Leave ours alone."
+4. She sets it back. He sits down in his empty village, and the mommets stand still.
+5. Up top it's morning, and nothing came in the night.
+
+Then one panel for each tool the run took:
+
+- chisel: "Keld hangs his chisel over her forge."
+- mallet: "Garth sets new door frames with his mallet."
+- lamp: "His lamp hangs over Wren's door."
+- measure: "The new houses go up straight, by his measure."
+
+Then: "People come back up the valley road, and Tansy's cart stops for the night." And the last: "On Wren's shelf sits
+the little stone house. Hers has grown since." The picture behind them is Sallow in the morning with new houses going
+up around Wren's, drawn from what she raised on her house and the tools she took. Two runs with different kits get
+different last pictures.
+
+## 9. The screen list against both parity tables
+
+Marked by hand, as before, and checked with the harness's own parity reader (`harness/reference/parity.ts`): 32 of
+32 lines marked, none stray. Appendix B is the marks in `bible/screens.json`'s shape.
+
+**Slay the Spire's fifteen** (`yard/harness/reference/parity.json`).
+
+| # | Screen | Mark |
+|---|---|---|
+| 1 | Title and character select | **changed.** One player, Wren, so no character select. New run, continue, Regular or Hard, and the seed. |
+| 2 | Neow (run start) | **changed.** After the first night Garth opens his shed: take one of a pick, bread or a lampstone. No blessing-giver. |
+| 3 | Map | **changed.** Your own tunnels down through the act's slice: three ways on, the rock either side shut, the harder way marked with its pay. Drawn as you dig. |
+| 4 | Top bar | **ours.** Health, coin, the pack (ore by kind, bread), keepsakes, the act and the depth. |
+| 5 | Combat | **ours.** The course and Work; intents shown unless the place's dark hides them; no timer. |
+| 6 | Card reward | **ours.** Pick one or skip; the next tier on a peek; rarity on the frame; a harder way's fight offers better. |
+| 7 | Combat rewards | **ours.** Coin, ore, bread, a keepsake, a card reward, each taken or left. |
+| 8 | Rest site | **changed.** Wren's house: the bed (eats bread), Keld's forge, one thing raised an act. Never in the ground. |
+| 9 | Merchant | **changed.** Tansy's cart at the house: look and leave free, buy, have a card taken out. |
+| 10 | Event (? room) | **changed.** Caves, finds and people in the ground, each with a way in, a way out and an optional step that pays. |
+| 11 | Treasure | **changed.** Veins and caches in the ground, taken or left; a vein is loud. |
+| 12 | Boss relic choice | **ours.** After each boss, one of three keepsakes, or none. |
+| 13 | Deck view | **ours.** |
+| 14 | Death and victory | **ours.** Death says what got Wren and how deep. Victory is *Morning*, drawn from the tools the run took. |
+| 15 | Run history and compendium | **ours.** Every run recorded and replayable; the wiki is the compendium. |
+
+**The founder's seventeen** (`docs/yard/delve/research/parity.json`).
+
+| # | Screen | Mark |
+|---|---|---|
+| 1 | Starting a world | **changed.** Regular or Hard and a seed. Death always ends the run, so no one-life switch. No world type. |
+| 2 | First-time hints | **ours.** Garth's three lines on the first day and night, then hints inside the first dig and the first fight. |
+| 3 | The world, with its bar and meters | **changed.** Health, bread, ore, coin and the light on screen. Sallow's night sky is never a clock. The noise shows as what stirs past the light, never a number. |
+| 4 | Inventory and its small grid | **changed.** The deck and the pack at a glance from the house. No crafting grid (LN3). |
+| 5 | Crafting table and recipe book | **changed.** Keld's forge lists what she can make now, greys out what is short, says what is missing, shows the result first. No grid. |
+| 6 | Furnace | **absent.** Smelting time and fuel need a clock between digs (L75). Its job in a fight is the hone. |
+| 7 | A chest | **changed.** The chest by the bed shows the pack and the deck; nothing is ever lost, so it is a view. |
+| 8 | Sleeping and the night | **changed.** The bed heals and eats bread; it never skips a night. In Sallow every fight is a night. |
+| 9 | Death and respawn | **changed.** Death ends the run (L42) and names its cause. No respawn. |
+| 10 | Goals screen | **absent.** The goal is said on the first night and the way is down. |
+| 11 | The map | **ours.** Filled by digging, as the founder's is by walking. |
+| 12 | Enchanting | **absent.** A half-seen gamble on power breaks look-before-you-spend (L118). |
+| 13 | The anvil | **changed.** Keld raises one card one tier, result and price shown first. |
+| 14 | Trading | **changed.** Tansy's cart, coin only, stock by act, no ranks. |
+| 15 | Smithing: the ladder's top step | **ours.** In Low Sallow Keld raises a card the last tier with quickmetal, found only there. This is the spike. |
+| 16 | Winning: the closing text and credits | **ours.** *Morning*, built from the tools the run took, then credits, then the title. |
+| 17 | Pause and statistics | **ours.** Pause, and the run's counts: blocks dug, fights, tools taken, the deepest row. |
+
+## 10. Every proper name, checked
+
+Against research.md's "Belongs to one game" list, the first game's list, and a web search on 2026-12-10.
+
+| Name | What it is | Result |
+|---|---|---|
+| *Walls Before Dark* | the title | Clear (section 2). |
+| Sallow, Low Sallow | the village; its copy below, Act 3 | Clear as places. *Sallow-Séance* is a tabletop game title, not a place. |
+| the Meres | Act 2's caves | A plain word (a mere is a lake). |
+| Wren, Keld, Tansy | the player, the smith, the pedlar | Carried; checked in round 1. |
+| Garth | the last one left | A common name. Not on either list. |
+| the Mason | the villain | A trade word. No game villain of that bare title on the lists. |
+| mommet | the Mason's things of cut stone | An old dialect word for a doll or scarecrow; folk and public. No game creature of that name found. Not a golem, an Iron Golem or any of the list's creatures: a mommet is a made figure of cut stone pinned with metal, man-shaped, with no pixel face, no flower, no green, and it never carries a block in its arms. |
+| fetcher, watch mommet, house mommet, mender, the Blind | kinds of his things | Plain words. "The Blind" is no game's creature on the lists. |
+| the Hodman | Act 1's boss | A hodman is a labourer who carries a mason's hod. Chosen over "the Hod": *Blue Archive* has a raid boss named Hod. |
+| the Cutter | Act 2's boss | A plain word. |
+| the Great Eel, Mere Eel, shellback, crawler | the Meres' animals | Plain words. No "Guardian", "Drowned" or "Sea Serpent" of the founder. |
+| quickmetal | the last tier's metal | No game or work of that name found. Not Netherite; not drawn cyan. |
+| cold iron, greenstone, slate, bluesilver, lampstone | materials | Folk or plain words, or carried (lampstone kept apart from the founder's glowstone, as before). |
+| Flashstone | a lamp from a fetcher's chest, used up for one flash | A plain compound; quartz struck in the dark does flash. No game item of that name on the lists. |
+| the keystone; chisel, mallet, lamp, measure | the kit | Plain words. |
+| the lamp tower, the garden, the workshop, Tansy's porch | raised things | Plain words. |
+| the Measurer, the Lamp-Bearer, the Big Mender, his Foreman | elites | Plain words. |
+
+**Overlap with Four Dollars' Act 2.** No line uses colliery, scrip, union, flood, coal, company, strike, sluice, black
+water, special police, mayor or shift.
+
+**What echoes the founder, and how it differs.** Night things come out in the dark and a light keeps them off: the
+genre's, never numbered light levels. The mommets take houses: they cut whole houses away from below and carry them
+down a pit; they never pick up a single block, never teleport and are never angered by a look (the list's
+Enderman). A new light stops a mommet for one moment; it does not freeze while watched (the list's Creaking).
+
+## 11. The theme's verbs and the genre's moments
+
+**The verbs, in this world's words (LN4).**
+
+| Verb | In the story | In the mechanic (unchanged) | On the screen |
+|---|---|---|---|
+| Dig | Your own tunnels down after the houses; every block cut is heard | The seam's face; ore to the forge; the noise | A block taken out of the slice; frost and rings at the seam's face |
+| Craft | Keld makes edges, lights and walls from what you dig | The ladder's tiers, a piece's rival uses, the hone | A card's face shows its metal |
+| Build | Your house, raised one thing an act; walls in every fight | Built things keep their block | Stacked blocks on the course; the house at the top of the slice |
+| Last the night | In Sallow every fight is after dark; below, each place's own dark | Each place's dark and its light | Moonlight and lampstone; the glare in Low Sallow |
+
+**The genre's moments (research finding 15), and where each is.** LN48 asks for more of the kind of game the owner
+named, without anything that is the founder's own.
+
+| The moment players name | Where it is |
+|---|---|
+| Arriving with nothing in an empty or ruined place | The intro: Sallow with its houses gone |
+| Walls up before the first night | Garth's first line, and the title |
+| The first night, in a hut you made | The call: the first night at Wren's half-built house |
+| Gathering wood by hand | *The Birch Wood*: an armful of wood home |
+| The first ore | *Bluesilver*: a vein that rings, and what the ringing brings |
+| Digging straight down | *Straight Down*: the floor gives way into a den; "Next time, you'll dig down in steps." |
+| The cave that opens into a vast room | Act 2's call: "a cave so big your light doesn't reach the far side" |
+| Better ore deeper | bluesilver, cold iron, quickmetal, by depth |
+| The base that grew | Wren's house, raised an act at a time, with Garth, Keld and Tansy coming to it |
+| A garden and bread | The garden; a loaf to rest |
+| A last boss far below | The Mason, at the bottom |
+
+## 12. What this world names for the mechanic, the pack and the look
+
+**Renames for the mechanic stage (LN50: it keeps its rules and takes the new world's names).** Old name, then new.
+Every rule stays.
+
+| Kind | Last round's | This world's |
+|---|---|---|
+| places | the Fell; the Salt; the Noon Hall (the Roots) | Sallow; the Meres; Low Sallow |
+| ladder | bare, slate, bluesilver, salt-iron, roots-metal | bare, slate, bluesilver, cold iron, quickmetal |
+| stones | slate, salt-block, lampstone | slate, greenstone, lampstone |
+| home | the Hanging House; Amos's loaf down the chain | Wren's house; Garth's loaf as each act opens |
+| raised things | the lampstone lantern, the larder, the workbench, Tansy's shelves | the lamp tower, the garden, the workshop, Tansy's porch |
+| built things | Drystone Wall, Lampstone, Cairn, Hone, Set a Prop | the same names |
+| the strong light | Pail of Daylight (taken from Noonmen) | Flashstone (the lamp out of a fetcher's chest), never made |
+| the dark's words | the splinter's light; night things; Ravenous; the glare; rime | Wren's light; night things; Ravenous; the glare; rime (frost where mommets walk) |
+| the kit | dew, song, colour, warmth; the eastern door's pin | mallet, chisel, lamp, measure; the keystone (each takes the same job as the one above it) |
+| spikes | Temper, Raise the Fold, Light the Room, Struck Lode | the same names: each is a plain word here, and the fold is Sallow's |
+
+**The foes, kind for kind** (A3 and A4 rename them; every number and flag stays, so Act 1's curve on Hard stands as
+the owner approved it, LN43).
+
+| Act | Last round's | This world's | Night thing |
+|---|---|---|---|
+| 1 | Starving Wolf (snaps) | Starving Wolf | yes |
+| 1 | Risen Stone | Mommet | yes |
+| 1 | Noonman | Fetcher | no: it carries its own lamp |
+| 1 | Woken Bear | Woken Bear | yes |
+| 1 | The Thaw (elite) | The Thaw: something the mommets cut out of an ice cave | yes |
+| 1 | The Great Tor (boss, snaps) | The Hodman | yes |
+| 2 | Salt-Eel; Coiled Shell-Beast; Road-Crawler | Mere Eel; Shellback; Crawler | yes |
+| 2 | Stair Watch | Watch Mommet | no: it carries its own lamp |
+| 2 | Sea Serpent (elite) | The Great Eel | yes |
+| 2 | Maren (boss, calls the watch) | The Cutter (calls watch mommets) | no |
+| 3 | Household; Cage-Tender; Heat-Hungry | House Mommet; Mender; the Blind | no: Low Sallow is never dark |
+| 3 | Aldous Stowe (boss) | The Mason: calls ranks out of the houses, mends through his menders, hides his moves in the glare, strikes | no |
+
+Fights keep their names where the name fits (*Wolves at the Fold*, *Three Wolves*, *The Ice Cave*, *Watch on the
+Shelf*, *Shell and Eel*) and take new ones where it named the old world (*The Stones Get Up* is *Stone at the Door*,
+*The Bread Store* is *Fetchers at the Mill*, *Two Cage-Tenders* is *Two Menders*, *The Heat-Hungry* is *The Blind*,
+*The Household* is *House Mommets*, *The Kept Rooms* is *The Inn*).
+
+**For the look (LN48: voxel-built figures and world; LN9's colour rule stands).**
+
+- The mommets are where the voxel look is truest: they are made of cut stone, so they are built of visible blocks,
+  with bluesilver pins at the joints and a pale quickmetal glint in the chest. Man-shaped, faceless or with a cut
+  slot for a face, never a pixel face, never green.
+- People and animals are voxel-built too, with rounded, organic silhouettes: no square-headed box figure (the list's
+  Steve). Wren: a work coat and a rose-coloured scarf, the screen's warm accent. The Mason: very tall and thin, a long
+  coat white with dust. Garth: bent, with a stick. Keld: broad, leather apron. Tansy: a wide hat, her donkey.
+- The Hodman: a giant built of house stones you can recognise (a door, a window, a chimney), a trough on its
+  shoulder. The Cutter: long and low, picks for forearms.
+- Sallow is uneven and mossy; the Meres wild, with his square cuts in them; Low Sallow all straight lines and right
+  angles, lit flat. Colour leads: night blue with moss green; teal and cyan; violet and lilac. Frost white throughout.
+  Red and orange only in Keld's forge and Wren's scarf.
+- The founder's grass block (a green top on brown sides) is not drawn: Sallow's turf is moss on slate.
+
+## 13. Decided here
+
+**The defaults of method (DESIGN 6.2). All ten are taken.**
+
+| # | Default | How |
+|---|---|---|
+| 2 | A genre turn on the spine | He is building Sallow again below, and yours is the last: stated at Act 3's opening, in `spine.must`. |
+| 3 | Each boss's reason felt before the fight | Garth's house (Act 1, day 6), Wren's floor (Act 2, day 0), Keld's smithy (Act 1, day 0.7) and the empty plot (Act 3, day 0). |
+| 4 | One villain behind every act | The Hodman and the Cutter each serve the Mason, said on the spine. |
+| 5 | Recurring people with wants and placed lines | Section 4. Every voice line plays. |
+| 6 | A collectible that makes the path the right one | His tools (7.4): 3 or 4 pieces, 10 finales. |
+| 7 | The turn teased, never sprung | The little stone house at Act 1's close; hints 3, 5, 7 by act, and 2, 3, 4 on the spine alone. |
+| 8 | Cutscenes at each seam, a near-full heal, no forced fight | Section 8. |
+| 10 | An optional step pays | Every optional step pays at once: 18 steps. |
+| 11 | One object carries the hook | The little stone house: Wren holds it at both seams and keeps it on her shelf at the end. |
+| 12 | Refrains once a speaker | No speaker repeats a sentence. |
+
+**Choices the owner might have been asked about.** Each can be undone; the last column says how.
+
+| Choice | Alternative | Why this one | How to overrule it |
+|---|---|---|---|
+| The hook: a house a night, and yours is new | A monster maker below; the noise as a story (section 1) | Its stake is the player's own home, the genre's dearest thing, and the tale fits in the hook | Pick another hook; the run layer, the kit's shape and the renames carry over |
+| The title *Walls Before Dark* | *Low Sallow*, *What Comes Up* | The genre's first lesson, said in the first scene; spoils nothing | One string in `game.json` |
+| The Mason, with one line of why | A named villain with a history told | LN48: little story. The eerie frame works by what is not said | Add a pool piece in Low Sallow that tells his village's fall |
+| The eerie frame, played straight | The warm, grand or comic frames | LN13 gives this seat the eerie one; the block world's own feeling is lonely and a little uncanny | The other drafts |
+| Seven people, not eight | A larger cast | LN48 | Add a person in a pool piece |
+| Wren, Keld and Tansy carried, with new lives | All new names | Unfaulted, and already in the slice, the pack and the forge's words | Rename them in the bible; nothing else leans on the names |
+| In Sallow every fight is a night: dig by day, fight after dark | Night only at the act's end | "Last the night" is in every fight of the first act, and Act 1's dark rule already plays as night | Say so; the Fell's dark rule is unchanged either way |
+| His tools weaken him and never stop a move; his ranks always come | Each piece cancels one move (last round) | LN54: the last kit made him harmless; LN45: he acts every turn | A4 sets the numbers; the lines stay |
+| The ending on terms: the keystone set back | Bringing Low Sallow down on him | Finding 14: the deep given terms; he is pitiable; and he begs | Rewrite *Morning*'s panels 2 to 4 |
+| The house stays on the surface, reached free up your tunnels | A house that comes down with you | The genre's base is on top, with the mine under it | A1 draws a camp below instead; the lines read the same |
+| *Straight Down* as a nod to the genre's advice | No nod | LN48 asks for more of the kind of game it is; played as a plain lesson, no wink | Cut the piece |
+| One flame: Keld's forge, small | No flame anywhere (last round) | A forge without heat reads wrong; a small warm accent at home does not lead a screen | Make the forge's glow white-blue at T6 |
+| The genre turn kept, though the story shrinks | No turn (drop defaults 2 and 7) | It costs about a dozen lines and gives Act 3 its place and its look | Drop defaults 2 and 7 with LN48 as the reason; cut the hints |
+
+## 14. Checked
+
+Appendix A, saved as a scratch file and run with the lane's own lint (`packages/lint/src/story`, all fifteen rules,
+through `fromBible`), at lane head d509858ee:
+
+- **The gates.** `pieces-read-as-intended`: 51 cases with ways in and out; 64 scenes over 1,000 sampled runs; 0
+  found. `spine-must`: 16 facts every run must see and 3 bosses; 0 found. `dates-agree`: 1 dated mention (Garth,
+  seventy years), 0 found. `parity.screen-list`'s reader: 32 of 32 lines marked, 0 stray (Appendix B).
+- **The defaults.** `turn-on-spine`, `boss-reason-felt`, `villain-graph`, `cast-wants` (5 recurring people),
+  `collectible` (3 pieces in 366 routes, 4 in 634, 10 finales), `turn-teased` (3, 5, 7), `seams` (both seams in
+  order, each cutscene inside 48 words), `optional-step-pays` (18 steps: heal 3, coin 6, card 6, tip 2, piece 1),
+  `hook-object`, `refrains`: 0 found each.
+- **The names test's rule** (`games/delve/test/story.test.ts`), run with this title: no key of this bible and no key
+  of the pack as it stands carries a word of *Walls Before Dark*.
+- **How much story.** One run's spine, one cold open an act and no conditional lines: 913 words, against 1,312 in
+  the last round's bible (30% fewer). The intro is 32 words. The tale is the hook.
+
+## 15. Left for later stages
+
+- **T3** (LN50). The renames of section 12; the starter's scaler (LN44, LN51) is its own. The kit's four jobs are the
+  same four as before under new names, and none may cancel a move outright (7.4).
+- **T6** (LN48). The voxel look of section 12, the step asked and one beyond; the three places' colours (5.2).
+- **A1.** The run layer as 6.1 tells it: the surface row in Sallow, three ways on, the harder way's mark and pay,
+  the house at the top of the slice.
+- **A3, A4.** The foes kind for kind (section 12), the pool's depths, what each tool takes in numbers, and whether
+  the Mason asks for one tool back (LN54's second option).
+- **G1.** The intro's three pictures and the first night; each act's end picture (LN47).
+- **The synthesis.** The bible as data, the voice page `docs/yard/delve/words/VOICE.md` (LN41; its period and trade
+  words would be mommet, hodman, fetcher, mere, keystone, level, and Tansy's "mind"; none is on a control), the screen marks, and `game.json`'s title and hook.
+
+## Appendix A. The story as data
+
+This draft in the shape of `yard/packages/lint/src/story/types.ts`, as it was checked (section 14), with its import
+written as it would stand at `games/delve/bible/story.ts`. A `when` tells a reader where a line plays.
+
+```ts
+// T2 r3 draft-2 (the eerie frame), encoded as a scratch bible only to run the story lint on it. Not the game's bible:
+// the synthesis writes that. Keys name roles, never a word of the title or the hook (LN12).
+
+import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
+
+const n = (text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by: "narrator", text, ...more });
+const say = (by: Speaker, text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by, text, ...more });
+const tease = (by: Speaker, text: string, cover: string | null): Line => ({ by, text, hint: { cover } });
+const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(([person, by]) => ({ person, by }));
+const fight = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
+  key, act, day, title, slot: "pool", opening, close, fight: true, ...more,
+});
+const quiet = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
+  ...fight(key, act, day, title, opening, close, more), fight: false,
+});
+const elite = (key: string, act: number, day: number, title: string, opening: Line, close: Line, more: Partial<Scene> = {}): Scene => ({
+  ...fight(key, act, day, title, opening, close, more), slot: "elite",
+});
+
+const NOW = 400;
+
+const cast: Bible["cast"] = [
+  { id: "player", name: "Wren", role: "detective", born: NOW - 22, want: "a house of her own that stays where she built it", fear: "having nowhere to go back to", voice: ["This one's mine. I'm staying."] },
+  { id: "villain", name: "the Mason", role: "villain", want: "to finish the village he is building below", fear: "the roof coming in again", voice: ["That's good work.", "Mine fell in, a long time ago. I'm putting it back."] },
+  { id: "elder", name: "Garth", role: "recurring", born: NOW - 70, want: "Sallow with people in it again", fear: "being the last one left", voice: ["You'll want walls up before dark."] },
+  { id: "smith", name: "Keld", role: "recurring", born: NOW - 50, want: "a forge of her own again, and an edge that cuts his stone", fear: "her hands going idle", voice: ["Bring me what you dig, and I'll make it into something."] },
+  { id: "trader", name: "Tansy", role: "recurring", born: NOW - 30, want: "somewhere on her road to stop for the night", fear: "being caught on the road after dark", voice: ["I'm gone before dark, mind."] },
+  { id: "boss-1", name: "the Hodman", role: "boss", gone: "a1.close", want: "a full hod", fear: "a new light" },
+  { id: "boss-2", name: "the Cutter", role: "boss", gone: "a2.close", want: "to cut", fear: "nothing" },
+  { id: "hermit", name: "the old miner", role: "minor", want: "to be let alone", fear: "going back up" },
+];
+
+const facts: Bible["facts"] = [
+  { id: "hook.takes", says: "After dark, things come up out of the ground and take Sallow's houses, one a night." },
+  { id: "world.empty", says: "Sallow's people have gone; Garth is the last one left." },
+  { id: "villain.takes", says: "The Mason takes Sallow's houses, and his mommets carry them down." },
+  { id: "villain.looked", says: "The Mason came up to look at Wren's house." },
+  { id: "villain.harm", says: "The Mason's mommets took Keld's smithy, anvil and all.", harm: { by: "villain", to: "smith" } },
+  { id: "world.light", says: "A new light stops the mommets for a moment." },
+  { id: "boss-1.harm", says: "The Hodman took Garth's house.", harm: { by: "boss-1", to: "elder" } },
+  { id: "boss-1.tie", says: "The Mason made the Hodman to carry houses down.", tie: { from: "boss-1", to: "villain", how: "serves" } },
+  { id: "boss-1.way", says: "The pit in the middle of Sallow goes down where the houses go." },
+  { id: "obj.found", says: "In the Hodman's hod was a little carving of Wren's house." },
+  { id: "boss-2.harm", says: "The Cutter cut up through the floor of Wren's house.", harm: { by: "boss-2", to: "player" } },
+  { id: "boss-2.tie", says: "The Mason keeps the Cutter working under Sallow.", tie: { from: "boss-2", to: "villain", how: "serves" } },
+  { id: "turn", says: "The Mason is building Sallow again down below, out of the houses he took." },
+  { id: "villain.why", says: "The Mason's own village fell in long ago, and he is putting it back." },
+  { id: "villain.stakes", says: "Wren's house is the last one he needs." },
+  { id: "kit.what", says: "Every tool taken off the Mason's bench is one he can't use in the fight." },
+  { id: "kit.fixed", says: "The keystone holds up Low Sallow's roof." },
+];
+
+// ---- Act 1: Sallow, the first nights ----------------------------------------------------------------------------
+
+const act1: Scene[] = [
+  {
+    key: "a1.intro", act: 1, day: 0, slot: "intro", title: "Sallow",
+    meets: meet(["player", "narrator"], ["elder", "narrator"]),
+    states: ["hook.takes", "world.empty"],
+    lines: [
+      n("Nobody would tell Wren why the land in Sallow was so cheap.", { when: "screen 1: the valley, square holes where houses stood" }),
+      n("After dark, things come up out of the ground. Every night, another house goes.", { when: "screen 2: night, stone figures climbing out of a hole" }),
+      say("elder", "You'll want walls up before dark.", { when: "screen 3: morning, Wren laying stone; an old man at the last door" }),
+    ],
+  },
+  {
+    key: "a1.call", act: 1, day: 0.5, slot: "call", title: "The First Night",
+    meets: meet(["villain", "elder"]),
+    states: ["villain.takes", "villain.looked"],
+    lines: [
+      n("Behind the stone things, a tall man climbs out of the ground."),
+      n("He runs his hand along her wall.", { when: "a picture: the man at her half-built house" }),
+      say("villain", "That's good work."),
+      n("He goes back down, and they go with him."),
+      say("elder", "That's the Mason, and those are his mommets. Every house he looks at, they take."),
+      say("player", "This one's mine. I'm staying."),
+    ],
+  },
+  {
+    key: "a1.house", act: 1, day: 0.7, slot: "office", title: "Walls Up",
+    meets: meet(["smith", "elder"]),
+    objects: ["obj.home"], states: ["villain.harm", "world.light"],
+    lines: [
+      say("elder", "This is Keld. She was our smith."),
+      say("smith", "They took my smithy the night before you came. Anvil and all."),
+      say("smith", "Bring me what you dig, and I'll make it into something."),
+      say("elder", "Keep a light by you after dark. They don't like a new light."),
+    ],
+  },
+  {
+    key: "a1.trader", act: 1, day: 0.8, slot: "office", title: "Tansy's Cart",
+    meets: meet(["trader", "narrator"]),
+    lines: [
+      n("A pedlar's cart comes up the valley road behind a donkey."),
+      say("trader", "I'll trade with anyone. I'm gone before dark, mind."),
+    ],
+  },
+  { key: "a1.open.fold", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Fold", fight: true, names: { people: ["elder"] },
+    opening: n("Wolves at the fold, after the last of Garth's sheep."), close: n("The fold holds. The wolves go back up the hill.") },
+  { key: "a1.open.door", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Stone at the Door", fight: true, names: { objects: ["obj.home"] },
+    opening: n("Mommets at your door, feeling along the stones."), close: n("They come apart where they stand. There's frost on your door.") },
+  { key: "a1.open.mill", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Fetchers at the Mill", fight: true,
+    opening: n("Lamps moving at the old mill: fetchers, mommets with lamps in their chests, after the mill's iron."), close: n("They go back down with nothing. The millwheel keeps its pins.") },
+  {
+    key: "a1.mid", act: 1, day: 6, slot: "midpoint", title: "The Pit", fight: true,
+    meets: meet(["boss-1", "elder"]), states: ["boss-1.harm", "boss-1.tie", "boss-1.way"],
+    opening: n("Where Sallow's inn stood there's a pit, cut square, going straight down."),
+    lines: [
+      say("elder", "Last night the big one took my house. We call it the Hodman."),
+      say("elder", "Seventy years in Sallow, and now I've no roof.", { dates: [{ person: "elder", age: 70 }] }),
+      tease("elder", "It stood and looked at my house a long while first.", "Thieves look before they take."),
+      say("elder", "The Mason made it to carry houses down this pit."),
+      say("elder", "I'll stop at yours, if you'll have me."),
+    ],
+    close: n("Far down the pit, something big is climbing."),
+  },
+  {
+    key: "a1.late", act: 1, day: 10, slot: "late", title: "The Pit's Edge", fight: true,
+    opening: n("Your tunnel breaks into the side of the pit. Frost all round it, and mommets climbing."),
+    close: say("player", "It's coming. I can hear the stones knocking in its hod."),
+    names: { people: ["boss-1"] },
+  },
+  {
+    key: "a1.boss", act: 1, day: 12, slot: "boss", title: "The Hodman", fight: true,
+    names: { people: ["boss-1", "elder"] },
+    opening: n("The Hodman climbs out of the pit with an empty hod. It has come for your house."),
+    lines: [say("player", "You took Garth's house. You're not having mine.")],
+    close: n("It comes apart into the stones it carried."),
+  },
+  {
+    key: "a1.close", act: 1, day: 13, slot: "cutscene", title: "What It Carried",
+    names: { people: ["boss-1", "elder"] }, objects: ["obj.hook"], states: ["obj.found"],
+    lines: [
+      n("Its stones are Sallow's: a door, a chimney, Garth's front step."),
+      tease("narrator", "In the bottom of its hod sits a little stone house, carved down to the last window.", null),
+      say("player", "That's mine."),
+      say("elder", "Then he wants yours next."),
+    ],
+  },
+];
+
+const pool1: Scene[] = [
+  fight("a1.trapper", 1, 2, "The Trapper's Camp", n("A trapper's camp in the birch wood, still warm, with nobody in it."), n("You take his snares. Wolves come to the smell of them."),
+    { optional: { name: "Reset his snares", pays: [{ kind: "heal" }] } }),
+  fight("a1.birches", 1, 2, "The Birch Wood", n("Wolves in the birch wood, between you and home."), n("They slink off. You carry an armful of wood home."),
+    { optional: { name: "Cut a second armful", pays: [{ kind: "gold" }] } }),
+  quiet("a1.cache", 1, 3, "The Trapper's Cache", n("His snares all point one way: to a cairn, and a cache under it."), n("Coin and a good knife, wrapped in oilcloth."),
+    { follows: "a1.trapper", optional: { name: "Open the cache", pays: [{ kind: "gold" }] } }),
+  fight("a1.vein", 1, 3, "Bluesilver", n("A vein of bluesilver in the hill. Your pick rings on it."), n("The ringing brought them. The vein is yours."),
+    { optional: { name: "Dig the whole vein", pays: [{ kind: "gold" }] } }),
+  fight("a1.bear", 1, 3, "Bear in the Hill", n("The mommets cut through a bear's den, and it woke angry."), n("It was only hungry. It goes back to sleep for good.")),
+  fight("a1.ice", 1, 4, "The Ice Cave", n("Your pick opens a cave of blue ice. Something in it is thawing."), n("It stops moving. The ice keeps the rest."),
+    { optional: { name: "Chip out what the ice kept", pays: [{ kind: "card" }] } }),
+  quiet("a1.knock", 1, 4, "Knocking", n("Something knocks in the rock ahead, three and three."), n("In the morning the crust is gone, and there's ore where it was."),
+    { optional: { name: "Leave it a crust", pays: [{ kind: "gold" }] } }),
+  elite("a1.measurer", 1, 4, "The Measurer", n("A tall mommet going from house to house, holding a notched stick against the walls."), n("It breaks across the lane. Its stick is notched all over."),
+    { lines: [tease("narrator", "It holds the stick to every wall and window, the way a builder would.", "Garth says it's feeling for the weak ones.")], names: { people: ["elder"] } }),
+  fight("a1.empty", 1, 5, "The Empty House", n("A house still standing, door open, table laid for four. Mommets at the windows."), n("Nobody comes back for supper. You take the lamp off the table."),
+    { optional: { name: "Take the lamp", pays: [{ kind: "card" }] } }),
+  fight("a1.lamp", 1, 5, "The Dropped Lamp", n("A fetcher's lamp lies in a tunnel, still lit. Mommets stand off from its light."), n("You take the lamp. They don't follow you."),
+    { optional: { name: "Carry the lamp home", pays: [{ kind: "card" }] } }),
+  quiet("a1.note", 1, 5, "A Note Under the Door", n("In the morning there's a note under your door, in very neat writing: Good work. Change nothing."), n("Garth reads it twice and tears it up."),
+    { names: { people: ["elder", "villain"], objects: ["obj.home"] } }),
+  fight("a1.level", 1, 6, "The Old Level", n("A miners' level in the hill, cut by hand long ago. Something gnaws in it."), n("Their marks on the wall point deeper."),
+    { optional: { name: "Read the old marks", pays: [{ kind: "tip" }] } }),
+  fight("a1.spring", 1, 7, "The Frozen Spring", n("Sallow's spring, frozen hard where the mommets walked past it."), n("The water runs again, a little."),
+    { optional: { name: "Cut the spring free", pays: [{ kind: "heal" }] } }),
+  elite("a1.bearer", 1, 7, "The Lamp-Bearer", n("A big fetcher with six lamps in its chest, come for Keld's tools."), n("It goes back down the pit with nothing."),
+    { names: { people: ["smith"] } }),
+  fight("a1.straight", 1, 8, "Straight Down", n("You dug straight down, and the floor dropped you into a den of wolves."), n("Next time, you'll dig down in steps.")),
+];
+
+// ---- Act 2: the Meres, the caves under the hill ------------------------------------------------------------------
+
+const act2: Scene[] = [
+  {
+    key: "a2.open", act: 2, day: 0, slot: "cutscene", title: "The Hole in the Floor",
+    names: { people: ["smith", "elder"], objects: ["obj.home"] }, states: ["boss-2.harm"],
+    lines: [
+      n("That night, something cuts up through the floor of Wren's house."),
+      n("In the morning there's a square hole, and cold air coming up it."),
+      say("smith", "Cut as clean as cheese. No mommet did that."),
+      say("elder", "It went back down. It'll come again."),
+    ],
+  },
+  {
+    key: "a2.call", act: 2, day: 0.5, slot: "call", title: "Down the Hole",
+    meets: meet(["boss-2", "elder"]), states: ["boss-2.tie"],
+    lines: [
+      n("The hole opens into a cave so big your light doesn't reach the far side."),
+      say("elder", "The Meres. Lakes all the way down, and still as glass."),
+      say("elder", "What cut your floor is the Cutter. The Mason keeps it cutting under Sallow."),
+    ],
+  },
+  { key: "a2.open.eels", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Eels in the Mere", fight: true,
+    opening: n("White eels come up out of the still water toward your light."), close: n("The water goes still again.") },
+  { key: "a2.open.crawlers", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Crawlers on the Shore", fight: true,
+    opening: n("Crawlers on the lake shore, feeling for you in the dark."), close: n("They scatter back into the cracks.") },
+  { key: "a2.open.shelf", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Watch on the Shelf", fight: true,
+    opening: n("Mommets with lamps in their chests, keeping watch on a shelf of rock."), close: n("Their lamps go out one by one.") },
+  {
+    key: "a2.house", act: 2, day: 1.5, slot: "office", title: "A Lid on the Hole",
+    names: { objects: ["obj.home"] },
+    lines: [
+      say("smith", "Bring me the iron from down there. It holds an edge against his stone."),
+      say("elder", "Things down there are bold in the dark. Light them and they back off."),
+      tease("player", "Every stone on the cart tracks down there is cut the same size.", "Masons square their stone to stack it."),
+    ],
+  },
+  {
+    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Square Cuts", fight: true,
+    names: { people: ["villain"] },
+    opening: n("The caves end at a wall cut dead square. Past it, steps go down."),
+    lines: [say("elder", "Nobody cuts that neat but him.")],
+    close: tease("narrator", "Far down the steps, a hammer knocks, slow and steady.", "Water dripping, Garth says."),
+  },
+  {
+    key: "a2.late", act: 2, day: 10, slot: "late", title: "Under Sallow", fight: true,
+    names: { people: ["boss-2"] },
+    opening: n("A gallery cut up into the roof, right under where Sallow should be."),
+    lines: [tease("player", "There are chalk marks on the roof, like the plan of a street.", "Miners mark where they've been.")],
+    close: n("The Cutter's picks are going, close by."),
+  },
+  {
+    key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Cutter", fight: true,
+    names: { people: ["boss-2"], objects: ["obj.home"] },
+    opening: n("The Cutter is cutting up toward Sallow again. It's the one that came through your floor."),
+    close: n("Its picks stop in the roof."),
+  },
+  {
+    key: "a2.close", act: 2, day: 13, slot: "cutscene", title: "The White Stair",
+    names: { people: ["boss-2", "elder"], objects: ["obj.hook"] },
+    lines: [
+      n("The Cutter goes still. Behind it a stair goes down, every step the same, lit white from below."),
+      say("elder", "Nobody lights a stair unless he wants it used."),
+      n("Wren turns the little stone house over in her hands."),
+    ],
+  },
+];
+
+const pool2: Scene[] = [
+  fight("a2.raft", 2, 2, "A Lamp on the Water", n("A lampstone floating on the lake, tied to a raft. Eels around it."), n("Wet footprints go up the shore.")),
+  quiet("a2.miner", 2, 3, "The Old Miner", n("An old miner living on a dry ledge. He came down years ago and stayed."), n("He gives you a cold iron pick he doesn't need."),
+    { follows: "a2.raft", meets: meet(["hermit", "narrator"]), lines: [say("hermit", "Up top is where they take things. Down here they leave you be.")],
+      optional: { name: "Share your bread", pays: [{ kind: "card" }] } }),
+  fight("a2.track", 2, 3, "The Worn Track", n("A track worn smooth in the cave floor, by things carrying stone."), n("Crawlers were following it. So are you."),
+    { lines: [tease("narrator", "Every stone that went down it was cut to the same size.", "That's how a mason stacks them.")] }),
+  quiet("a2.model", 2, 4, "A Little Mill", n("On a ledge sits a stone mill the size of your hand, just like Sallow's."), n("You take it home for Garth."),
+    { names: { people: ["elder"] }, lines: [tease("narrator", "Its wheel turns when you blow on it.", "Some miner carved it to pass the time.")],
+      optional: { name: "Take it to Garth", pays: [{ kind: "tip" }] } }),
+  fight("a2.shell", 2, 4, "The Shell", n("A shell as big as a cart, coiled on the shore, and something living in it."), n("Empty now. Its pearl glows like the lakes."),
+    { optional: { name: "Take its pearl", pays: [{ kind: "gold" }] } }),
+  fight("a2.chisel", 2, 5, "His Chisel", n("A mommet cutting steps with a fine steel chisel."), n("It drops the chisel. The handle is worn to a man's hand."),
+    { names: { people: ["villain"] }, optional: { name: "Keep the chisel", pays: [{ kind: "piece" }] } }),
+  elite("a2.eel", 2, 5, "The Great Eel", n("Something long sleeps in the deepest mere. It isn't sleeping now."), n("It sinks back down, in pieces.")),
+  quiet("a2.lake", 2, 6, "The Clear Lake", n("A lake lit from below by its own lichen, clear to the bottom."), n("You come up cold, with the pick."),
+    { optional: { name: "Dive for the pick on the bottom", pays: [{ kind: "card" }] } }),
+  fight("a2.watch", 2, 7, "The Watch Stair", n("Watch mommets on a stair, lamps lit in their chests."), n("They run down the stair to tell him."),
+    { names: { people: ["villain"] } }),
+  elite("a2.crew", 2, 8, "The Cutter's Crew", n("Six mommets cutting a gallery up toward Sallow, and a big one driving them."), n("The gallery stops. Their picks lie where they fell."),
+    { names: { people: ["boss-2"] } }),
+];
+
+// ---- Act 3: Low Sallow, his village at the bottom ----------------------------------------------------------------
+
+const act3: Scene[] = [
+  {
+    key: "a3.open", act: 3, day: 0, slot: "cutscene", title: "Low Sallow",
+    names: { people: ["villain", "smith"], objects: ["obj.home"] }, states: ["turn", "villain.stakes"],
+    lines: [
+      tease("narrator", "At the bottom of the stair is Sallow: every house that went, set out neat and empty.", null),
+      say("elder", "That's my house. And Keld's smithy, anvil and all."),
+      n("In the middle there's an empty plot, with four corner stones laid."),
+      say("player", "That's where mine goes."),
+    ],
+  },
+  {
+    key: "a3.call", act: 3, day: 0.5, slot: "call", title: "The Mason at Home",
+    states: ["villain.why"],
+    lines: [
+      n("The Mason comes out of Garth's house, dusting off his hands."),
+      say("villain", "Mine fell in, a long time ago. I'm putting it back."),
+      say("villain", "Yours is the last one I need."),
+      tease("elder", "He's even put my chair back where it was.", null),
+    ],
+  },
+  { key: "a3.open.sweep", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "House Mommets", fight: true,
+    opening: n("Mommets sweeping a street nobody walks on."), close: n("The street is swept and empty again.") },
+  { key: "a3.open.menders", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "Two Menders", fight: true,
+    opening: n("Two menders, setting stones back into a wall you cracked."), close: n("The wall stays cracked.") },
+  { key: "a3.open.blind", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "The Blind", fight: true,
+    opening: n("Pale things with no eyes, come up from below to feel the ground shake."), close: n("They go back down into the cracks.") },
+  {
+    key: "a3.house", act: 3, day: 1.5, slot: "office", title: "His Tools",
+    names: { people: ["villain"], objects: ["obj.home"] }, states: ["kit.what"],
+    lines: [
+      say("smith", "Every tool you take off his bench is one he can't use on you."),
+      say("smith", "That pale metal down there is quickmetal. It's what makes them walk."),
+      say("elder", "Nothing down there throws a shadow. Set your own light and watch theirs."),
+      say("trader", "I've never stopped anywhere a whole night. I might, here."),
+    ],
+  },
+  {
+    key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
+    states: ["kit.fixed"],
+    opening: n("In Low Sallow's square stands the pillar that holds his roof up."),
+    lines: [
+      tease("narrator", "Even the pump in the square is Sallow's, handle and all.", null),
+      say("elder", "Pull that keystone, and his whole Sallow comes down."),
+      n("Wren works the keystone loose. The roof creaks and holds."),
+    ],
+    close: n("Menders come running to set it back."),
+  },
+  {
+    key: "a3.late", act: 3, day: 10, slot: "late", title: "His Workshop", fight: true,
+    names: { people: ["villain"] },
+    opening: n("His workshop, with a plan of every house in Sallow pinned to the walls."),
+    lines: [tease("player", "Mine's on the wall too, with every stone counted.", null)],
+    close: say("elder", "He's in there. He's started on yours."),
+  },
+  {
+    key: "a3.boss", act: 3, day: 12, slot: "boss", title: "The Mason", fight: true,
+    names: { objects: ["obj.hook", "obj.home"] },
+    opening: n("The Mason is laying the first stones of your house on the empty plot."),
+    lines: [
+      say("villain", "It's very good. I'll need it."),
+      say("player", "You can't copy it. It isn't finished."),
+      n("He reaches for his chisel. The ones he calls come out half cut.", { when: "if the kit holds the chisel" }),
+      n("Without his mallet, nothing of his mends.", { when: "if the kit holds the mallet" }),
+      n("You hold up his own lamp, and his shadow shows what he'll do.", { when: "if the kit holds the lamp" }),
+      n("He reaches for his measure. It isn't there, and his first blow goes wide.", { when: "if the kit holds the measure" }),
+    ],
+    close: n("He puts his tools down."),
+  },
+  {
+    key: "a3.end", act: 3, day: 13, slot: "ending", title: "Morning",
+    names: { people: ["villain", "elder", "smith", "trader"], objects: ["obj.hook", "obj.home"] },
+    lines: [
+      n("Wren holds up the keystone."),
+      say("villain", "Don't. It fell in once."),
+      say("player", "Keep yours. Leave ours alone."),
+      n("She sets it back. He sits down in his empty village, and the mommets stand still."),
+      n("Up top it's morning, and nothing came in the night."),
+      n("Keld hangs his chisel over her forge.", { when: "chisel" }),
+      n("Garth sets new door frames with his mallet.", { when: "mallet" }),
+      n("His lamp hangs over Wren's door.", { when: "lamp" }),
+      n("The new houses go up straight, by his measure.", { when: "measure" }),
+      n("People come back up the valley road, and Tansy's cart stops for the night."),
+      n("On Wren's shelf sits the little stone house. Hers has grown since."),
+    ],
+  },
+];
+
+const pool3: Scene[] = [
+  fight("a3.garth", 3, 2, "Garth's House", n("Garth's house, down to the crack in the step. Mommets inside, keeping it tidy."), n("Garth sits in his own chair a moment, then gets up."),
+    { names: { people: ["elder"] }, lines: [tease("narrator", "Even the crack in the step is there.", null)], optional: { name: "Let Garth sit a while", pays: [{ kind: "heal" }] } }),
+  fight("a3.lamps", 3, 5, "The Lamp Room", n("A room full of lamps, all lit, all the same."), n("One lamp has his marks on it. You take it.")),
+  fight("a3.smithy", 3, 4, "Keld's Smithy", n("Keld's smithy, anvil and all, cold and swept."), n("You can't carry the anvil. You take her best tongs back for her."),
+    { names: { people: ["smith"] }, optional: { name: "Take her tongs", pays: [{ kind: "card" }] } }),
+  fight("a3.rods", 3, 7, "The Measuring Room", n("Rods and strings across a room, measuring a house that isn't there."), n("His measure hangs on a nail, notched to the last inch."),
+    { lines: [tease("player", "It's my house they're measuring. The door's where my door is.", null)] }),
+  elite("a3.mender", 3, 5, "The Big Mender", n("The biggest mender, with a mallet that isn't stone."), n("It falls. The mallet in its hand is his.")),
+  fight("a3.inn", 3, 5, "The Inn", n("Sallow's inn, tables laid and every chair empty. Mommets wipe the tables."), n("Nobody has ever eaten here."),
+    { lines: [tease("narrator", "Every cup is the right way up, the way Sallow's innkeeper kept them.", null)], optional: { name: "Search the cellar", pays: [{ kind: "gold" }] } }),
+  fight("a3.crack", 3, 7, "The Crack in the Street", n("A crack in the street, and pale things climbing out of it toward the noise."), n("They go back down. The street stays cracked.")),
+  elite("a3.foreman", 3, 8, "His Foreman", n("The oldest mommet he has, working with his second chisel."), n("It stops. The chisel in its hand is his.")),
+];
+
+export const story: Bible = {
+  game: "delve",
+  spine: {
+    villain: "villain",
+    bosses: [
+      { act: 1, boss: "boss-1", scene: "a1.boss", why: ["boss-1.harm", "boss-1.tie", "boss-1.way"] },
+      { act: 2, boss: "boss-2", scene: "a2.boss", why: ["boss-2.harm", "boss-2.tie"] },
+      { act: 3, boss: "villain", scene: "a3.boss", why: ["villain.harm", "villain.stakes"] },
+    ],
+    must: ["hook.takes", "world.empty", "villain.takes", "villain.looked", "obj.found", "turn", "villain.why", "kit.what", "kit.fixed"],
+    turn: { fact: "turn", scene: "a1.close" },
+  },
+  cast,
+  facts,
+  scenes: [...act1, ...pool1, ...act2, ...pool2, ...act3, ...pool3],
+  pictures: [],
+  seams: [
+    { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: The Meres" }, { kind: "opening", scene: "a2.open" }, { kind: "safe", place: "Wren's house" }, { kind: "case", scene: "a2.open.eels" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Three: Low Sallow" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "Wren's house" }, { kind: "case", scene: "a3.open.sweep" }] },
+  ],
+  objects: [
+    { id: "obj.hook", name: "the little stone house", hook: ["little stone house"], held: { "1-2": "Wren", "2-3": "Wren", end: "Wren's shelf" } },
+    { id: "obj.home", name: "Wren's house", held: { "1-2": "Wren, on the hill", "2-3": "Wren, on the hill", end: "Wren, on the hill" } },
+  ],
+  collectible: {
+    act: 3,
+    kinds: ["keystone", "chisel", "mallet", "lamp", "measure"],
+    fixed: { kind: "keystone", scene: "a3.mid", name: "the keystone of his roof" },
+    cap: 3,
+    floor: 2,
+    promised: [3, 4],
+    carried: [{ scene: "a2.chisel", kind: "chisel", name: "his chisel, from the Meres" }],
+    finds: [
+      { scene: "a3.lamps", kind: "lamp", name: "his own lamp", elite: false },
+      { scene: "a3.rods", kind: "measure", name: "his measure", elite: false },
+      { scene: "a3.mender", kind: "mallet", name: "his mallet", elite: true },
+      { scene: "a3.foreman", kind: "chisel", name: "his second chisel", elite: true },
+    ],
+  },
+  chronology: { now: NOW, events: {} },
+  limits: { cutsceneWords: 48 },
+  method: { "2": { taken: true }, "3": { taken: true }, "4": { taken: true }, "5": { taken: true }, "6": { taken: true }, "7": { taken: true }, "8": { taken: true }, "10": { taken: true }, "11": { taken: true }, "12": { taken: true } },
+};
+```
+
+## Appendix B. The screen marks
+
+In `bible/screens.json`'s shape, checked with `harness/reference/parity.ts` against both tables: 32 of 32 lines
+marked, none stray.
+
+```json
+{
+  "marks": [
+    { "table": "yard/harness/reference/parity.json", "screen": "Title and character select", "mark": "changed", "why": "One player, Wren, so no character select. New run, continue, Regular or Hard, and the run's seed." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Neow (run start)", "mark": "changed", "why": "After the first night Garth opens his shed: take one of three (a pick, bread, a lampstone). No blessing-giver." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Map", "mark": "changed", "why": "Your own tunnels down through the act's slice of ground: three ways on from where you stand, the rock either side shut, the harder way marked with what it pays. Not shown whole; drawn as you dig." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Top bar (every screen)", "mark": "ours", "why": "Health, coin, the pack (ore by kind, bread), keepsakes, the act and the depth." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Combat", "mark": "ours", "why": "The course and Work are the mechanic's; intents shown unless the place's dark hides them; no timer." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Card reward", "mark": "ours", "why": "Pick one or skip; the next tier shows on a peek; rarity on the frame; a harder way's fight offers better." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Combat rewards", "mark": "ours", "why": "Coin, ore, bread, a keepsake and a card reward, each taken or left." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Rest site", "mark": "changed", "why": "Wren's house: the bed (eats bread), Keld's forge (make or raise a tier, shown before it is paid), one thing raised on the house an act. Never a place in the ground." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Merchant", "mark": "changed", "why": "Tansy's cart at the house: look and leave for free, buy, and have a card taken out." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Event (? room)", "mark": "changed", "why": "Caves, finds and people in the ground, each with a way in, a way out and an optional step that pays." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Treasure", "mark": "changed", "why": "Veins and caches in the ground, taken or left; a vein is loud." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Boss relic choice", "mark": "ours", "why": "After each boss, one of three keepsakes, or none." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Deck view", "mark": "ours", "why": "Every card, each with its next tier on a peek." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Death and victory", "mark": "ours", "why": "Death says what got Wren and how deep she was. Victory is Morning, drawn from what the run took off his bench." },
+    { "table": "yard/harness/reference/parity.json", "screen": "Run history and compendium", "mark": "ours", "why": "Every run recorded and replayable by act and depth; the wiki is the compendium." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Starting a world", "mark": "changed", "why": "Regular or Hard and a seed to share. Death always ends the run, so no one-life switch. No world type." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "First-time hints", "mark": "ours", "why": "Garth's three lines on the first day and night, then hints inside the first dig and the first fight, each gone once done." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "The world, with its bar and meters", "mark": "changed", "why": "Health, bread, ore, coin and the light stay on screen. Sallow's sky shows night in Act 1 and is never read as a clock. The act's noise shows as what stirs past the light, never as a number." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Inventory and its small grid", "mark": "changed", "why": "The deck and the pack, read at a glance from the house. No crafting grid: a typed recipe is the first game's symbols again (LN3)." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Crafting table and recipe book", "mark": "changed", "why": "Keld's forge lists what she can make now from what was dug (edges, lights, walls, props, hones) and every tier, greys out what is short and says what is missing, and shows the result first. No grid, no recipe shape." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Furnace", "mark": "absent", "why": "Smelting time and fuel need a clock between digs, and there is none (L75). Ore goes straight to Keld. Its job in a fight, making the thing beside it better, is the hone." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "A chest", "mark": "changed", "why": "The chest in Wren's house holds the pack and the deck. Nothing carried is ever lost, so it is a view, not a safe store." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Sleeping and the night", "mark": "changed", "why": "The bed heals and eats bread; it never skips a night. In Sallow every fight is a night: you dig by day and fight after dark." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Death and respawn", "mark": "changed", "why": "Death ends the run (L42) and names its cause. No respawn and no run back to dropped things." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Goals screen", "mark": "absent", "why": "The goal is said on the first night (the Mason takes the houses) and the way is down. The spine answers what now." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "The map", "mark": "ours", "why": "Filled by digging, as the founder's is by walking; it shows what your light reached and is the run layer itself." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Enchanting", "mark": "absent", "why": "A half-seen gamble on power breaks look-before-you-spend (L118). Every raise is shown whole." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "The anvil", "mark": "changed", "why": "Keld raises one card one tier at a time, showing the result and the price first." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Trading", "mark": "changed", "why": "Tansy's cart, one currency, coin; her goods change by act; no ranks." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Smithing: the ladder's top step", "mark": "ours", "why": "In Low Sallow Keld raises a card the last tier with quickmetal, found only there. The card keeps what it had. This is the spike." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Winning: the closing text and credits", "mark": "ours", "why": "Morning, built from the tools the run took, then the credits, then the title." },
+    { "table": "docs/yard/delve/research/parity.json", "screen": "Pause and statistics", "mark": "ours", "why": "Pause, and the run's counts: blocks dug, fights, tools taken, the deepest row." }
+  ]
+}
+```

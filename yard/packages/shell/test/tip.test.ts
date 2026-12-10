@@ -2,6 +2,8 @@
 // leaving the inner one for the outer opens the outer's again. Regression (ask T7-tip-nested, the second game's slice,
 // 2026-12-09): a card's tooltip was lost once its rarity corner had been hovered, until the pointer left the card and
 // came back; on the stub, a plate's tooltip once its status chip had been. The browser's own order is gfx/input/tip.spec.ts.
+// A hover waits on the mouse's move: the browser sends an enter when the page changes under a still mouse (ask
+// T7-tip-on-open, 2026-12-10), and that opens nothing; gfx/input/tip-open.spec.ts holds it in the browser.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
@@ -17,6 +19,9 @@ function anchor(title: string): Hover {
 
 const open = () => tips.get()?.words.title ?? null;
 const wait = () => vi.advanceTimersByTime(TIP_HOVER_MS + 10);
+let x = 0;
+/** The mouse moves a pixel, as it does after every enter a player's move makes. */
+const move = () => tips.moved({ pointerType: "mouse", clientX: ++x, clientY: 10 });
 
 describe("a tooltip inside another's anchor", () => {
   beforeEach(() => {
@@ -32,12 +37,15 @@ describe("a tooltip inside another's anchor", () => {
     const card = anchor("Pick");
     const corner = anchor("Uncommon");
     tips.hover(card);
+    move();
     wait();
     expect(open()).toBe("Pick");
     tips.hover(corner);
+    move();
     wait();
     expect(open()).toBe("Uncommon");
     tips.unhover(corner.id);
+    move();
     expect(open()).toBeNull();
     wait();
     expect(open()).toBe("Pick");
@@ -50,10 +58,12 @@ describe("a tooltip inside another's anchor", () => {
     const corner = anchor("Uncommon");
     tips.hover(card);
     tips.hover(corner);
+    move();
     wait();
     expect(open()).toBe("Uncommon");
     tips.unhover(corner.id);
     tips.unhover(card.id);
+    move();
     wait();
     expect(open()).toBeNull();
   });
@@ -64,10 +74,70 @@ describe("a tooltip inside another's anchor", () => {
     const guard = anchor("Guard");
     tips.hover(plate);
     tips.hover(grit);
+    move();
     wait();
     tips.unhover(grit.id);
     tips.hover(guard);
+    move();
     wait();
     expect(open()).toBe("Guard");
+  });
+});
+
+describe("a tooltip and a page that changes under a still mouse", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    tips.clear();
+  });
+  afterEach(() => {
+    tips.clear();
+    vi.useRealTimers();
+  });
+
+  it("opens nothing on an enter with no move after it, and opens once the mouse moves", () => {
+    const plate = anchor("Block 5");
+    move();
+    tips.hover(plate);
+    wait();
+    wait();
+    expect(open()).toBeNull();
+    // A move to where the mouse already is (a scroll's or a layout's) is not the player's.
+    tips.moved({ pointerType: "mouse", clientX: x, clientY: 10 });
+    wait();
+    expect(open()).toBeNull();
+    move();
+    expect(open()).toBeNull();
+    wait();
+    expect(open()).toBe("Block 5");
+    // Moving on inside it does not open it again once a press closed it.
+    tips.clear();
+    move();
+    wait();
+    expect(open()).toBeNull();
+  });
+
+  it("opens the outer anchor's again on the move after its inner one leaves, not on the leave alone", () => {
+    const card = anchor("Pick");
+    const corner = anchor("Uncommon");
+    tips.hover(card);
+    tips.hover(corner);
+    move();
+    wait();
+    expect(open()).toBe("Uncommon");
+    tips.unhover(corner.id);
+    wait();
+    expect(open()).toBeNull();
+    move();
+    wait();
+    expect(open()).toBe("Pick");
+  });
+
+  it("starts no wait on a touch's or a pen's move", () => {
+    const plate = anchor("Guard");
+    tips.hover(plate);
+    tips.moved({ pointerType: "touch", clientX: 500, clientY: 500 });
+    tips.moved({ pointerType: "pen", clientX: 501, clientY: 500 });
+    wait();
+    expect(open()).toBeNull();
   });
 });

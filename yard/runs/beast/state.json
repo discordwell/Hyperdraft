@@ -79,17 +79,17 @@
       }
     },
     "T2": {
-      "status": "ready",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3))",
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_f3ee6409-a84",
+      "started": "2026-12-10T09:08:23.626Z",
+      "progress": "2026-12-10T09:08:23.626Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -97,7 +97,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T07:45:01.675Z",
         "cost": null
       },
       "listed": {

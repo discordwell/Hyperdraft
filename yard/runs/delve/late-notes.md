@@ -416,3 +416,75 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: When the mechanic stage follows the owner's send-back, it keeps its rules, gives its cards and terms the new world's names, and changes the starter's scaler as LN44 asks.
 - mark: instruction, kept
 - placed: T3
+
+## LN51
+
+- at: 2026-12-10T06:27:46.322Z
+- by: maintainer
+- rule: The balance read (yard/notes/delve-balance/READ.md, its check beside it) measured the starter's scaler on the owner's five Hard runs and on 200-seed pools: it dealt about 70% of his damage with overkill counted (44 to 63% of the health taken off foes), its damage grows with the square of the row's length for being laid last, and the engine's best player wins about 64% of Hard runs taking no card, with no drafted card lifting it. The read's change 1 is one option, not a decision: the stage decides, and shows at least two drafted decks that beat the bare starter for the best player.
+- mark: instruction, kept
+- placed: T3,A3
+
+## LN52
+
+- at: 2026-12-10T06:27:46.644Z
+- by: maintainer
+- rule: The balance read measured the first Work: 60% of the health the owner lost came on a fight's first Work, half of it with a wall standing. A first hand that holds the deck's built things from the second act on lifts the best player's Hard wins by about 12 points and leaves Act 1's curve as he approved it; if the stage takes it, Hard is tuned again after it.
+- mark: instruction, kept
+- placed: T3,A2
+
+## LN53
+
+- at: 2026-12-10T06:27:46.968Z
+- by: maintainer
+- rule: The balance read measured hidden intent: a foe that cycles always opens with its first move, the screen never shows a foe's order of moves, every point the owner lost in the last act came from foes whose intent was hidden (189 of 249 on a first turn), and a light was laid in at most 1.2% of those fights by any player and twice in 40 Works by him. The dark needs an answer a player can see and would use: the read's change 3 and its check's correction are the evidence.
+- mark: instruction, kept
+- placed: T3,A1
+
+## LN54
+
+- at: 2026-12-10T06:27:47.286Z
+- by: maintainer
+- rule: The balance read measured the last boss: every run reaches him holding the whole kit, so none of his moves is ever live; he dealt 0 in both of the owner's wins and under 3 health to the best player. The owner's own ideas for him are LN45; the read's change 4 (one piece of the kit given up, chosen by the player) is a second option.
+- mark: instruction, kept
+- placed: A4
+
+## LN55
+
+- at: 2026-12-10T06:27:47.632Z
+- by: maintainer
+- rule: A fight can run for ever: walls that mend and standing spikes hold five of six blocks while a larger arrival comes in every Work (yard/notes/delve-balance/players.md, 'A fight that never ends': Hard, seed 1000927, fight 10; 5 of 500 runs drafting the owner's picks). Every fight ends: fix the cause, with a regression test from that seed, and say what the fix does to noise as a price for spike decks (the read's check: a cap of four arrivals is passed in 8% of such fights).
+- mark: instruction, kept
+- placed: A1
+
+## LN56
+
+- at: 2026-12-10T06:27:47.947Z
+- by: maintainer
+- rule: The balance read's standing: on the build the owner played, none of the eight shipped players wins on Hard (0 of 500 each) while he won 2 of 5 and a wider search that digs every seam and raises the scaler first wins about 64%; the tuning target is measured against a player that can find his line, never against the shipped expert as it stands (yard/notes/delve-balance/READ.md section 3).
+- mark: instruction, kept
+- placed: A2
+
+## LN57
+
+- at: 2026-12-10T07:34:29.922Z
+- by: maintainer
+- rule: The mechanic module states what each card it fires grows with (the contract's scales member, docs/yard/harness/X4-contract.md 'What HJ added'), so the routes measure can read the pool and mechanic.scales passes: the card laid last reads the fires before it in the Work, the vein card the ore dug, the toppling card the health of the walls to its left, each standing spike the turns. yard/notes/harness-HJ-a/delve-scales.ts is the measure's stand-in and missed the toppling card.
+- mark: instruction, kept
+- placed: T4
+
+## LN58
+
+- at: 2026-12-10T07:34:31.828Z
+- by: maintainer
+- rule: The routes measure (pnpm discover:routes; yard/notes/harness-HJ.md) reads every card at the starter's tier, so it cannot see the owner's own case, one copy of the starter's scaler raised at the forge. Until the lab reads a card at the tier a run reaches, the pool stage shows that case by whole runs of a player strong enough to win (yard/notes/delve-balance/READ.md section 3 says which player and how): the scaler's share of damage, and two drafted decks that beat the bare starter. Cutting the scaler's size until three copies read under the line is not an answer.
+- mark: instruction, kept
+- placed: A3
+
+## LN59
+
+- at: 2026-12-10T07:34:32.800Z
+- by: maintainer
+- rule: Act 3 is read on people's runs as well as the sim's: the owner's five Hard runs are in the session's worktree under yard/playtests/runlogs (untracked), read with YARD_HUMAN_RUNS; no shipped sim player reaches Act 3 on this game.
+- mark: instruction, kept
+- placed: A2

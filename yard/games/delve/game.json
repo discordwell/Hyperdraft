@@ -1,7 +1,7 @@
 {
   "id": "delve",
-  "title": "The Buried Sun",
-  "hook": "Somebody buried the sun, and the night will not end until you dig it back up.",
+  "title": "The King Below",
+  "hook": "Every night the king under the ground sends his things up to pull your house down, so you dig down to him.",
   "pack": {
     "module": "yard/games/delve/content/index.ts",
     "export": "game"

@@ -4,6 +4,8 @@
 //   path.outside     leaves the stage's declared paths (its lanes' paths, 2.3)
 //   check-file       touches a file on the check-files list (3.7) and the stage is not a `harness:` stage
 //   pin.*            moves a game's release pin (2.4; pin.ts)
+//   references.*     T1 changes the art check's references of its game to anything but the harness's record of the
+//                    research's measures (references.ts; T1-refs)
 //   diff.shrink      shrinks a tracked source file by more than half with no stated reason (P11)
 //   secret.*         adds a key or a token (the repository is public; addresses and names are not read, 2026-12-08)
 //
@@ -18,6 +20,7 @@ import { join } from "node:path";
 import type { Lane } from "../graph.ts";
 import { type GameLanes, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
+import { RECORD_STAGE, recordFaults, recordedPath } from "./references.ts";
 
 export type Fault = { readonly code: string; readonly path: string; readonly message: string };
 
@@ -101,11 +104,12 @@ export function lanesAtEnd(base: GameLanes, end: GameLanes, game: string): GameL
 }
 
 /** Everything a stage may write: its lanes' paths; for a theme stage its game's documents (lanes.ts); for F7 its
- * game's release pin. `end`: the game's lanes where the stage ends (its head, or its worktree), read by `lanesAtEnd`. */
+ * game's release pin; for T1 its game's references as the art check reads them, which the harness records at its gate.
+ * `end`: the game's lanes where the stage ends (its head, or its worktree), read by `lanesAtEnd`. */
 export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[], end: GameLanes = {}): readonly string[] {
   const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);
   const checks = readCheckFiles(repo, base);
-  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : [])];
+  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : [])];
 }
 
 // ---- what changed ---------------------------------------------------------------------------------------------------
@@ -233,7 +237,10 @@ export function guard(i: GuardInput): GuardOut {
   const touched = [...new Set(changes.flatMap((c) => (c.old !== null && c.old !== c.path ? [c.old, c.path] : [c.path])))];
   for (const p of touched) if (!matchesAny(p, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${i.stage}'s declared paths (the ${i.lanes.join(" and ")} lane${i.lanes.length > 1 ? "s" : ""})` });
   const checkFiles = touched.filter((p) => matchesAny(p, checks));
-  if (!isHarnessStage(i.stage)) for (const p of checkFiles) faults.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
+  // T1's one check file is the harness's record of its research's measures, held to that by recordFaults.
+  const recorded = i.stage === RECORD_STAGE ? recordedPath(i.game) : null;
+  if (!isHarnessStage(i.stage)) for (const p of checkFiles) if (p !== recorded) faults.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
+  if (recorded !== null) faults.push(...recordFaults(i.repo, i.head, i.game, touched));
   faults.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
   faults.push(...shrinkFaults(i.repo, i.base, i.head, changes));
   faults.push(...secretFaults(i.repo, i.base, i.head));

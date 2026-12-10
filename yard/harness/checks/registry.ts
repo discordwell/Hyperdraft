@@ -89,6 +89,7 @@ function checkShape(v: unknown, id: string): string | null {
   if (!isStrings(v["plants"])) return "plants is not a list of plant ids";
   if (typeof v["run"] !== "function") return "run is not a function";
   if (v["least"] !== undefined && typeof v["least"] !== "function") return "least is not a function";
+  if (v["gameRows"] !== undefined && typeof v["gameRows"] !== "boolean") return "gameRows is not true or false";
   if (v["target"] !== undefined && typeof v["target"] !== "string") return "target is not a target id";
   if (v["reads"] !== undefined && !(isStrings(v["reads"]) && v["reads"].every((r) => RECORDS.includes(r)))) return `reads is not a list of records (${RECORDS.join(", ")})`;
   const on = v["on"];
@@ -161,7 +162,10 @@ export async function loadRegistry(input: RegistryInput): Promise<Registry> {
     if ("error" in got) { refuse(f, `could not be imported: ${got.error}`); continue; }
     const bad = checkShape(got.value, f.id);
     if (bad) { refuse(f, bad); continue; }
-    const check = got.value as Check;
+    const named = got.value as Check;
+    // A game's rows bound to a check that holds them (Check.gameRows) join its rows, so the ledger reads them as held.
+    const own = named.gameRows === true ? input.rows.filter((r) => r.scope !== "every-game" && r.holder.kind === "check" && r.holder.id === named.id && !named.rows.includes(r.id)).map((r) => r.id) : [];
+    const check: Check = own.length > 0 ? { ...named, rows: [...named.rows, ...own] } : named;
     const reasons: string[] = [];
     if (check.plants.length === 0) reasons.push("has no plant (every check has a defect made on purpose that it must catch, DESIGN 3.3)");
     for (const p of check.plants) if (!plants.has(p)) reasons.push(`names plant ${p}, which is not registered`);
