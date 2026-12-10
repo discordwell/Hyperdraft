@@ -54,6 +54,8 @@ export type StoreDeps<G extends GameShape> = {
    * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
    */
   readonly inTuning?: boolean;
+  /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
+  readonly commit?: string | null;
 };
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
@@ -67,6 +69,8 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
+  /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
+  commit: string | null;
   private readonly deps: StoreDeps<G>;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
@@ -101,11 +105,14 @@ export class Store<G extends GameShape> {
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
   private present: ReadonlySet<FigureId> | null = null;
+  /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
+  private keptOn: string | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
     this.inTuning = deps.inTuning === true;
+    this.commit = deps.commit ?? null;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
     this.pageVariant = this.knownVariant(deps.variant ?? null);
@@ -153,6 +160,13 @@ export class Store<G extends GameShape> {
   };
 
   getSnapshot = (): Snapshot<G> => this.snap;
+
+  /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
+  nameCommit(commit: string | null): void {
+    if (commit === this.commit) return;
+    this.commit = commit;
+    this.emit();
+  }
 
   private emit(): void {
     this.snap = this.build();
@@ -301,6 +315,8 @@ export class Store<G extends GameShape> {
 
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
+    // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
+    if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
@@ -361,6 +377,20 @@ export class Store<G extends GameShape> {
     else if (held !== null) this.local = held;
     else if (this.replayer.busy()) this.replayer.finish();
     this.emit();
+  }
+
+  /** The kind of page the presented snapshot draws (app/App.tsx `pageKindOf`'s route), or null off a run's pages. */
+  private pageNow(): string | null {
+    return this.snap.shell.screen === "game" ? this.game.views.route(this.snap.model, this.snap.shell).view : null;
+  }
+
+  /**
+   * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
+   * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
+   * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone).
+   */
+  nothingToUndo(): "yet" | "kept" {
+    return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
   undo(): boolean {
@@ -539,6 +569,7 @@ export class Store<G extends GameShape> {
     if (this.replayer.busy()) this.replayer.finish();
     this.session = session;
     this.sessions++;
+    this.keptOn = null;
     this.screen = "game";
     this.clearUi();
     this.shownObs = session.obs();

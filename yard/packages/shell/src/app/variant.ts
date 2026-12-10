@@ -8,6 +8,3 @@ import type { Variant } from "../game.ts";
 export function pageTitle(name: string, variant: Variant | null, commit: string | null): string {
   return [name, ...(variant === null || variant.isDefault ? [] : [variant.title]), ...(commit === null || commit === "" ? [] : [commit])].join(" · ");
 }
-
-/** The build's commit as vite.config.ts stamps it, "-dirty" when built with changes; null when unknown. */
-export const BUILD_COMMIT: string | null = (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null;

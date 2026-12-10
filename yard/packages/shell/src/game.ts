@@ -400,6 +400,11 @@ export type Replayer<G extends GameShape> = {
    * measures it from where the figures stand; null with no stage, and then no blow waits.
    */
   setReach(reach: ((who: FigureId, at: FigureId) => number) | null): void;
+  /**
+   * How long a figure's going runs from its defeat beat until it is gone, in ms at Normal (`kill`: the pause of the blow
+   * its fall lands on, or null), as the stage runs it; null with no stage. A cut waits for every going under way.
+   */
+  setGoing(going: ((who: FigureId, how: "fall" | "flee", kill: number | null) => number) | null): void;
   /** Folds that did not end on the expected view, newest last. */
   readonly errors: readonly string[];
 };
@@ -526,7 +531,7 @@ export type StageProps = {
   readonly tokens: ShellTokens["stage"];
   readonly clock: Clock;
   /** The cues as they land, the replay's clock, and where the stage says how far a blow must travel. */
-  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach">;
+  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing">;
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;

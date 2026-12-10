@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
+import { IntentRow, UNREAD_GLYPH, UNREAD_TIP } from "../src/ui/plate/IntentChips.tsx";
 import { RARITY_WORDS } from "../src/ui/card/rarity.tsx";
 import { Settings } from "../src/ui/Settings.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -44,5 +45,19 @@ describe("the shell's words", () => {
     expect(on).toMatch(/data-label-of="hit"[^>]*>Hit</);
     expect(on).toMatch(/data-label-of="guard"[^>]*>Block</);
     expect(tagsWith(at(false), { "data-label-of": "hit" })).toHaveLength(0);
+  });
+
+  // Regression (ask T7-unread-name, the second game's slice, 2026-12-09): the unread stamp printed no name with Names
+  // on, so on a hall where every foe's intent was the stamp no intent had one.
+  it("writes the unread stamp's name under it with Names on, as every other chip, and none with Names off", () => {
+    const { store } = testStore();
+    const at = (labels: boolean) => {
+      store.setSettings({ labels });
+      return render(store, createElement(IntentRow, { figure: "e1", intent: { unread: true, chips: [] }, u: 1 }));
+    };
+    const on = at(true);
+    expect(tagsWith(on, { "data-label-of": UNREAD_GLYPH })).toHaveLength(1);
+    expect(on).toMatch(new RegExp(`data-label-of="${UNREAD_GLYPH}"[^>]*>${UNREAD_TIP.title}<`));
+    expect(tagsWith(at(false), { "data-label-of": UNREAD_GLYPH })).toHaveLength(0);
   });
 });
