@@ -17,7 +17,7 @@ server records your runs. Now the harness reads them for you:
 - **Two more of your remarks are now held by checks, not told**: an example for every promise (row L26) and text that
   says what the game does (row L52). Your remark that death restarts the run (L42) is built into the engine.
 
-Branch `yard-hp-c`, from the trunk at 75c425f2b, with `origin/yard-trunk` merged (507ba8764). The progress log is
+Branch `yard-hp-c`, from the trunk at 75c425f2b, with `origin/yard-trunk` merged twice (507ba8764, then d1fa4c423). The progress log is
 `harness-HP-c.notes.md`.
 
 ## 1. The balance read
@@ -136,8 +136,10 @@ DESIGN 1.3 is updated.
 
 ## 3. The checks the next stages wait on
 
-At the base: 72 rows waiting, 13 of them told. Now: 68 waiting, 10 told (`pnpm yard ledger check`; the trunk merged in
-five rows, none waiting).
+At the base: 72 rows waiting, 13 of them told. Now: 69 waiting, 11 told (`pnpm yard ledger check`). This unit closed
+four (three of them told). The trunk added LN70, told: "a harness check finds any one ability that is much more powerful
+than the game's other abilities", pending `content.one-ability-far-stronger-census`. That is content's group, so it is
+not built here. The balance read reads the same thing on his runs: Drive Home's share.
 
 Closed here:
 
@@ -235,8 +237,8 @@ were run again after it.
 | Command | Result |
 |---|---|
 | `pnpm typecheck` | 31 of 33 projects clean. `games/delve/client` and its test fail on the trunk itself (`table.tsx` draws the op `follow`, gone in delve's T4 r3); untouched here |
-| `pnpm yard ledger check` | ok: 259 rows, 77 checks, 130 plants; 68 pending, 10 of them told |
-| `vitest --config harness/test/vitest.config.ts` | 371 passed (363 at the base; promise-examples 5, text-from-data 3) |
+| `pnpm yard ledger check` | ok: 261 rows, 77 checks, 130 plants; 69 pending, 11 of them told |
+| `vitest --config harness/test/vitest.config.ts` | 371 passed (363 at the base; promise-examples 5, text-from-data 3). After the trunk's second merge, `marks.test.ts` failed on its LN70, which carries another reading; the test now reads every row's, and passes |
 | `vitest --config harness/brief/test/vitest.config.ts` | 84 passed (after the `needs` fix; it failed "restates no number" before) |
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
 | `vitest --config harness/intake/test/vitest.config.ts` (with the stop page's) | 116 passed (balance 11, speakers 2) |
