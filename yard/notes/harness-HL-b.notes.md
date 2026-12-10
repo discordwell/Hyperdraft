@@ -44,3 +44,17 @@ Branch `yard-hl-b`, cut from the trunk at `add76bcef`. Owns `packages/shell` (sr
     13.2 at 1920, 17.6 at 2560); a face whose names under the glyphs fit at no size writes each name after its glyph,
     at the text's size (`data-names="after"`), shown with ten glyphs on a Strike. `names.spec` red on 0.62 em at all
     five sizes, green after; it passes on the stub's own pages (chips' names).
+- Item 5, built: the clipped line (`words.ts clippedOn`), graded on the first question alone; the owner's line only on a
+  route that shows "Dot". Readers' tests 87 green. Scratch roots (scratchpad): `delve-lane/yard` (the graphics lane's
+  delve build copied, facts made again by this branch's walker: 52 frames, 68.6 s) and `stub-root/yard` (this branch's
+  stub build and facts). Scripted dry run on delve: "Buried sun. Night end. Dig back.", told, after the hook.
+- Bill before the model runs: per game 3 seats x 7 calibration lines = 21 calls, at most 7 more for one replacement,
+  and `--sample 2` lines x 3 seats = 6: at most 34 a game, 68 for both, under the 150 limit.
+- Item 5 shown with model readers (98 calls in all, under the 150 limit):
+  - delve, scratch lane, first run (34 calls): seated codex, sonnet, haiku; opus replaced for passing the 124-word
+    speech. All four failed "Buried sun. Night end. Dig back." as "nobody says it this way". `--recalibrate` (30
+    calls, the why now keeps the reader's words): seated opus, codex, sonnet, each "nobody says it this way" with
+    meaning clear; codex: "Someone buried the sun, and you have to dig it up to end the night."; sonnet: "Somebody
+    buried the sun, and the night won't end until you dig it back up."; opus: nothing, the subtitle says it.
+  - stub (34 calls): seated opus, codex, sonnet, none replaced; each failed "Shell's proof. Scaffold's pack. Drawn
+    hero." as "nobody says it this way", meaning lost or partly ("shell" and "scaffold" unexplained).
