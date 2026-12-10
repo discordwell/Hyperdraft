@@ -76,3 +76,17 @@ Head at start: 96f5584c6 (yard-hh-a). origin/yard-hh-b b1581122b, origin/yard-tr
   enough, and the contract fixture pins them (B's line 2); reported, not changed.
 - B's line 4 (the wrapper fan as a live facts plant) not done: the ask's plant is held by gfx/input/cover.spec.ts on
   every gfx:input, on a page of its own. pnpm gfx --game stub at 852a4b03b: green 53.3 s, 24 of 24 plants.
+- part 6 started: text digest (notes/x4c-check-tools/text-shard.ts, two shards, 1063010 skipped) on base = archive of
+  the trunk 0820ff2a4 with its own install: 100 items + 1 skipped. Head 6c2fd020a running (load 20 to 40 from others).
+- text digest head 6c2fd020a vs base 0820ff2a4: 101 of 101 lines the same (1063010 skipped on both).
+- trace gate (trace-shard.ts, two shards) at 6c2fd020a against the game's record: 101 played, 0 differ.
+- wiki: packages/wiki/bin/build.ts --game four-dollars at base and head, each into scratch: 365 files each, diff -r
+  empty for the site and for the build's report.
+- pnpm game --game four-dollars --workers 2 at 6c2fd020a: ok, 38 of 38, 252 s (fast tests 4066, 22 skipped; harness
+  251; screen 174; briefs 74; story 42; wiki 360 pages; art check 47).
+- unbuilt case on the copy (a syntax error in games/delve/client/turn.tsx, put back): "records: delve's client did not
+  build at the gate"; every screen gate "nothing examined"; run.records fails as a gate; afterGate: fix round on
+  run.records alone.
+- final suites at 6c2fd020a: typecheck 27 clean; stage 49; lanes-run 15; machine 42; dry run 28; shell 253.
+- scratch worktree $S/hh/lane and branch hhcheck/lane-scratch removed. Reports written: notes/harness-HH.md,
+  notes/harness-HH-check.md.
