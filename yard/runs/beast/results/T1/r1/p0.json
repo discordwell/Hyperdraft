@@ -1,0 +1,2131 @@
+{
+  "shape": "build",
+  "game": "beast",
+  "stage": "T1",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "architect",
+      "name": "architect",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/architect.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The plan reads for the premise from three sides: format (the send-up and its lines), genre (what being an SCP means, and how to write an entry in the wiki's manner) and capture (caging as the way a fight ends). D5 keeps 'Beast' as the owner's word for the hero and lists only its brand compounds."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "format must read the hundred-days format first, as given. It records the hundred days as the owner's example, which a later stage builds first with a dated comment."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "capture reads containment as the goal (seal or contain on a board, a breach that is suppressed). genre reads the containment breach as the genre's set piece. The join's frames (research.md 4.1) must honour locking everything up."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The split follows the theme's two halves, genre for SCP and format for the videos, and where they meet: comedy, and the join's frames."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "format gives a judged ability seed for each video format, framed as a capture or containment act."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "comedy owns the comedy-against-horror reading: the theory, the works, the devices, where it fails, and where comedy lives in a card game. The join writes the tone rules from it (4.2)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) format writes the real man's, his companies' and the platform's belongs rows, plus the real events that are never a target. (2) licence covers CC BY-SA 3.0, credits by entry, share-alike for this repository, the credits page and the non-free entries, with entries/ as a script and a rule. (3) capture reads non-lethal ways a fight ends; the mechanic itself is T3's. (4) It is rule 8 for every unit and comedy's failure test."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The harness has no browser slot file. This stage's units share a lock folder, run/notes/T1-r1-browser.lock, as delve's did.",
+          "worst": 1
+        },
+        {
+          "what": "The research tools stay copied per game (delve's, then beast's) until the harness promotes them. The tools unit files ask T1-tools.",
+          "worst": 1
+        },
+        {
+          "what": "The repository has no licence file. Which notice covers beast's SCP-derived text and pictures is the owner's choice. The licence unit says what the notice must cover and files ask T1-notice.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "All research content: the architect writes none. The 8 units, the join, the verifier and the fixer write it.",
+        "No founder's parity table is planned (D1)."
+      ],
+      "units": [
+        {
+          "name": "tools",
+          "paths": [
+            "docs/yard/beast/research/tools/**"
+          ]
+        },
+        {
+          "name": "look",
+          "paths": [
+            "docs/yard/beast/research/look.md",
+            "docs/yard/beast/research/references/**",
+            "docs/yard/beast/research/belongs/look.json"
+          ]
+        },
+        {
+          "name": "genre",
+          "paths": [
+            "docs/yard/beast/research/genre.md",
+            "docs/yard/beast/research/belongs/genre.json"
+          ]
+        },
+        {
+          "name": "licence",
+          "paths": [
+            "docs/yard/beast/research/licence.md",
+            "docs/yard/beast/research/entries/**",
+            "docs/yard/beast/research/belongs/licence.json"
+          ]
+        },
+        {
+          "name": "format",
+          "paths": [
+            "docs/yard/beast/research/format.md",
+            "docs/yard/beast/research/belongs/format.json"
+          ]
+        },
+        {
+          "name": "comedy",
+          "paths": [
+            "docs/yard/beast/research/comedy.md",
+            "docs/yard/beast/research/belongs/comedy.json"
+          ]
+        },
+        {
+          "name": "capture",
+          "paths": [
+            "docs/yard/beast/research/capture.md",
+            "docs/yard/beast/research/belongs/capture.json"
+          ]
+        },
+        {
+          "name": "house",
+          "paths": [
+            "docs/yard/beast/research/engine-costs.md",
+            "docs/yard/beast/research/what-binds.md",
+            "docs/yard/beast/research/engine/**",
+            "docs/yard/beast/research/belongs/house.json"
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "D1: no founder's parity table. The theme names no game beyond the reference game: SCP is a wiki's fiction and the videos are a channel's. format writes the videos' on-screen grammar as prose in its place.",
+          "alternative": "Count SCP – Containment Breach as the founder and write parity.json in reference/parity.json's shape, plus serves.",
+          "evidence": "run.json theme and LN6 to LN12 name no game. T1.architect asks for the table only 'when the theme names a game beyond the reference game'.",
+          "overrule": "A late note naming a founder game. A gap-brief round then writes parity.json."
+        },
+        {
+          "kind": "format",
+          "what": "D2: sources are named by site and title in every document, never by address or host. References tables use the columns Id, Site, Title, Read, Used for. Fetch scripts may keep public API endpoints, because that is code.",
+          "alternative": "delve's References tables, which carried public addresses.",
+          "evidence": "T1.unit: 'a page by its site and title'. T1.verifier: 'a reference named by an address' is a finding. The Public rule bars hostnames.",
+          "overrule": "A late note allowing addresses in References tables. tags.py's address check is then dropped."
+        },
+        {
+          "kind": "interpretation",
+          "what": "D3: entries.json records the SCP authors' bylines, because the licence and LN12 (2) require credit by entry. They are public credits of third parties, not accounts of this run.",
+          "alternative": "Keep page names only, and fetch bylines when the credits page is built.",
+          "evidence": "LN12 (2): 'credited to its authors by entry'. CC BY-SA 3.0 requires attribution.",
+          "overrule": "A late note reading the Public rule to cover bylines. The authors field then becomes a build-time fetch."
+        },
+        {
+          "kind": "structure",
+          "what": "D4: the belongs-to-one-work list is machine-readable, one belongs/<unit>.json a reader, with tools/belongs.py lint, table and check.",
+          "alternative": "delve's Markdown 'Belongs to one game' table only.",
+          "evidence": "T1.architect: the list is what 'every later stage checks a name or a picture against'. T2.draft: 'every proper name checked against the research's list'.",
+          "overrule": "Drop belongs/ and belongs.py, and keep a table in research.md."
+        },
+        {
+          "kind": "naming",
+          "what": "D5: the bare word 'Beast' is not on the list, because it is the owner's word for the hero. Its brand compounds are listed, with match strings.",
+          "alternative": "List the bare word and rename the hero.",
+          "evidence": "LN6 (instruction, kept): 'The player is the Beast'. LN12 (1) bars the real man's name and brands, not the common word.",
+          "overrule": "A late note that the hero's name must change."
+        },
+        {
+          "kind": "reuse",
+          "what": "D6: adopt and copy, do not redo. delve's deckbuilder reading is cited by path. Its tags tools and measure_refs.py are copied and adapted. Its probe is run unchanged with --game. Ask T1-tools asks the harness to promote the tools.",
+          "alternative": "Write fresh tools and read the deckbuilders again for beast.",
+          "evidence": "T1.architect: 'research done by hand before the run is adopted, never repeated'. delve's tools carry its round-2 fixes. probe-search.ts takes --game.",
+          "overrule": "Drop the copies once the harness ships shared research tools."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-1-tools",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-1-tools.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "belongs.py lint refuses 'beast' and 'the beast' as match strings, because that is the hero's word. This is decision D5, marked with a dated LN6 comment in tools/belongs.py."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "The hundred-days format is format's reading. The tools unit writes no research."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "This row is placed at T2 and covers the run's goal and story. It does not touch the tools."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "This row covers the theme's framing, which belongs to the readers and T2. The tools unit writes no research."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Ability seeds from the videos are format's. The tools unit writes no research."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone is comedy's reading and T2's. The tools unit writes no research."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Its part (1) asks for a list that every later stage checks names against. belongs.py lint, table and check make that list machine-checked. Parts (2) to (4) belong to licence, comedy and T3."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The research tools are copied per game. Promoting them to yard/tools/research and registering 'every claim tagged' as T1's check waits on the harness.",
+          "worst": 1,
+          "ask": [
+            "T1-tools"
+          ]
+        }
+      ],
+      "left": [
+        "Not done: belongs.py check on the other readers' files. Only belongs/house.json existed at finish (38 rows, lint clean). The join runs lint, table and check once all reader files exist."
+      ],
+      "tests": [
+        "docs/yard/beast/research/tools/test_tools.py: 28 tests, all passing. They cover the architect's nine required cases and delve's block-rule regressions, plus first table only, a path in a code span, a sparse worktree read from HEAD, Not reached and section 9, the delve map, shape B rules, --section, and check and table refusing while lint fails."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "tags.py searches every line for addresses, including headings, Not reached and the prose under References.",
+          "alternative": "Search only the blocks, References rows, code spans and fenced code that the contract names.",
+          "evidence": "Rule 4 and the Public rule bar any address in any document. On delve's files every one of the 921 hits is a real host.",
+          "overrule": "Narrow the addresses() loop in tools/tags.py."
+        },
+        {
+          "kind": "design",
+          "what": "The delve reader map is a full profile of delve's rules: its readers, research.md sections 1 to 8, parity.md's bare ids citing genre.md, and no address listing.",
+          "alternative": "Switch only the reader names. That lists 921 addresses that delve's rules allowed.",
+          "evidence": "With the profile, the output on delve's 11 files is identical line for line to delve's tags.py: 52 lines, or 22 without check.md.",
+          "overrule": "Set addresses=True on MAPS['delve'] in readers.py."
+        },
+        {
+          "kind": "design",
+          "what": "A code span that holds only a .md path still counts as a path-form citation, and a path the working tree lacks is read from git HEAD.",
+          "alternative": "Blank every code span as delve did, and call a path missing from the sparse lane unresolved.",
+          "evidence": "Writers often put paths in backticks, and the lane is a sparse checkout of docs/yard and yard. Tests cover both cases.",
+          "overrule": "Make citations() use block.prose, and remove the git fallback in Folder.ids."
+        },
+        {
+          "kind": "strictness",
+          "what": "belongs.py lint enforces shape B's comments as rules: the id form <unit>-<n>, unit equal to the file name, a tagged why, no match strings on a mechanic row, and the hero's word refused. check and table refuse to run (exit 2) while lint lists anything.",
+          "alternative": "Lint only the three listed rules, and let check run on whatever parses.",
+          "evidence": "The names check should fail closed. house.json (38 rows) passes the strict lint as written.",
+          "overrule": "Drop the refusal in belongs.py main() or the extra rules in _shape()."
+        },
+        {
+          "kind": "design",
+          "what": "Owner strings are compared after lower-casing and collapsing whitespace. Two readers who write one owner differently fail lint on any match string they share.",
+          "alternative": "A registry of owner names, or looser matching.",
+          "evidence": "The architect's rule says a match string is held by one owner only. Surfacing the mismatch lets the join align the strings.",
+          "overrule": "Change the owner key in belongs.py _across()."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-7-capture",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-7-capture.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "capture.md reads caging as the Beast's verb in every section; nothing proposes killing."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days is listed in the typology as 'hold for a time' and as a fork. The format itself is the format unit's."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Finding 4 and section 7 turn 'lock everything up' into holds that pay and can breach across the run (Lobotomy Corporation, Cult of the Lamb)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Section 7's 'what the run keeps' covers the roguelike's layer between fights."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Ability seeds drawn from the videos belong to the format unit."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone belongs to the comedy unit. capture.md proposes no in-game lines."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(3) cage, not kill: section 7 and finding 2. (1) and (4): works are named only to list them, with belongs/capture.json rows, and no real person or group is a target. (2) belongs to the licence unit."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "When the join lints every belongs file together, match strings such as 'universal monsters', or Lobotomy Corporation and Inscryption names that other units list, may need one shared owner wording. Lint passes now with 2 files.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Monster Hunter's exact capture threshold is not found. The Fandom wiki has no capture page, so its item guide and skill pages were read instead.",
+        "Eldritch Horror's gate and mystery rules are not read. Only the publisher's description was reached, because BoardGameGeek's API returns 401 and its pages 403.",
+        "The full rules of Pandemic and Arkham Horror were not read on BoardGameGeek. Wikipedia articles stand in for them.",
+        "Palworld's party and base limits are not read."
+      ],
+      "decisions": [
+        {
+          "kind": "fetch route",
+          "what": "Read Bulbapedia and BoardGameGeek through Wayback Machine copies. The live pages returned 403 and BoardGameGeek's XML API returned 401, so the browser lock was never taken.",
+          "alternative": "Take run/notes/T1-r1-browser.lock and read the live pages in a browser.",
+          "evidence": "Bulbapedia: page and API both 403 behind a bot check. BoardGameGeek: XML API 401 (needs a registered application), pages 403. The Wayback availability API, one of rule 9's routes, returned copies dated 2026-10-03 to 2026-12-08.",
+          "overrule": "A later round reads the live pages with the browser and replaces R1 and R34 to R40."
+        },
+        {
+          "kind": "source",
+          "what": "Horrified was read from the publisher's rulebook, a PDF lending copy on a public library's site.",
+          "alternative": "BoardGameGeek's files (its API refused) or the publisher's own site.",
+          "evidence": "No Wikipedia article. The rulebook lists all six monster mats' tasks and defeat verbs.",
+          "overrule": "Replace R38 with the publisher's own copy."
+        },
+        {
+          "kind": "method",
+          "what": "The typology marks in section 4 are my own reading, tagged judged. The counts are counts of those marks.",
+          "alternative": "Two readers mark the table and reconcile.",
+          "evidence": "Each mark cites the section 2 or 3 entry for its work.",
+          "overrule": "Re-mark the table and recount the columns."
+        },
+        {
+          "kind": "scope",
+          "what": "Lobotomy Corporation gets mechanic rows only, with no match strings. Its names are left to the genre unit, so no two owners claim the same match string in lint.",
+          "alternative": "List qliphoth and the box names in belongs/capture.json.",
+          "evidence": "The architect's contract gives Lobotomy Corporation's names to genre. Lint fails when one match string has two owner wordings.",
+          "overrule": "Add those names to belongs/genre.json."
+        },
+        {
+          "kind": "scope",
+          "what": "Added two belongs rows beyond the brief: capture-2, the patent-litigated catch made by throwing an item at a creature in an open world, and capture-24, the Pokémon slogan.",
+          "alternative": "Leave both to the format unit, or leave them off the list.",
+          "evidence": "Palworld's article reports the Nintendo and The Pokémon Company lawsuit and the patches that followed (R3). The Pokémon franchise article gives the slogan (R41).",
+          "overrule": "Delete rows capture-2 and capture-24."
+        }
+      ],
+      "claims": [
+        "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/words/docs/yard/beast/research/capture.md: 20 works read for reasons, 41 references named by site and title. tags.py exits 0, and a probe with planted bad ids confirms the citations are really resolved.",
+        "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/words/docs/yard/beast/research/belongs/capture.json: 37 rows (21 mechanic). belongs.py lint exits 0.",
+        "Scryfall, 2026-12-10: 150 Magic cards hold a thing until their holder leaves play (119 'until' wording plus 31 two-trigger wording)."
+      ],
+      "tests": [],
+      "asks": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-5-format",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-5-format.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The hero's bare word 'Beast' is kept off the belongs list (D5). format.md 1.5 and the report's frames build on 'an SCP who cages things', which the format's own thumbnails already show (counted in 2.4)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "format.md section 1 treats the hundred days first: the owner's quote, its beats, counter, stakes and reasons. It is recorded as the owner's example, to be built first as given with a dated comment; its numbers move only on evidence with a cause table. The count beside it (5 of 189 titles) asks for no change."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every seed in section 3 is a containment act, and both frames in the report's hand-off lock up every SCP and the Foundation. The row is placed at T2, so this research only feeds it."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The formats are read for a roguelike: the run's shape as a video's shape (4.2), seeds as cards (3), and a fork on what a 'day' is."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 3 gives one capture-act ability seed for each of 15 formats, each a parody of the format, not of the man."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The comedy-horror clash is read in format.md 1.5 (containment procedures read as challenge rules) and 5.3 (horror and show trading places), with a joke column in section 3. Tone rules are left to the comedy unit; the row is placed at T2."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) belongs/format.json rows format-1 to format-25 cover the man's names, face, voice, words, channels, companies, show, cast, the platform's marks and real prize brands, each with a generic stand-in; format.md 5.2 shows the formats are anyone's. (3) Every seed captures and none kills. (4) Not-a-target rows format-42 to format-51 are listed and not retold. (2), the SCP licence, belongs to the licence unit."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "R32 and R34 to R56 were read through a fetch that summarises the page, so their quotes were not checked against each page's exact wording. Re-read them through the API before a later stage quotes them.",
+          "worst": 2
+        },
+        {
+          "what": "Music and sound beds are not reached. No source was found, and the browser was not tried.",
+          "worst": 1
+        },
+        {
+          "what": "The trademark registers (an optional item) are not reached. The USPTO search API returned 404 and the status API returned 401.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Trademark register lookups for the real man's marks (an optional item).",
+        "A source on the videos' music beds.",
+        "A complete upload list: the counts rest on the fan wiki's 496 main-channel pages, and the wiki lists none after 2025-11-23.",
+        "Exact-wording re-reads of the pages fetched through the summarising route (R32 and R34 to R56)."
+      ],
+      "decisions": [
+        {
+          "kind": "source",
+          "what": "Counted the formats on the MrBeast Wiki (Fandom), 496 main-channel pages read through its API.",
+          "alternative": "The platform's own upload list, through its API.",
+          "evidence": "That API needs a key, and rule 8 bars the channel's own pages. The wiki's infoboxes give the channel and the upload date.",
+          "overrule": "A late note allowing the platform's API; then recount with the regexes in format.md 2.3."
+        },
+        {
+          "kind": "scope",
+          "what": "Real prize brands that are not the man's (Lamborghini, iPhone, Walmart) are belongs rows format-23 to format-25.",
+          "alternative": "Leave real brands to a general rule.",
+          "evidence": "LN12 (1) bars real product names, and Lamborghini is in 10 of 496 main-channel titles.",
+          "overrule": "Delete those rows."
+        },
+        {
+          "kind": "data",
+          "what": "Some rows are checked by eye with no match strings (Step, The Running Man, likeness, voice, interface). Common phrases (tribal council, sole survivor, tesla) were dropped.",
+          "alternative": "Keep the strings and accept false hits.",
+          "evidence": "The architect's rule that a match string must hit only its row's thing.",
+          "overrule": "Add the strings to the rows."
+        },
+        {
+          "kind": "data",
+          "what": "One real person who has died is named as a match string in not-a-target row format-47.",
+          "alternative": "Leave the row's match list empty and check it by eye.",
+          "evidence": "The row exists to catch that name in later text.",
+          "overrule": "Empty the match list of format-47."
+        },
+        {
+          "kind": "route",
+          "what": "R32 and R34 to R56 were read through the plain page with a summarising fetch. Wikipedia's API returned 429 after about ten pages while other units shared the machine.",
+          "alternative": "Wait for the rate limit, then read every page through the API.",
+          "evidence": "A 429 'too many requests' response from Wikipedia's API, recorded in format.md's Not reached.",
+          "overrule": "Re-read the pages through the API for exact wording."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-3-genre",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-3-genre.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "genre.md §2 and §3 read the genre's own place for an anomaly that cages: the Locked Box Test ('if it is the box, then it's probably Thaumiel') and Omega-7, a task force that used cooperative anomalies to contain others. The report's frame 'He is the box' is built on them."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "The architect's split gives the hundred-days format to the format unit (format.md). genre reads no video formats."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "genre.md §3 covers the containment breach as the genre's set piece. §5.1 counts the store games (6 of 9 SCP-named games are escape or survival games; one announced game is about containing and collecting), which shows that beast turns the usual goal around. Both frames honour 'lock everything up'."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Taken for the SCP half: the entry form, the world and the SCP games (genre.md §2-§5). The MrBeast half belongs to format.md."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Ability seeds drawn from the video formats belong to the format unit under the architect's split."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "genre.md §4 covers the wiki's own comedy against horror: tag counts (110 pages carry both comedy and horror), the devices (the procedure as the joke, horror kept in the margin, the cute turned bad), and the wiki's own switch, where staff who seem incompetent turn horror into comedy. §6 states the tone carry: the voice stays flat and the thing is absurd. Comedy outside the wiki belongs to comedy.md."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Point 1: real brands found inside SCP entries (Krylon, Play-Doh, Necco, IKEA) are belongs rows. Point 2: no licence is judged here; the SCP-1004 removal and redirect is flagged for licence and the join. Point 3: §6 makes each enemy's containment procedures the answer to its fight and cites Lobotomy Corporation's monsters, which cannot die. Point 4: §6 'Not for the game' and belongs rows exclude Protocol 12 (prisoners and refugees), the femur breaker, and the works the wiki removed after their author's ban (Dr. Bright and Dr. Shaw)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The licence unit's entries/seed.json lists scp-1004 with no use mark. The page now answers HTTP 301 to the SCP Wiki's Bright Works Message (works removed after their author's ban). A build that follows the redirect would read the notice as the entry. It should be marked 'not used' with that reason before the join runs entries.py build and check.",
+          "worst": 2
+        },
+        {
+          "what": "Steam review totals in all languages are missing. appreviews with explicit parameters answered 302 to the store front page for all eight apps, so only English counts from the store page are given.",
+          "worst": 1
+        },
+        {
+          "what": "SCP: Secret Laboratory's official wiki answered 403 to both its page and its api.php. Its Fandom wiki was read instead.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Steam review totals in all languages (appreviews redirected; the browser was not tried)",
+        "Lobotomy Corporation's observation screen, read only through Wikipedia's account",
+        "SCP – Containment Breach's launcher, options and console screens, not read in detail",
+        "Base problem, one line: the house SCP card game (src/cards/scp) names SCP-1004, a page the wiki removed; not fixed here (house unit's subject)"
+      ],
+      "decisions": [
+        {
+          "kind": "source",
+          "what": "Steam review counts were read from each game's US store page in English (English reviews and positive share) because appreviews failed.",
+          "alternative": "Run appreviews through the browser to get totals in all languages.",
+          "evidence": "appreviews with language=all, purchase_type=all, filter=all, review_type=all and num_per_page=1 returned 302 to the store front page for apps 700330, 2178380, 872670, 568220, 870780, 5208530, 1402020 and 1256670 on 2026-12-10.",
+          "overrule": "Fetch appreviews through the browser and replace the §5.1 counts and their population."
+        },
+        {
+          "kind": "scope",
+          "what": "Wrote a screen-by-screen table for SCP – Containment Breach in genre.md §5.2, as prose research only. No parity.json was written.",
+          "alternative": "Follow architect D1 strictly and write no screen rows, or treat Containment Breach as the founder and write parity.json.",
+          "evidence": "The brief asks for the founder's screens. D1 says no parity table is owed, but Containment Breach is the genre's founding game and T2 needs its on-screen grammar.",
+          "overrule": "Drop the table, or have a gap round promote it to reference/parity.json."
+        },
+        {
+          "kind": "belongs",
+          "what": "The SCP Wiki's own names (entries, groups, sites, task forces) are not in belongs/genre.json. Only other games' names, wiki items that must not be used (removed works, Protocol 12, the femur breaker) and real brands inside entries are listed.",
+          "alternative": "List the wiki's names as belongs rows as well.",
+          "evidence": "Under the architect's contract, licence.md and entries.json settle the wiki's material under its licence.",
+          "overrule": "Add rows for wiki names that the owner wants kept out."
+        },
+        {
+          "kind": "belongs",
+          "what": "The row for the entry numbers that now redirect to the Bright notice (genre-25) has no match strings. The numbers are left to entries.py check.",
+          "alternative": "Add match strings such as 'scp 1004'.",
+          "evidence": "belongs.py lint fails when two owners share a match string, and the licence unit may list the same numbers under another owner.",
+          "overrule": "Add the match strings once the licence unit's rows are known to have no clash."
+        },
+        {
+          "kind": "belongs",
+          "what": "Real brand names found inside SCP entries (Krylon, Play-Doh, Necco, IKEA) are rows in genre.json with owner 'a real company'.",
+          "alternative": "Leave real brands to the format unit's list.",
+          "evidence": "They were found while reading the entries (R13, R16, R22), and LN12 (1) bars real product and company names.",
+          "overrule": "Move the rows to format.json."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "python3 tools/tags.py genre.md exits 0 (run in docs/yard/beast/research)",
+        "python3 tools/belongs.py lint exits 0 over 4 files, 157 rows",
+        "scp-1004 answers HTTP 301 to bright-works-message (checked 2026-12-10 without following redirects)"
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-6-comedy",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-6-comedy.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast as a caging SCP frames F16, both story frames and the line test F48 in comedy.md."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred-day count is a seeded line (F51) and the first frame ('The Hundred-Day Wing'). The format unit records it formally as the owner's example."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "'Lock everything' drives the breach devices (jack-in-the-box and snowball, F5; Ghostbusters' unit breach, F33; Cabin in the Woods, F38) and the second frame."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Section 5 places the comedy in a card roguelike: names, flavour, intents, shop, loss and win screens, host lines."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Host lines are drawn from the challenge-video vocabulary (F49). No seeded line uses the real man's phrases; the seeded lines pass belongs.py check against every unit's list."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The whole reader covers it: theory (section 1), 27 works (section 2), devices (section 3), failures (section 4)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) No real name or catchphrase in any seeded line, and F52 names that failure. (3) The cage as the benign frame (F16, summary). (4) The five-part line test F48. Part (2), the SCP licence, is the licence unit's."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "F17's count of whose the bright voice is (threat 8, institution 8, format 4, hero 7, of 27) rests on one reader's judged column. A second reader might classify a few rows differently.",
+          "worst": 2
+        },
+        {
+          "what": "Only the Cambridge Core summary of Noel Carroll's 'Horror and Humor' was read. The full argument is behind JSTOR or library login: the JSTOR page failed to load, PhilPapers returned 403, and the archive.org lending copy refused search. The browser was not tried.",
+          "worst": 1
+        },
+        {
+          "what": "Steam review counts for Content Warning and Lethal Company were not fetched: appreviews redirected to the store front page twice. No claim in comedy.md depends on them.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "No browser attempt for Carroll's full text; it needs a library login.",
+        "No browser attempt for McAndrew and Koehnke's 'On the nature of creepiness'. The paper is not used.",
+        "No Steam review counts for Content Warning or Lethal Company."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Added a judged 'whose bright voice' column to the 27-work table and counted it (F17). This led to the finding that the Beast puts the threat's bright voice in a monster hero's mouth, so the place must play the straight man.",
+          "alternative": "Keep only the brief's three columns and leave the count out.",
+          "evidence": "comedy.md section 2 table and F17, F43. The count is tagged counted over a column tagged judged.",
+          "overrule": "Delete F17 and F43 and the column. The summary bullet on the bright voice goes with them."
+        },
+        {
+          "kind": "belongs",
+          "what": "Used capture's exact owner strings for the Ghostbusters rows ('a film and video game series (Ghostbusters)') and the Cult of the Lamb rows. Left the Squid Game and Dungeon Crawler Carl names to format, which already lists them.",
+          "alternative": "Write my own owner strings and duplicate those rows. belongs.py lint would then fail on matches held by two owners.",
+          "evidence": "belongs.py lint passes over 5 files, 201 rows.",
+          "overrule": "The join rewrites the owner strings to one form across the files."
+        },
+        {
+          "kind": "belongs",
+          "what": "Added three rows from my own knowledge, not from a page read, and tagged them judged: Ghostbusters' song lines (comedy-21), its no-ghost logo (comedy-22), and Jaws' 'bigger boat' line (comedy-44). I added comedy-44 after I rewrote a seeded line that echoed it.",
+          "alternative": "List only rows read on a page.",
+          "evidence": "Each row's why field says 'known to me and not read'.",
+          "overrule": "Delete comedy-21, comedy-22 and comedy-44."
+        },
+        {
+          "kind": "scope",
+          "what": "Wrote five example lines in F51 and one failing line in F52, each held to the line test F48 and to WORDS.md, and marked as showing devices rather than being the game's lines.",
+          "alternative": "Propose no lines, only the devices.",
+          "evidence": "The brief asks that every proposed line be held to WORDS.md. belongs.py check on the five lines finds no hit.",
+          "overrule": "Delete F51 and F52. T2 writes all lines fresh."
+        },
+        {
+          "kind": "fetch",
+          "what": "Did not take the browser lock for Carroll's full text.",
+          "alternative": "Try the browser after the page and API failed, as rule 9 allows.",
+          "evidence": "The text sits behind JSTOR or a library login. The publisher's summary was read and cited, and the gap is listed in Not reached.",
+          "overrule": "A later round tries the browser with library access and replaces F9's partial reading."
+        }
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-4-licence",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-4-licence.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "licence.md section 3: the Beast is an SCP, so the whole game is an adaptation of the Foundation and its derived parts fall under CC BY-SA; the bare word 'beast' is kept off every match string in belongs/licence.json."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "The hundred-days format is the format unit's subject (architect's split); nothing in it touches the SCP licence."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "licence.md section 3: the breach and lock-everything-up frame is set in the Foundation, so every part built on it is derived and must be offered under the licence (section 4's table)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "licence.md settles the SCP half of 'MrBeast meets SCP': what the game may take, how it credits, what share-alike reaches; section 3 notes the send-up half is not SCP material and belongs to format."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The abilities as video references are format's (ability seeds); they are not SCP material and the licence does not reach them."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "SCP-231 is marked not used in entries/seed.json because no comic line can touch its subject without laughing at a kind of victim (with LN12 (4))."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(2) is this unit: licence.md, entries/ (102 entries: 28 usable, 58 unsettled, 16 not used), credits page and notice asks; SCP-173's photograph and the other non-free pictures are not used. (1) and (4): SCP-3008 (real retailer) and SCP-1981 (real head of state) not used; trade marks and the deleted Dr. Bright works listed in belongs/licence.json. (3) not mine (capture/mechanic stage)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The repository has no licence notice; beast's SCP-derived text and pictures must be offered under CC BY-SA (3.0 or 4.0, fork F1; scope fork F2). Owner's choice at stop 1.",
+          "worst": 2,
+          "ask": [
+            "T1-notice"
+          ]
+        },
+        {
+          "what": "The client's Credits drawer has no place for the SCP Wiki or for entry credits (id, title, authors, licence, page).",
+          "worst": 2,
+          "ask": [
+            "T1-credits"
+          ]
+        }
+      ],
+      "left": [
+        "58 entries stay unsettled: 30 because a picture shown now has no licence on record, 28 only because of pictures removed long ago (SCP-682, 106, 999, 914, 087, 500, 131, 529, 1048, 055, 3000 among them). Each needs a source for the picture's licence (KNOWN_PICTURES), or the owner's reading of decision D-L2.",
+        "The wiki's credits page and licence footer are owed by W1 (words lane, yard/packages/wiki); not an ask.",
+        "WIPO's Global Brand Database was not searched; the Chinese marks' applicant was not read.",
+        "A picture hot-linked in a revision whose comment names no picture is not seen by entries.py's method.",
+        "Base problem, not fixed: the house SCP card game names 11 real entries, credits none, and its SCP-1004 names an entry the wiki deleted."
+      ],
+      "decisions": [
+        {
+          "kind": "default",
+          "what": "The free test assumes the game is licensed CC BY-SA 3.0 (GAME_LICENCE = '3.0'), so CC BY-SA 4.0 pictures are not free and eight group hubs are not used.",
+          "alternative": "Assume 4.0, which frees BY-SA 4.0 pictures and opens GPLv3.",
+          "evidence": "The wiki's Licensing Guide says derived works MUST be CC BY-SA 3.0; its September 2026 film statement says '3.0 or later'; the legal code allows a later version with the same elements; CC lists GPLv3 as compatible with 4.0 only.",
+          "overrule": "Owner picks 4.0 in the T1-notice answer; set GAME_LICENCE = '4.0' in entries/entries.py and run build again."
+        },
+        {
+          "kind": "interpretation",
+          "what": "'Shows or showed' counts pictures removed long ago (file history, picture-comment revisions, the _image tag); a removed picture with no licence on record leaves its entry unsettled.",
+          "alternative": "Count only pictures a page shows now, which would make about 28 more entries usable, most of the best-known among them.",
+          "evidence": "The architect's rule says 'shows or showed'; SCP-173's barred picture is itself a removed one.",
+          "overrule": "Owner says removed pictures do not count: pictures_of drops history-only pictures; or a reader settles one picture at a time in KNOWN_PICTURES with a cited source."
+        },
+        {
+          "kind": "judgement",
+          "what": "SCP-231 is marked not used in the seed: its subject is the ritual abuse of a child, which no comic line can touch (LN11, LN12 (4)).",
+          "alternative": "Let the rule decide (it would be unsettled by its pictures).",
+          "evidence": "The page's title and tags read in entries.json; LN12 (4) keeps comedy off real kinds of victim.",
+          "overrule": "Remove the 'use' and 'why' keys from scp-231 in entries/seed.json and build again."
+        },
+        {
+          "kind": "judgement",
+          "what": "SCP-1004 and SCP-963 are marked not used: the wiki's staff deleted them with all of their author's works after banning the author in 2022; their pages now show the staff's notice.",
+          "alternative": "Leave them to the rule (their pages have no entry text, so they would be read as the notice).",
+          "evidence": "The notice page scp-1004 and scp-963 now serve (licence.md R23); genre.md reads the same.",
+          "overrule": "None expected; drop the seed marks if the wiki ever restores them."
+        },
+        {
+          "kind": "judgement",
+          "what": "Likeness table in entries.py: SCP-173 (the sculpture Untitled 2004), SCP-1981 (a real former head of state), SCP-3008 (a real retailer named in its title) are not used.",
+          "alternative": "Judge the text alone and use their text with credit.",
+          "evidence": "The licensing guide on Untitled 2004; the entries' series titles; LN12 (1) bars real people and company names.",
+          "overrule": "Delete the entry's line from LIKENESS in entries/entries.py and build again."
+        },
+        {
+          "kind": "scope",
+          "what": "'The groups of interest pages' read as the Groups of Interest hub plus the 51 group hubs of its main list; group hubs take the same rule as entries, while licence.md notes a group as a general idea needs only the wiki's credit.",
+          "alternative": "Seed only the hub, or add the hub's 'additional groups' too.",
+          "evidence": "The hub's main list (R14); the licensing guide on general ideas (R2).",
+          "overrule": "Run entries.py add for any other group page, or drop hubs from the seed."
+        },
+        {
+          "kind": "method",
+          "what": "Authors come from each page's licence box, then from Crom's attributions (which read the wiki's Attribution Metadata), then the page's creator; the guide's suggested ranking site was not used.",
+          "alternative": "Use the ranking site the guide names.",
+          "evidence": "Architect's D3; Crom answered for every page; licence boxes exist on most pages.",
+          "overrule": "Add another source to crom_authors in entries.py."
+        },
+        {
+          "kind": "privacy",
+          "what": "Individuals on trade mark registers are not named: 'a Russian resident', 'an individual' in India.",
+          "alternative": "Name the applicants as the registers do.",
+          "evidence": "LN12 (4) and the Public rule; the marks matter, not the people.",
+          "overrule": "A late note asking for the names."
+        },
+        {
+          "kind": "wording",
+          "what": "The T1-credits ask says the drawer lists the type faces and the music, where the architect's text said 'music only'.",
+          "alternative": "File the architect's text verbatim.",
+          "evidence": "Credits.tsx names the faces in its first line.",
+          "overrule": "None needed."
+        },
+        {
+          "kind": "coordination",
+          "what": "Match strings 'ikea', 'dr bright' and 'jack bright' were left to genre's belongs rows (genre-30, genre-24); licence's rows keep the entry numbers and point to genre's rows in 'why'.",
+          "alternative": "Hold them in licence's rows and ask genre to drop theirs.",
+          "evidence": "belongs.py lint fails when two owners share a match string.",
+          "overrule": "The integrator moves them."
+        }
+      ],
+      "tests": [
+        "docs/yard/beast/research/entries/test_entries.py"
+      ],
+      "claims": [
+        "licence.md passes tools/tags.py with nothing listed.",
+        "belongs/licence.json (33 rows) passes tools/belongs.py lint across all six belongs files.",
+        "entries/entries.json: 102 entries, 28 usable, 58 unsettled, 16 not used; 1,112 pictures: 512 free, 586 unknown, 14 not free; no address or host in it.",
+        "entries/test_entries.py: 21 tests pass; four hand mutations of the rule each fail it.",
+        "Asks T1-credits (graphics) and T1-notice (harness) appended to run/asks.jsonl."
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-2-look",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-2-look.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The cage family (eight Commons photograph sets of cages, vaults, cells, specimen jars and live traps) and every direction put the caged things at the centre; no reference shows the real man."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "look.md lists precedents for an on-screen counter (finding 5 and 'The counter' for T6), giving the hundred days a place on screen. The number itself belongs to the later stage, as given."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "'The cage between' and each direction's ground are the facility with its things locked in, with the Beast's colour laid over it."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The five families are the facility (SCP), the set (the challenge show), the mascot (comedy against horror), the cage, and the table (roguelike deckbuilders)."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "The Beast's abilities belong to format and T3. The look proposes none."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The clash is measured in look.md ('The clash in pictures'), and each direction names both its horror and its comedy."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No picture of the real man, his products, channels or thumbnails was fetched, and no SCP Wiki picture either. Commons sets were vetted so that no identifiable person is the subject, no human specimen appears and no memorial of a real atrocity is used. belongs/look.json lists what each reference owns."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "beast's art-check references are not recorded in yard/tools/art/check/references/beast.json yet. The harness must record references.json with record.ts before T6's gate.",
+          "worst": 2,
+          "ask": [
+            "T1-refs"
+          ]
+        }
+      ],
+      "left": [
+        "No founder's parity table: not owed, per the architect's D1.",
+        "The screenshots were looked at as 240 px contact sheets, so small text and interface detail were not read.",
+        "No Commons photographs of game-show sets: the category search returned only named shows with their hosts. Generic television studios stand in.",
+        "research.md and the join's merged belongs table are the integrator's."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "The SCP store games are used as colour and edge references, although their screenshots may show an SCP entry's figure.",
+          "alternative": "Leave out any SCP game whose screenshots show an entry that licence.md finds not usable.",
+          "evidence": "The architect named the SCP store games as candidates. Only measures are kept, and no picture enters the repository.",
+          "overrule": "Remove the reference from references/sources.json and run measure_refs.py measure again."
+        },
+        {
+          "kind": "selection",
+          "what": "Commons photograph sets were picked by eye on contact sheets. Left out: identifiable people as subjects, human and fetal specimens, and prisons kept as memorials of real atrocities.",
+          "alternative": "Take each category's first files.",
+          "evidence": "LN12 (4) and the architect's rule 8. Contact sheets are in the scratchpad.",
+          "overrule": "Edit references/sources.json and run measure again."
+        },
+        {
+          "kind": "design",
+          "what": "Dropped the first game's row from the measures table, together with delve's page kind, thumbnails, compare and round zero.",
+          "alternative": "Keep delve's four_dollars_row.",
+          "evidence": "The row tied look.md's table test to another game's file. Architect shape A drops round zero and thumbnails.",
+          "overrule": "Add four_dollars_row back to table()."
+        },
+        {
+          "kind": "threshold",
+          "what": "The clash cuts are my own: a picture counts as lit and dark at once when near-black and saturated pixels are each 25% or more. Dark means mean L* under 25; bright means over 45.",
+          "alternative": "Other cuts, or none.",
+          "evidence": "With these cuts the counts separate the families: the mascot has 9 of 47 lit-and-dark pictures, the facility 3 of 48.",
+          "overrule": "Change CLASH, DIM and BRIGHT in measure_refs.py and rerun counts."
+        },
+        {
+          "kind": "interface",
+          "what": "Added a hues command, beyond the architect's interface, so each direction's hue-group figures regenerate from references.json.",
+          "alternative": "Compute the figures by hand in the prose.",
+          "evidence": "Every figure in look.md now comes from table, counts or hues.",
+          "overrule": "Delete the hues command and its test."
+        },
+        {
+          "kind": "direction",
+          "what": "Three of the five directions (B green, D rose, E lime) use hues the references hold only as accents.",
+          "alternative": "Build directions only from the leading hues.",
+          "evidence": "The leading hues are mostly orange, red and dark: 19 of 31 games are warm-led and 18 of 31 are dark (counts).",
+          "overrule": "T6's seats pick or replace directions."
+        },
+        {
+          "kind": "public",
+          "what": "In the References table, developers who are individuals are written as 'its developer'.",
+          "alternative": "Name them as the store lists them.",
+          "evidence": "The Public rule bars account names, and some store developer names are personal handles.",
+          "overrule": "A late note allowing the names."
+        }
+      ],
+      "tests": [
+        "docs/yard/beast/research/references/test_measure_refs.py (28 tests: method hash vs pixels.ts, spread and dominant vs rules.ts, summary weighs references alike, known-value pictures for chroma, red plus orange, near-black, picture edges, plate and band edges, failed for unlisted, missing and 404 pictures, page kind refused, cache reuse, pinned screenshot, Commons width, upscale mark, orange split cuts, printers, look.md holds table's output)"
+      ],
+      "claims": [
+        "41 references in five families (the facility 8, the set 9, the mascot 8, the cage 8, the table 8): 243 pictures measured, 0 failed, method 6fb7d8d6992a",
+        "tools/tags.py on look.md lists nothing; tools/belongs.py lint passes on all seven belongs files",
+        "Three references re-measured from an empty cache came out identical",
+        "Nine mutations of measure_refs.py each turn the tests red"
+      ]
+    },
+    {
+      "role": "unit",
+      "name": "unit-8-house",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/unit-8-house.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "what-binds.md section 2 gives its holder (pending on T1 for a census no T1 unit writes) and where stages meet it; ask T1-census-holders filed; engine-costs.md costs caging as the hero's verb"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "what-binds.md findings 4 and section 6 item 1 and fork 1: the hundred days is built first as given, beside L75's no-clock variant (DESIGN 1.5); engine-costs.md section 3 rows 2 and 7 cost a timer and a counter against L75"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "what-binds.md section 2 and section 6 item 3 (the Foundation as a target); engine-costs.md section 3 rows 1, 4 and 6 cost locking everything up, a fight won when all are held, and a run-level collection that breaches"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "what-binds.md section 2 (holder pending on T1, ask T1-census-holders) and section 4's copy checks against the yard's two earlier games"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "what-binds.md section 2 and section 6 item 4: abilities reference formats, never the man, checked against belongs files; held by ask T1-census-holders"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "what-binds.md section 2 and section 4's tone row (both earlier games play the dark straight); B5.22-period-talk read as two registers, the video patter and the file's clinical voice"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) no name of the real man in any file I wrote, the ledger's use noted in finding 8; (2) the house game's entry titles left to the licence reader, invented-entry reading in section 6 item 5; (3) engine-costs.md is built around cage-not-kill, finding 2 and section 3; (4) section 6 item 3 holds the Foundation line to it"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Ledger rows LN6, LN9 and LN10 stay pending on T1 for advisory censuses that no T1 unit writes.",
+          "worst": 2,
+          "ask": [
+            "T1-census-holders"
+          ]
+        },
+        {
+          "what": "Delve's search probe writes the pack's export name ('game' for delve and beast) in its output's game field, not the manifest id. This problem was already in the base. Outputs here are named by id.",
+          "worst": 1
+        },
+        {
+          "what": "BRIEF 5.26 (the third game) is on main at 5cb440f44 and not yet on the words lane, whose BRIEF stops at 5.22.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Delve's client is not on this lane, so how it draws its course was not read.",
+        "The house SCP game's AI and frontend were not read; its rules, cards and engine header were.",
+        "The owner ledger's Markdown was not re-read row by row; rows.json and yard ledger check were.",
+        "The probe does not measure a module's grow order or a wider pilot beam; neither exists for beast yet."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Ran delve's probe on beast's scaffold and on the first game as well as on delve.",
+          "alternative": "Run it on delve only, as the contract named.",
+          "evidence": "Delve's card tree reads 0 plays, so its 37% wide-beam share needs a plain-tree baseline at the same head: the first game reads 7.5% and the scaffold 0%.",
+          "overrule": "Delete engine/probe-search-beast.json and probe-search-four-dollars.json and their rows in engine-costs.md section 4."
+        },
+        {
+          "kind": "ask",
+          "what": "Filed T1-census-holders to the harness for LN6, LN9 and LN10's holders.",
+          "alternative": "Leave it to the join.",
+          "evidence": "rows.json holders pending on T1; the architect's split writes no checks; delve's LN4 was the same case.",
+          "overrule": "Mark the ask declined in run/asks.jsonl."
+        },
+        {
+          "kind": "public",
+          "what": "Left the house SCP deck that carries a person's handle off belongs/house.json.",
+          "alternative": "List it with a match string.",
+          "evidence": "The Public rule bars account names in what is written.",
+          "overrule": "The owner adds the row."
+        },
+        {
+          "kind": "belongs",
+          "what": "Gave no match strings to names that are common words: Her Mark, Four Dollars, Wren, Hester, Tansy, Maren, the Fell, the Salt, the Ragman, and the four classic statuses.",
+          "alternative": "Match them and accept false hits.",
+          "evidence": "The architect's shape B: a match string must hit only its row's thing.",
+          "overrule": "Add the strings to belongs/house.json."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast as an SCP who cages is the frame of every story seed (research.md §4.1) and of finding 2. belongs.py lint refuses 'beast' as a match string, and finding 12 keeps 'Beast' plus a noun off his things."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days is recorded as the owner's example, to be built first as given. Its beats are finding 3, its thumbnail finding 4, and its conflict with L75's no-clock default is fork 8.1. No number of it was moved."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every frame in §4.1 cages the Foundation as well. Finding 1 sets the goal against the genre's escape games, and §5.1 carries the row."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The folder reads both worlds, SCP (genre, licence) and the challenge video (format), and reads them as a roguelike (capture, engine, binds)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Format's 15 ability seeds, each a capture, are listed in §4.4. belongs.py check --section 4.4 finds no hit there."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The comedy reader, ten tone rules with five seeded lines (§4.2), and each frame's joke angle (§4.1)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1): the belongs list (263 rows) and §3.1. (2): licence and 107 entries, the entries.py fix, §3.2 to §3.3, and the asks T1-notice, T1-credits, T1-entries-check and T1-ln12-rows. (3): §2, and findings 7 and 8. (4): tone rule 1 and the not-a-target rows."
+        }
+      ],
+      "found": [
+        {
+          "what": "format.md's R32 and R34 to R56 were read through a summarising fetch, so their quoted wording is not checked against the pages. A fixer re-reads them before any later stage quotes them.",
+          "worst": 2
+        }
+      ],
+      "open": [
+        {
+          "what": "pnpm game --game beast fails 11 of 35 steps. The yard/ tree equals the base 61ce7382b, so the failures are the base's: the words lane has no yard/packages/shell/node_modules, so react, vite, @playwright/test and @yard/protocol do not resolve.",
+          "worst": 3,
+          "ask": [
+            "T1-lane-deps"
+          ]
+        },
+        {
+          "what": "No check holds LN12, and LN6, LN9 and LN10 stay pending after T1.",
+          "worst": 2,
+          "ask": [
+            "T1-ln12-rows",
+            "T1-census-holders"
+          ]
+        },
+        {
+          "what": "Nothing runs the entries check from T2 on, and the tag and names tools are copied per game and not registered.",
+          "worst": 2,
+          "ask": [
+            "T1-entries-check",
+            "T1-tools"
+          ]
+        },
+        {
+          "what": "The repository has no licence notice for beast's CC BY-SA material, and the Credits drawer has no place for SCP credits.",
+          "worst": 2,
+          "ask": [
+            "T1-notice",
+            "T1-credits"
+          ]
+        },
+        {
+          "what": "The art check does not read beast's measured references yet.",
+          "worst": 1,
+          "ask": [
+            "T1-refs"
+          ]
+        },
+        {
+          "what": "58 SCP entries are unsettled. Each waits on a source for an unknown picture's licence, or on the owner's reading of 'shows or showed' (research.md fork 8.25).",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "The format quotes read through a summarising fetch (R32, R34 to R56) are not checked against the pages.",
+        "comedy's bright-voice count (F17) rests on one reader's judged column. No second reader re-marked it.",
+        "No research.md claim about the loop is green: the loop cannot pass in this lane until its shell dependencies are installed."
+      ],
+      "decisions": [
+        {
+          "kind": "defect fix",
+          "what": "SCP-321 and SCP-590 are settled in entries.py: a REMOVED table keyed by the staff notice's title makes any page that holds the notice 'not used'. They are not settled by seed lines.",
+          "alternative": "Mark them 'not used' in seed.json, as licence did for SCP-963 and SCP-1004.",
+          "evidence": "Built without a seed line, both came back 'usable', because the fetch reads the notice as the entry. The regression test fails without the fix.",
+          "overrule": "Empty REMOVED in entries/entries.py, add seed lines and build again."
+        },
+        {
+          "kind": "licence judgement",
+          "what": "SCP-173-J is 'not used', through a LIKENESS line.",
+          "alternative": "Let the rule decide, which makes it 'usable', since its page has no pictures.",
+          "evidence": "It copies SCP-173's text word for word, and licence judged SCP-173 not used because its look is the sculpture.",
+          "overrule": "Delete the scp-173-j line in LIKENESS and build again."
+        },
+        {
+          "kind": "synthesis",
+          "what": "Six frame seeds are joined into four frames in research.md §4.1.",
+          "alternative": "Carry all six seeds as written.",
+          "evidence": "The architect asked for three or four frames. The two hundred-day seeds share a want, and so do the procedures seed and the office seed.",
+          "overrule": "T2 reads the six seeds in the readers' hand-offs."
+        },
+        {
+          "kind": "scope",
+          "what": "The lane's dependencies were not installed to make the loop green. The failures are filed as ask T1-lane-deps.",
+          "alternative": "Run pnpm install in the lane and rerun pnpm game --game beast.",
+          "evidence": "The diff under yard/ from base to head is empty, every failure traces to the missing yard/packages/shell/node_modules, and the lane's setup belongs to the harness.",
+          "overrule": "Install the shell package's dependencies in the lane and rerun the loop."
+        },
+        {
+          "kind": "belongs list",
+          "what": "Rows were added to belongs/licence.json: licence-6 gains 'scp 321' and 'scp 590', and a new row, licence-34, covers SCP-2006.",
+          "alternative": "Leave the join's new not-used entries to entries.py check alone.",
+          "evidence": "Shape B asks for a row for every not-used entry, so the names check can catch them by number.",
+          "overrule": "Remove the two match strings and licence-34."
+        }
+      ],
+      "tests": [
+        "docs/yard/beast/research/entries/test_entries.py Rule.test_a_page_the_staff_replaced_with_a_notice_is_not_used"
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked that the hero's own word is held: removing the HERO guard from belongs.py lint fails a test. §4.4 proposes the Beast as the hero's word only."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Re-opened the hundred days' sources: format R10 (the bunker page, through the fan wiki's API), R32 and R34. Recounted the five hundred-day titles over all 774 category pages. The research moved no number of the example."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Read §4.1: each frame locks up the Foundation as well. Re-opened genre R63, the one store game whose goal is to contain, which finding 1 sets against the escape games (recount 6 of 9)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Checked claims on both worlds: SCP (genre, licence, binds) and the challenge video (format), and checked the roguelike side (capture, engine)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Checked every ability-seed name in §4.4 against the belongs list (exit 0) and against all 774 channel titles. Only the generic word \"Seek\" matched, inside \"Hide and Seek\"."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Re-opened six comedy sources (R5, R9, R20, R27, R30, R41). Two wording slips are findings 5 and 6."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) belongs names check and title match. (2) Re-read the Licensing Guide and the film statement, rebuilt four entries plus all 29 usable entries from an empty cache, and found three usable entries that are unsettled by the rule (finding 1). (3) capture R5 and R24, engine R31. (4) The not-a-target rows were not challenged."
+        }
+      ],
+      "found": [
+        {
+          "what": "SCP-096, SCP-426 and SCP-294 are marked usable, but each page showed pictures that entries.py never read: April Fools revisions, commented without a picture word. 096: 096afd.jpg (rev 13-14, 2011), unknown.png (rev 42, 2020), scp096scribble.jpg (rev 48, 2021). 426: scp426scribble.jpg (2021). 294: unknown.png (2020) and scp294scribble.jpg (2021). By the stated rule (shows or showed; an unknown picture means unsettled) all three are unsettled. research.md §3.3 lists them as usable, and finding 10's one usable best-known entry is SCP-096. The cause is revisions_to_read(), which reads a revision's source only when its comment names a picture: 24 of about 1,150 sourced revisions across the 29 usable entries. The limit is listed as 'not reached', but the same history module returns these revisions. Regression test: a revision that embeds a picture under a comment with no picture word gives unsettled.",
+          "worst": 3
+        },
+        {
+          "what": "No test holds the text-licence rule. Deleting `if text != \"CC BY-SA 3.0\"` in entries.py decide() leaves all 22 tests passing. Without it, a page with no licence found would come back usable. Regression test: decide() with free pictures and text None, or another licence, gives unsettled.",
+          "worst": 2
+        },
+        {
+          "what": "entries.json's data test trusts each picture's stored `free` mark and never runs classify() on its licence. A picture licence rewritten to 'All Rights Reserved' with its mark left free passes all tests. classify() agrees with the stored mark on all 1,113 pictures today. Regression test: classify(p['licence'])[0] == p['free'] for every picture.",
+          "worst": 2
+        },
+        {
+          "what": "Six claims carry no tag, and tags.py cannot see them because it works block by block: what-binds.md lines 204, 207, 210, 215 and 217 (the 'Reading:' inferences after a [read]) and research.md:489 ('no later stage takes the number'). Fix: add [inferred: ...] or [judged] to each.",
+          "worst": 1
+        },
+        {
+          "what": "comedy.md:14 says Little Shop of Horrors 'passed after a reshoot' under [read R30]. The page says the ending was reshot after negative tests and the film was well received. It does not say any test screening passed.",
+          "worst": 1
+        },
+        {
+          "what": "comedy.md:9 says the make-up frightened in the 1944 film 'because the comedy kept the monster far from the camera', under [read R9]. The source's shot counts compare the 1931 Frankenstein with the 1948 comedy, not the 1944 film. F11 states this correctly.",
+          "worst": 1
+        },
+        {
+          "what": "research.md finding 13 reads as if the six orange-led mascot games average 61% near-black. 60.8% is the mean of all eight; the six average 66.6%.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "Three usable entries (SCP-096, SCP-426, SCP-294) that are unsettled by the rule, and the picture search in entries.py that misses pictures in uncommented revisions (finding 1)",
+          "worst": 3
+        },
+        {
+          "what": "The text-licence rule in entries.py decide() has no test (finding 2)",
+          "worst": 2
+        },
+        {
+          "what": "entries.json's data test does not check each picture's free mark against classify(licence) (finding 3)",
+          "worst": 2
+        },
+        {
+          "what": "Six untagged claims in what-binds.md §6 and research.md:489 (finding 4)",
+          "worst": 1
+        },
+        {
+          "what": "Three wording slips: comedy.md:14, comedy.md:9 and research.md finding 13 (findings 5 to 7)",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Format's R35 to R56 quotes were not checked against their pages. R32 and R34 were checked and hold.",
+        "Of the other 23 usable entries, only the April Fools revisions of five were read. The uncommented revisions of the rest are unread, so finding 1 may reach more entries.",
+        "Capture R38 (the Horrified rulebook) was not re-opened.",
+        "The whole-game loop was not run: it is the integrator's to run. Its 11 failing steps are the base's (T1-lane-deps), and the change touches nothing under yard/."
+      ],
+      "decisions": [
+        {
+          "kind": "rule reading",
+          "what": "Pictures shown in reverted April Fools edits count as 'showed' under the entries rule",
+          "alternative": "Treat a reverted joke edit as never part of the entry",
+          "evidence": "The rule in licence.md and entries.py names no exception, and the tool already counts pictures deleted long ago",
+          "overrule": "The owner's reading of fork 8.25. Finding 1 then becomes the tool saying why it skips such edits."
+        },
+        {
+          "kind": "method",
+          "what": "The independent untagged-claim count is by sentence, not by block",
+          "alternative": "Count by block, as tags.py does, which gives 0",
+          "evidence": "The gate says 'every claim', and one block often holds several claims. 25 sentences come after their block's last tag, and 6 of them are claims.",
+          "overrule": "Read the gate's 'claim' as tags.py's block."
+        },
+        {
+          "kind": "scale",
+          "what": "worst: 3 is a wrong verdict a later stage would act on, 2 is a rule no test holds, 1 is a wording slip or a missing tag",
+          "alternative": "Another scale",
+          "evidence": "None is given in the brief",
+          "overrule": "Rescale."
+        }
+      ],
+      "tests": [
+        "Regression test to add for finding 1 (entries/test_entries.py): a revision that embeds a picture under a comment with no picture word gives an unsettled entry. It fails at the head.",
+        "Regression test to add for finding 2: decide() with free pictures and text None, or a licence other than CC BY-SA 3.0, gives unsettled. It fails with the check deleted.",
+        "Regression test to add for finding 3: Data checks classify(p['licence'])[0] == p['free'] for every picture in entries.json. It fails when a licence is edited by hand."
+      ],
+      "claims": [
+        "tags.py lists nothing on the nine files at head 3c02cde56 (re-run).",
+        "My own parser finds 2,004 sentences in scope; 462 carry no tag of their own, of which 6 are claims after their block's last tag.",
+        "Five references (30 pictures) re-measured from an empty cache equal references.json key by key.",
+        "23 rows of claims across eight readers were re-opened at their sources; all hold except the clauses in findings 5 and 6.",
+        "48 deliberate breaks were run; 2 that matter survive (findings 2 and 3)."
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r1/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Kept as the join holds it: the Beast who cages frames the seeds and findings. No fix changed it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Kept: the hundred days stays the owner's example, built first as given. No number of it moved."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2. No finding touched the goal of locking up the SCPs and the Foundation."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Kept as the join holds it: both worlds read as a roguelike. No fix changed it."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Kept: format's ability seeds stand, and the names check over research.md §4.4 still exits 0."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The comedy reader's two claims (findings 5 and 6, comedy.md:9 and :14) now say what their sources say."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Part (2): the entries rule now reads every picture a page showed (every revision, plus backgrounds and HTML images). 11 entries went from usable to unsettled, and research.md §3.3 lists the 8 objects, 2 guides and 8 hubs left. Parts (1), (3) and (4) are untouched."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "69 SCP entries are unsettled (11 of them were usable at the join: SCP-096, 294, 426, 079, 2776, 5031 and five hubs). Each waits on a source for an unknown picture's licence or on the owner's reading of fork 8.25. For 37 of them, removed pictures are the only bar.",
+          "worst": 2
+        },
+        {
+          "what": "scp_trans.png, probably the wiki's emblem, is drawn as a background on SCP-5031 and the Children of the Scarlet King's hub. No record names its licence, so both stay unsettled. A source that names the file would settle them through a KNOWN_PICTURES row.",
+          "worst": 1
+        },
+        {
+          "what": "The untagged-tail rule in tags.py is a heuristic. It lists a new sentence after a block's last tag, but not a claim that runs on in lower case after the tag.",
+          "worst": 1
+        }
+      ],
+      "left": [
+        "Capture R38 (the Horrified rulebook) was not checked against its source.",
+        "The whole-game loop was not run (the integrator's job). It fails 11 of 35 steps at the base for the lane's missing shell dependencies (ask T1-lane-deps). This stage touches nothing under yard/.",
+        "Nothing is committed: the stage's end commits."
+      ],
+      "tests": [
+        "docs/yard/beast/research/entries/test_entries.py Rule.test_a_picture_under_a_comment_with_no_picture_word_is_found (finding 1)",
+        "docs/yard/beast/research/entries/test_entries.py Rule.test_a_passing_page_with_a_revision_not_read_is_unsettled (finding 1)",
+        "docs/yard/beast/research/entries/test_entries.py Rule.test_a_background_the_page_draws_is_a_picture (finding 1, the CSS-background and HTML-image class)",
+        "docs/yard/beast/research/entries/test_entries.py Rule.test_text_not_under_the_licence_is_unsettled (finding 2)",
+        "docs/yard/beast/research/entries/test_entries.py Fetch.test_a_page_the_rule_would_pass_is_fetched_in_every_revision_with_a_source (finding 1, the fetch)",
+        "docs/yard/beast/research/entries/test_entries.py Data.test_each_picture_mark_follows_its_licence (finding 3)",
+        "docs/yard/beast/research/entries/test_entries.py Data.test_a_usable_entry_was_read_in_every_revision (finding 1, the data)",
+        "docs/yard/beast/research/tools/test_tools.py Tags.test_a_sentence_after_a_block_s_last_tag_is_an_untagged_tail (finding 4)"
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Every revision is read only for a page that passes the rule on its picture comments.",
+          "alternative": "Read every revision of all 107 pages.",
+          "evidence": "More pictures can only keep a not-usable entry not usable. The full read would be 5,474 fetches against 1,046.",
+          "overrule": "In Fetcher.all_for, fetch sourced_revisions(rows) for every page, then rebuild."
+        },
+        {
+          "kind": "rule reading",
+          "what": "A CSS background (a style's url(), a component's bg-image) or an HTML <img> counts as a picture the page shows or showed.",
+          "alternative": "Count only image tags, image components and gallery lines.",
+          "evidence": "The rule says 'every picture the page shows or showed'. SCP-5031's page draws scp_trans.png.",
+          "overrule": "Drop CSS_PICTURE and the <img pattern from shown_pictures() and embeds() in entries.py, then rebuild."
+        },
+        {
+          "kind": "data",
+          "what": "scp_trans.png stays an unknown picture. It is not assumed to be the wiki's CC BY-SA 3.0 emblem.",
+          "alternative": "Add a KNOWN_PICTURES row so SCP-5031 and the CotSK hub come back usable.",
+          "evidence": "No record names that file's licence or author.",
+          "overrule": "Add the row, with a source that names the file."
+        },
+        {
+          "kind": "rule reading",
+          "what": "Pictures in April Fools edits and in first revisions count as 'showed'. This keeps the verifier's reading.",
+          "alternative": "Treat a reverted joke edit as never the entry.",
+          "evidence": "The rule names no exception, and the tool already counts pictures deleted long ago.",
+          "overrule": "The owner's reading of fork 8.25 (research.md now gives its count: 37 of the 69)."
+        },
+        {
+          "kind": "tooling",
+          "what": "tags.py gains the untagged-tail rule under beast's map only (Map.tails). Delve's map and output are unchanged.",
+          "alternative": "Tag the six claims and leave the tool block-level.",
+          "evidence": "The verifier's break (an untagged claim added to a tagged bullet) passed tags.py. The rule also found claims the verifier's count missed.",
+          "overrule": "Set tails=False in beast's map in tools/readers.py."
+        },
+        {
+          "kind": "wording",
+          "what": "A pointer sentence after a tag now runs on into the tagged sentence ('..., and section 6 holds the fork') and gets no tag.",
+          "alternative": "Give each pointer a tag.",
+          "evidence": "A pointer makes no claim.",
+          "overrule": "Tag those sentences."
+        },
+        {
+          "kind": "scope",
+          "what": "The integrator's open item, format's R35 to R56 quotes from a summarising fetch, was checked. R56's misquote and R51's 'safe havens' were corrected to the pages' own words.",
+          "alternative": "Leave it open, since it is not a verifier finding.",
+          "evidence": "It was cheap, and a later stage would quote these lines.",
+          "overrule": "Revert the two format.md lines and the research.md §9 line."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "architect: taken (The plan reads for the premise from three sides: format (the send-up and its lines), genre (what being an SCP means, and how to write an entry in the wiki's manner) and capture (caging as the way a fight ends). D5 keeps 'Beast' as the owner's word for the hero and lists only its brand compounds.)",
+        "unit-1-tools: taken (belongs.py lint refuses 'beast' and 'the beast' as match strings, because that is the hero's word. This is decision D5, marked with a dated LN6 comment in tools/belongs.py.)",
+        "unit-7-capture: taken (capture.md reads caging as the Beast's verb in every section; nothing proposes killing.)",
+        "unit-5-format: taken (The hero's bare word 'Beast' is kept off the belongs list (D5). format.md 1.5 and the report's frames build on 'an SCP who cages things', which the format's own thumbnails already show (counted in 2.4).)",
+        "unit-3-genre: taken (genre.md §2 and §3 read the genre's own place for an anomaly that cages: the Locked Box Test ('if it is the box, then it's probably Thaumiel') and Omega-7, a task force that used cooperative anomalies to contain others. The report's frame 'He is the box' is built on them.)",
+        "unit-6-comedy: taken (The Beast as a caging SCP frames F16, both story frames and the line test F48 in comedy.md.)",
+        "unit-4-licence: taken (licence.md section 3: the Beast is an SCP, so the whole game is an adaptation of the Foundation and its derived parts fall under CC BY-SA; the bare word 'beast' is kept off every match string in belongs/licence.json.)",
+        "unit-2-look: taken (The cage family (eight Commons photograph sets of cages, vaults, cells, specimen jars and live traps) and every direction put the caged things at the centre; no reference shows the real man.)",
+        "unit-8-house: taken (what-binds.md section 2 gives its holder (pending on T1 for a census no T1 unit writes) and where stages meet it; ask T1-census-holders filed; engine-costs.md costs caging as the hero's verb)",
+        "integrator: taken (The Beast as an SCP who cages is the frame of every story seed (research.md §4.1) and of finding 2. belongs.py lint refuses 'beast' as a match string, and finding 12 keeps 'Beast' plus a noun off his things.)",
+        "verifier: taken (Checked that the hero's own word is held: removing the HERO guard from belongs.py lint fails a test. §4.4 proposes the Beast as the hero's word only.)",
+        "fixer: taken (Kept as the join holds it: the Beast who cages frames the seeds and findings. No fix changed it.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "architect: taken (format must read the hundred-days format first, as given. It records the hundred days as the owner's example, which a later stage builds first with a dated comment.)",
+        "unit-1-tools: not mine (The hundred-days format is format's reading. The tools unit writes no research.)",
+        "unit-7-capture: taken (The hundred days is listed in the typology as 'hold for a time' and as a fork. The format itself is the format unit's.)",
+        "unit-5-format: taken (format.md section 1 treats the hundred days first: the owner's quote, its beats, counter, stakes and reasons. It is recorded as the owner's example, to be built first as given with a dated comment; its numbers move only on evidence with a cause table. The count beside it (5 of 189 titles) asks for no change.)",
+        "unit-3-genre: not mine (The architect's split gives the hundred-days format to the format unit (format.md). genre reads no video formats.)",
+        "unit-6-comedy: taken (The hundred-day count is a seeded line (F51) and the first frame ('The Hundred-Day Wing'). The format unit records it formally as the owner's example.)",
+        "unit-4-licence: not mine (The hundred-days format is the format unit's subject (architect's split); nothing in it touches the SCP licence.)",
+        "unit-2-look: taken (look.md lists precedents for an on-screen counter (finding 5 and 'The counter' for T6), giving the hundred days a place on screen. The number itself belongs to the later stage, as given.)",
+        "unit-8-house: taken (what-binds.md findings 4 and section 6 item 1 and fork 1: the hundred days is built first as given, beside L75's no-clock variant (DESIGN 1.5); engine-costs.md section 3 rows 2 and 7 cost a timer and a counter against L75)",
+        "integrator: taken (The hundred days is recorded as the owner's example, to be built first as given. Its beats are finding 3, its thumbnail finding 4, and its conflict with L75's no-clock default is fork 8.1. No number of it was moved.)",
+        "verifier: taken (Re-opened the hundred days' sources: format R10 (the bunker page, through the fan wiki's API), R32 and R34. Recounted the five hundred-day titles over all 774 category pages. The research moved no number of the example.)",
+        "fixer: taken (Kept: the hundred days stays the owner's example, built first as given. No number of it moved.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "architect: taken (capture reads containment as the goal (seal or contain on a board, a breach that is suppressed). genre reads the containment breach as the genre's set piece. The join's frames (research.md 4.1) must honour locking everything up.)",
+        "unit-1-tools: not mine (This row is placed at T2 and covers the run's goal and story. It does not touch the tools.)",
+        "unit-7-capture: taken (Finding 4 and section 7 turn 'lock everything up' into holds that pay and can breach across the run (Lobotomy Corporation, Cult of the Lamb).)",
+        "unit-5-format: taken (Every seed in section 3 is a containment act, and both frames in the report's hand-off lock up every SCP and the Foundation. The row is placed at T2, so this research only feeds it.)",
+        "unit-3-genre: taken (genre.md §3 covers the containment breach as the genre's set piece. §5.1 counts the store games (6 of 9 SCP-named games are escape or survival games; one announced game is about containing and collecting), which shows that beast turns the usual goal around. Both frames honour 'lock everything up'.)",
+        "unit-6-comedy: taken ('Lock everything' drives the breach devices (jack-in-the-box and snowball, F5; Ghostbusters' unit breach, F33; Cabin in the Woods, F38) and the second frame.)",
+        "unit-4-licence: taken (licence.md section 3: the breach and lock-everything-up frame is set in the Foundation, so every part built on it is derived and must be offered under the licence (section 4's table).)",
+        "unit-2-look: taken ('The cage between' and each direction's ground are the facility with its things locked in, with the Beast's colour laid over it.)",
+        "unit-8-house: taken (what-binds.md section 2 and section 6 item 3 (the Foundation as a target); engine-costs.md section 3 rows 1, 4 and 6 cost locking everything up, a fight won when all are held, and a run-level collection that breaches)",
+        "integrator: taken (Every frame in §4.1 cages the Foundation as well. Finding 1 sets the goal against the genre's escape games, and §5.1 carries the row.)",
+        "verifier: taken (Read §4.1: each frame locks up the Foundation as well. Re-opened genre R63, the one store game whose goal is to contain, which finding 1 sets against the escape games (recount 6 of 9).)",
+        "fixer: not mine (Placed at T2. No finding touched the goal of locking up the SCPs and the Foundation.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "architect: taken (The split follows the theme's two halves, genre for SCP and format for the videos, and where they meet: comedy, and the join's frames.)",
+        "unit-1-tools: not mine (This row covers the theme's framing, which belongs to the readers and T2. The tools unit writes no research.)",
+        "unit-7-capture: taken (Section 7's 'what the run keeps' covers the roguelike's layer between fights.)",
+        "unit-5-format: taken (The formats are read for a roguelike: the run's shape as a video's shape (4.2), seeds as cards (3), and a fork on what a 'day' is.)",
+        "unit-3-genre: taken (Taken for the SCP half: the entry form, the world and the SCP games (genre.md §2-§5). The MrBeast half belongs to format.md.)",
+        "unit-6-comedy: taken (Section 5 places the comedy in a card roguelike: names, flavour, intents, shop, loss and win screens, host lines.)",
+        "unit-4-licence: taken (licence.md settles the SCP half of 'MrBeast meets SCP': what the game may take, how it credits, what share-alike reaches; section 3 notes the send-up half is not SCP material and belongs to format.)",
+        "unit-2-look: taken (The five families are the facility (SCP), the set (the challenge show), the mascot (comedy against horror), the cage, and the table (roguelike deckbuilders).)",
+        "unit-8-house: taken (what-binds.md section 2 (holder pending on T1, ask T1-census-holders) and section 4's copy checks against the yard's two earlier games)",
+        "integrator: taken (The folder reads both worlds, SCP (genre, licence) and the challenge video (format), and reads them as a roguelike (capture, engine, binds).)",
+        "verifier: taken (Checked claims on both worlds: SCP (genre, licence, binds) and the challenge video (format), and checked the roguelike side (capture, engine).)",
+        "fixer: taken (Kept as the join holds it: both worlds read as a roguelike. No fix changed it.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "architect: taken (format gives a judged ability seed for each video format, framed as a capture or containment act.)",
+        "unit-1-tools: not mine (Ability seeds from the videos are format's. The tools unit writes no research.)",
+        "unit-7-capture: not mine (Ability seeds drawn from the videos belong to the format unit.)",
+        "unit-5-format: taken (Section 3 gives one capture-act ability seed for each of 15 formats, each a parody of the format, not of the man.)",
+        "unit-3-genre: not mine (Ability seeds drawn from the video formats belong to the format unit under the architect's split.)",
+        "unit-6-comedy: taken (Host lines are drawn from the challenge-video vocabulary (F49). No seeded line uses the real man's phrases; the seeded lines pass belongs.py check against every unit's list.)",
+        "unit-4-licence: not mine (The abilities as video references are format's (ability seeds); they are not SCP material and the licence does not reach them.)",
+        "unit-2-look: not mine (The Beast's abilities belong to format and T3. The look proposes none.)",
+        "unit-8-house: taken (what-binds.md section 2 and section 6 item 4: abilities reference formats, never the man, checked against belongs files; held by ask T1-census-holders)",
+        "integrator: taken (Format's 15 ability seeds, each a capture, are listed in §4.4. belongs.py check --section 4.4 finds no hit there.)",
+        "verifier: taken (Checked every ability-seed name in §4.4 against the belongs list (exit 0) and against all 774 channel titles. Only the generic word \"Seek\" matched, inside \"Hide and Seek\".)",
+        "fixer: taken (Kept: format's ability seeds stand, and the names check over research.md §4.4 still exits 0.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "architect: taken (comedy owns the comedy-against-horror reading: the theory, the works, the devices, where it fails, and where comedy lives in a card game. The join writes the tone rules from it (4.2).)",
+        "unit-1-tools: not mine (Tone is comedy's reading and T2's. The tools unit writes no research.)",
+        "unit-7-capture: not mine (Tone belongs to the comedy unit. capture.md proposes no in-game lines.)",
+        "unit-5-format: taken (The comedy-horror clash is read in format.md 1.5 (containment procedures read as challenge rules) and 5.3 (horror and show trading places), with a joke column in section 3. Tone rules are left to the comedy unit; the row is placed at T2.)",
+        "unit-3-genre: taken (genre.md §4 covers the wiki's own comedy against horror: tag counts (110 pages carry both comedy and horror), the devices (the procedure as the joke, horror kept in the margin, the cute turned bad), and the wiki's own switch, where staff who seem incompetent turn horror into comedy. §6 states the tone carry: the voice stays flat and the thing is absurd. Comedy outside the wiki belongs to comedy.md.)",
+        "unit-6-comedy: taken (The whole reader covers it: theory (section 1), 27 works (section 2), devices (section 3), failures (section 4).)",
+        "unit-4-licence: taken (SCP-231 is marked not used in entries/seed.json because no comic line can touch its subject without laughing at a kind of victim (with LN12 (4)).)",
+        "unit-2-look: taken (The clash is measured in look.md ('The clash in pictures'), and each direction names both its horror and its comedy.)",
+        "unit-8-house: taken (what-binds.md section 2 and section 4's tone row (both earlier games play the dark straight); B5.22-period-talk read as two registers, the video patter and the file's clinical voice)",
+        "integrator: taken (The comedy reader, ten tone rules with five seeded lines (§4.2), and each frame's joke angle (§4.1).)",
+        "verifier: taken (Re-opened six comedy sources (R5, R9, R20, R27, R30, R41). Two wording slips are findings 5 and 6.)",
+        "fixer: taken (The comedy reader's two claims (findings 5 and 6, comedy.md:9 and :14) now say what their sources say.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "architect: taken ((1) format writes the real man's, his companies' and the platform's belongs rows, plus the real events that are never a target. (2) licence covers CC BY-SA 3.0, credits by entry, share-alike for this repository, the credits page and the non-free entries, with entries/ as a script and a rule. (3) capture reads non-lethal ways a fight ends; the mechanic itself is T3's. (4) It is rule 8 for every unit and comedy's failure test.)",
+        "unit-1-tools: taken (Its part (1) asks for a list that every later stage checks names against. belongs.py lint, table and check make that list machine-checked. Parts (2) to (4) belong to licence, comedy and T3.)",
+        "unit-7-capture: taken ((3) cage, not kill: section 7 and finding 2. (1) and (4): works are named only to list them, with belongs/capture.json rows, and no real person or group is a target. (2) belongs to the licence unit.)",
+        "unit-5-format: taken ((1) belongs/format.json rows format-1 to format-25 cover the man's names, face, voice, words, channels, companies, show, cast, the platform's marks and real prize brands, each with a generic stand-in; format.md 5.2 shows the formats are anyone's. (3) Every seed captures and none kills. (4) Not-a-target rows format-42 to format-51 are listed and not retold. (2), the SCP licence, belongs to the licence unit.)",
+        "unit-3-genre: taken (Point 1: real brands found inside SCP entries (Krylon, Play-Doh, Necco, IKEA) are belongs rows. Point 2: no licence is judged here; the SCP-1004 removal and redirect is flagged for licence and the join. Point 3: §6 makes each enemy's containment procedures the answer to its fight and cites Lobotomy Corporation's monsters, which cannot die. Point 4: §6 'Not for the game' and belongs rows exclude Protocol 12 (prisoners and refugees), the femur breaker, and the works the wiki removed after their author's ban (Dr. Bright and Dr. Shaw).)",
+        "unit-6-comedy: taken ((1) No real name or catchphrase in any seeded line, and F52 names that failure. (3) The cage as the benign frame (F16, summary). (4) The five-part line test F48. Part (2), the SCP licence, is the licence unit's.)",
+        "unit-4-licence: taken ((2) is this unit: licence.md, entries/ (102 entries: 28 usable, 58 unsettled, 16 not used), credits page and notice asks; SCP-173's photograph and the other non-free pictures are not used. (1) and (4): SCP-3008 (real retailer) and SCP-1981 (real head of state) not used; trade marks and the deleted Dr. Bright works listed in belongs/licence.json. (3) not mine (capture/mechanic stage).)",
+        "unit-2-look: taken (No picture of the real man, his products, channels or thumbnails was fetched, and no SCP Wiki picture either. Commons sets were vetted so that no identifiable person is the subject, no human specimen appears and no memorial of a real atrocity is used. belongs/look.json lists what each reference owns.)",
+        "unit-8-house: taken ((1) no name of the real man in any file I wrote, the ledger's use noted in finding 8; (2) the house game's entry titles left to the licence reader, invented-entry reading in section 6 item 5; (3) engine-costs.md is built around cage-not-kill, finding 2 and section 3; (4) section 6 item 3 holds the Foundation line to it)",
+        "integrator: taken ((1): the belongs list (263 rows) and §3.1. (2): licence and 107 entries, the entries.py fix, §3.2 to §3.3, and the asks T1-notice, T1-credits, T1-entries-check and T1-ln12-rows. (3): §2, and findings 7 and 8. (4): tone rule 1 and the not-a-target rows.)",
+        "verifier: taken ((1) belongs names check and title match. (2) Re-read the Licensing Guide and the film statement, rebuilt four entries plus all 29 usable entries from an empty cache, and found three usable entries that are unsettled by the rule (finding 1). (3) capture R5 and R24, engine R31. (4) The not-a-target rows were not challenged.)",
+        "fixer: taken (Part (2): the entries rule now reads every picture a page showed (every revision, plus backgrounds and HTML images). 11 entries went from usable to unsettled, and research.md §3.3 lists the 8 objects, 2 guides and 8 hubs left. Parts (1), (3) and (4) are untouched.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "docs/yard/beast/research/tools/test_tools.py: 28 tests, all passing. They cover the architect's nine required cases and delve's block-rule regressions, plus first table only, a path in a code span, a sparse worktree read from HEAD, Not reached and section 9, the delve map, shape B rules, --section, and check and table refusing while lint fails.",
+    "docs/yard/beast/research/entries/test_entries.py",
+    "docs/yard/beast/research/references/test_measure_refs.py (28 tests: method hash vs pixels.ts, spread and dominant vs rules.ts, summary weighs references alike, known-value pictures for chroma, red plus orange, near-black, picture edges, plate and band edges, failed for unlisted, missing and 404 pictures, page kind refused, cache reuse, pinned screenshot, Commons width, upscale mark, orange split cuts, printers, look.md holds table's output)",
+    "docs/yard/beast/research/entries/test_entries.py Rule.test_a_page_the_staff_replaced_with_a_notice_is_not_used",
+    "Regression test to add for finding 1 (entries/test_entries.py): a revision that embeds a picture under a comment with no picture word gives an unsettled entry. It fails at the head.",
+    "Regression test to add for finding 2: decide() with free pictures and text None, or a licence other than CC BY-SA 3.0, gives unsettled. It fails with the check deleted.",
+    "Regression test to add for finding 3: Data checks classify(p['licence'])[0] == p['free'] for every picture in entries.json. It fails when a licence is edited by hand.",
+    "docs/yard/beast/research/entries/test_entries.py Rule.test_a_picture_under_a_comment_with_no_picture_word_is_found (finding 1)",
+    "docs/yard/beast/research/entries/test_entries.py Rule.test_a_passing_page_with_a_revision_not_read_is_unsettled (finding 1)",
+    "docs/yard/beast/research/entries/test_entries.py Rule.test_a_background_the_page_draws_is_a_picture (finding 1, the CSS-background and HTML-image class)",
+    "docs/yard/beast/research/entries/test_entries.py Rule.test_text_not_under_the_licence_is_unsettled (finding 2)",
+    "docs/yard/beast/research/entries/test_entries.py Fetch.test_a_page_the_rule_would_pass_is_fetched_in_every_revision_with_a_source (finding 1, the fetch)",
+    "docs/yard/beast/research/entries/test_entries.py Data.test_each_picture_mark_follows_its_licence (finding 3)",
+    "docs/yard/beast/research/entries/test_entries.py Data.test_a_usable_entry_was_read_in_every_revision (finding 1, the data)",
+    "docs/yard/beast/research/tools/test_tools.py Tags.test_a_sentence_after_a_block_s_last_tag_is_an_untagged_tail (finding 4)"
+  ],
+  "left": [
+    "All research content: the architect writes none. The 8 units, the join, the verifier and the fixer write it.",
+    "No founder's parity table is planned (D1).",
+    "Not done: belongs.py check on the other readers' files. Only belongs/house.json existed at finish (38 rows, lint clean). The join runs lint, table and check once all reader files exist.",
+    "Monster Hunter's exact capture threshold is not found. The Fandom wiki has no capture page, so its item guide and skill pages were read instead.",
+    "Eldritch Horror's gate and mystery rules are not read. Only the publisher's description was reached, because BoardGameGeek's API returns 401 and its pages 403.",
+    "The full rules of Pandemic and Arkham Horror were not read on BoardGameGeek. Wikipedia articles stand in for them.",
+    "Palworld's party and base limits are not read.",
+    "Trademark register lookups for the real man's marks (an optional item).",
+    "A source on the videos' music beds.",
+    "A complete upload list: the counts rest on the fan wiki's 496 main-channel pages, and the wiki lists none after 2025-11-23.",
+    "Exact-wording re-reads of the pages fetched through the summarising route (R32 and R34 to R56).",
+    "Steam review totals in all languages (appreviews redirected; the browser was not tried)",
+    "Lobotomy Corporation's observation screen, read only through Wikipedia's account",
+    "SCP – Containment Breach's launcher, options and console screens, not read in detail",
+    "Base problem, one line: the house SCP card game (src/cards/scp) names SCP-1004, a page the wiki removed; not fixed here (house unit's subject)",
+    "No browser attempt for Carroll's full text; it needs a library login.",
+    "No browser attempt for McAndrew and Koehnke's 'On the nature of creepiness'. The paper is not used.",
+    "No Steam review counts for Content Warning or Lethal Company.",
+    "58 entries stay unsettled: 30 because a picture shown now has no licence on record, 28 only because of pictures removed long ago (SCP-682, 106, 999, 914, 087, 500, 131, 529, 1048, 055, 3000 among them). Each needs a source for the picture's licence (KNOWN_PICTURES), or the owner's reading of decision D-L2.",
+    "The wiki's credits page and licence footer are owed by W1 (words lane, yard/packages/wiki); not an ask.",
+    "WIPO's Global Brand Database was not searched; the Chinese marks' applicant was not read.",
+    "A picture hot-linked in a revision whose comment names no picture is not seen by entries.py's method.",
+    "Base problem, not fixed: the house SCP card game names 11 real entries, credits none, and its SCP-1004 names an entry the wiki deleted.",
+    "No founder's parity table: not owed, per the architect's D1.",
+    "The screenshots were looked at as 240 px contact sheets, so small text and interface detail were not read.",
+    "No Commons photographs of game-show sets: the category search returned only named shows with their hosts. Generic television studios stand in.",
+    "research.md and the join's merged belongs table are the integrator's.",
+    "Delve's client is not on this lane, so how it draws its course was not read.",
+    "The house SCP game's AI and frontend were not read; its rules, cards and engine header were.",
+    "The owner ledger's Markdown was not re-read row by row; rows.json and yard ledger check were.",
+    "The probe does not measure a module's grow order or a wider pilot beam; neither exists for beast yet.",
+    "The format quotes read through a summarising fetch (R32, R34 to R56) are not checked against the pages.",
+    "comedy's bright-voice count (F17) rests on one reader's judged column. No second reader re-marked it.",
+    "No research.md claim about the loop is green: the loop cannot pass in this lane until its shell dependencies are installed.",
+    "Format's R35 to R56 quotes were not checked against their pages. R32 and R34 were checked and hold.",
+    "Of the other 23 usable entries, only the April Fools revisions of five were read. The uncommented revisions of the rest are unread, so finding 1 may reach more entries.",
+    "Capture R38 (the Horrified rulebook) was not re-opened.",
+    "The whole-game loop was not run: it is the integrator's to run. Its 11 failing steps are the base's (T1-lane-deps), and the change touches nothing under yard/.",
+    "Capture R38 (the Horrified rulebook) was not checked against its source.",
+    "The whole-game loop was not run (the integrator's job). It fails 11 of 35 steps at the base for the lane's missing shell dependencies (ask T1-lane-deps). This stage touches nothing under yard/.",
+    "Nothing is committed: the stage's end commits."
+  ],
+  "claims": [
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/words/docs/yard/beast/research/capture.md: 20 works read for reasons, 41 references named by site and title. tags.py exits 0, and a probe with planted bad ids confirms the citations are really resolved.",
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/words/docs/yard/beast/research/belongs/capture.json: 37 rows (21 mechanic). belongs.py lint exits 0.",
+    "Scryfall, 2026-12-10: 150 Magic cards hold a thing until their holder leaves play (119 'until' wording plus 31 two-trigger wording).",
+    "python3 tools/tags.py genre.md exits 0 (run in docs/yard/beast/research)",
+    "python3 tools/belongs.py lint exits 0 over 4 files, 157 rows",
+    "scp-1004 answers HTTP 301 to bright-works-message (checked 2026-12-10 without following redirects)",
+    "licence.md passes tools/tags.py with nothing listed.",
+    "belongs/licence.json (33 rows) passes tools/belongs.py lint across all six belongs files.",
+    "entries/entries.json: 102 entries, 28 usable, 58 unsettled, 16 not used; 1,112 pictures: 512 free, 586 unknown, 14 not free; no address or host in it.",
+    "entries/test_entries.py: 21 tests pass; four hand mutations of the rule each fail it.",
+    "Asks T1-credits (graphics) and T1-notice (harness) appended to run/asks.jsonl.",
+    "41 references in five families (the facility 8, the set 9, the mascot 8, the cage 8, the table 8): 243 pictures measured, 0 failed, method 6fb7d8d6992a",
+    "tools/tags.py on look.md lists nothing; tools/belongs.py lint passes on all seven belongs files",
+    "Three references re-measured from an empty cache came out identical",
+    "Nine mutations of measure_refs.py each turn the tests red",
+    "tags.py lists nothing on the nine files at head 3c02cde56 (re-run).",
+    "My own parser finds 2,004 sentences in scope; 462 carry no tag of their own, of which 6 are claims after their block's last tag.",
+    "Five references (30 pictures) re-measured from an empty cache equal references.json key by key.",
+    "23 rows of claims across eight readers were re-opened at their sources; all hold except the clauses in findings 5 and 6.",
+    "48 deliberate breaks were run; 2 that matter survive (findings 2 and 3)."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "D1: no founder's parity table. The theme names no game beyond the reference game: SCP is a wiki's fiction and the videos are a channel's. format writes the videos' on-screen grammar as prose in its place.",
+      "alternative": "Count SCP – Containment Breach as the founder and write parity.json in reference/parity.json's shape, plus serves.",
+      "evidence": "run.json theme and LN6 to LN12 name no game. T1.architect asks for the table only 'when the theme names a game beyond the reference game'.",
+      "overrule": "A late note naming a founder game. A gap-brief round then writes parity.json."
+    },
+    {
+      "kind": "format",
+      "what": "D2: sources are named by site and title in every document, never by address or host. References tables use the columns Id, Site, Title, Read, Used for. Fetch scripts may keep public API endpoints, because that is code.",
+      "alternative": "delve's References tables, which carried public addresses.",
+      "evidence": "T1.unit: 'a page by its site and title'. T1.verifier: 'a reference named by an address' is a finding. The Public rule bars hostnames.",
+      "overrule": "A late note allowing addresses in References tables. tags.py's address check is then dropped."
+    },
+    {
+      "kind": "interpretation",
+      "what": "D3: entries.json records the SCP authors' bylines, because the licence and LN12 (2) require credit by entry. They are public credits of third parties, not accounts of this run.",
+      "alternative": "Keep page names only, and fetch bylines when the credits page is built.",
+      "evidence": "LN12 (2): 'credited to its authors by entry'. CC BY-SA 3.0 requires attribution.",
+      "overrule": "A late note reading the Public rule to cover bylines. The authors field then becomes a build-time fetch."
+    },
+    {
+      "kind": "structure",
+      "what": "D4: the belongs-to-one-work list is machine-readable, one belongs/<unit>.json a reader, with tools/belongs.py lint, table and check.",
+      "alternative": "delve's Markdown 'Belongs to one game' table only.",
+      "evidence": "T1.architect: the list is what 'every later stage checks a name or a picture against'. T2.draft: 'every proper name checked against the research's list'.",
+      "overrule": "Drop belongs/ and belongs.py, and keep a table in research.md."
+    },
+    {
+      "kind": "naming",
+      "what": "D5: the bare word 'Beast' is not on the list, because it is the owner's word for the hero. Its brand compounds are listed, with match strings.",
+      "alternative": "List the bare word and rename the hero.",
+      "evidence": "LN6 (instruction, kept): 'The player is the Beast'. LN12 (1) bars the real man's name and brands, not the common word.",
+      "overrule": "A late note that the hero's name must change."
+    },
+    {
+      "kind": "reuse",
+      "what": "D6: adopt and copy, do not redo. delve's deckbuilder reading is cited by path. Its tags tools and measure_refs.py are copied and adapted. Its probe is run unchanged with --game. Ask T1-tools asks the harness to promote the tools.",
+      "alternative": "Write fresh tools and read the deckbuilders again for beast.",
+      "evidence": "T1.architect: 'research done by hand before the run is adopted, never repeated'. delve's tools carry its round-2 fixes. probe-search.ts takes --game.",
+      "overrule": "Drop the copies once the harness ships shared research tools."
+    },
+    {
+      "kind": "scope",
+      "what": "tags.py searches every line for addresses, including headings, Not reached and the prose under References.",
+      "alternative": "Search only the blocks, References rows, code spans and fenced code that the contract names.",
+      "evidence": "Rule 4 and the Public rule bar any address in any document. On delve's files every one of the 921 hits is a real host.",
+      "overrule": "Narrow the addresses() loop in tools/tags.py."
+    },
+    {
+      "kind": "design",
+      "what": "The delve reader map is a full profile of delve's rules: its readers, research.md sections 1 to 8, parity.md's bare ids citing genre.md, and no address listing.",
+      "alternative": "Switch only the reader names. That lists 921 addresses that delve's rules allowed.",
+      "evidence": "With the profile, the output on delve's 11 files is identical line for line to delve's tags.py: 52 lines, or 22 without check.md.",
+      "overrule": "Set addresses=True on MAPS['delve'] in readers.py."
+    },
+    {
+      "kind": "design",
+      "what": "A code span that holds only a .md path still counts as a path-form citation, and a path the working tree lacks is read from git HEAD.",
+      "alternative": "Blank every code span as delve did, and call a path missing from the sparse lane unresolved.",
+      "evidence": "Writers often put paths in backticks, and the lane is a sparse checkout of docs/yard and yard. Tests cover both cases.",
+      "overrule": "Make citations() use block.prose, and remove the git fallback in Folder.ids."
+    },
+    {
+      "kind": "strictness",
+      "what": "belongs.py lint enforces shape B's comments as rules: the id form <unit>-<n>, unit equal to the file name, a tagged why, no match strings on a mechanic row, and the hero's word refused. check and table refuse to run (exit 2) while lint lists anything.",
+      "alternative": "Lint only the three listed rules, and let check run on whatever parses.",
+      "evidence": "The names check should fail closed. house.json (38 rows) passes the strict lint as written.",
+      "overrule": "Drop the refusal in belongs.py main() or the extra rules in _shape()."
+    },
+    {
+      "kind": "design",
+      "what": "Owner strings are compared after lower-casing and collapsing whitespace. Two readers who write one owner differently fail lint on any match string they share.",
+      "alternative": "A registry of owner names, or looser matching.",
+      "evidence": "The architect's rule says a match string is held by one owner only. Surfacing the mismatch lets the join align the strings.",
+      "overrule": "Change the owner key in belongs.py _across()."
+    },
+    {
+      "kind": "fetch route",
+      "what": "Read Bulbapedia and BoardGameGeek through Wayback Machine copies. The live pages returned 403 and BoardGameGeek's XML API returned 401, so the browser lock was never taken.",
+      "alternative": "Take run/notes/T1-r1-browser.lock and read the live pages in a browser.",
+      "evidence": "Bulbapedia: page and API both 403 behind a bot check. BoardGameGeek: XML API 401 (needs a registered application), pages 403. The Wayback availability API, one of rule 9's routes, returned copies dated 2026-10-03 to 2026-12-08.",
+      "overrule": "A later round reads the live pages with the browser and replaces R1 and R34 to R40."
+    },
+    {
+      "kind": "source",
+      "what": "Horrified was read from the publisher's rulebook, a PDF lending copy on a public library's site.",
+      "alternative": "BoardGameGeek's files (its API refused) or the publisher's own site.",
+      "evidence": "No Wikipedia article. The rulebook lists all six monster mats' tasks and defeat verbs.",
+      "overrule": "Replace R38 with the publisher's own copy."
+    },
+    {
+      "kind": "method",
+      "what": "The typology marks in section 4 are my own reading, tagged judged. The counts are counts of those marks.",
+      "alternative": "Two readers mark the table and reconcile.",
+      "evidence": "Each mark cites the section 2 or 3 entry for its work.",
+      "overrule": "Re-mark the table and recount the columns."
+    },
+    {
+      "kind": "scope",
+      "what": "Lobotomy Corporation gets mechanic rows only, with no match strings. Its names are left to the genre unit, so no two owners claim the same match string in lint.",
+      "alternative": "List qliphoth and the box names in belongs/capture.json.",
+      "evidence": "The architect's contract gives Lobotomy Corporation's names to genre. Lint fails when one match string has two owner wordings.",
+      "overrule": "Add those names to belongs/genre.json."
+    },
+    {
+      "kind": "scope",
+      "what": "Added two belongs rows beyond the brief: capture-2, the patent-litigated catch made by throwing an item at a creature in an open world, and capture-24, the Pokémon slogan.",
+      "alternative": "Leave both to the format unit, or leave them off the list.",
+      "evidence": "Palworld's article reports the Nintendo and The Pokémon Company lawsuit and the patches that followed (R3). The Pokémon franchise article gives the slogan (R41).",
+      "overrule": "Delete rows capture-2 and capture-24."
+    },
+    {
+      "kind": "source",
+      "what": "Counted the formats on the MrBeast Wiki (Fandom), 496 main-channel pages read through its API.",
+      "alternative": "The platform's own upload list, through its API.",
+      "evidence": "That API needs a key, and rule 8 bars the channel's own pages. The wiki's infoboxes give the channel and the upload date.",
+      "overrule": "A late note allowing the platform's API; then recount with the regexes in format.md 2.3."
+    },
+    {
+      "kind": "scope",
+      "what": "Real prize brands that are not the man's (Lamborghini, iPhone, Walmart) are belongs rows format-23 to format-25.",
+      "alternative": "Leave real brands to a general rule.",
+      "evidence": "LN12 (1) bars real product names, and Lamborghini is in 10 of 496 main-channel titles.",
+      "overrule": "Delete those rows."
+    },
+    {
+      "kind": "data",
+      "what": "Some rows are checked by eye with no match strings (Step, The Running Man, likeness, voice, interface). Common phrases (tribal council, sole survivor, tesla) were dropped.",
+      "alternative": "Keep the strings and accept false hits.",
+      "evidence": "The architect's rule that a match string must hit only its row's thing.",
+      "overrule": "Add the strings to the rows."
+    },
+    {
+      "kind": "data",
+      "what": "One real person who has died is named as a match string in not-a-target row format-47.",
+      "alternative": "Leave the row's match list empty and check it by eye.",
+      "evidence": "The row exists to catch that name in later text.",
+      "overrule": "Empty the match list of format-47."
+    },
+    {
+      "kind": "route",
+      "what": "R32 and R34 to R56 were read through the plain page with a summarising fetch. Wikipedia's API returned 429 after about ten pages while other units shared the machine.",
+      "alternative": "Wait for the rate limit, then read every page through the API.",
+      "evidence": "A 429 'too many requests' response from Wikipedia's API, recorded in format.md's Not reached.",
+      "overrule": "Re-read the pages through the API for exact wording."
+    },
+    {
+      "kind": "source",
+      "what": "Steam review counts were read from each game's US store page in English (English reviews and positive share) because appreviews failed.",
+      "alternative": "Run appreviews through the browser to get totals in all languages.",
+      "evidence": "appreviews with language=all, purchase_type=all, filter=all, review_type=all and num_per_page=1 returned 302 to the store front page for apps 700330, 2178380, 872670, 568220, 870780, 5208530, 1402020 and 1256670 on 2026-12-10.",
+      "overrule": "Fetch appreviews through the browser and replace the §5.1 counts and their population."
+    },
+    {
+      "kind": "scope",
+      "what": "Wrote a screen-by-screen table for SCP – Containment Breach in genre.md §5.2, as prose research only. No parity.json was written.",
+      "alternative": "Follow architect D1 strictly and write no screen rows, or treat Containment Breach as the founder and write parity.json.",
+      "evidence": "The brief asks for the founder's screens. D1 says no parity table is owed, but Containment Breach is the genre's founding game and T2 needs its on-screen grammar.",
+      "overrule": "Drop the table, or have a gap round promote it to reference/parity.json."
+    },
+    {
+      "kind": "belongs",
+      "what": "The SCP Wiki's own names (entries, groups, sites, task forces) are not in belongs/genre.json. Only other games' names, wiki items that must not be used (removed works, Protocol 12, the femur breaker) and real brands inside entries are listed.",
+      "alternative": "List the wiki's names as belongs rows as well.",
+      "evidence": "Under the architect's contract, licence.md and entries.json settle the wiki's material under its licence.",
+      "overrule": "Add rows for wiki names that the owner wants kept out."
+    },
+    {
+      "kind": "belongs",
+      "what": "The row for the entry numbers that now redirect to the Bright notice (genre-25) has no match strings. The numbers are left to entries.py check.",
+      "alternative": "Add match strings such as 'scp 1004'.",
+      "evidence": "belongs.py lint fails when two owners share a match string, and the licence unit may list the same numbers under another owner.",
+      "overrule": "Add the match strings once the licence unit's rows are known to have no clash."
+    },
+    {
+      "kind": "belongs",
+      "what": "Real brand names found inside SCP entries (Krylon, Play-Doh, Necco, IKEA) are rows in genre.json with owner 'a real company'.",
+      "alternative": "Leave real brands to the format unit's list.",
+      "evidence": "They were found while reading the entries (R13, R16, R22), and LN12 (1) bars real product and company names.",
+      "overrule": "Move the rows to format.json."
+    },
+    {
+      "kind": "method",
+      "what": "Added a judged 'whose bright voice' column to the 27-work table and counted it (F17). This led to the finding that the Beast puts the threat's bright voice in a monster hero's mouth, so the place must play the straight man.",
+      "alternative": "Keep only the brief's three columns and leave the count out.",
+      "evidence": "comedy.md section 2 table and F17, F43. The count is tagged counted over a column tagged judged.",
+      "overrule": "Delete F17 and F43 and the column. The summary bullet on the bright voice goes with them."
+    },
+    {
+      "kind": "belongs",
+      "what": "Used capture's exact owner strings for the Ghostbusters rows ('a film and video game series (Ghostbusters)') and the Cult of the Lamb rows. Left the Squid Game and Dungeon Crawler Carl names to format, which already lists them.",
+      "alternative": "Write my own owner strings and duplicate those rows. belongs.py lint would then fail on matches held by two owners.",
+      "evidence": "belongs.py lint passes over 5 files, 201 rows.",
+      "overrule": "The join rewrites the owner strings to one form across the files."
+    },
+    {
+      "kind": "belongs",
+      "what": "Added three rows from my own knowledge, not from a page read, and tagged them judged: Ghostbusters' song lines (comedy-21), its no-ghost logo (comedy-22), and Jaws' 'bigger boat' line (comedy-44). I added comedy-44 after I rewrote a seeded line that echoed it.",
+      "alternative": "List only rows read on a page.",
+      "evidence": "Each row's why field says 'known to me and not read'.",
+      "overrule": "Delete comedy-21, comedy-22 and comedy-44."
+    },
+    {
+      "kind": "scope",
+      "what": "Wrote five example lines in F51 and one failing line in F52, each held to the line test F48 and to WORDS.md, and marked as showing devices rather than being the game's lines.",
+      "alternative": "Propose no lines, only the devices.",
+      "evidence": "The brief asks that every proposed line be held to WORDS.md. belongs.py check on the five lines finds no hit.",
+      "overrule": "Delete F51 and F52. T2 writes all lines fresh."
+    },
+    {
+      "kind": "fetch",
+      "what": "Did not take the browser lock for Carroll's full text.",
+      "alternative": "Try the browser after the page and API failed, as rule 9 allows.",
+      "evidence": "The text sits behind JSTOR or a library login. The publisher's summary was read and cited, and the gap is listed in Not reached.",
+      "overrule": "A later round tries the browser with library access and replaces F9's partial reading."
+    },
+    {
+      "kind": "default",
+      "what": "The free test assumes the game is licensed CC BY-SA 3.0 (GAME_LICENCE = '3.0'), so CC BY-SA 4.0 pictures are not free and eight group hubs are not used.",
+      "alternative": "Assume 4.0, which frees BY-SA 4.0 pictures and opens GPLv3.",
+      "evidence": "The wiki's Licensing Guide says derived works MUST be CC BY-SA 3.0; its September 2026 film statement says '3.0 or later'; the legal code allows a later version with the same elements; CC lists GPLv3 as compatible with 4.0 only.",
+      "overrule": "Owner picks 4.0 in the T1-notice answer; set GAME_LICENCE = '4.0' in entries/entries.py and run build again."
+    },
+    {
+      "kind": "interpretation",
+      "what": "'Shows or showed' counts pictures removed long ago (file history, picture-comment revisions, the _image tag); a removed picture with no licence on record leaves its entry unsettled.",
+      "alternative": "Count only pictures a page shows now, which would make about 28 more entries usable, most of the best-known among them.",
+      "evidence": "The architect's rule says 'shows or showed'; SCP-173's barred picture is itself a removed one.",
+      "overrule": "Owner says removed pictures do not count: pictures_of drops history-only pictures; or a reader settles one picture at a time in KNOWN_PICTURES with a cited source."
+    },
+    {
+      "kind": "judgement",
+      "what": "SCP-231 is marked not used in the seed: its subject is the ritual abuse of a child, which no comic line can touch (LN11, LN12 (4)).",
+      "alternative": "Let the rule decide (it would be unsettled by its pictures).",
+      "evidence": "The page's title and tags read in entries.json; LN12 (4) keeps comedy off real kinds of victim.",
+      "overrule": "Remove the 'use' and 'why' keys from scp-231 in entries/seed.json and build again."
+    },
+    {
+      "kind": "judgement",
+      "what": "SCP-1004 and SCP-963 are marked not used: the wiki's staff deleted them with all of their author's works after banning the author in 2022; their pages now show the staff's notice.",
+      "alternative": "Leave them to the rule (their pages have no entry text, so they would be read as the notice).",
+      "evidence": "The notice page scp-1004 and scp-963 now serve (licence.md R23); genre.md reads the same.",
+      "overrule": "None expected; drop the seed marks if the wiki ever restores them."
+    },
+    {
+      "kind": "judgement",
+      "what": "Likeness table in entries.py: SCP-173 (the sculpture Untitled 2004), SCP-1981 (a real former head of state), SCP-3008 (a real retailer named in its title) are not used.",
+      "alternative": "Judge the text alone and use their text with credit.",
+      "evidence": "The licensing guide on Untitled 2004; the entries' series titles; LN12 (1) bars real people and company names.",
+      "overrule": "Delete the entry's line from LIKENESS in entries/entries.py and build again."
+    },
+    {
+      "kind": "scope",
+      "what": "'The groups of interest pages' read as the Groups of Interest hub plus the 51 group hubs of its main list; group hubs take the same rule as entries, while licence.md notes a group as a general idea needs only the wiki's credit.",
+      "alternative": "Seed only the hub, or add the hub's 'additional groups' too.",
+      "evidence": "The hub's main list (R14); the licensing guide on general ideas (R2).",
+      "overrule": "Run entries.py add for any other group page, or drop hubs from the seed."
+    },
+    {
+      "kind": "method",
+      "what": "Authors come from each page's licence box, then from Crom's attributions (which read the wiki's Attribution Metadata), then the page's creator; the guide's suggested ranking site was not used.",
+      "alternative": "Use the ranking site the guide names.",
+      "evidence": "Architect's D3; Crom answered for every page; licence boxes exist on most pages.",
+      "overrule": "Add another source to crom_authors in entries.py."
+    },
+    {
+      "kind": "privacy",
+      "what": "Individuals on trade mark registers are not named: 'a Russian resident', 'an individual' in India.",
+      "alternative": "Name the applicants as the registers do.",
+      "evidence": "LN12 (4) and the Public rule; the marks matter, not the people.",
+      "overrule": "A late note asking for the names."
+    },
+    {
+      "kind": "wording",
+      "what": "The T1-credits ask says the drawer lists the type faces and the music, where the architect's text said 'music only'.",
+      "alternative": "File the architect's text verbatim.",
+      "evidence": "Credits.tsx names the faces in its first line.",
+      "overrule": "None needed."
+    },
+    {
+      "kind": "coordination",
+      "what": "Match strings 'ikea', 'dr bright' and 'jack bright' were left to genre's belongs rows (genre-30, genre-24); licence's rows keep the entry numbers and point to genre's rows in 'why'.",
+      "alternative": "Hold them in licence's rows and ask genre to drop theirs.",
+      "evidence": "belongs.py lint fails when two owners share a match string.",
+      "overrule": "The integrator moves them."
+    },
+    {
+      "kind": "scope",
+      "what": "The SCP store games are used as colour and edge references, although their screenshots may show an SCP entry's figure.",
+      "alternative": "Leave out any SCP game whose screenshots show an entry that licence.md finds not usable.",
+      "evidence": "The architect named the SCP store games as candidates. Only measures are kept, and no picture enters the repository.",
+      "overrule": "Remove the reference from references/sources.json and run measure_refs.py measure again."
+    },
+    {
+      "kind": "selection",
+      "what": "Commons photograph sets were picked by eye on contact sheets. Left out: identifiable people as subjects, human and fetal specimens, and prisons kept as memorials of real atrocities.",
+      "alternative": "Take each category's first files.",
+      "evidence": "LN12 (4) and the architect's rule 8. Contact sheets are in the scratchpad.",
+      "overrule": "Edit references/sources.json and run measure again."
+    },
+    {
+      "kind": "design",
+      "what": "Dropped the first game's row from the measures table, together with delve's page kind, thumbnails, compare and round zero.",
+      "alternative": "Keep delve's four_dollars_row.",
+      "evidence": "The row tied look.md's table test to another game's file. Architect shape A drops round zero and thumbnails.",
+      "overrule": "Add four_dollars_row back to table()."
+    },
+    {
+      "kind": "threshold",
+      "what": "The clash cuts are my own: a picture counts as lit and dark at once when near-black and saturated pixels are each 25% or more. Dark means mean L* under 25; bright means over 45.",
+      "alternative": "Other cuts, or none.",
+      "evidence": "With these cuts the counts separate the families: the mascot has 9 of 47 lit-and-dark pictures, the facility 3 of 48.",
+      "overrule": "Change CLASH, DIM and BRIGHT in measure_refs.py and rerun counts."
+    },
+    {
+      "kind": "interface",
+      "what": "Added a hues command, beyond the architect's interface, so each direction's hue-group figures regenerate from references.json.",
+      "alternative": "Compute the figures by hand in the prose.",
+      "evidence": "Every figure in look.md now comes from table, counts or hues.",
+      "overrule": "Delete the hues command and its test."
+    },
+    {
+      "kind": "direction",
+      "what": "Three of the five directions (B green, D rose, E lime) use hues the references hold only as accents.",
+      "alternative": "Build directions only from the leading hues.",
+      "evidence": "The leading hues are mostly orange, red and dark: 19 of 31 games are warm-led and 18 of 31 are dark (counts).",
+      "overrule": "T6's seats pick or replace directions."
+    },
+    {
+      "kind": "public",
+      "what": "In the References table, developers who are individuals are written as 'its developer'.",
+      "alternative": "Name them as the store lists them.",
+      "evidence": "The Public rule bars account names, and some store developer names are personal handles.",
+      "overrule": "A late note allowing the names."
+    },
+    {
+      "kind": "scope",
+      "what": "Ran delve's probe on beast's scaffold and on the first game as well as on delve.",
+      "alternative": "Run it on delve only, as the contract named.",
+      "evidence": "Delve's card tree reads 0 plays, so its 37% wide-beam share needs a plain-tree baseline at the same head: the first game reads 7.5% and the scaffold 0%.",
+      "overrule": "Delete engine/probe-search-beast.json and probe-search-four-dollars.json and their rows in engine-costs.md section 4."
+    },
+    {
+      "kind": "ask",
+      "what": "Filed T1-census-holders to the harness for LN6, LN9 and LN10's holders.",
+      "alternative": "Leave it to the join.",
+      "evidence": "rows.json holders pending on T1; the architect's split writes no checks; delve's LN4 was the same case.",
+      "overrule": "Mark the ask declined in run/asks.jsonl."
+    },
+    {
+      "kind": "public",
+      "what": "Left the house SCP deck that carries a person's handle off belongs/house.json.",
+      "alternative": "List it with a match string.",
+      "evidence": "The Public rule bars account names in what is written.",
+      "overrule": "The owner adds the row."
+    },
+    {
+      "kind": "belongs",
+      "what": "Gave no match strings to names that are common words: Her Mark, Four Dollars, Wren, Hester, Tansy, Maren, the Fell, the Salt, the Ragman, and the four classic statuses.",
+      "alternative": "Match them and accept false hits.",
+      "evidence": "The architect's shape B: a match string must hit only its row's thing.",
+      "overrule": "Add the strings to belongs/house.json."
+    },
+    {
+      "kind": "defect fix",
+      "what": "SCP-321 and SCP-590 are settled in entries.py: a REMOVED table keyed by the staff notice's title makes any page that holds the notice 'not used'. They are not settled by seed lines.",
+      "alternative": "Mark them 'not used' in seed.json, as licence did for SCP-963 and SCP-1004.",
+      "evidence": "Built without a seed line, both came back 'usable', because the fetch reads the notice as the entry. The regression test fails without the fix.",
+      "overrule": "Empty REMOVED in entries/entries.py, add seed lines and build again."
+    },
+    {
+      "kind": "licence judgement",
+      "what": "SCP-173-J is 'not used', through a LIKENESS line.",
+      "alternative": "Let the rule decide, which makes it 'usable', since its page has no pictures.",
+      "evidence": "It copies SCP-173's text word for word, and licence judged SCP-173 not used because its look is the sculpture.",
+      "overrule": "Delete the scp-173-j line in LIKENESS and build again."
+    },
+    {
+      "kind": "synthesis",
+      "what": "Six frame seeds are joined into four frames in research.md §4.1.",
+      "alternative": "Carry all six seeds as written.",
+      "evidence": "The architect asked for three or four frames. The two hundred-day seeds share a want, and so do the procedures seed and the office seed.",
+      "overrule": "T2 reads the six seeds in the readers' hand-offs."
+    },
+    {
+      "kind": "scope",
+      "what": "The lane's dependencies were not installed to make the loop green. The failures are filed as ask T1-lane-deps.",
+      "alternative": "Run pnpm install in the lane and rerun pnpm game --game beast.",
+      "evidence": "The diff under yard/ from base to head is empty, every failure traces to the missing yard/packages/shell/node_modules, and the lane's setup belongs to the harness.",
+      "overrule": "Install the shell package's dependencies in the lane and rerun the loop."
+    },
+    {
+      "kind": "belongs list",
+      "what": "Rows were added to belongs/licence.json: licence-6 gains 'scp 321' and 'scp 590', and a new row, licence-34, covers SCP-2006.",
+      "alternative": "Leave the join's new not-used entries to entries.py check alone.",
+      "evidence": "Shape B asks for a row for every not-used entry, so the names check can catch them by number.",
+      "overrule": "Remove the two match strings and licence-34."
+    },
+    {
+      "kind": "rule reading",
+      "what": "Pictures shown in reverted April Fools edits count as 'showed' under the entries rule",
+      "alternative": "Treat a reverted joke edit as never part of the entry",
+      "evidence": "The rule in licence.md and entries.py names no exception, and the tool already counts pictures deleted long ago",
+      "overrule": "The owner's reading of fork 8.25. Finding 1 then becomes the tool saying why it skips such edits."
+    },
+    {
+      "kind": "method",
+      "what": "The independent untagged-claim count is by sentence, not by block",
+      "alternative": "Count by block, as tags.py does, which gives 0",
+      "evidence": "The gate says 'every claim', and one block often holds several claims. 25 sentences come after their block's last tag, and 6 of them are claims.",
+      "overrule": "Read the gate's 'claim' as tags.py's block."
+    },
+    {
+      "kind": "scale",
+      "what": "worst: 3 is a wrong verdict a later stage would act on, 2 is a rule no test holds, 1 is a wording slip or a missing tag",
+      "alternative": "Another scale",
+      "evidence": "None is given in the brief",
+      "overrule": "Rescale."
+    },
+    {
+      "kind": "scope",
+      "what": "Every revision is read only for a page that passes the rule on its picture comments.",
+      "alternative": "Read every revision of all 107 pages.",
+      "evidence": "More pictures can only keep a not-usable entry not usable. The full read would be 5,474 fetches against 1,046.",
+      "overrule": "In Fetcher.all_for, fetch sourced_revisions(rows) for every page, then rebuild."
+    },
+    {
+      "kind": "rule reading",
+      "what": "A CSS background (a style's url(), a component's bg-image) or an HTML <img> counts as a picture the page shows or showed.",
+      "alternative": "Count only image tags, image components and gallery lines.",
+      "evidence": "The rule says 'every picture the page shows or showed'. SCP-5031's page draws scp_trans.png.",
+      "overrule": "Drop CSS_PICTURE and the <img pattern from shown_pictures() and embeds() in entries.py, then rebuild."
+    },
+    {
+      "kind": "data",
+      "what": "scp_trans.png stays an unknown picture. It is not assumed to be the wiki's CC BY-SA 3.0 emblem.",
+      "alternative": "Add a KNOWN_PICTURES row so SCP-5031 and the CotSK hub come back usable.",
+      "evidence": "No record names that file's licence or author.",
+      "overrule": "Add the row, with a source that names the file."
+    },
+    {
+      "kind": "rule reading",
+      "what": "Pictures in April Fools edits and in first revisions count as 'showed'. This keeps the verifier's reading.",
+      "alternative": "Treat a reverted joke edit as never the entry.",
+      "evidence": "The rule names no exception, and the tool already counts pictures deleted long ago.",
+      "overrule": "The owner's reading of fork 8.25 (research.md now gives its count: 37 of the 69)."
+    },
+    {
+      "kind": "tooling",
+      "what": "tags.py gains the untagged-tail rule under beast's map only (Map.tails). Delve's map and output are unchanged.",
+      "alternative": "Tag the six claims and leave the tool block-level.",
+      "evidence": "The verifier's break (an untagged claim added to a tagged bullet) passed tags.py. The rule also found claims the verifier's count missed.",
+      "overrule": "Set tails=False in beast's map in tools/readers.py."
+    },
+    {
+      "kind": "wording",
+      "what": "A pointer sentence after a tag now runs on into the tagged sentence ('..., and section 6 holds the fork') and gets no tag.",
+      "alternative": "Give each pointer a tag.",
+      "evidence": "A pointer makes no claim.",
+      "overrule": "Tag those sentences."
+    },
+    {
+      "kind": "scope",
+      "what": "The integrator's open item, format's R35 to R56 quotes from a summarising fetch, was checked. R56's misquote and R51's 'safe havens' were corrected to the pages' own words.",
+      "alternative": "Leave it open, since it is not a verifier finding.",
+      "evidence": "It was cheap, and a later stage would quote these lines.",
+      "overrule": "Revert the two format.md lines and the research.md §9 line."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}
