@@ -1,7 +1,7 @@
 // Runs the stage's driver against a real replayer in Node, as the page does but without Pixi: the driver subscribes to
-// the replayer (as the stage does), the replayer asks the director how far a blow must travel (`setReach`), and the
-// scene is placed again after every clock step, as React renders between frames. Tests read the director's rigs at any
-// time.
+// the replayer (as the stage does), the replayer asks the director how far a blow must travel (`setReach`) and how long
+// a going runs (`setGoing`), and the scene is placed again after every clock step, as React renders between frames.
+// Tests read the director's rigs at any time.
 
 import type { Delivered, FigureId, Log, MotionSetting, Replayer, Speed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
@@ -35,7 +35,7 @@ export type Mounted = {
  * `prune`: forget what has ended after every frame, as the page's draw loop does; leave it off to read past times.
  * `gone`: figures of the cast not on the stage yet (they arrive later).
  */
-export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly reach?: boolean; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv> } = {}): Mounted {
+export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly reach?: boolean; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv>; readonly hero?: Cast } = {}): Mounted {
   const clock = new ManualClock();
   let motion: MotionSetting = opts.motion ?? "full";
   let v: FxView = { ...view(cast), gone: opts.gone ?? [] };
@@ -45,6 +45,7 @@ export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; rea
   const driver = new StageDriver(clock, replayer, { ...tableEnv(), ...opts.env });
   driver.director.level = motion === "lively" ? "lively" : "light";
   if (opts.reach !== false) replayer.setReach((who, at) => driver.director.reachMs(who, at));
+  replayer.setGoing((who, how, kill) => driver.director.goingMs(who, how, kill));
   const cues: { d: Delivered<FxEvent>; t: number }[] = [];
   replayer.subscribe((d) => {
     driver.onCue(d);
@@ -52,7 +53,7 @@ export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; rea
   });
   const reduced = () => motion === "reduced";
   const sync = (): void => {
-    driver.place(sceneOf(cast, replayer.view(), opts.width === undefined ? {} : { width: opts.width }), reduced(), replayer.busy());
+    driver.place(sceneOf(cast, replayer.view(), { ...(opts.width === undefined ? {} : { width: opts.width }), ...(opts.hero === undefined ? {} : { heroAs: opts.hero }) }), reduced(), replayer.busy());
     if (opts.prune === true) driver.director.prune(driver.time.now());
   };
   sync();

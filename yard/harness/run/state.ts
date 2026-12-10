@@ -246,11 +246,8 @@ export type StageResult = {
   failed: number;
   agentHours: number | null;
   modelRuns: number;
-  /**
-   * Look-and-fix defects still open, worst first. `asks`: the ids its `ask` field holds, the asks the fixer says the item
-   * waits on (`waitsOf` reads its words too).
-   */
-  open: { what: string; worst: number; asks: string[] }[];
+  /** Look-and-fix defects still open, worst first. */
+  open: OpenItem[];
   /** Pictures to redo, of a batch; cards and relics drawn in code; enemies and people still without one. */
   redo: { keys: string[]; batch: number; drawn: string[]; missing: string[] } | null;
   /** A step back the stage asks for: "solved" from players, tuning to the pool. */
@@ -262,40 +259,55 @@ export type StageResult = {
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-/** An ask's id: its stage and a slug, "T7-glyph-break". */
-const ASK_ID = /\b[A-Z][A-Z0-9]*\d-[a-z0-9]+(?:-[a-z0-9]+)*\b/g;
+/**
+ * A look-and-fix defect left open, as its fixer filed it (the HH check's finding 2, 2026-12-09: the runner read the
+ * item's words for ask ids and misread them both ways). What it waits on is two fields, never its words:
+ * - `asks`: the asks only another lane or the harness can answer, by id; the item waits while every one is open.
+ * - `band`: a band check whose own fault the item is (`art.screens` out on 14 of 20 screens); it goes to the band loop.
+ * Both empty: a defect of the lane's own, for a look round. The shapes' result schema (brief/common.js `OPEN`) requires
+ * both fields; a result written before they existed reads as the lane's own.
+ */
+export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
 
-/** The asks an open item's words name outright: "ask <id>", the id with or without backticks. */
-export function asksNamedIn(what: string): string[] {
-  return [...what.matchAll(/\bask\s+`?([A-Z][A-Z0-9]*\d-[a-z0-9]+(?:-[a-z0-9]+)*)`?/g)].map((m) => m[1]!);
-}
+/** Where a gate sends the open items: `wrong` fails the round; the rest are mutually exclusive, worst first. */
+export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
 
 /**
- * What an open item says of the asks (the HG check's finding 5, 2026-12-09). Fixers name an ask in the item's `ask` and
- * in its words: "ask <id>", in backticks, in parentheses, in a list, after "waiting on". An item waits only when it is
- * about its asks alone: the fixer put their ids in its `ask`, or every part of its words (split at ";") names one of
- * them. An item of the stage's own work that names a filed ask in passing ("the holds in beats.tsx are long; the
- * shell's share is `T7-off-pace`") is about more than an ask, and goes round. It waits while every ask it names is
- * open: one since answered leaves the stage work it can do now. `unfiled`: the ids its `ask` or "ask <id>" names that
- * were never filed, which fail the round. A bare id is read only when it is filed.
+ * Each open item by its fields, against the run's asks and this gate's verdicts:
+ * - `waiting`: its asks are filed and all open. It opens no round (another round cannot fix it) and is listed with
+ *   them. One of them since answered leaves stage work it can do now, and it goes round.
+ * - `banded`: its band is a band check that failed (or read blind) at this gate. It opens no look round: it goes to the
+ *   band loop with the band, its words in the band round's why (the second game's slice, 2026-12-09: the fixers' "out
+ *   on N of 20 composed screens: the band round's work" opened look rounds 3 and 5).
+ * - `settled`: its band is a band check that passed at this gate. The fixer named the band that failed at the gate before
+ *   its round; the round's work, or the records this gate made again, brought it in. It opens no round and is not listed
+ *   (HI check, 2026-12-09: it failed the round, so a band round that brought its band in opened a fix round on nothing).
+ * - `defects`: the lane's own, for a look round.
+ * - `wrong`: an ask never filed, a band that is no band check at this stage, or both on one item. The round fails.
  */
-export function waitsOf(item: { readonly what: string; readonly asks: readonly string[] }, filed: ReadonlyMap<string, string>): { readonly on: readonly string[]; readonly unfiled: readonly string[] } {
-  const inWords = (text: string): string[] => (text.match(ASK_ID) ?? []).filter((id) => filed.has(id));
-  const unfiled = [...new Set([...item.asks, ...asksNamedIn(item.what)])].filter((a) => !filed.has(a));
-  const named = [...new Set([...item.asks, ...inWords(item.what)])].filter((a) => filed.has(a));
-  const about = item.asks.length > 0 || item.what.split(";").every((part) => inWords(part).length > 0);
-  return { on: about && named.length > 0 && named.every((a) => filed.get(a) === "open") ? named : [], unfiled };
+export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>): Placed {
+  const status = new Map(filed.map((a) => [a.id, a.status]));
+  const failing = new Set(reading.bands.map((b) => b.check));
+  const sorted = [...items].sort((a, b) => b.worst - a.worst);
+  const wrong = sorted.flatMap((d) => [
+    ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
+    ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
+    ...(d.band !== null && d.asks.length > 0 ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
+  ]);
+  const waits = (d: OpenItem): boolean => d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
+  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
 }
+
+/** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
+const askField = (v: unknown): string[] => [...new Set((typeof v === "string" ? [v] : strings(v)).flatMap((a) => a.split(/[\s,]+/)).filter((a) => a.length > 0))];
 
 export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const r = obj(raw);
   const stopped = Array.isArray(r["stopped"]) ? r["stopped"].map(obj).map((x) => ({ label: String(x["label"] ?? ""), why: String(x["why"] ?? "") })) : [];
-  const open = Array.isArray(r["open"])
+  const open: OpenItem[] = Array.isArray(r["open"])
     ? r["open"].map(obj).map((x) => {
-        const what = String(x["what"] ?? "");
-        // One id, or several as a list or written with commas between.
-        const asks = [...new Set((typeof x["ask"] === "string" ? [x["ask"]] : strings(x["ask"])).flatMap((a) => a.match(ASK_ID) ?? []))];
-        return { what, worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks };
+        const band = typeof x["band"] === "string" ? x["band"].trim() : "";
+        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band };
       })
     : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
@@ -379,7 +391,7 @@ export type Reading = {
   frozen: string[];
   advisories: string[];
   untrustedGates: string[];
-  /** Gates not run for a record they could not read (verdict.ts NOTHING_EXAMINED): they block, and are no defect. */
+  /** Gates and bands not run for a record they could not read (verdict.ts NOTHING_EXAMINED): they hold the stage, and are no defect. */
   unexamined: { check: string; why: string }[];
   go: { pass: boolean; evidence: string } | null;
   gaps: Gap[];
@@ -403,8 +415,12 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
     }
     out.cells.push({ check: v.check, cls, state, then: CELLS[cls][state] });
     const unread = v.state !== "pass" ? v.faults?.find((f) => f.code === NOTHING_EXAMINED) : undefined;
-    if (cls === "gate" && unread !== undefined) out.unexamined.push({ check: v.check, why: unread.message });
-    else if (cls === "gate" && v.state !== "pass") {
+    // A gate or a band whose record the gate could not make read nothing: it holds the stage, and opens no round.
+    if ((cls === "gate" || cls === "band") && unread !== undefined) {
+      out.unexamined.push({ check: v.check, why: unread.message });
+      continue;
+    }
+    if (cls === "gate" && v.state !== "pass") {
       out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
       if (state === "untrusted") out.untrustedGates.push(v.check);
       else out.gaps.push(gapOf(v, lineOf(v.check)));
@@ -830,28 +846,20 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     return haltRun(s, tx, "machine", id, `Its gates ${reading.unexamined.map((u) => u.check).join(", ")} examined nothing: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
   }
 
-  // Look and fix (2.5): defects still open go round again, then to the page, worst first. An item only another lane or
-  // the harness can fix names its ask: while that ask is filed and open, the item opens no round (another round cannot
-  // fix it) and is listed with its ask; one that names an ask never filed fails the round (the second game's slice,
-  // 2026-12-09: rounds were spent on items waiting on asks already filed). Which items wait: `waitsOf`.
-  const filed = new Map((input.filed ?? []).map((a) => [a.id, a.status]));
-  const all = results
-    .flatMap((x) => x.open)
-    .map((d) => ({ ...d, w: waitsOf(d, filed) }))
-    .sort((a, b) => b.worst - a.worst);
-  const unfiled = all.flatMap((d) => d.w.unfiled.map((a) => `${d.what} (names ask ${a}, which is not filed)`));
-  if (unfiled.length > 0) return fixLoop(s, tx, input, `open items name asks that are not filed: ${unfiled.join("; ")}`);
-  const waits = (d: (typeof all)[number]): readonly string[] => d.w.on;
-  const waiting = all.filter((d) => waits(d).length > 0);
-  const defects = all.filter((d) => waits(d).length === 0);
+  // Look and fix (2.5): the lane's own defects still open go round again, then to the page, worst first. An item says by
+  // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round.
+  const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {});
+  if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
+  const { waiting, settled, defects } = placed;
+  if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band passed at this gate" });
   if (waiting.length > 0) {
-    st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${waits(d).join(", ")})`)];
-    tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: waits(d) })) });
+    st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")})`)];
+    tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: d.asks })) });
   }
   if (defects.length > 0) {
     if (L.look < LOOK_ROUNDS) {
       L.look += 1;
-      return nextRound(s, tx, id, "look-fix", `${defects.length} defects still open: ${defects.map((d) => d.what).join("; ")}`);
+      return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
     tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
@@ -881,23 +889,29 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
     if (L.band < g.fix.length) {
       L.band += 1;
-      return nextRound(s, tx, id, "band", bandWhy(reading));
+      return nextRound(s, tx, id, "band", bandWhy(reading, placed.banded));
     }
     tx.log("ceiling", `ceiling|band|${id}|r${r}`, { stage: id, round: r, loop: "fix", mode: mode(run, id), then: "At the ceiling the gap is listed and the run goes on." });
-    return endListed(s, tx, input, reading);
+    return endListed(s, tx, input, reading, placed.banded);
   }
   if (reading.frozen.length > 0) return endListed(s, tx, input, reading);
   const listed = st.listed.defects.length + st.listed.pictures.length > 0;
   return endStage(s, tx, run, id, listed ? "listed" : "passed", input.commit);
 }
 
-const bandWhy = (reading: Reading): string =>
-  `bands open: ${reading.bands.map((b) => `${b.check} ${Math.round(b.size * 100) / 100} out`).join(", ")}${reading.blindBands.length ? `; measure where the player loses for ${reading.blindBands.join(", ")}, and change nothing from the blind reading` : ""}`;
+/** The fixers' words on a band, once each, after the band's own gap: the band round reads what the look round saw. */
+const fixersOn = (check: string, banded: readonly OpenItem[]): string => {
+  const words = [...new Set(banded.filter((d) => d.band === check).map((d) => d.what))];
+  return words.length > 0 ? ` (the fixer: ${words.join(" / ")})` : "";
+};
+
+const bandWhy = (reading: Reading, banded: readonly OpenItem[] = []): string =>
+  `bands open: ${reading.bands.map((b) => `${b.check} ${Math.round(b.size * 100) / 100} out${fixersOn(b.check, banded)}`).join(", ")}${reading.blindBands.length ? `; measure where the player loses for ${reading.blindBands.join(", ")}, and change nothing from the blind reading` : ""}`;
 
 /** Open bands listed, ranked by how far out they are, and the stage done. */
-function endListed(s: RunState, tx: Tx, input: GateInput, reading: Reading): void {
+function endListed(s: RunState, tx: Tx, input: GateInput, reading: Reading, banded: readonly OpenItem[] = []): void {
   const st = s.stages[input.id]!;
-  const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}`);
+  const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}${fixersOn(b.check, banded)}`);
   st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading`)];
   tx.log("listed", `listed|bands|${input.id}|r${st.round}`, { stage: input.id, round: st.round, bands: st.listed.bands });
   endStage(s, tx, input.run, input.id, "listed", input.commit);

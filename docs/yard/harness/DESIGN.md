@@ -574,12 +574,20 @@ The trunk is `main`. There is no long-lived branch.
 - **A gate reads records of the tree it gates.** The screen checks read what a
   loop wrote under `loops/.cache/<game>/`: the frame facts, the resize sweep
   and the whole-game record, each stamped with the client build and, for the
-  facts, the walker. Each check names the records it reads. After the gate's
-  merge the gate builds the client from the lane's tree and makes again each
-  record that is not of that build or of the tree's facts module, and its log
-  says which and why (`yard check --record`, `harness/run/records.ts`). A step
-  that fails is run once more. A client that does not build is the stage's
-  defect, a gate of its own (`run.records`).
+  facts, the walker. A build's id is of what the page is built from: every
+  file the build wrote, less the commit the bundle names and the script names
+  that hash it in (`loops/facts.ts buildId`), so a merge that changed nothing
+  the page is built from keeps its records. `art.screens` reads the screens a
+  game composes from its build into its art run: a game that states its own
+  screens tool in its manifest (`art.screens`) has them made again by it, and
+  the gate files which build they are of. Each check names the records it
+  reads. After the gate's merge the gate builds the client from the lane's
+  tree and makes again each record that is not of that build or of the tree's
+  facts module, and its log says which and why (`yard check --record`,
+  `harness/run/records.ts`). A step that fails is run once more. A record it
+  still cannot make holds the stage at its gate, a band's as a gate's. A
+  client that does not build is the stage's defect, a gate of its own
+  (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -679,7 +687,7 @@ No stage has a token budget (L3).
 | Loop | With a stop waiting | With no stops | At the end |
 |---|---|---|---|
 | Fix after a failed gate | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
-| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. An item about filed asks alone (their ids in its `ask`, or every part of its words naming one) waits while they are all open: it opens no round and is listed with them. An own defect that names an ask in passing goes round. |
+| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. What an item waits on is two fields the runner reads, never its words: `ask`, the ids of filed asks only another lane or the harness can answer, and `band`, a band check whose own fault it is. An item with asks waits while they are all open: it opens no round and is listed with them. An item with a band opens no look round: it goes to the band loop with that band, its words in the band round's why; once its band passes at a gate, the item is settled and opens nothing. Both empty, it is the lane's own and goes round. An ask never filed, a band that is no band check of the stage, or both on one item fails the round. |
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |

@@ -24,11 +24,12 @@ export type CheckClass = "gate" | "band" | "advisory";
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 
 /**
- * A record a screen check reads, which a loop writes into `loops/.cache/<game>/`: the frame facts (`pnpm gfx`), the
- * resize sweep (`pnpm gfx:input`) and the whole-game record (`pnpm full`). A gate makes again any of them that is not
- * the gated tree's before its checks read them (harness/run/records.ts).
+ * A record a check reads of the game's client: the frame facts (`pnpm gfx`), the resize sweep (`pnpm gfx:input`) and the
+ * whole-game record (`pnpm full`), each in `loops/.cache/<game>/`, and the composed screens (the game's own screens tool,
+ * into its art run). A gate makes again any of them that is not the gated tree's before its checks read them
+ * (harness/run/records.ts).
  */
-export type RecordKind = "facts" | "resize" | "whole";
+export type RecordKind = "facts" | "resize" | "whole" | "screens";
 
 /** Who a play-level check reads: the player, the difficulty, and the acts from and to. */
 export type CheckOn = { readonly player: Rung; readonly difficulty: "hard" | "regular"; readonly acts: readonly [number, number] };

@@ -25,6 +25,11 @@ export type Voice = {
   readonly words: readonly string[];
   /** The page read, or why there is none, in words. */
   readonly from: string;
+  /**
+   * Why the cold read refused the page's list (`refuseOnControls`): it names a word the game puts on a control. A refused
+   * list holds no words, and the game's words are held to none until the page leaves the word off.
+   */
+  readonly refused?: string;
 };
 
 export const SECTION = "## Period and trade";
@@ -81,4 +86,17 @@ export function periodWordsIn(voice: Voice, text: string, names: readonly string
     if (name.length >= 2 && name !== whole) rest = rest.replace(new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, "gu"), "$1 $2");
   }
   return voice.words.filter((w) => wordRe(w).test(rest));
+}
+
+/**
+ * The page's list held to the game's controls (WORDS.md "A game's voice"; the HH check's finding 5, 2026-12-09). A word
+ * the game puts on a control, a button's or a link's own words outside a name it quotes, is the game's own word to its
+ * players, and the list leaves it off: listed, every control that says it fails by rule (a mining game that lists "seam"
+ * fails its SEAM button). So a list that names one is refused whole: it holds no words, and `refused` says which word is
+ * on which control. Where the word is the period's talk on a control, the control says it plainly instead.
+ */
+export function refuseOnControls(voice: Voice, controls: readonly { readonly text: string; readonly screen: string }[], names: readonly string[] = []): Voice {
+  const clashes = [...new Set(controls.flatMap((c) => periodWordsIn(voice, c.text, names).map((w) => `"${w}" on the control "${c.text}" (${c.screen})`)))];
+  if (clashes.length === 0) return voice;
+  return { ...voice, words: [], refused: `${voice.from} lists words the game puts on its controls: ${clashes.join("; ")}. A word on a control is the game's own and stays off the list; if it is the period's talk, the control says it plainly instead (docs/yard/harness/WORDS.md, "A game's voice")` };
 }
