@@ -22,3 +22,15 @@ Branch yard-hm-b, cut from the trunk at 8fa4e2294. Scratch: /Users/discordwell/.
   Doorman" listed, "the Doorman's Key" passes); fixture titles/index.json. research.test.ts: 2 new, red on the base
   run.ts. On beast's real bible (gameplay lane copy, scratch, five titles draft-4 dropped): 125 names, no hit; with the
   Porter renamed back to the Doorman, one hit at bible cast[1].name.
+- Item 4 (Names on): loops/facts.ts `namesFrames` records one frame of each page kind with `names:on` at every size,
+  kept apart in the index (`names`); `FactsSet.namesPages`; screen.text-size reads them and fails a v2 index with
+  none (facts.no-names). Plant screen.names-tiny. On the stub: 8 Names-on frames (title to ending), text-size passes
+  (smallest with Names on 10.99 px at 1024). words-at-rest budgets leave them out (a test).
+- Item 1 (intro screens): game.ts Intro = who, doing and lines | screens (IntroScreen: picture key, IntroLine[] with
+  `by`); ShellState.introAt; store.introOn / closeIntro / openIntro(at); press and undo refused behind the intro;
+  Escape skips; app/Intro.tsx draws a screen (picture via Art, stand-in when the table has none; lines with speakers;
+  SKIP, dots, CONTINUE focused); the page under it inert. Facts: GamePageFacts.intro = IntroFacts (screens, at,
+  standIn). Template: three screens. Readers: the question asked of the last screen, earlier screens told; the no-who
+  plant carries its own question; the route orders intro pages by screen. intro-read: screens missing, lines undrawn,
+  stand-ins. Browser (scratch repro/intro-browser.ts, then gfx/input/intro.spec.ts): 1024x768 and 1440x900, off, light,
+  lively, mouse, keyboard, touch: all pass; with the page's inert taken out, "Tab stays in the introduction" fails.
