@@ -75,7 +75,19 @@ wait, all W3, W4, W5, W6, W11, story's or a person's); a second `rekey.ts` write
 
 ## Checks at the head
 
-See the notes file's last entries for the numbers as they finished.
+| Check | Result |
+|---|---|
+| `census.ts --check`, `census.ts sections --check`, `join.ts --check`, `apply.ts --check` | pass; `rekey.ts` writes nothing |
+| words tools' tests | 71 of 71 |
+| `pnpm typecheck` | 27 projects clean |
+| client unit tests (with `loops/frames.jsonl` recorded) | 640 of 640, `named.test.ts` and the new Room 9, summary, plate and catalog tests among them |
+| `pnpm game --workers 2` | the fast tests that pinned the cut cast names follow them, the text digest is recorded again (behaviour parts unchanged); red as at the base: the story check tests (4, W12's) and, in this worktree only, the art check tests (2: `art-runs/.../review` holds LFS pointers) |
+| the trace gate (`sim/bin/trace.ts --write`, 713 s on 2 workers) | 100 of 101 digests move with the content; no item's outcome, act, day or action count changes |
+| `pnpm gfx --workers 2` (port 4873, real art) | 361 frames, 760 pictures, 40 failing, none in what these units draw: words over budget on the case file, the prologue and a cutscene (W4, W5, W3, seams), and fight-chip classes (faces under chips, rows, by-then marks). The run before the catalog fix had 50: 10 were `bust/big_sal` and `bust/pour_man` unknown on the map and district pages, fixed here |
+| `pnpm gfx:input --workers 2` (port 4874) | see the notes file's last entry |
+
+Frames re-recorded: `loops/frames.jsonl` whole (`pnpm game:frames`, 1,961 s on 2 workers), since the content changed;
+`gfx/out/client-frames.jsonl` by the input loop. The graphics loop's photographs and facts are written afresh.
 
 ## For the integrator
 
@@ -93,3 +105,9 @@ See the notes file's last entries for the numbers as they finished.
   nothing and nothing reads it now (W4's files).
 - **Story check tests** (4 failures) are W12's, as at the base. **Art check tests** (2) fail in this worktree only,
   where `art-runs/.../review` holds LFS pointers, not images.
+- **Input specs still quoting W1's old words, in others' screens:** `her-mark.spec.ts` (the blotter's "Ida's carbon",
+  W4), `hub.spec.ts` (the notebook's day passages, W4), `run-screens.spec.ts` (the case file's `[data-hook]`, W5),
+  `cutscene.spec.ts` (a picture with no line, seams), `seams.spec.ts` (needs the wiki built). The board's own specs
+  (band, chips, choices, scry, table) follow the table here.
+- **The resize sweep's scry jump** (labels 1 to 2 px past what the window's change explains) stays with this branch's chip
+  height and plate portraits reverted: it is not these units'.
