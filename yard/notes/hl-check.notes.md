@@ -105,3 +105,6 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   frames, --panel 3): "Shell's proof. Scaffold's pack. Drawn hero."; seated claude-opus, codex, claude-sonnet. With
   the first game's three: ten answers to the plant, every one "nobody says it this way"; none failed it for an
   unknown word. Reports filled (items 6 and 7).
+- Final at dde79ef20 (no commit during): pnpm typecheck 31 clean; research tools 39; stage 52; lanes-run 24; shell
+  294; delve client 268; pnpm game --game four-dollars --workers 2 ok, 38 of 38 in 235.5 s (harness 310, fast 4082).
+  The trunk had not moved (fetch). Reports final.

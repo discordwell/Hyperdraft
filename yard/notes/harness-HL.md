@@ -69,7 +69,7 @@ Each line is the answer the ask will carry, then the commits.
   block, so an untagged sentence before a block's last tag passes. T1's verifier counts the untagged claims by hand.
 - **Delve's research under today's rules.** `research.tags` lists 1,065 lines in delve's research: the same 52
   untagged blocks its own `tools/tags.py` lists, 92 sentences after a block's last tag and 921 addresses in References
-  tables. Delve's T1 kept addresses there and had no tail rule. Nothing gates delve's T1 again.
+  tables. Delve's own tool had no tail rule and no address rule. Nothing gates delve's T1 again.
 
 ## What each game's lanes change to use it
 

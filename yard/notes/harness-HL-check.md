@@ -21,6 +21,10 @@ and delve's next gates can take it as they run (the last section). The first gam
   - In targets.ts, HL-A adds the limit `research.references`. HL-B brought the trunk's HJ bands. They do not overlap.
 - `origin/yard-trunk` (`3e04ecb98`) was already in HL-B's side. A last fetch before the push found nothing new on
   the trunk, `yard-hj` or `yard-hk-a`.
+- At the last head (`dde79ef20`), with my fixes:
+  - `pnpm typecheck`: 31 projects clean.
+  - `pnpm game --game four-dollars --workers 2`: 38 of 38 steps ok.
+  - Stage 52, lanes-run 24, shell 294, delve's client 268, the research tools 39. All pass.
 - At the merged head, before my fixes:
   - `pnpm typecheck`: 31 projects clean.
   - Harness 310, briefs and shapes 74, intake 75, screen checks and readers 185, story 47 (1 skipped), stage 51,
@@ -264,7 +268,10 @@ offline from the same lockfile.
 - **The trace gate** (`trace-shard.ts`, two shards, against the game's record): 101 played, 0 differ, in 15 min.
 - **The wiki**, built at both (`packages/wiki/bin/build.ts --game four-dollars`): 365 files each (360 pages, 28,438
   links checked), and `diff -r` prints nothing.
-- **`pnpm game --game four-dollars --workers 2`**: FINAL-GAME
+- **`pnpm game --game four-dollars --workers 2`**: 38 of 38 steps ok in 235.5 s at `dde79ef20`, nothing committed while it ran. That is 4,082 fast tests,
+  310 harness tests and the wiki's 360 pages, and the art check's 58 read the first game's three accepted screens.
+  - An earlier run, at `d506e0e6c`, failed one harness test: `bin.test.ts`, "yard status ... current". I had committed
+    a note while it ran, so HEAD moved under a test that reads it. Run again alone, the harness tests passed 310 of 310.
 - **Its cold read's calibration** (item 7): the same owner's line, workshop words, speech and known-good lines as at
   the trunk, plus the clipped line. The same three readers seat.
 
