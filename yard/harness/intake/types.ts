@@ -46,8 +46,13 @@ export type Remark = {
    * it cannot. Read only for an instruction, a complaint and an owner number.
    */
   readonly gate: GateKind | null;
-  /** The owner's words reach past this game ("part of all the games", "the design philosophy"). */
-  readonly everyGame: boolean;
+  /**
+   * Why the remark is this game's alone and no lesson for another game, in a line (its theme, its world, its own content
+   * or numbers, a verdict on its build); null when it is a lesson for every game, which is the default: what the owner
+   * says while one game is built teaches the next (BRIEF 5.27). A remark that holds a lesson beside this game's fact is
+   * two remarks, the fact with its reason and the lesson with none.
+   */
+  readonly alone: string | null;
   /** A complaint: each instance the owner named. Each is fixed, and only those (1.4, step 6). */
   readonly instances: readonly string[];
   /** The stages whose work the row bears on. A row held by a brief line is carried by these stages' briefs only. */

@@ -54,14 +54,15 @@ describe("a late note bound in the ledger", () => {
   it("writes each part of a maintainer's note as its own row, held by a check, a brief line or a judge", async () => {
     const { f, p } = run();
     const at = hoursLater(3);
-    bindRow({ id: "LN90-names", game: "probe", at, held: parseHeld("check:research.names"), rule: "Its words name nothing the research's list says belongs to another work." }, p, registry);
-    bindRow({ id: "LN90-cage", game: "probe", at, held: parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis"), carry: ["T3", "A3"], rule: "The goal is to cage, not to kill." }, p, registry);
+    bindRow({ id: "LN90-names", game: "probe", at, held: parseHeld("check:research.names"), rule: "Its words name nothing the research's list says belongs to another work.", alone: "the probe's own list of what belongs to another work" }, p, registry);
+    bindRow({ id: "LN90-cage", game: "probe", at, held: parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis"), carry: ["T3", "A3"], rule: "The goal is to cage, not to kill.", alone: "the probe's premise" }, p, registry);
     bindRow({ id: "LN90-tone", game: "probe", at, held: parseHeld("judge:the story's referee"), rule: "Horror is the place, and comedy is how the hero sees it." }, p, registry);
     const mine = rows(p.ledger).filter((r) => r.id.startsWith("LN90"));
-    expect(mine.map((r) => [r.id, r.scope, r.mark, r.binding, r.holder.kind, r.date])).toEqual([
-      ["LN90-names", "game:probe", "instruction", "kept", "check", hoursLater(2).slice(0, 10)],
-      ["LN90-cage", "game:probe", "instruction", "kept", "brief", hoursLater(2).slice(0, 10)],
-      ["LN90-tone", "game:probe", "instruction", "kept", "none", hoursLater(2).slice(0, 10)],
+    // A part with no reason it is the probe's alone is every game's lesson (BRIEF 5.27).
+    expect(mine.map((r) => [r.id, r.scope, r.alone, r.mark, r.binding, r.holder.kind, r.date])).toEqual([
+      ["LN90-names", "game:probe", "the probe's own list of what belongs to another work", "instruction", "kept", "check", hoursLater(2).slice(0, 10)],
+      ["LN90-cage", "game:probe", "the probe's premise", "instruction", "kept", "brief", hoursLater(2).slice(0, 10)],
+      ["LN90-tone", "every-game", undefined, "instruction", "kept", "none", hoursLater(2).slice(0, 10)],
     ]);
     expect(readCarry(p.carry)["LN90-cage"]).toEqual(["T3", "A3"]);
     expect(readIntakeLog(f.dir).map((e) => [e.kind, e.rows[0], e.before])).toEqual([["bind", "LN90-names", "no row"], ["bind", "LN90-cage", "no row"], ["bind", "LN90-tone", "no row"]]);
@@ -77,12 +78,12 @@ describe("a late note bound in the ledger", () => {
   it("rebinds a row intake left waiting on a stage for a check, keeping its mark, rule and quote; run twice it changes nothing", () => {
     const { f, p } = run();
     const raw = JSON.parse(readFileSync(p.ledger, "utf8")) as Record<string, unknown>[];
-    raw.push({ id: "LN90", date: "2026-12-10", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", mark: "guideline", binding: "loose", scope: "game:probe", holder: { kind: "pending", unit: "T1", then: "check:advisory:words.abilities-census" }, proposed: [] });
+    raw.push({ id: "LN90", date: "2026-12-10", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", mark: "guideline", binding: "loose", scope: "game:probe", alone: "the probe's hero", holder: { kind: "pending", unit: "T1", then: "check:advisory:words.abilities-census" }, proposed: [] });
     writeFileSync(p.ledger, JSON.stringify(raw));
     const held = parseHeld("brief:Most abilities send up a format. | observation:the pool's set designs list each ability's format");
     const out = bindRow({ id: "LN90", game: "probe", at: hoursLater(3), held }, p, registry);
     expect(out.before?.holder).toEqual({ kind: "pending", unit: "T1", then: "check:advisory:words.abilities-census" });
-    expect(out.row).toMatchObject({ mark: "guideline", binding: "loose", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", holder: held });
+    expect(out.row).toMatchObject({ mark: "guideline", binding: "loose", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", scope: "game:probe", alone: "the probe's hero", holder: held });
     expect(readCarry(p.carry)["LN90"]).toEqual(["T3"]); // its note is placed at T3
     const before = readFileSync(p.ledger, "utf8");
     bindRow({ id: "LN90", game: "probe", at: hoursLater(4), held }, p, registry);
@@ -128,13 +129,51 @@ describe("`yard note`", () => {
     expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
     const bound = await call([...common, "--mark", "instruction", "--held", "judge:the mechanic's referee", "Every cage has a door the hero can open."]);
     expect(bound.code).toBe(0);
-    expect(bound.out).toContain("LN91 written to the ledger: instruction, kept, game:probe; held by a judge, no check: the mechanic's referee");
+    expect(bound.out).toContain("LN91 written to the ledger: instruction, kept, every game's lesson; held by a judge, no check: the mechanic's referee");
     expect(rows(p.ledger).find((r) => r.id === "LN91")?.rule).toBe("Every cage has a door the hero can open.");
     const bare = await call([...common, "--mark", "instruction", "A note for the next stage alone."]);
     expect(bare.out).toContain("LN92 has no ledger row: nothing holds it once the stage it is placed at takes it. To hold it: pnpm yard note --game probe --bind LN92 --held");
     expect(rows(p.ledger).some((r) => r.id === "LN92")).toBe(false);
     const part = await call([...common, "--bind", "LN90-door", "--held", "judge:the referee", "A cage's door opens from outside only."]);
-    expect([part.code, part.out]).toEqual([0, "LN90-door written to the ledger: instruction, kept, game:probe; held by a judge, no check: the referee"]);
+    expect([part.code, part.out]).toEqual([0, "LN90-door written to the ledger: instruction, kept, every game's lesson; held by a judge, no check: the referee"]);
+    const alone = await call([...common, "--bind", "LN90-lock", "--held", "judge:the referee", "--alone", "the probe's own cage", "A cage locks with the hero's key."]);
+    expect([alone.code, alone.out]).toEqual([0, "LN90-lock written to the ledger: instruction, kept, game:probe alone (the probe's own cage); held by a judge, no check: the referee"]);
+  });
+
+  // BRIEF 5.27 (row LN20): the third game's LN13 and LN14 were a maintainer's late notes that carried the second game's
+  // scaling words into the third by hand, with no ledger row, so no later game had them. The owner's words a maintainer
+  // files have no place but an every-game row.
+  it("files the owner's words a maintainer carries as an every-game row, and nowhere else", async () => {
+    const { f, p } = run();
+    const common = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry-file", p.carry, "--by", "maintainer", "--now", hoursLater(5)];
+    const ledger = readFileSync(p.ledger, "utf8");
+    // LN13's words as they were filed: a note alone, citing the owner, with no quote.
+    const ln13 = "Each mechanic draft names its routes to breaking the game and what each asks the player to arrange (the owner, 2026-12-10, on the second game: more than one way, each arranged).";
+    const quote = "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that.";
+    for (const [args, said] of [
+      [[ln13], /this note cites the owner: give his words with --quote, a --mark and --held/],
+      [["--quote", quote, ln13], /carries the owner's words is an every-game ledger row: give --mark and --held/],
+      [["--quote", quote, "--mark", "instruction", "--held", "judge:the mechanic's referee", "--alone", "the probe's own scaling", ln13], /they reach one game alone only through intake/],
+      [["--mark", "instruction", "--alone", "the probe's own", "A rule."], /--alone gives a ledger row's reason: give --mark and --held too/],
+    ] as const) {
+      const r = await call([...common, ...args]);
+      expect([r.code, r.out]).toEqual([2, expect.stringMatching(said)]);
+    }
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
+    expect(readFileSync(p.ledger, "utf8")).toBe(ledger);
+    const filed = await call([...common, "--quote", quote, "--mark", "instruction", "--held", "judge:the mechanic's referee", ln13.replace(/ \(the owner.*$/, ".")]);
+    expect(filed.code).toBe(0);
+    expect(rows(p.ledger).find((r) => r.id === "LN91")).toMatchObject({ scope: "every-game", quote });
+    // A maintainer's own note about this run, with no words of the owner's, is still a late note alone.
+    expect((await call([...common, "Round three's work is the referee's five findings."])).code).toBe(0);
+  });
+
+  it("keeps a rebound brief line's stages when none are named", () => {
+    const { p } = run();
+    const held = parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis");
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(3), held, carry: ["T3", "A3"], rule: "The goal is to cage, not to kill.", alone: "the probe's premise" }, p, registry);
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(4), held: parseHeld("brief:Every fight ends in a cage. | observation:the mechanic synthesis") }, p, registry);
+    expect(readCarry(p.carry)["LN90-cage"]).toEqual(["T3", "A3"]);
   });
 
   // The HL check (2026-12-10): a note whose holder read but which the ledger refused (a check not registered, a gate on

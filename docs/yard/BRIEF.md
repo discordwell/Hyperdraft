@@ -1573,6 +1573,58 @@ The maintainer's reading:
 - **The goal is to cage, not to kill**, which the mechanic stage should take
   as its starting point.
 
+### 5.27 The owner on the third game: a video, scared horrors, a map; and what the game is for (2026-12-10)
+
+Asked for the Beast's status, in four messages a few minutes apart:
+
+> beast game status? There are a couple cute things that we can do. You could
+> make the next turn button look like a YouTube play, with references to like
+> and subscribe. You could make it look like a video and your protagonist is
+> the beast of YouTube. I kind of like the idea of eldritch horrors that are
+> SCPs being scared of MrBeast.
+
+> So if we can have some interaction there, it would be actually pretty funny.
+
+> Anyhow when you are doing this, the point of this is both because I like
+> the concept but mostly it's to test the harness. I want you to take all of
+> the iterations that I've done on both this and her mark and use that
+> because ultimately what I want to do is be able to one-shot these
+> roguelikes.
+>
+> Also this one should have a more normal map where it has branching paths in
+> some sort of map of an SCP facility. Remember the golden rule for branching
+> paths is that you can see roughly what's ahead. You can see normal
+> encounter, elite encounter, shop?, whatever your encounter types are. You
+> can see that in advance and you can see the paths in advance so you can
+> basically plot your way out through the act.
+
+> I want you to add a little extra style. This should look like an
+> in-universe map of the SCP facility that you're plotting your course out
+> on.
+
+The maintainer's reading (the run's rows LN17 to LN24):
+
+- **The screen as a video is an idea offered** ("You could"): the end-turn
+  control as a play button, like-and-subscribe jokes, the Beast as the host.
+  It is taken up. It settles which way the story's open question leans (the
+  story had given him no camera of his own). Within 5.26's send-up line, the
+  look is a made-up video site's own: no real site's name, logo or layout.
+- **The horrors scared of him is a wish to build** ("I kind of like", "if we
+  can"): the eldritch things too, not only the small ones, and shown in
+  exchanges with him. The story had said the big things fear nothing.
+- **The map is an instruction for this game**: branching paths on a map of the
+  Site, drawn as a thing of the game's world, with the course plotted on it.
+- **The golden rule is a rule for every game with such a map**: the paths and
+  the kind of every stop are seen ahead, so a route through the act can be
+  planned.
+- **What the game is for is an instruction to the harness**: everything he
+  said while iterating on the earlier games is carried into a new game by the
+  harness, with nothing said twice. The aim is a game right in one go. A
+  harness unit audits every earlier remark against what a new game's stages
+  are told and checked for, and closes the gaps.
+- **The story and the style go back** to be drafted with these built in; the
+  story's hook, villain, acts, ending, cast and voice stand.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

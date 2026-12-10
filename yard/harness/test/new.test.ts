@@ -22,7 +22,7 @@ const LFS = spawnSync("git", ["lfs", "version"]).status === 0;
 const THEME = "A lighthouse keeper's last winter, told as a deckbuilder of storms and lamps.";
 const READING: Reading = {
   restate: ["A deckbuilder about a lighthouse keeper's last winter: storms against lamps."],
-  remarks: [{ quote: THEME, rule: "The game's theme is a lighthouse keeper's last winter: storms against lamps.", mark: "example", why: "a theme sentence: a story beat, built first as given", name: "lighthouse-theme", gate: null, everyGame: false, instances: [], stages: ["T2"], conflicts: [] }],
+  remarks: [{ quote: THEME, rule: "The game's theme is a lighthouse keeper's last winter: storms against lamps.", mark: "example", why: "a theme sentence: a story beat, built first as given", name: "lighthouse-theme", gate: null, alone: "the theme of this game", instances: [], stages: ["T2"], conflicts: [] }],
 };
 
 const roots: string[] = [];
