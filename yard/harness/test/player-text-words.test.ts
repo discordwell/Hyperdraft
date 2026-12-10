@@ -36,4 +36,11 @@ describe("engine.player-text-words", () => {
     const f = workshopFaults([{ where: "a", text: "Draft beer for the house" }, { where: "b", text: "Built at G4 on 2026-12-09" }, { where: "c", text: "Strike (draft)" }]);
     expect(f.map((x) => `${x.path}: ${/holds (.+) \("/.exec(x.message)![1]}`)).toEqual(["b: a stage's name", "b: a date", "c: a state of the build"]);
   });
+
+  // The HN check (2026-12-10): "the owner" and "ruling" alone were workshop words, so a game whose people own shops and
+  // bars, or a ruling family, failed the gate on plain English.
+  it("passes an owner of the game's world, and fails the owner who decided", () => {
+    const f = workshopFaults([{ where: "a", text: "The bar's owner, the owner of the dog, wants it back" }, { where: "b", text: "The ruling family" }, { where: "c", text: "Kept because the owner asked for it" }, { where: "d", text: "The owner's number, kept" }]);
+    expect(f.map((x) => x.path)).toEqual(["c", "d"]);
+  });
 });

@@ -18,7 +18,8 @@ export const WORKSHOP: readonly { readonly re: RegExp; readonly why: string }[] 
   { re: /\b(?:LN|L|P)\d+(?:-[a-z]+)?\b|\bB5\.\d+/, why: "a ledger row's id" },
   { re: /\b[TAGWJF][0-8]\b/, why: "a stage's name" },
   { re: /\b20\d\d-\d\d-\d\d\b/, why: "a date" },
-  { re: /\bthe owner\b|\bowner's\b|\bruling\b/i, why: "how it was decided" },
+  // The owner as the workshop names him, not an owner in the game's world ("the shop's owner", "the owner of the bar").
+  { re: /\bthe owner (?:said|says|asked|asks|wants|wanted|ruled|decided|picked)\b|\bowner's (?:row|rows|number|numbers|example|words|ruling|pick|note)\b/i, why: "how it was decided" },
   { re: /\bTODO\b|\bTBD\b|\bFIXME\b|\bplaceholder\b|\bstand-in\b|\blorem\b/i, why: "something unfinished" },
 ];
 
