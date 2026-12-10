@@ -2,7 +2,8 @@
 // ledger, their stage binding to carry.json, and each row (and each fix item) to the run's late-notes file, placed at
 // the stage that owns it; `intake.jsonl` in the run folder records what was read, for the stop page's "Read as".
 //
-// And the one-word change (1.3): "L19 example", "L126 kept", "L53 Four Dollars", "L80 every game".
+// And the one-word change (1.3): "L19 example", "L126 kept", "L53 Four Dollars because <why it is that game's alone>",
+// "L80 every game".
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -141,7 +142,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
       what: `Read "${c.remark}" against the every-game row ${c.row}: both variants are kept`,
       alternative: `let ${c.row} stand, or let the new remark replace it`,
       evidence: relative(p.dir, intakeLog(p.dir)),
-      overrule: `name the row and the word, as in "${c.row} Four Dollars"`,
+      overrule: `name the row and the word, as in "${c.row} ${title(game)} because <why it is this game's alone>"`,
       key: `intake-conflict|${m.at}|${i}`,
     })),
   );
