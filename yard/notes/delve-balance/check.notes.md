@@ -49,3 +49,8 @@ Progress log for the check of yard/notes/delve-balance/READ.md (page part, secti
 - 23:53 single cards (strong, confirm[0..200)), each 26-43 s: brace 67.5 (+30/-26), drive 63.0, swing 59.0, wall 52.5 (+23/-49, 19 stalls); never-worth: topple 43.5, sledge 51.0, muffle 36.5, lamp 47.0, mattock 32.5, pick 35.5, dazzle 47.0, hone 35.5 (22 stalls), chisel 28.0, burst 42.5, all p<1e-4. Owner picks (confirm[0..100)) 2/100 (+0/-64), 4 stalls, 12 s.
 - 23:53 chain2 started (expert single-card, hand3 expert/newcomer, Regular players incl p4).
 - 23:55 expert always-take (sim:runs --prefer, Hard, confirm[0..500)), 10-12 s each: Act 1 topple 45.4, sledge 42.8, muffle 38.8, lamp 42.6, mattock 49.6, pick 44.4, dazzle 47.2, hone 47.0, chisel 56.8 (p=0.0025), burst 45.2 vs 63.4. firstHand 3: expert a1 88.2 (+146/-22), newcomer a1 76.8 (+135/-50) vs 59.8; 16 s each.
+- 00:02 killed my own p4-regular (pid 98536, 139 s in) so chain3 runs first; rerun p4-regular last.
+- 00:03 forge orders (strong, confirm[0..200)): chisel first 60.5 (+3/-13 p=0.02) 32 s; dig first (DH third) 58.5 (+14/-28 p=0.04) 43 s. DH first best tried; dev seeds had them level.
+- READ.md corrected in place, marked *(check)*: §1.1 overkill, §1.3 wall, §1 footnote confirm numbers, §2 wall-first-fight, DH rows 27-33, lights, footnote run 2, §3 Regular gap/Rubble + footnote, §4 drivelast + footnote, §5 light cost, verdict rewritten + footnote, §6 change 1/2/3/4 notes, Noise 13.5-16, Hard 64-65.5.
+- 00:04 owner-line (sim expert + his picks, players-run.ts, Hard, confirm[0..500), 60 s): 2 capped of 500 (page 5), 3 won. Arrivals >4 a fight: strong+owner picks 93/1130 (8.2%), sim expert owner-line 1.8%, strong no-card 0 (max 3).
+- 00:05 p4-regular rerun started (bg).

@@ -1,14 +1,14 @@
 # The Buried Sun on Hard: the balance read
 
-For the owner, 2026-12-10. The page first; the detail for whoever builds from it is under it.
+For the owner, 2026-12-10. The page first; the detail for whoever builds from it is under it. Checked independently on other seeds and by other routes in [check.md](check.md); the corrections it made are marked *(check)*.
 
 ## 1. What decides a run
 
-1. **Drive Home.** Raised at the first forge and laid last behind every card that fires, it dealt 69 to 74% of your damage in four of your five runs, and a strong player who builds only that wins 64% of Hard runs without taking a single card.
+1. **Drive Home.** Raised at the first forge and laid last behind every card that fires, it dealt 69 to 74% of your damage in four of your five runs, counting overkill, and 44 to 63% of the health your hits actually took off foes, still your top card *(check)*. A strong player who builds only that wins 64% of Hard runs without taking a single card.
 2. **Digging every seam.** That same player wins 64% when it digs out every seam for the forge and 8.5% when it digs only when it is cheap.
-3. **The first Work.** 60% of the health you lost came on a fight's first Work, before a wall could stand, and the strong player wins 79.5% instead of 64% when its first hand always holds its wall.
+3. **The first Work.** 60% of the health you lost came on a fight's first Work, half of it with a wall already standing *(check)*, and the strong player wins 79.5% instead of 64% when its first hand always holds its wall.
 
-<sub>Your five Hard runs. The strong player is the engine's own search made wider, digging out every seam, raising Drive Home first and taking no card; Hard, dev seeds 0 to 199, paired by seed: 64% [57, 70]; 8.5% [5, 13], 113 seeds gained and 2 lost going to 64%; 79.5% [73, 85], 50 gained and 19 lost.</sub>
+<sub>Your five Hard runs. The strong player is the engine's own search made wider, digging out every seam, raising Drive Home first and taking no card; Hard, dev seeds 0 to 199, paired by seed: 64% [57, 70]; 8.5% [5, 13], 113 seeds gained and 2 lost going to 64%; 79.5% [73, 85], 50 gained and 19 lost. Again on confirm seeds 0 to 199 (check.md): 65.5% [59, 72]; 7.5%, 119 and 3; 79.5%, 47 and 19.</sub>
 
 ## 2. Your runs
 
@@ -23,12 +23,12 @@ For the owner, 2026-12-10. The page first; the detail for whoever builds from it
 Run 5 is the game you said you would play with the strategy you had worked out: Drive Home last behind Swing Through, the row widened by Set a Prop, everything that hits raised to roots-metal, Struck Lode and Temper standing, and the Hall's foes met with walls, not a light. It won in 24 minutes. Act 1 cost you 60 health, your least. Every point you lost in Act 3 (84) came on a fight's first turn.
 
 What you learned, first run to last:
-- **The wall before the hits** (runs 2 and 3): the first fight cost 58, then 22, then 0. You dropped it in runs 4 and 5 (36, 22).
-- **Drive Home behind Swing Through** (run 3): 7 Drive Home rows in run 1, 29 to 33 in runs 3 to 5.
+- **The wall before the hits** (runs 2 and 3): the first fight cost 58, then 22, then 0. You dropped it in the first fight of runs 4 and 5 (36, 22), where you dug instead; across runs 3 to 5 you laid a wall on 72 to 83% of fights' first Works *(check)*.
+- **Drive Home behind Swing Through** (run 3): 7 Drive Home rows in run 1, 27 to 33 in runs 3 to 5 *(check: run 3 has 27)*.
 - **Width and the forge** (runs 4 and 5): Set a Prop on 11 of its 14 offers; 4 raises in run 1, 21 to 24 in runs 3 to 5.
-- **What did not change:** one light laid a run, and 18 to 48 health a run lost to snaps in Act 1.
+- **What did not change:** one light laid a run (two in run 4), and 18 to 48 health a run lost to snaps in Act 1.
 
-<sub>Your runs r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354, r-dec59f9b (Hard, 2026-12-10), replayed on the engine with 0 refused. The rows that would have saved runs 1 and 2 were checked by replaying them.</sub>
+<sub>Your runs r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354, r-dec59f9b (Hard, 2026-12-10), replayed on the engine with 0 refused. The row that would have saved run 1 was checked by replaying it to the fight's end (any of the 12 rows holding Drive Home lived; the Work after it wins the fight at 17). Run 2's one living row was checked one Work further: alive at 16 with two Salt-Eels in, the fight not yet won *(check)*.</sub>
 
 ## 3. The players
 
@@ -43,46 +43,46 @@ What you learned, first run to last:
 
 - **Nothing the sim ships wins on Hard.** The strong player wins 64%. The gap is a wider search and two choices between fights, digging every seam and raising Drive Home first, and no shipped player makes either, so the harness's self-test cannot see the line you found.
 - **Fight play does not separate the shipped players.** Greedy, mid and c3 play the expert's exact runs, and careless plays the newcomer's.
-- **Regular sits 27 points above Hard** for the strong player, and Hard's Rubble is 20.5 of them.
+- **Regular sits 25 to 27 points above Hard** for the strong player, and Hard's Rubble is 14 to 20.5 of them *(check: 14 on confirm seeds; the two pools differ inside seed noise)*.
 - **Act 1 keeps the curve you asked for:** the newcomer clears it 55%, the strong player 95.5%.
 
-<sub>Sim players: dev seeds 0 to 499, each difficulty (±4 points). Strong player: dev seeds 0 to 199 (±7 points); Hard against Regular 14 seeds lost and 68 gained; Hard without Rubble 84.5%, 54 gained and 13 lost. You: runs 1 to 5.</sub>
+<sub>Sim players: dev seeds 0 to 499, each difficulty (±4 points). Strong player: dev seeds 0 to 199 (±7 points); Hard against Regular 14 seeds lost and 68 gained; Hard without Rubble 84.5%, 54 gained and 13 lost. You: runs 1 to 5. Again on confirm seeds (check.md), every row inside seed noise: newcomer Hard 60 / 2 / 0, Regular 90 / 10 / 0.2; expert 63 / 0 / 0 and 99 / 6 / 0; look-ahead Hard 88 / 10 / 0; strong 95 / 90 / 65.5 and 99 / 97 / 90.5; strong without Rubble 79.5%, 43 gained and 15 lost.</sub>
 
 ## 4. Where it is solved
 
-- **Drive Home last, raised first: the only thing worth doing.** It dealt 69 to 74% of your damage in runs 1, 3, 4 and 5, and raised last instead of first it takes the strong player from 64% to 2%.
+- **Drive Home last, raised first: the only thing worth doing.** It dealt 69 to 74% of your damage in runs 1, 3, 4 and 5, and raised last instead of first it takes the strong player from 64% to 2%. *(check: most of that drop is the search player stalling in the Kept Rooms, 126 of 200 runs, not dying; raised second or third behind Chisel or the diggers it costs 5 to 7 points, p 0.02 to 0.04 on confirm seeds. First is the best order tried; last is ruinous for this player only.)*
 - **Take no card: the only thing worth doing for the strong player.** No single card it is handed beats its 64%, and your two wins' picks drop it to 1 run in 100, while you won both of those runs drafting Props and spikes.
 - **Dig every seam: the only thing worth doing.** 64% against 8.5%; noise takes 16 points of that back and never makes holding back right.
 - **Act 1 after one raise: a walk, as you wanted.** Behind Cairn, Read the Grain and Swing Through, a Drive Home raised once kills every Act 1 fight but the two wolf packs in one Work, the Tor included.
 - **Aldous Stowe: decided before he starts.** Every run reaches him with the whole kit, so he never uses his first blow, his call, his Guard or his mend: he cost you 0 health in both wins and the strong player 2.7.
 - **Never worth taking:** Topple, Sledge, Muffle, Lampstone, Mattock, Pick, Dazzle, Hone, Chisel and Burst the Vein. You never took them, and each one, added alone, lowers both the sim's expert and the strong player.
 
-<sub>Strong player, Hard, dev seeds 0 to 199, paired: Drive Home raised last 2% (124 seeds lost, 0 gained); best single card a Brace, 67.5% (26 gained, 19 lost: noise); your wins' picks 1 of 100 (dev 0 to 99); silent digging 80% (38 gained, 6 lost). Never worth taking: the expert's Act 1 38 to 48% against 58% (dev 0 to 499), the strong player's wins 29 to 51.5% against 64% (each p ≤ 0.001).</sub>
+<sub>Strong player, Hard, dev seeds 0 to 199, paired: Drive Home raised last 2% (124 seeds lost, 0 gained); best single card a Brace, 67.5% (26 gained, 19 lost: noise); your wins' picks 1 of 100 (dev 0 to 99); silent digging 80% (38 gained, 6 lost). Never worth taking: the expert's Act 1 38 to 48% against 58% (dev 0 to 499), the strong player's wins 29 to 51.5% against 64% (each p ≤ 0.001). Again on confirm seeds (check.md): raised last 3% (127 lost, 2 gained; 126 of the 200 runs stall in the Kept Rooms rather than lose); Brace 67.5% (30 gained, 26 lost); your wins' picks 2 of 100; silent digging 79%; never worth taking, expert 39 to 57% against 63%, strong player 28 to 51% against 65.5%, each p < 0.003.</sub>
 
 ## 5. Hidden intent
 
 - **What it costs.** In the Noon Hall 50 of your 64 foe turns were hidden, and all 249 health you lost there came from them, 189 of it on a fight's first turn. A player who does not count each foe's moves loses 2.3 health a Hall fight to the dark and clears 7.5% of Hall acts against 13.8% when shown. On the Fell it costs 0.02 health a fight, and the Salt hides nothing.
-- **Its answer.** A light shows nothing on the turn it is laid and holds one of the Hall's six blocks for the whole fight. Laid as soon as it is held, it costs 2.6 health a Hall fight. The engine's player lays one in at most 1.2% of Hall fights, and you laid one twice in 40 Works. Your answer was a row that holds whatever comes: in run 5 the hidden foes dealt you nothing after each first turn.
-- **Verdict.** Today the glare is a tax, not the point: it hides the one turn nothing can read, and its answer costs more than it shows.
+- **Its answer.** A light shows nothing on the turn it is laid and holds one of the Hall's six blocks for the whole fight. Laid as soon as it is held, it costs the reference player 2.6 health a Hall fight, and the strong player 1.0, who wins a few more fights with it (11 against 3 of 816) *(check)*. The engine's player lays one in at most 1.2% of Hall fights (the strong player 3.9%), and you laid one twice in 40 Works. Your answer was a row that holds whatever comes: in run 5 the hidden foes dealt you nothing after each first turn.
+- **Verdict** *(check: rewritten)*. Today the glare is a tax on not knowing each foe's moves, not the point. A foe that cycles always opens with its first move, so the first turn is the most readable one for a player who knows the order: the strong player, which counts, loses nothing to the dark (0.2 ±0.3 health a Hall fight against being shown). The screen never shows that order, and a player who does not know it pays about 2.5 health a Hall fight. Only the Heat-Hungry picks at random.
 
-<sub>Your five runs, every recorded state hash matching. The engine's reference player, Hard, dev seeds 0 to 199, the four Hall decks, 4,800 paired fights a seat: ±0.35 and ±0.39 health; Hall acts −6.2 ±2.1 points over 800 acts.</sub>
+<sub>Your five runs, every recorded state hash matching. The engine's reference player, Hard, dev seeds 0 to 199, the four Hall decks, 4,800 paired fights a seat: ±0.35 and ±0.39 health; Hall acts −6.2 ±2.1 points over 800 acts. Again with the strong player, confirm seeds 0 to 199, 816 Hall fights forked from its own runs and paired (check.md): not knowing the order +2.7 ±0.8 health a fight against shown, the light +1.0 ±0.7 against as is, shown against as is −0.2 ±0.3.</sub>
 
 ## 6. What I would change
 
 | # | The smallest change | What it is meant to do | The measure that shows it did |
 |---|---|---|---|
-| 1 | Drive Home counts the edges fired before it (Pick, Mattock, Chisel, Sledge, and its own first fire), not every card. Sledge gets the same count and strikes every foe. | Its height comes from a row you built (your ask after run 5), with a second scaler for crowds, where Drive Home is weakest. Its ceiling stays. | Two or more drafted decks beat the bare starter for the strong player (none does today). Drive Home's share of your damage falls under half (69 to 74% today). |
-| 2 | From the Salt on, a fight's first hand holds every built thing in the deck (first hand 2 → 3 in Acts 2 and 3). | The draw stops deciding the first turn, and Act 1 keeps its lesson. | Your health lost on first Works in Acts 2 and 3 (45% and 76% today). The newcomer's Act 1 stays at 55%. |
-| 3 | Every foe's first move shows in the glare, its tip lists its moves in order, and a Hall Lampstone leaves its block after its Work, as on the Fell. | The dark hides what a careful player can count or light, not the one turn nothing can read. | Hall health lost to hidden foes on first turns (189 of 249 for you). A non-counting player's Hall acts cleared (7.5% today, 13.8% shown). How often a light is laid there (at most 1.2% today). |
-| 4 | The Noon Hall offers five leads for its four lead days. | One piece of the kit is given up, so Stowe meets you with one of his moves live, and you choose which. | Stowe fights held with the whole kit (all of them today). What he costs: 0 for you, 2.7 health for the strong player. |
-| 5 | At most four arrivals from noise in one fight. | Every fight ends. Today spikes and mending Folds can fill five of six blocks while a bigger eel arrives every Work, forever. | Runs that never end: 5 of 500 for a player drafting your picks on Hard, then 0. The strong player's 64% holds. |
+| 1 | Drive Home counts the edges fired before it (Pick, Mattock, Chisel, Sledge, and its own first fire), not every card. Sledge gets the same count and strikes every foe. | Its height comes from a row you built (your ask after run 5), with a second scaler for crowds, where Drive Home is weakest. Its ceiling stays. | Two or more drafted decks beat the bare starter for the strong player (none does today). Drive Home's share of your damage falls under half (69 to 74% today with overkill counted; 44 to 63% of the health it took off foes *(check)*: name the unit). |
+| 2 | From the Salt on, a fight's first hand holds every built thing in the deck (first hand 2 → 3 in Acts 2 and 3). | The draw stops deciding the first turn, and Act 1 keeps its lesson. *(check: as written, Acts 2 and 3 only, it lifts the strong player's Hard wins from 65.5% to 77.5%, 41 seeds gained and 17 lost, Act 1 unchanged: Hard gets about 12 points easier for the best play, which is his to choose. "Every built thing" is more than 3 in a deck with spikes.)* | Your health lost on first Works in Acts 2 and 3 (45% and 76% today). The newcomer's Act 1 stays at 55%. |
+| 3 | Every foe's first move shows in the glare, its tip lists its moves in order, and a Hall Lampstone leaves its block after its Work, as on the Fell. | The dark hides what a careful player can count or light, not the one turn nothing can read. *(check: the first turn can be read. A foe that cycles opens with its first listed move, so the tip listing the moves in order answers the first turn by itself; showing the first move as well removes what a player who learned the order can already read. Only the Heat-Hungry picks at random. See section 5.)* | Hall health lost to hidden foes on first turns (189 of 249 for you). A non-counting player's Hall acts cleared (7.5% today, 13.8% shown). How often a light is laid there (at most 1.2% today). |
+| 4 | The Noon Hall offers five leads for its four lead days. | One piece of the kit is given up, so Stowe meets you with one of his moves live, and you choose which. | Stowe fights held with the whole kit (all of them today). What he costs: 0 for you, 1.75 to 2.7 health for the strong player. |
+| 5 | At most four arrivals from noise in one fight. | Every fight ends. Today spikes and mending Folds can fill five of six blocks while a bigger eel arrives every Work, forever. | Runs that never end: 5 of 500 for a player drafting your picks on Hard, then 0. The strong player's 64% holds. *(check: 2 of 500 on confirm seeds. Four arrivals are passed in 8% of the fights the strong player plays with your picks, so the cap also cheapens noise for spike decks, against "Noise" below.)* |
 
 **What I would leave alone:**
 - **Act 1's curve.** You lost blind and walked it once you knew it. That is why change 2 starts at the Salt: in every act, it lifts the newcomer's Act 1 from 55% to 73%.
 - **No Undo button.** You lifted a laid card 390 times and pressed Undo 0 times in 2,090 decisions.
 - **Drive Home's ceiling.** Stowe falling to 512 and 576 is the breaking-the-game-a-little you asked for. Change 1 changes what feeds it, not what it hits, and not for variety: today it is free.
-- **Noise.** It takes 16 points off the best line and never makes holding back right: a price paid on purpose.
-- **Hard.** The strong player wins 64%, and you won 2 of 5, both of your last 2.
+- **Noise.** It takes 13.5 to 16 points off the best line and never makes holding back right: a price paid on purpose.
+- **Hard.** The strong player wins 64 to 65.5%, and you won 2 of 5, both of your last 2.
 
 <sub>Change 2 in every act (first hand 3, all acts): strong player 79.5% against 64% (50 gained, 19 lost); newcomer's Act 1 73.2% against 54.6% and the expert's 86.4% against 58.2% (dev seeds 0 to 499, Hard). Your lifts and Undo: all five runs. Change 5's 5 of 500: the sim's expert drafting your picks, Hard, dev seeds 0 to 499.</sub>
 

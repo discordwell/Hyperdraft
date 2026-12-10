@@ -8,7 +8,44 @@ paired run. Build: branch `yard-delve-balance` at 920dffec7 (game files as at 38
 
 ## For the maintainer: what to repeat, and what is a guess
 
-TBD
+**Measured, and it held on a second seed pool or a second reading of his logs. Repeat these:**
+- **His runs.** Drive Home was his top card in runs 1, 3, 4 and 5: about 70% of his damage with overkill counted, 44 to
+  63% of the health actually taken off foes. 60% of his health loss came on a fight's first Work. In the Noon Hall
+  every point he lost came from foes whose intent was hidden, 189 of 249 on a first turn. He lifted a laid card 390
+  times and pressed Undo 0 times. He beat Stowe twice taking 0 damage, holding all four pieces of the kit both times.
+- **The strong player** (the engine's search at beam 60, digging every seam, raising Drive Home first, taking no
+  card) wins 64 to 65.5% of Hard runs on two separate 200-seed pools, 90.5 to 91% of Regular. Every player the sim ships
+  wins 0 of 500 on Hard. Digging only when cheap drops the strong player to 7.5 to 8.5%.
+- **The draft.** No single extra card lifts the strong player beyond seed noise (the best, a Brace, 67.5% on both
+  pools). The ten kinds the page lists lower both the strong player and the sim's expert on both pools. The picks of his
+  two winning runs drop the strong player to 1 or 2 runs in 100.
+- **Act 1 is a walk for a player who knows it**, as he asked: the strong player clears it 95%, the newcomer 55 to 60%,
+  and I cleared it on all three seeds I played by hand with no card taken.
+- **Stowe is decided by the kit.** Every Stowe fight came after all four kit fights (281 of 281 in their runs, 133 of
+  133 in mine); he costs the strong player under 3 health.
+- **The first hand.** Giving the first hand all three built things lifts the strong player from 64 to 65.5% to 79.5%.
+
+**Corrected; repeat only in the corrected form:**
+- The dark is a tax on **not knowing each foe's moves**, not on "a turn nothing can read". A foe that cycles always
+  opens with its first move; the strong player, which knows the order, loses nothing to the dark (−0.2 ±0.3 health a
+  Hall fight against being shown). A player who does not know the order pays about 2.5 to 2.7 health a Hall fight. The
+  screen never shows the order. The light costs the strong player about 1 health a fight, not 2.6.
+- Change 2 **as written** (first hand 3 from the Salt on) makes Hard about 12 points easier for the best play (65.5% to
+  77.5%). That is his choice to make, and the page did not say it.
+- Change 5's cap is not only a stall fix: four noise arrivals are passed in 8% of the fights played with his own picks.
+- Hard's Rubble is 14 to 20.5 points of the strong player's gap to Regular, not exactly 20.5.
+
+**Still a guess, or measured only on a player that cannot do what he did:**
+- That taking no card is "the only option": measured on a search player that cannot play Props, spikes or wall decks
+  (it stalls with them). He won twice drafting exactly those. Say "for the engine's best player".
+- That Drive Home raised last ruins a run: the 2% is mostly that player stalling in the Kept Rooms (126 of 200 runs).
+  First is the best order I tried, by 5 to 7 points.
+- What any of the five changes does as a whole: none was measured as written except change 2's first hand (here).
+- The Fell's dark (0.02 health a fight) and the Hall acts cleared (7.5% against 13.8%): not re-derived.
+- The owner on Regular: never played.
+
+No claim on the page's first part rests on fewer than 100 seeds. The five runs of his are stated as his record, not as
+rates, and the page uses them that way.
 
 ## 1. The owner's runs (page sections 1, 2, 5)
 
@@ -70,7 +107,7 @@ the base by about 7.
 | §3 greedy, mid and c3 play the expert's exact runs; careless the newcomer's | | 500 of 500 runs identical, on both difficulties | **Holds.** |
 | §3 Regular sits 27 points above Hard for the strong player; Rubble is 20.5 of them | 91 − 64; no Rubble 84.5 (54 gained, 13 lost) | 90.5 − 65.5 = 25 (60 gained, 10 lost); no Rubble 79.5 (43 gained, 15 lost): **14 points** | **Holds but weaker.** Rubble is 14 of 25 here. The two estimates differ by 6.5 points, inside either's noise (±7.5). Say "about half to three quarters". |
 | §3 Act 1: newcomer 55%, strong 95.5% | | 59.8% and 95.0% | **Holds.** |
-| §4 Drive Home raised last: 64% to 2% (124 lost, 0 gained) | | 3.0% (127 lost, 2 gained). But **126 of the 200 runs stall** (a fight cut at 60 Works, all in the Kept Rooms): the search player stops laying damage behind a wall. Runs lost outright: 68, against 66 in the base. | **Holds but weaker.** The arm shows that this player stalls without an early raise, not that a person who raises it last loses. "Raised first" is also more than the record shows: TBD |
+| §4 Drive Home raised last: 64% to 2% (124 lost, 0 gained) | | 3.0% (127 lost, 2 gained). But **126 of the 200 runs stall** (a fight cut at 60 Works, all in the Kept Rooms): the search player stops laying damage behind a wall. Runs lost outright: 68, against 66 in the base. | **Holds but weaker.** The arm shows that this player stalls without an early raise, not that a person who raises it last loses. Against other orders, first is the best tried here: Chisel first 60.5% (3 gained, 13 lost, p = 0.02), the diggers first and Drive Home third 58.5% (14 gained, 28 lost, p = 0.04). On the readers' dev seeds those two were level with it, so "first" is worth a few points, not the whole run. |
 | §4 no single card beats the bare starter; the best is a Brace at 67.5% | Brace 67.5% (26 gained, 19 lost) | Brace 67.5% (30 gained, 26 lost); a second Drive Home 63.0%, Swing Through 59.0%, Drystone Wall 52.5% (49 lost, 23 gained) | **Holds.** |
 | §4 his wins' picks drop the strong player to 1 run in 100 | 1 of 100 (dev[0..100)) | 2 of 100 (confirm[0..100)); 64 lost, 0 gained; 4 stalls | **Holds** (the player cannot play Props and spikes: D10's caveat stands). |
 | §4 noise takes 16 points of the 64% | silent digging 80% (38 gained, 6 lost) | 79.0% (34 gained, 7 lost): 13.5 points | **Holds.** |
@@ -157,7 +194,7 @@ crowds stay; 5.11 tune on Hard against the best play, Regular derived, a good pl
 | 2. First hand 3 from the Salt on | No: Act 1 is left as built (my run of it as written: Act 1 95.0% either way, 0 seeds changed) | No | No | No | The first-turn claim holds. But the page measured only first hand 3 in every act. **As written** (Acts 2 and 3 only) it lifts the strong player's Hard wins from 65.5% to **77.5%** [71.2, 82.7] (41 gained, 17 lost; confirm[0..200), `check/salthand.ts`), halving Hard's gap to Regular (90.5%). His run-5 words ask for this direction, and 5.11's "a good player should be able to beat hard" allows it, but 5.10 says Hard was right as he played it: the page should say the change makes Hard about 12 points easier for the best play and let him choose. Its wording "holds every built thing" is not first hand 3 for a drafted deck: a deck with spikes holds more than three built things. |
 | 3. First move shown in the glare; tips list moves; Hall Lampstone leaves its block | No | No | No | **Partly.** Showing every first move removes the turn where 189 of his 249 Hall health went. | **Yes.** It rests on "the one turn nothing can read", which does not hold: a cycling foe always opens with its first listed move, and the strong player that knows the order loses nothing to the dark (−0.17 ±0.27 a Hall fight). The tip that lists the moves in order (and says a foe starts at its first) answers the first turn on its own, keeps the dark, and passes 5.23's test (an answer he can see). Showing the first move as well would take away the part a learned player can already read; only the Heat-Hungry picks at random. The light half rests on a cost that is smaller than the page says (1.0 ±0.7 health a fight for the strong player, and 11 fights won against 3 lost). |
 | 4. The Hall offers five leads for four days | No | No | No | No | No: every Stowe fight in my runs held the whole kit (133 of 133), and he cost 1.75 health. It answers 5.24's "just kind of sits around" only in part (one live move); his own direction was a boss that calls many. |
-| 5. At most four noise arrivals a fight | No | No | No | No | It states its job (every fight ends), as 5.10 asks of a cap. It also caps crowds, which 5.10 keeps ("Crowds stay"). TBD |
+| 5. At most four noise arrivals a fight | No | No | No | No | Its premise holds but is rarer here: the sim expert drafting his picks (the readers' `players-run.ts`, forge Drive Home, Mattock, Fold, Temper first; Hard, confirm[0..500), 60 s) left **2** of 500 runs that never end (page: 5 of 500), each with 13,000 arrivals. But the cap is not only a stall fix: four arrivals is passed in 8.2% of the fights the strong player plays with his picks (93 of 1,130) and 1.8% of the sim expert's, and never by the no-card strong player. It would cut noise's price for exactly the decks that pay it, against the page's own "Noise: a price paid on purpose" and 5.10's "Crowds stay". It states its job, as 5.10 asks of a cap; a rule aimed at the stall itself (a fight where nothing new can be laid) would leave crowds alone. |
 
 The leave-alone list holds against his words: Act 1's curve is his ask; no Undo button is his ask (0 Undo in 2,090
 decisions); Drive Home's ceiling is 5.10's "break the game a little"; Hard as it is matches "a good player should be
@@ -165,8 +202,49 @@ able to beat hard".
 
 ## 6. What I changed on READ.md
 
-TBD
+Each change is marked *(check)* on the page; the detail part (D1 to D10) is left as the readers wrote it.
+
+- Top: a line naming this check.
+- §1.1: Drive Home's 69 to 74% is now "counting overkill", with 44 to 63% of the health it took off foes beside it.
+- §1.3: "before a wall could stand" is now "half of it with a wall already standing".
+- §1 footnote: the confirm-seed numbers (65.5%, 7.5%, 79.5%) added.
+- §2: "You dropped it in runs 4 and 5" is now "in the first fight of runs 4 and 5", with his 72 to 83% of walled first
+  Works in runs 3 to 5. "29 to 33" Drive Home rows is now 27 to 33. "One light laid a run" now notes two in run 4. The
+  footnote now says run 1's saving row was checked to the fight's end and run 2's only one Work further.
+- §3: Regular's gap is "25 to 27 points" and Rubble "14 to 20.5 of them"; the footnote carries every confirm-seed row.
+- §4: Drive Home raised last now says the drop is mostly the search player stalling, and that second or third costs 5
+  to 7 points; the footnote carries the confirm-seed numbers.
+- §5: the light's cost names the player (2.6 for the reference player, 1.0 for the strong player, who wins a few more
+  fights with it) and the strong player's 3.9% light rate. The verdict is rewritten: a tax on not knowing each foe's
+  moves, since a cycling foe's first move is fixed. The footnote carries my paired run.
+- §6: change 1's measure names its unit; change 2 says what it does to Hard as written and that "every built thing" is
+  not 3 for a spike deck; change 3 says the first turn can be read; change 4's Stowe cost is 1.75 to 2.7; change 5
+  notes 2 of 500 and that the cap bites in 8% of the fights played with his picks. "Noise" is 13.5 to 16 points, "Hard"
+  64 to 65.5%.
+
+I left the five recommendations standing: they are the author's to revise. Section 5 above says which rest on a claim
+that did not hold (change 3) and which need a sentence the owner should see (changes 2 and 5).
 
 ## 7. Scripts, seeds and times
 
-TBD
+From `yard/` in the worktree `yard-bal`. The scratch outputs (run rows, the replay dump, the text-game sessions) are in
+the session's scratchpad and are remade by these commands. Every simulation ran alone on at most 2 threads, under a load
+average of 18 to 24 on the shared machine.
+
+| Command | What | Time |
+|---|---|---|
+| `node notes/delve-balance/check/replay.ts OUT.jsonl <his five logs>` | his runs replayed, every observation | 11 s |
+| `python3 notes/delve-balance/check/his_runs.py OUT.jsonl` | section 1's numbers | under 1 s |
+| `node notes/delve-balance/check/whatif.ts <log> <Work> [--first k1,k2]` | every row of one of his Works | 0.2 to 39 s |
+| `sh notes/delve-balance/check/sim-players.sh OUT 500` (Hard part) | shipped players, Hard, confirm[0..500) | random 0, careless 38, newcomer 36, greedy 15, expert 15, mid 16, c3 85, p4 1,139 s |
+| `sh notes/delve-balance/check/chain2.sh SCRATCH` | expert always taking one kind (10 to 12 s each); first hand 3, expert and newcomer (16 s each); shipped players on Regular | random 1, careless 47, newcomer 44, greedy 21, expert 20, mid 20, c3 126 s; p4 TBD |
+| `sh notes/delve-balance/check/strong-arms.sh OUT [arm...]` | the strong player's arms, confirm[0..200) | 23 to 46 s each (owner's picks, 100 runs: 12 s) |
+| `sh notes/delve-balance/check/chain3.sh SCRATCH` | Chisel first, diggers first; the expert drafting his picks | 32, 43 and 60 s |
+| `node notes/delve-balance/check/dark.ts --from 0 --runs 200 --workers 2 --out F` | the dark, 816 Hall fights by four seats | 71 s |
+| `python3 notes/delve-balance/check/dark_read.py F` | section 4's table | under 1 s |
+| `node notes/delve-balance/check/salthand.ts --hand 3 --from-act 2 --runs 200 --workers 2 --out F` | change 2 as written | 34 s |
+| `python3 notes/delve-balance/check/acts.py BASE ARM...` | act clears, intervals, paired counts | under 1 s |
+| `sh notes/delve-balance/check/play.sh act DIR "..."` | the text game by hand, trimmed | 0.3 s a call |
+
+`chain.sh`, `chain2.sh` and `chain3.sh` run the batches one after another. I stopped two of my own processes by their
+ids to reorder the queue (the first batch's shell, and a p4 Regular run 139 s in, which I ran again last).
