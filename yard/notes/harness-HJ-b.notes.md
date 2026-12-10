@@ -20,3 +20,10 @@ Three checks from the owner's play (BRIEF 5.24): a boss that does nothing, the f
   status or a card, puts a card out of play, or the module reports a change naming no card (rime). A module's share
   of a hit (`taken`: a wall) is standing defence and asks nothing. Delve sim boards (40 runs, 2 shuffles): Tor 0.32
   quiet (strong) / 0.27 (random); Thaw 0.01 / 0.00; Serpent 0.30 / 0.35.
+- 21:35 checks, plants, rows, LIMITS rows, tests (harness/test/fights.test.ts, 8 pass, 11 s) committed. Stage texts A4,
+  G2 at 500 words; briefs suite 74 pass. BRIEF 5.23/5.24 taken from main (314837423) so the rows' quotes check.
+- delve read in a scratch worktree at my head with T7's games/delve checked out (client), people's runs from the
+  owner's runlogs (YARD_HUMAN_RUNS): 277 sim boards + 67 recorded. boss-acts (search player): Ice Cave 20%, Tor 42%,
+  Serpent 57%, Maren 25%, Two Cage-Tenders 62%, Stowe 83% (random 67%, flat). first-turn: listed Ice Cave, Tor, Maren
+  (100% no answer: reach past walls, no Brace in hand), Heat-Hungry (85%).
+- four-dollars measures running in background (24 runs, 2 workers): scratchpad four-dollars.out.
