@@ -168,6 +168,19 @@ export const FALL_MS = 120;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
+/** A killing blow's fall starts this long after the blow's own pause. */
+const KILL_GAP = 60;
+
+/**
+ * A fall's times from its start (a killing blow's pause past): when its going's look begins (`at`), how long that runs
+ * (`goes`, after `beat.drainAt`), and when the figure is gone. A figure with a defeat pose that is no boss falls into it,
+ * holds it and drains; a boss holds its pose before it crumples; the rest crumple at once.
+ */
+function fallTimes(falls: boolean, boss: boolean): { readonly at: number; readonly goes: number; readonly gone: number } {
+  const at = falls && !boss ? FALL_MS + FALLEN_HOLD - beat.inkAt : boss ? BOSS_FALL : 0;
+  const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
+  return { at, goes, gone: at + beat.drainAt + goes };
+}
 /** How long a figure settles on in a pose a `pose` beat gave it before it goes back to rest. */
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts a figure with a stagger pose on one knee. */
@@ -1524,30 +1537,28 @@ export class Director {
       this.react(r, { t: took.t, amount: took.amount, through: took.amount, hs: took.hs, kill: true, n: r.chain.n, toward, heavy: heavyBlow(took.amount, a?.weight ?? null), by: this.struckAt(a, took.t) });
       // Every killing blow jolts the stage, unless the blow's own punch already did.
       if (!this.punches.some((p) => p.t0 === took.t)) this.punch(took.t, toward, 5);
-      t0 = t + took.hs + 60;
+      t0 = t + took.hs + KILL_GAP;
     }
     // Where it stands: a figure out of its place falls there, never sliding home as it goes.
     r.lunge.set(t0, r.lunge.at(t0));
     r.knock.set(t0, r.knock.at(t0));
     if (r.walk !== null && t0 >= r.walk.t0) r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
-    let at: number;
+    const fall = fallTimes(falls, boss);
+    const at = t0 + fall.at;
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
       this.fallInto(r, t0);
       // Held in colour on the floor, then gone, its going running on past the beat (it holds no press).
-      at = t0 + FALL_MS + FALLEN_HOLD - beat.inkAt;
     } else {
       // A boss holds its defeat pose (or its hit pose) before it crumples.
-      const hold = boss ? BOSS_FALL : 0;
       r.pose.cut(t0, falls ? "defeat" : "hit");
       if (boss && falls) this.fallInto(r, t0);
-      r.squash.to(t0 + hold + 60, 220, 0.12, ease.out);
-      r.tilt.to(t0 + hold + 60, 220, -this.lv(6 * DEG), ease.out);
-      this.dust(r, t0 + hold + 160, 1.2);
-      at = t0 + hold;
+      r.squash.to(at + 60, 220, 0.12, ease.out);
+      r.tilt.to(at + 60, 220, -this.lv(6 * DEG), ease.out);
+      this.dust(r, at + 160, 1.2);
     }
-    const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
+    const goes = fall.goes;
     switch (r.looks.defeat) {
       case "ink":
         r.ink.cut(at + beat.inkAt, true);
@@ -1565,7 +1576,21 @@ export class Director {
         r.alpha.to(at + 60, beat.drainAt + goes - 60, 0, ease.in);
         break;
     }
-    r.leaveAt = at + beat.drainAt + goes;
+    r.leaveAt = t0 + fall.gone;
+  }
+
+  /**
+   * How long `who`'s going runs from its defeat beat's start until it is gone, in stage ms at Normal, as `defeat` runs
+   * it: a killing blow's pause first where the fall lands on that blow (`kill`, the pause; null for none), then its fall,
+   * its hold and its going; a flight's walk off. 0 for a figure the stage does not draw. The replay holds a cut until
+   * every going under way has ended (`Replayer.setGoing`; ask T7-fall-cut).
+   */
+  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+    const r = this.rigs.get(who);
+    if (r === undefined || r.leaveAt !== null) return 0;
+    if (this.reduced) return beat.reducedHold;
+    if (how === "flee") return beat.walk;
+    return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;
   }
 
   /**

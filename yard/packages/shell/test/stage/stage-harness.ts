@@ -1,7 +1,7 @@
 // Runs the stage's driver against a real replayer in Node, as the page does but without Pixi: the driver subscribes to
-// the replayer (as the stage does), the replayer asks the director how far a blow must travel (`setReach`), and the
-// scene is placed again after every clock step, as React renders between frames. Tests read the director's rigs at any
-// time.
+// the replayer (as the stage does), the replayer asks the director how far a blow must travel (`setReach`) and how long
+// a going runs (`setGoing`), and the scene is placed again after every clock step, as React renders between frames.
+// Tests read the director's rigs at any time.
 
 import type { Delivered, FigureId, Log, MotionSetting, Replayer, Speed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
@@ -45,6 +45,7 @@ export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; rea
   const driver = new StageDriver(clock, replayer, { ...tableEnv(), ...opts.env });
   driver.director.level = motion === "lively" ? "lively" : "light";
   if (opts.reach !== false) replayer.setReach((who, at) => driver.director.reachMs(who, at));
+  replayer.setGoing((who, how, kill) => driver.director.goingMs(who, how, kill));
   const cues: { d: Delivered<FxEvent>; t: number }[] = [];
   replayer.subscribe((d) => {
     driver.onCue(d);

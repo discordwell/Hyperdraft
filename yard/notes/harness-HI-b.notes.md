@@ -29,3 +29,11 @@ yard/packages/core, yard/packages/protocol.
   1024 and 1440, 3.5 at 2560. Delve's face (the live lane's built page, served read only, scratch pw/digits.ts): a
   digit is 0.617 em, "10" 23.5 px in the 28 px shield. Fixed: shieldFontSize, 19 for one digit, else 18u/(digits x
   0.62): 14.5 for two, 9.7 for three. After on the stub: every count inside, 4.6 px to spare each side (7.4 at 2560).
+- item 2 reproduced on the stub in Chromium with a scratch art table that gives its figures a defeat pose (art.tsx
+  poses + "defeat", put back after; the stub's own figures have none, so their going is the 400 ms the beat holds):
+  one Dummy at 6, a Strike that fells it, real time on animation frames (scratch pw/fallcut.ts), fight (normal) and
+  fight-3 (the boss fight). Before: the page swaps to the reward at 1190 ms (light) and 1206 (lively) with the foe in
+  its defeat pose at alpha 0.88; off 267. Fixed: the director says how long a going runs (goingMs, its schedule shared
+  with defeat through fallTimes), the replay asks it (Replayer.setGoing, beside setReach), and a cut waits for every
+  going under way; off waits for none (the ruling). After: light 1345 ms (alpha 0.03 the frame before), lively 1328
+  (0.15), off 262. Test test/stage/fall-cut.test.ts: 8 of 10 cases red without the wait (cut 736 vs gone 896 ...).
