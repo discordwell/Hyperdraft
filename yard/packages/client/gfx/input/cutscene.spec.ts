@@ -10,12 +10,15 @@ import { loadFrame } from "./frames.ts";
 
 type Y = { observation(): { legal: { key: string; action: { t: string } }[] }; act(k: string): Promise<unknown>; contrast(png: string): Promise<readonly string[]>; place(t: readonly string[]): Promise<void>; settled(): Promise<void> };
 
-/** The cutscenes and their pictures (story v3 7.2, 7.3). */
+/**
+ * The cutscenes, their pictures, and the pictures that carry a line (story v3 7.2, 7.3; since the words table,
+ * 2026-12-09, a picture may carry none: Act 1's closing speaks only on its third, Augie's line).
+ */
 const CUTSCENES = [
-  { id: "1-closing", n: 4 },
-  { id: "2-opening", n: 3 },
-  { id: "2-closing", n: 3 },
-  { id: "3-opening", n: 4 },
+  { id: "1-closing", n: 4, said: [2] },
+  { id: "2-opening", n: 3, said: [0, 1] },
+  { id: "2-closing", n: 3, said: [] },
+  { id: "3-opening", n: 4, said: [1] },
 ] as const;
 
 /** Loads the act before `act` at its boss's reward and answers it as hooks: the seam into `act` begins. */
@@ -63,6 +66,10 @@ test("every picture's line fits under it at 1024 in two lines or fewer, and hold
       await hooks(page, (y) => y.settled());
       await expect(page.locator(`[data-region=cutscene][data-cutscene="${c.id}"][data-panel="${n}"]`)).toBeVisible();
       const m = await lines(page);
+      if (!(c.said as readonly number[]).includes(n)) {
+        expect(m.lines.length, `${c.id} ${n}: no line`).toBe(0);
+        continue;
+      }
       expect(m.lines.length, `${c.id} ${n}`).toBeGreaterThan(0);
       for (const l of m.lines) {
         expect(l.rows, `${c.id} ${n}: "${l.text}" in ${l.rows} rows`).toBeLessThanOrEqual(2);
