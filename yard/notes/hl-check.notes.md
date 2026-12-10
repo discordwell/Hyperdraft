@@ -66,3 +66,7 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   say it ...)", and the three honest ones are (scratch clip-deaf.ts, no model call). The CLI's --scripted pool
   replaces its lenient and harsh readers as it should.
 - Item 8: the head's text digest, 101 lines in 11.5 min (no item skipped).
+- Item 8 so far: text digest at the head and at the trunk (git archive of origin/yard-trunk 3e04ecb98, installed
+  offline): 101 and 101 lines, 0 differ (head 11.5 min, trunk 11.4 min, two shards each). Trace gate at the head: 101
+  played, 0 differ (15 min, two shards). Wiki built at both: 365 files each (360 pages, 28,438 links checked), diff -r
+  empty. pnpm game --game four-dollars --workers 2 running.
