@@ -361,11 +361,11 @@ part larder
   box 9 0 -33  12 6 1  chest
   box 5 10 -38  20 1 6  roofslab
 part forge
-  box 90 0 -24  10 8 8  slatedeep
-  box 92 6 -22  6 2 5  forge
-  box 93 8 -21  4 8 3  slate
-  box 108 0 -18  3 5 3  slatedeep
-  box 106 5 -18  7 2 3  iron
+  box 99 0 -24  10 8 8  slatedeep
+  box 101 6 -22  6 2 5  forge
+  box 102 8 -21  4 8 3  slate
+  box 108 0 -14  3 5 3  slatedeep
+  box 106 5 -14  7 2 3  iron
 part far
   box -13 0 -59  2 8 2  trunk
   ball -12 11.3 -58  6 4.800000000000001 6  blossom

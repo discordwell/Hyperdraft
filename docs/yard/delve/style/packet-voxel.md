@@ -52,8 +52,10 @@ in code and takes only the figure finals.
     scenes by `art-runs/yard-delve/style/voxel/compose/world.py`, because a world of blocks is a grid and a grid is a
     loop.
 - **Drawn in code** (the client; `compose/screens.py` on the composed screens):
-  - the cut face of the ground under the stage, as rows of blocks in the place's strata;
-  - the fight's row of blocks, in the place's lit stone, with no keyline; the seam's block carries ore in its face;
+  - the cut face of the ground under the stage, as rows of blocks in the place's strata; the last stratum, the one
+    under the hand, is the place's own ground colour (section 4);
+  - the fight's row of blocks, in the place's lit stone, with no keyline; the seam's block carries its ore as one vein
+    across its face;
   - card frames, intent chips, plates, health bars, status chips, Work, the run bar, the run's rings and marks, the
     home's buttons, every glyph.
 - **Painted**: nothing. Section 12 says how a painted picture is made if one is ever needed.
@@ -70,11 +72,17 @@ Colours from the story (`docs/yard/delve/story/synthesis.md` 5.2, 5.3, 12). The 
 
 | Place | Its plate | Ground and strata | Its dark | Its light | Lead hues on its screen |
 |---|---|---|---|---|---|
-| Act 1, the Long Meadow, at night | `bg.meadow.night` | green turf; under it violet soil, then blue stone | a blue night, never black | a round moon; lampstone, pale green-white, on a post | azure, blue, violet, emerald |
-| Act 2, the King's Stair | `bg.caves.stair` | teal stone; under it grey-green stone, then blue stone; a blue far wall; a still lake | the caves' dark, teal | glow moss; the lake; a watch's lampstone. The stair is the King's own violet stone, the next place's colour climbing into this one | blue, azure, cyan, emerald |
-| Act 3, the Old Country | `bg.oldcountry.hall` | violet paving; under it violet, indigo, then slate blue; orchid walls and doors; rose ore standing out of the floor | the stone sky, indigo | ore-stars in white, gold and a little rose; the valley's roots hanging through | azure, blue, violet, orchid |
-| Home, by day | `bg.home.day` | green turf on violet soil on blue stone; a green hill; a house front of cut blue-grey stone | none | daylight; lit windows; the forge, small | blue, violet, emerald, azure |
+| Act 1, the Long Meadow, at night | `bg.meadow.night` | green turf; under it violet soil, then deep green under the hand | a blue night, never black | a round moon; lampstone, pale green-white, on a post | azure, emerald, violet, cyan |
+| Act 2, the King's Stair | `bg.caves.stair` | teal stone; under it grey-green stone, then deep teal under the hand; a blue far wall; a still lake | the caves' dark, teal | glow moss; the lake; a watch's lampstone. The stair is the King's own violet stone, the next place's colour climbing into this one | cyan, azure, blue, emerald |
+| Act 3, the Old Country | `bg.oldcountry.hall` | violet paving; under it violet, indigo, then deep violet under the hand; orchid walls and doors; rose ore standing out of the floor | the stone sky, indigo | ore-stars in white, gold and a little rose; the valley's roots hanging through | violet, blue, azure, orchid |
+| Home, by day | `bg.home.day` | green turf on violet soil on deep green; a green hill; a house front of cut blue-grey stone | none | daylight; lit windows; the forge, small | emerald, violet, azure, blue |
 | The run (Act 1's layer) | `bg.run.section` | the meadow on top, two rows of violet soil, two of blue stone, the caves' teal at the foot | rock the lamp has not reached is the same ink, shut and darker | the dug tunnels, lamp-lit | azure, blue, emerald, violet |
+
+**The ink under the hand.** The story's grounds go round the wheel: green, teal, violet. The last stratum of each
+place's cut face is that colour, deep, and it runs to the screen's foot, so no two places share the ink under the
+hand: deep green `#2b7d58` under the meadow (`#2f8458` at home, by day), deep teal `#107a8c` under the Stair, deep
+violet `#5c3a98` under the Old Country. The strata are `GROUND` in `compose/screens.py`. On the built fights the lead
+hue is azure on the meadow, with emerald within five points of it, cyan on the Stair and violet in the Old Country.
 
 ## 5. The cast, by silhouette
 
@@ -98,10 +106,10 @@ side by side in `art-runs/yard-delve/style/voxel/sheets/`.
 | Verb | What the player sees |
 |---|---|
 | Gather | Ore, lampstone and bread on the run bar, each its own glyph. The harder way names what it pays: "+3 bluesilver". |
-| Dig | The run is the act's layer cut open: Wren in her own shaft, three ways on ringed, every other face shut rock. A dug cell is a block taken out. The fight's row is blocks of the place's stone, and one carries the seam. |
-| Craft | Keld at her forge by the door. A card's frame is its metal: wood, stone, bluesilver, lake-iron, roots-metal. |
+| Dig | The run is the act's layer cut open: Wren in her own shaft, three ways on ringed, every other face shut rock. A dug cell is a block taken out. The fight's row is blocks of the place's stone, and one carries the seam, a vein of ore across its face. |
+| Craft | Keld by her forge and anvil at home; the two stand between her and Wren, covered by neither. A card's frame is its metal: wood, stone, bluesilver, lake-iron, roots-metal. |
 | Build | The house is blocks, with what was built on it standing beside its door. In a fight a wall, a lampstone or a cairn stands on its block. |
-| Survive the night | The meadow is a blue night under a round moon. A foe the lamp does not reach is dimmed and its intent is a shut eye; a lampstone stands by the row. |
+| Survive the night | The meadow is a blue night under a round moon. Each place's dark is drawn by its rule, and a Lampstone on the row answers it (section 8, "The dark"). |
 | Go deeper | Each place's colour is the next band of the wheel: green, teal, violet. The run's layer shows the next place's ink at its foot. |
 
 ## 7. What belongs to one game, and how the models keep off it
@@ -118,6 +126,7 @@ not (research.md, "Belongs to one game"). Every model and every prompt is held t
 | Its creatures (the green four-legged stalker, the tall black teleporter, slimes, golems, zombies, skeletons, spiders) | Wolves, crawlers, hooded stone folk, a king: our own outlines and colours. The folk are tall and dark with lit eyes, so they keep a hood, a mask, a sash of green and a maul |
 | The square sun and moon; pixel clouds | A round moon; no clouds drawn |
 | A struck figure tinted red and knocked back; death by tipping onto its side in a puff of white smoke | A recoil pose with a wince; defeat is a pose of the figure's own: Wren sits down hard, the King goes to one knee, a beast comes apart at the joints |
+| The ore block: a stone face with square flecks of ore scattered in it | The seam is one vein, a band of joined slabs across its block; ore in a face of the run is one pale lump, or one band on the harder way |
 | The crack overlay on a block being mined; spinning drop cubes; the enchanting glint | None drawn |
 | First-person view; the hotbar; grey bevelled inventory slots; pixel lettering; rows of hearts and drumsticks; a block with a question mark | A side camera; flat dark chips and plates; a rounded sans; one health bar with a number; a shut eye for a hidden intent |
 | Its tool ladder in its colours; the cyan gem tier | Wood, stone, bluesilver (pale periwinkle), lake-iron (jade), roots-metal (rose); no cyan gem |
@@ -133,14 +142,22 @@ Every part of a fight stands where the game's own layout puts it (`fightLayout` 
 - **Intents**: a symbol and a number in a flat chip over the head. A falling pick-head is a hit (`6`, `4×2`), three
   stones are Guard, a horn is the King's call, a shut eye is an intent the dark hides, and `in 1` stands over a told
   arrival.
+- **The dark**, by the mechanic's rule (its section 2.11; story 5.3). A Lampstone that stands on the row, or beside
+  it, lights every foe. With none standing: on the meadow every foe behind the front is dimmed and its intent is a
+  shut eye; in the caves every foe wears the fang, Ravenous; in the Old Country no intent shows. With one standing,
+  every intent is read and no foe is Ravenous or dimmed. The three fights show it: the meadow with no light laid and
+  the Lampstone waiting in the hand, the Stair and the Old Country each with a Lampstone standing on the row. The
+  lampstone on its post in a place's plate is the place's own light, not a laid one. `dark_faults` in
+  `compose/screens.py` holds every composed fight to this.
 - **Plates** under the feet: flat, a health bar with its number, Guard and statuses as chips.
 - **The row**: blocks of the place's lit stone, no keyline; laid cards stand in their blocks; the forecast's marks over
-  them; Work at the far end in Wren's mustard.
+  them; the seam's block shows its vein; Work at the far end in Wren's mustard.
 - **A card**: its frame is its metal. Its rarity is a lozenge on the top edge for each step: one, two, three, and gold
   on a rare card. Its width is pips at its foot. Then its name, its picture and its words.
 - **The run**: three ways on, each ringed on its face; the harder way's ring is rose, with "Harder" and what it pays by
-  name beside it; every other face is shut rock.
-- **The home**: its services in a row of buttons under the house, and Dig on.
+  name beside it; every other face is shut rock. "Home" is a chip on the house, on the page at every size.
+- **The home**: its services in a row of buttons under the house, and Dig on. Wren stands between the lampstone by the
+  door and the forge, and Keld past the anvil.
 
 The cards' words on the composed screens are stand-ins for the mechanic stage's.
 
@@ -198,10 +215,10 @@ toy-block games, as the research measured them; the founder and its spin-offs ar
 - **The cast, 30 pictures.** Red plus orange 3.7% (references 14.8%). Dominant hue blue. Near-black 8.3%. Chroma 30.4
   (references 17.7 to 44.7). Strong colour 80.0%; the floor this sets is 76.3%.
 - **The plates, 5.** The busiest bare plate's figure band is 2.4% (the line 6.6%).
-- **The screens, 20.** Every screen holds 3.94 hues or more (the line 3.83) and is under its width's busy line; the
-  closest is the King's Stair fight with three crawlers, 12.0% at 1024 wide (the line 12.1%). Every one of 56 figures
+- **The screens, 20.** Every screen holds 3.95 hues or more (the line 3.83) and is under its width's busy line; the
+  closest is the King's Stair fight with three crawlers, 11.7% at 1024 wide (the line 12.1%). Every one of 56 figures
   keeps its outline (the weakest median 17.6, the line 14.5). Strong colour is 71% to 89% of a built screen, and
-  near-black at most 1.9%.
+  near-black at most 1.8%. The lowest fifth of each built fight leads in its place's own hue: emerald, cyan, violet.
 - **Coverage** fails, as a style stage's does: 87 of the catalog's 132 keys have no model yet (17 enemies in 89
   poses, 23 cards, 20 places).
 
@@ -210,12 +227,13 @@ toy-block games, as the research measured them; the founder and its spin-offs ar
 Nothing here is painted. The image tool, given words alone, drew a square moon and pixel clouds, which are the
 founder's; given a built render as its reference, it held the look. So a painted picture is always a paint-over: build
 the scene from the models, render it, and pass the render to `yard/tools/art/codex_image.py` as the reference with the
-blocks below. The blocks name no game.
+blocks below. The blocks name no game and none of its signs. A thing named is a pull, so a block says what the look
+has (a rounded head, a round moon) and not the sign it keeps off.
 
 ### Core block
 
 ```
-Style: a small lit diorama built entirely of small cubes. Every figure, rock, tree and patch of ground is made of cubes, each cube one flat colour with no texture, each block a shade lighter or darker than the next. Light falls from above and a little to the left; corners where cubes meet are a little darker; far things fade into the colour of the place's own air. Every figure and near object has a thin deep indigo outline (#2B295E). Cool grounds in strong clear colour: meadow green, night blue, cave teal, violet stone. Pale green-white glowing stones, glowing moss and bright ore are the only lights. No flame, no orange light, no black. Figures are chunky and round-headed, their eyes, nose and cheeks built as cubes in relief: no square heads and no faces drawn flat on a box. A round moon, never a square one; no clouds.
+Style: a small lit diorama built entirely of small cubes. Every figure, rock, tree and patch of ground is made of cubes, each cube one flat colour with no texture, each block a shade lighter or darker than the next. Light falls from above and a little to the left; corners where cubes meet are a little darker; far things fade into the colour of the place's own air. Every figure and near object has a thin deep indigo outline (#2B295E). Cool grounds in strong clear colour: meadow green, night blue, cave teal, violet stone. Pale green-white glowing stones, glowing moss and bright ore are the only lights. No flame, no orange light, no black. Figures are chunky, each head a rounded mass of cubes with its eyes, nose and cheeks built as cubes in relief. The moon is a round disc in a clear sky.
 ```
 
 ### Figure closing

@@ -332,6 +332,9 @@ def run_layer():
     write("props/run_section.vox", m.text())
 
 
+FORGE_X = 99  # the forge's left edge at home, in voxels: nine clear of Wren's right hand
+
+
 def home():
     rnd = random.Random(5)
     m = Model("home", "The house by day: a stone front and a door in the foot of a green hill, a lampstone by it, the larder built beside, Keld's forge and anvil at the door.")
@@ -367,12 +370,13 @@ def home():
     m.box(1 * BLOCK + 3, 0, -6 * BLOCK + 3, 3 * BLOCK - 6, BLOCK, 1, "chest")
     m.box(1 * BLOCK - 1, BLOCK + 4, -6 * BLOCK - 2, 3 * BLOCK + 2, 1, 6, "roofslab")
     m.part("forge")
-    # Keld's forge: a small stone hearth with the one warm light in the game, and the anvil
-    m.box(15 * BLOCK, 0, -4 * BLOCK, 10, 8, 8, "slatedeep")
-    m.box(15 * BLOCK + 2, 6, -4 * BLOCK + 2, 6, 2, 5, "forge")
-    m.box(15 * BLOCK + 3, 8, -4 * BLOCK + 3, 4, 8, 3, "slate")
-    m.box(18 * BLOCK, 0, -3 * BLOCK, 3, 5, 3, "slatedeep")
-    m.box(18 * BLOCK - 2, 5, -3 * BLOCK, 7, 2, 3, "iron")
+    # Keld's forge: a small stone hearth with the one warm light in the game, and the anvil a step nearer at its corner.
+    # The two stand between where Wren stands and where Keld does (screens.py HOME_STANDS), covered by neither.
+    m.box(FORGE_X, 0, -4 * BLOCK, 10, 8, 8, "slatedeep")
+    m.box(FORGE_X + 2, 6, -4 * BLOCK + 2, 6, 2, 5, "forge")
+    m.box(FORGE_X + 3, 8, -4 * BLOCK + 3, 4, 8, 3, "slate")
+    m.box(18 * BLOCK, 0, -2 * BLOCK - 2, 3, 5, 3, "slatedeep")
+    m.box(18 * BLOCK - 2, 5, -2 * BLOCK - 2, 7, 2, 3, "iron")
     m.part("far")
     for i, x in enumerate([-12, 124, 138, 150]):
         tree(m, x, -58 - (i % 2) * 8, 8 + i % 3, leaf="blossom" if i % 2 == 0 else "leaf", deep="blossomdeep" if i % 2 == 0 else "leafdeep", r=6)
@@ -588,7 +592,7 @@ def scenes():
         f"camera px {FIGHT_PX} turn 0 pitch 9 ss 2",
         f"origin 0.02 {ORIGIN_Y}",
         "sky #5f9ee8 #bfe0f8 horizon 0.95",
-        "point 96 8 -21 #ffd890 16 strength 1.2",
+        f"point {FORGE_X + 6} 8 -21 #ffd890 16 strength 1.2",
         "object ../props/home.vox fog #a6cdee 30 170 0.5",
     ])
     def card_scene(file, what, prop, cx, cy, px, place, extra=(), turn=14, pitch=18):

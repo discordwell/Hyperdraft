@@ -440,17 +440,31 @@ def intent(cv, box, cx, y, parts):
 def block(cv, x, y, w, ink, s, seam=False):
     """One block of the course, drawn in code: a cut block of the place's lit stone with no keyline (a card or a figure
     has the line; the ground's own blocks do not), its face sunk a shade inside a rim, its foot a shade down. The
-    seam's block carries ore in its face."""
+    seam's block carries its ore as a vein."""
     f = hexc(ink)
     X, Y, Wd = x * SS, y * SS, w * SS
     cv.d.rounded_rectangle((X, Y, X + Wd, Y + Wd), 3 * s * SS, fill=mix(f, INK["line"], 0.1))
     cv.d.rounded_rectangle((X, Y, X + Wd, Y + Wd * 0.9), 3 * s * SS, fill=f)
     cv.d.rounded_rectangle((X + Wd * 0.16, Y + Wd * 0.18, X + Wd * 0.84, Y + Wd * 0.76), 2 * s * SS, fill=mix(f, INK["line"], 0.1))
     if seam:
-        u = w * 0.07
-        for (a, b) in [(3, 8), (5, 7), (6, 6), (8, 4), (4, 4), (8, 8)]:
-            cv.rect(x + a * u, y + b * u, u, u, INK["paper"])
-        cv.rect(x + 5.5 * u, y + 3 * u, u * 1.4, u, INK["coin"])
+        vein(cv, x + w * 0.16, y + w * 0.18, w * 0.68, w * 0.58)
+
+
+# A vein, in a unit box: thin slabs of ore that run across the rock and wander up and down, each joined to the next,
+# so the ore is one band from side to side and never loose flecks in a stone face (one game's ore block: packet
+# section 7).
+VEIN = [(0.0, 0.6, 0.27, 0.2), (0.2, 0.44, 0.27, 0.2), (0.4, 0.56, 0.27, 0.2), (0.6, 0.38, 0.27, 0.2), (0.8, 0.22, 0.2, 0.2)]
+
+
+def vein(cv, x, y, w, h, ink=INK["paper"], foot=INK["ore"], glint=INK["coin"]):
+    """The seam's ore in a w-by-h box at (x, y): one band, pale with the ore's ink along its foot, one glint in it."""
+    for (a, b, c, d) in VEIN:
+        cv.rect(x + a * w, y + b * h, c * w, d * h, foot)
+    for (a, b, c, d) in VEIN:
+        cv.rect(x + a * w, y + b * h, c * w, d * h * 0.72, ink)
+    if glint is not None:
+        a, b, c, d = VEIN[3]
+        cv.rect(x + (a + c * 0.3) * w, y + (b + d * 0.1) * h, c * w * 0.34, d * h * 0.5, glint)
 
 
 def course(cv, box, L, ink, seam_at, laid_cards, marks):
@@ -509,39 +523,68 @@ def rim(cv, box, L, place):
 # ---- the grounds -------------------------------------------------------------------------------------------------
 
 # Each place's inks for what is drawn in code: the course's lit stone, the lip of the floor's front, and the strata of the
-# cut face under the stage (each stratum its ink and its rows; the last runs to the screen's foot). The palette's own colours.
+# cut face under the stage (each stratum its ink and its rows; the last runs to the screen's foot, so it is the ink
+# under the hand). The last stratum is the place's own ground colour, deep, and no two places share it: the story's
+# grounds go round the wheel, green, teal, violet (its 5.2), and so do the pages under the three hands. Home is the
+# meadow by day.
 GROUND = {
-    "meadow": dict(course="#8aa0cf", lip="#26774f", strata=[("#6f5796", 3), ("#5560b4", 99)]),
-    "caves": dict(course="#56aea2", lip="#22706f", strata=[("#2a7f68", 2), ("#5562b4", 99)]),
-    "hall": dict(course="#b094e6", lip="#623e9e", strata=[("#6a4cb4", 2), ("#5450a8", 2), ("#4466a8", 99)]),
-    "home": dict(course="#6270c8", lip="#2f8458", strata=[("#7a5c9a", 3), ("#6270c8", 99)]),
+    "meadow": dict(course="#8aa0cf", lip="#26774f", strata=[("#6f5796", 3), ("#2b7d58", 99)]),
+    "caves": dict(course="#56aea2", lip="#22706f", strata=[("#2a7f68", 2), ("#107a8c", 99)]),
+    "hall": dict(course="#b094e6", lip="#623e9e", strata=[("#6a4cb4", 2), ("#5450a8", 2), ("#5c3a98", 99)]),
+    "home": dict(course="#6270c8", lip="#2f8458", strata=[("#7a5c9a", 3), ("#2f8458", 99)]),
 }
+
+# The dark on a fight's screen is the mechanic's rule (its section 2.11; story 5.3), and `dark_faults` holds every
+# fight here to it. A Lampstone that stands on the course, or beside it, lights every foe. With no light standing: on
+# the meadow every foe behind the front is unread; in the caves every foe is Ravenous (the fang); in the Old Country
+# no foe is read. With one standing: every intent is read and nothing is Ravenous.
+DARK = {"meadow": "behind", "caves": "ravenous", "hall": "all"}
 
 FIGHTS = {
     "meadow": dict(
         title="The Long Meadow", plate="bg.meadow.night", hp=52, hp_max=70,
-        # the second wolf stands past the lamp's reach: dimmed, its intent unread, beside one that is lit
+        # no light is laid, so the wolf behind the front is dimmed and unread; the Lampstone waits in the hand
         foes=[("delve_wolf", "idle", [("g", "hit"), ("t", "6")], 18, 18, (), 0, 0.0), ("delve_wolf", "attack", [("g", "unread")], 14, 18, ([("g", "rime"), ("t", "1")],), 0, 0.3)],
         told=[("delve_wolf", "idle")],
         length=4, laid=[(0, "cairn"), (1, "pick")], marks=[(1, [("g", "hit"), ("t", "9")])], seam=3,
-        hand=["pick", "wall", "lode", "lamp"], beside="lamp", guard=0,
+        hand=["pick", "wall", "lode", "lamp"], beside=None, guard=0,
     ),
     "caves": dict(
         title="The King's Stair", plate="bg.caves.stair", hp=44, hp_max=74,
-        foes=[("delve_crawler", "idle", [("g", "hit"), ("t", "4×2")], 21, 24, ([("g", "fang"), ("t", "+2")],), 0, 0.0), ("delve_crawler", "attack", [("g", "hit"), ("t", "5")], 24, 24, ([("g", "fang"), ("t", "+2")],), 0, 0.0), ("delve_crawler", "idle", [("g", "guard"), ("t", "6")], 24, 24, (), 0, 0.0)],
+        # a Lampstone stands on the course, so the crawlers are settled: none is Ravenous
+        foes=[("delve_crawler", "idle", [("g", "hit"), ("t", "4×2")], 21, 24, (), 0, 0.0), ("delve_crawler", "attack", [("g", "hit"), ("t", "5")], 24, 24, (), 0, 0.0), ("delve_crawler", "idle", [("g", "guard"), ("t", "6")], 24, 24, (), 0, 0.0)],
         told=[],
         length=5, laid=[(0, "lamp"), (1, "wall"), (2, "pick2")], marks=[(2, [("g", "hit"), ("t", "9")])], seam=4,
         hand=["cairn", "pick2", "lode", "lamp"], beside=None, guard=5,
     ),
     "hall": dict(
         title="The Old Country", plate="bg.oldcountry.hall", hp=61, hp_max=78,
-        # the King calls his folk up in front of him (LN45): a horn and a number beside his blow
+        # the King calls his folk up in front of him (LN45): a horn and a number beside his blow. Every intent is read
+        # because a Lampstone stands on the course; without it none would be
         foes=[("delve_household", "idle", [("g", "hit"), ("t", "9")], 30, 30, (), 0, 0.0), ("delve_household", "attack", [("g", "guard"), ("t", "8")], 30, 30, (), 4, 0.0), ("delve_stowe", "idle", [("g", "call"), ("t", "2"), ("g", "hit"), ("t", "14")], 210, 240, (), 0, 0.0)],
         told=[],
-        length=6, laid=[(0, "cairn"), (1, "lode2"), (2, "pick2"), (3, "pick2")], marks=[(2, [("g", "hit"), ("t", "11")]), (3, [("g", "hit"), ("t", "11")])], seam=5,
+        length=6, laid=[(0, "lamp"), (1, "cairn"), (2, "lode2"), (3, "pick2")], marks=[(3, [("g", "hit"), ("t", "11")])], seam=5,
         hand=["wall", "lamp", "cairn", "pick2"], beside=None, guard=0,
     ),
 }
+
+
+def dark_faults(fights=None):
+    """Where a fight's screen draws the dark against its rule: a list of faults, empty when every fight keeps it."""
+    out = []
+    for place, f in (fights or FIGHTS).items():
+        lit = f["beside"] == "lamp" or any(cid == "lamp" for (_, cid) in f["laid"])
+        for i, (fid, _pose, parts, _hp, _hpm, statuses, _guard, dim) in enumerate(f["foes"]):
+            unread = ("g", "unread") in parts
+            ravenous = any(("g", "fang") in st for st in statuses)
+            hidden = not lit and (DARK[place] == "all" or (DARK[place] == "behind" and i > 0))
+            if unread != hidden:
+                out.append(f"{place}: foe {i + 1} is {'unread' if unread else 'read'} with {'a' if lit else 'no'} light standing")
+            if dim > 0 and not hidden:
+                out.append(f"{place}: foe {i + 1} is dimmed and the dark does not hide it")
+            if ravenous != (not lit and DARK[place] == "ravenous"):
+                out.append(f"{place}: foe {i + 1} is {'Ravenous' if ravenous else 'settled'} with {'a' if lit else 'no'} light standing")
+    return out
 
 
 def shade(c, key, amount=0.06):
@@ -738,6 +781,30 @@ def fit_slab(W, H, top, pl):
     return im, k, x0, y0
 
 
+RUN_HILL = 3  # the house's hill, in blocks over the turf (world.run_layer)
+
+
+def run_home_chip(proj, built, s):
+    """Where the run's Home chip goes, its middle and its top. Built: over the house, as the plate's camera sees it.
+    Drawn flat: on the house's own hill, between its roof and the hill's top, so it is on the page at every size."""
+    x = (world.RUN["house"] + 0.5) * world.BLOCK
+    if built:
+        hx, hy = proj(x, 3.2 * world.BLOCK, 0)
+        return hx, hy - 50 * s
+    hx, hy = proj(x, (RUN_HILL + 1) * world.BLOCK - 3.5, 0)
+    return hx, hy - 16 * s
+
+
+def heap(vrect, x, y, h, r, ink, key):
+    """A tree drawn flat: a thin trunk and a round heap of leaf cubes, each cube its own shade. `vrect` draws in voxels."""
+    vrect(x - 1, y, 2, h, hexc("#6a6290"))
+    cy = y + h + r * 0.55
+    for i in range(math.floor(-r), math.ceil(r)):
+        for j in range(math.floor(-r * 0.8), math.ceil(r * 0.8)):
+            if ((i + 0.5) / r) ** 2 + ((j + 0.5) / (r * 0.8)) ** 2 <= 1:
+                vrect(x + i, cy + j, 1, 1, shade(ink, key * 977 + i * 31 + j, 0.1))
+
+
 def run_screen(W, H, built):
     box = Box(W, H)
     s = box.s
@@ -750,9 +817,12 @@ def run_screen(W, H, built):
         ox, oy = x0 + RUN_ORIGIN[0] * PLATE[0] * k, y0 + RUN_ORIGIN[1] * PLATE[1] * k
         t, p = math.radians(RUN_TURN), math.radians(RUN_PITCH)
     else:
-        # the asked step's layer is a flat cut, seen straight on, in the same inks
-        rpx = min(W * 0.86 / (R["cols"] * B), (H - bar_h) * 0.66 / ((R["rows"] + 1) * B))
-        ox, oy = (W - R["cols"] * B * rpx) / 2, bar_h + (H - bar_h) * 0.3
+        # the asked step's layer is a flat cut, seen straight on, in the same inks: the house's hill, the turf and the
+        # layer's rows fill the page under the bar, so the house and its name are on the page at every size
+        tall = RUN_HILL + 1 + R["rows"]
+        rpx = min(W * 0.86 / (R["cols"] * B), (H - bar_h) * 0.9 / (tall * B))
+        ox = (W - R["cols"] * B * rpx) / 2
+        oy = bar_h + (H - bar_h - tall * B * rpx) / 2 + (RUN_HILL + 1) * B * rpx
         t, p = 0.0, 0.0
 
     def proj(x, y, z):
@@ -792,18 +862,37 @@ def run_screen(W, H, built):
                     d.rectangle((cx - bw * 0.3, cy - bw * 0.2, cx + bw * 0.3, cy + bw * 0.2), fill=hexc("#3a3f86"))
                     d.rectangle((cx - bw * 0.2, cy - 3 * s, cx - bw * 0.1, cy + 3 * s), fill=hexc("#e8fff8"))
                     d.rectangle((cx + bw * 0.1, cy - 3 * s, cx + bw * 0.2, cy + 3 * s), fill=hexc("#e8fff8"))
-                elif kk in ("vein", "ore"):
-                    for (a, b) in [(-0.25, -0.2), (0, 0), (0.2, 0.15), (-0.1, 0.25), (0.25, -0.25)]:
-                        d.rectangle((cx + a * bw, cy + b * bw, cx + a * bw + bw * 0.1, cy + b * bw + bw * 0.1), fill=hexc("#a9c4f2"))
+                elif kk == "vein":  # a band of ore across the face, as the seam's block has it on a fight
+                    for (a, b, c2, d2) in VEIN:
+                        d.rectangle((x + (0.2 + a * 0.6) * bw, y + (0.22 + b * 0.56) * bw, x + (0.2 + (a + c2) * 0.6) * bw, y + (0.22 + (b + d2) * 0.56) * bw), fill=hexc("#a9c4f2"))
+                elif kk == "ore":  # a glint: one pale lump, as the built layer has it
+                    d.rectangle((cx - bw * 0.16, cy - bw * 0.02, cx + bw * 0.18, cy + bw * 0.16), fill=hexc("#a9c4f2"))
+                    d.rectangle((cx + bw * 0.02, cy - bw * 0.18, cx + bw * 0.18, cy), fill=hexc("#a9c4f2"))
                 elif kk == "chest":
                     d.rectangle((cx - bw * 0.25, cy - bw * 0.1, cx + bw * 0.2, cy + bw * 0.25), fill=hexc("#4f7fc0"), outline=hexc("#f0c64e"))
                 elif kk == "lamp":
                     d.rectangle((cx - bw * 0.12, cy - bw * 0.2, cx + bw * 0.12, cy + bw * 0.15), fill=hexc("#d8ffe8"))
-        hx, hy = proj((R["house"] - 2) * B, 0, 0)
-        d.polygon([(hx, hy - bw), (hx + 2.5 * bw, hy - 3 * bw), (hx + 5 * bw, hy - bw)], fill=hexc("#3f9f6a"))
-        hx2, _ = proj((R["house"] - 1) * B, 0, 0)
-        d.rectangle((hx2, hy - bw * 2.5, hx2 + 3 * bw, hy - bw), fill=hexc("#8aa0cf"))
-        d.rectangle((hx2 + bw * 1.2, hy - bw * 2.1, hx2 + bw * 1.8, hy - bw), fill=hexc("#7c6fb0"))
+        # the house in the foot of its hill, as blocks: world.run_layer's own numbers, seen straight on
+        hc = R["house"]
+
+        def vrect(x0, y0, w, h, fill):
+            (xa, ya), (xb, yb) = proj(x0, y0 + h, 0), proj(x0 + w, y0, 0)
+            d.rectangle((xa, ya, xb, yb), fill=fill)
+
+        for i, x in enumerate([5, 13, 74, 82, 90]):
+            heap(vrect, x, B, 6 + i % 3, 3.5, hexc("#f0a0c4" if i % 2 else "#2f8a6a"), i)
+        for c in range(hc - 4, hc + 5):
+            h = RUN_HILL - abs(c - hc) * 2 // 3
+            for by in range(1, h + 1):
+                vrect(c * B, by * B, B, B, shade(hexc("#5cc07e" if by == h else "#3f9f6a"), c * 31 + by))
+        for i in range(3):
+            vrect((hc - 1 + i) * B, B, B, B, shade(hexc("#8aa0cf"), i * 7 + 1))
+            vrect((hc - 1 + i) * B, 2 * B, B, 3, shade(hexc("#8aa0cf"), i * 7 + 2))
+        vrect((hc - 1) * B - 1, B + 9, 3 * B + 2, 2, hexc("#5c6fa8"))
+        vrect(hc * B + 1, B, 4, 7, hexc("#7c6fb0"))
+        vrect((hc - 1) * B + 1, B + 4, 3, 3, hexc("#e8fff0"))
+        vrect((hc + 2) * B + 3, B, 2, 4, hexc("#4b6197"))
+        vrect((hc + 2) * B + 2, B + 4, 4, 4, hexc("#d8ffe8"))
     cv = Canvas(base)
     # Wren where she stands, in the tunnel
     c, r = R["at"]
@@ -819,14 +908,75 @@ def run_screen(W, H, built):
         if hard:
             chip(cv, x + rr + 8 * s, y - 40 * s, 32 * s, [("t", "Harder", INK["rare"])], center=False)
             chip(cv, x + rr + 8 * s, y, 32 * s, [("g", "ore"), ("t", "+3 bluesilver")], center=False)
-    hx, hy = proj((R["house"] + 0.5) * B, 3.2 * B, 0)
-    chip(cv, hx, hy - 50 * s, 32 * s, [("t", "Home")], face=hexc("#36374a", 230))
+    hx, hy = run_home_chip(proj, built, s)
+    cw = chip(cv, hx, hy, 32 * s, [("t", "Home")], face=hexc("#36374a", 230))
+    cv.home_chip = (hx - cw / 2, hy, hx + cw / 2, hy + 32 * s)  # the chip's box, for the style's test
     bar(cv, box, "The Long Meadow", 52, 70)
     cv.flush()
     return cv
 
 
 # ---- the home ----------------------------------------------------------------------------------------------------
+
+
+# Where Wren and Keld stand at home, in the plate's voxels from its left: Wren between the lampstone by the door and
+# the forge, Keld past the anvil, so the forge and the anvil (craft's place in the look) stand clear of both.
+HOME_STANDS = (87.5, 121)
+
+
+def flat_home(W, H, gy, vox, ox):
+    """The asked step's home, drawn flat in code as blocks: the hill, the house, the larder, the lampstone, the forge and
+    the anvil where world.home() builds them (its own numbers, in voxels), seen straight on, each block its own shade."""
+    B = world.BLOCK
+    fog = hexc("#a6cdee")
+    im = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(im)
+    for j in range(H):
+        d.line([(0, j), (W, j)], fill=mix(hexc("#5f9ee8"), hexc("#bfe0f8"), min(1, j / (gy * 1.0))))
+
+    def vrect(x0, y0, w, h, fill):
+        d.rectangle((ox + x0 * vox, gy - (y0 + h) * vox, ox + (x0 + w) * vox, gy - y0 * vox), fill=fill)
+
+    def blocks(bx, by, ink, key=0, far=0.0):
+        vrect(bx * B, by * B, B, B, mix(shade(hexc(ink), bx * 31 + by * 17 + key), fog, far))
+
+    for i, x in enumerate([-12, 124, 138, 150]):  # the far trees, in the day's air
+        heap(vrect, x, 0, 8 + i % 3, 6, mix(hexc("#f0a0c4" if i % 2 == 0 else "#2f8a6a"), fog, 0.4), i)
+    for bx in range(18, world.X1):  # the far swell of the meadow
+        for by in range(max(0, int(2 + world.noise(bx, 3.0)))):
+            blocks(bx, by, "#3f9f6a", 5, far=0.45)
+    for bx in range(world.X0, 20):  # the hill
+        h = max(0, int(6.4 - abs(bx - 8) * 0.52))
+        for by in range(h):
+            blocks(bx, by, "#5cc07e" if by == h - 1 else ("#3f9f6a" if (bx + by) % 3 else "#2f8458"), far=0.1)
+    for bx in range(5, 12):  # the house's front, of cut stone
+        for by in range(3):
+            blocks(bx, by, "#8aa0cf" if (bx + by) % 4 else "#7088b8", 3)
+    vrect(5 * B - 2, 3 * B, 7 * B + 4, 3, hexc("#5c6fa8"))
+    vrect(5 * B - 2, 3 * B + 3, 7 * B + 4, 1, hexc("#8aa0cf"))
+    vrect(8 * B - 2, 0, 10, 13, hexc("#5f5496"))
+    vrect(8 * B - 1, 0, 8, 12, hexc("#7c6fb0"))
+    vrect(8 * B + 5, 6, 1, 2, hexc("#f0c64e"))
+    for wx in (6 * B - 1, 10 * B + 2):
+        vrect(wx, 7, 6, 6, hexc("#5f5496"))
+        vrect(wx + 1, 8, 4, 4, hexc("#e8fff0"))
+    vrect(11 * B + 5, 0, 2, 4, hexc("#4b6197"))  # the lampstone by the door
+    vrect(11 * B + 4, 4, 4, 4, hexc("#d8ffe8"))
+    vrect(11 * B + 5, 8, 2, 1, hexc("#4b6197"))
+    for i in range(3):  # the larder
+        vrect((1 + i) * B, 0, B, B + 4, shade(hexc("#8aa0cf"), i * 13 + 2))
+    vrect(1 * B + 3, 0, 3 * B - 6, B, hexc("#4f7fc0"))
+    vrect(1 * B - 1, B + 4, 3 * B + 2, 1, hexc("#5c6fa8"))
+    fx = world.FORGE_X  # Keld's forge and her anvil
+    vrect(fx, 0, 10, 8, hexc("#4b6197"))
+    vrect(fx + 2, 6, 6, 2, hexc("#ffd27a"))
+    vrect(fx + 3, 8, 4, 8, hexc("#5f78ad"))
+    vrect(18 * B, 0, 3, 5, hexc("#4b6197"))
+    vrect(18 * B - 2, 5, 7, 2, hexc("#9fb0d0"))
+    b = B * vox
+    d.rectangle((0, gy, W, gy + b * 0.5), fill=hexc("#3f9f6a"))
+    flat_strata(d, W, H, gy + b * 0.5, GROUND["home"], b)
+    return im
 
 
 def home_screen(W, H, built):
@@ -840,31 +990,12 @@ def home_screen(W, H, built):
     if built:
         base = built_base(W, H, "bg.home.day", "home", box.y(L["ground"] + 8), k)
     else:
-        base = Image.new("RGBA", (W, H))
-        d = ImageDraw.Draw(base)
-        for j in range(H):
-            d.line([(0, j), (W, j)], fill=mix(hexc("#5f9ee8"), hexc("#bfe0f8"), min(1, j / (gy * 1.0))))
-        b = world.BLOCK * vox
-        for i, bx in enumerate([-1.5, 21.0, 23.5, 25.5]):
-            cx0, r0 = bx * b, 2.0 * b
-            d.rectangle((cx0 - 0.15 * b, gy - 3.0 * b, cx0 + 0.15 * b, gy), fill=hexc("#6a6290"))
-            d.ellipse((cx0 - r0, gy - 3.0 * b - r0, cx0 + r0, gy - 3.0 * b + r0 * 0.8), fill=hexc("#f0a0c4" if i % 2 == 0 else "#2f8a6a"))
-        cxh = 8.5 * b
-        d.pieslice((cxh - 11 * b, gy - 6.4 * b, cxh + 11 * b, gy + 6.4 * b), 180, 360, fill=hexc("#3f9f6a"))
-        d.rectangle((5 * b, gy - 3 * b, 12 * b, gy), fill=hexc("#8aa0cf"))
-        d.rectangle((4.7 * b, gy - 3.6 * b, 12.3 * b, gy - 3 * b), fill=hexc("#5c6fa8"))
-        d.rectangle((7.7 * b, gy - 2.1 * b, 9.3 * b, gy), fill=hexc("#7c6fb0"))
-        for wx in (5.9, 10.4):
-            d.rectangle((wx * b, gy - 2.1 * b, (wx + 0.8) * b, gy - 1.3 * b), fill=hexc("#e8fff0"))
-        d.rectangle((1 * b, gy - 1.6 * b, 4 * b, gy), fill=hexc("#8aa0cf"))
-        d.rectangle((15 * b, gy - 1.4 * b, 16.6 * b, gy), fill=hexc("#4b6197"))
-        g = GROUND["home"]
-        d.rectangle((0, gy, W, gy + b * 0.5), fill=hexc("#3f9f6a"))
-        flat_strata(d, W, H, gy + b * 0.5, g, b)
+        base = flat_home(W, H, gy, vox, PLATE[0] * 0.02 * k)
     cv = Canvas(base)
     ox = PLATE[0] * 0.02 * k
-    cv.stand("player", "idle", ox + 87 * vox, gy, hero_h)
-    cv.stand("smith", "idle", ox + 121 * vox, gy, hero_h * MANIFEST["characters"]["smith"]["height"] / MANIFEST["characters"]["player"]["height"])
+    wren, keld = HOME_STANDS
+    cv.stand("player", "idle", ox + wren * vox, gy, hero_h)
+    cv.stand("smith", "idle", ox + keld * vox, gy, hero_h * MANIFEST["characters"]["smith"]["height"] / MANIFEST["characters"]["player"]["height"])
     # the services, a row of buttons under the house, each named by what it is; Dig on, the way down, at the end
     hb = box.y(L["band_top"]) + 30 * s
     names = [("Rest", "bread"), ("Forge", "ore"), ("Build", "guard"), ("Trade", "coin"), ("Deck", "deck")]

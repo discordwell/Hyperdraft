@@ -30,8 +30,8 @@ colour lakeiron   #56ac9b
 colour rootsmetal #d283a5
 
 # the King and his folk
-colour kingskin   #7f93c8
-colour kingdeep   #6576a9
+colour villainskin #7f93c8
+colour villaindeep #6576a9
 colour mantle     #4c977c
 colour mantledeep #2c7963
 colour beard      #e6e2f2
@@ -40,7 +40,7 @@ colour crown      #ebc76c
 colour crowndeep  #c9a355
 colour orerose    #d47b99 glow 0.3
 colour orewhite   #f4f6ff glow 0.6
-colour kingeye    #fff3b8 glow 1
+colour villaineye #fff3b8 glow 1
 colour folkstone  #6e6282 jitter 0.05
 colour folkdeep   #5c5170
 colour folkmask   #d7dcf2
