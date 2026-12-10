@@ -5,11 +5,22 @@ import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useTip } from "./Tip.tsx";
 
+/**
+ * What the button's tooltip says (docs/yard/harness/WORDS.md): what an undo would do, or why there is none, in words a
+ * player would be told. Regression (ask T7-undo-start, the second game's slice, 2026-12-09): at every fight's start it
+ * read "Nothing to take back: the last step showed something new.", where nothing had been played, and the reason was
+ * the engine's.
+ */
+export function undoLine(depth: number, why: "yet" | "kept"): string {
+  if (depth > 0) return "Takes back your last play.";
+  return why === "kept" ? "You can't take back your last move, because it showed you something you hadn't seen." : "Nothing to undo yet.";
+}
+
 export function UndoButton(props: { readonly style?: CSSProperties }) {
   const store = useStore();
   const snap = useSnap();
   const n = snap.shell.undoDepth;
-  const tip = useTip({ title: "Undo", line: n > 0 ? "Takes back your last play." : "Nothing to take back: the last step showed something new.", key: "Ctrl+Z" });
+  const tip = useTip({ title: "Undo", line: undoLine(n, store.nothingToUndo()), key: "Ctrl+Z" });
   return (
     <button type="button" {...tip} data-control="undo" disabled={n === 0 || snap.shell.busy} aria-label="Undo" onClick={() => store.send({ kind: "undo" })} style={props.style}>
       <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">

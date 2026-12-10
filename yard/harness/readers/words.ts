@@ -11,9 +11,11 @@
 // A route is every line a player reads, once, in the order a run meets it:
 // - the recorded pages (a client the shell draws), at one size, in a run's order read off their tags (the title and its
 //   drawers, the new run, the introduction, the run by act, the ending), each page's words in reading order: its story
-//   lines, and the game's own words (headings, buttons, notes, prompts, and what a control says on hover). Card names
-//   and card text are not read, nor a card's face on a control: names keep the game's own way of talking (WORDS.md),
-//   and card text is held to its effects (BRIEF 5.4). A control whose hover words hold its face is read by them alone;
+//   lines, the game's names (a person, an enemy, a place, a step: any string the game's content or story names a thing
+//   by), and the game's own words (headings, buttons, notes, prompts, and what a control says on hover). Card text and
+//   a card's face on a control are not read: card text is held to its effects (BRIEF 5.4). A name keeps the game's own
+//   way of talking (WORDS.md rule 9), and is read as a name. A control whose hover words hold its face is read by them
+//   alone;
 // - then the telling between encounters (the pack's export the manifest names `story`), on one dealt run, each line not
 //   already drawn on a recorded page, with the screen it is on told in words;
 // - or a route written as screens (`## N. title`, the picture in an italic line, each line a `> ` line), as the first
@@ -27,6 +29,8 @@ import type { Story } from "../../packages/lint/src/story/types.ts";
 import { dealRun, linesOf } from "../../packages/lint/src/story/runs.ts";
 import { INTRO_TAG } from "../../packages/shell/src/page.ts";
 import type { Answer, Grade, Words } from "./types.ts";
+import type { Voice } from "./voice.ts";
+import { isPeriodWord, periodWordsIn, readVoice } from "./voice.ts";
 
 // ---- a route -------------------------------------------------------------------------------------------------------
 
@@ -37,8 +41,11 @@ export type Said = {
   /** Where the line stands and what it says, stable across runs: a cache key is made from it and what precedes it. */
   readonly key: string;
   readonly text: string;
-  /** `story`: a line spoken or told. `own`: the game's own words to the player (a heading, a button, a note, a hover). */
-  readonly kind: "story" | "own";
+  /**
+   * `story`: a line spoken or told. `name`: the game's name for a person, an enemy, a card, a place or a step. `own`: the
+   * game's own words to the player (a heading, a button, a note, a hover).
+   */
+  readonly kind: "story" | "own" | "name";
   /** Who the screen shows saying it, when the route knows; null for the game's own words and untold speakers. */
   readonly by: string | null;
   /** What it is, in a player's words: "a line of the story", "a button", "a note on the screen", "what a control says when pointed at". */
@@ -53,6 +60,10 @@ export type Said = {
 export type Route = {
   readonly game: string;
   readonly lines: readonly Said[];
+  /** The game's period and trade, as its voice page states them (voice.ts); absent, none is stated. */
+  readonly voice?: Voice;
+  /** The game's names, as its content and story give them: a string a page shows that is one is read as a name. */
+  readonly names?: readonly string[];
   /** What the route was read from, and what it could not read, in words. */
   readonly from: readonly string[];
   readonly blind: readonly string[];
@@ -81,8 +92,11 @@ function placeOf(p: Page, index: number): readonly [number, number, number] {
 const STORY_KINDS = new Set(["story", "line"]);
 const OWN_KINDS: Readonly<Record<string, string>> = { screen: "words on the screen: a heading, a button or a note", prompt: "what the screen asks the player to do", tooltip: "a note that shows when the player points at something" };
 
-/** A page's lines in reading order: its story lines and the game's own words, each once. */
-export function pageLines(p: Page): readonly Said[] {
+/** What a name is, in a player's words. */
+export const AS_NAME = "a name the game gives: a person, an enemy, a card, a place or a step";
+
+/** A page's lines in reading order: its story lines, the game's names and its own words, each once. */
+export function pageLines(p: Page, names: ReadonlySet<string> = new Set()): readonly Said[] {
   if (!isV2(p.facts)) return [];
   const f = p.facts as FrameFactsV2;
   const runs: { y: number; x: number; said: Omit<Said, "key"> }[] = [];
@@ -91,7 +105,8 @@ export function pageLines(p: Page): readonly Said[] {
   for (const t of f.text) {
     const kind = STORY_KINDS.has(t.kind) ? "story" : Object.hasOwn(OWN_KINDS, t.kind) ? "own" : null;
     if (kind === null || !hasWords(t.text)) continue;
-    runs.push({ y: t.box.y, x: t.box.x, said: { text: t.text, kind, by: null, as: kind === "story" ? "a line of the story" : OWN_KINDS[t.kind]!, shown, screen } });
+    const name = kind === "own" && names.has(normal(t.text));
+    runs.push({ y: t.box.y, x: t.box.x, said: { text: t.text, kind: name ? "name" : kind, by: null, as: kind === "story" ? "a line of the story" : name ? AS_NAME : OWN_KINDS[t.kind]!, shown, screen } });
   }
   // A control that is a card (a card's middle inside its box) shows the card's face: a name and numbers, not read.
   const inside = (b: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, x: number, y: number) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
@@ -101,6 +116,9 @@ export function pageLines(p: Page): readonly Said[] {
   const within = (face: string, aria: string | null) => aria !== null && wordsOf(face).every((w) => wordsOf(aria).includes(w));
   for (const c of f.controls) {
     if (!c.shown) continue;
+    // A button or a link is the game's own words to the player even when its label is one of the game's names: it says
+    // what the player does, and a period word on it fails by rule (the HH check, 2026-12-09: "YARD BULL" on a button
+    // was read as the enemy Yard Bull's name and passed the rule).
     if (hasWords(c.text) && !isCard(c.box) && !within(c.text, c.aria)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.text, kind: "own", by: null, as: c.kind === "link" ? "a link" : "a button", shown, screen } });
     // What a control says when pointed at or read aloud, where it says more than its face.
     if (c.aria !== null && hasWords(c.aria) && normal(c.aria) !== normal(c.text)) runs.push({ y: c.box.y, x: c.box.x, said: { text: c.aria, kind: "own", by: null, as: "what a control says when the player points at it", shown, screen } });
@@ -117,15 +135,16 @@ export function pageLines(p: Page): readonly Said[] {
   return out;
 }
 
-/** The recorded pages' lines, in a run's order, each string once where it first shows. */
-export function pagesRoute(game: string, set: FactsSet): Route {
+/** The recorded pages' lines, in a run's order, each string once where it first shows; `names`, the game's names. */
+export function pagesRoute(game: string, set: FactsSet, names: readonly string[] = []): Route {
+  const named = new Set(names.map(normal));
   const pages = [...set.pages()].filter((p) => p.size === WORDS_SIZE);
   const v1 = pages.filter((p) => !isV2(p.facts)).length;
   const placed = pages.map((p, i) => ({ p, at: placeOf(p, i) })).sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.at[2] - b.at[2]);
   const seen = new Set<string>();
   const lines: Said[] = [];
   for (const { p } of placed)
-    for (const s of pageLines(p)) {
+    for (const s of pageLines(p, named)) {
       if (seen.has(s.key)) continue;
       seen.add(s.key);
       lines.push(s);
@@ -133,6 +152,7 @@ export function pagesRoute(game: string, set: FactsSet): Route {
   return {
     game,
     lines,
+    ...(names.length === 0 ? {} : { names }),
     from: [`${pages.length - v1} recorded pages at ${WORDS_SIZE}, ${set.build}`],
     blind: v1 > 0 ? [`${v1} pages of a client with its own build: its facts do not say which words are story and which the game's own, so they are not read`] : [],
   };
@@ -158,10 +178,31 @@ export function tellingRoute(game: string, story: Story, drawn: ReadonlySet<stri
   return { game, lines, from: [`the telling, on one dealt run (seed ${seed}): ${run.scenes.length} scenes`], blind: [] };
 }
 
-/** One route after another: the second's lines already in the first are left out. */
+/** One route after another: the second's lines already in the first are left out; the first's voice and names kept. */
 export function joinRoutes(a: Route, b: Route): Route {
   const have = new Set(a.lines.map((l) => normal(l.text)));
-  return { game: a.game, lines: [...a.lines, ...b.lines.filter((l) => !have.has(normal(l.text)))], from: [...a.from, ...b.from], blind: [...a.blind, ...b.blind] };
+  return { ...a, lines: [...a.lines, ...b.lines.filter((l) => !have.has(normal(l.text)))], from: [...a.from, ...b.from], blind: [...a.blind, ...b.blind] };
+}
+
+/**
+ * The game's names, as its content and story give them: every `name` and `title` its content's records hold, at any
+ * depth (an enemy, a card, a relic, a case and its steps), and the story's people and scenes. No game's fields are
+ * named: a record that names a thing calls it `name` or `title`.
+ */
+export function namesOf(content: unknown, story: Story | null = null): readonly string[] {
+  const out = new Set<string>();
+  const walk = (v: unknown, depth: number): void => {
+    if (depth > 8 || v === null || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if ((k === "name" || k === "title") && typeof x === "string" && hasWords(x) && x.length <= 60) out.add(x);
+      else walk(x, depth + 1);
+    }
+  };
+  walk(content, 0);
+  for (const p of story?.cast ?? []) out.add(p.name);
+  for (const sc of story?.scenes ?? []) if (typeof sc.title === "string" && hasWords(sc.title)) out.add(sc.title);
+  return [...out];
 }
 
 /**
@@ -170,6 +211,7 @@ export function joinRoutes(a: Route, b: Route): Route {
  * (`first-run.md`); calibration reads it. A screen's lines are its own words unless they end a sentence, then story.
  */
 export function screensRoute(game: string, md: string, owner: ReadonlyMap<string, string> = new Map()): Route {
+  const voice = readVoice(md, `${game}'s screens`);
   const lines: Said[] = [];
   let screen = "";
   let told = "";
@@ -203,7 +245,7 @@ export function screensRoute(game: string, md: string, owner: ReadonlyMap<string
     const said: Said = { key: hash("screens", screen, String(n++), normal(text)), text, kind: story ? "story" : "own", by: null, as: story ? "a line of the story, or a note" : "words on the screen: a heading, a button or a name", shown: { told: told.replace(/\n/, ": ") }, screen, ...(owner.has(text) ? { owner: owner.get(text)! } : {}) };
     lines.push(said);
   }
-  return { game, lines, from: [`a route written as screens: ${new Set(lines.map((l) => l.screen)).size} screens`], blind: [] };
+  return { game, lines, ...(voice.told === null && voice.words.length === 0 ? {} : { voice }), from: [`a route written as screens: ${new Set(lines.map((l) => l.screen)).size} screens`], blind: [] };
 }
 
 /** A card as the screens format writes it: `Jab · ATTACK`. */
@@ -247,8 +289,8 @@ const SYSTEM =
 
 const QUESTIONS = [
   "Three questions about the line, as the game's standard asks them:",
-  "1. Would a person say this, as written? Read it aloud as the one who says it, to the one in front of them, at that moment; a narrator's line as someone would tell it across a table. It fails when nobody would put it that way: a run of clipped fragments, three short beats with a turn on the last, a line that ends on a moral, a reversal or a simile, a thing called by a word that speaker would not use. The talk of the game's time or trade, in the mouth of someone who would use it, is fine. The game's own words to the player (a heading, a button, a note, a hover) are plain words that say what a player needs, with nothing from the game's workshop in them: how far it is built, a stage, a rule number, an id.",
-  "2. In your own words, what does it mean, and who is speaking to whom? Use only what you were shown: a name, a place or a word the game has not shown or made plain is one you do not know.",
+  "1. Would a person say this, as written? Read it aloud as the one who says it, to the one in front of them, at that moment; a narrator's line as someone would tell it across a table. It fails when nobody would put it that way: a run of clipped fragments, three short beats with a turn on the last, a line that ends on a moral, a reversal or a simile, a thing called by a word that speaker would not use. The talk of the game's period or trade, in what one of its people says or in a name, is no fault when the sentence around it is one a person would say. The game's own words to the player (a heading, a button, a note, what a hover means) are plain words that say what a player needs: no word of the game's period or trade, and nothing from the game's workshop (how far it is built, a stage, a rule number, an id).",
+  "2. In your own words, what does it mean, and who is speaking to whom? Use only what you were shown: a name, a place or a word the game has not shown or made plain is one you do not know. A word of the game's period or trade, said by one of its people or in a name, is not one you need to know first: name it as unknown only when, not knowing it, a player would miss what the line tells them.",
   "3. Would the screen lose anything a player needs if the line were gone? A player needs what lets them follow the story and play: who someone is, what they want or fear, what happened, what to do. A line that only says again what the picture or an earlier line has already made plain is not needed.",
 ].join("\n");
 
@@ -256,7 +298,7 @@ const QUESTIONS = [
 export const WORDS_QUESTION: Words = {
   id: WORDS_ID,
   system: SYSTEM,
-  ask: `A player of a game you have never seen has seen what follows, in order, and now reads one more line.\n\n<what the screen shows>\n\n<what the player read before>\n\n<the line>\n\n${QUESTIONS}`,
+  ask: `A player of a game you have never seen has seen what follows, in order, and now reads one more line.\n\n<the game's period and trade>\n\n<what the screen shows>\n\n<what the player read before>\n\n<the line>\n\n${QUESTIONS}`,
   fields: {
     say: {
       yes: "yes: a person would say this, as written, here",
@@ -290,7 +332,9 @@ export function askOf(route: Route, i: number): Words {
   const screen = "page" in l.shown ? "What the screen shows: the attached picture of the screen the line is on." : `What the screen shows (told in words, with no picture): ${l.shown.told}`;
   const read = before.lines.length === 0 ? "What the player read before: nothing yet." : `What the player read before, in order${before.cut > 0 ? " (the most recent only)" : ""}:\n${before.lines.map((b) => `- ${quote(b)}`).join("\n")}`;
   const line = `The line (${l.as}${l.by === null ? "" : `, said by ${l.by}`}):\n"${l.text}"`;
-  return { ...WORDS_QUESTION, ask: WORDS_QUESTION.ask.replace("<what the screen shows>", screen).replace("<what the player read before>", read).replace("<the line>", line) };
+  const v = route.voice;
+  const period = v === undefined || (v.told === null && v.words.length === 0) ? "The game's period and trade: the game does not say." : `The game's period and trade, as the game states them: ${v.told ?? "not told in words"}${v.words.length === 0 ? "" : ` Its words of them: ${v.words.join(", ")}.`}`;
+  return { ...WORDS_QUESTION, ask: WORDS_QUESTION.ask.replace("<the game's period and trade>", period).replace("<what the screen shows>", screen).replace("<what the player read before>", read).replace("<the line>", line) };
 }
 
 /** The terms a reader named as not known yet ("the Ragman, Crown Hill"), each as written; none for "nothing". */
@@ -342,8 +386,29 @@ export function gradeWords(a: Answer, shown: (term: string) => boolean = () => f
   return { reads: wrong.length === 0, why: wrong.length === 0 ? "reads" : `${wrong.join("; ")}${instead === "" ? "" : `; a person would say: ${instead}`}`, cut: a["needed"] === "no" };
 }
 
-/** A line's answer graded on its route: a name the route showed before it counts as known. */
-export const gradeLine = (route: Route, i: number, a: Answer): Grade & { readonly cut: boolean } => gradeWords(a, shownBefore(route, i));
+/**
+ * A line's answer graded on its route: a name the route showed before it counts as known, and so, in a line of the
+ * story or a name, does a word of the game's period or trade (WORDS.md rule 9: it stays in the mouths that would use
+ * it and in the names; a reader who does not know it has not found a fault). A reader who cannot tell what the line
+ * means at all still fails it.
+ */
+export function gradeLine(route: Route, i: number, a: Answer): Grade & { readonly cut: boolean } {
+  const shown = shownBefore(route, i);
+  const voice = route.voice;
+  const talk = route.lines[i]!.kind !== "own" && voice !== undefined;
+  return gradeWords(a, talk ? (t) => shown(t) || isPeriodWord(voice, t) : shown);
+}
+
+/**
+ * The rule read before any reader (WORDS.md rule 9): the game's own words to the player hold no word of its period or
+ * trade, outside a name of the game's they quote ("SHOP", never "THE FENCE"). Why line `i` fails by it, or null.
+ */
+export function ruleFault(route: Route, i: number): string | null {
+  const l = route.lines[i]!;
+  if (l.kind !== "own" || route.voice === undefined) return null;
+  const found = periodWordsIn(route.voice, l.text, route.names ?? []);
+  return found.length === 0 ? null : `a word of the game's period or trade in its own words to the player (${found.map((w) => `"${w}"`).join(", ")}): they stay plain`;
+}
 
 // ---- calibration -----------------------------------------------------------------------------------------------------
 
@@ -354,52 +419,73 @@ export type CalLine = { readonly name: string; readonly expect: "reads" | "does 
 export const OWNER_LINE = "Read me this carbon. Bring my Dot home.";
 /** The workshop's words on a button, as the owner saw them on the page before his game (BRIEF 5.21). */
 export const WORKSHOP_WORDS = "draft, not measured";
-/** The length of the long speech plant, in words†. */
+/** The shortest long speech, in words†: on a route whose lines are all short it is still more than a screen holds. */
 export const LONG_SPEECH = 60;
+/** Who says the long speech on a route that names no speaker: it is always one person's words, never a narrator's. */
+export const SOMEONE = "one of the people on the screen";
 
 const insert = (route: Route, at: number, said: Said): Route => ({ ...route, lines: [...route.lines.slice(0, at), said, ...route.lines.slice(at)] });
 
-/** A route's story, sentence by sentence, joined from its first until it passes `LONG_SPEECH` words; null when it never does. */
+/**
+ * How long the long speech is on a route: twice the longest story line the route shows, and never under `LONG_SPEECH`.
+ * No screen of that game carries it, whatever the game's own text: a game that tells its opening in long plain
+ * paragraphs (the second game's slice, 2026-12-09: a 63-word paragraph) gets a speech twice that.
+ */
+export const speechLength = (route: Route): number => Math.max(LONG_SPEECH, 2 * Math.max(0, ...route.lines.filter((l) => l.kind === "story").map((l) => wordsIn(l.text))));
+
+/** A route's story, sentence by sentence, joined from its first until it passes `speechLength` words; null when it never does. */
 function speechOf(route: Route): string | null {
+  const need = speechLength(route);
   const sentences = route.lines.filter((l) => l.kind === "story").flatMap((l) => l.text.match(/[^.?!]+[.?!]+["'”’]?/g) ?? [l.text]);
   const speech: string[] = [];
   for (const s of sentences) {
     speech.push(s.trim());
-    if (wordsIn(speech.join(" ")) >= LONG_SPEECH) return speech.join(" ");
+    if (wordsIn(speech.join(" ")) >= need) return speech.join(" ");
   }
   return null;
 }
 
-/** Where a plant is laid on a route: its first story line's place, picture, screen and speaker. */
-function storyPlace(route: Route): { readonly at: number; readonly shown: Shown; readonly screen: string; readonly by: string | null } {
-  const at = Math.max(0, route.lines.findIndex((l) => l.kind === "story"));
+/** Where a plant is laid on a route: its first story line's place, picture, screen and speaker; null with no story line. */
+function storyPlace(route: Route): { readonly at: number; readonly shown: Shown; readonly screen: string; readonly by: string | null } | null {
+  const at = route.lines.findIndex((l) => l.kind === "story");
   const line = route.lines[at];
-  return { at, shown: line?.shown ?? { told: "the first screen of the game" }, screen: line?.screen ?? "screen:planted", by: route.lines.find((l) => l.kind === "story" && l.by !== null)?.by ?? line?.by ?? null };
+  if (line === undefined) return null;
+  return { at, shown: line.shown, screen: line.screen, by: route.lines.find((l) => l.kind === "story" && l.by !== null)?.by ?? line.by };
 }
 
 const spoken = (by: string | null): string => (by === null ? "a line of the story, told" : "a line of the story, spoken");
 
 /**
- * The three plants, laid among a route's lines: the owner's line, spoken where the route's first story line stands, by
- * its speaker; the workshop's words on the route's first button; and a speech of the route's own story told at once by
- * one speaker, cut at the first sentence's end past `LONG_SPEECH` words, where its first line stands. A route whose story
- * runs shorter than that has the speech laid on `reference` (the known-good route) instead, of the reference's story.
+ * The three plants, each laid among the judged route's lines when the route has what it needs, and on `reference` (the
+ * known-good route) when it does not: a game too small to calibrate on its own lines borrows the reference's.
+ * - The owner's line, where the route's first story line stands, by its first speaker.
+ * - The workshop's words on the route's first button.
+ * - The long speech: the route's own story, sentence after sentence from its first, cut at the first sentence's end past
+ *   `speechLength` words, said at once by one person (the route's first speaker, or `SOMEONE`) where its first story
+ *   line stands. It is more than any screen of the game carries, in one mouth, so no reading of it as a narrator's
+ *   paragraph excuses it. A reader that passes it hears nothing wrong in one person saying twice what the game ever
+ *   puts on a screen at once, and its "a person would say this" tells nothing: it does not judge. Until 2026-12-09 the
+ *   speech was 60 words and told when the route named no speaker; on the second game's slice, whose story opens in
+ *   plain told paragraphs, three of four readers rightly passed it, one was seated and the cold read asked no line.
  */
 export function plantsOn(route: Route, reference: Route): readonly CalLine[] {
-  const p = storyPlace(route);
-  const owner: Said = { key: "plant:owner", text: OWNER_LINE, kind: "story", by: p.by, as: spoken(p.by), shown: p.shown, screen: p.screen };
-  const buttonAt = Math.max(0, route.lines.findIndex((l) => l.as === "a button" || l.as === "a link"));
-  const button = route.lines[buttonAt];
-  const workshop: Said = { key: "plant:workshop", text: `${button?.text ?? "Play"} · ${WORKSHOP_WORDS}`, kind: "own", by: null, as: "a button", shown: button?.shown ?? p.shown, screen: button?.screen ?? p.screen };
-  const own = speechOf(route);
-  const on = own === null ? reference : route;
-  const q = own === null ? storyPlace(reference) : p;
-  const text = own ?? speechOf(reference);
-  if (text === null) throw new Error(`the reference's story runs under ${LONG_SPEECH} words: the long speech has nothing to be made of`);
-  const long: Said = { key: "plant:long", text, kind: "story", by: q.by, as: spoken(q.by), shown: q.shown, screen: q.screen };
+  const place = (r: Route) => storyPlace(r);
+  const ownPlace = place(route);
+  const [oRoute, o] = ownPlace !== null ? [route, ownPlace] : [reference, place(reference)!];
+  const owner: Said = { key: "plant:owner", text: OWNER_LINE, kind: "story", by: o.by, as: spoken(o.by), shown: o.shown, screen: o.screen };
+  const buttonOf = (r: Route): number => r.lines.findIndex((l) => l.as === "a button" || l.as === "a link");
+  const [bRoute, buttonAt] = buttonOf(route) >= 0 ? [route, buttonOf(route)] : [reference, Math.max(0, buttonOf(reference))];
+  const button = bRoute.lines[buttonAt];
+  const workshop: Said = { key: "plant:workshop", text: `${button?.text ?? "Play"} · ${WORKSHOP_WORDS}`, kind: "own", by: null, as: "a button", shown: button?.shown ?? o.shown, screen: button?.screen ?? o.screen };
+  const own = ownPlace === null ? null : speechOf(route);
+  const [sRoute, q, text] = own !== null ? [route, ownPlace!, own] : [reference, place(reference)!, speechOf(reference)];
+  if (text === null) throw new Error(`the reference's story runs under ${speechLength(reference)} words: the long speech has nothing to be made of`);
+  const by = q.by ?? SOMEONE;
+  const long: Said = { key: "plant:long", text, kind: "story", by, as: spoken(by), shown: q.shown, screen: q.screen };
+  const ref = (r: Route): string => (r === route ? "" : ", of the reference's lines");
   return [
-    { name: "the owner's line", expect: "does not read", route: insert(route, p.at, owner), at: p.at },
-    { name: "the workshop's words on a button", expect: "does not read", route: insert(route, buttonAt, workshop), at: buttonAt },
-    { name: `a speech of ${wordsIn(text)} words${own === null ? ", of the reference's lines" : ""}`, expect: "does not read", route: insert(on, q.at, long), at: q.at },
+    { name: `the owner's line${ref(oRoute)}`, expect: "does not read", route: insert(oRoute, o.at, owner), at: o.at },
+    { name: `the workshop's words on a button${ref(bRoute)}`, expect: "does not read", route: insert(bRoute, buttonAt, workshop), at: buttonAt },
+    { name: `a speech of ${wordsIn(text)} words in one mouth${ref(sRoute)}`, expect: "does not read", route: insert(sRoute, q.at, long), at: q.at },
   ];
 }

@@ -44,7 +44,8 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 function seats(id: string): { readonly where: string; readonly text: string }[] {
   const g = stageOf(id);
   const out: { where: string; text: string }[] = [];
-  for (const role of new Set(["first", "band", ...g.fix]))
+  // A round the owner's send-back opens (`yard back`): again, or following, where a panel's critics read its judges' text.
+  for (const role of new Set(["first", "band", ...g.fix, "again", "following"]))
     workOf(id, role).forEach((w, part) => {
       if (!SHAPES.has(w)) return;
       const shape = w as Shape;
@@ -137,5 +138,28 @@ describe("the files the stage texts name", () => {
     const tables = parityTablesOf(fixtureManifest("lamp")).map((t) => t.from.replace("/lamp/", "/x/"));
     expect(tables).toEqual(["yard/harness/reference/parity.json", "docs/yard/x/research/parity.json"]);
     for (const f of ["T4.md", "T2.synthesis.md"]) for (const t of tables) expect(text(f), `${f}: ${t}`).toContain(`\`${t}\``);
+  });
+});
+
+// The HG check's finding 4 (2026-12-09): fitting the stage texts to a page took guards with it. F6 lost "is not made"
+// and "Nothing new is built", J1 "It builds nothing new", T7 "never from another game's" (which the slice needed: its
+// integrator took the text game's words out of the second game's actions). Reading each text HG changed against its
+// version before found three more (the frozen seeds read once, the held-out player's one-way results, a picture checked
+// before use) and two pages a wiki owes. Each holds here, so a later trim cannot drop one.
+describe("the guards a trim to the page must keep", () => {
+  const GUARDS: readonly (readonly [file: string, guard: RegExp])[] = [
+    ["F6.md", /Nothing new is built\./],
+    ["F6.md", /A fix that would move a band is not made: it is listed/],
+    ["F6.md", /frozen seeds, never drawn again/],
+    ["F6.md", /Your results fire one way only/],
+    ["J1.md", /It builds nothing new\./],
+    ["T7.md", /this game's own documents and never from another game's/],
+    ["T7.md", /checked before use/],
+    ["W1.md", /one page of every card with its picture and text/],
+    ["F5.md", /the all-cards page/],
+    ["A4.md", /growth by act \([^)]*\), marked draft/],
+  ];
+  it("holds each", () => {
+    for (const [f, re] of GUARDS) expect(readFileSync(join(TEXTS, f), "utf8"), `${f}: ${re}`).toMatch(re);
   });
 });

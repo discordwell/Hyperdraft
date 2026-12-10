@@ -56,7 +56,13 @@ When anything returns, run advance again. Between stops, that and note intake ar
 Every message goes through intake: save it outside the repository, write your reading, then
 `pnpm yard note apply --game <id> --message <file> --reading <file>`. Restate what you understood in two or three
 lines; do not wait for a reply. Running stages read `yard/runs/<id>/late-notes.md`, so a note reaches them without
-a restart.
+a restart. Then, by what he said:
+
+| He says | You do |
+|---|---|
+| Anything about the game | Intake, as above. A stage still to run carries it in its brief; a running stage reads it. |
+| "This is wrong, go back" (after playing: the theme, the look or a stage's result is wrong) | Intake first. A done stage reads no new note, so intake prints the done stages his words bear on and one `pnpm yard back` line. Read it with him: `--to` the stages he faults, `--keep` each stage he says stands, `--stands "<what he did not fault>"`. Run it with `--dry`, check it, run it without, then `pnpm yard advance`. Tell him what goes round again and what is kept. |
+| He answers a stop's questions, or says go | `pnpm yard go --game <id>`, with `--answer Q<n>="<his answer>"` for each he answered. |
 
 ## Never asked, always confirmed
 

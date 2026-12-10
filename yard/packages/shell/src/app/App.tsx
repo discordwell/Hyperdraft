@@ -1,7 +1,8 @@
 // The app (SPEC §3.4, §5.4, §6.10, §6.12): fits the design box to the window, routes to the page the game's model says
 // (game.ts `Views.route`) or the shell's own title and new-run pages before a run, draws the stage behind the fight
 // from `views.stage`, lays the panel, the drawer, the tooltip layer and the live region over the page, routes keys, and
-// turns a press during a replay the player did not start into a skip, so it never lands on a new control. It writes
+// turns a press during a replay the player did not start into a skip, so it never lands on a new control. Keys go
+// where keys.ts says. It writes
 // what the page is on `<body>` (page.ts: the page kind, the panel over it, the pending choice, busy and inert).
 
 import type { ReactNode } from "react";
@@ -22,7 +23,8 @@ import { useParts, useSnap, useStore } from "./context.tsx";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { useViewport } from "./viewport.ts";
-import { BUILD_COMMIT, pageTitle } from "./variant.ts";
+import { pageTitle } from "./variant.ts";
+import { routeKey } from "./keys.ts";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 
@@ -188,39 +190,12 @@ export function App() {
   const variantName = s.screen === "game" ? (store.currentSession()?.variant() ?? null) : s.variant;
   const variant = store.game.engine.variants.find((v) => v.name === variantName) ?? null;
   useEffect(() => {
-    document.title = pageTitle(store.game.words.title, variant, BUILD_COMMIT);
-  }, [variant?.name]);
+    document.title = pageTitle(store.game.words.title, variant, store.commit);
+  }, [variant?.name, store.commit]);
 
   useEffect(() => {
-    const send = sendOf(store);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const now = store.getSnapshot();
-      // The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes.
-      if (e.key === " ") {
-        if (now.shell.busy) {
-          store.skip();
-          e.preventDefault();
-        }
-        return;
-      }
-      if (e.key === "Escape") {
-        store.cancel();
-        return;
-      }
-      // §6.10: during a replay the player did not start, keys only skip.
-      if (store.interceptsInput()) return;
-      if (e.ctrlKey) {
-        if (e.key === "z") {
-          store.undo();
-          e.preventDefault();
-        }
-        return;
-      }
-      if (now.shell.screen !== "game" || now.shell.drawer !== null) return;
-      if (views.keys(e, now.model, send)) e.preventDefault();
-    };
+    // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
+    const onKey = (e: KeyboardEvent) => void routeKey(store, e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [store]);

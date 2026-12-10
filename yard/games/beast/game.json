@@ -1,0 +1,22 @@
+{
+  "id": "beast",
+  "title": "Beast",
+  "pack": {
+    "module": "yard/games/beast/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/beast",
+  "lanes": {
+    "gameplay": [
+      "yard/games/beast/test/**",
+      "yard/games/beast/tsconfig.json",
+      "yard/games/beast/game.json"
+    ],
+    "graphics": [
+      "yard/games/beast/game.json"
+    ],
+    "words": [
+      "yard/games/beast/game.json"
+    ]
+  }
+}

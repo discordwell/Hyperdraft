@@ -1,0 +1,748 @@
+{
+  "shape": "build",
+  "game": "beast",
+  "stage": "T1",
+  "round": 2,
+  "part": 0,
+  "role": "gap-briefs",
+  "agents": [
+    {
+      "role": "architect",
+      "name": "gap-briefs",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r2/p0/gap-briefs.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Round 1's research carries it (journal note-taken LN6 by T1 r1 p0: format, genre and capture read the premise). This round changes no research, and the confirm unit checks that it is unchanged."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Round 1's format reader read the hundred-days format first and recorded it as the owner's example for a later stage to build first with a dated comment. The research is unchanged this round, and confirm checks that it is."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Round 1's capture and genre readers read containment as the goal and the breach as the set piece. The research is unchanged this round, and confirm checks that it is."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Round 1 split the research along the theme's two halves, SCP and the videos. The research is unchanged this round, and confirm checks that it is."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Round 1's format reader gave an ability seed for each video format, framed as a capture. The research is unchanged this round, and confirm checks that it is."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Round 1's comedy reader and research.md 4.2 hold the comedy-against-horror reading. The research is unchanged this round, and confirm checks that it is."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Round 1 holds all four lines: the belongs lists, licence.md with entries.json, capture's non-lethal ends, and rule 8. confirm reruns belongs.py lint and check, and entries' tests, at the lane's head."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "T1's stage end fails pnpm game at the lane's head (11 of 35 steps, the base's): the words lane has no yard/packages/shell/node_modules because startStage's git switch skipped the install. Proven on the same yard/ tree: tsc -p packages/shell passes in the trunk's checkout and fails in the lane. The harness lane has the same gap.",
+          "worst": 3,
+          "ask": [
+            "T1-lane-deps",
+            "T1-lane-switch"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No research is written this round. Round 1's research stands unchanged, and the session's by-hand judgment passed it.",
+        "The loop's 11 failing steps stay until the harness installs the words lane's packages (pnpm install --frozen-lockfile in the lane's yard/), so this round's stage end fails as round 1's did if it runs before that.",
+        "The regate line (pnpm yard advance --game beast --regate T1 --why ...) is refused while this fix round runs (advance.ts needs the round not yet launched), so it cannot be used now."
+      ],
+      "units": [
+        {
+          "name": "confirm",
+          "paths": [
+            "docs/yard/beast/research"
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "kind": "runner",
+          "what": "I read round 1's failure as a harness fault, not a research gap, and planned one unit, confirm, that changes nothing.",
+          "alternative": "Follow the role's line 'the gate found gaps' and reopen research units.",
+          "evidence": "verdicts/T1.json: session.judged pass; run.stage-end fail, loop.failed, every failure in tsc or tests that reach packages/shell. The same yard/ tree type-checks in the trunk's checkout.",
+          "overrule": "A late note or the session names a research gap. A gap-briefs round then plans a unit for it."
+        },
+        {
+          "kind": "runner",
+          "what": "I did not install the shell's packages in the words lane.",
+          "alternative": "Run pnpm install --frozen-lockfile in the words lane's yard/ now, so this round's stage end passes.",
+          "evidence": "node_modules is not a words-lane path. Lane installs are harness code (stage.ts installAfterMerge, lanes.ts install). T1-lane-deps is open to the harness.",
+          "overrule": "The session runs pnpm install --frozen-lockfile in the words lane's yard/ before this round's gate."
+        },
+        {
+          "kind": "runner",
+          "what": "I filed T1-lane-switch beside T1-lane-deps, naming startStage's git switch as the path that skipped the install.",
+          "alternative": "Leave T1-lane-deps as the only ask.",
+          "evidence": "T1-lane-deps proposes installing 'when a lane is made'. The words lane was made long before. The install was skipped at beast T1's start switch (reflog 0c2c1fab6 to 61ce7382b), and installAfterMerge runs only after a merge that moves a package file.",
+          "overrule": "Decline T1-lane-switch with pnpm yard ask."
+        },
+        {
+          "kind": "runner",
+          "what": "I set no halt in this result.",
+          "alternative": "Halt with reason 'machine' (a lane whose packages do not install).",
+          "evidence": "A result's halt runs haltRun with failStage true. The stage is then failed and needs the owner's --resume, and a regate cannot read a failed stage.",
+          "overrule": "The session halts the run by hand."
+        },
+        {
+          "kind": "runner",
+          "what": "The confirm unit declares docs/yard/beast/research as its path, though it writes nothing.",
+          "alternative": "Declare no path.",
+          "evidence": "checkpoint in stage.ts refuses a unit with no paths (path.none).",
+          "overrule": "None needed: its checkpoint commits nothing new."
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "unit",
+      "name": "unit-1-confirm",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r2/p0/unit-1-confirm.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Read at start and end. The research it shapes (the Beast as a cage-loving SCP) is round 1's, and this unit confirmed it is unchanged at bd7f4c159 and its checks pass. This unit writes no research."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read at start and end. The research that carries the hundred-days cage example is round 1's. This unit confirmed it is unchanged (no diff to docs/yard/beast since 94d97487c). Nothing was built, so no number moved and no change list is needed."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2 (story, cast and world). This unit only confirms T1's research is unchanged."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Read at start and end. The MrBeast-meets-SCP roguelike premise is in round 1's research, which this unit confirmed is unchanged and passes its checks."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Read at start and end. The research on video-format references is round 1's. This unit confirmed it is unchanged and passes tags.py and belongs.py."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T2. This unit only confirms T1's research is unchanged."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T3. The research's licence and likeness work from round 1 is unchanged (confirmed by the empty diff), and its open asks (T1-ln12-rows, T1-credits) are the harness's and graphics' to answer."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "T1's stage end runs pnpm game in the words lane and fails until the lane's yard/packages/shell packages are installed (react, vite/client, @yard/protocol do not resolve). This is the base's fault, not this unit's.",
+          "worst": 1,
+          "ask": [
+            "T1-lane-deps",
+            "T1-lane-switch"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The words lane's shell packages are not installed. That is the harness's to do (T1-lane-deps, T1-lane-switch). This unit installed nothing, as the plan says."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Took 'the trunk' in Step 1's third diff to mean the yard-trunk branch (add76bcef), the branch of the trunk's checkout.",
+          "alternative": "Use the lane's merge-base with the trunk, or origin/main.",
+          "evidence": "The trunk's checkout is on branch yard-trunk. The plan calls that checkout the trunk, and the diff came back empty.",
+          "overrule": "Name another ref and rerun: git diff --name-only <ref> HEAD -- . ':!yard/runs' ':!docs/yard/beast' in the words lane."
+        },
+        {
+          "kind": "scope",
+          "what": "Added one read-only check beyond the plan: references.json's method 6fb7d8d6992a equals the first 12 hex digits of the SHA-256 of yard/tools/art/check/measure.py at the lane's and the trunk's heads.",
+          "alternative": "Run only the plan's listed checks.",
+          "evidence": "measure_refs.py method() is defined as that hash. It writes nothing and confirms the references were measured with the art check's current script.",
+          "overrule": "Drop that paragraph from the report. Nothing else depends on it."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "Words lane head bd7f4c159: git status clean; no change to docs/yard/beast since 94d97487c; no diff to yard-trunk add76bcef outside yard/runs and docs/yard/beast.",
+        "tools 29, entries 31, references 28 unit tests pass (exit 0, -B).",
+        "tags.py (beast map, 9 files) exit 0 with nothing listed; belongs.py lint exit 0 (7 files, 263 rows); belongs.py check research.md --section 4.4 exit 0.",
+        "references.json: 41 references, 0 failed, method 6fb7d8d6992a, which matches measure.py at both heads."
+      ]
+    },
+    {
+      "role": "integrator",
+      "name": "integrator",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r2/p0/integrator.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Carried by the research, unchanged since round 1: the Beast as an SCP who cages frames every story seed (research.md 4.1) and finding 2."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days is kept as the owner's example with no number moved (findings 3 and 4, fork 8.1); unchanged this round."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Every frame locks up the Foundation as well (research.md 4.1), finding 1, and its row in 5.1; unchanged this round."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The folder reads SCP (genre, licence) and the challenge video (format) as a roguelike (capture, engine, binds); unchanged this round."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Format's 15 ability seeds in research.md 4.4; belongs.py check on 4.4 exits 0 at bd7f4c159."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The comedy reader and the ten tone rules of research.md 4.2; unchanged this round."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) the belongs list (263 rows, lint exit 0) and 3.1; (2) the licence reader, 107 entries (18 usable, 69 unsettled, 20 not used), 3.2 and 3.3; (3) capture, section 2, findings 7 and 8; (4) tone rule 1 and the not-a-target rows. Its checks wait on T1-ln12-rows and T1-entries-check."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "T1's stage end fails pnpm game in the words lane: 11 of 35 steps fail at bd7f4c159 because yard/packages/shell/node_modules is missing (react, vite/client, @yard/protocol, @playwright/test do not resolve). On the same tree with `pnpm install --frozen-lockfile --offline` run in yard/ (a scratch clone), the loop passes: `pnpm game: ok in 139.2 s`, 0 failed. Running `pnpm install --frozen-lockfile` in the words lane's yard/ before the gate clears it.",
+          "worst": 3,
+          "ask": [
+            "T1-lane-deps",
+            "T1-lane-switch"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No checkpoint commit: the unit `confirm` added no path, so there was nothing to commit; the lane stays clean at bd7f4c159.",
+        "The words lane's shell packages are not installed; the stage end fails until the harness or the session installs them (T1-lane-deps, T1-lane-switch).",
+        "The harness lane lacks the same packages (T1-lane-switch).",
+        "Round 1's other asks (T1-tools, T1-refs, T1-census-holders, T1-ln12-rows, T1-entries-check, T1-notice, T1-credits) stay open with the harness, graphics and the owner; none blocks this stage's end.",
+        "69 SCP entries stay unsettled: 37 wait only on the owner's fork 8.25, the rest on a source for a picture's licence."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Did not install the words lane's packages.",
+          "alternative": "Run `pnpm install --frozen-lockfile` in the lane's yard/ so this round's stage end passes.",
+          "evidence": "node_modules is no words-lane path and lane installs are the harness's (stage.ts); the round's plan made the same call. A scratch clone of bd7f4c159 with the install passes the loop with 0 failures, so that one command is the whole fix.",
+          "overrule": "The session runs `pnpm install --frozen-lockfile` in the words lane's yard/ before the gate."
+        },
+        {
+          "kind": "routing",
+          "what": "The loop failure is listed as open, waiting on T1-lane-deps and T1-lane-switch, not as a finding.",
+          "alternative": "List it in found for a fixer.",
+          "evidence": "No fixer may write the path it needs (node_modules, yard/harness/run/stage.ts).",
+          "overrule": "The session moves it to found."
+        },
+        {
+          "kind": "process",
+          "what": "No empty checkpoint commit for unit confirm.",
+          "alternative": "git commit --allow-empty for the unit's checkpoint.",
+          "evidence": "The unit added no path; the brief names the paths a checkpoint adds.",
+          "overrule": "The session makes an empty checkpoint commit."
+        }
+      ],
+      "claims": [
+        "research.md and every reader file are unchanged since 94d97487c (round 1's gate commit); lane head bd7f4c159 is clean.",
+        "Tag counts at bd7f4c159: 1,378 blocks, 0 untagged, 0 untagged tails, 1,436 citations, 0 unresolved (research.md 208/143; readers 1,170/1,293).",
+        "references.json: 41 references, 243 pictures, none failed, method 6fb7d8d6992a.",
+        "Tools' tests pass: tools 29, entries 31, references 28; belongs lint 7 files, 263 rows; belongs check 4.4 exit 0.",
+        "pnpm game --game beast --workers 3 in the lane: 11 of 35 failed, all from missing shell packages; in a scratch clone of the same tree with the packages installed: ok, 0 failed."
+      ],
+      "tests": [],
+      "asks": [],
+      "probes_that_failed": [],
+      "model_runs": 0
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r2/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "I checked the names that carry it: the frames that make the Beast the one who cages. The names check and a match against all 774 titles found no hit."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "I re-counted the hundred-day thumbnails behind it (format 2.4) through the fan wiki's API, and they hold. No number of the example moves."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "It is placed at T2, and nothing in this check touches the goal."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "I re-opened sources from both halves, SCP (genre, licence) and the challenge video (format), and checked the proposed names."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "I checked the 15 ability seeds with belongs.py (exit 0) and against the channel's 774 titles. Only the common word Seek matches."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "I re-read comedy's sources on why the clash works (Spencer R2, Andersen R10, Balatro R49), and they hold."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) belongs list and names checked; (2) six entries rebuilt from an empty cache, and the check gap is finding 1; (3) capture's Magic counts repeat on Scryfall; (4) tone rule 10's list checked in the names pass."
+        }
+      ],
+      "found": [
+        {
+          "what": "entries.py check lets an unsettled entry pass, and no test catches it. Changing entries.py:741 from `!= \"usable\"` to `== \"not used\"` passes all 31 tests. Later stages rely on check to refuse the 69 unsettled entries. Regression test: the Check test gains an unsettled entry, and check lists it and exits 1.",
+          "worst": 2
+        },
+        {
+          "what": "The untagged-tail rule (readers.py:254 untagged_tail) reads only the first character after a block's last tag. A sentence that comes after a run-on clause or after `]:`, or that starts lower-case, with a code span, a link, `(` or a curly quote, is never listed. Breaking the digit-start and bold-lead cases fails no test either. Fix: list any sentence break after the last tag's closing bracket, and test each shape.",
+          "worst": 2
+        },
+        {
+          "what": "licence.md:363-366 has two untagged sentences after the block's last tag `[judged]:`: the judgment 'It should not use the four live marks above as names, ...' and the pointer 'Each mark is a row in belongs/licence.json'. It is the only untagged claim in 1,378 blocks.",
+          "worst": 1
+        },
+        {
+          "what": "'Beast Animations' is cited to format R1 to R4 and R31 (research.md:169, format.md:341, belongs/format.json format-5's why, printed at research.md:808), and none of them names it. The fan wiki's own 'Beast Animations' page, which is not in References, holds it. Fix: add that page as a References row and cite it.",
+          "worst": 1
+        },
+        {
+          "what": "Smaller rules no test holds, none of which changes a recorded verdict today: the _image tag rule (entries.py:602), the footer licence fallback, reading the revision before a picture comment, whole-word matching in belongs check, an empty owner or a duplicate match in lint, the Commons fetch width of 1920, the medium check in sources.json, and the reported line of a tail on a wrapped line. Each needs a test that fails without it.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "T1's stage end fails `pnpm game` in the words lane because the shell's packages are missing there. This is a base problem, not a finding of this check.",
+          "worst": 2,
+          "ask": [
+            "T1-lane-deps",
+            "T1-lane-switch"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Not checked: licence R15 (the USPTO's 186 records).",
+        "Not checked: capture R1 (Bulbapedia through the Wayback Machine).",
+        "Not repeated: genre's tag counts, which round 1 repeated.",
+        "Not re-measured or rebuilt: the other 35 references and 101 entries. Rounds 1 and 2 together re-measured 11 of the 41 references.",
+        "Not run: the whole-game loop, which is the integrator's; its 11 failing steps are the base's."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "I did not list the tag legend at format.md:9-11 as an untagged claim.",
+          "alternative": "List it with the licence.md:363 tail.",
+          "evidence": "It defines the tags and makes no statement about the world.",
+          "overrule": "Tag it, or make the tail rule skip a legend."
+        },
+        {
+          "kind": "judgment",
+          "what": "Three mutants that still pass are equivalent on today's data and are not findings: a tag ending at its first ], a comment on a revision with no source also being read, and not folding 'licence' to 'license'.",
+          "alternative": "Add them to finding 5.",
+          "evidence": "On today's data no input tells these mutants from the real code.",
+          "overrule": "Add the three to finding 5."
+        },
+        {
+          "kind": "probe",
+          "what": "I fetched all 32 revisions of SCP-055 to see how much the _image tag rule matters.",
+          "alternative": "Report the break without weighing it.",
+          "evidence": "Without the rule, SCP-055 is still unsettled, because its revisions show two named pictures. So the rule changes no recorded use, and finding 5 is rated 1.",
+          "overrule": "Rate the _image gap 2."
+        },
+        {
+          "kind": "scale",
+          "what": "'worst' uses round 1's scale: 3 is a wrong verdict a later stage would act on; 2 is a rule no test holds, or one a plain input defeats; 1 is a wording slip, one missing tag or one citation.",
+          "alternative": "A new scale.",
+          "evidence": "It keeps the two rounds comparable.",
+          "overrule": "Rescale."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T1/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The names check that holds the hero's word and the real man's names (belongs.py) now has its whole-word and lint rules under test."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "No number of the hundred-day example moved; nothing this round touched it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2; nothing in this fix touches the goal."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "The SCP and format research it rests on is unchanged, apart from one citation fixed (format R57)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "format-5, the real man's channels that every ability name is checked against, now cites a source that names Beast Animations (format R57)."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T2; nothing in this fix touches the tone."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) the belongs list's citation is fixed and its check rules are tested; (2) entries.py check must list an unsettled entry, and the _image, footer-licence and revision-before rules are tested; (3) and (4) are unchanged."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "T1's stage end fails pnpm game in the words lane (11 of 35 steps) until the shell's packages are installed there. This is the base's problem: these research changes do not cause it.",
+          "worst": 2,
+          "ask": [
+            "T1-lane-deps",
+            "T1-lane-switch"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The whole-game loop (pnpm game --game beast) was not run: the brief gives it to the integrator.",
+        "The changes in docs/yard/beast/research are uncommitted, for the stage's end.",
+        "Round 1's other asks (T1-tools, T1-census-holders, T1-notice, T1-refs, T1-ln12-rows, T1-entries-check, T1-credits) are unchanged and open."
+      ],
+      "tests": [
+        "docs/yard/beast/research/tools/test_tools.py: Tags.test_a_tail_is_listed_however_it_opens_and_after_a_clause_that_runs_on (finding 2 and the tail-line rule)",
+        "docs/yard/beast/research/tools/test_tools.py: Belongs.test_an_empty_owner_or_a_match_listed_twice_fails_lint",
+        "docs/yard/beast/research/tools/test_tools.py: Belongs.test_check_finds_whole_words_only",
+        "docs/yard/beast/research/entries/test_entries.py: Check.test_check_lists_absent_and_not_used_and_passes_usable (gains an unsettled entry; finding 1)",
+        "docs/yard/beast/research/entries/test_entries.py: Rule.test_the_image_tag_with_no_picture_found_is_unsettled",
+        "docs/yard/beast/research/entries/test_entries.py: Rule.test_a_box_with_no_licence_line_takes_the_footer_s",
+        "docs/yard/beast/research/entries/test_entries.py: Rule.test_a_picture_removed_under_a_picture_comment_is_found_in_the_revision_before",
+        "docs/yard/beast/research/references/test_measure_refs.py: Fetching.test_commons_is_fetched_1920_wide_or_whole_when_smaller (asserts the width asked equals measure.py's W)",
+        "docs/yard/beast/research/references/test_measure_refs.py: Fetching.test_the_upscale_mark (gains a 1700 x 1080 picture)",
+        "docs/yard/beast/research/references/test_measure_refs.py: Refusals.test_a_malformed_list_is_refused_with_every_fault (gains a medium 'film' reference)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The new tail rule lists a sentence after any later stop and a space, with a short abbreviation list (e.g., i.e., p., vs.) that ends no sentence.",
+          "alternative": "The verifier's bare rule, where any stop ends a sentence.",
+          "evidence": "On today's research both rules list the same two blocks (licence.md:364, format.md:9). Without the list, '[read R2], p. 206' would be listed as a tail.",
+          "overrule": "Delete _ABBREVIATION in tools/readers.py and the 'L' case in the tail test."
+        },
+        {
+          "kind": "text",
+          "what": "format.md's tag legend (lines 9-11) keeps its words and moves its tag to the legend's end.",
+          "alternative": "Teach the tail rule to skip a legend, or leave the legend as the verifier's decision did.",
+          "evidence": "The stricter rule lists the legend. Moving one bracket keeps the rule simple and changes no words.",
+          "overrule": "Restore the line and add a legend exemption to untagged_tail."
+        },
+        {
+          "kind": "text",
+          "what": "genre.md:346 (genre R47) was tightened: both sides win respawn tickets by escorts, and only the task force wins them by damaging SCPs.",
+          "alternative": "Leave it, since the verifier said it 'holds loosely' and filed no finding.",
+          "evidence": "The page's wikitext, read through the Fandom API (revision 8970), gives damage tickets to the task force only.",
+          "overrule": "Revert genre.md:346."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's research carries it (journal note-taken LN6 by T1 r1 p0: format, genre and capture read the premise). This round changes no research, and the confirm unit checks that it is unchanged.)",
+        "unit-1-confirm: taken (Read at start and end. The research it shapes (the Beast as a cage-loving SCP) is round 1's, and this unit confirmed it is unchanged at bd7f4c159 and its checks pass. This unit writes no research.)",
+        "integrator: taken (Carried by the research, unchanged since round 1: the Beast as an SCP who cages frames every story seed (research.md 4.1) and finding 2.)",
+        "verifier: taken (I checked the names that carry it: the frames that make the Beast the one who cages. The names check and a match against all 774 titles found no hit.)",
+        "fixer: taken (The names check that holds the hero's word and the real man's names (belongs.py) now has its whole-word and lint rules under test.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's format reader read the hundred-days format first and recorded it as the owner's example for a later stage to build first with a dated comment. The research is unchanged this round, and confirm checks that it is.)",
+        "unit-1-confirm: taken (Read at start and end. The research that carries the hundred-days cage example is round 1's. This unit confirmed it is unchanged (no diff to docs/yard/beast since 94d97487c). Nothing was built, so no number moved and no change list is needed.)",
+        "integrator: taken (The hundred days is kept as the owner's example with no number moved (findings 3 and 4, fork 8.1); unchanged this round.)",
+        "verifier: taken (I re-counted the hundred-day thumbnails behind it (format 2.4) through the fan wiki's API, and they hold. No number of the example moves.)",
+        "fixer: taken (No number of the hundred-day example moved; nothing this round touched it.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's capture and genre readers read containment as the goal and the breach as the set piece. The research is unchanged this round, and confirm checks that it is.)",
+        "unit-1-confirm: not mine (Placed at T2 (story, cast and world). This unit only confirms T1's research is unchanged.)",
+        "integrator: taken (Every frame locks up the Foundation as well (research.md 4.1), finding 1, and its row in 5.1; unchanged this round.)",
+        "verifier: not mine (It is placed at T2, and nothing in this check touches the goal.)",
+        "fixer: not mine (Placed at T2; nothing in this fix touches the goal.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1 split the research along the theme's two halves, SCP and the videos. The research is unchanged this round, and confirm checks that it is.)",
+        "unit-1-confirm: taken (Read at start and end. The MrBeast-meets-SCP roguelike premise is in round 1's research, which this unit confirmed is unchanged and passes its checks.)",
+        "integrator: taken (The folder reads SCP (genre, licence) and the challenge video (format) as a roguelike (capture, engine, binds); unchanged this round.)",
+        "verifier: taken (I re-opened sources from both halves, SCP (genre, licence) and the challenge video (format), and checked the proposed names.)",
+        "fixer: taken (The SCP and format research it rests on is unchanged, apart from one citation fixed (format R57).)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's format reader gave an ability seed for each video format, framed as a capture. The research is unchanged this round, and confirm checks that it is.)",
+        "unit-1-confirm: taken (Read at start and end. The research on video-format references is round 1's. This unit confirmed it is unchanged and passes tags.py and belongs.py.)",
+        "integrator: taken (Format's 15 ability seeds in research.md 4.4; belongs.py check on 4.4 exits 0 at bd7f4c159.)",
+        "verifier: taken (I checked the 15 ability seeds with belongs.py (exit 0) and against the channel's 774 titles. Only the common word Seek matches.)",
+        "fixer: taken (format-5, the real man's channels that every ability name is checked against, now cites a source that names Beast Animations (format R57).)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1's comedy reader and research.md 4.2 hold the comedy-against-horror reading. The research is unchanged this round, and confirm checks that it is.)",
+        "unit-1-confirm: not mine (Placed at T2. This unit only confirms T1's research is unchanged.)",
+        "integrator: taken (The comedy reader and the ten tone rules of research.md 4.2; unchanged this round.)",
+        "verifier: taken (I re-read comedy's sources on why the clash works (Spencer R2, Andersen R10, Balatro R49), and they hold.)",
+        "fixer: not mine (Placed at T2; nothing in this fix touches the tone.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "gap-briefs: taken (Round 1 holds all four lines: the belongs lists, licence.md with entries.json, capture's non-lethal ends, and rule 8. confirm reruns belongs.py lint and check, and entries' tests, at the lane's head.)",
+        "unit-1-confirm: not mine (Placed at T3. The research's licence and likeness work from round 1 is unchanged (confirmed by the empty diff), and its open asks (T1-ln12-rows, T1-credits) are the harness's and graphics' to answer.)",
+        "integrator: taken ((1) the belongs list (263 rows, lint exit 0) and 3.1; (2) the licence reader, 107 entries (18 usable, 69 unsettled, 20 not used), 3.2 and 3.3; (3) capture, section 2, findings 7 and 8; (4) tone rule 1 and the not-a-target rows. Its checks wait on T1-ln12-rows and T1-entries-check.)",
+        "verifier: taken ((1) belongs list and names checked; (2) six entries rebuilt from an empty cache, and the check gap is finding 1; (3) capture's Magic counts repeat on Scryfall; (4) tone rule 10's list checked in the names pass.)",
+        "fixer: taken ((1) the belongs list's citation is fixed and its check rules are tested; (2) entries.py check must list an unsettled entry, and the _image, footer-licence and revision-before rules are tested; (3) and (4) are unchanged.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "docs/yard/beast/research/tools/test_tools.py: Tags.test_a_tail_is_listed_however_it_opens_and_after_a_clause_that_runs_on (finding 2 and the tail-line rule)",
+    "docs/yard/beast/research/tools/test_tools.py: Belongs.test_an_empty_owner_or_a_match_listed_twice_fails_lint",
+    "docs/yard/beast/research/tools/test_tools.py: Belongs.test_check_finds_whole_words_only",
+    "docs/yard/beast/research/entries/test_entries.py: Check.test_check_lists_absent_and_not_used_and_passes_usable (gains an unsettled entry; finding 1)",
+    "docs/yard/beast/research/entries/test_entries.py: Rule.test_the_image_tag_with_no_picture_found_is_unsettled",
+    "docs/yard/beast/research/entries/test_entries.py: Rule.test_a_box_with_no_licence_line_takes_the_footer_s",
+    "docs/yard/beast/research/entries/test_entries.py: Rule.test_a_picture_removed_under_a_picture_comment_is_found_in_the_revision_before",
+    "docs/yard/beast/research/references/test_measure_refs.py: Fetching.test_commons_is_fetched_1920_wide_or_whole_when_smaller (asserts the width asked equals measure.py's W)",
+    "docs/yard/beast/research/references/test_measure_refs.py: Fetching.test_the_upscale_mark (gains a 1700 x 1080 picture)",
+    "docs/yard/beast/research/references/test_measure_refs.py: Refusals.test_a_malformed_list_is_refused_with_every_fault (gains a medium 'film' reference)"
+  ],
+  "left": [
+    "No research is written this round. Round 1's research stands unchanged, and the session's by-hand judgment passed it.",
+    "The loop's 11 failing steps stay until the harness installs the words lane's packages (pnpm install --frozen-lockfile in the lane's yard/), so this round's stage end fails as round 1's did if it runs before that.",
+    "The regate line (pnpm yard advance --game beast --regate T1 --why ...) is refused while this fix round runs (advance.ts needs the round not yet launched), so it cannot be used now.",
+    "The words lane's shell packages are not installed. That is the harness's to do (T1-lane-deps, T1-lane-switch). This unit installed nothing, as the plan says.",
+    "No checkpoint commit: the unit `confirm` added no path, so there was nothing to commit; the lane stays clean at bd7f4c159.",
+    "The words lane's shell packages are not installed; the stage end fails until the harness or the session installs them (T1-lane-deps, T1-lane-switch).",
+    "The harness lane lacks the same packages (T1-lane-switch).",
+    "Round 1's other asks (T1-tools, T1-refs, T1-census-holders, T1-ln12-rows, T1-entries-check, T1-notice, T1-credits) stay open with the harness, graphics and the owner; none blocks this stage's end.",
+    "69 SCP entries stay unsettled: 37 wait only on the owner's fork 8.25, the rest on a source for a picture's licence.",
+    "Not checked: licence R15 (the USPTO's 186 records).",
+    "Not checked: capture R1 (Bulbapedia through the Wayback Machine).",
+    "Not repeated: genre's tag counts, which round 1 repeated.",
+    "Not re-measured or rebuilt: the other 35 references and 101 entries. Rounds 1 and 2 together re-measured 11 of the 41 references.",
+    "Not run: the whole-game loop, which is the integrator's; its 11 failing steps are the base's.",
+    "The whole-game loop (pnpm game --game beast) was not run: the brief gives it to the integrator.",
+    "The changes in docs/yard/beast/research are uncommitted, for the stage's end.",
+    "Round 1's other asks (T1-tools, T1-census-holders, T1-notice, T1-refs, T1-ln12-rows, T1-entries-check, T1-credits) are unchanged and open."
+  ],
+  "claims": [
+    "Words lane head bd7f4c159: git status clean; no change to docs/yard/beast since 94d97487c; no diff to yard-trunk add76bcef outside yard/runs and docs/yard/beast.",
+    "tools 29, entries 31, references 28 unit tests pass (exit 0, -B).",
+    "tags.py (beast map, 9 files) exit 0 with nothing listed; belongs.py lint exit 0 (7 files, 263 rows); belongs.py check research.md --section 4.4 exit 0.",
+    "references.json: 41 references, 0 failed, method 6fb7d8d6992a, which matches measure.py at both heads.",
+    "research.md and every reader file are unchanged since 94d97487c (round 1's gate commit); lane head bd7f4c159 is clean.",
+    "Tag counts at bd7f4c159: 1,378 blocks, 0 untagged, 0 untagged tails, 1,436 citations, 0 unresolved (research.md 208/143; readers 1,170/1,293).",
+    "references.json: 41 references, 243 pictures, none failed, method 6fb7d8d6992a.",
+    "Tools' tests pass: tools 29, entries 31, references 28; belongs lint 7 files, 263 rows; belongs check 4.4 exit 0.",
+    "pnpm game --game beast --workers 3 in the lane: 11 of 35 failed, all from missing shell packages; in a scratch clone of the same tree with the packages installed: ok, 0 failed."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "runner",
+      "what": "I read round 1's failure as a harness fault, not a research gap, and planned one unit, confirm, that changes nothing.",
+      "alternative": "Follow the role's line 'the gate found gaps' and reopen research units.",
+      "evidence": "verdicts/T1.json: session.judged pass; run.stage-end fail, loop.failed, every failure in tsc or tests that reach packages/shell. The same yard/ tree type-checks in the trunk's checkout.",
+      "overrule": "A late note or the session names a research gap. A gap-briefs round then plans a unit for it."
+    },
+    {
+      "kind": "runner",
+      "what": "I did not install the shell's packages in the words lane.",
+      "alternative": "Run pnpm install --frozen-lockfile in the words lane's yard/ now, so this round's stage end passes.",
+      "evidence": "node_modules is not a words-lane path. Lane installs are harness code (stage.ts installAfterMerge, lanes.ts install). T1-lane-deps is open to the harness.",
+      "overrule": "The session runs pnpm install --frozen-lockfile in the words lane's yard/ before this round's gate."
+    },
+    {
+      "kind": "runner",
+      "what": "I filed T1-lane-switch beside T1-lane-deps, naming startStage's git switch as the path that skipped the install.",
+      "alternative": "Leave T1-lane-deps as the only ask.",
+      "evidence": "T1-lane-deps proposes installing 'when a lane is made'. The words lane was made long before. The install was skipped at beast T1's start switch (reflog 0c2c1fab6 to 61ce7382b), and installAfterMerge runs only after a merge that moves a package file.",
+      "overrule": "Decline T1-lane-switch with pnpm yard ask."
+    },
+    {
+      "kind": "runner",
+      "what": "I set no halt in this result.",
+      "alternative": "Halt with reason 'machine' (a lane whose packages do not install).",
+      "evidence": "A result's halt runs haltRun with failStage true. The stage is then failed and needs the owner's --resume, and a regate cannot read a failed stage.",
+      "overrule": "The session halts the run by hand."
+    },
+    {
+      "kind": "runner",
+      "what": "The confirm unit declares docs/yard/beast/research as its path, though it writes nothing.",
+      "alternative": "Declare no path.",
+      "evidence": "checkpoint in stage.ts refuses a unit with no paths (path.none).",
+      "overrule": "None needed: its checkpoint commits nothing new."
+    },
+    {
+      "kind": "scope",
+      "what": "Took 'the trunk' in Step 1's third diff to mean the yard-trunk branch (add76bcef), the branch of the trunk's checkout.",
+      "alternative": "Use the lane's merge-base with the trunk, or origin/main.",
+      "evidence": "The trunk's checkout is on branch yard-trunk. The plan calls that checkout the trunk, and the diff came back empty.",
+      "overrule": "Name another ref and rerun: git diff --name-only <ref> HEAD -- . ':!yard/runs' ':!docs/yard/beast' in the words lane."
+    },
+    {
+      "kind": "scope",
+      "what": "Added one read-only check beyond the plan: references.json's method 6fb7d8d6992a equals the first 12 hex digits of the SHA-256 of yard/tools/art/check/measure.py at the lane's and the trunk's heads.",
+      "alternative": "Run only the plan's listed checks.",
+      "evidence": "measure_refs.py method() is defined as that hash. It writes nothing and confirms the references were measured with the art check's current script.",
+      "overrule": "Drop that paragraph from the report. Nothing else depends on it."
+    },
+    {
+      "kind": "scope",
+      "what": "Did not install the words lane's packages.",
+      "alternative": "Run `pnpm install --frozen-lockfile` in the lane's yard/ so this round's stage end passes.",
+      "evidence": "node_modules is no words-lane path and lane installs are the harness's (stage.ts); the round's plan made the same call. A scratch clone of bd7f4c159 with the install passes the loop with 0 failures, so that one command is the whole fix.",
+      "overrule": "The session runs `pnpm install --frozen-lockfile` in the words lane's yard/ before the gate."
+    },
+    {
+      "kind": "routing",
+      "what": "The loop failure is listed as open, waiting on T1-lane-deps and T1-lane-switch, not as a finding.",
+      "alternative": "List it in found for a fixer.",
+      "evidence": "No fixer may write the path it needs (node_modules, yard/harness/run/stage.ts).",
+      "overrule": "The session moves it to found."
+    },
+    {
+      "kind": "process",
+      "what": "No empty checkpoint commit for unit confirm.",
+      "alternative": "git commit --allow-empty for the unit's checkpoint.",
+      "evidence": "The unit added no path; the brief names the paths a checkpoint adds.",
+      "overrule": "The session makes an empty checkpoint commit."
+    },
+    {
+      "kind": "scope",
+      "what": "I did not list the tag legend at format.md:9-11 as an untagged claim.",
+      "alternative": "List it with the licence.md:363 tail.",
+      "evidence": "It defines the tags and makes no statement about the world.",
+      "overrule": "Tag it, or make the tail rule skip a legend."
+    },
+    {
+      "kind": "judgment",
+      "what": "Three mutants that still pass are equivalent on today's data and are not findings: a tag ending at its first ], a comment on a revision with no source also being read, and not folding 'licence' to 'license'.",
+      "alternative": "Add them to finding 5.",
+      "evidence": "On today's data no input tells these mutants from the real code.",
+      "overrule": "Add the three to finding 5."
+    },
+    {
+      "kind": "probe",
+      "what": "I fetched all 32 revisions of SCP-055 to see how much the _image tag rule matters.",
+      "alternative": "Report the break without weighing it.",
+      "evidence": "Without the rule, SCP-055 is still unsettled, because its revisions show two named pictures. So the rule changes no recorded use, and finding 5 is rated 1.",
+      "overrule": "Rate the _image gap 2."
+    },
+    {
+      "kind": "scale",
+      "what": "'worst' uses round 1's scale: 3 is a wrong verdict a later stage would act on; 2 is a rule no test holds, or one a plain input defeats; 1 is a wording slip, one missing tag or one citation.",
+      "alternative": "A new scale.",
+      "evidence": "It keeps the two rounds comparable.",
+      "overrule": "Rescale."
+    },
+    {
+      "kind": "design",
+      "what": "The new tail rule lists a sentence after any later stop and a space, with a short abbreviation list (e.g., i.e., p., vs.) that ends no sentence.",
+      "alternative": "The verifier's bare rule, where any stop ends a sentence.",
+      "evidence": "On today's research both rules list the same two blocks (licence.md:364, format.md:9). Without the list, '[read R2], p. 206' would be listed as a tail.",
+      "overrule": "Delete _ABBREVIATION in tools/readers.py and the 'L' case in the tail test."
+    },
+    {
+      "kind": "text",
+      "what": "format.md's tag legend (lines 9-11) keeps its words and moves its tag to the legend's end.",
+      "alternative": "Teach the tail rule to skip a legend, or leave the legend as the verifier's decision did.",
+      "evidence": "The stricter rule lists the legend. Moving one bracket keeps the rule simple and changes no words.",
+      "overrule": "Restore the line and add a legend exemption to untagged_tail."
+    },
+    {
+      "kind": "text",
+      "what": "genre.md:346 (genre R47) was tightened: both sides win respawn tickets by escorts, and only the task force wins them by damaging SCPs.",
+      "alternative": "Leave it, since the verifier said it 'holds loosely' and filed no finding.",
+      "evidence": "The page's wikitext, read through the Fandom API (revision 8970), gives damage tickets to the task force only.",
+      "overrule": "Revert genre.md:346."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

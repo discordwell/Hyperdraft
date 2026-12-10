@@ -31,7 +31,6 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
     // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
     resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
     define: {
-      "import.meta.env.VITE_YARD_COMMIT": "null",
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
       "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
       "import.meta.env.VITE_YARD_HOOK": JSON.stringify(m.hook ?? null),

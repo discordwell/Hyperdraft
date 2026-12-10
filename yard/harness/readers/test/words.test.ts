@@ -12,13 +12,15 @@ import type { TestRoot } from "../../checks/screen/test/ctx.ts";
 import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
 import type { WordsCtx } from "../../checks/words/verdict.ts";
 import { baseFrameV2, plantRoot } from "../../plants/screen/base.ts";
-import { plantedRoute, readBy, told } from "../../plants/words/base.ts";
+import { PERIOD_VOICE, plantedRoute, readBy, told } from "../../plants/words/base.ts";
 import ownerLine from "../../plants/words/cold-read-owner-line.plant.ts";
+import periodButton from "../../plants/words/cold-read-period-button.plant.ts";
 import unread from "../../plants/words/cold-read-unread.plant.ts";
 import type { Answer } from "../types.ts";
 import { KNOWN_GOOD, SCRIPTED_WORDS, SCRIPTED_WORDS_POOL, calLinesOf, knownGood, referenceRoute, sampleOf, wordsStage } from "../words-stage.ts";
 import type { Route, Said } from "../words.ts";
-import { LONG_SPEECH, OWNER_LINE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeLine, gradeWords, lineKey, pagesRoute, plantsOn, screensRoute, shownBefore, unknownTerms } from "../words.ts";
+import { AS_NAME, LONG_SPEECH, OWNER_LINE, SOMEONE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeLine, gradeWords, lineKey, namesOf, pagesRoute, plantsOn, ruleFault, screensRoute, shownBefore, speechLength, unknownTerms } from "../words.ts";
+import { readVoice, refuseOnControls } from "../voice.ts";
 
 let t: TestRoot;
 beforeEach(() => void (t = testRoot()));
@@ -96,15 +98,10 @@ describe("a route", () => {
     expect(lineKey(edited(1, "START"), end)).toBe(lineKey(r, end));
   });
 
-  it("samples every story line and every sentence of the game's own words, and one short label in three by its words", () => {
+  // The HG check (2026-12-09): one short label in three was read, so "Yard Bull" on a button was never asked.
+  it("reads every line: every story line, every name and every label of the game's own words", () => {
     const r = screensRoute("g", SCREENS);
-    const sample = sampleOf(r);
-    for (const i of [2, 3]) expect(sample).toContain(i);
-    expect(sampleOf(r)).toEqual(sample);
-    const labels = Array.from({ length: 60 }, (_, i): Said => ({ ...r.lines[0]!, key: `l${i}`, text: `LABEL ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}` }));
-    const share = sampleOf({ ...r, lines: labels }).length / labels.length;
-    expect(share).toBeGreaterThan(0.15);
-    expect(share).toBeLessThan(0.55);
+    expect(sampleOf(r)).toEqual(r.lines.map((_, i) => i));
   });
 });
 
@@ -117,7 +114,7 @@ describe("the question", () => {
     expect(q.ask).toContain(`"Two fellas went up an hour ago. Said they were her cousins."`);
     expect(q.ask).not.toContain("Her Mark");
     for (const n of ["1. Would a person say this, as written?", "2. In your own words, what does it mean, and who is speaking to whom?", "3. Would the screen lose anything a player needs if the line were gone?"]) expect(q.ask).toContain(n);
-    expect(q.ask).toMatch(/talk of the game's time or trade[^.]*is fine/);
+    expect(q.ask).toMatch(/talk of the game's period or trade[^.]*is no fault/);
     expect(Object.keys(q.fields)).toEqual(Object.keys(WORDS_QUESTION.fields));
     expect(Object.keys(q.free ?? {})).toEqual(["instead", "means", "unknown", "lost"]);
   });
@@ -138,14 +135,40 @@ describe("the question", () => {
     expect(owner!.route.lines[owner!.at]!.shown).toEqual(r.lines[2]!.shown);
     expect(workshop!.route.lines[workshop!.at]!.text).toContain(WORKSHOP_WORDS);
     // The route's own story is shorter than the speech, so it is laid on the reference's route, of its lines.
-    const speech = long!.route.lines[long!.at]!.text;
-    expect(words(speech)).toBeGreaterThanOrEqual(LONG_SPEECH);
+    const speech = long!.route.lines[long!.at]!;
+    expect(words(speech.text)).toBeGreaterThanOrEqual(speechLength(referenceRoute()));
     expect(long!.name).toMatch(/of the reference's lines$/);
     expect(long!.route.game).toBe("reference");
     const longer: Route = { ...r, lines: [...r.lines, ...Array.from({ length: 8 }, (_, i): Said => ({ ...r.lines[3]!, key: `more${i}`, text: `She came back on the ${i + 2}th night and asked for her room again.` }))] };
     const own = plantsOn(longer, referenceRoute())[2]!;
     expect(words(own.route.lines[own.at]!.text)).toBeGreaterThanOrEqual(LONG_SPEECH);
     expect(own.route.lines.some((l) => l.key === "more0")).toBe(true);
+  });
+
+  // The second game's slice, 2026-12-09 (ask T7-cold-read-seat): its story opens on four paragraphs of plain told
+  // narration, the third 63 words. The speech was those paragraphs joined to 66 words and told, like the paragraphs
+  // themselves: three of four model readers passed it, one was seated, and the cold read asked no line.
+  it("makes the long speech one person's words, twice the longest line the route shows, on a game whose story is told in long paragraphs", () => {
+    const para = (n: number, w: number): Said => ({ key: `p${n}`, text: `${Array.from({ length: w - 1 }, (_, i) => (i % 9 === 8 ? "stone." : "the")).join(" ")} end.`, kind: "story", by: null, as: "a line of the story, told", shown: { page: `intro @${n}` }, screen: "intro" });
+    const told: Route = { game: "g", lines: [{ key: "b", text: "Begin", kind: "own", by: null, as: "a button", shown: { page: "title" }, screen: "title" }, para(1, 40), para(2, 35), para(3, 63), para(4, 50)], from: [], blind: [] };
+    expect(speechLength(told)).toBe(126);
+    const long = plantsOn(told, referenceRoute())[2]!;
+    const speech = long.route.lines[long.at]!;
+    expect(long.route.game).toBe("g");
+    expect(words(speech.text)).toBeGreaterThanOrEqual(126);
+    expect([speech.by, speech.as]).toEqual([SOMEONE, "a line of the story, spoken"]);
+    expect(askOf(long.route, long.at).ask).toContain(`The line (a line of the story, spoken, said by ${SOMEONE}):`);
+    // Its first speaker says it, where the route names one.
+    const named: Route = { ...told, lines: [...told.lines, { ...para(5, 12), by: "Wren" }] };
+    expect(plantsOn(named, referenceRoute())[2]!.route.lines[long.at]!.by).toBe("Wren");
+  });
+
+  it("borrows the reference's lines for each plant a game too small to calibrate on cannot hold", () => {
+    const none: Route = { game: "g", lines: [], from: [], blind: [] };
+    const plants = plantsOn(none, referenceRoute());
+    expect(plants.map((p) => p.route.game)).toEqual(["reference", "reference", "reference"]);
+    expect(plants.map((p) => p.name)).toEqual([`the owner's line, of the reference's lines`, `the workshop's words on a button, of the reference's lines`, expect.stringMatching(/^a speech of \d+ words in one mouth, of the reference's lines$/)]);
+    for (const p of plants) expect(p.route.lines[p.at]!.text).not.toBe("");
   });
 
   it("reads the reference's known-good lines from its route, the period talk among them", () => {
@@ -267,5 +290,126 @@ describe("a name the reader does not know", () => {
     // A reader that says it understands only partly and names nothing is not passed.
     expect(gradeLine(r, 2, partly("")).reads).toBe(false);
     expect(gradeWords(partly("Crown Hill")).reads).toBe(false);
+  });
+});
+
+// The HG check's finding 3 (2026-12-09): the cold read failed period talk in a speaker's mouth, a word the reader had
+// not been taught ("The yard bull ran him off the freight, so he walked the rest."), and never failed a period word on
+// a button. WORDS.md rule 9: the game's own way of talking stays in the mouths that use it and in its names; only its
+// own words to the player stay plain.
+describe("the game's own way of talking", () => {
+  const VOICE_MD = `# How it talks\n\n## Period and trade\n\nA port city on a lake in 1931: a detective among hobos and railroad police.\n\n- yard bull, bull\n- fella\n\n## The people\n\n- not a word: this list is another section\n`;
+  const voice = readVoice(VOICE_MD, "VOICE.md");
+  const at = { shown: { told: "A rail yard at night" }, screen: "scene:yard" } as const;
+  const line = (key: string, text: string, kind: Said["kind"], as: string, by: string | null = null): Said => ({ key, text, kind, by, as, ...at });
+  const route: Route = {
+    game: "g",
+    voice,
+    names: ["Yard Bull", "The Jungle Under the Viaduct"],
+    from: [],
+    blind: [],
+    lines: [
+      line("a", "Yard Bull", "name", AS_NAME),
+      line("b", "The yard bull ran him off the freight, so he walked the rest.", "story", "a line of the story, spoken", "the detective"),
+      line("c", "Yard Bull", "own", "a button"),
+      line("d", "THE FENCE", "own", "a button"),
+      line("e", "The Jungle Under the Viaduct gets one more bull.", "own", "a note"),
+      line("f", "SHOP", "own", "a button"),
+    ],
+  };
+  const partly = (unknown: string): Answer => ({ say: "yes", meaning: "partly", needed: "yes", instead: "", means: "", unknown, lost: "" });
+  const { voice: _, ...unvoiced } = route;
+
+  it("reads the period, the trades and their words off the voice page's section, and nothing else of the page", () => {
+    expect(voice.told).toBe("A port city on a lake in 1931: a detective among hobos and railroad police.");
+    expect(voice.words).toEqual(["yard bull", "bull", "fella"]);
+    expect(readVoice("# A page with no section", "x")).toMatchObject({ told: null, words: [] });
+  });
+
+  it("tells each reader the game's period and trade, and that its talk in a mouth or a name is no fault", () => {
+    const q = askOf(route, 1).ask;
+    expect(q).toContain("The game's period and trade, as the game states them: A port city on a lake in 1931: a detective among hobos and railroad police. Its words of them: yard bull, bull, fella.");
+    expect(q).toMatch(/talk of the game's period or trade, in what one of its people says or in a name, is no fault when the sentence around it is one a person would say/);
+    expect(q).toMatch(/A word of the game's period or trade, said by one of its people or in a name, is not one you need to know first/);
+    expect(askOf(unvoiced, 1).ask).toContain("The game's period and trade: the game does not say.");
+  });
+
+  it("passes period talk in a mouth and in a name that a reader did not know, and fails it where the reader is lost", () => {
+    expect(gradeLine(route, 1, partly("yard bull")).reads).toBe(true);
+    expect(gradeLine(route, 0, partly("Yard Bull")).reads).toBe(true);
+    expect(gradeLine(route, 1, { ...partly("yard bull"), meaning: "lost" }).reads).toBe(false);
+    // Without the game's voice, the enemy's name before it on the route has shown the word; with neither, it is not yet known.
+    expect(gradeLine(unvoiced, 1, partly("yard bull")).reads).toBe(true);
+    expect(gradeLine({ ...unvoiced, lines: route.lines.slice(1) }, 0, partly("yard bull")).why).toBe('"yard bull" is not yet known');
+    // In the game's own words, a period word the reader did not know is not excused.
+    expect(gradeLine({ ...route, lines: route.lines.slice(2) }, 0, partly("Yard Bull")).reads).toBe(false);
+  });
+
+  it("fails a period word in the game's own words by rule, before any reader, and not in a name it quotes", () => {
+    expect(ruleFault(route, 2)).toMatch(/a word of the game's period or trade in its own words to the player \("yard bull", "bull"\)/);
+    expect(ruleFault(route, 3)).toBeNull();
+    expect(ruleFault({ ...route, voice: { ...voice, words: [...voice.words, "fence"] } }, 3)).toMatch(/"fence"/);
+    expect(ruleFault(route, 4)).toMatch(/"bull"/);
+    expect(ruleFault(route, 5)).toBeNull();
+    for (const i of [0, 1]) expect(ruleFault(route, i)).toBeNull();
+  });
+
+  it("reads a name a page shows as a name, from the game's content and story", () => {
+    const names = namesOf({ enemies: [{ name: "Yard Bull", hp: 30 }], cases: { a: { title: "The Jungle Under the Viaduct", steps: [{ name: "Not a bull" }] } } });
+    expect([...names].sort()).toEqual(["Not a bull", "The Jungle Under the Viaduct", "Yard Bull"]);
+  });
+
+  // The HH check (2026-12-09): a button's label that is one of the game's names was read as that name, so "YARD BULL" on
+  // a button, in a game with an enemy named Yard Bull, passed the rule.
+  it("on a recorded page, reads a button labelled with a game's name as the game's own words, and fails it by rule", async () => {
+    const frame = baseFrameV2("fight");
+    for (const page of Object.values(frame.pages)) {
+      const f = page as unknown as { controls: Record<string, unknown>[]; text: Record<string, unknown>[] };
+      f.controls.push({ ...f.controls[0], kind: "button", text: "YARD BULL", aria: null, shown: true, box: { x: 8, y: 8, w: 120, h: 30 } });
+      f.text.push({ ...f.text[0], kind: "screen", text: "Yard Bull", box: { x: 600, y: 120, w: 90, h: 18 } });
+    }
+    const got = await openFacts(plantRoot(t.ctx, "route-name-button", [frame]));
+    if (!("set" in got)) throw new Error(got.why);
+    const r: Route = { ...pagesRoute("g", got.set, ["Yard Bull"]), voice };
+    const at = (kind: Said["kind"]) => r.lines.findIndex((l) => l.kind === kind && /^yard bull$/i.test(l.text));
+    expect(r.lines[at("own")]).toMatchObject({ text: "YARD BULL", as: "a button" });
+    expect(ruleFault(r, at("own"))).toMatch(/"yard bull"/);
+    expect(r.lines[at("name")]).toMatchObject({ text: "Yard Bull", as: AS_NAME });
+    expect(ruleFault(r, at("name"))).toBeNull();
+  });
+
+  it("on a planted route: fails the period word on a button by rule, and passes the enemy's name and the man's line", async () => {
+    const v = await onPlant(coldRead, periodButton, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.message)).toEqual([expect.stringMatching(/^"Yard Bull" \(a button\) fails by rule: a word of the game's period or trade in its own words/)]);
+  });
+});
+
+// The HH check's finding 5 (2026-12-09): a voice page that lists a word the game's own controls say fails those
+// controls by rule: a mining game that lists "seam" as a trade word fails its SEAM button. WORDS.md "A game's voice":
+// a word the game puts on a control is its own and stays off the list. The cold read refuses a list that names one.
+describe("a voice page's list held to the game's controls", () => {
+  const MINE = readVoice(`## Period and trade\n\nA tin mine in 1870: miners, tributers and a mine captain.\n\n- seam\n- tributer\n- cap'n\n`, "docs/yard/mine/words/VOICE.md");
+  const control = (text: string, screen = "fight @1440x900") => ({ text, screen });
+
+  it("refuses a list that names a word the game puts on a control, saying which word on which control", () => {
+    const v = refuseOnControls(MINE, [control("END TURN"), control("SEAM"), control("Work the seam", "map @1440x900")]);
+    expect(v.words).toEqual([]);
+    expect(v.told).toBe(MINE.told);
+    expect(v.refused).toBe(`docs/yard/mine/words/VOICE.md lists words the game puts on its controls: "seam" on the control "SEAM" (fight @1440x900); "seam" on the control "Work the seam" (map @1440x900). A word on a control is the game's own and stays off the list; if it is the period's talk, the control says it plainly instead (docs/yard/harness/WORDS.md, "A game's voice")`);
+  });
+
+  it("keeps a list no control says, and a control that quotes one of the game's names", () => {
+    expect(refuseOnControls(MINE, [control("END TURN"), control("SHOP")])).toBe(MINE);
+    expect(refuseOnControls(MINE, [control("Go to The Seam Road Inn")], ["The Seam Road Inn"])).toBe(MINE);
+  });
+
+  it("asks no reader on a refused list, and says why", async () => {
+    const { ctx, g } = await plantedRoute(t.ctx, "refused", [told("a", "Two fellas went up an hour ago. Said they were her cousins.")]);
+    const refused = refuseOnControls(PERIOD_VOICE, [control("YARD BULL")]);
+    const logged: string[] = [];
+    const r = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS_POOL, route: { ...g, route: { ...g.route, voice: refused } }, log: (l) => logged.push(l) });
+    expect([r.code, r.asked, r.trusted]).toEqual([1, 0, []]);
+    expect(logged).toEqual([`FAIL: ${refused.refused}`]);
   });
 });

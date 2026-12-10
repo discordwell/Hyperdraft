@@ -1,0 +1,520 @@
+{
+  "unit": "comedy",
+  "written": "2026-12-10",
+  "rows": [
+    {
+      "id": "comedy-1",
+      "name": "Don't Hug Me I'm Scared",
+      "kind": "name",
+      "owner": "a web series (Don't Hug Me I'm Scared)",
+      "match": [
+        "don't hug me i'm scared",
+        "dhmis"
+      ],
+      "instead": "a children's-show parody of our own, if any",
+      "why": "[read: comedy R11] the series' title"
+    },
+    {
+      "id": "comedy-2",
+      "name": "Don't Hug Me I'm Scared's puppet trio and its teaching songs that turn to horror",
+      "kind": "look",
+      "owner": "a web series (Don't Hug Me I'm Scared)",
+      "match": [],
+      "look": "felt puppets (a yellow boy with blue hair, a green duck in tweed, a red figure with a mop head) in a bright children's set, taught by a singing object",
+      "instead": "our own characters; no felt-puppet trio and no singing teacher object",
+      "why": "[read: comedy R11] the series' premise and characters"
+    },
+    {
+      "id": "comedy-3",
+      "name": "Too Many Cooks: sitcom opening credits that run ten minutes while a killer replaces the cast",
+      "kind": "look",
+      "owner": "a short film (Too Many Cooks)",
+      "match": [],
+      "look": "a sitcom title sequence of cast cards that never ends, a killer in the background of each shot",
+      "instead": "",
+      "why": "[read: comedy R12] the short's synopsis"
+    },
+    {
+      "id": "comedy-4",
+      "name": "Candle Cove and its villain, the Skin-Taker",
+      "kind": "name",
+      "owner": "an online story (Candle Cove)",
+      "match": [
+        "candle cove",
+        "skin taker"
+      ],
+      "instead": "a remembered show of our own, if any",
+      "why": "[read: comedy R13] the story's title and villain"
+    },
+    {
+      "id": "comedy-5",
+      "name": "Happy Tree Friends",
+      "kind": "name",
+      "owner": "a web series (Happy Tree Friends)",
+      "match": [
+        "happy tree friends"
+      ],
+      "instead": "",
+      "why": "[read: comedy R14] the series' title"
+    },
+    {
+      "id": "comedy-6",
+      "name": "Five Nights at Freddy's and its mascots (Freddy Fazbear, Bonnie, Chica, Foxy)",
+      "kind": "character",
+      "owner": "a video game (Five Nights at Freddy's)",
+      "match": [
+        "five nights at freddy's",
+        "freddy fazbear",
+        "fazbear"
+      ],
+      "instead": "mascots of our own; no pizzeria animatronics",
+      "why": "[read: comedy R15] the game's title and characters; Bonnie, Chica and Foxy are common words and are checked by eye"
+    },
+    {
+      "id": "comedy-7",
+      "name": "Five Nights at Freddy's' guard office: a camera tablet and two doors on a power meter",
+      "kind": "interface",
+      "owner": "a video game (Five Nights at Freddy's)",
+      "match": [],
+      "look": "a night guard's desk seen from the chair: a tablet of camera feeds, two door buttons, a draining power percentage",
+      "instead": "",
+      "why": "[read: comedy R15] the game's premise"
+    },
+    {
+      "id": "comedy-8",
+      "name": "Poppy Playtime, its company and its toys (Huggy Wuggy, Mommy Long Legs, Kissy Missy, the Smiling Critters)",
+      "kind": "character",
+      "owner": "a video game (Poppy Playtime)",
+      "match": [
+        "poppy playtime",
+        "playtime co",
+        "huggy wuggy",
+        "mommy long legs",
+        "kissy missy",
+        "smiling critters"
+      ],
+      "instead": "toys of our own; no blue fur giant with a zipper grin",
+      "why": "[read: comedy R16] the game's title, company and characters"
+    },
+    {
+      "id": "comedy-9",
+      "name": "Bendy and the Ink Machine, its studio and Alice Angel",
+      "kind": "character",
+      "owner": "a video game (Bendy and the Ink Machine)",
+      "match": [
+        "bendy and the ink machine",
+        "joey drew studios",
+        "joey drew",
+        "alice angel"
+      ],
+      "instead": "a cartoon studio of our own, if any",
+      "why": "[read: comedy R17] the game's title, studio and characters"
+    },
+    {
+      "id": "comedy-10",
+      "name": "Vault Boy and Vault-Tec",
+      "kind": "character",
+      "owner": "a video game series (Fallout)",
+      "match": [
+        "vault boy",
+        "vault tec",
+        "pip boy"
+      ],
+      "look": "a smiling cartoon man in a blue jumpsuit giving a thumbs up",
+      "instead": "a mascot of our own; no thumbs-up boy",
+      "why": "[read: comedy R18] the mascot, his company and his look"
+    },
+    {
+      "id": "comedy-11",
+      "name": "GLaDOS, Aperture Science and the Weighted Companion Cube",
+      "kind": "character",
+      "owner": "a video game series (Portal)",
+      "match": [
+        "glados",
+        "aperture science",
+        "weighted companion cube",
+        "companion cube",
+        "enrichment center"
+      ],
+      "instead": "a host of our own; the Beast is the bright voice",
+      "why": "[read: comedy R19, comedy R20] the games' AI, company and props"
+    },
+    {
+      "id": "comedy-12",
+      "name": "\"The cake is a lie\"",
+      "kind": "phrase",
+      "owner": "a video game series (Portal)",
+      "match": [
+        "the cake is a lie"
+      ],
+      "instead": "a promised prize of our own",
+      "why": "[read: comedy R19] graffiti in the game, now a meme"
+    },
+    {
+      "id": "comedy-13",
+      "name": "\"Assume the party escort submission position\"",
+      "kind": "phrase",
+      "owner": "a video game series (Portal)",
+      "match": [
+        "party escort submission position",
+        "party escort bot"
+      ],
+      "instead": "",
+      "why": "[read: comedy R19, comedy R20] the line the writers drafted for the polite AI"
+    },
+    {
+      "id": "comedy-14",
+      "name": "Smash TV's host lines",
+      "kind": "phrase",
+      "owner": "an arcade game (Smash TV)",
+      "match": [
+        "total carnage i love it",
+        "big money big prizes i love it"
+      ],
+      "instead": "",
+      "why": "[read: comedy R21] the host's interjections"
+    },
+    {
+      "id": "comedy-15",
+      "name": "\"I'd buy that for a dollar!\"",
+      "kind": "phrase",
+      "owner": "a film (RoboCop)",
+      "match": [
+        "i'd buy that for a dollar"
+      ],
+      "instead": "",
+      "why": "[read: comedy R21] one of Smash TV's host lines; it is RoboCop's catchphrase [judged]"
+    },
+    {
+      "id": "comedy-16",
+      "name": "Damon Killian, the host of The Running Man",
+      "kind": "character",
+      "owner": "a film (The Running Man)",
+      "match": [
+        "damon killian"
+      ],
+      "instead": "",
+      "why": "[read: comedy R22] the film's host character; the show itself is format's to list"
+    },
+    {
+      "id": "comedy-17",
+      "name": "Cult of the Lamb",
+      "kind": "name",
+      "owner": "a video game (Cult of the Lamb)",
+      "match": [
+        "cult of the lamb"
+      ],
+      "instead": "",
+      "why": "[read: comedy R25] the game's title; its god is capture's row"
+    },
+    {
+      "id": "comedy-18",
+      "name": "Gremlins' mogwai and Gizmo",
+      "kind": "creature",
+      "owner": "a film (Gremlins)",
+      "match": [
+        "mogwai"
+      ],
+      "look": "a small furry brown-and-white creature with big ears and eyes",
+      "instead": "creatures of our own; no furry pet that spawns monsters",
+      "why": "[read: comedy R26] the film's creature; Gizmo and Stripe are common words and are checked by eye"
+    },
+    {
+      "id": "comedy-19",
+      "name": "Gremlins' three rules of care (no light, no water, no food after midnight)",
+      "kind": "phrase",
+      "owner": "a film (Gremlins)",
+      "match": [
+        "feed it after midnight",
+        "feed them after midnight",
+        "eat after midnight"
+      ],
+      "instead": "a containment rule of our own",
+      "why": "[read: comedy R26] the rules given with the pet"
+    },
+    {
+      "id": "comedy-20",
+      "name": "Ghostbusters' monsters and car (Slimer, the Stay Puft Marshmallow Man, Gozer, Zuul, the Ecto-1)",
+      "kind": "character",
+      "owner": "a film and video game series (Ghostbusters)",
+      "match": [
+        "stay puft",
+        "slimer",
+        "gozer",
+        "zuul",
+        "ecto 1",
+        "ecto containment"
+      ],
+      "instead": "monsters of our own; no giant marshmallow mascot",
+      "why": "[read: comedy R27] the film's ghosts, god, car and containment unit; the title and the pack are capture's row"
+    },
+    {
+      "id": "comedy-21",
+      "name": "Ghostbusters' song lines",
+      "kind": "phrase",
+      "owner": "a film and video game series (Ghostbusters)",
+      "match": [
+        "who you gonna call",
+        "i ain't afraid of no ghost"
+      ],
+      "instead": "",
+      "why": "[judged: the film's theme song, known to me and not read on the page] listed so no line echoes it"
+    },
+    {
+      "id": "comedy-22",
+      "name": "Ghostbusters' no-ghost sign",
+      "kind": "logo",
+      "owner": "a film and video game series (Ghostbusters)",
+      "match": [],
+      "look": "a white cartoon ghost inside a red no-entry circle with a slash",
+      "instead": "",
+      "why": "[judged: the film's logo, known to me and not read on the page] a logo checked by eye"
+    },
+    {
+      "id": "comedy-23",
+      "name": "Tremors' Graboids",
+      "kind": "creature",
+      "owner": "a film (Tremors)",
+      "match": [
+        "graboid",
+        "graboids"
+      ],
+      "instead": "a burrowing thing of our own, if any",
+      "why": "[read: comedy R28] the film's creatures"
+    },
+    {
+      "id": "comedy-24",
+      "name": "Shaun of the Dead",
+      "kind": "name",
+      "owner": "a film (Shaun of the Dead)",
+      "match": [
+        "shaun of the dead"
+      ],
+      "instead": "",
+      "why": "[read: comedy R29] the film's title"
+    },
+    {
+      "id": "comedy-25",
+      "name": "Little Shop of Horrors' plant, Audrey II, and its song lines",
+      "kind": "creature",
+      "owner": "a film and musical (Little Shop of Horrors)",
+      "match": [
+        "audrey ii",
+        "feed me seymour",
+        "mean green mother"
+      ],
+      "instead": "a hungry thing of our own, if any",
+      "why": "[read: comedy R30] the plant and its songs"
+    },
+    {
+      "id": "comedy-26",
+      "name": "Men in Black's memory-erasing device, the neuralyzer",
+      "kind": "name",
+      "owner": "a film (Men in Black)",
+      "match": [
+        "neuralyzer"
+      ],
+      "instead": "a forgetting device of our own, if any",
+      "why": "[read: comedy R31] the agency's device; \"men in black\" is older folklore and is checked by eye"
+    },
+    {
+      "id": "comedy-27",
+      "name": "What We Do in the Shadows and Vladislav the Poker",
+      "kind": "name",
+      "owner": "a film (What We Do in the Shadows)",
+      "match": [
+        "what we do in the shadows",
+        "vladislav the poker"
+      ],
+      "instead": "",
+      "why": "[read: comedy R32] the film's title and a character's epithet"
+    },
+    {
+      "id": "comedy-28",
+      "name": "The Cabin in the Woods' lab: monsters in glass cells released all at once by lift",
+      "kind": "mechanic",
+      "owner": "a film (The Cabin in the Woods)",
+      "match": [],
+      "instead": "the Beast's breach is his own: one cell at a time, by the rules T3 writes",
+      "why": "[read: comedy R33] the film's climax; a copy check for any breach that frees every cage at once"
+    },
+    {
+      "id": "comedy-29",
+      "name": "Monsters, Inc.'s city, company and cast (Monstropolis, the Child Detection Agency, the Scare Floor, Sulley, Mike Wazowski)",
+      "kind": "name",
+      "owner": "a film (Monsters, Inc.)",
+      "match": [
+        "monstropolis",
+        "child detection agency",
+        "scare floor",
+        "laugh floor",
+        "mike wazowski",
+        "sulley",
+        "monsters inc"
+      ],
+      "instead": "our own names; no scare floor",
+      "why": "[read: comedy R34] the film's places and characters"
+    },
+    {
+      "id": "comedy-30",
+      "name": "Monsters, Inc.'s power from children's screams, then laughter",
+      "kind": "mechanic",
+      "owner": "a film (Monsters, Inc.)",
+      "match": [],
+      "instead": "",
+      "why": "[read: comedy R34] the film's premise; a copy check for any fear-or-laughter power meter"
+    },
+    {
+      "id": "comedy-31",
+      "name": "Beetlejuice and its Handbook for the Recently Deceased",
+      "kind": "name",
+      "owner": "a film (Beetlejuice)",
+      "match": [
+        "beetlejuice",
+        "handbook for the recently deceased"
+      ],
+      "instead": "",
+      "why": "[read: comedy R35] the film's title and its handbook"
+    },
+    {
+      "id": "comedy-32",
+      "name": "Paranoia's Friend Computer and Alpha Complex",
+      "kind": "name",
+      "owner": "a tabletop role-playing game (Paranoia)",
+      "match": [
+        "friend computer",
+        "alpha complex"
+      ],
+      "instead": "",
+      "why": "[read: comedy R36] the game's ruler and city"
+    },
+    {
+      "id": "comedy-33",
+      "name": "Content Warning's video site, SpöökTube",
+      "kind": "name",
+      "owner": "a video game (Content Warning)",
+      "match": [
+        "spooktube"
+      ],
+      "instead": "the Beast's own channel, named our own way",
+      "why": "[read: comedy R37, comedy R38] the game's site; the title is a common phrase and is checked by eye"
+    },
+    {
+      "id": "comedy-34",
+      "name": "Content Warning's views: earned by filming monsters, scaled by their danger on screen, against a quota due in days",
+      "kind": "mechanic",
+      "owner": "a video game (Content Warning)",
+      "match": [],
+      "instead": "",
+      "why": "[read: comedy R37] the game's loop; a copy check for an audience meter fed by danger"
+    },
+    {
+      "id": "comedy-35",
+      "name": "Lethal Company and its sell moon, 71-Gordion",
+      "kind": "name",
+      "owner": "a video game (Lethal Company)",
+      "match": [
+        "lethal company",
+        "71 gordion"
+      ],
+      "instead": "",
+      "why": "[read: comedy R39] the game's title and place; \"the Company\" is a common phrase and is checked by eye"
+    },
+    {
+      "id": "comedy-36",
+      "name": "Lethal Company's rising profit quotas every three days until the crew fails",
+      "kind": "mechanic",
+      "owner": "a video game (Lethal Company)",
+      "match": [],
+      "instead": "",
+      "why": "[read: comedy R39] the game's loop"
+    },
+    {
+      "id": "comedy-37",
+      "name": "Hades' clerk who greets each death by its cause, read from a list",
+      "kind": "interface",
+      "owner": "a video game (Hades)",
+      "match": [],
+      "look": "a sleepy clerk at the respawn point naming what killed the hero",
+      "instead": "a loss line of our own; the Beast caged, not a clerk with a list",
+      "why": "[read: comedy R46, comedy R47] the game's loss convention; Hypnos is a Greek god's name and is checked by eye"
+    },
+    {
+      "id": "comedy-38",
+      "name": "Inscryption's death card: the loser made into a card with the host's camera",
+      "kind": "mechanic",
+      "owner": "a video game (Inscryption)",
+      "match": [],
+      "instead": "",
+      "why": "[read: comedy R44] the game's loss; a copy check for any camera that turns a caught thing into a card"
+    },
+    {
+      "id": "comedy-39",
+      "name": "Inscryption",
+      "kind": "name",
+      "owner": "a video game (Inscryption)",
+      "match": [
+        "inscryption"
+      ],
+      "instead": "",
+      "why": "[read: comedy R44] the game's title; Leshy is a folk spirit's name and the Stoat a common word, checked by eye"
+    },
+    {
+      "id": "comedy-40",
+      "name": "Balatro and its talking Joker, Jimbo",
+      "kind": "character",
+      "owner": "a video game (Balatro)",
+      "match": [
+        "balatro",
+        "jimbo the joker"
+      ],
+      "look": "a jester's face in white paint with a red and orange three-pointed cap",
+      "instead": "",
+      "why": "[read: comedy R48, comedy R49] the game's title and mascot"
+    },
+    {
+      "id": "comedy-41",
+      "name": "Slay the Spire's Merchant",
+      "kind": "look",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "look": "a masked, blue-skinned merchant in a blue cloak on a rug, with cards, a chest and a knife",
+      "instead": "a shop of our own",
+      "why": "[read: comedy R50] the Merchant's description"
+    },
+    {
+      "id": "comedy-42",
+      "name": "\"It's dangerous to go alone!\"",
+      "kind": "phrase",
+      "owner": "a video game series (The Legend of Zelda)",
+      "match": [
+        "it's dangerous to go alone"
+      ],
+      "instead": "",
+      "why": "[read: comedy R50] the line the Merchant twists, credited there to Zelda"
+    },
+    {
+      "id": "comedy-43",
+      "name": "Dicey Dungeons' Lady Luck and her game show of adventurers turned into dice",
+      "kind": "character",
+      "owner": "a video game (Dicey Dungeons)",
+      "match": [
+        "dicey dungeons"
+      ],
+      "instead": "",
+      "why": "[read: comedy R43] the game's title and frame; \"Lady Luck\" is a common phrase and is checked by eye"
+    },
+    {
+      "id": "comedy-44",
+      "name": "\"You're gonna need a bigger boat\"",
+      "kind": "phrase",
+      "owner": "a film (Jaws)",
+      "match": [
+        "gonna need a bigger boat",
+        "going to need a bigger boat"
+      ],
+      "instead": "",
+      "why": "[judged: a famous film line, known to me and not read] listed because a line about a bigger cage can drift into echoing it"
+    }
+  ]
+}

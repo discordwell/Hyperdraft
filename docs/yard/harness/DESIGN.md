@@ -189,6 +189,7 @@ The session's `yard` skill turns that into one command.
 | `pnpm yard new "<sentence>" --stops none` | The same, with no stops. `--stops done` stops only at the end. |
 | `pnpm yard go` | Leaves a stop. Unanswered questions take their stated defaults (L63). |
 | `pnpm yard note` | Takes in what the owner said, at any time (1.4). |
+| `pnpm yard back --to <stage> --note <row>` | The owner's "this is wrong, go back" (1.4): the stage his words bear on is done again, and the stages after it follow. |
 | `pnpm yard direction "looser"` | Builds that step and one beyond, both playable (5.6). |
 | `pnpm yard status` | What is running, each gate's last result, what is stale, when the next stop is expected. |
 | `pnpm yard marks` | Every ledger row with its mark, kept or loose, and its holder. One word changes a mark (1.3). |
@@ -242,6 +243,7 @@ lacks is said in its place. Then, in this order.
 | **Look** | Three or four styles as composed screens, with their measures. | Contact sheets of every screen at every size. | The same, all acts. The wiki. |
 | **Not measured** | The proxies of 3.8. "Motion and sound: not judged." The rows held by prose alone, with their count. How many human runs the numbers have met. How many stages ran for the first time. "Not built for phones." | The same. | The same. |
 | **Questions** | At most five, each with the default that stands. | Open points only. | None. |
+| **If something built is wrong** | How "this is wrong, go back" is taken (1.4), and each time since the last stop the owner sent the run back. | The same. | The same. |
 | **Spoilers (folded shut)** | What model players found strong in the probe pack. | The card table, the best builds, the ladder, upgrade values. | The same, whole run. |
 
 A run with no stops ends on the third page. It is the only thing the owner
@@ -299,7 +301,39 @@ What happens to the stage that owns the touched thing:
 | Pending | Nothing. Its brief is generated at launch and carries the row. |
 | Running | It reads the late-notes file and carries on. |
 | Running, and the note deletes what it is building, or it is generating images in a style just dropped | It is stopped at once through the stop wrapper, which reaps its process tree. Its notes file keeps what it learned. |
-| Done | The sweep of step 6. Stages the sweep does not touch stay finished. |
+| Done | The sweep of step 6. Stages the sweep does not touch stay finished. A kept row or a complaint placed on it reaches nobody there: intake prints which done stages it bears on, the earliest of them, and the one command that takes the run back. |
+
+**Back to a done stage.** The owner may say, after playing, that something built is
+wrong: "the theme and the look are wrong, the mechanic is right". His words go in
+through intake as rows. A done stage reads no new note, so the session then runs
+`pnpm yard back --game <id> --to <stages> --note <rows>`, on his word and never
+on a stage's: a stage's own step back stays on its fail edge (2.5).
+
+- **Again.** Each stage his words bear on opens a new round. Its brief holds his
+  words, the stage's last result as what is being replaced, and what in it he did
+  not fault (`--stands`, and whatever his words do not name). A panel draws fresh
+  drafts.
+- **Following.** Every done or running stage after it opens a round too. Its brief
+  holds what changed before it: his rows, and each earlier stage's old result
+  beside its new one once that exists. It says: your last result stands as your
+  base; change what follows from the change, keep everything else, say what you
+  kept and why, and show your gate again. A panel that follows draws no drafts:
+  its synthesis seat revises the standing synthesis, and its critics (the judges'
+  lenses, seated after it) and its referee read the revision.
+- **Kept.** A stage whose result his words say stands is named with `--keep`, and
+  then it only follows, even when his words bear on it.
+- **Order.** A following stage waits for the stages before it to finish their new
+  rounds, as the graph's needs say, and its lanes merge as for any round. The
+  stops between are reached again. A stage not yet run is left as it is: its brief
+  carries his rows when it launches.
+- **A stage caught running.** Its workflow's result is not read. What its round
+  left in its lane is committed on its branch as that round's, and its next round
+  starts from it.
+- **The record.** The step-back bounds of 2.5 do not bind the owner, and his
+  send-back counts against none of them. One journal row (`step-back`, by the
+  owner) and one decision say who sent the run back and why. `--dry` prints what
+  it would do, stage by stage, and writes nothing. Run twice, the second does
+  nothing.
 
 ### 1.5 What a note becomes, and how strongly it is held
 
@@ -501,7 +535,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4; the cold read's list (6.8, advisory) | `look-fix` |
 | A1 rules and engine | `rules.json`, the engine change if any, examples | `build` | The engine and text groups (6.4) | T3, once |
 | A2 the pilot learns it | For each mechanic action a behaviour test; the pilot's weights for this game | A job and `solo`, 6 to 10 hours | The pilot uses each mechanic action when it is plainly right. The "used the wrong way" list is empty. | A1 |
-| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
+| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. The routes measure is read by the bands `bold.spike-proved` and `bold.routes` (5.5, "Routes"). | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
 | A4 the acts, rough | Act 1 staged in full. Every enemy and encounter of all three acts at draft numbers. Story joins. | A designer an act ‖, `author` | The encounter and story checks (6.2, 6.5). Whole runs complete for random and greedy on both difficulties. The cold read's list of the telling (6.8, advisory). | A3, once |
 | A5 get good | `strategy.json`, the certificate, the ladder, the card table | Section 4 | The certificate (4.4). The mechanic ablation: the reference plays with the mechanic switched off. If its results do not change, one step back to T3. Where the mechanic declares that it alone can finish an encounter (6.1), the reference also plays with fighting unable to finish, and a run that can then never end is a fault. | 2.7 |
 | A6 tune Act 1 on Hard | Content changes, `changes.tsv` | `tune-round` (5.4) | The Act 1 bands of 5.2 | Open bands listed. Final sizes wait for F3. |
@@ -513,7 +547,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | F3 tune the run on Hard | Final numbers, the Regular table generated | `tune-round` | The bands of 5.2. Stable: one full pass with an empty change list on confirm seeds, then one read on the frozen seeds. | Open bands listed |
 | F4 variants | `bold-1`, and the asked step and one beyond | `solo`, a job | Every loop green on each variant; 5.6 | The variant is dropped and listed |
 | F5 words complete | The wiki and manual, final | `solo`, `look-fix` | 6.7. No screen check: the words lane makes no frames, and J1 and F6 read the screens at one head. The cold read's list of the telling (6.8, advisory). | `look-fix` |
-| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every sampled line among them (6.8) | Fix |
+| F6 integration | The frozen-seed scorecard; held-out players; the before-and-after reading | `pnpm full` once; `play` | `pnpm full`; every gating check at one head, the cold read of every line among them (6.8) | Fix |
 | F7 shelf | The shelf entry, the hosted build proven in a local container | `solo` | The container serves each variant and loads a save. Prepared at any grade. The release pin (2.4) moves only after the owner's yes, and the deploy waits for a yes in every mode (L98). | Fix |
 | F8 page | `stops/3/`, `retro.md`, ledger updates | The session | `ledger check`; the grade | n/a |
 
@@ -537,6 +571,23 @@ The trunk is `main`. There is no long-lived branch.
   once it has committed that work. A merge that conflicts is undone, and the
   stage does not launch until the lane is merged by hand; the line names the
   files.
+- **A gate reads records of the tree it gates.** The screen checks read what a
+  loop wrote under `loops/.cache/<game>/`: the frame facts, the resize sweep
+  and the whole-game record, each stamped with the client build and, for the
+  facts, the walker. A build's id is of what the page is built from: every
+  file the build wrote, less the commit the bundle names and the script names
+  that hash it in (`loops/facts.ts buildId`), so a merge that changed nothing
+  the page is built from keeps its records. `art.screens` reads the screens a
+  game composes from its build into its art run: a game that states its own
+  screens tool in its manifest (`art.screens`) has them made again by it, and
+  the gate files which build they are of. Each check names the records it
+  reads. After the gate's merge the gate builds the client from the lane's
+  tree and makes again each record that is not of that build or of the tree's
+  facts module, and its log says which and why (`yard check --record`,
+  `harness/run/records.ts`). A step that fails is run once more. A record it
+  still cannot make holds the stage at its gate, a band's as a gate's. A
+  client that does not build is the stage's defect, a gate of its own
+  (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
@@ -636,11 +687,11 @@ No stage has a token budget (L3).
 | Loop | With a stop waiting | With no stops | At the end |
 |---|---|---|---|
 | Fix after a failed gate | 3 rounds | 3 rounds | A premise attack, then one step back along the fail edge, then 2.7 or a halt. |
-| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. |
+| Look and fix | 3 rounds | 3 rounds | Open defects go to the page, worst first. A defect that blocks play is a gate. What an item waits on is two fields the runner reads, never its words: `ask`, the ids of filed asks only another lane or the harness can answer, and `band`, a band check whose own fault it is. An item with asks waits while they are all open: it opens no round and is listed with them. An item with a band opens no look round: it goes to the band loop with that band, its words in the band round's why; once its band passes at a gate, the item is settled and opens nothing. Both empty, it is the lane's own and goes round. An ask never filed, a band that is no band check of the stage, or both on one item fails the round. |
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
-| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. | The same | Halt. |
+| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. The owner's send-back (1.4) is bound by none of these. | The same | Halt. |
 
 **The progress rule.** "I want to see sort of how good a game you can make by
 going into completely autonomous mode." "I have a lot of accounts. I have a
@@ -668,6 +719,13 @@ A verdict also says how much it examined. A check declares the least it must
 see, read from `plan.ts`: a census over enemies must see every enemy the plan
 counts. Under that count the verdict is `fail`, whatever it found. A check
 that looked at nothing has not passed.
+
+A check whose record the gate could not make for its tree (2.3) is not run:
+it fails as "nothing examined". That is not the stage's defect. A gate that
+fails only so opens no round: the stage waits at its gate, the run halts as
+for the machine (2.8), and the halt names the command that reads the gate
+again once the records can be made. Beside a gate that found a defect, it is
+named and the fix round is for the defect alone.
 
 A gate refused by a fault of the harness's own (a guard that misread a file,
 a loop timed on a trunk a harness unit was fixing) is read again once the
@@ -738,7 +796,8 @@ minutes†; an API that does not come back after the prefix's probes; a deploy
 or other confirmed action; a stage's end refused by the machine alone (a loop
 past its budget while the bench reads the machine as loaded from outside at
 its cap, or past the wait for the worker lock a budget forgives; a lane whose
-packages do not install). That last opens no fix round, since the work was not
+packages do not install), or a gate whose checks examined nothing for records
+it could not make (2.6). That last opens no fix round, since the work was not
 at fault: the stage waits at its gate, and the halt names the one command that
 reads the gate again once the machine is free, `pnpm yard advance --game <id>
 --regate <stage> --why "<what freed the machine>"`. Twice the game's plan in agent-hours sends a
@@ -1295,8 +1354,11 @@ before any check uses the phrase.
 - The big turn: the best single turn against the act's median enemy health.
 
 A run went off when either measure clears its line in at least one such
-fight. A card is a spike when the starter deck plus that one card clears the
-growth line.
+fight. A spike is a scaler whose route clears the growth line with the
+partners it names; one that clears it alone or among filler is
+self-starting, a fault (BRIEF 5.24; "Routes" below). Until 2026-12-10 a card
+was a spike when the starter deck plus that one card cleared the growth line,
+which rewarded exactly the card that needs nothing beside it.
 
 **The lines come from controls, not from a †.**
 
@@ -1314,7 +1376,9 @@ turn 8, so that figure would have failed the owner's own example.
 
 | Rule | How it is held |
 |---|---|
-| **A spike in every deck** (L124) | In data: a lasting effect that fires every turn with no further act by the player (at the turn's start or end, or on any card played) and adds to a scaling stat or a per-turn resource. A condition in the trigger's event counts as a condition. Then by play: the starter deck plus that one card clears the growth line. Each archetype has at least one. Band, control. |
+| **A spike in every deck, proved with its partners** (L124; BRIEF 5.24) | Every scaler that clears the growth line (`routes.line`) clears it only beside the partners the routes measure names; none clears it alone or among filler. `bold.spike-proved`, band, owner. Each archetype's route is named at A3. |
+| **More than one way** (L122; BRIEF 5.24) | Separate arranged routes that clear the line: more than one (`routes.count`; the reference game carries about three a character, `routes.count-reference`). Two routes that need the same partners, or where one feeds the other, are one. `bold.routes`, band, owner. |
+| **Not solved** (BRIEF 5.24) | No route rides every one of the strongest player's winning decks over whole runs (`routes.one-route`), read on at least `routes.least-decks` decks; the reference game's most-held scaling card sits in up to about three quarters of a character's wins (`routes.share-reference`). `bold.one-route`, band, owner. |
 | **Something goes off** (L114, L133) | The share of the reference's wins on Hard that went off. Its line comes from the same controls. Band, control, and a core band of the grade. |
 | **Systems that multiply** (L122) | A system is a damage channel in the damage function: hits scaled by a stat, damage over time, retaliation, the mechanic's own payoff. The lab finds at least two winning builds whose largest channel differs. Pairs are taken from effect tags, a few hundred, at 100 fights or more, on damage dealt a turn where a product shows. |
 | **Enemies grow by act** (L123) | The reference game's ratios set the draft numbers and are reported. The band is the shape for the built deck (5.2). Sizes are set against the reference player's bold build, never a weak bot. |
@@ -1325,6 +1389,57 @@ turn 8, so that figure would have failed the owner's own example.
 | **Engines are named** (L120) | Lasting growth for no energy every time a card is drawn or spent is listed for the designers and the lab. Not a fault. "Two relics reach Grit 17 by turn 12" is filed under spikes found. |
 | **Win-more keeps its edge** (P1) | A list of compounding payoffs, each with the cost it carries. For the designers. Advisory. |
 | **Summons** (B 5.13) | Counts, not stat lines. A census of calls per action and heads in a room. It is a list. |
+
+**Routes** (BRIEF 5.24, the owner: "you want the player to feel like they're
+breaking the game a little bit but you want them to have more than one way of
+doing that. And you don't want something where it's just 'use it by itself' or
+like the card that gets more powerful when you just place it at the end").
+`pnpm discover:routes --game <id>` (packages/discover/src/scalers.ts,
+routes.ts) writes `<runs>/<game>/lab/routes.json`, which the three checks
+above read and judge at the line.
+
+- **A scaler** is read from content as data, never from a list a designer
+  writes: an amount that grows `per` a count core keeps (cards played this
+  turn, a status's stacks, scries made, steps filled), a hit repeated against
+  a status that adds to every hit, a lasting trigger that adds to a kept count
+  each turn (it reads the turns that pass) or on a recurring event (it reads
+  that event's tally). A module's own card is read only when its module states
+  what the card reads, through the contract member `scales` (a function of the
+  game and the card, giving the counts in the module's words); with no
+  statement its cards are listed unread and the checks fail by name.
+- **Three decks a scaler**, on every boss and elite of the game, on Hard, by
+  the lab's pilot: the starter and it (alone; read again at a second and a
+  third copy added while it stays under the line, as the lab reads any card,
+  since another copy is no arrangement); the same with the partners that
+  feed it best, found by search (each a card whose worth beside the scaler,
+  beyond its own, has an interval above zero; at most a few, named); and the
+  same among filler drawn at random from the pool's other cards. Each is read
+  as growth from the start: damage a turn over turns 7 to 9 against the base's
+  (the starter less its scalers) over turns 1 to 3, on fights read to turn 9
+  with every enemy's health and the player's raised so none ends first. A
+  deck's own ratio cannot see a scaler whose count starts again each turn.
+- **Verdicts.** Self-starting: it clears the line alone or among filler, and
+  not with its counts held at nothing (an amount per a count read at its base,
+  a repeated hit as one hit of its total, a lasting trigger gone). Strong: it
+  clears it as well so held: its size carries it, not a count, and it is no
+  route (a module's card cannot be held so, and keeps its reading).
+  Arranged: it clears it only with its partners, and they do not clear it
+  without it. Rides: no route of its own, but beside a self-starting scaler it
+  lifts that one (it joins that route). Dead: none of these. What arranging
+  costs is read on the fights as they stand: the turn from which the route's
+  damage a turn catches a filler deck's, what it gives up before, and what each
+  wins.
+- **Against each other.** Routes merge when one names the other a partner or
+  their partner sets are at least half the same. The strongest player's whole
+  runs (the reference, or a line drafted by the lab's card values when the
+  reference takes no card or wins too few) give each route's share of the
+  read wins, and how alike two winning decks' added cards are.
+- **The line** (`routes.line`) sits between controls, as goes-off's does: the
+  first game's starter and the starter with a one-time gain of a stat (the
+  reference game's Inflame) fail; the starter with the reference game's Demon
+  Form at its published value, planted, and with the first game's own Demon
+  Form shape pass. The fix for a self-starting scaler is a count the player has
+  to arrange, never a cap (L125).
 
 ### 5.6 Tunings as named override sets
 
@@ -1584,10 +1699,14 @@ three things.
   line to the bible's `panelWords` reads it no more; a cutscene's whole keeps
   its budget.
 - **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
-  each line of the game's route, read by model readers that saw only what a
-  player saw before it, seated each run on the owner's line, the workshop's
-  words on a button and a long speech, and on known-good lines with period
-  talk among them.
+  every line of the game's route, its names and its labels among them, read by
+  model readers that saw only what a player saw before it and are told the
+  game's period and trade (its voice page), seated each run on the owner's
+  line, the workshop's words on a button and a long speech, and on known-good
+  lines with period talk among them. The game's own words are held first, by
+  rule, to the voice page's list of period and trade words (WORDS.md rule 9).
+  A line fails on whether a person would say it and whether it is understood
+  cold, never on a period word in a mouth or a name.
 - **Where it gates.** `words.cold-read` gates at F6. `words.cold-read-list`, the
   same answers as a list that blocks nothing, runs at T7, A4, G4, J1, F1 and
   F5; its count is on the stop page with the stage's open items.
@@ -1618,15 +1737,56 @@ Why a gate at F6 alone, and a list before it:
 | | Made for each game | Reused |
 |---|---|---|
 | Art, generated | The style packet; the cast, one picture a pose, one face a person; card and relic pictures; backgrounds; the home, the map and its districts, the shop; intro and cutscene panels; the shelf cover | `yard/tools/art/codex_image.py`, matting, finals, review sheets, the catalog builder |
+| Art, built | A built style's look and models, `yard/games/<id>/art/built/<style>/`: figures with parts and poses, grounds, a card's or relic's small scene | The renderer and `pnpm art:build` (`yard/tools/art/built`), the finals, the art check |
 | Art, drawn in code | The game's glyphs, status chips, the rarity mark, the skin's values | Frames, icons, effects, the interface, the skin mechanism |
 | Client | The mechanic's panel and its gesture table, the hub's layout data, skin values, cast and plate tables generated from the manifest, the cue table | The shell: session, run log, timeline, stage, layout, shared UI, the fight screen, generic run scenes, test hooks, the frames runner |
 | Audio | Patches chosen from the shared library, a CC0 shortlist, credits | The synth, the downloader with its licence check, the loudness report |
 
-Images come only through the image tool on the owner's ChatGPT plan, three at
-a time (L37, P14). Art briefs name the existing tools and forbid new pipelines
-(P13). `yard new` adds the game's art folder to the ignore and LFS rules, and
-T0 checks a test picture is an LFS pointer (L93). Real references are kept as
-a source list and their measures. The images are not committed.
+A painted picture comes only through the image tool on the owner's ChatGPT
+plan, three at a time (L37, P14). Art briefs name the existing tools and forbid
+new pipelines (P13). `yard new` adds the game's art folder to the ignore and LFS
+rules, and T0 checks a test picture is an LFS pointer (L93). Real references are
+kept as a source list and their measures. The images are not committed.
+
+**The built route** (B 5.25). A style is built when its folder in the game's art
+folder, `yard/games/<id>/art/built/<style>/`, holds a look (`look.json`): its
+pictures are rendered from models, not painted, and none is spent from the image
+plan. The folder is data, written by hand and read by the tool:
+
+| File | Is |
+|---|---|
+| `look.json` | The style's one look: the hero whose idle sets the scale, the camera's turn and pitch, the light, the keyline in voxels |
+| `palette.vox` | The style's colours, each `#rrggbb` with an optional glow and jitter |
+| `figures/<id>.vox` | A figure: parts of boxes and balls of voxels on pivots, and poses named as the pose plan names them (idle, attack, hit, ...) |
+| `scenes/<file>.scene` | Any other picture by its final's name (`bg.<place>.<name>`, `card.<id>`, `relic.<id>`): its size, camera, sky and lights, and the models standing in it |
+
+The formats head `yard/tools/art/built/model.ts` and `look.ts`. `pnpm art:build
+--game <id> [<style>]` renders every picture the game's catalog plans, and every
+one more the folder models, into the art run's `raw/<style>`, a cut-out's render
+written as its matte too; then the finals tool lays them out by the game's own
+table. So what comes out is what painting gives: the same keys and poses, one
+canvas a character with the feet on its baseline and anchor, the manifest, the
+finals folder the client reads and a freeze copies. A figure is rendered at the
+size its idle has on the stage, so the finals do not resample it; its height is
+its model's beside the hero's unless the art tables state one, and then it is
+rendered at that height, its voxels another size, which the command prints; the
+middle of its feet comes from the model. A figure faces +x in its model, and one
+shown facing left is rendered mirrored with its light, so its face stays lit.
+Each raw picture carries the hash of what made it in `raw/<style>/built.json`,
+and a run renders only what changed. `final/<style>/built.json` marks the batch
+built, for the art check. The renderer is Node alone (no browser, no Blender, no
+GPU): the same inputs give the same bytes.
+
+The style stage may make a treatment built (two or three models rendered with
+`--raw` and `--out` into its folder) and says what is built and what is drawn in
+code. The cast stage and the art batch model and render, look at every picture
+and redo by rule, a looker's sentence becoming a change to the model. The
+catalog writes no image job for a built style, and the top-up renders it.
+
+**A kind of look is anyone's.** One game's own creatures, characters, textures,
+interface, music and names are not. The style stage lists, from its research,
+what belongs to the game a look is of, holds every model to the list, and the
+packet carries it; the art lookers ask it of every picture (the lens `own`).
 
 ### 7.2 Order and budget
 
@@ -1636,6 +1796,9 @@ after staging says who stands where: the pool and Act 1's people and places,
 about 300 (G3). One top-up at the join. Batch 2 for Acts 2 and 3 and the
 cutscenes, about 180. One top-up. A redo allowance. Art is never on the
 critical path.
+
+A built style's pictures are counted the same way and cost no image plan: the
+count is what is modelled and rendered, and a render takes seconds.
 
 The count comes from the content, not from a cap. "Every new monster needs a
 new skin." At A4 the art plan is counted from the game's tables: one picture
@@ -1659,6 +1822,7 @@ or a person is not: a stand-in there fails coverage.
 | Coverage | Every content key has a picture. Every place and panel the game's bible lists is present (L110). A stand-in drawn in code for an enemy or a person fails. | gate |
 | Consistency | Facing, scale drift, matte faults, within the finals tool's limits | gate |
 | Weather | Ambient effects are set by flag, and the share of places that have one is printed. No share is a target: "we just don't want rain all the time! Occasionally is good!" | advisory |
+| Built | On a built style's finals, what a model route can get wrong: a figure off its baseline (a loose tool or tail reaching below its feet, read from the model, which the finals would stand on the baseline), a pose that is its idle again (it changes under a twentieth of its idle's figure), and two figures that are one model with its colours swapped (one silhouette and one layout of colours: "every enemy has a picture of its own", B 5.14) | gate (`art.built`); a painted style's finals are passed with nothing read |
 | The pick | Among treatments that pass, a blind panel holding the references ranks them. Never "the best measures". | reader |
 
 A game's references are the game's: the file its manifest's art names, which
@@ -1692,6 +1856,17 @@ and the line are in the references' accepted block (`record.ts --screens`,
 `--outline`). `art.screens` (T7, G1, G3, F1) and `art.outline` (G1, G3, F1)
 read `<art run>/final/<style>/screens/`, where each art stage composes its
 fights with the pictures it keeps; a stage that composed none fails.
+
+On a built picture the measures read as follows, measured on the three
+prototypes' pictures and the example style's (yard/notes/harness-HK-b.md). Hue
+spread and vibrancy read the palette as they read a painting's. Busyness reads
+a built ground's figure band, but a block world's edges are regular, so its line
+is a built screen the owner accepts, never a painted one. Consistency's matte
+faults cannot happen to a render, and its baseline always holds, since the
+finals stand the lowest pixel there; the built part reads the feet from the
+model instead. Likeness finds a face only in skin-coloured blocks and none in a
+beast or a stone figure, so for a built cast the built part's pairs of
+silhouettes and colour layouts stand in for it.
 
 The finals tool names no game. A game's art table says what it shows and how
 each picture is finished: its own `games/<id>/art/finals.ts`, or for a game

@@ -30,10 +30,19 @@ describe("the registry", () => {
   });
 
   it("refuses a screen check registered for a stage that holds no graphics lane", async () => {
-    const r = await load([{ id: "screen.toy", stages: ["G4", "F5"] }, { id: "t.words", stages: ["F5"] }]);
+    const r = await load([{ id: "screen.toy", stages: ["G4", "F5"], reads: ["facts"] }, { id: "t.words", stages: ["F5"] }]);
     expect(r.checks.has("screen.toy")).toBe(false);
     expect(reasons(r, "screen.toy")).toEqual([expect.stringContaining("registered for F5, which holds no graphics lane")]);
     expect(r.checks.has("t.words")).toBe(true);
+  });
+
+  // HH-A (2026-12-09): a gate makes again only the records its checks name, so a screen check that names none would read
+  // records written before the gate's merge, as every screen gate of the second game's slice did.
+  it("refuses a screen check that names no record it reads, and a record it does not know", async () => {
+    const r = await load([{ id: "screen.bare", stages: ["G4"] }, { id: "screen.odd", stages: ["G4"], reads: ["frames"] }, { id: "screen.ok", stages: ["G4"], reads: ["facts", "resize"] }]);
+    expect(reasons(r, "screen.bare")).toEqual([expect.stringContaining("names no record it reads")]);
+    expect(reasons(r, "screen.odd")).toEqual([expect.stringContaining("reads is not a list of records (facts, resize, whole, screens)")]);
+    expect(r.checks.get("screen.ok")?.reads).toEqual(["facts", "resize"]);
   });
 
   it("refuses a check with no plant", async () => {

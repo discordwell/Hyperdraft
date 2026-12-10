@@ -50,10 +50,12 @@ describe("the nine shapes", () => {
     expect(parts.common).toBe(commonText());
   });
 
-  // The runner reads an open item's `ask` (harness/run/state.ts afterGate); a result schema without it leaves the fixer
-  // only the item's words to name the ask an item waits on (the second game's slice, 2026-12-09).
-  it("let an open or found item name the ask it waits on, `ask`", () => {
-    expect(commonText()).toMatch(/^const ITEMS = .*properties: \{ what: STR, worst: \{ type: 'number' \}, ask: STR \}/m);
+  // The runner reads an open item's `ask` and `band` and never its words (harness/run/state.ts placeOpen; the HH check's
+  // finding 2, 2026-12-09). A schema that lets a fixer leave them out leaves the item to be read as the lane's own.
+  it("require every open item to say what it waits on, `ask` and `band`", () => {
+    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: \{ type: 'number' \}, ask: STRS, band: STR \}$/m);
+    expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask', 'band'\], properties: ITEM \} \}$/m);
+    expect(commonText()).toMatch(/^ {4}open: OPEN,$/m);
   });
 
   it.skipIf(skillPrefix() === null)("prefix.js is the revive skill's prefix, byte for byte, where the skill is installed", () => {
@@ -213,7 +215,7 @@ describe("each shape with stub agents", () => {
       roleOf(c) === "batch" ? { redo: { batch: 40 } } : nameOf(c) === "looker-faces" ? { redo: { keys: ["enemy.d", "person.f"] } } : nameOf(c) === "looker-size" ? { redo: { keys: ["person.f"] } } : {},
     );
     const { ran } = await runShape("art-batch", "G3", answer);
-    expect(ran.labels.map(nameOf)).toEqual(["pilot", "batch", "looker-faces", "looker-packet", "looker-staging", "looker-size", "finals"]);
+    expect(ran.labels.map(nameOf)).toEqual(["pilot", "batch", "looker-faces", "looker-packet", "looker-staging", "looker-size", "looker-own", "finals"]);
     expect(parseResult(ran.result).redo).toEqual({ keys: ["enemy.d", "person.f"], batch: 40, drawn: [], missing: [] });
     const failed = await runShape("art-batch", "G3", stub((c) => (roleOf(c) === "pilot" ? { found: [{ what: "chroma under the floor", worst: 3 }] } : {})));
     expect(failed.ran.labels.map(nameOf)).toEqual(["pilot"]);

@@ -27,18 +27,29 @@ export type ContentExtras = {
   readonly faces?: readonly { readonly kind: string; readonly name: string; readonly file: string }[];
   /** The telling between cases: each case's way in and way out, by case id. */
   readonly telling?: { readonly cases: Readonly<Record<string, { readonly opening: string | null; readonly close: string | null; readonly by: string }>> };
+  /**
+   * The safe place an act's day 1 opens on before its first case, by act, as the telling gives it: what the place shows
+   * (the first game's office and its caption). The content cannot say it: the engine starts day 1 on its case, and the
+   * client holds it in the place until the player follows the case's pin.
+   */
+  readonly safe?: Readonly<Record<number, string>>;
   readonly strings?: Story["strings"];
   readonly chronology?: Story["chronology"];
 };
 
 const flatText = (w: readonly string[] | string | null | undefined): string | null => (w === null || w === undefined ? null : typeof w === "string" ? w : w.join(" "));
 
-/** The pays of an optional step's reward: gold, a heal, a card; a flag is not a pay. */
+/**
+ * The pays of an optional step's reward: gold, a heal, a card, a tip (the act's next elite brought forward, or its gold:
+ * rule 187); a flag is not a pay. Until HI-A (2026-12-09) a tip was not read, so a tipped step was listed as paying
+ * nothing (the first game's Rosa's tip and The night wire, her-mark-4a.md).
+ */
 export function paysOf(effect: Effect): { readonly pays: readonly Pay[]; readonly sets: readonly string[] } {
   const pays: Pay[] = [];
   const sets: string[] = [];
   for (const op of effect as readonly Record<string, unknown>[]) {
     if (op["op"] === "heal") pays.push({ kind: "heal", amount: typeof op["amount"] === "number" ? op["amount"] : 0 });
+    else if (op["op"] === "tip") pays.push({ kind: "tip" });
     else if (op["op"] === "reward") {
       const g = op["grant"] as Record<string, unknown> | undefined;
       pays.push({ kind: g?.["grant"] === "gold" ? "gold" : "card", ...(typeof g?.["amount"] === "number" ? { amount: g["amount"] } : {}) });
@@ -170,14 +181,33 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   // A painting a scene shows that no table lists (an alternate figure) is the scene's own to say who it is.
   for (const s of scenes) for (const sh of s.shows ?? []) if (!owned.has(sh.picture)) { owned.add(sh.picture); pictures.push({ key: sh.picture }); }
 
-  // Seams as the acts and the economy make them: the boss's close, the rewards, the heal, the act card, then day 1.
+  // An act's cutscenes (rule 186) as scenes: its closing, after its boss case's rewards, and its opening, after its card.
+  // Each slot's every choice is read: a run shows one of them.
+  const cutscene = (a: (typeof c.acts)[number], which: "closing" | "opening"): Scene | null => {
+    const slots = a[which] ?? [];
+    if (slots.length === 0) return null;
+    const lines = slots.flatMap((slot) => slot.flatMap((choice) => (choice.says === null ? [] : Array.isArray(choice.says) ? (choice.says as readonly CoreLine[]) : [choice.says as CoreLine]).map(lineOf)));
+    return { key: `a${a.act}.${which}`, title: `Act ${a.act}'s ${which}`, act: a.act, slot: "cutscene", day: which === "closing" ? 13 : 0, lines, fight: false };
+  };
+  const cutscenes = c.acts.flatMap((a) => [cutscene(a, "closing"), cutscene(a, "opening")].filter((x): x is Scene => x !== null));
+  scenes.push(...cutscenes);
+  const has = (key: string): boolean => cutscenes.some((x) => x.key === key);
+
+  // Seams as the acts, the economy and the telling make them (rule 186): the boss's close, the rewards, the act's closing,
+  // the heal, the next act's card and its opening, the safe place its day 1 opens on, then its first case. Until HI-A
+  // (2026-12-09) the closing, the card with no line, the opening and the safe place were not read, so the first game's
+  // seams were reported without them (her-mark-4a.md).
   const seams = c.acts.slice(1).map((a, i) => {
     const prev = c.acts[i]!;
+    const safe = extras.safe?.[a.act];
     const steps: SeamStep[] = [
       { kind: "boss-close", scene: prev.boss.fallback },
       { kind: "rewards" },
+      ...(has(`a${prev.act}.closing`) ? [{ kind: "closing" as const, scene: `a${prev.act}.closing` }] : []),
       { kind: "heal", regular: c.economy.bossHealMissing.regular / 10000, hard: c.economy.bossHealMissing.hard / 10000 },
-      ...(a.card === undefined ? [] : [{ kind: "act-card" as const, words: a.card.line }]),
+      { kind: "act-card", words: a.card?.line ?? a.name },
+      ...(has(`a${a.act}.opening`) ? [{ kind: "opening" as const, scene: `a${a.act}.opening` }] : []),
+      ...(safe === undefined ? [] : [{ kind: "safe" as const, place: safe }]),
       ...a.coldOpens.map((id) => ({ kind: "case" as const, scene: id })),
     ];
     return { from: prev.act, to: a.act, steps };

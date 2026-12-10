@@ -17,6 +17,7 @@ const check: Check = {
   cls: "gate",
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.intro-missing", "screen.intro-unread"],
+  reads: ["facts"],
   least: () => 1,
   async run(game, ctx) {
     const got = await openFacts(ctx);

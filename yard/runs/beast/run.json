@@ -1,0 +1,54 @@
+{
+  "harness": "8ae48b85965d",
+  "plan": {
+    "agentHours": 250,
+    "modelRuns": null,
+    "stages": {}
+  },
+  "restartJob": false,
+  "proved": [],
+  "game": "beast",
+  "theme": "You are the Beast, a reference to MrBeast, and you are an SCP who lives to put things into cages. SCPs are breaching and so are you, but more important than escaping is locking up all the other SCPs and the Foundation: lock everything into containment. MrBeast meets SCP, comedy meets horror; your abilities are YouTube MrBeast references.",
+  "stops": [
+    1,
+    2,
+    3
+  ],
+  "created": "2026-12-10T03:01:07.844Z",
+  "disk": {
+    "total": 14569971578,
+    "floor": 5368709120,
+    "items": [
+      {
+        "what": "the pictures, 458 of them, held twice (the tree and the art store)",
+        "bytes": 8120000000,
+        "how": "Four Dollars' art run: 4.06 GB for 458 finished pictures"
+      },
+      {
+        "what": "the art run in 1 lane that holds it",
+        "bytes": 4060000000,
+        "how": "the same run, checked out"
+      },
+      {
+        "what": "the kept builds, 3 of them",
+        "bytes": 285185850,
+        "how": "measured: packages/client/dist"
+      },
+      {
+        "what": "four lanes' checkouts, sparse",
+        "bytes": 466858156,
+        "how": "measured: tracked bytes under yard, docs/yard"
+      },
+      {
+        "what": "four lanes' modules",
+        "bytes": 1587927572,
+        "how": "measured: yard/node_modules, counted whole"
+      },
+      {
+        "what": "sim output, the last two rounds of every job",
+        "bytes": 50000000,
+        "how": "estimate: 50 MB"
+      }
+    ]
+  }
+}

@@ -42,10 +42,15 @@ export function rarityCornerRoom(r: Rarity, w: number): number {
   return m === null ? 0 : Math.round(leg(m, w) * 0.55);
 }
 
-/** What a mark's tooltip says: the legend, where a player points. */
+/**
+ * What a mark's tooltip says: what the rarity means to the player, how often such a card is offered (core
+ * run/rewards.ts: a card offered is rolled rare, then uncommon, else common). Regression (ask T7-shell-words, the second
+ * game's slice, 2026-12-09): the tooltips described the mark ("A small corner and a diamond. Rarer than a common.")
+ * where the game never shows "common".
+ */
 export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
-  uncommon: { title: "Uncommon", line: "A small corner and a diamond. Rarer than a common." },
-  rare: { title: "Rare", line: "A large corner and a star. Seldom offered." },
+  uncommon: { title: "Uncommon", line: "Offered less often than most cards." },
+  rare: { title: "Rare", line: "Offered least often of all cards." },
 };
 
 /**

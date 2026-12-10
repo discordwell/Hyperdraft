@@ -59,8 +59,9 @@ export const noirWords: Words = {
   // The act card shows the act's number alone, and the words table cuts the acts' names (BUILD-WORDS W3), so the log's
   // act line does too.
   actNames: false,
-  // A foe is numbered in the log only beside another of its name, as the plates and tooltips number it.
-  numberEveryFoe: false,
+  // A foe is numbered only beside another of its name, in the log and the text game's screen, as the plates and
+  // tooltips number it.
+  foeNumbers: "twins",
   dayOffAction: { rest: "rest", study: "study", fence: "shop" },
   finishUpgrades: "finish studying",
   leaveShop: "leave the shop",
@@ -71,4 +72,6 @@ export const noirWords: Words = {
   // words table, noirWords.totals: the cold read took a total in brackets for a template's part).
   actorLead: "kind",
   totals: "to",
+  // When the story between cases first speaks, for the text game's `story` before it has (HH).
+  storyStarts: "when the first case closes",
 };

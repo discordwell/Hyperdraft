@@ -1384,6 +1384,195 @@ The maintainer's reading:
 - **Period talk stays.** "ain't", "fellas", "flatfoot" and the like, in the
   mouths that would use them, are approved.
 
+### 5.23 The owner plays the second game's slice (2026-12-10)
+
+He played the block-world slice (*The Buried Sun*, the T7 build) on Hard, four
+recorded runs in about a hundred minutes: lost to Act 1's boss on the first,
+in Act 2 on the second, in Act 3 on the third. Shown that summary, and asked
+whether the intro was too long, whether anything confused him and whether the
+fights held up:
+
+> Intro is fine. Let's go ahead and make one more game that is yeah I think
+> Act One being a pushover when you know what you're doing. The first, I
+> literally jumped right in so I did not know what I was doing. I kind of got
+> my shit kicked in, which is as it should be. I think the balance there, at
+> least, is fine. As long as you can undo that turn, I think not needing an
+> undo button is fine because of clicking it: being able to click something
+> and pull it back up until you commit.
+>
+> I'm curious to see what you find from the balance. I'll play one more game
+> now that I have a strategy that I think I figured out.
+> Blocking out enemy intent is really annoying. Maybe that's kind of the
+> point.
+
+The maintainer's reading:
+
+- **The intro stays as it is.**
+- **"Make one more game" is read as "play one more game"** (he says so two
+  sentences on; the message was dictated). No third game is started on it. He
+  was told this reading.
+- **Act 1's curve on Hard is right as it stands:** a first run that jumps in
+  blind loses, and a player who knows the game walks through Act 1. No stage
+  hardens Act 1 for the expert on the lookers' "walkover" finding.
+- **No Undo button is needed in a fight** while a laid card can be lifted
+  until the row is committed. The button may stay; nothing is built to push
+  it, and its going unused is not a defect.
+- **He wants the balance read.** It is reported to him from his own runs and
+  the players' (what ends runs, where the game is solved, what is never
+  taken), with what would change and why.
+- **Hidden enemy intent annoyed him, and he allows it may be the point.** It
+  is kept, and judged: hiding is worth its annoyance only if the player has a
+  way to answer it that is a real choice (a light, an order of play) and can
+  see that he has it. The balance read measures how much of each fight is
+  hidden, what lifting it costs, and whether he used it.
+
+### 5.24 The owner on the second game's scaling, its last boss and its run page (2026-12-10)
+
+After another run of the slice, with a strategy he had worked out:
+
+> The drive home, the card that scales off of how many actions happen before
+> it, is really good. There are two ways of mega scaling: Temper and that guy,
+> and that guy just kind of scales by itself. This feels a little bit like
+> it's solved.
+>
+> Oh by the way, if you don't get defense, that's in your first turn and
+> they're attacking the first turn. That's really rough mostly because it can
+> take a couple of turns to get your scaling all set up. Not necessarily but
+> it certainly can. The final boss just kind of sits around and does nothing.
+>
+> I feel like if he summoned a fuck ton of dudes, that would be kind of cool:
+> summon a bunch of dudes in front of him and force you to chomp through
+> them, or something with the sun. Again I don't know if this needs to be a
+> separate harness or a design harness or what but you need to look at how
+> you are getting scaling. Keep in mind that you want some scaling. You want
+> the player to feel like they're breaking the game a little bit but you want
+> them to have more than one way of doing that.
+>
+> And you don't want something where it's just "use it by itself" or like the
+> card that gets more powerful when you just place it at the end. That's all
+> you need to do. I know I said that I wanted things that are powerful in
+> conjunction with other stuff and the problem is, this is powerful in
+> conjunction with other stuff. It's just that it can be like any: you don't
+> have to do much to set it up. It just kind of happens. You just put it at
+> the end. That's all the strategic decision-making and then press this
+> button to kick ass.
+>
+> And also this can use a visual pass, like the fact that you can only select
+> from the three options. I don't know what the hard fight is. It's cool that
+> you have some fights that are harder than others but does that give you any
+> reward? Because generally if you're fighting tougher enemies, you get
+> something for it. Give me an actual intro, a little bit of story (or maybe
+> not story), or a couple of screens for cutscenes. You can just pick from
+> one of the three. Show that the side walls are all blocked off and make it
+> visually obvious, kind of, what you're doing.
+
+The maintainer's reading:
+
+- **Scaling is a rule for every game, and the harness measures it.** A player
+  should break the game a little, in more than one way, and each way has to
+  be arranged: a scaler that reaches its height with any cards beside it
+  ("just put it at the end") is a fault, however well it combines. This
+  sharpens 5.16 (build bold): the harness proved a spike by "the starter deck
+  plus that one card clears the growth line", which rewards exactly the card
+  that needs nothing. The lab now also measures what a scaler needs (its
+  growth with its partners against its growth with filler), how many
+  separate routes reach the line, and how much of the strongest player's
+  wins one route takes; the design stages name each route and its setup.
+- **Drive Home stays strong and stops being free.** Its count comes from
+  something the player has to build or choose, and at least two rivals are
+  raised to its level beside Temper. The pool stage decides how, with the
+  new measure.
+- **The first turn.** A fight that hits on turn 1 against a hand with no
+  defence is measured (how often, how much it costs) and answered in the
+  opening hand or the fights' first moves, whichever the measure favours.
+- **The last boss acts.** His examples (ranks of people called down in front
+  of him to be cut through; something with the sun) are directions, not the
+  design (5.3). A harness check fails a boss whose turns change nothing.
+- **A harder fight pays, and the page says so before the choice.**
+- **The run page is drawn as what it is:** three ways down, the walls to
+  either side shut, the harder way and its pay marked, so a glance says what
+  is being chosen. It gets a visual pass.
+- **The intro becomes a couple of pictured screens** with few words (he had
+  called the text intro fine two messages earlier; this is the wish behind
+  that). They are painted while the image plan lasts.
+
+### 5.25 The owner: the second game should be more of a block world (2026-12-10)
+
+Sent while 5.24 was being acted on:
+
+> Also I kind of thought this would be more like Minecraft. Maybe we should
+> have the characters look like the visual voxel style. I don't know what the
+> best way to do that would be. You have to render them in Blender or
+> something. It's like a decent roguelike. I just expected more Minecraft
+> reference and less like, "Oh you're underground and chasing down the sun."
+
+The maintainer's reading:
+
+- **The mechanic stands** ("a decent roguelike"); the theme and the look are
+  redone. The game he expected is the block-world sandbox itself: gather,
+  mine, craft, build, last the night, go deeper for better ore. The folk tale
+  of a buried sun goes, or shrinks to a line.
+- **The figures and the world are voxel-built**: models made of cubes,
+  rendered to pictures (Blender is on the machine), not painted. This also
+  frees the game's art from the image plan that may end on 2026-12-12.
+- **I had read the theme too far the other way.** The run's earlier rule
+  (late note LN9) forbade any creature built from boxes and the words blocky
+  and voxel, as one game's signature. A voxel look is a kind of game, not one
+  game's property, and that rule is withdrawn.
+- **The line that stays.** Nothing is taken that belongs to Minecraft itself:
+  its name, its creatures and characters (no creeper, no Steve), its
+  textures, its interface's look, its music, its place and item names where
+  they are its own. The game is unmistakably of its kind and is its own game:
+  its own creatures, names and blocks. He was told this line plainly.
+- **How it is done.** Through the harness: the run steps back to the story
+  stage and the style stage with these words, and the stages after them go
+  round again on what changed, keeping the mechanic. The harness lacked two
+  things, which are built first: a way for the owner's words at a stop to
+  send a run back to a named stage, and an art route that builds pictures
+  from models and renders them.
+- **The step and one beyond (5.16).** The style stage's treatments are his
+  asked step (voxel figures on the present world) and one beyond (the whole
+  screen voxel-built: ground, course, cards' pictures), both shown.
+
+### 5.26 The owner asks for a third game: the Beast (2026-12-10)
+
+> okay you know what? Here's a new design for the next roguelike. The premise
+> is that you are the Beast, a reference to Mr. Beast. You are an SCP. You
+> live to put things into cages Because like half of his videos are about
+> "you know what happens if I lock this guy in a cage for 100 days.". SCPs
+> are breaching. You're breaching too but you know what's more important than
+> escaping? Locking up all the other SCPs and the Foundation. Just lock
+> everything into containment. That's your goal.  It is basically just
+> MrBeast meets SCP and I want you to make a roguelike based on that. All of
+> your abilities should be like YouTube MrBeast references shit. Maybe not
+> all of them but you can definitely do that.
+
+And a minute later:
+
+> Obviously this is going to be a lighter note tonally. This one is going to
+> be comedic. It's like comedy meets horror so play with the sort of tonal
+> dissonance of it.
+
+The maintainer's reading:
+
+- **A third game, started through the harness** (id `beast`; its run is
+  `yard/runs/beast/`, and intake holds his words as rows). The second game is
+  not dropped: its rework (5.24, 5.25) goes on beside it.
+- **The premise, the goal and the tone are instructions**; "all of your
+  abilities" is a guideline he loosened himself.
+- **A send-up, not a likeness.** The Beast is a parody of a kind of video and
+  its best-known maker: the game does not use the real man's name, face,
+  voice, logo, channel art or brands, and puts no words in his mouth as his.
+  The jokes are about the formats (last to leave wins; a hundred days in a
+  box; a prize nobody asked for; counting very high), which are anyone's.
+- **SCP material is used under its licence** (the SCP Wiki's Creative Commons
+  Attribution-ShareAlike 3.0): what the game takes from it is credited to its
+  authors and what the game derives from it is shared alike; an entry whose
+  picture or likeness is not under that licence is not used. The research
+  stage settles which entries.
+- **The goal is to cage, not to kill**, which the mechanic stage should take
+  as its starting point.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

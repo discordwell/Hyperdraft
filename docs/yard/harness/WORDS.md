@@ -64,6 +64,36 @@ on the Take"), until the owner said (BRIEF 5.22):
     date in a comment where it lives, and listed in the game's
     `bible/owner-words.json`. No rewrite and no check changes it.
 
+## A game's voice
+
+Each game has a voice page, `<docs>/words/VOICE.md` in the folder its manifest
+names: how its people talk, with right and wrong lines. Its section
+`## Period and trade` says the period and the trades in a sentence, then lists
+their words, one a line or several with commas between:
+
+```
+## Period and trade
+
+A port city on a lake in 1931: a private detective among laundresses, hobos,
+railroad police and loan sharks.
+
+- yard bull, bull
+- fella
+```
+
+The list holds the period's and the trades' words that the game's people and
+names use, and leaves off every word the game puts on a control: a button's or
+a link's own words. A word on a control is the game's own word to its players
+(a mining game's SEAM button makes "seam" its own), and listed, every control
+that says it fails by rule. Where the word is the period's talk on a control,
+the control says it plainly instead, and the word stays listed.
+
+The cold read tells every reader that sentence and those words. It holds the
+game's own words to the list (rule 9). It refuses a list that names a word the
+game puts on a control: it says which word stands on which control, asks no
+reader, and holds the game to no list until the page or the control changes.
+The story stage writes the page.
+
 ## How a line is judged
 
 By a reader who has not seen the game's documents and is shown the line with
@@ -73,6 +103,12 @@ questions and gives no credit for cleverness:
 - Would a person say this, as written? If not, what would they say?
 - In your own words, what does it mean, and who is speaking to whom?
 - Would the screen lose anything a player needs if the line were gone?
+
+A word of the game's period or trade, in what one of its people says or in a
+name, is no fault when the sentence around it is one a person would say: the
+reader is not asked to know it first. A line fails on the first two questions
+only, never on a period word alone. A line that fails is said again as its
+speaker would, keeping those words, or cut.
 
 A reader who passes the line quoted above is not a judge of anything else.
 The people who wrote a line, and anyone who has read the story's plan, do not
@@ -88,13 +124,13 @@ on the hook before the lines are read.
 
 | Stage | What this page changes there |
 |---|---|
-| T2, the story | The judges read every line aloud before they rank the hook. A fact the plan needs is a picture, or comes out as it would in talk. The bible's lines are rewritten when a later stage puts them on a screen. |
+| T2, the story | The judges read every line aloud before they rank the hook. A fact the plan needs is a picture, or comes out as it would in talk. The bible's lines are rewritten when a later stage puts them on a screen. The synthesis writes the game's voice page. |
 | T7, the slice | Every word shown is held here: the bible's lines rewritten as their speakers would say them, the game's own words plain, no page with one choice. The cold read's list is the fixer's. |
 | A1, A3 | Rule sentences are the game's own words, plain. Card, relic and status names may use the period's and the trade's words. |
 | A4, F1, the acts | The telling's lines are said as people would say them. The cold read lists what it fails. |
 | G2, G4, J1, the screens | The lookers read every line aloud; the reader stage runs the cold read. |
-| W1, F5, the wiki and the words | Plain sentences, nothing from the workshop; a keyword keeps the game's own name. F5 works the cold read's list. |
-| F6, the integration | The cold read gates. |
+| W1, F5, the wiki and the words | Plain sentences, nothing from the workshop; a keyword keeps the game's own name. F5 works the cold read's list: a failed line is said again keeping the game's period words, or cut. |
+| F6, the integration | The cold read gates. Its fixer handles a failed line as F5 does. |
 
 ## How the harness reads
 
@@ -103,24 +139,34 @@ on the hook before the lines are read.
 `yard/harness/readers/words.ts` and `words-stage.ts`). It reads a game's
 route: every line a player reads, once, in the order a run meets it. That is
 the recorded pages (title, new run, introduction, the run act by act, the
-ending), each page's story lines and its own words (headings, buttons, notes,
-what a control says when pointed at), then the lines of the content's telling
-that no recorded page draws, on one dealt run. Card names and card text are
-not read: names keep the game's own talk (rule 9), and card text is held to
-its effects.
+ending), each page's story lines, its names and its own words (headings,
+buttons, notes, what a control says when pointed at), then the lines of the
+content's telling that no recorded page draws, on one dealt run. A name is any
+string the game's content or story names a thing by (a `name` or a `title`: a
+person, an enemy, a case and its steps, a place); a page's words that are one
+are read as a name. Card text and a card's face are not read: card text is
+held to its effects.
 
 A model reader that has seen none of the game's documents is handed one line,
-the picture of its page (or, for a line no page draws, its scene told in
-words), and the lines before it: the story's lines on the route, and the words
-before it on its own screen. It answers the three questions, each as an option
-and in its own words, and names any name, place or word it does not know.
+the game's period and trade as its voice page states them, the picture of its
+page (or, for a line no page draws, its scene told in words), and the lines
+before it: the story's lines on the route, and the words before it on its own
+screen. It answers the three questions, each as an option and in its own words,
+and names any name, place or word it does not know.
+
+- **The rule comes first.** A line of the game's own words that holds a word
+  of the voice page's list fails, and no reader is asked it: "SHOP", never
+  "THE FENCE". A name it quotes keeps its word ("The Jungle Under the Viaduct
+  gets one more enemy." passes); a label that is only a period word fails.
 
 - **A line passes** when two of three trusted readers say a person would say
   it as written and they understand it. A name a reader does not know counts
   against the line only when no earlier words of the route show it: a name on
-  the map, in an earlier case, or on a sign in a picture told in words is one
-  the game has shown. A name shown only in an earlier page's painting is not
-  found, since the route holds a page's words and not its painting.
+  the map, an enemy's name on its plate, in an earlier case, or on a sign in a
+  picture told in words is one the game has shown. In a story line or a name,
+  a word of the voice page's list is never counted against it. A name shown
+  only in an earlier page's painting is not found, since the route holds a
+  page's words and not its painting.
 - **The third question is a list.** A line two readers would cut is listed for
   whoever owns it, and never fails: on the first game's rewritten opening the
   readers would have cut lines its judges kept, wherever the picture showed
@@ -128,33 +174,45 @@ and in its own words, and names any name, place or word it does not know.
 - **The owner's lines** are read and listed, and never fail.
 
 **Seating.** Each run, every reader is asked three plants laid among the
-judged game's own lines, and three of the reference's known-good lines. A
+judged game's own lines, and four of the reference's known-good lines. A
 reader that passes a plant or fails a known-good line is not seated, and the
 next one in the pool is asked.
 
 - The plants: the owner's line, "Read me this carbon. Bring my Dot home.",
   where the game's first story line stands, said by its speaker; the
   workshop's words on the game's first button ("draft, not measured"); and a
-  speech of the game's own story told at once, cut at the first sentence's end
-  past sixty words (laid on the reference when the game's story is shorter).
-- The known-good lines (`yard/harness/readers/words-known.md`): a laundress
-  asking a detective to read her paper, a landlady's period talk ("Two fellas
-  went up an hour ago. Said they were her cousins."), and the note that runs
-  are recorded.
+  long speech. The speech is the game's own story, sentence after sentence
+  from its first, cut at the first sentence's end past twice the longest story
+  line the game shows (and never under sixty words), said at once by one
+  person: the game's first speaker, or "one of the people on the screen". No
+  screen of that game carries it, and in one mouth no reading of it as a
+  narrator's paragraph excuses it. A reader that passes it hears nothing wrong
+  in one person saying twice what the game ever puts on a screen, so its "a
+  person would say this" tells nothing, and it is not seated.
+- A game too small to calibrate on its own lines (no story line, no button, or
+  a story shorter than the speech) has that plant laid on the reference's
+  lines instead.
+- The known-good lines (`yard/harness/readers/words-known.md`, with the
+  reference's period and trade): a laundress asking a detective to read her
+  paper, a landlady's period talk ("Two fellas went up an hour ago. Said they
+  were her cousins."), the note that runs are recorded, and the detective's
+  "The yard bull ran him off the freight, so he walked the rest.", a period
+  word nothing on the route has taught. A reader that fails it would strip a
+  game's voice.
 
 **What a run costs.** The stage prints its bill before the first call: the
 lines on the route, the sample, the lines with no answer, the calls, and what
-a call cost at the last calibration. The sample is every story line, every
-line of the game's own words that holds a sentence, and one short label in
-three, picked by a hash of its words. A run asks at most 120 lines, new or
+a call cost at the last calibration. Every line is read: a label read one in
+three, as before the HG check (2026-12-09), let a period word on a button
+through. A run asks at most 120 lines, new or
 changed first, in route order, of each seated reader that lacks an answer;
 the rest wait for the next run. An answer is filed and signed in the game's
 reader cache under the line's key (its text, who says it, its screen, and
 what precedes it), with the look of its page. A line read once is not asked
 again until it, what precedes it or its page's look changes.
 
-**Where it gates.** `words.cold-read` gates the integration (F6): every line of
-the sample passed by two trusted readers, at the finished game's one head.
+**Where it gates.** `words.cold-read` gates the integration (F6): every line
+passed by the rule and by two trusted readers, at the finished game's one head.
 Before it, `words.cold-read-list` lists the same answers and blocks nothing, at
 the slice (T7), the acts (A4, F1), the screens (G4), the join (J1) and the
 words stage (F5). A reader's verdict is a judgment, and a gate at every stage

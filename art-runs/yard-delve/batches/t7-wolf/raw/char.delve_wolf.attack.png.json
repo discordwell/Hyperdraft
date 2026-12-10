@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-delve/batches/t7-wolf/raw/char.delve_wolf.attack.png",
+ "prompt": "The reference image shows one starving wolf. Draw that same creature, matching its shape, proportions, markings and colours exactly, in a new pose. This is a new image, not an edit of the reference. A single full-length figure for a 2D game, about 70% of the canvas height, centred, with clear space all round. Facing left. Biting: at the moment the bite lands, stretched out in one long low lunge toward the left, both forelegs reaching forward off the ground, jaws wide open, ears flat back, tail streaming out behind, its whole body in frame from nose to tail tip. A starving wolf of the Fell: a night thing that no dawn sent home, starved gaunt. A long, lean wolf with long thin legs and big paws, a narrow head carried low, ears laid back, pale sky-blue eyes and never yellow ones, bony shoulders and hips, a belly drawn up tight and a long ragged tail hanging low. Its rough winter coat is printed in one lilac ink all over, its form cut in a few indigo lines, with a large ruff of frost-white rime round its neck and shoulders, a pale frost-white muzzle, and a thin madder-rose tongue. A bold flat organic silhouette, lean and uneven. Style: a hand-pulled colour relief print from an old book of mountain myths, cut in linoleum and wood and printed in a few transparent inks on cool white paper. Flat areas of ink with crisp carved edges, overprinted where two inks meet; the inks are soft and a little chalky, as an old hand-pulled print's are. No gradients, no airbrush, no glow, no cast light and no rendered shading. Form is shown only by a second, darker ink and by bold carved cut-lines. One deep indigo keyline (#232B5E), carved slightly uneven, outlines every figure and object; nothing is printed in black. The inks: Prussian blue (#1E4D8C), azure (#3A8FD6), pale sky blue (#B9D8EE), sea-glass green (#6CCBB0), moss green (#4FBF7A), brine cyan (#3CC6D6), violet (#6B55B8), lilac (#BCA9E3), and a pale warm flesh tint (#EBD3C2) for faces and hands, on cool white paper (#EEF2F4). Bold simple silhouettes, large flat shapes, little interior detail, calm and clear. One strong ink on each large part, small parts plain: few cut-lines, no hatching and no small marks inside a shape. Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-delve/batches/t7-wolf/raw/char.delve_wolf.idle.png",
+   "sha256": "878fb6be8b5e4fd5dab6f498baf281a7f0bda214e25dc8301139b7da0e7536e7"
+  }
+ ],
+ "width": 2008,
+ "height": 783,
+ "mode": "RGBA",
+ "sha256": "e779ea8269447fcc0ae715676801ca1f7f0d94e016378099f86a5eed3fe15d02",
+ "generation_id": "b5c4fbe5-2e2c-4196-8f59-c838dc096550",
+ "session_rollout": "~/.codex/sessions/2026/12/09/rollout-2026-12-09T08-03-57-01a25b1e-3c13-71d1-b7b9-7dc653af69b5.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25b1e-3c13-71d1-b7b9-7dc653af69b5/exec-26bfb050-50a4-420e-9409-ea11a39c7494.png",
+ "wall_seconds": 43.3,
+ "tool_seconds": 21.4
+}

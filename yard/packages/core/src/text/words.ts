@@ -80,13 +80,6 @@ export type Words = {
    */
   readonly actNames?: boolean;
   /**
-   * Whether the log numbers every foe by its uid ("Goon 3"), as a screen that numbers every foe shows it: absent or
-   * true, it does; false, a foe is numbered only beside another of the same name ("The Ragman", but "Goon 3" and "Goon
-   * 4"), as Her Mark's screens show it (WORDS.md rule 7, no id; the words build's lookers, 2026-12-09, read "The Ragman
-   * 5" as a serial number).
-   */
-  readonly numberEveryFoe?: boolean;
-  /**
    * How a foe's acts lead their lines in the narration (HG; ask T5-chassis-text 2): "kind", the first game's, by its kind
    * ("Goon: you take 5.", and a line that names the foe keeps the lead, "Goon: Goon 2 has 2 Grit."); "name", the
    * chassis's, by the name the screen gives it ("Starving Wolf 3: you take 8."), and a line that names it is not led
@@ -94,8 +87,8 @@ export type Words = {
    */
   readonly actorLead?: "kind" | "name";
   /**
-   * How the narration gives a number's new total after a change (HG; ask T5-chassis-text 2): "brackets", the first
-   * game's ("gains 8 Block (8)."); "to", the chassis's ("gains 8 Guard, to 8.", as a mend says it).
+   * How the narration gives a number's new total after a change (HG; ask T5-chassis-text 2): "brackets"
+   * ("gains 8 Block (8)."); "to", the chassis's and the first game's ("gains 8 Guard, to 8.", as a mend says it).
    */
   readonly totals?: "brackets" | "to";
   /**
@@ -104,10 +97,43 @@ export type Words = {
    * course does.
    */
   readonly hesitates?: string;
+  /**
+   * A figure's health as the screens and the narration name it, mid-sentence ("Wren: health 70/70", "8 off your
+   * health"): absent, "HP", the first game's word. A game whose cards and notes say "health" says it here too (HH; ask
+   * T5-chassis-text: delve's text printed "HP 20/20" beside its own "a Starving Wolf (20 health) wakes").
+   */
+  readonly health?: string;
+  /**
+   * Which foes the screens and the narration give their number (HH; ask T5-chassis-text: "The Great Tor 1" for a lone
+   * foe): absent, "every", as typed actions name a foe, by its name and number; "twins", only a foe that stands beside
+   * another of the same name, as a page's controls name it (protocol `spokenName`): "The Ragman", but "Goon 3" beside
+   * "Goon 4". Her Mark says "twins": the words build's lookers (2026-12-09) read "The Ragman 5" in its log as a serial
+   * number. A game whose actions name no foe says "twins". Typed actions keep the number either way, so the parser
+   * reads them.
+   */
+  readonly foeNumbers?: "every" | "twins";
+  /**
+   * When a status's note is first printed (HG check; ask T5-chassis-text: "intends Howl: gains 2 Rise" stood a turn
+   * before Rise's note said what Rise is): absent, false, the first game's, once it stands on someone; true, from the
+   * turn an intent the player can read names it.
+   */
+  readonly notesOnIntent?: boolean;
+  /**
+   * When the story between fights first speaks, after "it starts", for the line that says there is none yet (HH; ask
+   * T5-chassis-text): absent, the line says only that there is none yet. The first game states its own ("when the first
+   * case closes"); a default of its words would put "case" before every other game's players (the HH check).
+   */
+  readonly storyStarts?: string;
 };
 
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
+
+/** A figure's health by the game's word for it, mid-sentence (Words.health). */
+export const healthWord = (w: Pick<Words, "health">): string => w.health ?? "HP";
+
+/** When the story first speaks, after "it starts" (Words.storyStarts); null where the game does not say. */
+export const storyStartsWord = (w: Pick<Words, "storyStarts">): string | null => w.storyStarts ?? null;
 
 /** The three days off of the chassis's run (design-generic A.6): heal, upgrade, shop. */
 export type DayOff = "rest" | "study" | "fence";

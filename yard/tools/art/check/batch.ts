@@ -6,6 +6,8 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import type { MeasureKind } from "./pixels.ts";
+import type { BuiltRecord } from "../built/record.ts";
+import { RECORD } from "../built/record.ts";
 
 /**
  * `other`: a name the check cannot place (none the catalog uses). No part reads such a picture, so a batch that holds
@@ -46,6 +48,8 @@ export type Batch = {
   readonly dir: string;
   readonly pictures: readonly Picture[];
   readonly manifest: BatchManifest | null;
+  /** For a built batch, the record the built route writes beside it (`built.json`); null for a painted one. */
+  readonly built: BuiltRecord | null;
 };
 
 const IMAGE = /\.(png|webp|jpe?g)$/i;
@@ -177,5 +181,6 @@ export function readBatch(dir: string, opts: BatchOptions = {}): Batch {
     const instead = opts.replace?.[name];
     pictures.push({ ...p, path: instead !== undefined ? resolve(instead) : matted !== null && existsSync(matted) ? matted : join(at, f) });
   }
-  return { name: opts.name ?? basename(at), dir: at, pictures, manifest: opts.manifest === undefined ? readManifest(at) : opts.manifest };
+  const record = join(at, RECORD);
+  return { name: opts.name ?? basename(at), dir: at, pictures, manifest: opts.manifest === undefined ? readManifest(at) : opts.manifest, built: existsSync(record) ? (JSON.parse(readFileSync(record, "utf8")) as BuiltRecord) : null };
 }

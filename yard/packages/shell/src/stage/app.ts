@@ -169,6 +169,9 @@ export class StageApp {
     if (resized && this.backdropDrawn && this.backdropShown !== "") this.later();
     else this.wantBackdrop(this.driver.time.now());
     this.invalidate();
+    // Who stands in their place, told in the commit that laid the scene out: a figure sent to a new place has its parts
+    // wait from the first frame, not one frame later at its new place (ask T7-presence-walk).
+    this.tell(this.driver.time.now());
   }
 
   /** The source the scene's backdrop draws from at the stage's size now, made once a key and size. */
@@ -291,6 +294,11 @@ export class StageApp {
   /** How long `who` steps out to strike `at` from where it stands (director.ts `reachMs`). */
   reachMs(who: FigureId, at: FigureId): number {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
+  }
+
+  /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
+  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+    return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
   }
 
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered. */

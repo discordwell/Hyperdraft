@@ -104,7 +104,7 @@
       "then": "check:advisory:balance.healthy-run-death"
     },
     "proposed": [
-      "1%\u2020"
+      "1%†"
     ]
   },
   {
@@ -301,8 +301,8 @@
       "then": "check:advisory:content.encounter-shapes"
     },
     "proposed": [
-      "5\u2020",
-      "40%\u2020"
+      "5†",
+      "40%†"
     ],
     "otherReading": "An example, built first as given, or an instruction for this game. Nothing built changes between this reading and the first."
   },
@@ -366,7 +366,7 @@
       "then": "check:advisory:balance.lopsided-route"
     },
     "proposed": [
-      "wins more often than the same deck on the default route\u2020"
+      "wins more often than the same deck on the default route†"
     ],
     "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
   },
@@ -478,7 +478,7 @@
       "then": "check:advisory:players.first-timer-surprises"
     },
     "proposed": [
-      "3\u2020"
+      "3†"
     ],
     "otherReading": "A guideline. Nothing built changes: the list of first-timer surprises holds it either way."
   },
@@ -542,7 +542,7 @@
       "then": "check:advisory:balance.always-picks"
     },
     "proposed": [
-      "3\u2020"
+      "3†"
     ]
   },
   {
@@ -559,7 +559,7 @@
       "then": "check:advisory:content.sameness"
     },
     "proposed": [
-      "4\u2020"
+      "4†"
     ]
   },
   {
@@ -768,7 +768,7 @@
       "then": "check:band:balance.skill-pays"
     },
     "proposed": [
-      "40 points\u2020"
+      "40 points†"
     ]
   },
   {
@@ -904,7 +904,7 @@
       "id": "art.hue-spread"
     },
     "proposed": [
-      "5 points\u2020"
+      "5 points†"
     ]
   },
   {
@@ -1054,7 +1054,7 @@
       "then": "check:advisory:balance.pace"
     },
     "proposed": [
-      "5%\u2020"
+      "5%†"
     ]
   },
   {
@@ -1101,7 +1101,7 @@
       "then": "check:advisory:balance.greed"
     },
     "proposed": [
-      "5 points\u2020"
+      "5 points†"
     ]
   },
   {
@@ -1643,8 +1643,8 @@
       "then": "check:advisory:players.front-page-surprises"
     },
     "proposed": [
-      "800 words\u2020",
-      "2\u2020"
+      "800 words†",
+      "2†"
     ]
   },
   {
@@ -1779,8 +1779,8 @@
       "then": "check:band:bold.goes-off"
     },
     "proposed": [
-      "3 times turn 2\u2020",
-      "half an elite's health\u2020"
+      "3 times turn 2†",
+      "half an elite's health†"
     ]
   },
   {
@@ -1888,7 +1888,7 @@
       "then": "check:band:balance.hard-centre"
     },
     "proposed": [
-      "10 points\u2020"
+      "10 points†"
     ]
   },
   {
@@ -1905,9 +1905,9 @@
       "then": "check:advisory:bold.systems-multiply"
     },
     "proposed": [
-      "2\u2020"
+      "2†"
     ],
-    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a \u2020 either way."
+    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a † either way."
   },
   {
     "id": "L123",
@@ -1923,8 +1923,8 @@
       "then": "check:band:balance.enemies-grow-by-act"
     },
     "proposed": [
-      "\u00b1 20%\u2020",
-      "loses by Act 2\u2020"
+      "± 20%†",
+      "loses by Act 2†"
     ]
   },
   {
@@ -1936,9 +1936,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:bold.spike-proved"
+      "kind": "check",
+      "id": "bold.spike-proved"
     },
     "proposed": []
   },
@@ -1971,7 +1970,7 @@
       "then": "check:advisory:content.summons-census"
     },
     "proposed": [
-      "60%\u2020"
+      "60%†"
     ],
     "otherReading": "Kept, so the summoners seen in play stay changed. The fix that stands is kept either way, in B5.13-summons."
   },
@@ -2033,7 +2032,7 @@
       "then": "check:gate:players.go-line"
     },
     "proposed": [
-      "reports finding it as a discovery\u2020"
+      "reports finding it as a discovery†"
     ]
   },
   {
@@ -2050,7 +2049,7 @@
       "then": "check:band:balance.hard-beatable"
     },
     "proposed": [
-      "25 to 50%\u2020"
+      "25 to 50%†"
     ]
   },
   {
@@ -2067,7 +2066,7 @@
       "then": "check:gate:balance.regular-generated"
     },
     "proposed": [
-      "15%\u2020"
+      "15%†"
     ]
   },
   {
@@ -2100,7 +2099,7 @@
       "then": "check:band:balance.greed-after-luck"
     },
     "proposed": [
-      "half\u2020"
+      "half†"
     ]
   },
   {
@@ -2130,7 +2129,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/ledger/check.ts",
-      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a \u2020 number is a gate or a band"
+      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a † number is a gate or a band"
     },
     "proposed": []
   },
@@ -3114,6 +3113,166 @@
       "kind": "default",
       "path": "harness/cmd/direction.ts",
       "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6",
+    "date": "2026-12-10",
+    "quote": "The premise is that you are the Beast, a reference to Mr. Beast. You are an SCP. You live to put things into cages",
+    "rule": "The player is the Beast, an SCP who is a reference to MrBeast and who lives to put things into cages.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.the-beast-cages-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN7",
+    "date": "2026-12-10",
+    "quote": "Because like half of his videos are about \"you know what happens if I lock this guy in a cage for 100 days.\"",
+    "rule": "The cage compulsion comes from the videos about locking someone in for a hundred days.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN8",
+    "date": "2026-12-10",
+    "quote": "SCPs are breaching. You're breaching too but you know what's more important than escaping? Locking up all the other SCPs and the Foundation. Just lock everything into containment. That's your goal.",
+    "rule": "The run is a containment breach in which the Beast is loose too, and his goal is to lock every other SCP and the Foundation into containment rather than to escape.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T2",
+      "then": "check:advisory:content.contain-everything-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN9",
+    "date": "2026-12-10",
+    "quote": "It is basically just MrBeast meets SCP and I want you to make a roguelike based on that.",
+    "rule": "The game is a roguelike whose world is MrBeast meets SCP.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.mrbeast-meets-scp-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN10",
+    "date": "2026-12-10",
+    "quote": "All of your abilities should be like YouTube MrBeast references shit. Maybe not all of them but you can definitely do that.",
+    "rule": "The Beast's abilities are references to MrBeast's YouTube videos, most of them if not all.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.abilities-are-video-references-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN11",
+    "date": "2026-12-10",
+    "quote": "Obviously this is going to be a lighter note tonally. This one is going to be comedic. It's like comedy meets horror so play with the sort of tonal dissonance of it.",
+    "rule": "The tone is comedic: comedy set against horror, and the game plays with the clash between them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T2",
+      "then": "check:advisory:content.comedy-against-horror-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-boss-acts",
+    "date": "2026-12-10",
+    "quote": "The final boss just kind of sits around and does nothing.",
+    "rule": "A boss's or an elite's turns ask something of the player: health, an answer, someone who comes in, a change on the board; a fight is not one puzzle solved once.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.boss-acts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-first-turn",
+    "date": "2026-12-10",
+    "quote": "if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough mostly because it can take a couple of turns to get your scaling all set up.",
+    "rule": "A fight whose foes hit on the first turn is measured against the opening hands that hold no answer: how often a hand loses health before the player has made a choice that mattered.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.first-turn"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-pays",
+    "date": "2026-12-10",
+    "quote": "It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.",
+    "rule": "A fight the game marks harder pays more than every plain fight of its act, in what a player sees.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.harder-pays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-shown",
+    "date": "2026-12-10",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "Where the player chooses among ways on, each harder way is marked and its pay is drawn on the choice before it is taken; a page that offers one way is a page with one choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.harder-way"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-routes",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "A player breaks the game in more than one way, and each way is arranged: a scaler that reaches its height with any cards beside it is a fault, and its fix is a count the player arranges, never a cap.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "bold.routes"
     },
     "proposed": []
   }

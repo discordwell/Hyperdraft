@@ -1,0 +1,55 @@
+{"at":"2026-12-10T03:01:07.844Z","key":"started|T0|r1|p0|session","event":"started","stage":"T0","round":1,"part":0,"work":"session","run":"session","by":"yard new"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN6","event":"note","row":"LN6","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN7","event":"note","row":"LN7","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN8","event":"note","row":"LN8","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN9","event":"note","row":"LN9","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN10","event":"note","row":"LN10","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:01:07.844Z","key":"note|LN11","event":"note","row":"LN11","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-10T03:01:07.844Z","key":"intake|2026-12-10T03:01:07.844Z","event":"note","what":"intake","rows":["LN6","LN7","LN8","LN9","LN10","LN11"],"fixes":[]}
+{"at":"2026-12-10T03:06:47.828Z","key":"note|LN12","event":"note","row":"LN12","by":"maintainer","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-10T03:06:48.459Z","key":"note-placed|LN12|T2","event":"note","row":"LN12","what":"placed","placed":"T2"}
+{"at":"2026-12-10T03:06:49.054Z","key":"note-placed|LN12|T6","event":"note","row":"LN12","what":"placed","placed":"T6"}
+{"at":"2026-12-10T03:06:49.655Z","key":"note-placed|LN12|T3","event":"note","row":"LN12","what":"placed","placed":"T3"}
+{"at":"2026-12-10T03:06:50.423Z","key":"result|T0|r1|p0","event":"result","stage":"T0","round":1,"part":0,"work":"session","result":"results/T0/r1/p0.json"}
+{"at":"2026-12-10T03:06:50.423Z","key":"hours|T0|r1|p0","event":"agent-hours","stage":"T0","round":1,"hours":0,"from":"the result"}
+{"at":"2026-12-10T03:06:50.423Z","key":"judge|T0|r1","event":"gate","stage":"T0","round":1,"waits":"the session's judgment","gate":"selftest at data level; the scaffold's pack passes pnpm game; the disk plan fits; a test picture is an LFS pointer; the theme read against every-game rows"}
+{"at":"2026-12-10T03:06:56.387Z","key":"by-hand|judged|T0|r1","event":"by hand","stage":"T0","round":1,"what":"judged T0's gate pass, with no check registered: T0's result: the selftest passed at data level; the scaffold's pack compiles (tsc -p games/beast: no errors), plays in the text game (seed 1 won after 105 commands) and passes pnpm game --game beast (ok in 131.6 s); the disk plan needs 18.6 GiB of 66.9 free; the test picture art-runs/yard-beast/lfs-test.png was staged as an LFS pointer (size 70); the owner's message was read into six rows against the every-game rows with no conflict."}
+{"at":"2026-12-10T03:06:56.387Z","key":"load|T0|r1","event":"load","stage":"T0","round":1,"load":18.34}
+{"at":"2026-12-10T03:06:56.387Z","key":"cell|T0|r1|session.judged","event":"cell","stage":"T0","round":1,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T03:06:56.387Z","key":"gate|T0|r1","event":"gate","stage":"T0","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T0.json"}
+{"at":"2026-12-10T03:06:56.387Z","key":"merge|T0|r1","event":"merge","stage":"T0","round":1,"commit":"61ce7382b3f3e858b59ffbfd3bf52d6465182807","outcome":"passed"}
+{"at":"2026-12-10T03:06:56.387Z","key":"ready|T1|r1|p0","event":"ready","stage":"T1","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-10T03:07:07.143Z","key":"started|T1|r1|p0|wf_95ee5921-00f","event":"started","stage":"T1","round":1,"part":0,"work":"build","run":"wf_95ee5921-00f"}
+{"at":"2026-12-10T05:50:47.834Z","key":"result|T1|r1|p0","event":"result","stage":"T1","round":1,"part":0,"work":"build","result":"results/T1/r1/p0.json"}
+{"at":"2026-12-10T05:50:47.834Z","key":"hours|T1|r1|p0","event":"agent-hours","stage":"T1","round":1,"hours":2.726961388888889,"from":"the workflow's wall time"}
+{"at":"2026-12-10T05:50:47.834Z","key":"trunk|T1|r1|gate","event":"trunk","stage":"T1","round":1,"when":"gate","from":"fd4ffe8faf77328c4a4aa633b9e691fbcea873bf","to":"94d97487cad9557cce8d5ede0f0a38bd13250733"}
+{"at":"2026-12-10T05:50:47.834Z","key":"judge|T1|r1","event":"gate","stage":"T1","round":1,"waits":"the session's judgment","gate":"every claim tagged read, counted, inferred or judged; 40 references with no stops"}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN6","event":"note","row":"LN6","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN7","event":"note","row":"LN7","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN8","event":"note","row":"LN8","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN9","event":"note","row":"LN9","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN10","event":"note","row":"LN10","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN11","event":"note","row":"LN11","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN12","event":"note","row":"LN12","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:51:32.953Z","key":"by-hand|judged|T1|r1","event":"by hand","stage":"T1","round":1,"what":"judged T1's gate pass, with no check registered: I ran tools/tags.py with beast's map over research.md and the eight readers at the lane's head 94d97487c: exit 0, no untagged claim, no unresolved citation. references.json holds 41 measured references, 0 failed. belongs.py lint passes over 7 files, 263 rows. The verifier's seven findings (entries marked usable with unread pictures, two missing tests, six untagged claims, three wording slips) each have a fix and a test in the fixer's report."}
+{"at":"2026-12-10T05:51:32.953Z","key":"load|T1|r1","event":"load","stage":"T1","round":1,"load":7.92}
+{"at":"2026-12-10T05:51:32.953Z","key":"cell|T1|r1|session.judged","event":"cell","stage":"T1","round":1,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T05:51:32.953Z","key":"cell|T1|r1|run.stage-end","event":"cell","stage":"T1","round":1,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-10T05:51:32.953Z","key":"gate|T1|r1","event":"gate","stage":"T1","round":1,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
+{"at":"2026-12-10T05:51:32.953Z","key":"round|T1|r2","event":"round","stage":"T1","round":2,"role":"gap-briefs","why":"the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (1.0 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.0 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,42): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc tools/art/check (1.7 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T1.pnpm-game.log))"}
+{"at":"2026-12-10T05:51:32.953Z","key":"ready|T1|r2|p0","event":"ready","stage":"T1","round":2,"part":0,"work":"build","role":"gap-briefs"}
+{"at":"2026-12-10T05:52:42.025Z","key":"started|T1|r2|p0|wf_8ee28f1a-fe3","event":"started","stage":"T1","round":2,"part":0,"work":"build","run":"wf_8ee28f1a-fe3"}
+{"at":"2026-12-10T05:54:47.773Z","key":"ask|T1-credits|stage|G1","event":"ask","ask":"T1-credits","to":"graphics","stage":"G1","what":"G1 must close T1-credits: it blocks G1's end until answered or declined"}
+{"at":"2026-12-10T06:37:03.593Z","key":"result|T1|r2|p0","event":"result","stage":"T1","round":2,"part":0,"work":"build","result":"results/T1/r2/p0.json"}
+{"at":"2026-12-10T06:37:03.593Z","key":"hours|T1|r2|p0","event":"agent-hours","stage":"T1","round":2,"hours":0.7345575,"from":"the workflow's wall time"}
+{"at":"2026-12-10T06:37:03.593Z","key":"trunk|T1|r2|gate","event":"trunk","stage":"T1","round":2,"when":"gate","from":"52b21a23ff308b6f1622722cd73ae9f17ed8e448","to":"ef6366744660fd6f21da904f3c1b07989158f74b"}
+{"at":"2026-12-10T06:37:03.593Z","key":"judge|T1|r2","event":"gate","stage":"T1","round":2,"waits":"the session's judgment","gate":"every claim tagged read, counted, inferred or judged; 40 references with no stops"}
+{"at":"2026-12-10T06:37:24.394Z","key":"by-hand|judged|T1|r2","event":"by hand","stage":"T1","round":2,"what":"judged T1's gate pass, with no check registered: At the lane's head ef6366744 I ran tags.py with beast's map over research.md and the eight readers (exit 0), belongs.py lint (7 files, 263 rows), the tools' and the entries' tests (pass); references.json holds 41 references, 0 failed. Round 2's verifier found five more faults (an unsettled entry passed by the entries check with no test, the untagged-tail rule's reach, one untagged claim, one name cited to sources that do not name it, small rules with no test) and its fixer's report answers each. Round 1's stage end failed on the lane's missing packages, not on the research; they are installed now."}
+{"at":"2026-12-10T06:37:24.394Z","key":"load|T1|r2","event":"load","stage":"T1","round":2,"load":8.77}
+{"at":"2026-12-10T06:37:24.394Z","key":"cell|T1|r2|session.judged","event":"cell","stage":"T1","round":2,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T06:37:24.394Z","key":"gate|T1|r2","event":"gate","stage":"T1","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
+{"at":"2026-12-10T06:37:24.394Z","key":"merge|T1|r2","event":"merge","stage":"T1","round":2,"commit":"e17498e13bc29ec63e72eb287ff26ae9cff65b8d","outcome":"passed"}
+{"at":"2026-12-10T06:37:24.394Z","key":"ready|T2|r1|p0","event":"ready","stage":"T2","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-10T07:34:33.472Z","key":"note|LN13","event":"note","row":"LN13","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-10T07:34:34.146Z","key":"note|LN14","event":"note","row":"LN14","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-10T07:45:01.675Z","key":"started|T2|r1|p0|wf_59c28c52-581","event":"started","stage":"T2","round":1,"part":0,"work":"several","run":"wf_59c28c52-581"}

@@ -314,3 +314,177 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: From harness unit HG (yard/notes/harness-HG.md): the gameplay lane, in delve's modules: the course's endTurn states the contract's forecast member (EndTurnPayloads.forecast; builder B's report gives the code) in place of its plain function; port.ts emitAbout passes its About as emitMech's sixth argument; the noise module states coming (told plus owed); content words state hesitates: 'loses its next move'; no rule reads limits.panelWords any more (WORDS.md: a screen has a budget, a sentence does not). The variants' titles 'As decided' and 'Ring and a half' are workshop words a player can reach at stops 2 and 3 (ask T7-variant-titles); and Set a Prop is offered on the Fell against synthesis 13.6 (ask T7-prop-on-fell).
 - mark: instruction, kept
 - placed: A1
+
+## LN39
+
+- at: 2026-12-10T00:05:20.665Z
+- by: maintainer
+- rule: From harness unit HH, now on the trunk (yard/notes/harness-HH.md and harness-HH-check.md, 'what delve's lanes must change'): the graphics lane, once the lane holds the trunk. (1) With motion off a turn's replay is now brisker (the maintainer's ruling on ask T7-off-pace): client/beats.tsx mechBeats holds { beat: 'hold', ms: at.level === 'off' ? 0 : HOLD.strike }, and in client/test/beats.test.tsx, at OFF a blow's and a bite's 'at' is at least their attack's; until then two of the client's tests are red and the stage's end refuses. (2) client/fight.tsx's own useGlide after a walk can go (the shell's stage now waits for a figure on its way). (3) The gate now remakes records that are not of the lane's tree by itself (yard check --record): LN37's item 6 no longer applies. (4) The shell's card text now fills its face and the keyline follows a walk: look at the hand and a blow again at 1024 and 1440 before measuring the band.
+- mark: instruction, kept
+- placed: T7
+
+## LN40
+
+- at: 2026-12-10T00:05:20.954Z
+- by: maintainer
+- rule: From harness unit HH (yard/notes/harness-HH.md): the gameplay lane, in delve's content and modules: content words state health 'health', foeNumbers 'twins', notesOnIntent true and storyStarts (when its story first speaks); the course module states standing (what is built on the course) so the chassis's 'Exhausted' count is not said of it; the game needs ending panels, since its end screen is one line. The r4 slice's asks to gameplay are open and placed here: T7-lamp-words, T7-spike-words, T7-sleep-words, T7-dig-words, T7-lamp-place (read each in runs/delve/asks.jsonl).
+- mark: instruction, kept
+- placed: A1
+
+## LN41
+
+- at: 2026-12-10T00:05:21.247Z
+- by: maintainer
+- rule: From harness unit HH: the cold read of a game's words now reads the game's voice page, docs/yard/delve/words/VOICE.md, section '## Period and trade' (the words of the game's own world that a person in it would say: readers are told them, and a period or trade word in a person's mouth or in a name is no fault; on a button, label, note or tooltip it fails by rule). Delve has no voice page: write it (docs/yard/harness/WORDS.md, 'A game's voice'), keeping the game's own button words off the list, then run node harness/readers/stage.ts --game delve --question words. Until then delve's cold read tells its readers the game states no period.
+- mark: instruction, kept
+- placed: A4
+
+## LN42
+
+- at: 2026-12-10T01:42:56.599Z
+- by: maintainer
+- rule: The owner played the T7 slice himself on 2026-12-10 (the snapshot of lane head 2e351b61, Hard, mouse, 1728x923): four recorded runs in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/runlogs (r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354; read them with pnpm sim:runlog). Run 1 lost at the Great Tor (Act 1's boss) after 21 minutes and 16 Works; run 2 lost at Watch on the Shelf in Act 2 (26 minutes); run 3 reached Act 3 and lost at Two Cage-Tenders (33 minutes, 58 Works); run 4 was in Act 2's boss when read. He never pressed Undo in 1,240 actions, lifted a laid card about once for every three lays, and hovered a block's tooltip more than any card's (875 times), then Swing Through, Pick, Drive Home, Mattock and Read the Grain. These are a strong human's first runs on Hard: read them before the reference player is judged (BRIEF 5.10 and 5.12: tune on Hard against the best play; a self-evaluation must find what a strong human finds). The lookers' reading that the Fell on Hard is a walkover is a careful later-run reading; his first run died at its boss. A3 reads them too, for sizing: where each run ended, how long a Work takes a person, and that Undo went unused.
+- mark: instruction, kept
+- placed: A2
+
+## LN43
+
+- at: 2026-12-10T02:17:10.157Z
+- by: owner
+- rule: The owner, after four runs of the T7 slice on Hard (BRIEF 5.23, 2026-12-10). The intro stays. Act 1's curve on Hard is right as it stands: a blind first run loses and a player who knows the game walks through it, so no stage hardens Act 1 for the expert (A3: the lookers' 'the Fell is a walkover' is not a finding to fix). A fight needs no Undo button while a laid card can be lifted until the row is committed: its going unused is not a defect. Hidden enemy intent annoyed him and he allows it may be the point: it is kept and judged (A2, A3): how much of each fight is hidden, what lifting it costs the player, and whether the player can see that he has the means; hiding that has no answer the player chooses is cut back. He wants the balance read reported to him.
+- quote: Intro is fine. [...] I think Act One being a pushover when you know what you're doing. The first, I literally jumped right in so I did not know what I was doing. I kind of got my shit kicked in, which is as it should be. I think the balance there, at least, is fine. As long as you can undo that turn, I think not needing an undo button is fine because of clicking it: being able to click something and pull it back up until you commit. I'm curious to see what you find from the balance. [...] Blocking out enemy intent is really annoying. Maybe that's kind of the point.
+- mark: instruction, kept
+- placed: A2
+
+## LN44
+
+- at: 2026-12-10T02:56:44.197Z
+- by: owner
+- rule: The owner after five runs of the slice (BRIEF 5.24, 2026-12-10). The pool gives the player more than one way to break the game, and each way has to be arranged. Drive Home (it grows with what fired before it) reaches its height with any cards before it: it stays strong and stops being free: its count comes from something the player must build or choose (a kind of card, things standing on the course, a tier, turns invested), never from any card laid before it. At least two more routes are raised to stand beside it and Temper, each needing different partners, so two strong decks do not look alike. A scaler is proved with its partners and fails if it clears the growth line with filler alone. The harness is being given the measure for this (routes, what each needs, one route's share of the strongest player's wins): use it, and until it lands measure by hand with the lab.
+- quote: The drive home, the card that scales off of how many actions happen before it, is really good. There are two ways of mega scaling: Temper and that guy, and that guy just kind of scales by itself. This feels a little bit like it's solved. [...] You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. And you don't want something where it's just "use it by itself" or like the card that gets more powerful when you just place it at the end. [...] It just kind of happens. You just put it at the end. That's all the strategic decision-making and then press this button to kick ass.
+- mark: instruction, kept
+- placed: A3
+
+## LN45
+
+- at: 2026-12-10T02:56:44.536Z
+- by: owner
+- rule: The owner (BRIEF 5.24). (1) The last boss acts: every turn of his changes something the player must answer. His examples are directions, not the design: ranks of the Household called down in front of him that the row has to cut through before it reaches him; the buried sun as the fight's clock or weapon. (2) The first turn: measure how often a fight hits on turn 1 against an opening hand with no defence and what it costs; answer it in the opening hand (the module's init after the first shuffle) or in the fights' first moves, whichever the measure favours, without making Act 1 harder for one who knows the game. (3) A harder fight pays more than a plain one, and the pay is the reason to choose it.
+- quote: if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough mostly because it can take a couple of turns to get your scaling all set up. [...] The final boss just kind of sits around and does nothing. I feel like if he summoned a fuck ton of dudes, that would be kind of cool: summon a bunch of dudes in front of him and force you to chomp through them, or something with the sun. [...] It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.
+- mark: instruction, kept
+- placed: A4
+
+## LN46
+
+- at: 2026-12-10T02:56:44.854Z
+- by: owner
+- rule: The owner (BRIEF 5.24). The run layer is the game's own (LN28) and reads at a glance as what it is: Wren digging down, three ways on, the rock to either side shut. The harder way is marked as harder and shows what it pays before it is chosen. No page with one choice (WORDS.md rule 8): the boss's day goes straight to its fight with its own opening.
+- quote: this can use a visual pass, like the fact that you can only select from the three options. I don't know what the hard fight is. [...] You can just pick from one of the three. Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing.
+- mark: instruction, kept
+- placed: A1
+
+## LN47
+
+- at: 2026-12-10T02:56:45.154Z
+- by: owner
+- rule: The owner (BRIEF 5.24). The intro becomes two or three pictured screens with few words (the text intro's four paragraphs told by pictures: the well filled with light, Stowe climbing out and the village going down, Wren digging with the splinter), and each act's end gets a picture. Paint them with the cast in this stage, before 2026-12-12 while the image plan lasts (LN22), with the run page's pictures: the three ways down, the shut walls, the mark of the harder way. No painted words.
+- quote: Give me an actual intro, a little bit of story (or maybe not story), or a couple of screens for cutscenes. [...] this can use a visual pass [...] Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing.
+- mark: instruction, kept
+- placed: G1
+
+## LN48
+
+- at: 2026-12-10T03:00:05.774Z
+- by: owner
+- rule: The owner after playing the slice (BRIEF 5.25, 2026-12-10): the mechanic stands; the theme and the look are redone. The game is the block-world sandbox itself: gather, mine, craft, build, last the night, go deeper for better ore; the tale of a buried sun goes or shrinks to a line (with 5.24: an intro of two or three pictured screens, little story). The figures and the world are voxel-built (models of cubes rendered to pictures, not painted). LN9's rule against any creature built from boxes and against the words blocky and voxel is withdrawn: a voxel look is a kind of game. LN7's line stays: nothing that is Minecraft's own (its name, creatures, characters, textures, interface look, music, its own place and item names): the game's creatures, names and blocks are its own. The style stage shows the asked step (voxel figures) and one beyond (the whole screen voxel-built). Placed at the story stage; the style stage, the mechanic's stages (names and the starter only: the rules stand, with LN44's scaling) and the slice read it when they go round again.
+- quote: Also I kind of thought this would be more like Minecraft. Maybe we should have the characters look like the visual voxel style. I don't know what the best way to do that would be. You have to render them in Blender or something. It's like a decent roguelike. I just expected more Minecraft reference and less like, "Oh you're underground and chasing down the sun."
+- mark: instruction, kept
+- placed: T6
+
+## LN49
+
+- at: 2026-12-10T03:33:36.682Z
+- by: maintainer
+- rule: From harness unit HI, now on the trunk (yard/notes/harness-HI.md): the graphics lane names its screens tool in the game's manifest ("screens": "yard/games/delve/art/screens.ts" in game.json's art block) so a gate remakes the composed screens itself; client/beats.tsx HOLD.lastFall can go, since the shell's cut now waits for every falling figure. Open items now carry two fields, ask (filed asks' ids) and band (a band check's id). Four shell asks stay open for a later harness unit: T7-tip-on-open, T7-rest-walk, T7-wide-card-words, T7-names-card-size.
+- mark: instruction, kept
+- placed: T7
+
+## LN50
+
+- at: 2026-12-10T06:14:51.099Z
+- by: maintainer
+- rule: When the mechanic stage follows the owner's send-back, it keeps its rules, gives its cards and terms the new world's names, and changes the starter's scaler as LN44 asks.
+- mark: instruction, kept
+- placed: T3
+
+## LN51
+
+- at: 2026-12-10T06:27:46.322Z
+- by: maintainer
+- rule: The balance read (yard/notes/delve-balance/READ.md, its check beside it) measured the starter's scaler on the owner's five Hard runs and on 200-seed pools: it dealt about 70% of his damage with overkill counted (44 to 63% of the health taken off foes), its damage grows with the square of the row's length for being laid last, and the engine's best player wins about 64% of Hard runs taking no card, with no drafted card lifting it. The read's change 1 is one option, not a decision: the stage decides, and shows at least two drafted decks that beat the bare starter for the best player.
+- mark: instruction, kept
+- placed: T3,A3
+
+## LN52
+
+- at: 2026-12-10T06:27:46.644Z
+- by: maintainer
+- rule: The balance read measured the first Work: 60% of the health the owner lost came on a fight's first Work, half of it with a wall standing. A first hand that holds the deck's built things from the second act on lifts the best player's Hard wins by about 12 points and leaves Act 1's curve as he approved it; if the stage takes it, Hard is tuned again after it.
+- mark: instruction, kept
+- placed: T3,A2
+
+## LN53
+
+- at: 2026-12-10T06:27:46.968Z
+- by: maintainer
+- rule: The balance read measured hidden intent: a foe that cycles always opens with its first move, the screen never shows a foe's order of moves, every point the owner lost in the last act came from foes whose intent was hidden (189 of 249 on a first turn), and a light was laid in at most 1.2% of those fights by any player and twice in 40 Works by him. The dark needs an answer a player can see and would use: the read's change 3 and its check's correction are the evidence.
+- mark: instruction, kept
+- placed: T3,A1
+
+## LN54
+
+- at: 2026-12-10T06:27:47.286Z
+- by: maintainer
+- rule: The balance read measured the last boss: every run reaches him holding the whole kit, so none of his moves is ever live; he dealt 0 in both of the owner's wins and under 3 health to the best player. The owner's own ideas for him are LN45; the read's change 4 (one piece of the kit given up, chosen by the player) is a second option.
+- mark: instruction, kept
+- placed: A4
+
+## LN55
+
+- at: 2026-12-10T06:27:47.632Z
+- by: maintainer
+- rule: A fight can run for ever: walls that mend and standing spikes hold five of six blocks while a larger arrival comes in every Work (yard/notes/delve-balance/players.md, 'A fight that never ends': Hard, seed 1000927, fight 10; 5 of 500 runs drafting the owner's picks). Every fight ends: fix the cause, with a regression test from that seed, and say what the fix does to noise as a price for spike decks (the read's check: a cap of four arrivals is passed in 8% of such fights).
+- mark: instruction, kept
+- placed: A1
+
+## LN56
+
+- at: 2026-12-10T06:27:47.947Z
+- by: maintainer
+- rule: The balance read's standing: on the build the owner played, none of the eight shipped players wins on Hard (0 of 500 each) while he won 2 of 5 and a wider search that digs every seam and raises the scaler first wins about 64%; the tuning target is measured against a player that can find his line, never against the shipped expert as it stands (yard/notes/delve-balance/READ.md section 3).
+- mark: instruction, kept
+- placed: A2
+
+## LN57
+
+- at: 2026-12-10T07:34:29.922Z
+- by: maintainer
+- rule: The mechanic module states what each card it fires grows with (the contract's scales member, docs/yard/harness/X4-contract.md 'What HJ added'), so the routes measure can read the pool and mechanic.scales passes: the card laid last reads the fires before it in the Work, the vein card the ore dug, the toppling card the health of the walls to its left, each standing spike the turns. yard/notes/harness-HJ-a/delve-scales.ts is the measure's stand-in and missed the toppling card.
+- mark: instruction, kept
+- placed: T4
+
+## LN58
+
+- at: 2026-12-10T07:34:31.828Z
+- by: maintainer
+- rule: The routes measure (pnpm discover:routes; yard/notes/harness-HJ.md) reads every card at the starter's tier, so it cannot see the owner's own case, one copy of the starter's scaler raised at the forge. Until the lab reads a card at the tier a run reaches, the pool stage shows that case by whole runs of a player strong enough to win (yard/notes/delve-balance/READ.md section 3 says which player and how): the scaler's share of damage, and two drafted decks that beat the bare starter. Cutting the scaler's size until three copies read under the line is not an answer.
+- mark: instruction, kept
+- placed: A3
+
+## LN59
+
+- at: 2026-12-10T07:34:32.800Z
+- by: maintainer
+- rule: Act 3 is read on people's runs as well as the sim's: the owner's five Hard runs are in the session's worktree under yard/playtests/runlogs (untracked), read with YARD_HUMAN_RUNS; no shipped sim player reaches Act 3 on this game.
+- mark: instruction, kept
+- placed: A2

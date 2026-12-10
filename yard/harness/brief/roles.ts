@@ -16,7 +16,7 @@ export type Duty = {
 const LOOK =
   "You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour.";
 const FIX =
-  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), and name it in the item's `ask`.";
+  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
@@ -37,6 +37,14 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   judge: { does: "Judge every draft through your lens alone and nothing else. Rank them, and say for each what to take and what to drop, with the line of the draft you mean." },
   synthesis: { does: "Build one result from the drafts and the judges. Say what you took from each draft and what you dropped, and why. Where the judges disagree, decide and say how to overrule you." , fills: ["decisions"] },
   revise: { does: "Revise the result against the faults the stage's verdicts name and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
+  follow: {
+    does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and for what a late note asks of this stage, and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
+    fills: ["decisions"],
+  },
+  critic: {
+    does: "There are no drafts this round: the synthesis seat revised the standing result for what changed before this stage. Read that revision through your lens alone, wherever the stage's words above speak of drafts. Each place where the change was not carried through, where it broke something that stood, or where something was changed that neither the change nor a late note asked for, is a finding, with the line you mean.",
+    finds: true,
+  },
   referee: {
     does: "Hold the result against every owner row this brief names, one by one, in a table: answered (where), partly (what is missing), contradicted (how), or deliberately read another way (which way, and whether that reading is defensible). A contradicted row is a finding. The fourth verdict is the one the owner most needs: list those readings so they can be overruled before they are built.",
     finds: true,
@@ -110,7 +118,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   },
 
   pilot: {
-    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art`, then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
+    does: "Run the manifest lint, then make pilot pictures of every kind before the whole catalog, with the existing art tools in `yard/tools/art` (a built style renders them from its models with `pnpm art:build`), then run `pnpm yard art check` on them. If the check fails, stop: each failing part is a finding, and no batch is made.",
     finds: true,
   },
   "amend-packet": {
@@ -118,15 +126,15 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     finds: true,
   },
   batch: {
-    does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once. Put the number of pictures made in `redo.batch`.",
+    does: "Make the batch with the existing art tools in `yard/tools/art`, never a pipeline of your own, at most the image jobs the slot file allows at once; a built style renders it with `pnpm art:build` and runs no image job. Put the number of pictures made in `redo.batch`.",
     fills: ["redo"],
   },
   redo: {
-    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt, so the prompt of record is the one that worked. Put the number of pictures made in `redo.batch`.",
+    does: "Make again only the pictures the last round's lookers rejected, each with the sentence they gave added to its prompt (a built picture: their change made to its model), so the prompt or model of record is the one that worked. Put the number of pictures made in `redo.batch`.",
     fills: ["redo"],
   },
   "art-looker": {
-    does: `Look at every new picture through your lens. ${LOOK} For each picture you reject, give its key in \`redo.keys\` and, in your report, the sentence to add to or change in its prompt so the next attempt comes out right.`,
+    does: `Look at every new picture through your lens. ${LOOK} For each picture you reject, give its key in \`redo.keys\` and, in your report, the sentence to add to or change in its prompt (a built picture: the change to its model) so the next attempt comes out right.`,
     fills: ["redo"],
   },
   finals: {

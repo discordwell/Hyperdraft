@@ -62,6 +62,8 @@ import {
   HALTS,
   type Line,
   MACHINE_HOLD,
+  RECORDS_HOLD,
+  atGate,
   type RunConfig,
   type RunState,
   type Standing,
@@ -269,7 +271,7 @@ function judgeLine(game: string, id: StageId, round: number): string {
 // not merge into the lane.
 
 /** The one command that reads a gate again after the machine refused its end. */
-const regateLine = (game: string, id: StageId): string => `pnpm yard advance --game ${game} --regate ${id} --why "<what freed the machine>"`;
+const regateLine = (game: string, id: StageId, freed = "what freed the machine"): string => `pnpm yard advance --game ${game} --regate ${id} --why "<${freed}>"`;
 
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
@@ -314,7 +316,7 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   const L = st.loop;
   let round: number;
   if (machine) {
-    if (st.status !== "gating" || st.hold !== MACHINE_HOLD) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
+    if (st.status !== "gating" || !atGate(st.hold)) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
     round = st.round;
   } else {
     const gates = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`));
@@ -850,7 +852,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason === "machine" && s.halt.stage ? `Once the machine is free: ${regateLine(o.game, s.halt.stage)}` : "The owner's answer goes in with --resume."}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -969,7 +971,14 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
       const trunk = await trunkAtGate(a, t, st.round);
       const g1 = await inLane(null);
-      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out].join("\n") };
+      // A record the gate made in a tracked path (a game's composed screens, run/records.ts) is the round's too, and is
+      // committed with the head a regate holds the lane to. Left as the gate wrote it, the stage's end refused the lane
+      // as dirty, a fix round with nothing to fix, and a regate refused it as changed (HI check, 2026-12-09).
+      const rec = checkpoint({ ...a, unit: `${id} r${st.round} records`, paths: stagePaths(a) });
+      const recHead = rec.commit === null ? null : sha(whereStage(a), "HEAD");
+      if (recHead !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: recHead }, null, 2)}\n`);
+      const recLines = [...(rec.commit === null ? [] : rec.lines), ...rec.faults.map((f) => `${f.code} ${f.path}: ${f.message}`)];
+      r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out, ...recLines].join("\n") };
     } else if (where === "ended" || where === "parked")
       // Only an advance stopped before it wrote state.json leaves a gating stage ended, or parked by a later launch.
       r = { code: existsSync(vfile) ? 0 : 2, out: `${id} was ${where} by an advance stopped before it wrote state.json; its gate is read as that advance left it` };

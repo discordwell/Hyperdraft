@@ -1,0 +1,31 @@
+// How a player makes each legal action (packages/shell/src/game.ts `Gestures`; the T7 fight unit, 2026-12-09), read by
+// the frames runner (every legal action has its control on the page), the input loop's play spec and the whole-game
+// test. The gesture table:
+//
+//   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
+//   lift   a click on the laid card                          (its button carries the lift's key)
+//   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
+//                                                             Work's tooltip once a key has been used, as every shell
+//                                                             keycap does, app/input.ts)
+//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending)
+
+import type { Gestures } from "../../../packages/shell/src/game.ts";
+import { sel } from "../../../packages/shell/src/page.ts";
+import type { Shape } from "./shape.tsx";
+import { CONTROL, DROP, ZONE } from "./shape.tsx";
+
+/** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
+export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+
+export const gestures: Gestures<Shape> = (l) => {
+  const a = l.action;
+  switch (a.t) {
+    case "lay":
+      return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+    case "work":
+      return { kind: "click", at: sel.control(CONTROL.work) };
+    case "lift":
+    case "inner":
+      return { kind: "click", at: sel.action(l.key) };
+  }
+};

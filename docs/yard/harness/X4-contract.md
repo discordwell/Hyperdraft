@@ -30,6 +30,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
   tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
+  scales?: (game, card) => readonly string[];   // HJ: what a card it fires grows with ("fires before it this Work", "turns"), or none
   cleared?: { most: number; say: (es, s, heard) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
@@ -263,6 +264,46 @@ happens" (delve's rule 2.3, promise 3). The fixture's cairn forecasts its stack,
 stones the step then works, card and place. The gate holds every forecast the probe reads to a list of fires at a place,
 of a card of the run, at a tier of the game, counted from 1, the same when read twice; whether a game's forecast is what
 its own step does is its module's test, as no event of the chassis says what a module fired.
+
+## What HH added (the rest of ask T5-chassis-text, and OFF's pace)
+
+Each is optional. Absent, it says what the first game said, so the first game reads as before.
+
+- **`Mechanic.standing(es, s)`**: the cards of the exhausted pile that stand on the module's board now, not spent
+  (delve's course keeps a Cairn standing on it in the exhausted pile, and the text read "Exhausted: 1"). The
+  observation carries them as `EncounterView.standing`, and the text game says "Exhausted: 0. Standing: 1."
+- **`Words.health`**: a figure's health, mid-sentence ("health 20/20"); absent, "HP".
+- **`Words.foeNumbers`**: "every" (absent: the first game's) numbers every foe; "twins" numbers only a foe that stands
+  beside another of its name ("The Great Tor: health 130/130" for a lone Tor). Typed actions keep the number either
+  way, so the parser reads them.
+- **`Words.notesOnIntent`**: true prints a status's note from the turn a readable intent names it; absent, once it
+  stands on someone.
+- **`Words.storyStarts`**: when the story between fights first speaks, for the text game's `story` before any passage
+  ("No story yet: it starts ..."); absent, only "No story yet.". The first game states "when the first case closes".
+- **`CueTable.beats`' `at.level`**: the motion level a beat is timed at, so a game's own holds follow OFF's pace
+  (`packages/shell/src/stage/timing.ts`: at OFF nothing waits for a move, and a number holds as long as it takes to
+  read).
+
+Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
+`packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
+chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+
+## What HJ added (BRIEF 5.24: how the game scales)
+
+**`Mechanic.scales(game, card)`**: for a card that carries this module's `mech` data, the counts its effect grows with,
+each in the module's words ("fires before it this Work", "ore dug this fight"), or core's "turns" for a thing that grows
+each turn by itself; an empty list for a card that grows with nothing. The scaling measure (`pnpm discover:routes`,
+`packages/discover/src/scalers.ts`) reads core's operations as data and a module's card only through this member, to
+find the game's scalers and the routes that feed them. It states what a card reads, not how much: whether the count
+grows is the measure's.
+
+- Absent on a defining module whose game's cards carry module data: `mechanic.scales` (T4's gate,
+  `yard/harness/checks/mechanic/scales.check.ts`) fails, naming the cards, and at the pool stage the bold checks fail by
+  `bold.unread`. A statement that throws, or gives a card anything but a list of words, fails the same gate.
+- Given and not a function: `mechanic.contract` fails it as a type.
+- The first game's modules state none; its cards carry no module data, so the gate passes it and nothing it plays reads
+  the member. The second game's course states none yet (22 cards unread); the measure's stand-in for it is
+  `yard/notes/harness-HJ-a/delve-scales.ts`, which the gate's test passes.
 
 ## The order of play
 

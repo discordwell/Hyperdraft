@@ -80,24 +80,24 @@
     },
     "T2": {
       "status": "done",
-      "round": 2,
+      "round": 3,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 102.6 s (90 s, scaled for load from outside the harness) at the merged head and was stopped (L86))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
       "work": [
         "several"
       ],
-      "run": "wf_271448e3-55a",
-      "started": "2026-12-08T06:04:28.637Z",
-      "progress": "2026-12-08T09:16:34.400Z",
-      "merged": "3fcf73ede31dd2a4fd2e5ba6ff4aeca2a996e4e3",
+      "run": "wf_dccb5ccc-c98",
+      "started": "2026-12-10T06:15:29.734Z",
+      "progress": "2026-12-10T07:43:01.131Z",
+      "merged": "9f8f3fd5ec62b21176e86a3aa3a6ba3b3e256d62",
       "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -106,45 +106,48 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-08T04:53:06.002Z",
+        "since": "2026-12-10T06:15:29.734Z",
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (8)"
+        ]
       }
     },
     "T6": {
-      "status": "done",
-      "round": 3,
+      "status": "running",
+      "round": 4,
       "part": 0,
-      "role": "band",
-      "why": "bands open: art.vibrancy-and-busyness 1 out",
+      "role": "again",
+      "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
       "work": [
-        "several"
+        "several",
+        "job"
       ],
-      "run": null,
-      "started": "2026-12-08T16:57:05.700Z",
-      "progress": "2026-12-08T18:51:26.740Z",
-      "merged": "c4aa686c52e3b2733a52eaeabbde80c9f2d35877",
-      "outcome": "passed",
+      "run": "wf_51da7084-0b8",
+      "started": "2026-12-10T07:44:46.753Z",
+      "progress": "2026-12-10T07:44:46.753Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 1,
+        "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-08T09:18:41.540Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -155,25 +158,25 @@
       }
     },
     "T3": {
-      "status": "done",
-      "round": 2,
+      "status": "pending",
+      "round": 3,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The mechanic is chosen (the course, with Dusk as the named alternative) but the gate's first part is not met (the contract is not built: ask T3-contract, unit X4) and the referee's findings 1 to 3 are design faults to mend before T4 builds on them: a spike's own bill, the dig's payoff unmeasured, light worth nothing in Act 1; plus the first minute's likeness to a sequenced budget turn and the row's lost growth. LN20 lists what the revise round owes.)",
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48); his words keep its result",
       "work": [
         "several"
       ],
       "run": null,
-      "started": "2026-12-08T21:49:51.337Z",
-      "progress": "2026-12-09T02:25:11.939Z",
-      "merged": "f9e5e76e3774a5a66432d31e79c7f63c9b9e2c0d",
-      "outcome": "passed",
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T6",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -182,7 +185,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-08T18:54:01.200Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -193,25 +196,25 @@
       }
     },
     "T4": {
-      "status": "done",
-      "round": 2,
+      "status": "pending",
+      "round": 3,
       "part": 0,
-      "role": "fix",
-      "why": "the gate failed: mechanic.contract (fail: Pick has no words at tier 0: its face does nothing and no module words it (Mechanic.cardText))",
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
       "work": [
         "build"
       ],
-      "run": "wf_058bc657-32e",
-      "started": "2026-12-09T06:53:05.559Z",
-      "progress": "2026-12-09T07:45:13.591Z",
-      "merged": "5af2e8b98be88b3da41ad672dfb97cba8f4d3a57",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T3",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -220,7 +223,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-09T02:52:37.148Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -231,34 +234,35 @@
       }
     },
     "T5": {
-      "status": "done",
-      "round": 5,
+      "status": "pending",
+      "round": 6,
       "part": 0,
-      "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc games/delve (2.1 s): Type 'string' is not assignable to type '{ readonly __brand: \"ActionKey\"; }'.; FAIL fast tests (437.3 s): Test Files 1 failed | 220 passed (221); Tests 1 failed | 3950 passed | 22 skipped | 1 todo (3974) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/T5.pnpm-game.log))",
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
       "work": [
+        "job",
         "play"
       ],
-      "run": "wf_f4d39227-57c",
-      "started": "2026-12-09T13:16:59.983Z",
-      "progress": "2026-12-09T13:28:11.658Z",
-      "merged": "1158de378c1f435920f7979b440d8943d05a9ce2",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
-        "look": 3,
+        "look": 0,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-09T07:47:17.827Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -269,34 +273,35 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 4,
+      "status": "pending",
+      "round": 8,
       "part": 0,
-      "role": "look-fix",
-      "why": "the gate failed: screen.clipping (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.glyphs (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.hand-veiled (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.pending-choice (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-contrast (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.text-size (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.truth (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed); screen.words-at-rest-fight (fail: examined 0 of a least of 5 (the plan: yard/games/delve/bible/plan.ts); a check that looked at too little has not passed)",
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
       "work": [
+        "build",
         "look-fix"
       ],
-      "run": "wf_bf2e42ae-cf4",
-      "started": "2026-12-09T21:12:28.475Z",
-      "progress": "2026-12-09T21:12:28.475Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T06:15:08.416Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T5, T6",
       "loop": {
-        "fix": 2,
+        "fix": 0,
         "premise": false,
-        "look": 1,
+        "look": 0,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-09T13:30:11.438Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -308,16 +313,16 @@
     },
     "T8": {
       "status": "pending",
-      "round": 1,
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "following",
+      "why": "follows T2, T6, which the owner sent back (LN48)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": null,
+      "progress": "2026-12-10T06:15:08.416Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -361,7 +366,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1248,8 +1253,8 @@
     "1": {
       "reached": null,
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,

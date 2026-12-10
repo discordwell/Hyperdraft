@@ -1,0 +1,26 @@
+art check: cubes (<the proof repository>/art-runs/yard-cubeproof/final/cubes): PASS
+  pictures: 19 in the batch
+  references: tools/art/check/references/four-dollars.json (given with --refs)
+  the cast: 13 pictures, red plus orange 3.8%, dominant hue azure
+  hue spread: red plus orange 3.8% of the cast's pixels, against the references' 34.2% (40 pulp detective covers, 1928-36): pass
+    dominant hue: azure (17.3%); bands over 1%: orange 3.6%, emerald 2.0%, cyan 11.3%, azure 17.3%
+    near-black 21.2% of the cast's pixels (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): cyan 11.3% > 5.0%, azure 17.3% > 5.4%
+    red plus orange 3.8%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 17.8 (references 15.2 to 39.7), strong colour 34.6% (floor 33.1%, style B): pass
+  busyness: the busiest plate's band 5.0% (bg.case.scaffold_first), against the accepted screens' 6.6%; 0 of 4 over: pass
+  coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
+  consistency: 13 figures, the manifest; 0 faults: pass
+  weather: rain in 0 of 4 places (0.0%); a census, no share is a target
+  likeness: 1 faces, 0 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 0
+    no face found in 2: char/boss, char/scaffold_dummy
+  built: 13 figure pictures on their baselines, 10 poses against their idles, 3 pairs of figures; 0 faults: pass
+    the least-moved pose: char.miner.walk1, 18.8% of its idle's figure (the line 5.0%)
+    the closest pair: boss and miner, silhouettes 73.6%, colour layout 0.04
+
+each style's red plus orange, beside the discarded palettes:
+  cubes              3.8%  dominant azure
+  B-orange (discarded)  62.3%  dominant red: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        34.2%  (40 pulp detective covers, 1928-36)
+ok

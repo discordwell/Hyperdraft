@@ -1,0 +1,6 @@
+# A card's picture: a pick biting a seam of ore in a rock floor.
+size card
+camera px 13.65 turn 20 pitch 24 ss 2
+origin 0.36 0.74
+point 4 4 4 #cc8a44 30
+object ../props/card.vox keyline creases fog #16223a 10 90 0.7

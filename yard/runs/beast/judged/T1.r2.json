@@ -1,0 +1,6 @@
+{
+  "stage": "T1",
+  "verdict": "pass",
+  "why": "At the lane's head ef6366744 I ran tags.py with beast's map over research.md and the eight readers (exit 0), belongs.py lint (7 files, 263 rows), the tools' and the entries' tests (pass); references.json holds 41 references, 0 failed. Round 2's verifier found five more faults (an unsettled entry passed by the entries check with no test, the untagged-tail rule's reach, one untagged claim, one name cited to sources that do not name it, small rules with no test) and its fixer's report answers each. Round 1's stage end failed on the lane's missing packages, not on the research; they are installed now.",
+  "at": "2026-12-10T06:37:24.394Z"
+}

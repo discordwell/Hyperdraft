@@ -6,6 +6,11 @@
 // --workers N       threads a check may start for sims or the lab (default 2)
 // --harness <dir>   another harness folder (a toy registry)
 // --runs <dir>      where verdicts go (default yard/runs)
+// --record          a gate's: build the game's client and make again each record the checks read that is not this
+//                   tree's before reading it (harness/run/records.ts). Without it a record that is not this tree's
+//                   leaves its checks with nothing examined.
+// --root <dir>      another yard/ folder whose records the checks read (a test's); not with --record, whose steps make
+//                   this folder's records
 
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -15,7 +20,8 @@ import type { Check, Ctx, Game, Plan, Verdict } from "../checks/types.ts";
 import { ManifestError, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
-import { blocks, machineStamp, settle, stampFor, writeVerdictFile } from "../run/verdict.ts";
+import { readRecords, recordAtGate } from "../run/records.ts";
+import { RECORDS_CHECK, blocks, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
 
 export const about = "--stage <id> | --check <id> | --all [--game <id>]: run checks, write their verdicts";
 
@@ -66,13 +72,15 @@ export async function main(argv: readonly string[]): Promise<number> {
       workers: { type: "string", default: "2" },
       harness: { type: "string" },
       runs: { type: "string" },
+      record: { type: "boolean" },
+      root: { type: "string" },
     },
   });
   const picked = [values.stage !== undefined, values.check !== undefined, values.all === true].filter(Boolean).length;
   const workers = Number(values.workers);
   const named = [values.stage, values.check].filter((x) => x !== undefined);
-  if (picked !== 1 || !Number.isInteger(workers) || workers < 1 || named.some((x) => !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(x))) {
-    console.error("usage: pnpm yard check --stage <id> | --check <id> | --all [--game <id>] [--workers N] [--harness <dir>] [--runs <dir>]");
+  if (picked !== 1 || !Number.isInteger(workers) || workers < 1 || named.some((x) => !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(x)) || (values.record === true && values.root !== undefined)) {
+    console.error("usage: pnpm yard check --stage <id> | --check <id> | --all [--game <id>] [--workers N] [--harness <dir>] [--runs <dir>] [--record | --root <dir>]");
     return 2;
   }
   try {
@@ -101,29 +109,44 @@ export async function main(argv: readonly string[]): Promise<number> {
   console.log(`yard check: ${what} on ${gameId}, ${selected.length} of ${all.length} registered checks, at ${machine.commit}`);
   if (selected.length === 0) console.log("  no registered check runs here");
 
+  // The records the checks read, made for this tree at a gate, or as they stand: a check none of whose records can be
+  // read for this tree is not run, and says it examined nothing.
+  const kinds = [...new Set(selected.flatMap((c) => c.reads ?? []))];
+  const root = resolve(values.root ?? YARD);
+  const records = values.record === true ? await recordAtGate({ root, gameId, kinds, stage: values.stage ?? null }) : await readRecords(root, gameId, kinds);
+
   const verdicts: Verdict[] = [];
   for (const check of selected) {
     const stamp = stampFor(check, machine);
-    const ctx: Ctx = { gameId, plan, root: YARD, stamp, workers, plant: null, stage: values.stage ?? null, runs: resolve(values.runs ?? join(YARD, "runs")) };
+    const ctx: Ctx = { gameId, plan, root, stamp, workers, plant: null, stage: values.stage ?? null, runs: resolve(values.runs ?? join(YARD, "runs")) };
+    const unread = (check.reads ?? []).map((k) => records.unread.get(k)).find((w) => w !== undefined);
     let result: { readonly value: unknown } | { readonly error: unknown };
-    try {
-      result = { value: await check.run(game, ctx) };
-    } catch (error) {
-      result = { error };
-    }
+    if (unread !== undefined) result = { value: nothingExamined(check, stamp, unread) };
+    else
+      try {
+        result = { value: await check.run(game, ctx) };
+      } catch (error) {
+        result = { error };
+      }
     const v = settle(check, result, stamp, plan);
     verdicts.push(v);
     const first = v.state === "pass" || !v.faults?.length ? "" : `: ${v.faults[0]!.message}${v.faults.length > 1 ? ` (and ${v.faults.length - 1} more)` : ""}`;
     console.log(`  ${pad(v.state, 9)} ${pad(check.cls, 8)} ${pad(check.id, 32)} examined ${v.examined}${first}`);
   }
   const blocking = selected.filter((c, i) => blocks(c, verdicts[i]!)).map((c) => c.id);
+  // A client that does not build from the tree a gate reads is the stage's own defect: a gate of its own.
+  if (records.unbuilt !== null) {
+    verdicts.push(unbuiltVerdict(machine, gameId, records.unbuilt));
+    blocking.push(RECORDS_CHECK);
+    console.log(`  ${pad("fail", 9)} ${pad("gate", 8)} ${pad(RECORDS_CHECK, 32)} examined 1: ${records.unbuilt}`);
+  }
   const file: VerdictFile = {
     game: gameId,
     ran,
     at: new Date().toISOString(),
     machine,
     plan,
-    classes: Object.fromEntries(selected.map((c) => [c.id, c.cls])),
+    classes: { ...Object.fromEntries(selected.map((c) => [c.id, c.cls])), ...(records.unbuilt === null ? {} : { [RECORDS_CHECK]: "gate" as const }) },
     verdicts,
     refused: registry.refused,
     blocking,

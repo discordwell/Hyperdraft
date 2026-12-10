@@ -1,0 +1,49 @@
+# The fight ground, seen from the side: one voxel is one block.
+# x runs 0..56 across the picture, y up, z toward the camera.
+# Front: six card blocks standing out of the floor's edge. Then the floor the
+# figures stand on (top at y = 3). Behind it the hillside climbs to the left
+# in rows, each further back and higher. The lantern (lantern.vox) stands on
+# the floor as its own model.
+model ground
+use palette
+
+part floor
+  box 0 0 -9    56 2 8   stonedeep cell 1
+  box 0 2 -9    56 1 8   moss cell 1          # turf the figures stand on
+  paint 3 2 -4   4 1 3   mossdeep
+  paint 33 2 -3  3 1 2   mossdeep
+  paint 44 2 -9  6 1 2   mossdeep
+  paint 0 0 -2   56 2 1  soil
+  box 26 3 -7   1 1 1    stonepale            # loose stones
+  box 12 3 -9   2 1 1    stonepale
+
+part cards
+  box 8 0 -1    5 3 1   slab                 # six blocks to lay cards on
+  box 15 0 -1   5 3 1   slab
+  box 22 0 -1   5 3 1   slab
+  box 29 0 -1   5 3 1   slab
+  box 36 0 -1   5 3 1   slab
+  box 43 0 -1   5 3 1   slab
+
+part hill
+  # hill x y z depth body top heights (one column a character)
+  hill 0 3 -12  3  stone moss      44433333222222111111111111111111111111111111111112222211
+  hill 0 3 -15  3  stone moss      77766665555444433333222222222222221111111112222233333332
+  hill 0 3 -18  3  stone mossdeep  aaa99988887777666555544443333333333322222222333444455554
+  hill 0 3 -21  3  stone snow      ddccccbbbaaa9999888777766665555554444433333444555666676
+
+part pines
+  box 6 12 -17   1 1 1  bark
+  box 5 13 -18   3 2 3  pine
+  box 5 15 -18   3 1 3  pinedeep
+  box 6 16 -17   1 1 1  snow
+  box 15 10 -16  1 1 1  bark
+  box 14 11 -17  3 2 3  pinedeep
+  box 15 13 -16  1 1 1  pine
+  box 28 7 -15   1 1 1  bark
+  box 27 8 -16   3 2 3  pine
+  box 28 10 -15  1 1 1  snow
+  box 47 7 -14   1 2 1  bark
+  box 46 9 -15   3 2 3  pine
+  box 46 11 -15  3 1 3  pinedeep
+  box 47 12 -14  1 1 1  snow

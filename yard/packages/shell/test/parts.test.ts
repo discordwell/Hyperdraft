@@ -110,6 +110,23 @@ describe("a plate", () => {
     expect(tagsWith(m, { "data-status": "guard", "aria-label": "Block 4. Block until your next turn." })).toHaveLength(1);
   });
 
+  // Regression (ask T7-shield-digits, the second game's slice, 2026-12-09): the shield's number was 19 whatever its
+  // digits, so a Guard of 10 stood past the shield's edges in the second game's face, and one of 100 in any (measured in
+  // Chromium on the stub: "100" 27.7 px wide in the shield's 23.3 px body, 2.2 px out each side).
+  it("sets its shield's number smaller for more digits, so a digit 0.62 of its size wide stands inside the shield", () => {
+    const sizeOf = (n: number) => {
+      const m = render(testStore().store, createElement(Plate, { plate: { ...plates(o).hero, block: n }, name: "You" }));
+      const tag = tagsWith(m, { "data-value-of": "hero.block" })[0]!;
+      return Number(/font-size:([\d.]+)px/.exec(tag)![1]);
+    };
+    expect(sizeOf(7)).toBe(19);
+    // The shield is 28 wide by the plate's unit, its body 20 of 24 of it; the digits' run is held to 18.
+    for (const n of [7, 42, 100, 999]) expect(String(n).length * 0.62 * sizeOf(n), `Block ${n}`).toBeLessThanOrEqual(18.001);
+    expect(sizeOf(42)).toBeLessThan(sizeOf(7));
+    expect(sizeOf(100)).toBeLessThan(sizeOf(42));
+    expect(sizeOf(999)).toBe(sizeOf(100));
+  });
+
   it("is a button carrying the key when it takes an action", () => {
     const { store } = testStore();
     store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));

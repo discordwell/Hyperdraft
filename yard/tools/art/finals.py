@@ -3,7 +3,7 @@
 
   finals.py measure JOBS.json [-j N]   one line of JSON per job, in order
   finals.py render OPS.json [-j N]     one line of JSON per op, in order
-  finals.py sheet FINALS_DIR [--bg bg/district/flats] [--to sheet.png]
+  finals.py sheet FINALS_DIR [--bg bg/district/flats] [--hero augie] [--to sheet.png]
                                        a contact sheet to look at: each character's poses on one background
   finals.py drawn FINALS_DIR           each pose's drawn scale over its idle's, one line of JSON per pose
                                        (needs scikit-image): the ratio finals.ts DRAWN_SCALE takes
@@ -173,10 +173,10 @@ def final(out_dir, name):
     return None
 
 
-def sheet(out_dir, bg_key, dest, height=540):
+def sheet(out_dir, bg_key, dest, height=540, hero="augie"):
     """Each character's poses side by side on one background, drawn from the manifest the way the stage would
     draw them: the background whole at `height` px, every canvas scaled by height / spritePxPerUnit with its
-    anchor on a slot and its baseline on the feet line. The detective's idle stands at x 0.17 for scale. A red
+    anchor on a slot and its baseline on the feet line. The hero's idle stands at x 0.17 for scale. A red
     line marks the feet line and a cyan tick each anchor, so a pose that floats, sinks or slides shows."""
     from PIL import Image, ImageDraw
     man = json.loads((Path(out_dir) / "manifest.json").read_text())
@@ -195,7 +195,7 @@ def sheet(out_dir, bg_key, dest, height=540):
         poses = c["poses"]
         row = plate.copy()
         d = ImageDraw.Draw(row)
-        lead = ["augie:idle"] if who != "augie" else []
+        lead = [f"{hero}:idle"] if who != hero and hero in man["characters"] else []
         items = lead + [f"{who}:{p}" for p in poses]
         xs = [st["detectiveX"]] + [0.3 + 0.68 * (i + 0.5) / len(poses) for i in range(len(poses))] if lead else [0.06 + 0.9 * (i + 0.5) / len(poses) for i in range(len(poses))]
         for item, fx in zip(items, xs):
@@ -269,10 +269,11 @@ def main(argv=None):
     ap.add_argument("-j", type=int, default=4, help="processes at once (default 4)")
     ap.add_argument("--bg", default="bg/district/flats", help="sheet: the background key to stand the poses on")
     ap.add_argument("--to", help="sheet: the PNG to write (default <folder>/sheet.<bg>.png)")
+    ap.add_argument("--hero", default="augie", help="sheet: the figure stood beside every other for scale (default the first game's)")
     a = ap.parse_args(argv)
     if a.cmd == "sheet":
         dest = a.to or str(Path(a.jobs) / f"sheet.{a.bg.replace('/', '.')}.png")
-        print(json.dumps(sheet(a.jobs, a.bg, dest)))
+        print(json.dumps(sheet(a.jobs, a.bg, dest, hero=a.hero)))
         return 0
     if a.cmd == "drawn":
         for row in drawn(a.jobs):
