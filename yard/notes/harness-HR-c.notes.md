@@ -55,3 +55,6 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
 - The beast's late notes (trunk, read only) hold HP's two maintainer's steps (T3 hard rooms, T7 scenes' readings) as
   "by: owner": for the report, not mine to change.
 - Text digest at the head of item 5: the same text (digest exit 0). Trace gate running in the background.
+- End runs so far: harness suite 397 passed (2:57 at 2 workers); briefs 84; story 50 (+1 skipped; a first run under a
+  load of 144 failed one file's setup and passed alone); intake+stop 127; typecheck clean but games/delve/client and its
+  test. The stop page folds an older build's unread runs too (page.ts). Report drafted: notes/harness-HR-c.md.

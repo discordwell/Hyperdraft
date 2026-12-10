@@ -134,7 +134,7 @@ function yourPlay(d: StopData): string {
   const p = d.yourPlay;
   if ("missing" in p) return section("your-play", "Your play", `<p class="muted">${esc(p.missing)}</p>`);
   const glance = balanceGlance(p).map((l) => (l.startsWith("  ") ? `<p class="indent">${esc(l.trim())}</p>` : `<p>${esc(l)}</p>`)).join("");
-  const parts = p.runs.length === 0 ? [] : balanceParts(p, { ids: false });
+  const parts = p.runs.length === 0 && p.refused.length === 0 ? [] : balanceParts(p, { ids: false });
   const rest = parts.length === 0 ? "" : `<details><summary>${esc(THE_REST)}</summary>${parts.map((x) => `<h3>${esc(x.title)}</h3>${list(x.lines.map(esc), "")}`).join("")}</details>`;
   return section("your-play", "Your play", `${glance}${rest}`);
 }
