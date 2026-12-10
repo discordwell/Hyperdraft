@@ -181,7 +181,6 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   }
   if (actStory !== undefined) {
     actStory.beat.forEach((w, i) => row({ key: `noirStory.acts[${n}].beat[${i}]`, text: w, kind: "walk line", screen: "the close scene after walking the beat", who: "Augie (narration)", when: `${A}: on a day when walking the beat is the only thing to do`, picture: ctx.pics.of("office/base"), act: n }));
-    for (const [d, t] of Object.entries(actStory.hazed)) row({ key: `noirStory.acts[${n}].hazed[${d}]`, text: t, kind: "map", screen: "the map, a district still in haze", who: "Augie (narration)", when: `${A}: on the map, while the district is closed`, picture: ctx.pics.of(noirCity.districts[d as keyof typeof noirCity.districts]?.plate), act: n });
   }
 
   // Day 12: the boss, in each of its forms.

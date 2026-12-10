@@ -67,7 +67,6 @@ function items(): Item[] {
   }
   for (const a of story.acts) {
     put(a.act, `act${a.act}`, "beat", a.beat);
-    for (const t of Object.values(a.hazed)) put(a.act, `act${a.act}`, "teaser", t);
     for (const [d, p] of Object.entries(a.days ?? {})) put(a.act, `act${a.act} day ${d}`, "day", p?.words);
   }
   for (const ch of story.channels) for (const [act, j] of Object.entries(ch.joint)) put(Number(act) as ActNo, `channel ${ch.id}`, "joint", j);

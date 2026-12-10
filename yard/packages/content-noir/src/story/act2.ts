@@ -205,5 +205,4 @@ export const act2Story: ActStory = {
   // Day 7 (seams.pictures.md, Act 2's office): a gray kid glove across Ida's paper on the blotter, over its witness line,
   // there to the act's end, and no words. Days 5 (Doc's toe tag) and 10 (the handbill) come with the plan's cases.
   days: { 7: { prop: "glove", stays: true } },
-  hazed: {  },
 };

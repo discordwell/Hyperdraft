@@ -4,7 +4,7 @@
 // card), an act no call and no caption (no office on its day 1), and a lead's arrival is a picture with no words.
 
 import type { ActNo, CaseId, Condition, LeadId } from "@yard/core";
-import type { ArtKey, DistrictId, OfficeThing } from "../city/types.ts";
+import type { ArtKey, OfficeThing } from "../city/types.ts";
 
 /** Who in Harrow would know a thing (section 11.1). A how passes a what on only when it knows one of the what's circles. */
 export type Circle =
@@ -153,8 +153,6 @@ export type ActStory = {
   readonly act: ActNo;
   /** Going out by the door when only walking the beat is legal. */
   readonly beat: Words;
-  /** A hazed district's teaser, at most 12 words. */
-  readonly hazed: Readonly<Partial<Record<DistrictId, string>>>;
   /** The office's days (never day 1, which has no office: the act's cold open comes straight after its seam). */
   readonly days?: Readonly<Partial<Record<number, OfficeDay>>>;
 };

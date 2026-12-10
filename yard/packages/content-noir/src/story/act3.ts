@@ -187,5 +187,4 @@ export const act3Story: ActStory = {
   // window from the act's first office (the window's own painting), from day 5 the lamps lit the length of Cable
   // Street, from day 9 a brass lamp burning on the landing behind the door's glass, nobody near it.
   days: { 5: { window: "office/window.3.lamps" }, 9: { prop: "landing_lamp", stays: true } },
-  hazed: {},
 };

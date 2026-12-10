@@ -257,6 +257,4 @@ export const act1Story: ActStory = {
   // Day 9 (the plan's Act 1, act1.read.md 84): the road kid from Tuesday's fire at the door's glass, his face beside his
   // one line, the only line the office speaks in Act 1; a cage in yellow chalk on the door frame from that morning on.
   days: { 9: { speaker: "bust/road_kid", words: ["Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning."], glass: "office/glass/road_kid", prop: "chalk_cage", stays: true } },
-  hazed: {
-  },
 };
