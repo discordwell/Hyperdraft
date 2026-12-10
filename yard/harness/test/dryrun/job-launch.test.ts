@@ -8,7 +8,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { startJobs } from "../../cmd/advance.ts";
+import { startJobs, waitLine } from "../../cmd/advance.ts";
 import { jobPlanFile, readJobPlan } from "../../run/job-start.ts";
 import { readState } from "../../run/state.ts";
 import { CLEAN } from "./scripts.ts";
@@ -48,7 +48,9 @@ describe("a job part's launch", () => {
     try {
       const { l, fails } = await atJob(run);
       expect(l.line).toBe(`pnpm yard advance --game ${run.game} --launched ${l.stage}=job`);
-      expect(l.then).toBe(`pnpm yard advance --game ${run.game}`);
+      // The session hears of the job's end by a wait it runs in the background (HR-C, 2026-12-10).
+      expect(l.then).toBe(waitLine(run.game));
+      expect(l.then).toContain(`pnpm yard wait --game ${run.game}`);
       const file = jobPlanFile(run.dir, l.stage, l.round, l.part);
       const plan = readJobPlan(file)!;
       expect(plan.argv.slice(1, 3)).toEqual(["job", l.stage]);
@@ -69,12 +71,16 @@ describe("a job part's launch", () => {
       expect(out.launches.find((x) => x.stage === l.stage)?.work).toBe("job");
 
       // One that runs is not read; once its result is written and its process is gone, it is.
-      standIn(file, { before: 1500, after: 800, writes: true });
+      standIn(file, { before: 5000, after: 800, writes: true });
       const started = startJobs(run.dir, [l.stage], run.now());
       expect(started[0]).toMatch(new RegExp(`^started ${l.stage}'s job in its lane \\(process \\d+`));
-      await run.advance({ launched: [[l.stage, "job"]] });
+      expect(started[0]).toContain(`pnpm yard wait --game ${run.game}`);
+      out = await run.advance({ launched: [[l.stage, "job"]] });
+      // Just launched, it is named by its start line alone; at a later advance it is named with its wait.
+      expect(out.lines.filter((x) => x.startsWith(`${l.stage}'s job runs`))).toEqual([]);
       out = await run.advance();
       expect(readState(run.dir).stages[l.stage]!.status).toBe("running");
+      expect(out.lines.some((x) => new RegExp(`^${l.stage}'s job runs \\(process \\d+, since .+\\)\\. Run \`pnpm yard wait --game ${run.game}\` in the background`).test(x))).toBe(true);
       await until(() => existsSync(readJobPlan(file)!.out));
       await run.advance();
       expect(run.journal().some((r) => r.key === `result|${l.stage}|r${l.round}|p${l.part}`)).toBe(true);

@@ -38,7 +38,8 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | It prints | You do |
 |---|---|
 | `launch <stage> ... {"workflow": {"scriptPath": ..., "args": ...}}` | Start that script with the Workflow tool, `args` exactly as given. Then `pnpm yard advance --game <id> --launched <stage>=<run id>`. |
-| `launch <stage> ... pnpm yard advance --game <id> --launched <stage>=job` | Run it as printed, in the foreground: it starts the job in the stage's lane, records it and returns at once. Never run a job's own command yourself; advance reads the job's result once its process has exited. |
+| `launch <stage> ... pnpm yard advance --game <id> --launched <stage>=job` | Run it as printed, in the foreground: it starts the job in the stage's lane, records it and returns at once. Then run `pnpm yard wait --game <id>` in the background: you are told when it exits, which is when the job's process has, and it prints the job's last lines and what to run next. Never run a job's own command yourself. |
+| `<stage>'s job runs (process N ...)` | Unless a `pnpm yard wait --game <id>` of yours is running in the background, start one. |
 | `launch <stage> ... the session: ...` | Do that work yourself and write the result file it names. |
 | `judge <stage> rN: ...` | No check is registered for that gate. Read the stage's result against the gate's words it quotes, then `--judged <stage>=pass --why "<what you read>"`, or `=fail` for a fix round. Judge honestly: a pass is a `by hand` row on every page. |
 | `revive <stage> ...` | Confirm the daemon and the network answer, then follow the `revive-workflow-agents` skill. Never start it fresh. |

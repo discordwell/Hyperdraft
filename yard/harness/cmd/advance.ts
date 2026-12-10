@@ -11,8 +11,8 @@
 //   3. Notes: a late-note row a result took is journaled; a row nobody took in one cycle is red (exit 1).
 //   4. Launch: each ready stage gets its lanes (`stage start`; a stage that holds them but no longer runs is parked
 //      on its branch), its briefs and one launch line. A job runs in the lane: its launch line is `--launched
-//      <stage>=job`, which starts it (run/job-start.ts), and its result is read once its process has exited. A stop
-//      page is written here.
+//      <stage>=job`, which starts it (run/job-start.ts), and its result is read once its process has exited; the
+//      session hears of that exit by `pnpm yard wait` (cmd/wait.ts), run in the background. A stop page is written here.
 //   5. Report: STATUS.md, and one of: launches printed, waiting, at a stop, halted, finished.
 //
 // A stage with no lane (T0, the pages) is the session's own work on the trunk: it is gated where advance runs.
@@ -22,6 +22,7 @@
 //   pnpm yard advance --game <id>                          what runs next
 //   pnpm yard advance --game <id> --launched T2=<run id>   after launching a workflow (or T0=session)
 //   pnpm yard advance --game <id> --launched T5=job        starts a job part in its lane and records it
+//   pnpm yard wait --game <id>                             in the background: exits when the job's process has
 //   pnpm yard advance --game <id> --resume "<said>"        after the owner answers a halt (a `by hand` row)
 //   pnpm yard advance --game <id> --sent <key>             after sending a message to the owner it printed
 //   pnpm yard advance --game <id> --judged T1=pass --why "<what the session read>"
@@ -49,14 +50,14 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Verdict } from "../checks/types.ts";
 import { openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import { forgetJob, jobPlanFile, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
@@ -860,6 +861,10 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   }
   const launches: Launch[] = [];
   const lines: string[] = regated === null ? [] : [regated];
+  // A job running since an earlier advance is named at each advance with its wait, so a session that did not launch it
+  // (a new one, or one that ran advance for something else) hears of its end. One just launched is named by its start.
+  for (const j of launchedJobs(dir, s.stages))
+    if (!o.launched.some(([id, r]) => id === j.stage && r === "job") && jobAlive(j.plan)) lines.push(`${j.stage}'s job runs (process ${j.plan.pid}, since ${j.plan.started ?? "its launch"}). ${waitLine(o.game)}`);
   const index = STAGES.some((g) => s.stages[g.id]!.status === "ready") ? await briefIndex(o.harness) : null;
   const merges = tx();
   for (const g of STAGES) {
@@ -1128,7 +1133,7 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
     const cwd = lane === null ? YARD : join(lane, "yard");
     const plan = { stage: id, round, part, cwd, argv: [join(cwd, "harness", "bin", "yard.ts"), "job", id, "--game", run.game, "--round", String(round), "--out", out], out, log: join(dir, "results", id, `r${round}`, `p${part}.job.log`) };
     planJob(jobPlanFile(dir, id, round, part), plan);
-    return { stage: id, round, part, work, role, line: `pnpm yard advance --game ${run.game} --launched ${id}=job`, then: `pnpm yard advance --game ${run.game}` };
+    return { stage: id, round, part, work, role, line: `pnpm yard advance --game ${run.game} --launched ${id}=job`, then: waitLine(run.game) };
   }
   if (work === "session") return { stage: id, round, part, work, role, line: `the session: ${stageOf(id).title} (${why}); then write ${out}`, then: `pnpm yard advance --game ${run.game}` };
   if (!isShape(work)) throw new Error(`${id}: no launch line for ${work}`);
@@ -1145,6 +1150,9 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
 }
 
 // ---- the command ------------------------------------------------------------------------------------------------------
+
+/** What the session runs in the background once a job is launched: it is told when the job's process has exited. */
+export const waitLine = (game: string): string => `Run \`pnpm yard wait --game ${game}\` in the background: it exits when the job's process has, with the job's last lines and what to run next.`;
 
 export function printOut(out: AdvanceOut): void {
   for (const l of out.lines) console.log(l);
@@ -1167,7 +1175,7 @@ export function startJobs(dir: string, ids: readonly StageId[], now: string): re
     const st = s.stages[id];
     if (st === undefined || st.status !== "ready" || st.work[st.part] !== "job") return [];
     const plan = startJob(jobPlanFile(dir, id, st.round, st.part), now);
-    return plan === null ? [] : [`started ${id}'s job in its lane (process ${plan.pid}, its output in ${relative(dir, plan.log)}); advance reads its result once that process has exited`];
+    return plan === null ? [] : [`started ${id}'s job in its lane (process ${plan.pid}, its output in ${relative(dir, plan.log)}); advance reads its result once that process has exited. ${waitLine(basename(dir))}`];
   });
 }
 
