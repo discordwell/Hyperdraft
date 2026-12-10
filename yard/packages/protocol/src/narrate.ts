@@ -32,8 +32,12 @@ type Names = {
   flagName(id: string): string | null;
 };
 
-/** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
-function leadGone(title: string, why: string): string {
+/**
+ * "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122),
+ * whose reason is told in the game's words for a fight won (ask delve T5-chassis-words-r6: "its case is already closed"
+ * was the first game's word on the second game's board).
+ */
+function leadGone(title: string, why: string, w: Words): string {
   switch (why) {
     case "vanish":
       return `${title} goes cold and is gone.`;
@@ -42,7 +46,7 @@ function leadGone(title: string, why: string): string {
     case "consequence":
       return `${title} goes cold, with a consequence.`;
     case "closedRoute":
-      return `${title} is gone: its case is already closed.`;
+      return `${title} is gone: its ${w.fight} is already ${w.passed}.`;
     case "pushedOut":
       return `${title} is pushed off the full board.`;
     default:
@@ -507,7 +511,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;
       case "leadGone":
-        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why));
+        if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why, w));
         break;
       case "runEnded":
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");

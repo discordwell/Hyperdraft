@@ -34,7 +34,7 @@ import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
 import { payloadsOf } from "./mechanic.ts";
-import { actionText, clauses } from "./text/render.ts";
+import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
@@ -151,7 +151,22 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
   const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
+  const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts) };
+}
+
+/**
+ * The piece the run holds that stops a move (ask delve T5-chassis-words-r6): the first `if` of its effect on a flag that
+ * is set whose branch taken does nothing while the other does something; its meaning as a clause, or null.
+ */
+function heldBy(es: EncSim, effect: Effect): string | null {
+  for (const op of effect) {
+    if (op.op !== "if" || op.cond.cond !== "flag" || !es.run.flags.includes(op.cond.flag)) continue;
+    const [taken, other] = op.cond.set ? [op.then, op.else] : [op.else, op.then];
+    const meaning = es.game.content.flags[op.cond.flag]?.meaning;
+    if (taken.length === 0 && other.length > 0 && meaning !== undefined) return asClause(meaning);
+  }
+  return null;
 }
 
 /** The wave and slot an enemy came in from, read from its origin (rule 129: `w{wave}s{slot}` the first time a wave comes). */

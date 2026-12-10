@@ -804,6 +804,12 @@ export type Content = {
    */
   readonly movesShown?: true;
   /**
+   * The game's rules say a foe whose moves repeat opens on the first of them, seen or not (delve's light.order; ask delve
+   * T5-moves-first-turn): before a foe has moved, the observation marks that first move as its next (`MovesView.next`)
+   * though its intent is unread. Absent: an unread foe's next move is never marked.
+   */
+  readonly firstMoveShown?: true;
+  /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */

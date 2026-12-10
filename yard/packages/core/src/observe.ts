@@ -131,6 +131,12 @@ export type IntentView = {
   readonly hesitate: boolean;
   /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something, and for Hesitate. */
   readonly nothing: NothingWhy | null;
+  /**
+   * Rule 155's "changes nothing" where a piece the run holds stops the move (ask delve T5-chassis-words-r6): its `if` on
+   * a flag that is set takes the branch that does nothing. The flag's meaning as a clause ("you have the shield that
+   * takes the King's first blow"), so a screen says what stops it. Absent otherwise.
+   */
+  readonly heldBy?: string;
   /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
   readonly parts: readonly PartView[];
 };
@@ -931,10 +937,14 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
 // Screens
 
 /** A foe's moves in order (`MovesView`), from its pattern and where its cursor stands. */
-function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean): MovesView {
+function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean, firstShown: boolean): MovesView {
   const name = (id: ActionId) => pattern.actions.find((a) => a.id === id)?.name ?? id;
   const opener = pattern.opener.map(name);
   const then = pattern.then.kind === "cycle" ? { kind: "cycle" as const, order: pattern.then.order.map(name) } : { kind: "pick" as const, options: pattern.then.options.map((o) => name(o.action)) };
+  // Ask T5-moves-first-turn (`firstMoveShown`, delve's light.order): a foe whose moves repeat opens on the first of them
+  // (engine/intents.ts nextAction), so before it has moved its next one is known from the order alone, whatever hides
+  // its intent.
+  if (firstShown && then.kind === "cycle" && e.intent !== null && e.cursor.taken === 1 && !e.intent.hesitate) return { opener, then, next: 0 };
   if (unread || e.intent === null || then.kind === "pick") return { opener, then };
   // The shown intent is the cursor's last move; one lost to rule 56 is past, and the order runs on to the one after.
   const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);
@@ -958,7 +968,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     const hiddenNow = intentHidden(es, e.uid);
-    const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow) } : {};
+    const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });

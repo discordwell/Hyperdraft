@@ -162,6 +162,8 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary): strin
   if (i === null) return "does nothing";
   // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
   if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
+  // Ask delve T5-chassis-words-r6: a move a held piece stops is named, with what stops it, never quoted whole.
+  if (i.heldBy !== undefined) return `${i.name} does nothing now: ${i.heldBy}${ruleCited(names.words, "rule 155")}`;
   if (i.nothing !== null) return `“${i.text}” does nothing now: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses);
