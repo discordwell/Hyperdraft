@@ -214,7 +214,7 @@ const WINCE_MIN = 60;
  */
 const RAISES: ReadonlySet<string> = new Set(["yard_bull", "flatfoot", "benny", "benny_lusk", "picket_captain", "sandhog", "bootlegger", "hale"]);
 /** Who carries a long rigid prop (a pole, a pick, a staff): no coat hem lags on them (4.3). */
-const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman", "dunne", "sandhog", "yard_bull", "benny", "benny_lusk", "flatfoot", "professor"]);
+const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman", "dunne", "sandhog", "yard_bull", "benny", "benny_lusk", "flatfoot", "professor", "deep_shift"]);
 
 /** How a blow is thrown (4.6), from the intent's `how` and the attacker's class; Augie's Attack at every enemy sweeps. */
 export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";

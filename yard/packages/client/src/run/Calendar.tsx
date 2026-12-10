@@ -2,8 +2,10 @@
 // day cells and no words. A past day is struck through and shows what it went
 // on, the case's picture or the day off's symbol, its name the tooltip; today
 // is lit in the spot; each open lead's picture stands small on its last day,
-// an elite's in the red pencil's ring; day 12 holds the boss's burst. The
-// days off left are pips on the off-duty row, not here.
+// an elite's in the red pencil's ring; day 12 holds the boss's burst, and in an
+// act with a late case (rule 107: Act 2's Last Rally) day 11 holds that case's
+// picture, its name under the pointer (Her Mark 4b, W13). The days off left are
+// pips on the off-duty row, not here.
 
 import type { BoardView, CaseId, Content } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
@@ -56,6 +58,9 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
   const snap = useSnap();
   const run = (snap.shown ?? snap.obs)!.run;
   const done = daysDone(snap.journal, run.act);
+  // Rule 107: the act's late case, fixed on the day before the boss's.
+  const late = props.content.acts.find((a) => a.act === run.act)?.lateCase ?? null;
+  const lateName = late === null ? null : (props.content.cases[late]?.name ?? null);
   return (
     <div data-region="calendar" className="cal" data-narrow={props.narrow ? "true" : undefined} aria-label={`Day ${run.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => {
@@ -63,6 +68,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
         const today = day === run.day;
         const past = day < run.day;
         const boss = day === DAYS_PER_ACT;
+        const lateDay = late !== null && lateName !== null && day === DAYS_PER_ACT - 1;
         const leads = past ? [] : props.board.leads.filter((l) => l.lastDay === day);
         return (
           <div
@@ -72,6 +78,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
             data-today={today ? "true" : undefined}
             data-past={past ? "true" : undefined}
             data-boss={boss ? "true" : undefined}
+            data-late-case={lateDay ? late : undefined}
             data-turned={today && props.turned ? "true" : undefined}
           >
             <span className="d">{day}</span>
@@ -88,6 +95,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
               </span>
             )}
             {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: "" }} data={{ what: "boss" }} />}
+            {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line="" data={{ what: "late-case" }} /></span>}
           </div>
         );
       })}
