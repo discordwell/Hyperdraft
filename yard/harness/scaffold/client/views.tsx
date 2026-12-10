@@ -105,6 +105,7 @@ function nameOf(k: string): string {
     case "skipCard":
       return "SKIP";
     case "leaveFence":
+    case "leaveRelic":
       return "LEAVE";
     case "finishStudy":
       return "DONE";
@@ -191,7 +192,7 @@ function Reward(props: Dressed) {
       <Bar {...props} />
       <Body region="reward" window={windowOf(props)}>
         {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        <Actions legal={legal} except={(l) => l.action.t === "takeCard"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : undefined)} />
+        <Actions legal={legal} except={(l) => l.action.t === "takeCard"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
       </Body>
     </>
   );
