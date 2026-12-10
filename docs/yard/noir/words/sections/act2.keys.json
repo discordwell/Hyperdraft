@@ -2,15 +2,15 @@
  "about": "Section act2 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act2",
  "brief": "Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its people, the water, its boss.",
- "rows": 292,
- "words": 1580,
+ "rows": 301,
+ "words": 1660,
  "built": {
-  "rows": 257,
-  "words": 1174
+  "rows": 267,
+  "words": 1262
  },
  "planned": {
-  "rows": 35,
-  "words": 406
+  "rows": 34,
+  "words": 398
  },
  "keys": [
   {"key":"plan:STORY.md §7.2 [it. Then the Act 2 office. The call, on the window's channel]","kind":"act call","act":2,"status":"planned","words":20,"stretch":"Between Acts 1 and 2","met":null,"firstRunNew":null,"text":"The colliery whistle at six, three long blasts: men under a fall. By seven the company was calling it God."},
@@ -96,6 +96,16 @@
   {"key":"content.cases[sluice_gate_nine].beats[2].steps[defeat_harlan_dunne].name","kind":"step name","act":2,"status":"built","words":3,"stretch":"Act 2, day 12","met":210,"firstRunNew":null,"text":"Defeat Harlan Dunne"},
   {"key":"yard/packages/client/src/encounter/LineBubble.tsx:212","kind":"case line","act":2,"status":"built","words":8,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"This is company business, Mr. Sloane. Go home."},
   {"key":"yard/packages/client/src/encounter/LineBubble.tsx:212:2","kind":"case line","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"This is company business, Mr. Sloane. Go home, and stay out of Number Nine."},
+  {"key":"yard/packages/client/src/run/set-words.ts:127","kind":"case close","act":2,"status":"built","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Ashworth Trust"},
+  {"key":"yard/packages/client/src/run/set-words.ts:248","kind":"case close","act":2,"status":"built","words":14,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Office of the Mayor, City of Harrow · Special police: one week paid in advance"},
+  {"key":"yard/packages/client/src/run/set-words.ts:252","kind":"case close","act":2,"status":"built","words":4,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"A. Sloane · Hale-for-Mayor Committee"},
+  {"key":"yard/packages/client/src/run/set-words.ts:256","kind":"case close","act":2,"status":"built","words":10,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Special police, Number Nine, 40 men · Balance to Crown Hill"},
+  {"key":"yard/packages/client/src/run/set-words.ts:260","kind":"case close","act":2,"status":"built","words":8,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Pay to the order of the Ashworth Trust"},
+  {"key":"yard/packages/client/src/run/set-words.ts:271","kind":"case close","act":2,"status":"built","words":10,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Received in silver · C. Ashworth, for the Civic Improvement League"},
+  {"key":"yard/packages/client/src/run/set-words.ts:276","kind":"case close","act":2,"status":"built","words":21,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward"},
+  {"key":"yard/packages/client/src/run/set-words.ts:277","kind":"case close","act":2,"status":"built","words":13,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek"},
+  {"key":"yard/packages/client/src/run/set-words.ts:282","kind":"case close","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Number Nine · 1889"},
+  {"key":"yard/packages/client/src/run/set-words.ts:290","kind":"case close","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Deposit · Hale-for-Mayor Committee"},
   {"key":"content.cases[last_call_at_the_gilded_bell].scene.name","kind":"room name","act":2,"status":"built","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The Gilded Bell"},
   {"key":"noirStory.cases[last_call_at_the_gilded_bell].passed[0]","kind":"case close","act":2,"status":"built","words":8,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Take it with you. I never saw it."},
   {"key":"content.leads[a2_1_crates_off_the_molly_b].title","kind":"lead card","act":2,"status":"built","words":5,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Crates Off the Molly B."},
@@ -252,7 +262,6 @@
   {"key":"plan:STORY.md §5.2 [Close the gate]","kind":"case line","act":2,"status":"planned","words":11,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"A strike is a kind of drowning. I simply hurried it."},
   {"key":"plan:STORY.md §5.2 [Close (27 words)]","kind":"case close","act":2,"status":"planned","words":27,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"The gate held. The water went down, and Hale went down with it, smiling. The paymaster's book floated past me, open. Every page was stamped ASHWORTH TRUST."},
   {"key":"plan:STORY.md §6.2 [Last Call at the Gilded Bell (new lead A2-10), what it reveals]","kind":"case close","act":2,"status":"planned","words":13,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Shook the mayor's hand once. Like something off the bottom of the icebox."},
-  {"key":"plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]","kind":"case close","act":2,"status":"planned","words":8,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"men down the shaft, money up the Hill"},
   {"key":"plan:STORY.md §9 [Hale]","kind":"intent name","act":2,"status":"planned","words":3,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Open the Sluice"},
   {"key":"plan:STORY.md §9 [Hale] #2","kind":"intent name","act":2,"status":"planned","words":1,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Gavel"},
   {"key":"plan:STORY.md §9 [Hale] #3","kind":"intent name","act":2,"status":"planned","words":2,"stretch":"Act 2, not on the walk","met":null,"firstRunNew":null,"text":"Harrow Endures"},

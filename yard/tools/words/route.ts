@@ -185,7 +185,16 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   // Black has no words since W3; the first panel's painting carries itself (the screens keep their numbers, as
   // first-run.new.md keeps them).
   push({ title: "Black", what: "A breath of black, with no words.", words: [] });
-  st.intro.forEach((p, i) => push({ title: `A painted panel (${i + 1} of ${st.intro.length})`, what: `${pics.of(p.panel)}${p.line === undefined ? "" : "; one line under it"}.`, words: p.line === undefined ? [] : [story(p.line, "intro panel", "Augie (narration)", `noirStory.intro[${i}].line`)] }));
+  st.intro.forEach((p, i) =>
+    push({
+      title: `A painted panel (${i + 1} of ${st.intro.length})`,
+      what: `${pics.of(p.panel)}${p.line === undefined ? "" : `; ${p.then === undefined ? "a line" : "two lines"} under it, each beside its speaker's face`}.`,
+      words: [
+        ...(p.line === undefined ? [] : [story(p.line, "intro panel", p.by === undefined ? "Augie (narration)" : speaker(ctx, p.by), `noirStory.intro[${i}].line`)]),
+        ...(p.then === undefined ? [] : [story(p.then.line, "intro panel", speaker(ctx, p.then.by), `noirStory.intro[${i}].then.line`)]),
+      ],
+    }),
+  );
   const actCard = (a: ActNo, line: string | null) => {
     const idx = content.acts.findIndex((x) => x.act === a);
     const def = content.acts[idx]!;

@@ -2,11 +2,11 @@
  "about": "Section act1 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act1",
  "brief": "Act 1: every case in its pool on every outcome and flag (lead cards, openings, lines, closes, step and room names), its people, its boss, its days off and its office passages.",
- "rows": 368,
- "words": 2357,
+ "rows": 375,
+ "words": 2411,
  "built": {
-  "rows": 355,
-  "words": 2143
+  "rows": 362,
+  "words": 2197
  },
  "planned": {
   "rows": 13,
@@ -105,6 +105,13 @@
   {"key":"content.cases[sorkins_vault].beats[3].steps[the_loft_stairs].name","kind":"step name","act":1,"status":"built","words":3,"stretch":"Act 1, day 12","met":111,"firstRunNew":111,"text":"The loft stairs"},
   {"key":"content.enemies[ragman].name","kind":"enemy name","act":1,"status":"built","words":2,"stretch":"Act 1, day 12","met":111,"firstRunNew":111,"text":"The Ragman"},
   {"key":"noirStory.cases[the_roofs].cracked[0]","kind":"case close","act":1,"status":"built","words":18,"stretch":"Act 1, day 12","met":114,"firstRunNew":114,"text":"You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."},
+  {"key":"yard/packages/client/src/run/set-words.ts:121","kind":"case close","act":1,"status":"built","words":20,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A."},
+  {"key":"yard/packages/client/src/run/set-words.ts:123","kind":"case close","act":1,"status":"built","words":5,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"CIVIC IMPROVEMENT LEAGUE · CROWN HILL"},
+  {"key":"yard/packages/client/src/run/set-words.ts:198","kind":"office passage","act":1,"status":"built","words":5,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"BIG SAL · LOANS · TAR STREET"},
+  {"key":"yard/packages/client/src/run/set-words.ts:199","kind":"office passage","act":1,"status":"built","words":2,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"SEE SAL"},
+  {"key":"yard/packages/client/src/run/set-words.ts:216","kind":"case close","act":1,"status":"built","words":5,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN"},
+  {"key":"yard/packages/client/src/run/set-words.ts:240","kind":"case close","act":1,"status":"built","words":6,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"TAR STREET · COLLECTED FOR THE RAGMAN"},
+  {"key":"yard/packages/client/src/run/set-words.ts:241","kind":"case close","act":1,"status":"built","words":11,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE"},
   {"key":"content.cases[night_court].name","kind":"case card","act":1,"status":"built","words":2,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Night Court"},
   {"key":"content.cases[night_court].opening.says","kind":"case line","act":1,"status":"built","words":20,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way."},
   {"key":"content.cases[night_court].scene.name","kind":"room name","act":1,"status":"built","words":2,"stretch":"Act 1, not on the walk","met":null,"firstRunNew":null,"text":"Night Court"},

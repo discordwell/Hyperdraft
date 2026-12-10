@@ -1,18 +1,23 @@
-// Words set on the paintings that leave them blank (story v3 section 7, BUILD.md K10), beside Over.tsx's LedgerType,
-// the first such picture: a painting letters badly, so the art paints each paper's blank and the client writes on it.
-// Each block is measured on the final painting (art-runs/yard-noir/final/B; yard/notes/art-topup-6.notes.md) in its own
-// pixels, so the words scale with the picture at every size. Printed words are in the client's display type, names and
-// marks in the hand face (theme/hand.ts), each in the ink that wrote on that paper. SetWords.tsx draws them.
+// Words set on the paintings that leave them blank (story v3 section 7, BUILD.md K10; BUILD-WORDS W11), beside
+// Ledger.tsx's LedgerType, the first such picture: a painting letters badly, so the art paints each paper's blank and
+// the client writes on it. Each block is measured on the final painting (art-runs/yard-noir/final/B;
+// yard/notes/art-topup-6.notes.md, words-art-check-2.md's blanks, words-art-report.md's) in its own pixels, so the words
+// scale with the picture at every size. Printed words are in the client's display type, names and marks in the hand
+// face (theme/hand.ts), each in the ink that wrote on that paper. Every string is the words table's
+// (docs/yard/noir/words/words.json), written here once, whole, so the census reads it at one key. SetWords.tsx draws them.
 
 import type { Ink } from "../shared/theme/hand.ts";
 
 /** A run of words on one line: printed, or written in a hand's ink; `size` overrides its block's for this run. */
 export type Run = { readonly text: string; readonly ink: Ink; readonly size?: number };
 
+/** A blank, [x, y, w, h] in the painting's pixels. */
+export type Box = readonly [number, number, number, number];
+
 /** A painting's blank and the words set in it. */
 export type WordBlock = {
   /** The blank, [x, y, w, h] in the painting's pixels. Every word stays inside it. */
-  readonly box: readonly [number, number, number, number];
+  readonly box: Box;
   /** Its lines, top to bottom, each centred on its share of the box's height. */
   readonly lines: readonly (readonly Run[])[];
   /** The hand's size in the painting's pixels; printed runs take `print`. */
@@ -29,6 +34,66 @@ export type PictureWords = {
   readonly size: readonly [number, number];
   readonly blocks: readonly WordBlock[];
 };
+
+type Pt = readonly [number, number];
+
+/** A blank measured as a quad: its corners top left, top right, bottom right and bottom left, in the painting's pixels. */
+export type Quad = readonly [Pt, Pt, Pt, Pt];
+
+const tenth = (v: number): number => Math.round(v * 10) / 10;
+
+/**
+ * A quad's blank as a block's box and turn (W11: most painted blanks tilt or stand in perspective,
+ * words-art-check.md): the upright box of the quad's shorter top-or-bottom and shorter side about its middle, turned
+ * along its top and bottom edges, `inset` painting px inside each side, so the words laid in it keep inside the quad.
+ */
+export function quadBox(q: Quad, inset = 0): { readonly box: Box; readonly turn: number } {
+  const [tl, tr, br, bl] = q;
+  const angle = (Math.atan2(tr[1] - tl[1], tr[0] - tl[0]) + Math.atan2(br[1] - bl[1], br[0] - bl[0])) / 2;
+  const along = (a: Pt, b: Pt): number => Math.abs((b[0] - a[0]) * Math.cos(angle) + (b[1] - a[1]) * Math.sin(angle));
+  const across = (a: Pt, b: Pt): number => Math.abs(-(b[0] - a[0]) * Math.sin(angle) + (b[1] - a[1]) * Math.cos(angle));
+  const w = Math.min(along(tl, tr), along(bl, br)) - 2 * inset;
+  const h = Math.min(across(tl, bl), across(tr, br)) - 2 * inset;
+  const cx = (tl[0] + tr[0] + br[0] + bl[0]) / 4;
+  const cy = (tl[1] + tr[1] + br[1] + bl[1]) / 4;
+  return { box: [tenth(cx - w / 2), tenth(cy - h / 2), tenth(w), tenth(h)], turn: Math.round((angle * 180 * 100) / Math.PI) / 100 };
+}
+
+/** A line of a laid string: how many of its words, with its own size or ink where they differ from its block's. */
+export type LineSpec = number | { readonly n: number; readonly size?: number; readonly ink?: Ink };
+
+/** Where part of a laid string goes: a block's blank (a box, or a measured quad), its lines and its words' size. */
+export type Place = { readonly at: Box | Quad; readonly inset?: number; readonly lines: readonly LineSpec[]; readonly size: number; readonly align?: "start" | "middle" };
+
+const isQuad = (at: Box | Quad): at is Quad => typeof at[0] !== "number";
+
+/**
+ * One string of the words table laid on a painting (W11): its words, in order, `n` to each line of each place; a «·»
+ * (the printed separator) that would begin or end a line is left out, the line's break saying it. The string stands
+ * whole in the source once, so the census reads it at one key, as the table holds it. Throws when the lines do not
+ * take every word, once.
+ */
+export function laid(run: Run, places: readonly Place[]): WordBlock[] {
+  const words = run.text.split(" ");
+  let i = 0;
+  const blocks = places.map((p): WordBlock => {
+    const lines = p.lines.map((spec): Run[] => {
+      const n = typeof spec === "number" ? spec : spec.n;
+      const part = words.slice(i, i + n);
+      i += n;
+      if (part.length < n) throw new Error(`set words: «${run.text}» has too few words for its lines`);
+      while (part[0] === "·") part.shift();
+      while (part.at(-1) === "·") part.pop();
+      const size = typeof spec === "number" ? undefined : spec.size;
+      const ink = typeof spec === "number" ? undefined : spec.ink;
+      return [{ text: part.join(" "), ink: ink ?? run.ink, ...(size !== undefined ? { size } : {}) }];
+    });
+    const where = isQuad(p.at) ? quadBox(p.at, p.inset ?? 0) : { box: p.at };
+    return { ...where, lines, hand: p.size, print: p.size, align: p.align ?? "middle" };
+  });
+  if (i !== words.length) throw new Error(`set words: «${run.text}» has ${words.length - i} words its lines leave out`);
+  return blocks;
+}
 
 /** A ruled line on a page, from its top to its bottom, as painted. */
 type Rule = { readonly top: readonly [number, number]; readonly bottom: readonly [number, number] };
@@ -51,46 +116,54 @@ function witnessColumn(): WordBlock[] {
   return pages.flatMap((p) => p.rows.map((y): WordBlock => ({ box: [Math.round(xOn(p.rule, y)) + 16, y - 17, p.w, 34], lines: [[{ text: "A. Sloane", ink: "pencil" }]], hand: 28, print: 28, align: "start" })));
 }
 
-/** Every painting with words set on it, by its art key: the intro's two, Act 1's closing's pages and Act 3's opening's carbon. */
+// The strings set on two pictures or twice on one, written once each (the words table holds each at one key).
+/** The Alderman's letter in the Ashworth study and out of Haller's hatband (BUILD-WORDS 4, Act 1). */
+const LETTER: Run = { text: "Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.", ink: "pen" };
+/** The stencil on both crates under the pier. */
+const STENCIL: Run = { text: "CIVIC IMPROVEMENT LEAGUE · CROWN HILL", ink: "print" };
+/** The signature on both of Every Death's ledgers. */
+const SIGNATURE: Run = { text: "C. Ashworth", ink: "pen" };
+/** The paymaster's two pages at Sluice Gate Nine. */
+const TRUST: Run = { text: "Ashworth Trust", ink: "print" };
+
+const PAINTING = [1672, 941] as const;
+
+/** Every painting with words set on it, by its art key. */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
-  // Story v3 7.1, panel 2: the carbon's middle third, between its folds (0.389, 0.616, 0.254, 0.128 of the picture).
-  "panel/intro/desk": {
-    size: [1672, 941],
-    blocks: [
-      {
-        box: [650, 580, 425, 120],
-        lines: [
-          [{ text: "IDA PRUITT,", ink: "carbon" }, { text: " HER ", ink: "print" }, { text: "X", ink: "carbon" }, { text: " MARK", ink: "print" }],
-          [{ text: "WITNESS ", ink: "print" }, { text: "A. SLOANE,", ink: "carbon" }, { text: " FOURTH PCT.", ink: "print" }],
-        ],
-        hand: 32,
-        print: 30,
-        align: "middle",
-      },
-    ],
-  },
-  // Story v3 7.1, panel 4: the form's clean middle between the two hands' shadows (0.431, 0.515, 0.173, 0.223): Ida's X
-  // in the pen's ink, and under it the witness line the patrolman has just signed (the words table, 2026-12-09), so the
-  // form's blank line is gone. W11 sets the note's foot large in its own boxes, with the date and "Ida Pruitt, her mark".
+  // The intro's panel 2 sets no words: Ida's paper lies folded in thirds in her handkerchief (the words table,
+  // 2026-12-09; first-run.new.md screen 6). Its foot is set once, large, on panel 4.
+
+  // Panel 4 (story v3 7.1; first-run.new.md screen 8), the 1921 note's foot as it was signed on the stove, large enough
+  // to read at a glance: the date, Ida's X in the pen's ink with «Ida Pruitt, her mark» written for her, and the
+  // patrolman's witness line just signed. Measured on the kept painting at 4x (W11, 2026-12-09): the clean paper runs
+  // x 772-1012 between the left hand's fingertip (x 712) and shadow (x 640-765, y 610-675) and the glove's fingers and
+  // shadow (x 930 on, above y 497; x 1017 on, y 560-637), y 500-686 under the pen's nib (y 468) and the glove's lowest
+  // finger, above the bottom border (y 688 at x 780). Five lines, each 37 px of it; at a 1024-wide window the panel
+  // shows at 0.49, so the hand's 28 px stands at about 14 px on screen, the X at 21 and the print at 16.
   "panel/intro/stove": {
-    size: [1672, 941],
+    size: PAINTING,
     blocks: [
       {
-        box: [721, 485, 289, 210],
-        lines: [[{ text: "X", ink: "pen" }], [{ text: "Witness: A. Sloane, Fourth Pct.", ink: "print" }]],
-        hand: 64,
-        print: 40,
+        box: [772, 500, 240, 186],
+        lines: [
+          [{ text: "OCT. 1921", ink: "pen" }],
+          [{ text: "X", ink: "pen", size: 44 }],
+          [{ text: "Ida Pruitt, her mark", ink: "pen" }],
+          ...laid({ text: "Witness: A. Sloane, Fourth Pct.", ink: "print" }, [{ at: [772, 500, 240, 186], lines: [3, 2], size: 32 }])[0]!.lines,
+        ],
+        hand: 28,
+        print: 32,
         align: "middle",
       },
     ],
   },
-  "panel/a1.pages": { size: [1672, 941], blocks: witnessColumn() },
+  "panel/a1.pages": { size: PAINTING, blocks: witnessColumn() },
   // Story v3 7.3, panel 2: Ida's carbon unfolded on the blotter under Dot's hand, its middle third between the folds, the
   // paper turned about 7.4 degrees (its folds fall 0.13 px a pixel to the right: the upper from (800, 305) to (1500,
   // 396), the lower from (800, 583) to (1500, 672)). The block is 640 by 220 about (1160, 490), clear of both folds by
   // 25 px or more and of Dot's fingertips (x 790 and less), measured on the kept painting (final/B, 2026-12-09).
   "panel/a3.carbon": {
-    size: [1672, 941],
+    size: PAINTING,
     blocks: [
       {
         box: [840, 380, 640, 220],
@@ -105,6 +178,132 @@ export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
         align: "middle",
         turn: 7.4,
       },
+    ],
+  },
+
+  // Act 2's opening, panel 3: the colliery's headframe sign and the mayor's poster (words-art-check-2.md).
+  "panel/a2.pithead": {
+    size: PAINTING,
+    blocks: [
+      ...laid({ text: "RE-ELECT MAYOR HALE", ink: "print" }, [{ at: [194, 569, 296, 48], inset: 2, lines: [3], size: 36 }]),
+      ...laid({ text: "HALE COLLIERY · NO. 9", ink: "print" }, [{ at: [716, 508, 300, 50], inset: 2, lines: [5], size: 36 }]),
+    ],
+  },
+
+  // --- The office's papers that open large when pointed at (Office.tsx PropOpens), 975 x 512 and 477 x 512.
+  // Sal's calling card in the door (first-run.new.md 16): printed over the red rule, pencilled under it.
+  "office/prop/sal_card": {
+    size: [975, 512],
+    blocks: [
+      ...laid({ text: "BIG SAL · LOANS · TAR STREET", ink: "print" }, [{ at: [20, 115, 801, 240], inset: 6, lines: [{ n: 2, size: 110 }, { n: 5, size: 76 }], size: 76 }]),
+      ...laid({ text: "SEE SAL", ink: "pencil" }, [{ at: [20, 395, 324, 96], inset: 4, lines: [2], size: 74 }]),
+    ],
+  },
+  // The union's handbill under the door (Act 2's midpoint; STORY.md 5.2's day 10), its three bands.
+  "office/prop/handbill": {
+    size: [477, 512],
+    blocks: laid({ text: "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR", ink: "print" }, [
+      { at: [40, 58, 279, 195], inset: 6, lines: [2, 1, 2], size: 58 },
+      { at: [[37, 343], [430, 329], [432, 377], [39, 391]], inset: 3, lines: [4], size: 34 },
+      { at: [[51, 428], [420, 409], [422, 457], [54, 476]], inset: 3, lines: [4], size: 34 },
+    ]),
+  },
+
+  // --- The closes' found things (Close.tsx's found box, contained; 1672 x 941, Sal's and the Numbers Man's 1671).
+  // Act 1. The jungle: the clipping under the picks, its headline.
+  "close/jungle": {
+    size: PAINTING,
+    blocks: laid({ text: "SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN", ink: "print" }, [{ at: [[990, 347], [1390, 412], [1378, 484], [978, 419]], inset: 4, lines: [3, 2], size: 31 }]),
+  },
+  // The study and the Anchor: the Alderman's letter, in his pen.
+  "close/study": {
+    size: PAINTING,
+    blocks: laid(LETTER, [{ at: [[302, 728], [835, 700], [844, 865], [311, 893]], inset: 6, lines: [6, 7, 5, 2], size: 30 }]),
+  },
+  "close/anchor": {
+    size: PAINTING,
+    blocks: laid(LETTER, [{ at: [[492, 696], [933, 673], [944, 892], [504, 915]], inset: 6, lines: [4, 6, 4, 4, 2], size: 32 }]),
+  },
+  // Under the pier: the stencil on both crates.
+  "close/under_the_pier": {
+    size: PAINTING,
+    blocks: [
+      ...laid(STENCIL, [{ at: [[197, 800], [576, 740], [589, 823], [210, 883]], inset: 4, lines: [3, 3], size: 32 }]),
+      ...laid(STENCIL, [{ at: [[1065, 738], [1486, 820], [1469, 906], [1048, 824]], inset: 4, lines: [3, 3], size: 32 }]),
+    ],
+  },
+  // Big Sal's ledger, the page Augie tears out: its head, and Ida's row, Act 1's key fact, on two lines so it reads at
+  // play size (about 20 px on screen at a 1024-wide window, where the close shows at about 0.57).
+  "close/sal": {
+    size: [1671, 941],
+    blocks: [
+      ...laid({ text: "TAR STREET · COLLECTED FOR THE RAGMAN", ink: "pen" }, [{ at: [[405, 288], [1075, 182], [1098, 330], [429, 436]], inset: 8, lines: [2, 5], size: 50 }]),
+      ...laid({ text: "PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE", ink: "pencil" }, [{ at: [[368, 611], [1157, 486], [1172, 584], [384, 709]], inset: 5, lines: [7, 7], size: 37 }]),
+    ],
+  },
+
+  // Act 2.
+  "close/last_call": {
+    size: PAINTING,
+    blocks: laid({ text: "Office of the Mayor, City of Harrow · Special police: one week paid in advance", ink: "print" }, [{ at: [530, 352, 630, 84], inset: 4, lines: [8, 7], size: 32 }]),
+  },
+  "close/bennys_envelope": {
+    size: PAINTING,
+    blocks: laid({ text: "A. Sloane · Hale-for-Mayor Committee", ink: "pen" }, [{ at: [[534, 456], [1115, 548], [1072, 818], [491, 726]], inset: 10, lines: [{ n: 2, size: 80 }, { n: 3, ink: "print", size: 52 }], size: 52 }]),
+  },
+  "close/coyles_furnace": {
+    size: PAINTING,
+    blocks: laid({ text: "Special police, Number Nine, 40 men · Balance to Crown Hill", ink: "pen" }, [{ at: [[838, 439], [1234, 446], [1232, 569], [836, 562]], inset: 4, lines: [4, 3, 4], size: 31 }]),
+  },
+  "close/last_rally": {
+    size: PAINTING,
+    blocks: laid({ text: "Pay to the order of the Ashworth Trust", ink: "stamp" }, [{ at: [[766, 492], [1095, 515], [1090, 587], [760, 564]], inset: 3, lines: [4, 4], size: 29 }]),
+  },
+  "close/sluice_gate": {
+    size: PAINTING,
+    blocks: [
+      ...laid(TRUST, [{ at: [[316, 429], [705, 463], [700, 522], [311, 488]], inset: 3, lines: [2], size: 44 }]),
+      ...laid(TRUST, [{ at: [[923, 498], [1377, 450], [1384, 516], [930, 564]], inset: 3, lines: [2], size: 44 }]),
+    ],
+  },
+  "close/hill_account": {
+    size: PAINTING,
+    blocks: laid({ text: "Received in silver · C. Ashworth, for the Civic Improvement League", ink: "pen" }, [{ at: [[838, 674], [1408, 684], [1406, 756], [837, 746]], inset: 3, lines: [3, 8], size: 28 }]),
+  },
+  "close/stewards_report": {
+    size: PAINTING,
+    blocks: [
+      ...laid({ text: "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward", ink: "pen" }, [{ at: [868, 215, 621, 306], inset: 8, lines: [3, 7, 4, 4, 3], size: 38 }]),
+      ...laid({ text: "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek", ink: "pen" }, [{ at: [322, 609, 429, 264], inset: 8, lines: [{ n: 4, ink: "print" }, 4, 4, 3], size: 34 }]),
+    ],
+  },
+  "close/glass_plates": {
+    size: PAINTING,
+    blocks: laid({ text: "Number Nine · 1889", ink: "print" }, [{ at: [[929, 393], [1170, 450], [1160, 489], [919, 432]], inset: 2, lines: [4], size: 29 }]),
+  },
+  "close/numbers_man": {
+    size: [1671, 941],
+    blocks: [{ box: [761, 864, 71, 50], lines: [[{ text: "417", ink: "pencil" }]], hand: 40, print: 40, align: "middle" }],
+  },
+  "close/bag_man": {
+    size: PAINTING,
+    blocks: laid({ text: "Deposit · Hale-for-Mayor Committee", ink: "pen" }, [{ at: [[527, 528], [1061, 414], [1089, 546], [555, 660]], inset: 8, lines: [{ n: 1, ink: "print", size: 48 }, 3], size: 42 }]),
+  },
+
+  // Act 3.
+  "close/stop_press.fire_unanswered": {
+    size: PAINTING,
+    blocks: laid({ text: "LOTTIE BRANDT", ink: "print" }, [{ at: [395, 568, 432, 69], inset: 3, lines: [2], size: 50 }]),
+  },
+  "close/reading_room": {
+    size: PAINTING,
+    blocks: laid({ text: "PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID", ink: "pen" }, [{ at: [[428, 244], [882, 291], [866, 441], [413, 393]], inset: 6, lines: [5, 6], size: 36 }]),
+  },
+  "close/every_death": {
+    size: PAINTING,
+    blocks: [
+      ...laid(SIGNATURE, [{ at: [254, 545, 339, 66], inset: 3, lines: [2], size: 46 }]),
+      ...laid(SIGNATURE, [{ at: [1102, 547, 354, 60], inset: 3, lines: [2], size: 44 }]),
     ],
   },
 };

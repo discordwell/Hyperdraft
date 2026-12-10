@@ -12,12 +12,12 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
-| [act1](act1.keys.json) | 355 / 2143 | 13 / 214 | 368 / 2357 | 89 | 89 |
-| [act2](act2.keys.json) | 257 / 1174 | 35 / 406 | 292 / 1580 | 80 | 0 |
-| [act3](act3.keys.json) | 255 / 1368 | 44 / 450 | 299 / 1818 | 80 | 0 |
-| [seams](seams.keys.json) | 38 / 179 | 7 / 115 | 45 / 294 | 11 | 9 |
+| [act1](act1.keys.json) | 362 / 2197 | 13 / 214 | 375 / 2411 | 89 | 89 |
+| [act2](act2.keys.json) | 267 / 1262 | 34 / 398 | 301 / 1660 | 80 | 0 |
+| [act3](act3.keys.json) | 258 / 1380 | 44 / 450 | 302 / 1830 | 80 | 0 |
+| [seams](seams.keys.json) | 37 / 202 | 6 / 89 | 43 / 291 | 12 | 10 |
 | [chrome](chrome.keys.json) | 1156 / 5361 | 0 / 0 | 1156 / 5361 | 140 | 92 |
-| **All five** | **2061 / 10225** | **99 / 1185** | **2160 / 11410** | **400** | **190** |
+| **All five** | **2080 / 10402** | **97 / 1151** | **2177 / 11553** | **401** | **191** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -94,13 +94,14 @@ Act 1: every case in its pool on every outcome and flag (lead cards, openings, l
 | Act 1, day 9 | 83–94 | a passage; The School on Cable Street | 12 | 0 | 93 |
 | Act 1, day 11 | 100–108 | Chalk on the Water Tower | 8 | 0 | 69 |
 | Act 1, day 12 | 109–114 | The Ragman's Vault | 10 | 0 | 48 |
-| Act 1, not on the walk |  | not on the walk | 0 | 276 | 1670 |
+| Act 1, not on the walk |  | not on the walk | 0 | 283 | 1724 |
 
-Not met on the walk, by what each row is part of (279 rows):
+Not met on the walk, by what each row is part of (286 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
 | Case: Somebody's Been in Her Room | Act 1, day 1 | 3 | 28 |
+| client/src/run/set-words.ts | Act 1, not on the walk | 7 | 54 |
 | Case: Night Court | Act 1, not on the walk | 8 | 71 |
 | Case: Fulton Street at Dawn | Act 1, not on the walk | 8 | 77 |
 | Lead: Down in the Wine Cellar | Act 1, not on the walk | 2 | 29 |
@@ -169,14 +170,15 @@ Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 2, day 10 | 188–198 | a passage; Coyle's Furnace | 10 | 0 | 47 |
 | Act 2, day 11 | 199–207 | Down Number Nine | 9 | 0 | 67 |
 | Act 2, day 12 | 208–213 | Sluice Gate Nine | 9 | 0 | 33 |
-| Act 2, not on the walk |  | not on the walk | 0 | 211 | 1146 |
+| Act 2, not on the walk |  | not on the walk | 0 | 220 | 1226 |
 
-Not met on the walk, by what each row is part of (212 rows):
+Not met on the walk, by what each row is part of (221 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
 | STORY.md §7.2, planned | Between Acts 1 and 2 | 1 | 20 |
 | client/src/encounter/LineBubble.tsx | Act 2, not on the walk | 2 | 22 |
+| client/src/run/set-words.ts | Act 2, not on the walk | 10 | 88 |
 | Case: Last Call at the Gilded Bell | Act 2, not on the walk | 2 | 11 |
 | Lead: Crates Off the Molly B. | Act 2, not on the walk | 2 | 18 |
 | Case: Crates Off the Molly B. | Act 2, not on the walk | 9 | 55 |
@@ -212,7 +214,7 @@ Not met on the walk, by what each row is part of (212 rows):
 | Case: Rye on the Trolley | Act 2, not on the walk | 5 | 18 |
 | Case: Sluice Gate Nine | Act 2, not on the walk | 3 | 4 |
 | STORY.md §5.2, planned | Act 2, not on the walk | 23 | 338 |
-| STORY.md §6.2, planned | Act 2, not on the walk | 2 | 21 |
+| STORY.md §6.2, planned | Act 2, not on the walk | 1 | 13 |
 | STORY.md §9, planned | Act 2, not on the walk | 8 | 16 |
 | STORY.md §10.4, planned | Act 2, not on the walk | 1 | 11 |
 | Enemy kinds and their intents | Act 2, not on the walk | 31 | 66 |
@@ -234,14 +236,15 @@ Act 3 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Act 3, day 10 | 288–298 | a passage; Ashworth's Mirrors | 9 | 0 | 42 |
 | Act 3, day 11 | 299–308 | a passage; The Reading Room | 10 | 0 | 77 |
 | Act 3, day 12 | 309–312 | The Ashworth House | 8 | 0 | 24 |
-| Act 3, not on the walk |  | not on the walk | 0 | 211 | 1248 |
+| Act 3, not on the walk |  | not on the walk | 0 | 214 | 1260 |
 | The ending | 313–316 | the ending's panels | 6 | 2 | 54 |
 | After the run | 317 | the summary of a won run | 0 | 6 | 71 |
 
-Not met on the walk, by what each row is part of (219 rows):
+Not met on the walk, by what each row is part of (222 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
+| client/src/run/set-words.ts | Act 3, not on the walk | 3 | 12 |
 | Case: The Civic Improvement Ball | Act 3, not on the walk | 1 | 2 |
 | Case: The Man in the Rain | Act 3, not on the walk | 3 | 20 |
 | Lead: The Man in the Rain | Act 3, not on the walk | 2 | 27 |
@@ -288,21 +291,21 @@ Everything between: the title and new-run screens, the black beat, the intro pan
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
 | Before the run | 1–2 | the title and new-run screens | 3 | 0 | 6 |
-| The run's opening | 3–9 | the frozen first frame, black, the intro panels, the act card | 5 | 14 | 83 |
-| Between Acts 1 and 2 | 115 | the act card | 1 | 5 | 47 |
-| Act 2, not on the walk |  | not on the walk | 0 | 4 | 82 |
+| The run's opening | 3–9 | the frozen first frame, black, the intro panels, the act card | 6 | 9 | 88 |
+| Between Acts 1 and 2 | 115 | the act card | 1 | 7 | 54 |
+| Act 2, not on the walk |  | not on the walk | 0 | 4 | 67 |
 | Between Acts 2 and 3 | 214 | the act card | 1 | 2 | 20 |
 | Act 3, not on the walk |  | not on the walk | 0 | 1 | 24 |
 | After the run | 317 | the summary of a won run | 1 | 8 | 32 |
 
-Not met on the walk, by what each row is part of (34 rows):
+Not met on the walk, by what each row is part of (31 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
-| client/src/run/set-words.ts | The run's opening; Between Acts 1 and 2 | 15 | 24 |
+| client/src/run/set-words.ts | The run's opening; Between Acts 1 and 2; Act 2, not on the walk | 13 | 38 |
 | The act cards | Between Acts 1 and 2; Between Acts 2 and 3 | 4 | 51 |
 | STORY.md §7.2, planned | Between Acts 1 and 2 | 1 | 4 |
-| STORY.md §5.2, planned | Act 2, not on the walk | 2 | 55 |
+| STORY.md §5.2, planned | Act 2, not on the walk | 1 | 29 |
 | STORY.md §10.2, planned | Act 2, not on the walk | 1 | 17 |
 | STORY.md §10.4, planned | Act 2, not on the walk | 1 | 10 |
 | STORY.md §7.3, planned | Between Acts 2 and 3 | 1 | 5 |

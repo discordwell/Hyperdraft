@@ -52,21 +52,23 @@
 
 ## 6. A painted panel (2 of 4)
 
-*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; one line under it.*
+*Ida's chapped hands untie her knotted handkerchief on Augie's green desk under the brass lamp; a line under it, each beside its speaker's face.*
 
 > I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?
 
 ## 7. A painted panel (3 of 4)
 
-*Dot's photograph, red hair and gray tweed, in Augie's taped hand; one line under it.*
+*Dot's photograph, red hair and gray tweed, in Augie's taped hand; a line under it, each beside its speaker's face.*
 
 > That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?
 
 ## 8. A painted panel (4 of 4)
 
-*October 1921, the top of the Ragman's stove; one line under it.*
+*October 1921, the top of the Ragman's stove; two lines under it, each beside its speaker's face.*
 
 > I put my X on that paper, and a policeman signed it for me.
+>
+> I read her all of it but my name.
 
 ## 9. The act card
 

@@ -22,6 +22,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { SetWords } from "./SetWords.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -271,6 +272,8 @@ function Corner(props: { readonly art: string; readonly act: number; readonly co
     <span className="lead-corner-at" data-thing={bust ? undefined : "true"}>
       <span className="lead-corner" data-corner={props.art} data-thing={bust ? undefined : "true"} aria-hidden="true">
         <Art assetKey={props.art} act={props.act} fit={bust ? "cover" : "contain"} />
+        {/* A thing's words, as painted blank and set in code (Sal's card, W11): a card, not a blank paper. */}
+        {!bust && <SetWords picture={props.art} fit="fill" />}
       </span>
       {/* Its name under it the first time a profile meets them (W9). */}
       {named && who !== null && name !== null && <NameLabel who={who} name={name} size={14} />}

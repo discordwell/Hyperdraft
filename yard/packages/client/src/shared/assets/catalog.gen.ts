@@ -625,6 +625,7 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"dayoff/study.a3","kind":"hub","contentId":"dayoff/study.a3","file":"dayoff.study.a3","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"dayoff/rest.a3","kind":"hub","contentId":"dayoff/rest.a3","file":"dayoff.rest.a3","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"dayoff/shop.a3","kind":"hub","contentId":"dayoff/shop.a3","file":"dayoff.shop.a3","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/augie_paper","kind":"bust","contentId":"augie_paper","file":"bust.augie_paper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/benny_jaw","kind":"bust","contentId":"benny_jaw","file":"bust.benny_jaw","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/cobbler","kind":"bust","contentId":"cobbler","file":"bust.cobbler","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/daly","kind":"bust","contentId":"daly","file":"bust.daly","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

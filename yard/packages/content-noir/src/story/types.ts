@@ -159,8 +159,16 @@ export type ActStory = {
   readonly days?: Readonly<Partial<Record<number, OfficeDay>>>;
 };
 
-/** An intro panel and the line under it; the first, Harrow from the lake, has none (its painting carries it). */
-export type IntroPanel = { readonly panel: ArtKey; readonly line?: string };
+/**
+ * An intro panel and the line under it, its speaker's face beside it (VOICE.md rule 1); the first, Harrow from the lake,
+ * has none (its painting carries it). `then` is a second speaker's line after the first (panel 4: Augie's, in 1931).
+ */
+export type IntroPanel = {
+  readonly panel: ArtKey;
+  readonly line?: string;
+  readonly by?: Speaker;
+  readonly then?: { readonly by: Speaker; readonly line: string };
+};
 
 export type Story = {
   readonly cases: readonly CaseStory[];

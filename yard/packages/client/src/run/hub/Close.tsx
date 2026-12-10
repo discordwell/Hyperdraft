@@ -14,6 +14,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { SetWords } from "../SetWords.tsx";
 import { useAnim } from "../parts.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
@@ -231,6 +232,8 @@ export function Close(props: { readonly frame: Frame }) {
       {box !== null && (
         <div className="close-found" data-region="close-found" data-close-picture={found} style={{ left: box.x, top: box.y, width: box.w, height: box.h }}>
           <Art assetKey={found!} act={act} fit="fill" />
+          {/* The words its painting leaves blank (the ledger's row, the letter, the stencil; W11). */}
+          <SetWords picture={found!} fit="fill" />
         </div>
       )}
       <RunBar style={{ height: RUN_BAR_H }} {...(before === null ? {} : { obs: before })} />

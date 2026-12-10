@@ -183,8 +183,13 @@ export const HUB_CSS = `
 .prologue[data-phase="black"]::before, .prologue[data-phase="panel"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
 .prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
-.prologue .panel-pic { border: var(--stroke) solid var(--paper); overflow: hidden; }
-.prologue .panel-line { font-family: var(--font-body); font-size: var(--fs-lg); text-align: center; max-width: 80%; }
+.prologue { container-type: size; }
+/* As wide as the frame allows with room under it for two lines and their faces (panel 4: Ida's, then Augie's). */
+.prologue .panel-pic { width: min(1100px, 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
+.prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
+.prologue .panel-said { display: flex; gap: 14px; align-items: center; }
+.prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+.prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
 .cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }

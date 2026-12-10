@@ -135,7 +135,10 @@ function walkAct(ctx: Ctx, act: ActDef, rel: Rel, seenCases: Set<string>, seenLe
   ctx.rows.phase = n === 1 ? PHASE.opening : n === 2 ? PHASE.seam12 : PHASE.seam23;
   if (n === 1) {
     story.intro.forEach((p, i) => {
-      if (p.line !== undefined) row({ key: `noirStory.intro[${i}].line`, text: p.line, kind: "intro panel", screen: "the intro, a painted panel with one line under it", who: "Augie (narration)", when: "once a profile (until a run shows the last panel)", picture: ctx.pics.of(p.panel), act: 1 });
+      const at = { kind: "intro panel", when: "once a profile (until a run shows the last panel)", picture: ctx.pics.of(p.panel), act: 1 } as const;
+      if (p.line !== undefined) row({ key: `noirStory.intro[${i}].line`, text: p.line, screen: "the intro, a painted panel with a line under it beside its speaker's face", who: p.by !== undefined ? speakerName(ctx, p.by) : "Augie (narration)", ...at });
+      // Panel 4's second line, under the first (Augie's, in 1931).
+      if (p.then !== undefined) row({ key: `noirStory.intro[${i}].then.line`, text: p.then.line, screen: "the intro, a painted panel's second line beside its speaker's face", who: speakerName(ctx, p.then.by), ...at });
     });
   }
   row({ key: `content.acts[${idx}].name`, text: act.name, kind: "act card", screen: `the act card, ACT ${["", "ONE", "TWO", "THREE"][n]}`, who: null, when: n === 1 ? "once a profile, after the intro panels" : `every run that reaches ${A}`, picture: ctx.pics.of(`bg/act/${n}`), act: n });

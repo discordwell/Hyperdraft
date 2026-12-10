@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 177 | 186 | 537 | 546 | 1064 | 1073 |
+| story (narration and speech) | 186 | 186 | 546 | 546 | 1073 | 1073 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 829 | 810 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
-| painted into a picture (a sign, a page, a ledger row) | 0 | 6 | 0 | 23 | 0 | 23 |
-| **Words, each string once** | **540** | **541** | **1514** | **1502** | **3019** | **2928** |
-| Distinct strings | 106 | 105 | 259 | 252 | 521 | 492 |
-| Words as shown, repeats included | 639 | 640 | 1910 | 1898 | 4370 | 4267 |
+| painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Words, each string once** | **549** | **535** | **1523** | **1479** | **3028** | **2905** |
+| Distinct strings | 107 | 103 | 260 | 248 | 522 | 488 |
+| Words as shown, repeats included | 648 | 634 | 1919 | 1875 | 4379 | 4244 |
 | Screens | 39 | 36 | 115 | 103 | 317 | 281 |
 | Screens with no words | 9 | 9 | 24 | 22 | 78 | 70 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,073, and its painted words nearer 200 than 23. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,073, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 13 | 19 | 17 | 8 | 318 | 226 |
-| act1 | 221 | 138 | 9 | 8 | 2350 | 2263 |
-| act2 | 150 | 116 | 26 | 27 | 1572 | 1397 |
-| act3 | 123 | 116 | 59 | 20 | 1816 | 1350 |
+| seams | 13 | 24 | 10 | 3 | 315 | 226 |
+| act1 | 221 | 145 | 9 | 1 | 2404 | 2263 |
+| act2 | 150 | 125 | 26 | 18 | 1652 | 1397 |
+| act3 | 123 | 119 | 59 | 17 | 1828 | 1350 |
 | chrome | 872 | 281 | 0 | 0 | 5354 | 5365 |
-| **All** | **1379** | **670** | **111** | **63** | **11410** | **10601** |
+| **All** | **1379** | **694** | **104** | **39** | **11553** | **10601** |
 
 ## The story, in play order
 
@@ -66,9 +66,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | intro panel | Ida Pruitt can't read. She brought me her carbon from '21. | I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me? |
 | intro panel | It put Dot on the Ragman's account at nine. She ran. | That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home? |
 | intro panel | An X isn't a signature without a witness. I was the witness. | I put my X on that paper, and a policeman signed it for me. |
-| new |  | I read her all of it but my name. |
-| new |  | OCT. 1921 |
-| new |  | Ida Pruitt, her mark |
+| intro panel |  | I read her all of it but my name. |
 
 ### between acts, and after the intro panels
 
@@ -86,14 +84,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| intro panel | IDA PRUITT, | *cut* |
-| intro panel | HER | *cut* |
-| intro panel | X | *cut* |
-| intro panel | MARK | *cut* |
-| intro panel | WITNESS | *cut* |
-| intro panel | A. SLOANE, | *cut* |
-| intro panel | FOURTH PCT. | *cut* |
+| intro panel |  | OCT. 1921 |
 | intro panel | X | *kept* |
+| intro panel |  | Ida Pruitt, her mark |
 | intro panel | WITNESS | Witness: A. Sloane, Fourth Pct. |
 | intro panel | HER | *kept* |
 | intro panel | X | *kept* |
@@ -244,8 +237,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case close | Sal's ledger had every name on Tar Street. Ida Pruitt's page said one girl, on account, 1921, and the witness was me. I tore it out, and Sal watched me do it. | There's your Pruitt. Look who witnessed it. Tear it out if you like, Sloane. It's still owed. |
-| new |  | PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE |
-| new |  | TAR STREET · COLLECTED FOR THE RAGMAN |
 
 ## Act 1, day 7
 
@@ -381,6 +372,28 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, not on the walk
 
+### the case's close
+
+| | Before | After |
+|---|---|---|
+| case close |  | Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A. |
+| case close |  | CIVIC IMPROVEMENT LEAGUE · CROWN HILL |
+
+### the day Big Sal's lead comes
+
+| | Before | After |
+|---|---|---|
+| office passage |  | BIG SAL · LOANS · TAR STREET |
+| office passage |  | SEE SAL |
+
+### the case's close
+
+| | Before | After |
+|---|---|---|
+| case close |  | SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN |
+| case close |  | TAR STREET · COLLECTED FOR THE RAGMAN |
+| case close |  | PRUITT, IDA · ONE GIRL, ON ACCOUNT · OCT. 1921 · WITNESS: A. SLOANE |
+
 ### Night Court
 
 | | Before | After |
@@ -424,8 +437,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | Her Employer's Letter | Mr. Ashworth's Letter |
-| new |  | BIG SAL · LOANS · TAR STREET |
-| new |  | SEE SAL |
 | lead card | Haller drinks at the Anchor. The Alderman's papers burn tonight. | I'm to bring it to Fritz at the Anchor at closing time, if the butler don't burn it first. |
 | tooltip | The butler burns the Alderman's papers. | The butler burns the letter. |
 | tooltip | Closing Time at the Anchor | *kept* |
@@ -452,7 +463,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | room name | The Study | *kept* |
 | enemy name | the footman | *kept* |
 | enemy name | the Alderman's driver | the Ashworths' driver |
-| new |  | Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A. |
 | step name | Search the study | *kept* |
 | step name | The locked cabinet | *kept* |
 | step name | Pocket the cufflink | *kept* |
@@ -479,7 +489,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The crates | *kept* |
 | step name | The bill of lading | The shipping papers |
 | case close | The crates held silver: plate, hand mirrors, a candlestick with the parish filed off. The bill of lading said C.I.L., by hand. Under the pier, the harbor police were hauling out a man with no shoes and chalk in his palms. | That's three this month out of the lake with no shoes on. |
-| new |  | CIVIC IMPROVEMENT LEAGUE · CROWN HILL |
 | case close | The Packard's driver went off the pier and came up somewhere else. Under the pier, the harbor police were hauling out a man with no shoes and chalk in his palms. | That's three this month out of the lake with no shoes on. |
 
 ### No Name on the Tag
@@ -761,7 +770,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case opening | Somebody had warned the Ragman. He waited on the roofs in the rain, Dot in his pigeon loft. | *cut* |
 | tooltip | The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money. | The Ragman's men have Dot. One of them joins every case. |
 | case close | Under Dot's lockpicks, a clipping: my picture, from the captain's trial. "Ragman's kid," Tuesday said. "Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
-| new |  | SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN |
 | case close | The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. "Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill." | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 | case line | Come about a debt, Mr. Sloane? You witnessed hers, at my stove. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | case line | Principal ain't the debt, Mr. Sloane. Interest is. | *cut* |
@@ -921,6 +929,18 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | seam panel | A. Sloane | *kept* |
+
+### every run that reaches Act 2
+
+| | Before | After |
+|---|---|---|
+| seam panel |  | RE-ELECT MAYOR HALE |
+| seam panel |  | HALE COLLIERY · NO. 9 |
+
+### every run that wins Act 1
+
+| | Before | After |
+|---|---|---|
 | seam panel | I'd witnessed two years of them and never read one. | I signed the Ragman's papers for two years and never read one. |
 
 ### every run that reaches Act 2
@@ -929,8 +949,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | seam panel | Dot went home. Ida wouldn't have her carbon back in the house. | Keep it, Mr. Sloane. I won't have it in the house. |
 | seam panel | You know the Ragman's paper, mister. Hale's miners owe on it. | Half the miners at Number Nine signed one of these, mister. They're still paying on them. |
-| new |  | HALE COLLIERY · NO. 9 |
-| new |  | RE-ELECT MAYOR HALE |
 | act card | ACT TWO · BLACK WATER | *cut* |
 | act call | The colliery whistle at six, three long blasts: men under a fall. By seven the company was calling it God. | *cut* |
 
@@ -959,7 +977,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Out the back | *kept* |
 | new |  | SPECIAL POLICE |
 | case close | Dot went out through the coat room with a little black book held to her chest. In the alley Rosa lit my cigarette. 'Lifted it back out of a coat tonight,' she said. 'Whose, I didn't see.' | Take it with you. I never saw it. |
-| new |  | Office of the Mayor, City of Harrow · Special police: one week paid in advance |
 
 ### The Hill Account
 
@@ -1003,7 +1020,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case close | Every Friday's silver was signed for in one careful hand: C. Ashworth, for the C.I.L. The Civic Improvement League. Rich men who like the old lamps. I copied the signature and left the silver where it was. | It all goes out again on Monday, to the mayor's campaign. |
-| new |  | Received in silver · C. Ashworth, for the Civic Improvement League |
 
 ## Act 2, day 5
 
@@ -1038,7 +1054,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case close | Benny sat on the Bell's floor holding his jaw. The envelope had my name on it in his hand. I left it on the table. 'Three kids, Augie,' he said. I knew. I'd stood up at two christenings. | It was only money, Augie. |
-| new |  | A. Sloane · Hale-for-Mayor Committee |
 
 ## Act 2, day 7
 
@@ -1161,7 +1176,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The buried safety reports | The men's debts |
 | step name | Hold the floor | *kept* |
 | case close | I read the buried safety reports into the microphone, one a minute. The sandhogs put on their caps and went home. The chairman walked me out under the three Hales. 'Family resemblance,' he said. | We're going down to sit in Number Nine until election day. Nobody digs for Hale till then. |
-| new |  | Pay to the order of the Ashworth Trust |
 
 ## Act 2, day 12
 
@@ -1187,7 +1201,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The payroll book | The paymaster's book |
 | step name | The water rises | *kept* |
 | step name | Close it | Close the gate |
-| new |  | Ashworth Trust |
 | step name | Who paid | Get the men out |
 | step name | Defeat Mayor Hale | Defeat Harlan Dunne |
 
@@ -1202,6 +1215,38 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | C. Ashworth's signature |
 | new |  | Coyle's payroll pages |
 | new |  | Walt Pacek is home. |
+
+### the case's close
+
+| | Before | After |
+|---|---|---|
+| case close |  | Ashworth Trust |
+
+### the day Act 2's midpoint comes
+
+| | Before | After |
+|---|---|---|
+| office passage | A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls. | LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR |
+| new |  | ASHWORTH TRUST SAYS MINERS STILL OWE |
+
+### the case's close
+
+| | Before | After |
+|---|---|---|
+| case close |  | Office of the Mayor, City of Harrow · Special police: one week paid in advance |
+| case close |  | A. Sloane · Hale-for-Mayor Committee |
+| case close | men down the shaft, money up the Hill | Special police, Number Nine, 40 men · Balance to Crown Hill |
+| case close |  | Pay to the order of the Ashworth Trust |
+| case close |  | Received in silver · C. Ashworth, for the Civic Improvement League |
+| case close |  | Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward |
+| case close |  | E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek |
+| case close |  | Number Nine · 1889 |
+| case close |  | Deposit · Hale-for-Mayor Committee |
+
+### Last Call at the Gilded Bell
+
+| | Before | After |
+|---|---|---|
 | room name | The Bell | The Gilded Bell |
 | case close | The raid took the Bell apart and never found the coat-check girl. Benny Lusk watched from the front door and arrested nobody. In the alley Rosa lit my cigarette. 'Your redhead had a little black book,' she said. | Take it with you. I never saw it. |
 
@@ -1234,7 +1279,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | A shop steward filed a safety report and vanished that week. | My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift. |
 | case card | The Steward in the Footing | The Steward's Report |
 | room name | The Cut | *kept* |
-| new |  | Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward |
 | enemy name | the dig's cop | the company cop |
 | enemy name | the shift boss | the gang boss |
 | step name | The site office | *kept* |
@@ -1246,7 +1290,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | Glass Plates | *kept* |
-| new |  | E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek |
 | case card | Glass Plates | *kept* |
 | case line | They broke the door. They want my plates. | *kept* |
 | room name | The Darkroom | *kept* |
@@ -1254,7 +1297,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Develop the plate | Develop the pictures |
 | step name | Keep them off Ostrow | Keep them off the plates |
 | step name | Read the bearings | The old plate |
-| new |  | Number Nine · 1889 |
 | case line | Eighteen eighty-nine. The mayor's grandfather. Spitting image. | That's the mayor's grandfather, at the flood in 1889. Spitting image, isn't he? |
 | case close | Ostrow wrapped the dry plates in his undershirt and gave them to me. The bearings ran under Crown Hill, the same as Pacek's survey. 'The city paid for every one,' he said. 'Nobody at City Hall ever looked.' | You keep the plates. Those men will be back for them. |
 | case close | The man with the kerosene never struck his match. Ostrow's plates came through wet and whole, and he gave them to me in his undershirt. The bearings ran under Crown Hill. | You keep the plates. Those men will be back for them. |
@@ -1400,7 +1442,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Bag Man | *kept* |
-| new |  | Deposit · Hale-for-Mayor Committee |
 | lead card | Coyle's bag man walks Friday's money down Lantern Row. | A bag man comes down Lantern Row tonight with two bags. Find out where the money goes. |
 | case card | The Bag Man | *kept* |
 | room name | Lantern Row | *kept* |
@@ -1463,8 +1504,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Say Nell's name | *kept* |
 | case close | The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League. | *cut* |
 | case close | Walt came up holding Nell's hand. He never said a word. | *cut* |
-| office passage | A union handbill under the door: Gorski's last rally before the vote, tomorrow night at Local 12's hall. The company's special police would line the walls. | LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR |
-| new |  | ASHWORTH TRUST SAYS MINERS STILL OWE |
 | case opening | Local 12's last rally before the vote. Gorski in the chair, special police on the walls, and Dunne telling the floor I was company. | *cut* |
 | case line | A mayor who's been down a shaft. That's the whole platform. | *cut* |
 | case line | Sit down in Number Nine, then. Gate Nine's mine to open. | Go on, sit down in Number Nine! I hope you drown down there. |
@@ -1476,7 +1515,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | A strike is a kind of drowning. I simply hurried it. | *cut* |
 | case close | The gate held. The water went down, and Hale went down with it, smiling. The paymaster's book floated past me, open. Every page was stamped ASHWORTH TRUST. | *cut* |
 | case close | Shook the mayor's hand once. Like something off the bottom of the icebox. | *cut* |
-| case close | men down the shaft, money up the Hill | Special police, Number Nine, 40 men · Balance to Crown Hill |
 | intent name | Open the Sluice | Open the Gate |
 | intent name | Gavel | *kept* |
 | intent name | Harrow Endures | Speech |
@@ -1723,7 +1761,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | The signature | Compare the signatures |
 | step name | Defeat the Recorder | *kept* |
 | case line | Same hand since 1849. Ambrose Hale, every October. | Mr. Ashworth has signed the October pages himself for eighty-two years. |
-| new |  | C. Ashworth |
 | new |  | A black candle |
 
 ## Act 3, day 7
@@ -1745,7 +1782,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | The Kessler Lamp | The New Lamp |
-| new |  | LOTTIE BRANDT |
 | new |  | A lamplighter's taper |
 | lead card | A new gas lamp at the Kessler yards, and nobody paid. | Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk. |
 | enemy name | the gentleman | a masked gentleman |
@@ -1795,7 +1831,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Tuesday's marks | Read the marks |
 | step name | Names for the missing | Find the missing men |
 | case close | By the last lamp we read it: the League's rent roll, in hobo chalk, the names of people nobody looks for. Page eleven was Dot's. She tore it out and kept it. At the door a gentleman offered his arm, and she took it. | That's your name next to mine, mister. You'll tell the judge about that. |
-| new |  | PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID |
 
 ## Act 3, day 12
 
@@ -1823,6 +1858,14 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Shut the door | Back through the glass |
 
 ## Act 3, not on the walk
+
+### the case's close
+
+| | Before | After |
+|---|---|---|
+| case close |  | C. Ashworth |
+| case close |  | LOTTIE BRANDT |
+| case close |  | PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID |
 
 ### The Civic Improvement Ball
 

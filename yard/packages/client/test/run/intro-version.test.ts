@@ -42,10 +42,10 @@ const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
 const ALL = ["freeze", "black", ...PANELS, "act"];
 
 describe("the intro by version", () => {
-  it("is this story's intro, version 4, its four panels in the store's count", () => {
+  it("is this story's intro, version 5, its four panels in the store's count", () => {
     // The words build (BUILD-WORDS W1, 2026-12-09): the panels in the table's words, so version 3; W3 cut panel 1's
-    // line, so version 4.
-    expect(INTRO_VERSION).toBe(4);
+    // line, so version 4; the join put Augie's line under Ida's on panel 4, so version 5.
+    expect(INTRO_VERSION).toBe(5);
     expect(noirStory.intro).toHaveLength(PROLOGUE_PANELS);
   });
 
@@ -54,8 +54,11 @@ describe("the intro by version", () => {
   // step by hand that nothing checked. The words are pinned by version as a hash, since apply.ts rewrites a test's
   // quote of a line the table rewords (a quoted line here would follow the new words and never fail).
   it("changes its panels' words only with a new version, so a profile that saw the last one sees the new panels once", () => {
-    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9", 4: "9c9fa791b04877c1" };
-    const words = createHash("sha256").update(noirStory.intro.map((p) => p.line).join("\n")).digest("hex").slice(0, 16);
+    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9", 4: "9c9fa791b04877c1", 5: "3d6f81e4edb68357" };
+    // Every line said on a panel: its own, then a second speaker's (panel 4's Augie); a panel with one line hashes as
+    // the versions before the second line did.
+    const said = noirStory.intro.map((p) => (p.then === undefined ? p.line : `${p.line ?? ""}\n${p.then.line}`));
+    const words = createHash("sha256").update(said.join("\n")).digest("hex").slice(0, 16);
     const fix = SHIPPED[INTRO_VERSION] === undefined ? `record its words here as ${INTRO_VERSION}: "${words}"` : `the words changed while it is ${INTRO_VERSION}: raise it (channels.ts), and record them here as ${INTRO_VERSION + 1}: "${words}"`;
     expect(SHIPPED[INTRO_VERSION], `INTRO_VERSION ${INTRO_VERSION}: ${fix}`).toBe(words);
   });

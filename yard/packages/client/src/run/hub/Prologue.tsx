@@ -6,13 +6,14 @@
 // opens every run; the words build (W3, 2026-12-09) took its line, a voice from a man the player never sees.
 
 import { noirStory } from "@yard/content-noir";
+import type { Passage } from "@yard/content-noir";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
 import type { Prologue as PrologueState } from "../../shared/app/store.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
 import { SetWords } from "../SetWords.tsx";
-import { useHold } from "./parts.tsx";
+import { Face, speakerArt, useHold } from "./parts.tsx";
 
 /** How long each beat of the opening holds (§1.4). */
 export const PROLOGUE_MS = { freeze: 1600, black: 1400, panel: 3000, act: ACT_CARD_MS } as const;
@@ -42,18 +43,31 @@ export function Prologue(props: { readonly p: PrologueState }) {
       {act1 !== undefined && <ActCard card={{ act: act1.act }} />}
       {panel !== undefined && (
         <>
-          <div className="panel-pic" data-panel-pic={panel.panel} style={{ position: "relative", width: "min(1100px, 80%)", aspectRatio: "1672 / 941" }}>
+          <div className="panel-pic" data-panel-pic={panel.panel} style={{ position: "relative", aspectRatio: "1672 / 941" }}>
             <Art assetKey={panel.panel} act={act} fit="cover" />
             {/* The words the painting leaves blank: the carbon's band, the stove's X and WITNESS (BUILD.md K10). */}
             <SetWords picture={panel.panel} fit="cover" />
           </div>
           {panel.line !== undefined && (
-            <div className="panel-line" data-words="story">
-              {panel.line}
+            <div className="panel-lines">
+              <PanelSaid by={panel.by ?? "augie"} line={panel.line} />
+              {panel.then !== undefined && <PanelSaid by={panel.then.by} line={panel.then.line} />}
             </div>
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** A panel's line beside its speaker's face (VOICE.md rule 1: Ida's on panels 2 to 4, Augie's in 1931 under hers on 4). */
+function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string }) {
+  return (
+    <div className="panel-said" data-speech={props.by}>
+      <Face art={speakerArt(props.by)} act={1} className="panel-face" />
+      <p className="panel-line" data-words="story">
+        {props.line}
+      </p>
     </div>
   );
 }

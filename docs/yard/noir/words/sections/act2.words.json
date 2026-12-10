@@ -2050,10 +2050,10 @@
    "why": "Replaced: Rosa's tell sits on noirStory.cases[last_call_at_the_gilded_bell].cracked[0], without the simile."
   },
   {
-   "key": "plan:STORY.md §6.2 [The Deacon's Furnace, what it reveals]",
+   "key": "yard/packages/client/src/run/set-words.ts:256",
    "old": "men down the shaft, money up the Hill",
    "new": "Special police, Number Nine, 40 men · Balance to Crown Hill",
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): 'the Hill Account' is shown only by a pool case most runs never meet; Crown Hill is on the map and on Down Number Nine's crates. The payroll's last line says where the rest goes."
+   "why": "the scorched pages set on close/coyles_furnace (BUILD-WORDS 4, Act 2), the plan line's words as the table holds them"
   },
   {
    "key": "plan:STORY.md §9 [Hale]",
@@ -2386,7 +2386,7 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa on the telephone, asking for what she wants now. The reader found every lead card in one shape (a fact, the name, 'and' a second fact); this one starts on his name, as a telephone call does, and ends on the ask."
   },
   {
-   "key": "new:close:last_call:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:248",
    "old": null,
    "new": "Office of the Mayor, City of Harrow · Special police: one week paid in advance",
    "why": "Painted in the open briefcase in front of Last Call's close: the seal and the head of the pay list (the plan's 'Coyle's guns, paid a week ahead as special police')."
@@ -2440,13 +2440,13 @@
    "why": "The Deep Shift's other move (story-v2 BUILD C4): their humming, which the cut narration described."
   },
   {
-   "key": "new:close:bennys_envelope:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:252",
    "old": null,
    "new": "A. Sloane · Hale-for-Mayor Committee",
    "why": "Painted on the envelope in front of Benny's close: Augie's name in Benny's hand and the committee's stamp (STORY.md 6.2)."
   },
   {
-   "key": "new:close:the_hill_account:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:271",
    "old": null,
    "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
    "why": "Painted on the open deposit book in front of the close, in one careful hand: the plan's signature, the exhibit hill_signed."
@@ -2482,19 +2482,19 @@
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. The reader found every close's prop a label naming the villain; the stevedore already says where the rye goes ('the company store at Number Nine'), so the lid is plain."
   },
   {
-   "key": "new:close:the_steward_s_report:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:276",
    "old": null,
    "new": "Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward",
    "why": "Written at the head of Walt's fourth report in front of the close, over the survey map with his pencil line: the plan's 'Number Nine ran under the lake past anything on the survey', as a steward would write it."
   },
   {
-   "key": "new:close:the_steward_s_report:receipt",
+   "key": "yard/packages/client/src/run/set-words.ts:277",
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on."
   },
   {
-   "key": "new:fight:glass_plates:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:282",
    "old": null,
    "new": "Number Nine · 1889",
    "why": "Scratched on the old plate's edge in the fight, beside Ostrow's line."
@@ -2506,7 +2506,7 @@
    "why": "Painted in the hall: the plaques under the three portraits with one face behind the dais (the plan's 'family resemblance'). Gorski's candidacy is the seams' handbill, so the hall carries no banner's words."
   },
   {
-   "key": "new:close:the_last_rally:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:260",
    "old": null,
    "new": "Pay to the order of the Ashworth Trust",
    "why": "Stamped on the back of the miner's note in Augie's hand in the close: the plan's notes endorsed to the Trust."
@@ -2518,7 +2518,7 @@
    "why": "The plan's new kind (STORY.md 9), on its name plate."
   },
   {
-   "key": "new:close:sluice_gate_nine:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:127",
    "old": null,
    "new": "Ashworth Trust",
    "why": "Stamped on every page of the paymaster's book floating open in front of the close (STORY.md 5.2)."
@@ -2530,7 +2530,7 @@
    "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn."
   },
   {
-   "key": "new:close:the_bag_man:painted",
+   "key": "yard/packages/client/src/run/set-words.ts:290",
    "old": null,
    "new": "Deposit · Hale-for-Mayor Committee",
    "why": "Painted on the slip in the right bag in front of the close (story-v2 BUILD C6)."

@@ -265,8 +265,9 @@ export function buildCatalog(content: Content): CatalogRow[] {
 }
 
 /**
- * The pictures the story names beside its words (BUILD-WORDS W5, W6; W13 painted them): every face that says a close or
- * brings a lead, a receipt's head, a close's found thing, a lead card's own picture and its corner's thing, sorted.
+ * The pictures the story names beside its words (BUILD-WORDS W5, W6; W13 painted them): every face that says a close, an
+ * intro line or brings a lead, a receipt's head, a close's found thing, a lead card's own picture and its corner's
+ * thing, sorted.
  */
 export function storyArt(): string[] {
   const keys = new Set<string>();
@@ -281,6 +282,11 @@ export function storyArt(): string[] {
     for (const k of [c.picture?.cracked, c.picture?.passed, ...(c.picture?.when ?? []).map((w) => w.then)]) face(k);
   }
   for (const d of noirStory.daysOff) face(d.speaker);
+  // The intro's faces beside its lines (Ida's, and Augie's in 1931 on panel 4).
+  for (const p of noirStory.intro) {
+    face(p.by);
+    face(p.then?.by);
+  }
   for (const ch of noirStory.channels) face(ch.bringer);
   for (const k of [...Object.values(leadBringers), ...Object.values(leadPictures), ...Object.values(leadCorners)]) face(k);
   return [...keys].sort();

@@ -28,14 +28,21 @@ export const channels: readonly Channel[] = [
 // (Harrow from the lake, Hale on the billboard) carries itself, and black before the panels has no line.
 export const intro: readonly IntroPanel[] = [
   { panel: "panel/intro/city" },
-  { panel: "panel/intro/desk", line: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
-  { panel: "panel/intro/dot", line: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" },
-  { panel: "panel/intro/stove", line: "I put my X on that paper, and a policeman signed it for me." },
+  { panel: "panel/intro/desk", by: "bust/ida", line: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
+  { panel: "panel/intro/dot", by: "bust/ida", line: "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?" },
+  {
+    panel: "panel/intro/stove",
+    by: "bust/ida",
+    line: "I put my X on that paper, and a policeman signed it for me.",
+    // Augie's narrated line (VOICE.md rule 3), his portrait in 1931 at his desk with the same paper (first-run.new.md 8).
+    then: { by: "bust/augie_paper", line: "I read her all of it but my name." },
+  },
 ];
 
 /**
  * The intro's version (story v3 7.1): a profile keeps the version it last saw in full and plays the panels while it
- * is below this. The first intro was 1 (a stored `true`); a new intro raises it, so every profile sees it once. 4: the
- * words build's panels with panel 1's line cut (W3); 3, the same panels with it, was never played outside the tests.
+ * is below this. The first intro was 1 (a stored `true`); a new intro raises it, so every profile sees it once. 5: the
+ * words build's panels, each line beside its speaker's face and Augie's line under Ida's on panel 4 (W11's join); 4 (panel
+ * 1's line cut, W3) and 3 were never played outside the builders' tests.
  */
-export const INTRO_VERSION = 4;
+export const INTRO_VERSION = 5;

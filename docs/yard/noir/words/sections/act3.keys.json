@@ -2,11 +2,11 @@
  "about": "Section act3 of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "act3",
  "brief": "Act 3 as the plan rebuilds it, built rows and planned: its call, its cases, its people, the ritual, the last boss, the ending of a won run, and Room 9 after a death.",
- "rows": 299,
- "words": 1818,
+ "rows": 302,
+ "words": 1830,
  "built": {
-  "rows": 255,
-  "words": 1368
+  "rows": 258,
+  "words": 1380
  },
  "planned": {
   "rows": 44,
@@ -87,6 +87,9 @@
   {"key":"content.cases[the_long_stair].beats[2].steps[smash_the_black_lamp].name","kind":"step name","act":3,"status":"built","words":4,"stretch":"Act 3, day 12","met":311,"firstRunNew":null,"text":"Smash the black lamp"},
   {"key":"content.cases[the_long_stair].beats[2].steps[defeat_mayor_hale].name","kind":"step name","act":3,"status":"built","words":3,"stretch":"Act 3, day 12","met":311,"firstRunNew":null,"text":"Defeat Mayor Hale"},
   {"key":"content.cases[the_long_stair].beats[3].steps[shut_the_door].name","kind":"step name","act":3,"status":"built","words":3,"stretch":"Act 3, day 12","met":311,"firstRunNew":null,"text":"Shut the door"},
+  {"key":"yard/packages/client/src/run/set-words.ts:125","kind":"case close","act":3,"status":"built","words":2,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"C. Ashworth"},
+  {"key":"yard/packages/client/src/run/set-words.ts:296","kind":"case close","act":3,"status":"built","words":2,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"LOTTIE BRANDT"},
+  {"key":"yard/packages/client/src/run/set-words.ts:300","kind":"case close","act":3,"status":"built","words":8,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"PRUITT, DOROTHY · OCT. 1921 · WITNESS: A. SLOANE · UNPAID"},
   {"key":"content.cases[the_civic_improvement_ball].scene.name","kind":"room name","act":3,"status":"built","words":2,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"The Band"},
   {"key":"content.cases[the_man_in_the_rain].name","kind":"case card","act":3,"status":"built","words":5,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"The Man in the Rain"},
   {"key":"content.cases[the_man_in_the_rain].scene.name","kind":"room name","act":3,"status":"built","words":3,"stretch":"Act 3, not on the walk","met":null,"firstRunNew":null,"text":"Under the Viaduct"},
