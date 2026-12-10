@@ -1,0 +1,52 @@
+// More than one way to break the game (BRIEF 5.24; targets.ts `routes.count`): the separate arranged routes that clear
+// the growth line, two that need the same partners or where one feeds the other counted once (packages/discover/src/
+// routes.ts `routesOf`). Self-starting routes do not count: a way that asks nothing of the player is the fault
+// `bold.spike-proved` names. The reference game's own count (`routes.count-reference`) is printed beside it.
+
+import type { Check, Fault, Verdict } from "../types.ts";
+import { TARGETS } from "../../targets.ts";
+import { readRoutes, routesStamp } from "./routes-result.ts";
+
+const ROW = "L122";
+
+const check: Check = {
+  id: "bold.routes",
+  rows: [ROW, "L124"],
+  level: "lab",
+  cls: "band",
+  stages: ["A3", "A6"],
+  on: { player: "lab", difficulty: "hard", acts: [1, 3] },
+  target: "routes.count",
+  plants: ["bold.two-routes-one"],
+  least: () => 1,
+  async run(game, ctx): Promise<Verdict> {
+    const r = await readRoutes(game, ctx, ROW, true);
+    const faults: Fault[] = [...r.faults];
+    const j = r.judged;
+    const want = TARGETS["routes.count"].value;
+    const arranged = j?.routes.filter((x) => x.kind === "arranged") ?? [];
+    if (j !== null && j.separate < want)
+      faults.push({
+        code: "bold.few-routes",
+        path: r.file,
+        message: `${j.separate} separate arranged routes clear the line ${j.line} (${arranged.map((x) => `${x.id} with ${x.partners.join(", ") || "no partner"}`).join("; ") || "none"}); the owner asks for more than one way`,
+        row: ROW,
+        fix: "raise a scaler the measure calls dead or riding to a route of its own, with partners no other route needs (A3.md); never by capping the route that wins",
+      });
+    return {
+      check: check.id,
+      state: faults.length === 0 ? "pass" : "fail",
+      value: j?.separate ?? 0,
+      examined: j?.scalers.length ?? 0,
+      stamp: routesStamp(ctx, r.measured, "the lab's pilot"),
+      faults,
+      evidence: [
+        r.measured === null ? `no result at ${r.file}` : `the scaling measure ${r.file}`,
+        j === null ? "not judged" : `routes: ${j.routes.map((x) => `${x.id} (${x.kind}; partners ${x.partners.join(", ") || "none"})`).join("; ") || "none"}`,
+        `the reference game carries about ${TARGETS["routes.count-reference"].value} a character (routes.count-reference)`,
+      ].join("; "),
+    };
+  },
+};
+
+export default check;
