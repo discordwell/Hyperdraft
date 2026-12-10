@@ -89,6 +89,7 @@ import {
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { packOf, plant } from "../run/blind.ts";
@@ -971,13 +972,16 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
       const trunk = await trunkAtGate(a, t, st.round);
       const g1 = await inLane(null);
+      // The research's measured references, recorded for the art check by the harness (T1-refs): committed with the
+      // gate's records below, so the stage's end merges them with the research, and the style stage reads the game's own.
+      const refs = id === RECORD_STAGE ? await recordReferences(whereStage(a), o.game) : null;
       // A record the gate made in a tracked path (a game's composed screens, run/records.ts) is the round's too, and is
       // committed with the head a regate holds the lane to. Left as the gate wrote it, the stage's end refused the lane
       // as dirty, a fix round with nothing to fix, and a regate refused it as changed (HI check, 2026-12-09).
       const rec = checkpoint({ ...a, unit: `${id} r${st.round} records`, paths: stagePaths(a) });
       const recHead = rec.commit === null ? null : sha(whereStage(a), "HEAD");
       if (recHead !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: recHead }, null, 2)}\n`);
-      const recLines = [...(rec.commit === null ? [] : rec.lines), ...rec.faults.map((f) => `${f.code} ${f.path}: ${f.message}`)];
+      const recLines = [...(refs?.lines ?? []), ...(refs?.faults ?? []).map((f) => `${f.code} ${f.path}: ${f.message}`), ...(rec.commit === null ? [] : rec.lines), ...rec.faults.map((f) => `${f.code} ${f.path}: ${f.message}`)];
       r = { code: g1.code, out: [...cp.lines, ...cp.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), ...trunk, g1.out, ...recLines].join("\n") };
     } else if (where === "ended" || where === "parked")
       // Only an advance stopped before it wrote state.json leaves a gating stage ended, or parked by a later launch.

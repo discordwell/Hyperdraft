@@ -39,3 +39,7 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
   research.names/entries hold LN12-send-up/licence. Commands for the trunk: scratchpad bind-beast.sh, tried on a copy of
   the trunk's runs/beast with this worktree's rows.json (restored after): ledger check ok, beast's stuck list empty,
   run twice changes nothing.
+- Item 4 done: harness/run/references.ts (recordReferences at T1's gate in advance.ts, committed with the records
+  checkpoint; recordFaults in guard.ts lets T1 change only references/<game>.json and only to record.ts's output from
+  the research at head). beast.json recorded from the lane's references.json (41 refs, 243 pictures, method
+  6fb7d8d6992a); referencesFor("beast") now reads it (41 refs, red+orange 12.5%), four-dollars still its own (40, 34.2%).
