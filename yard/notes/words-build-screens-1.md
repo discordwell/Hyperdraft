@@ -9,9 +9,9 @@ act's day 1) and W4 (the office: arrivals drawn, no pages) on branch `yard-wb-1`
 
 - **No card before a case.** FOLLOW on a lead card goes straight to the fight. A case no lead card named (each act's
   cold open, each boss, a street case walked to) shows its name over the fight's first frame for two seconds as the
-  hand is dealt, on an ink band across the figures' legs; it takes no press and holds nothing. The owner's line, "Read
-  me this carbon. Bring my Dot home.", stood on the run's first card; it is gone with the card (her-mark.test.ts,
-  her-mark.spec.ts and vocab-text.test.ts hold it).
+  hand is dealt, on an ink band across the figures' legs; it takes no press and holds nothing. The line the owner quoted
+  against (BRIEF 5.21), "Read me this carbon. Bring my Dot home.", stood on the run's first card; it goes with the card
+  (her-mark.test.ts, her-mark.spec.ts and vocab-text.test.ts hold that no screen shows it).
 - **The opening.** Black has no words. Panel 1 has no line. The act card shows its number alone (ACT ONE, ACT TWO):
   the words table cuts all three act names. After the act card, the fight. `INTRO_VERSION` is 4: cutting panel 1's line
   changed the panels' words (version 3 was never played outside the tests).
