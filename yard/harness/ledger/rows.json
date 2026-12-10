@@ -82,9 +82,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "default",
+      "path": "harness/scaffold/content/index.ts",
+      "example": "the scaffold's economy offers three cards a reward (offerSize), within the owner's three or four"
     },
     "proposed": [],
     "otherReading": "Every game, as L53 is read. As it stands a later game takes 3 to 4 cards a reward as a chassis default it may change."

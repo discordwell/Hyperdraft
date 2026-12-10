@@ -68,7 +68,8 @@ const pendingBrief = (unit, line, observation) => ({ kind: "pending", unit, then
 
 /** Rows made every game's. A value is what changes beside the scope: a rule, a holder. */
 const EVERY = {
-  L6: {}, L19: {}, L21: {}, L22: {}, L25: {}, L26: {}, L29: {}, L30: {}, L42: {}, L43: {}, L44: {}, L45: {}, L47: {},
+  L6: { holder: { kind: "default", path: "harness/scaffold/content/index.ts", example: "the scaffold's economy offers three cards a reward (offerSize), within the owner's three or four" } },
+  L19: {}, L21: {}, L22: {}, L25: {}, L26: {}, L29: {}, L30: {}, L42: {}, L43: {}, L44: {}, L45: {}, L47: {},
   L58: {}, L75: {}, L78: {}, L79: {}, L84: {}, L108: {}, L112: {}, L116: {}, L118: {}, L119: {}, L126: {}, L141: {},
   L142: {}, L143: {}, "B5.13-beat": {}, "B5.14-seams": {}, "B5.14-outline": {}, "B5.14-boss-reason": {},
   "B5.14-optional-pays": {}, "B5.14-rarity-shown": {},

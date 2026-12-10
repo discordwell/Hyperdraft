@@ -151,7 +151,7 @@ describe("`yard note`", () => {
     const ln13 = "Each mechanic draft names its routes to breaking the game and what each asks the player to arrange (the owner, 2026-12-10, on the second game: more than one way, each arranged).";
     const quote = "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that.";
     for (const [args, said] of [
-      [[ln13], /this note cites the owner: give his words with --quote, a --mark and --held/],
+      [[ln13], /this note cites the owner: name the ledger row that holds his words by its id, or give his words with --quote/],
       [["--quote", quote, ln13], /carries the owner's words is an every-game ledger row: give --mark and --held/],
       [["--quote", quote, "--mark", "instruction", "--held", "judge:the mechanic's referee", "--alone", "the probe's own scaling", ln13], /they reach one game alone only through intake/],
       [["--mark", "instruction", "--alone", "the probe's own", "A rule."], /--alone gives a ledger row's reason: give --mark and --held too/],

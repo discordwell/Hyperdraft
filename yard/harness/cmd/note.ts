@@ -65,7 +65,7 @@ export function maintainerRefusal(n: { readonly by: string; readonly quote: stri
   const quoted = (n.quote ?? "").trim() !== "";
   if (quoted && (n.mark === undefined || n.held === undefined)) return "a maintainer's note that carries the owner's words is an every-game ledger row: give --mark and --held";
   if (quoted && n.alone !== undefined) return "the owner's words a maintainer files are every game's lesson; they reach one game alone only through intake (pnpm yard note apply), which reads the message they came in and says why";
-  if (!quoted && CITES_OWNER.test(n.rule)) return "this note cites the owner: give his words with --quote, a --mark and --held, and it is written as an every-game row";
+  if (!quoted && CITES_OWNER.test(n.rule)) return "this note cites the owner: name the ledger row that holds his words by its id, or give his words with --quote, a --mark and --held, and it is written as an every-game row";
   return null;
 }
 
