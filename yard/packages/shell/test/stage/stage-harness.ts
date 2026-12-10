@@ -35,7 +35,7 @@ export type Mounted = {
  * `prune`: forget what has ended after every frame, as the page's draw loop does; leave it off to read past times.
  * `gone`: figures of the cast not on the stage yet (they arrive later).
  */
-export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly reach?: boolean; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv> } = {}): Mounted {
+export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; readonly motion?: MotionSetting; readonly prune?: boolean; readonly width?: number; readonly reach?: boolean; readonly gone?: readonly FigureId[]; readonly env?: Partial<DirectorEnv>; readonly hero?: Cast } = {}): Mounted {
   const clock = new ManualClock();
   let motion: MotionSetting = opts.motion ?? "full";
   let v: FxView = { ...view(cast), gone: opts.gone ?? [] };
@@ -53,7 +53,7 @@ export function mount(cast: readonly Cast[], opts: { readonly speed?: Speed; rea
   });
   const reduced = () => motion === "reduced";
   const sync = (): void => {
-    driver.place(sceneOf(cast, replayer.view(), opts.width === undefined ? {} : { width: opts.width }), reduced(), replayer.busy());
+    driver.place(sceneOf(cast, replayer.view(), { ...(opts.width === undefined ? {} : { width: opts.width }), ...(opts.hero === undefined ? {} : { heroAs: opts.hero }) }), reduced(), replayer.busy());
     if (opts.prune === true) driver.director.prune(driver.time.now());
   };
   sync();

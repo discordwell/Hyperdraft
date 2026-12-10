@@ -16,7 +16,7 @@ import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
-import { hash01, idleSeed, shakeAt } from "./rig.ts";
+import { STAND_IN_LEAN, hash01, idleSeed, shakeAt } from "./rig.ts";
 import { ACT_LEAD, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 
 /** A figure's part in the picture: a fighter, a bystander (in the picture, not in the fight), or one still to come. */
@@ -170,6 +170,8 @@ const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
 /** A killing blow's fall starts this long after the blow's own pause. */
 const KILL_GAP = 60;
+/** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
+const KNOCK_MARGIN = 3;
 
 /**
  * A fall's times from its start (a killing blow's pause past): when its going's look begins (`at`), how long that runs
@@ -1087,6 +1089,30 @@ export class Director {
   }
 
   /**
+   * A hit's knock back (px) and the share of its lean back that keep `v`'s drawing in `pose` inside the stage: `px` and
+   * `lean` (radians, with a small figure's turn) are what the hit asks, `grow` how much more they give with another blow
+   * to come. The room is from its drawing's back, where its feet stand now, to the stage's edge behind it, less what the
+   * pose's own lean, the shake and the squash take. With room for less than the hit asks, both shrink in proportion;
+   * where the pose alone stands out, the knock steps it in instead, as far as its drawing needs (as `roomBack` does for a
+   * wind-up). Regression (ask T7-knock-edge, the second game's slice, 2026-12-09): at 1024 by 768 a foe's two blows
+   * knocked Wren 43 px back and her hit pose's pick left the window, and at lively the knock and lean are half as much
+   * again.
+   */
+  private knockFit(v: Rig, pose: string, px: number, lean: number, grow: number, shake: number, t: number): { readonly knock: number; readonly share: number } {
+    // The hit's squash widens the drawing by up to 4%.
+    const back = (this.env.back?.(v.who, pose) ?? 0.3 * v.height) * 1.04;
+    const feet = v.slot.at(t) + v.side * v.lunge.at(t);
+    const edge = v.side === 1 ? 0 : this.width;
+    // A stand-in leans as its pose would (rig.ts STAND_IN_LEAN): that lean is the pose's, not the hit's.
+    const own = v.pictured.has(pose) ? 0 : Math.max(0, -(STAND_IN_LEAN[pose] ?? 0));
+    const room = (feet - v.side * back - edge) * v.side - Math.sin(own) * v.height - shake - KNOCK_MARGIN;
+    const need = (px + Math.sin(Math.max(0, lean)) * v.height) * grow;
+    if (room <= 0) return { knock: room / grow, share: 0 };
+    const share = need <= room ? 1 : room / need;
+    return { knock: px * share, share };
+  }
+
+  /**
    * The pose a figure strikes in: a raise or a throw with its contact pose strikes in it (the blow landed, the weapon
    * down); a figure with a second attack pose takes its two by turns. `ahead`: the blow that many after the last.
    */
@@ -1367,10 +1393,11 @@ export class Director {
       // twice as hard and leans into it, so it still visibly takes the blow.
       const firm = this.has(v, "guard") ? 1 : 2;
       const settle = firm === 1 ? 200 : 300;
-      v.knock.set(t, this.lv(c.blocked * firm) * s).to(t + h.hs, settle, 0, ease.out);
+      const shake = (c.shake / 2) * s;
+      v.knock.set(t, this.knockFit(v, v.pose.at(t), this.lv(c.blocked * firm) * s, 0, 1, shake, t).knock).to(t + h.hs, settle, 0, ease.out);
       v.squash.set(t, 0.05 * firm).to(t + h.hs, settle, 0, ease.out);
       v.tilt.set(t, firm === 1 ? 2 * DEG : this.lv(4 * DEG)).to(t + h.hs, settle, 0, ease.out);
-      v.shake = { t0: t, ms: h.hs, amp: (c.shake / 2) * s, every: c.every };
+      v.shake = { t0: t, ms: h.hs, amp: shake, every: c.every };
       this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high, toward: h.toward, ...by });
       return;
     }
@@ -1380,8 +1407,13 @@ export class Director {
     const part = h.through < h.amount ? Math.max(0.4, h.through / h.amount) : 1;
     const k = dmg * (h.kill ? 1.5 : 1) * build * part;
     const end = h.until ?? t + h.hs;
-    const knock = this.lv(c.knock * k) * s;
-    const lean = -this.lv(c.lean * Math.min(k, 2));
+    const shake = c.shake * (this.level === "lively" ? 1.3 : 1) * s;
+    // As far as the stage's edge behind it lets it go: the knock, the lean and a small figure's turn, at their most (a
+    // fifth more with another blow to come), keep its drawing inside.
+    const spin = v.weight === "small" ? this.lv(0.14) : 0;
+    const fit = this.knockFit(v, v.pose.at(t), this.lv(c.knock * k) * s, this.lv(c.lean * Math.min(k, 2)) + spin, h.until != null ? 1.2 : 1, shake, t);
+    const knock = fit.knock;
+    const lean = -this.lv(c.lean * Math.min(k, 2)) * fit.share;
     if (h.until != null) {
       // Another blow of this attack to come: it keeps giving ground, a fifth further, until that one lands, never
       // frozen in its pose between them.
@@ -1395,11 +1427,11 @@ export class Director {
       v.tilt.set(t, lean).to(end, recover, 0, e);
     }
     v.squash.set(t, 0.06).to(end, c.hold, 0, ease.out);
-    v.shake = { t0: t, ms: h.hs, amp: c.shake * (this.level === "lively" ? 1.3 : 1) * s, every: c.every };
+    v.shake = { t0: t, ms: h.hs, amp: shake, every: c.every };
     if (v.weight === "small") {
       // A small figure is thrown: a hop and a turn in the air, and dust where it lands.
       v.lift.set(t, 0).to(t, 80, -this.lv(16) * s, ease.out).to(t + 80, 80, 0, ease.in);
-      v.spin.set(t, -this.lv(0.14)).to(end, c.recover, 0, ease.out);
+      v.spin.set(t, -spin * fit.share).to(end, c.recover, 0, ease.out);
       this.dust(v, t + 160, 0.6);
     }
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second.

@@ -37,3 +37,13 @@ yard/packages/core, yard/packages/protocol.
   with defeat through fallTimes), the replay asks it (Replayer.setGoing, beside setReach), and a cut waits for every
   going under way; off waits for none (the ruling). After: light 1345 ms (alpha 0.03 the frame before), lively 1328
   (0.15), off 262. Test test/stage/fall-cut.test.ts: 8 of 10 cases red without the wait (cut 736 vs gone 896 ...).
+- item 3 reproduced on the stub in Chromium with a scratch layout standing the hero 70 px from the left edge (table.tsx
+  place(HERO, 70, ...), put back after; the stub's own hero stands at 0.2 of the width and never reaches the edge):
+  fight-3, the three Dummies swinging in one turn (scratch pw/knock.ts, its drawn box from the probe widened by its
+  lean about its feet). Before: out of the stage by 30.0 (1024, light), 38.3 (1440 and 2560, light), 48.5, 61.7, 61.6
+  px (lively); knocked back 23 to 48 px and leaning 10 to 12 degrees. Fixed: knockFit shrinks the knock and the lean
+  (and a small figure's turn) to the room from the drawing's back in its hit pose to the stage's edge, less the pose's
+  own lean, the shake and the squash; a pose that alone stands out is stepped in instead. After: 8.4 to 14.0 px inside
+  at every size and level. Plant test/stage/knock-edge.test.ts: a figure whose hit pose reaches 0.42 of its height
+  behind its feet, 6 px to spare, struck by one blow, three, six, three attackers, and a blocked blow, at 1024, 1280,
+  1440, 1920 and 2560 wide, light and lively, both edges: 10 of 10 red without the fit (43.9 px out at 1024 light).
