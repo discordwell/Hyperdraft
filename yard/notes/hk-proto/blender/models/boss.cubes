@@ -91,12 +91,12 @@ pose idle
   foreL rot 0 0 14
 
 pose raise
-  body  rot 0 0 8
-  head  rot 0 0 10
-  armR  rot -14 0 150
-  foreR rot 0 0 -70
-  armL  rot 14 0 150
-  foreL rot 0 0 -70
+  body  rot 0 0 10
+  head  rot 0 0 8
+  armR  rot -34 0 172
+  foreR rot 0 0 -30
+  armL  rot 34 0 172
+  foreL rot 0 0 -30
   legR  rot 0 0 8
   legL  rot 0 0 -6
 

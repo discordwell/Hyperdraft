@@ -68,13 +68,13 @@ part sky
 slab -400 -60 -220 800 320 2  night
 slab -400 -60 -218 800 102 2  sky
 slab -400 -60 -216 800 80 2   skyline
-box  -150 52 -214 2 2 1  star
-box   -60 56 -214 2 2 1  star
-box    24 50 -214 2 2 1  star
-box   110 55 -214 2 2 1  star
-box   170 58 -214 2 2 1  star
-box  -185 57 -214 2 2 1  star
-box   -12 59 -214 2 2 1  star
+box  -150 52 -218 2 2 1  star
+box   -60 56 -218 2 2 1  star
+box    24 50 -218 2 2 1  star
+box   110 55 -218 2 2 1  star
+box   170 58 -218 2 2 1  star
+box  -185 57 -218 2 2 1  star
+box   -12 59 -218 2 2 1  star
 
 part lamppost                        # the one warm light on the hill
 box -176 0 -8    3 44 3  wooddk

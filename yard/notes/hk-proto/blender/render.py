@@ -74,9 +74,15 @@ def read_shots(path):
 def setup_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE"
-    sc.eevee.taa_render_samples = 32
-    sc.eevee.use_shadows = True
+    if arg("--engine", "eevee") == "cycles":  # CPU path tracing: no GPU needed, slower
+        sc.render.engine = "CYCLES"
+        sc.cycles.device = "CPU"
+        sc.cycles.samples = 48
+        sc.cycles.use_denoising = True
+    else:
+        sc.render.engine = "BLENDER_EEVEE"
+        sc.eevee.taa_render_samples = 32
+        sc.eevee.use_shadows = True
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
@@ -168,9 +174,9 @@ def material():
 
 LIGHTS = [
     # name, direction the light comes FROM in camera space (x right, y up, z toward viewer), colour, strength, shadow
-    ("key", (-0.4, 0.8, 0.75), "#d8e6ff", 3.2, True),
-    ("fill", (0.8, 0.15, 0.6), "#6fa6b4", 1.1, False),
-    ("warm", (0.95, 0.4, -0.55), "#ffc47e", 2.2, False),
+    ("key", (0.35, 0.8, 0.75), "#d8e6ff", 3.2, True),
+    ("fill", (-0.8, 0.15, 0.6), "#6fa6b4", 1.1, False),
+    ("warm", (-0.95, 0.4, -0.55), "#ffc47e", 2.2, False),
 ]
 
 

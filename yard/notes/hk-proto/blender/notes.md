@@ -24,3 +24,13 @@ Route: voxel models as text, built into meshes and rendered headless by Blender.
   arm + forearm + a fist wider than the arm).
 - 22:10 Ground and card done; sheet.py composes with numpy inside Blender.
   Whole render: 14 pictures + sheet in 22 s (ground 12 s, figures 0.2 s).
+- 22:25 Boss raise reworked (arms up and out, face clear); stars sunk into the
+  sky so they cast no shadow; ragged mane on the beast; key light moved to the
+  side the figures face (the face was olive grey in shadow); beast hide lighter.
+- 22:30 test_cubes.py: 12 plants rejected; regression tests for the two real
+  defects (hex colour read as a comment; mirror dropped grid blocks), each
+  shown failing on the old code. `--engine cycles` added and timed (0.4 s a
+  figure, 4.3 s the boss, 6.8 s the card; Eevee 0.17 / 0.35-0.8 / 1.9).
+- 22:35 Rendered from nothing (pictures/ and sheet.png deleted): 14 pictures +
+  sheet in 21 s. report.md was refused by the session's file guard (subagents
+  may not write report files); its content went to the coordinating session.

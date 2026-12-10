@@ -2,8 +2,8 @@
 # ore shards along its spine and in its eyes. Four legs, faces +x.
 model beast
 include palette
-colour hide     #45546a
-colour hidedk   #323d4f
+colour hide     #53647b
+colour hidedk   #3a4659
 colour belly    #6b7b8f
 vary 0.06
 stand frontR frontL hindR hindL
@@ -24,6 +24,11 @@ box   1 20 -4  7 2 8  moss
 box  -1 16 4   3 2 1  mossdk
 box   5 18 4   3 2 1  mossdk
 box  -2 15 -5  2 2 10 mossdk
+box   1 14 4   2 2 1  mossdk       # mane hangs ragged on the flanks
+box   4 15 4   1 1 1  mossdk
+box   7 14 4   2 2 1  moss
+box   1 14 -5  2 2 1  mossdk
+box   7 14 -5  2 2 1  moss
 box -12 17 -1  2 3 2  ore          # spine shards, tallest at the shoulder
 box  -8 17 -1  2 4 2  ore
 box  -4 18 -1  2 4 2  ore

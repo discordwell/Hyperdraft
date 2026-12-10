@@ -11,7 +11,7 @@ miner_walk4  miner walk4
 beast_idle   beast idle
 beast_lunge  beast lunge
 boss_idle    boss idle
-boss_slam    boss slam
 boss_raise   boss raise
+boss_slam    boss slam
 ground       ground
 card         card bite
