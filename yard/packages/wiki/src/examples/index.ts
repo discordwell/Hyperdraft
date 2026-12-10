@@ -165,15 +165,15 @@ const hunchAndFloor: Example = {
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Fire: 5 damage to you" }, { check: "incoming", is: 5 }] },
+    { expect: [{ check: "intent", actor: "scene", is: "Smoke: 5 damage to you" }, { check: "incoming", is: 5 }] },
     // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
     { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 65 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Fire: 5 damage to you" }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Smoke: 5 damage to you" }] },
     // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 8 at once.
     endTurn("Snoop", "CaseFile"),
     { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 57 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 8 damage to you" }, { check: "incoming", is: 8 }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Flames: 8 damage to you" }, { check: "incoming", is: 8 }] },
     // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
     endTurn("Jab", "CrossRef"),
     { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 62 }, { check: "gold", is: 114 }] },
@@ -325,7 +325,7 @@ const studyRewrite: Example = {
     { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
     { afterEnemyTurn: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "meter", is: 1 }] },
     // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down himself, still feeding the fire.
-    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }] },
     endTurn("Snoop"),
     // The lamps go down: step 1 now takes lens only, and keeps the 1 already on it.
     { afterEnemyTurn: [{ check: "case", steps: [[1, 4], [0, 2]] }, { check: "meter", is: 2 }] },

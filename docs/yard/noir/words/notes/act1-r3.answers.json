@@ -1,0 +1,234 @@
+{
+ "rows": [
+  {
+   "key": "leadHooks[a1_8b_a_wedding_band]",
+   "new": "Ida Pruitt pawned her wedding ring at Sorkin's to pay the Ragman.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 25): \"He\" could be Sorkin or the Ragman, and \"ticket\" read first as Dot's train ticket; plain talk the cobbler or any bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 25, runner-up worst): two facts and a stranger's name for Ida; one name for her (VOICE rule 5), and the tickets are the fight's first step and the shelves' tied tickets"
+  },
+  {
+   "key": "leadHooks[a1_4_gray_homburg]",
+   "new": null,
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 39): a car that \"sleeps\" and \"a new padlock on an old door\" were writing, not talk; the brakeman, of the man in gray from his close. Revision 3: cold read r2 (cold2/act1.r2.md 39, worst line 3): \"He\" had no one to point at; cut, since the title says it (VOICE screen table) and the brakeman's face is in the corner straight after his close; the padlock is the fight's first step and its picture"
+  },
+  {
+   "key": "leadHooks[a1_3b_the_brakemans_tab]",
+   "new": "The brakeman at the yards saw something under the water tower. He's been drunk ever since.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 62): \"drinking to a pair of empty boots\" was a writer's picture; the boots now stand under the tower in the fight's picture. Revision 3: cold read r2 (cold2/act1.r2.md 62): \"the night brakeman down at the yards ... and he's been drinking ever since\" was the cards' one long shape; two plain sentences, as the reader would say it"
+  },
+  {
+   "key": "leadHooks[a1_6b_the_cigar_box]",
+   "new": "Every Friday two hoods clean out the cigar box at the newsstand on Ninth.",
+   "why": "revision 2: \"and he has to watch them count it\" was a sting on the last beat (rule 4); plain talk any street bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 65, could-go): the \"and\" tail went; his lost leg is the picture now (a crutch against the stand)"
+  },
+  {
+   "key": "leadHooks[a1_7_tar_street]",
+   "new": "There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?",
+   "why": "plain talk Ida or any Flats bringer can say; it names Lottie as Dot's friend, as the Fire Bell does. Revision 3: cold read r2 (cold2/act1.r2.md 68, worst line 4): Ida talked like a newspaper; she asks, as VOICE.md has her, and the house number went; the fire company arguing out front is the card's picture"
+  },
+  {
+   "key": "content.leads[a1_7_tar_street].cold.says",
+   "new": "The Jungle Under the Viaduct gets one more enemy.",
+   "why": "the cold mark's tooltip, plain; \"the act's midpoint case\" was a workshop word (rule 7), and the midpoint is always the Jungle. Revision 3: cold read r2 (cold2/act1.r2.md 68, worst line 5): \"Goon\" read as a stranger's word; the cost in plain words, as the letter's cold mark says its own"
+  },
+  {
+   "key": "leadHooks[street_shell_game_act1]",
+   "new": "Nobody ever wins at that shell game on Cable and Ninth.",
+   "why": "plain talk any street bringer can say; was Augie's note. Revision 3: cold read r2 (cold2/act1.r2.md 71): the cards' one shape; one sentence; the muscle's length of pipe is the fight's picture"
+  },
+  {
+   "key": "leadHooks[street_coal_cellar_act1]",
+   "new": "The furnace has been out all week at 40 Tar Street.",
+   "why": "plain talk any Flats bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 72): the cards' one shape; the title says the rats and the super says he won't go down, so the card says only what neither does"
+  },
+  {
+   "key": "leadHooks[street_two_drunks_act1]",
+   "new": null,
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 74): \"stevedores\" was guessed; plain talk any docks bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 74): cut, since the title says it (VOICE screen table); the card's picture is the two of them outside the Anchor with the crowd laying money"
+  },
+  {
+   "key": "leadHooks[street_paddy_wagon_act1]",
+   "new": "A railroad cop's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.",
+   "why": "plain talk any bringer can say; \"yard bull\" and \"the Fourth\" were words a newcomer cannot read (rule 5). Revision 3: cold read r2 (cold2/act1.r2.md 75): \"and somebody's called the wagon\" went; the title says the wagon"
+  },
+  {
+   "key": "leadHooks[street_ragmans_cart_act1]",
+   "new": "A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine.",
+   "why": "plain talk Doc or any docks bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 76): the cards' one shape; it opens on who wants something now (VOICE rule 2)"
+  },
+  {
+   "key": "leadHooks[street_jungle_coffee_act1]",
+   "new": "Somebody's been taking the coffee since the new man came.",
+   "why": "plain talk the road kid or any jungle bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 77): the cards' one shape, and a list of three; one sentence, and Tuesday's \"That's him, Sloane\" in the fight says the rest"
+  },
+  {
+   "key": "leadHooks[street_trolley_dips_act1]",
+   "new": "The motorman on the Cable Street trolley takes a quarter to look the other way.",
+   "why": "plain talk any street bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 78, worst line 2): a summary in the cards' one shape; the title says the pickpockets, so the card says only the motorman's quarter"
+  },
+  {
+   "key": "leadHooks[a1_1_wine_cellar]",
+   "new": "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
+   "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth"
+  },
+  {
+   "key": "leadHooks[a1_1b_the_cook_wont_go_down]",
+   "new": "This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?",
+   "why": "first-run.new.md screen 65, as written; Mrs. Daly on the telephone, her face in the corner. Revision 3: cold read r2 (cold2/act1.r2.md 57 and the machine list): \"I can hear her, and the rats, and I'm not going down after either\" was a run of three with a turn; she asks, and the title says she won't go down (first-run.new.md 65 changed for this fault)"
+  },
+  {
+   "key": "leadHooks[a1_midpoint_the_jungle_under_the_viaduct]",
+   "new": "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop around. Come anyhow.",
+   "why": "first-run.new.md screen 45, as written; Old Tuesday, his name under his face the first time. Revision 3: cold read r2 (cold2/act1.r2.md 20 and terms): \"the jungle\" came in speech before the card's picture taught it; the card's title and its picture of the camp teach it (first-run.new.md 45 changed for this fault)"
+  },
+  {
+   "key": "content.cases[night_court].opening.says",
+   "new": "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.",
+   "why": "the desk sergeant, who knew Augie, tells him why to hurry (rule 2); \"June Lacey's on the bench\" named a stranger the player had not met (rule 5), and her plate names her now. Revision 3: cold read r2 (cold2/act1.r2.md 1 and terms): \"the Lacey girl\" and \"the Pruitt girl\" were two more names for two people; June's plate names her, and Dot is Dot Pruitt everywhere"
+  },
+  {
+   "key": "noirStory.cases[fulton_street_at_dawn].cracked[0]",
+   "new": "She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it.",
+   "why": "the kid with her scarf speaks the close; STORY.md 6.1's one changed fact: Dot lifted the Ragman's own book. Revision 2: cold read 2 (cold2/act1.r1.md 56): \"fence\" was guessed, and \"the lock on the Ragman's wrist chain\" named a chain nobody had seen; the same close either way. Revision 3: cold read r2 (cold2/act1.r2.md 56 and terms): the book was never said to be anything; \"book of debts\" says what it is, and every crook after it says why it matters"
+  },
+  {
+   "key": "noirStory.cases[fulton_street_at_dawn].passed[0]",
+   "new": "She give me the scarf, honest. She picked the Ragman's book of debts right off his wrist, and now every crook in town is after it.",
+   "why": "revision 2: the same close either way (cold read 2 (cold2/act1.r1.md, machine tells: the two read as one sentence reshuffled); the gutter is the picture. Revision 3: cold read r2 (cold2/act1.r2.md 56): the same as row 136"
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Day 9] #2",
+   "new": "Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning.",
+   "why": "the plan's day-9 news, said by the boy from Tuesday's fire at the door (rule 1: a face beside every line), with a cage chalked on the door frame. Revision 2: cold read 2 (cold2/act1.r1.md 84): a boy from the jungle would not say \"the Pruitt girl\". Revision 3: cold read r2 (cold2/act1.r2.md 84): \"and his book with her\" was unclear (whose book?) and named a book a run without Fulton Street never met; the book on the Ragman's wrist in every boss form's first frame shows he has it back"
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Cracked]",
+   "new": "The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it"
+  },
+  {
+   "key": "plan:STORY.md §5.1 [Passed]",
+   "new": "The Ragman taught her that. He teaches the lucky ones to pick pockets, and the rest go up Crown Hill and don't come back. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477"
+  },
+  {
+   "key": "noirStory.cases[the_roofs].cracked[0]",
+   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
+   "why": "revision 2: the plan's close in every form, rewritten. cold read 2 (cold2/act1.r1.md 48, worst line 2): the built close (Dot traded the book to the Ragman; he sold it to Dunne's people) contradicted Fulton Street (she lifted the Ragman's own book off his wrist, STORY.md 6.1), the plan's day 9, and the seams' Act 1 closing, where Augie burns the book he took off the wrist; it also brought in Dunne and the Cut cold. BUILD.md C1 rewrites this same key. \"Note\" read as a letter, so \"Ida Pruitt's paper\" (her name and her own word for it in the intro; it reads whether or not Dot stands there); the Ragman dying and laughing, his book in Augie's hand, is the picture (first-run.new.md 113 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 48, 88 and the machine list): a dying villain explaining the plot in one tidy sentence, and \"the Hill\" untied; now he mocks the man who beat him, as he talks (VOICE.md), and the facts come out in the dare: the money was not his, and her paper is on Crown Hill (the map's name)"
+  },
+  {
+   "key": "noirStory.cases[sorkins_vault].cracked[0]",
+   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
+   "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
+  },
+  {
+   "key": "noirStory.cases[the_ledger_cage].cracked[0]",
+   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
+   "why": "the same close in every form (row 118). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
+  },
+  {
+   "key": "plan:STORY.md §5.1 [The close, for all three (41 words)]",
+   "new": "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper.",
+   "why": "the plan's close, the same words as the built keys it rewrites (rows 118, 450, 471); Dot out of the cage on her own feet with her tin back, not taking the hand Augie holds out, and the book off his wrist in his other hand are the picture; Augie's narration went (rule 3: Act 1 has two). Revision 3: cold read r2 (cold2/act1.r2.md): the same close as row 118"
+  },
+  {
+   "key": "noirStory.cases[the_school_on_cable_street].cracked[0]",
+   "new": "He didn't say a word till we got to his mother's stop.",
+   "why": "first-run.new.md screen 92, as written; one of Augie's two lines in Act 1, beside his portrait; Stanley's question follows (new:school-close:stanley). Revision 3: cold read r2 (cold2/act1.r2.md 70, and cold2/act1.r1.md 421): both readers heard no one saying it; it stays Augie's narration (WORDS rule 1, a line told across a table; VOICE rule 3), now in the words a man telling it would use, with himself on the trolley; first-run.new.md 92 and VOICE.md still quote the old wording"
+  },
+  {
+   "key": "content.cases[the_roofs].beats[2].steps[the_ledgers_last_page].name",
+   "new": "The book on his wrist",
+   "why": "revision 2: one name for the Ragman's book, as his move Open the Book and the lines say it (the reader took \"the Ledger\" for three things); in the plan this step becomes the book on his wrist. Revision 3: cold read r2 (cold2/act1.r2.md 47 and terms): which book was never said; the plan's own name for this step (STORY.md 5.1, the boss steps), and the book on its chain at his wrist is in the first frame"
+  },
+  {
+   "key": "content.cases[the_ledger_cage].beats[2].steps[dots_page].name",
+   "new": "The book on his wrist",
+   "why": "kept: a plain step name. Revision 3: cold read r2 (cold2/act1.r2.md terms): one name for the Ragman's book in every form, the plan's"
+  },
+  {
+   "key": "content.enemies[ragman].pattern.actions[open_the_ledger].name",
+   "new": "Call a Debtor",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md, worst line 4 and terms): \"the Ledger\" is the newspaper; his book is what he carries. Revision 3: cold read r2 (cold2/act1.r2.md 47 and terms): \"Open the Book\" did not say what it does (a Debtor comes); named like Sal's Call the Boys"
+  },
+  {
+   "key": "content.enemies[ragman].pattern.actions[call_in_a_debt].name",
+   "new": "Call Another Debtor",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md machine list): office words that did not say what it does (one more Debtor)"
+  },
+  {
+   "key": "content.enemies[ragman].pattern.actions[count_it_twice].name",
+   "new": "Two Hooks",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md machine list): office words that did not say what it does (his hooked pole, twice), named like the Peacoat's Two Swings"
+  },
+  {
+   "key": "content.enemies[ragman].pattern.actions[foreclose].name",
+   "new": "Collect",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md terms): \"Foreclose\" was a bank's word; a moneylender collects, once for each Debtor, and the number shows how many"
+  },
+  {
+   "key": "content.enemies[mack].pattern.actions[patience].name",
+   "new": "Hang Back",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md 81 and the machine list): \"Patience\" gave no hint; he hangs back behind his Block"
+  },
+  {
+   "key": "content.cases[rats_in_the_coal_cellar_act1].scene.pattern.actions[chute_blocked].name",
+   "new": "Boarded up",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md 72 and terms): \"Scratching\" read as an enemy or a status; it is the room's turn once the chute is blocked, and nothing comes up"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act1].scene.pattern.actions[a_round].name",
+   "new": "A drink for you",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md 74 and terms): \"A Round\" read as a boxing round; the crowd hands Augie a drink"
+  },
+  {
+   "key": "content.cases[two_drunks_swinging_act1].scene.pattern.actions[bets].name",
+   "new": "Laying bets",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md 74 and terms): \"Bets\" alone was a bare noun; the crowd's turn that does nothing"
+  },
+  {
+   "key": "content.cases[a_truck_off_pier_nine_act1].scene.name",
+   "new": "The Lake",
+   "why": "kept: a plain room name the picture shows. Revision 3: cold read r2 (cold2/act1.r2.md could-go, the machine list): \"The Cold Water\" over \"Cold water\" was one name twice; the room is the lake, its move the cold water"
+  },
+  {
+   "key": "noirStory.cases[sorkin_writes_everything_down].cracked[0]",
+   "new": "The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.",
+   "why": "revision 2: cold read 2 (cold2/act1.r1.md 28): it answered a question nobody asked aloud; \"The silver?\" answers the step Who buys the silver, which is Augie's question, and the back room's shelves of pawned silver are the picture. \"Who am I to ask?\" went. Sorkin speaks the close (first-run.new.md 25 changed for this fault). Revision 3: cold read r2 (cold2/act1.r2.md 28, could-go): stands; it answers the fight's own step Who buys the silver, the shelves of pawned silver now show what silver, and a run that reaches Pier Nine sees the same silver in the League's crates"
+  },
+  {
+   "key": "noirStory.cases[sorkin_writes_everything_down].swap[0].then.cracked[0]",
+   "new": "The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.",
+   "why": "the same close as row 26; when the runner got away, row 248 follows it. Revision 3: cold read r2 (cold2/act1.r2.md): stands, as row 26"
+  },
+  {
+   "key": "content.flags[cufflink].meaning",
+   "new": "You took a cufflink off Mr. Ashworth's desk.",
+   "why": "the game's own words, to 'you' (rule 7); revision 2: one name for the house, and the cufflink is painted on the desk. Revision 3: cold read r2 (cold2/act1.r2.md 82, could-go): stands; it is the record of what the study's optional step paid, and it pays in Act 1: the Ragman's first move becomes Hesitate, with the cufflink on Augie's cuff in the boss's first frame"
+  },
+  {
+   "key": "content.enemies[ragman].pattern.actions[hesitate].name",
+   "new": "Hesitate",
+   "why": "kept: a plain intent name. Revision 3: cold read r2 (cold2/act1.r2.md terms): stands; it is the rules' own name for a move that does nothing, the word Bluff and Everybody Freeze print"
+  },
+  {
+   "key": "content.enemies[debtor].name",
+   "new": "Debtor",
+   "why": "kept: a plain name, understood cold. Revision 3: cold read r2 (cold2/act1.r2.md terms): stands; a plain word, and the Ragman calling them (Call a Debtor) and the step Read out their debts say why they fight for him"
+  },
+  {
+   "key": "content.enemies[butler].pattern.actions[feeds_the_fire].name",
+   "new": "Feed the Fire",
+   "why": "the same form as the other intents. Revision 3: cold read r2 (cold2/act1.r2.md 11, terms): stands; a move's name shows over the man who makes it, so the butler's face says whose; act1.read.md now shows the two as his moves"
+  },
+  {
+   "key": "content.enemies[butler].pattern.actions[turns_down_the_lamps].name",
+   "new": "Turn Down the Lamps",
+   "why": "the same form as the other intents. Revision 3: cold read r2 (cold2/act1.r2.md): stands, as row 501"
+  },
+  {
+   "key": "content.cases[big_sals_back_office].beats[0].steps[talk_terms].name",
+   "new": "Talk terms",
+   "why": "first-run.new.md screen 57, as written. Revision 3: cold read r2 (cold2/act1.r2.md could-go): stands; the reader kept it"
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/staging/close.numbers_man.png",
+ "prompt": "The reference images show the people in this picture: the first shows the huge man in the camel overcoat and grey fedora. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. The last reference image is an earlier painting of this same picture: keep its layout, its light, its colours and everyone and everything in it where they are, and change only this: the two crouching men in suits are gone and the pavement where they were is empty; the spilled betting slips are fewer, about eight, and each one larger, about the size of a playing card, plain blank white with nothing written on it, one of them lying flat and square to us at the front of the picture; the huge man in the camel overcoat stays in the lit doorway exactly as he is. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a barbershop's doorway on a slum street at night in 1931. In front, a man's battered hat lies upturned on the pavement and about eight white paper betting slips have spilled from it, each the size of a playing card and a plain blank white face with nothing written on it, room for three figures, one of them lying flat and square to us at the front; nobody stoops or crouches over them; behind them, in the barbershop's lit doorway beside its striped pole, a huge man in a pale camel overcoat over a wine-red suit and a grey fedora stands with his thumbs in his waistcoat, amused; the slips are the focal point. The lit doorway at the upper left is the one light source, a clear cream, never orange or amber. The ground is the street's upper storeys, a strong rose-magenta; the shadows a deep wine red.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.big_sal.png",
+   "sha256": "29c38b70af217d9f78400afd21c1834e1584c01f0b05a571865732aba4060078"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/rejected/B/close.numbers_man.a1.png",
+   "sha256": "8701945d739a5f58e5fd822e391ad659609c3a5f3c9f873059b718dd65b74371"
+  }
+ ],
+ "width": 1671,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "8c45a6ffc3e4cc1848891458f12670455bc71f3c31388624eebacbfb98f54887",
+ "generation_id": "4ce73df5-75a2-46f2-94a9-596672109a16",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T12-47-52-01a25c22-2b88-7c52-886d-7c8c60797ec8.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c22-2b88-7c52-886d-7c8c60797ec8/exec-e3847432-1921-4707-a157-cce6746e30d9.png",
+ "wall_seconds": 63.3,
+ "tool_seconds": 30.2
+}

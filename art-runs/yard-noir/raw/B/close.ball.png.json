@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.ball.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the lean gentleman in the grey homburg, grey overcoat and grey gloves, the second shows this place, a gilded ballroom: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a gilded ballroom in 1931 with its lights out, emptied. A lean gentleman in a grey homburg and a grey overcoat steps into a tall gilt mirror, half of him already through the glass and gone, the folded papers under his arm, his grey-gloved hand on the carved frame, his face turned into the glass and not seen; he is the focal point. Behind, the tall French doors stand open on the night where the guests have gone, and a small dance band of four in evening dress still plays on its stand. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the gilt. The ground is the ballroom's walls, a strong pallid lilac going to bruised plum; the gilt a sickly bile chartreuse.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.the_civic_improvement_ball.png",
+   "sha256": "64ce398f51d33d7d286ec5f9f55b9f30ffc4e50d6ae45d9d9084a6cabdf95d38"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/char.ashworth.idle.png",
+   "sha256": "e391169c3c2da8639256dc1e159b0cc3f63bba74b9c880eefd6327dadef5d900"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "ce9a36faad49180d4f37b9d15ec1010e6d194ffa36bd720c7284f34693ad044e",
+ "generation_id": "f02a3ecf-5d0a-4141-bdf2-2efa20178ec4",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-35-33-01a25bdf-f4de-7660-89ee-40b2ad7f7bc5.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bdf-f4de-7660-89ee-40b2ad7f7bc5/exec-b6f8abbc-abf3-4343-a6b6-369221ddb21d.png",
+ "wall_seconds": 76.9,
+ "tool_seconds": 37.6
+}

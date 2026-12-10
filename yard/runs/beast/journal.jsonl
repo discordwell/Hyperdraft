@@ -143,3 +143,5 @@
 {"at":"2026-12-10T09:54:25.307Z","key":"merge|T2|r3","event":"merge","stage":"T2","round":3,"commit":"5bc7e168dbd5aa2836c403dc5e4ad0903eeaf21e","outcome":"passed"}
 {"at":"2026-12-10T09:54:25.307Z","key":"note-taken|LN15","event":"note","row":"LN15","state":"taken","by":["T2 r3 p0"]}
 {"at":"2026-12-10T09:54:25.307Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-10T10:30:46.322Z","key":"note|LN16","event":"note","row":"LN16","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-10T10:30:57.461Z","key":"started|T6|r1|p0|wf_df96b946-fe2","event":"started","stage":"T6","round":1,"part":0,"work":"several","run":"wf_df96b946-fe2"}

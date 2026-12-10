@@ -181,11 +181,7 @@ function KeywordTip(props: { readonly k: Keyword }) {
       <span className="display" style={{ fontSize: "var(--fs-lg)", display: "block" }}>
         {props.k.name}
       </span>
-      {props.k.rules.map((r) => (
-        <span key={r.n} style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          {r.text} <span className="display small">RULE {r.n}</span>
-        </span>
-      ))}
+      <span style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>{props.k.short}</span>
     </span>
   );
 }
@@ -422,7 +418,7 @@ export function Card(props: CardProps) {
           {marks?.miss === "misses" ? (
             <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
           ) : marks?.miss === "paid" ? (
-            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw rolled it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
+            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (typeWord || props.temporary === true) && (
@@ -475,7 +471,7 @@ export function Card(props: CardProps) {
 function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
   const m = props.marks;
   const w = words("dead");
-  const tip = useTip(m.deadSpendsWild ? { title: w.title, line: "Its symbols are dead this turn. Rosa's Tab: spent, it is 1 wild. You can still play it." } : w);
+  const tip = useTip(m.deadSpendsWild ? { title: w.title, line: "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it." } : w);
   const s = props.size;
   return (
     <span {...tip} data-dead-symbols={m.dead.join(" ")} role="img" aria-label={`${w.title}: ${m.dead.join(" ")}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>

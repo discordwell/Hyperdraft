@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { openDayOff } from "../../e2e/drive.ts";
 import { COVERS, KEEP_CLEAR } from "../../src/run/hub/note-place.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
-import { closedDayOffice, frameObs, frameWhere, loadFrame, loadState } from "./frames.ts";
+import { frameObs, frameWhere, loadFrame } from "./frames.ts";
 
 const note = "[data-region=margin-note]";
 
@@ -23,6 +23,8 @@ test("a fight's spend note stands inside the window at 1024 by 768", async ({ pa
   await loadFrame(page, ["turn-start", "case:wine_cellar"], { save: true });
   await hooks(page, (y) => y.settle());
   await hooks(page, (y) => y.clock.freeze());
+  // The first fight's showing comes first (BUILD-WORDS W7), then the notes.
+  await hooks(page, (y) => y.clock.advance(6400));
   // Each note before the spend clip's stands its 6 s and goes.
   for (let i = 0; i < 4 && (await page.locator(`${note}[data-note=spend]`).count()) === 0; i++) {
     await expect(page.locator(note)).toHaveCount(1);
@@ -33,30 +35,6 @@ test("a fight's spend note stands inside the window at 1024 by 768", async ({ pa
   const r = (await spend.boundingBox())!;
   expect(r.x, "the note's left edge").toBeGreaterThanOrEqual(0);
   expect(r.x + r.width, "the note's right edge").toBeLessThanOrEqual(1024);
-  expect(errors).toEqual([]);
-});
-
-test("the office's closed-day note stands inside the window at 1024 by 768", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("index.html?hooks=1");
-  await hooks(page, (y) => y.ready());
-  await hooks(page, (y) => y.setSpeed("instant"));
-  // An Act 1 office on a day no day off may be taken yet (rule 109): the cot and the lamp say CLOSED.
-  await loadState(page, closedDayOffice(["screen:office", "act:1"]), { save: true });
-  await hooks(page, (y) => y.settle());
-  await page.keyboard.press("Escape");
-  await hooks(page, (y) => y.clock.freeze());
-  for (let i = 0; i < 6 && (await page.locator(`${note}[data-note=day-off-closed]`).count()) === 0; i++) {
-    await expect(page.locator(note)).toHaveCount(1);
-    await hooks(page, (y) => y.clock.advance(6100));
-  }
-  const closed = page.locator(`${note}[data-note=day-off-closed]`);
-  await expect(closed).toBeVisible();
-  const r = (await closed.boundingBox())!;
-  expect(r.x, "the note's left edge").toBeGreaterThanOrEqual(0);
-  expect(r.x + r.width, "the note's right edge").toBeLessThanOrEqual(1024);
-  expect(r.y + r.height, "the note's foot").toBeLessThanOrEqual(768);
   expect(errors).toEqual([]);
 });
 
@@ -148,6 +126,8 @@ for (const size of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }, 
 
   test(`a three-enemy fight's notes stand over none of its things at ${size.width} by ${size.height}`, async ({ page }) => {
     const errors = await fresh(page, size, frameObs(["turn-start", "enemies:3"], () => true).id);
+    // The first fight's showing comes before its notes (BUILD-WORDS W7).
+    await hooks(page, (y) => y.clock.advance(6400));
     expect(await eachNoteClear(page, "the fight", `fight-${size.width}`)).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });

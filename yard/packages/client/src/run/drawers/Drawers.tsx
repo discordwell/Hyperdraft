@@ -3,9 +3,10 @@
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
 import { useEffect, useRef, useState } from "react";
-import type { CardSymbol, CardType, CardView } from "@yard/core";
+import type { CardSymbol, CardType, CardView, LeadView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
+import { noirStory } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
@@ -16,6 +17,7 @@ import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines } from "../hub/parts.tsx";
+import { useCardWords } from "../LeadCard.tsx";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -74,28 +76,23 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       return (
         <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
           <div className="col" style={{ gap: 8 }}>
-            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the Fence sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the shop sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
           </div>
         </Drawer>
       );
     case "casebook":
       return (
         <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
-          {/* The open leads in full (screen R4, 2026-12-05): a lead's card shows its picture, name and hook; its whole text is here and a click on the card. */}
+          {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
               {obs.screen.leads.map((l) => (
-                <div key={l.lead} data-casebook-lead={l.lead} className="col" style={{ gap: 4 }}>
-                  <h3 style={{ fontSize: "var(--fs-lg)" }}>{l.title}</h3>
-                  <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-                    {l.text}
-                  </p>
-                </div>
+                <CasebookLead key={l.lead} lead={l} act={act} />
               ))}
             </div>
           )}
           {obs.run.flags.length === 0 ? (
-            <p className="serif">Nothing noted yet. What Augie learns that changes a later case is written here.</p>
+            <p className="serif">Nothing yet. When you learn something that changes a later case, it goes here.</p>
           ) : (
             <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
               {[...obs.run.flags].reverse().map((f) => (
@@ -148,7 +145,7 @@ function Log() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
-  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
+  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.said ?? j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);
@@ -177,10 +174,29 @@ function Log() {
  * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
  * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
  */
+/** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
+function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
+  const words = useCardWords(props.lead.lead, props.act);
+  return (
+    <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
+      <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
+      {words.says.length > 0 && (
+        <div className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+          {words.corner !== null && <SpeakerFace speaker={words.corner} act={props.act} className="face notebook-face" />}
+          <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+            {words.says.join(" ")}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
-  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office];
+  // A passage with no words (an arrival in the office, a day off's close: pictures since BUILD-WORDS W4) has nothing to read again.
+  const passagesOf = (t: Told) => [...(t.scene === null ? [] : [t.scene]), ...t.office].filter((p) => p.lines.length > 0 || (p.answer?.lines.length ?? 0) > 0);
   const days = snap.journal.flatMap((j, i) => (j.told === undefined ? [] : [{ k: i, act: j.act, day: j.day, passages: passagesOf(j.told) }]));
   // A run resumed from a save before the journal kept its tellings: today's, rebuilt from the state, still reads.
   const last = snap.journal.findLast((j) => j.told !== undefined)?.told;
@@ -189,25 +205,31 @@ function Notebook(props: { readonly act: number }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [shown.length]);
+  // The run's premise, as Ida and Augie said it in the intro's panels, heads the notebook on every run: the words build's
+  // cold look (2026-12-09) caught one panel of four on their timer, and nothing showed them again.
+  const intro = noirStory.intro.flatMap((p) => [...(p.by !== undefined && p.line !== undefined ? [{ speaker: p.by, line: p.line }] : []), ...(p.then === undefined ? [] : [{ speaker: p.then.by, line: p.then.line }])]);
   return (
     <Drawer title="NOTEBOOK" kind="notebook">
-      {shown.length === 0 && <p className="serif">Nothing written yet.</p>}
+      <section data-notebook-intro="true" className="col" style={{ gap: 10 }}>
+        {intro.map((l, n) => (
+          <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+            <SpeakerFace speaker={l.speaker} act={props.act} className="face notebook-face" />
+            <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
+              <StoryLines lines={[l.line]} />
+            </div>
+          </div>
+        ))}
+      </section>
       {shown.map((d) => (
         <section key={d.k} data-notebook-day={`${d.act}.${d.day}`} className="col" style={{ gap: 10, marginTop: 10 }}>
           <div className="display" style={{ fontSize: "var(--fs-md)" }}>
             ACT {d.act} · DAY {d.day}
           </div>
-          {d.passages.map((p, n) => (
+          {d.passages.flatMap((p) => [{ where: p.where, speaker: p.speaker, lines: p.lines }, ...(p.answer === undefined ? [] : [{ where: p.where, ...p.answer }])]).filter((p) => p.lines.length > 0).map((p, n) => (
             <div key={n} className="row" data-notebook-passage={p.where} style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
               <SpeakerFace speaker={p.speaker} act={props.act} className="face notebook-face" />
               <div className="serif" data-words="story" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45, textTransform: "none", letterSpacing: "normal" }}>
                 <StoryLines lines={p.lines} />
-                {p.under !== undefined && (
-                  <>
-                    <hr style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
-                    <StoryLines lines={p.under} />
-                  </>
-                )}
               </div>
             </div>
           ))}

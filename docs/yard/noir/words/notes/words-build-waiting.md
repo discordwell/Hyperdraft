@@ -1,0 +1,544 @@
+# What the game still shows that the words table cuts, by the unit that takes it out
+
+Written by the words build (2026-12-09, `yard/notes/words-build-apply.md`) from `words.json` and the census at its head: every entry the table cuts (`new: null`) whose key the census still shows with its old text. `apply.ts` leaves each one standing because a screen still shows it, or its type needs it; the unit named takes it out with the screen. Re-run `node tools/words/apply.ts --check` after a unit lands: its rows leave this list.
+
+## W3 (105)
+
+- `noirStory.black`: «Start with what I signed.»
+- `noirStory.intro[0].line`: «Harrow, 1931. Hale's face on every wall. Men in every boxcar.»
+- `content.acts[0].name`: «On Account»
+- `yard/packages/client/src/run/CaseCard.tsx:21`: «Defeat»
+- `yard/packages/client/src/run/CaseCard.tsx:21:2`: «Beat them to fill it.»
+- `yard/packages/client/src/run/CaseCard.tsx:27`: «{s.charAt(0).toUpperCase()}{s.slice(1)}»
+- `yard/packages/client/src/run/CaseCard.tsx:27:2`: «A symbol this step takes.»
+- `yard/packages/client/src/run/CaseCard.tsx:42`: «Then»
+- `yard/packages/client/src/run/CaseCard.tsx:42:2`: «The next beat opens when this one is done.»
+- `yard/packages/client/src/run/CaseCard.tsx:129`: «{followed.pays[0].gold} gold»
+- `yard/packages/client/src/run/CaseCard.tsx:129:2`: «Paid when the case closes.»
+- `yard/packages/client/src/run/CaseCard.tsx:131`: «A card»
+- `yard/packages/client/src/run/CaseCard.tsx:131:2`: «Pick a card when the case closes.»
+- `yard/packages/client/src/run/CaseCard.tsx:132`: «A relic»
+- `yard/packages/client/src/run/CaseCard.tsx:132:2`: «The case pays a relic as well.»
+- `noirStory.acts[1].call.words[0]`: «Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Brin…»
+- `noirStory.cases[somebodys_been_in_her_room].opening[0]`: «Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no co…»
+- `yard/packages/client/src/run/hub/Office.tsx:157`: «Day 1 is the act's cold open. Follow it first.»
+- `yard/packages/client/src/run/hub/Office.tsx:161`: «{props.title}: closed today»
+- `yard/packages/client/src/run/hub/Office.tsx:246`: «Hint: {hint}»
+- `yard/packages/client/src/run/hub/Office.tsx:246:2`: «The symbol its case asks for most.»
+- `yard/packages/client/src/run/hub/Office.tsx:249`: «Today»
+- `yard/packages/client/src/run/hub/Office.tsx:249:2`: «Day 1 is the act's cold open.»
+- `yard/packages/client/src/run/hub/Office.tsx:253`: «FOLLOW»
+- `yard/packages/client/src/run/hub/Office.tsx:397`: «THE MAP»
+- `yard/packages/client/src/run/hub/Office.tsx:397:2`: «The map»
+- `yard/packages/client/src/run/hub/Office.tsx:406`: «GO OUT»
+- `yard/packages/client/src/run/hub/Office.tsx:406:2`: «Go out»
+- `noirStory.cases[night_court].opening[0]`: «June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman'…»
+- `noirStory.cases[fulton_street_at_dawn].opening[0]`: «Dot ran with a crew of dips off Fulton Street. They split the night's take on a stoop at dawn. One of them ha…»
+- `noirStory.cases[wine_cellar].opening[0]`: «Cook let me in the kitchen door. The maid had been down an hour, and the cellar door sticks.»
+- `noirStory.cases[wine_cellar].openingBy[a1_1b_the_cook_wont_go_down][0]`: «Mrs. Daly pointed at the cellar door with a ladle and went back to her stove.»
+- `noirStory.cases[closing_time_at_the_anchor].opening[0]`: «Haller drank at the Anchor on Pier Nine until they closed it around him. Bridget's eleven dollars was my excu…»
+- `noirStory.cases[ashworth_study].opening[0]`: «The Alderman dined at the Athenaeum on Thursdays. His housekeeper let me in by the area door and didn't watch.»
+- `noirStory.cases[chalk_on_the_water_tower].opening[0]`: «Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.»
+- `noirStory.cases[chalk_on_the_water_tower].openingBy[a1_3b_the_brakemans_tab][0]`: «I paid the brakeman's tab at the Anchor. He walked me as far as the yard fence.»
+- `noirStory.cases[the_gray_homburg].opening[0]`: «The Packard slept behind a Pier Nine warehouse. New padlock, old door. I brought a hatpin.»
+- `noirStory.cases[a_clean_pair_of_hands].opening[0]`: «Doc left the coal door open and his back turned. The floater had a number. I meant to get him a name.»
+- `noirStory.cases[ninth_street_shakedown].opening[0]`: «Friday on Ninth. The vendor saw me coming and put his cigar box under the counter.»
+- `noirStory.cases[ninth_street_shakedown].openingBy[a1_6b_the_cigar_box][0]`: «I bought a paper I didn't want and stood where the hoods would have to walk around me.»
+- `noirStory.cases[smoke_over_tar_street].opening[0]`: «Smoke out of every window of 112. The stairs had gone first. Lottie was still up there.»
+- `noirStory.cases[smoke_over_tar_street].openingBy[a1_7b_the_fire_bell][0]`: «The fire box was still ringing. No engine. Lottie was in the third-floor back.»
+- `noirStory.cases[sorkin_writes_everything_down].opening[0]`: «Sorkin's back room was behind a curtain. He saw me coming in the glass of his counter.»
+- `noirStory.cases[sorkin_writes_everything_down].openingBy[a1_8b_a_wedding_band][0]`: «I put Ida's pawn ticket on Sorkin's counter. He looked at it like it owed him money.»
+- `noirStory.cases[the_jungle_under_the_viaduct].opening[0]`: «Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes.»
+- `noirStory.cases[big_sals_back_office].opening[0]`: «Sal sees anybody who owes him. I told his boys at the door I owed him plenty.»
+- `noirStory.cases[twelve_dollars_and_a_watch].opening[0]`: «Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing.»
+- `noirStory.cases[the_school_on_cable_street].opening[0]`: «I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.»
+- `noirStory.cases[shell_game_act1].opening[0]`: «Cable and Ninth. I watched three rounds of the shells before I watched the hands.»
+- `noirStory.cases[rats_in_the_coal_cellar_act1].opening[0]`: «The super held the lantern at the top of the stairs and not one step lower.»
+- `noirStory.cases[a_truck_off_pier_nine_act1].opening[0]`: «The cab was going down nose first. The harbor police were still at lunch.»
+- `noirStory.cases[two_drunks_swinging_act1].opening[0]`: «Outside the Anchor the crowd made a ring and laid money on it.»
+- `noirStory.cases[the_paddy_wagon_act1].opening[0]`: «The drifter saw me from the boxcar and called me by my old rank.»
+- `noirStory.cases[the_ragmans_cart_act1].opening[0]`: «Two streets from the widow, a cart piled with other men's coats.»
+- `noirStory.cases[coffee_in_the_jungle_act1].opening[0]`: «Tuesday pointed with his chin at a man alone by his own fire.»
+- `noirStory.cases[dips_on_the_trolley_act1].opening[0]`: «I rode the Cable Street car to the end of the line, standing.»
+- `noirStory.cases[the_roofs].opening[0]`: «Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain.»
+- `noirStory.cases[sorkins_vault].opening[0]`: «Sorkin's tickets put the Ragman's vault under his loft. I went in under it.»
+- `noirStory.cases[the_ledger_cage].opening[0]`: «Every debt in the Flats was written down in the Ragman's loft. I went up to read mine.»
+- `content.acts[1].name`: «Black Water»
+- `noirStory.acts[2].call.words[0]`: «The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come …»
+- `noirStory.cases[last_call_at_the_gilded_bell].opening[0]`: «Rosa's redhead checked coats at the Gilded Bell, and the cops were coming tonight. I got there at a quarter t…»
+- `noirStory.cases[crates_off_the_molly_b].opening[0]`: «Pier Nine on a Tuesday, the dock lights out. The *Molly B.* rode low for a boat full of fish.»
+- `noirStory.cases[crates_off_the_molly_b].openingBy[a2_1b_the_fish_trucks][0]`: «I followed the fish trucks back to where they loaded: Pier Nine, lights out, and the *Molly B.*»
+- `noirStory.cases[the_steward_in_the_footing].opening[0]`: «Walt Pacek's widow said the site office kept its own hours. So did I.»
+- `noirStory.cases[glass_plates].opening[0]`: «Emil Ostrow photographed every heading for the city, on glass. Dunne's men had found his darkroom before I di…»
+- `noirStory.cases[rosa_hears_things].opening[0]`: «Rosa poured me into the back room's empty chair. The bookkeeper dealt me in like I was money.»
+- `noirStory.cases[rosa_hears_things].openingBy[a2_3b_the_sergeants_game][0]`: «The sergeant gave me his chair and a pension's worth of advice. Rosa kept the bottle moving.»
+- `noirStory.cases[the_hill_account].opening[0]`: «The Lantern Row Savings Bank after hours. The night man used to box, and told me so.»
+- `noirStory.cases[section_four].opening[0]`: «Section Four. The company's guard had a rifle and his orders. The men under the fall had a pipe and a hammer.»
+- `noirStory.cases[union_hall_thursday_night].opening[0]`: «Local 12's hall on a Thursday. Dunne's men stood along the walls with their arms folded. Nobody had the floor.»
+- `noirStory.cases[the_deacons_furnace].opening[0]`: «The Coyle Brothers bottling plant, the furnace door open. The Deacon was reading Lamentations, chapter one.»
+- `noirStory.cases[pour_night].opening[0]`: «Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late.»
+- `noirStory.cases[bennys_envelope].opening[0]`: «Benny had the corner table at the Bell and an envelope half out of his pocket. Two men stood behind him.»
+- `noirStory.cases[the_policy_writer_act2].opening[0]`: «The policy writer worked the corner by the barbershop, slips in his hat and a Coyle man at his elbow.»
+- `noirStory.cases[the_tunnel_mouth_act2].opening[0]`: «The tunnel mouth at night, lamps on wires, crates coming up hand over hand.»
+- `noirStory.cases[rye_under_the_bread_act2].opening[0]`: «The bakery truck was going down nose first and the bread was floating. The rye wasn't.»
+- `noirStory.cases[the_wake_at_the_anchor_act2].opening[0]`: «The wake had the bootlegger by the collar. Nobody had the dead man's brother by the arm.»
+- `noirStory.cases[the_raid_wagon_act2].opening[0]`: «The wagon's doors were open, and Rosa was halfway to them, telling the dry squad about her rights.»
+- `noirStory.cases[the_bag_man_act2].opening[0]`: «Friday on Lantern Row. Two bags, one man carrying both, and the night man waiting under the bell.»
+- `noirStory.cases[coffee_on_the_picket_line_act2].opening[0]`: «The old sandhog at the burn barrel didn't look up. The scabs were drinking his coffee.»
+- `noirStory.cases[rye_on_the_trolley_act2].opening[0]`: «The Cable Street car, two men and four suitcases, and every suitcase clinked on the turns.»
+- `noirStory.cases[sluice_gate_nine].opening[0]`: «Dunne opened Sluice Gate Nine to drown his books. The water was already moving.»
+- `content.acts[2].name`: «The Long Night»
+- `noirStory.acts[3].call.words[0]`: «The lamp outside my window lit itself at dusk. Nobody climbed the pole.»
+- `noirStory.cases[the_civic_improvement_ball].opening[0]`: «A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playi…»
+- `noirStory.cases[the_man_in_the_rain].opening[0]`: «Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his ch…»
+- `noirStory.cases[the_man_in_the_rain].openingBy[a3_1b_tuesdays_tally][0]`: «Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved.»
+- `noirStory.cases[the_lamplighters_round].opening[0]`: «Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their liv…»
+- `noirStory.cases[the_lamplighters_round].openingBy[a3_2b_the_kessler_lamp][0]`: «The new lamp stood where the water tower's shadow used to fall. The lamplighters were early.»
+- `noirStory.cases[stop_press].opening[0]`: «The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards.»
+- `noirStory.cases[the_reading_room].opening[0]`: «The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were li…»
+- `noirStory.cases[ashworths_mirrors].opening[0]`: «The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gra…»
+- `noirStory.cases[the_athenaeum_choir].opening[0]`: «The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back.»
+- `noirStory.cases[every_death_in_harrow].opening[0]`: «The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling.»
+- `noirStory.cases[the_shell_game_act3].opening[0]`: «The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose.»
+- `noirStory.cases[rats_in_the_coal_cellar_act3].opening[0]`: «The super held the lantern at the top of the stairs again. This time the rats were coming up.»
+- `noirStory.cases[a_truck_off_pier_nine_act3].opening[0]`: «Another truck off Pier Nine, nose first. A laundry truck, riding high.»
+- `noirStory.cases[two_drunks_swinging_act3].opening[0]`: «Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's ro…»
+- `noirStory.cases[the_paddy_wagon_act3].opening[0]`: «The drifter saw me and called me by my old rank. The black wagon had no markings at all.»
+- `noirStory.cases[the_dead_cart_act3].opening[0]`: «Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside.»
+- `noirStory.cases[coffee_in_the_jungle_act3].opening[0]`: «Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how.»
+- `noirStory.cases[the_last_car_up_the_hill_act3].opening[0]`: «The last car up Crown Hill, two men in black, and one passenger who didn't know yet.»
+- `noirStory.cases[the_spur].opening[0]`: «Pacek's tunnel ran to no station. I walked it to the end and found the station, and Dot on its dais.»
+- `noirStory.cases[the_long_stair].opening[0]`: «Under Crown Hill, at the foot of the League's stair. Hale waited by the mirror, and Dot stood on the dais in …»
+
+## W4 (114)
+
+- `yard/packages/client/src/run/hub/Close.tsx:206`: «OFFICE»
+- `yard/packages/client/src/run/hub/Close.tsx:206:3`: «Home, over the shoe repair.»
+- `yard/packages/client/src/run/hub/Office.tsx:147`: «CLOSED»
+- `yard/packages/client/src/run/hub/Office.tsx:151`: «CLOSED»
+- `yard/packages/client/src/run/hub/Office.tsx:165`: «CLOSED»
+- `yard/packages/client/src/run/hub/Office.tsx:177`: «OF {DAYS_PER_ACT}»
+- `yard/packages/client/src/run/hub/Office.tsx:477`: «I read it to her. Not the last line.»
+- `yard/packages/client/src/run/hub/Office.tsx:480`: «“Keep it, Mr. Sloane. I won't have it in the house.”»
+- `yard/packages/client/src/run/hub/dayoff.tsx:115`: «CLOSED»
+- `yard/packages/client/src/run/hub/dayoff.tsx:125`: «CLOSED»
+- `yard/packages/client/src/run/hub/dayoff.tsx:143`: «CLOSED»
+- `yard/packages/client/src/run/hub/dayoff.tsx:155:2`: «LOOKING»
+- `noirStory.acts[1].caption`: «Cable Street. Ida's carbon on the blotter, my name on it.»
+- `noirStory.leads[a1_1_wine_cellar].what[0]`: «The Ashworths' maid went down for the Alderman's wine an hour ago and hadn't come up. Cook said the rats were…»
+- `noirStory.leads[a1_1b_the_cook_wont_go_down].what[0]`: «Mrs. Daly, who cooks for the Ashworths, could hear the maid down in the cellar, and the rats. She wasn't goin…»
+- `noirStory.leads[a1_3_chalk_on_the_water_tower].what[0]`: «Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it wer…»
+- `noirStory.leads[a1_3b_the_brakemans_tab].what[0]`: «The night brakeman at the Kessler yards was drinking to a pair of empty boots under the water tower. He'd see…»
+- `noirStory.leads[a1_6_ninth_street].what[0]`: «Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.»
+- `noirStory.leads[a1_6b_the_cigar_box].what[0]`: «The newsstand man on Ninth left a leg at the Marne. Two hoods took his week out of a cigar box every Friday.»
+- `noirStory.leads[a1_7_tar_street].what[0]`: «Smoke over Tar Street. Number 112, where Lottie Brandt boards, Dot's last friend. The fire company was out fr…»
+- `noirStory.leads[a1_7b_the_fire_bell].what[0]`: «The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back.»
+- `noirStory.leads[a1_8_sorkin_writes_everything_down].what[0]`: «Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebod…»
+- `noirStory.leads[a1_8b_a_wedding_band].what[0]`: «Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my…»
+- `noirStory.leads[a1_midpoint_the_jungle_under_the_viaduct].arrives[0]`: «Old Tuesday climbed my stairs, which he never does. A red-haired girl had slept four nights in the jungle und…»
+- `noirStory.leads[a1_9_big_sal].arrives[0]`: «A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind …»
+- `noirStory.leads[a1_9_big_sal].soured[0]`: «Sal heard I was coming and doubled the boys at his door.»
+- `noirStory.leads[a1_9_big_sal].add[0].then`: «Sal had heard a precinct man was asking.»
+- `noirStory.leads[a1_10_twelve_dollars_and_a_watch].arrives[0]`: «The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a…»
+- `noirStory.leads[a1_10_twelve_dollars_and_a_watch].soured[0]`: «The Peacoat signed on a coal boat, jumped ship, and came back. He'd heard.»
+- `noirStory.leads[a1_10_twelve_dollars_and_a_watch].add[0].then`: «The notes were about men like Joe Mercer.»
+- `noirStory.leads[a1_11_the_school_on_cable_street].arrives[0]`: «Mrs. Kowalczyk on my landing in her church hat. Her Stanley, nineteen, a bantamweight, hadn't been home in ni…»
+- `noirStory.leads[a1_11_the_school_on_cable_street].soured[0]`: «The Professor moved his school one cellar over and doubled the lookouts.»
+- `noirStory.leads[street_shell_game_act1].what[0]`: «A shell game on Cable and Ninth drew a crowd that never won. The shell man's friend carried a pipe.»
+- `noirStory.leads[street_coal_cellar_act1].what[0]`: «The super at 40 Tar Street couldn't light the furnace for the rats. The tenants were burning their chairs.»
+- `noirStory.leads[street_truck_off_the_pier_act1].what[0]`: «A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after…»
+- `noirStory.leads[street_two_drunks_act1].what[0]`: «Two stevedores were swinging at each other outside the Anchor, over a woman neither had met. The crowd was be…»
+- `noirStory.leads[street_paddy_wagon_act1].what[0]`: «A yard bull had a drifter against a boxcar at the Kessler yards. The drifter said he knew me from the Fourth.»
+- `noirStory.leads[street_ragmans_cart_act1].what[0]`: «A picker lifted a dead man's burial coat off a bench on Pier Nine. His widow wanted it back.»
+- `noirStory.leads[street_jungle_coffee_act1].what[0]`: «A new man in the jungle wouldn't share his fire or his name, and the coffee had gone short.»
+- `noirStory.leads[street_trolley_dips_act1].what[0]`: «Two dips worked the Cable Street trolley at the shift change. The motorman got a quarter not to look.»
+- `noirStory.channels[door].joint[1]`: «A note under the door, in pencil:»
+- `noirStory.channels[phone].joint[1]`: «The telephone. A voice that gave no name:»
+- `noirStory.channels[paper].joint[1]`: «The evening *Ledger*, thrown up the stairs:»
+- `noirStory.channels[tag].joint[1]`: «A toe tag through the slot, in Doc's hand:»
+- `noirStory.channels[ida].joint[1]`: «Ida Pruitt on the landing, smelling of lye:»
+- `noirStory.channels[window].joint[1]`: «Through the window, from Tar Street:»
+- `noirStory.channels[cobbler].joint[1]`: «Feld the cobbler, up the stairs with a message:»
+- `noirStory.acts[2].caption`: «Rain on Cable Street. Coyle's car across the way, motor running.»
+- `noirStory.leads[a2_1_crates_off_the_molly_b].what[0]`: «The *Molly B.* tied up at Pier Nine Tuesday nights with Canadian fish that didn't smell like fish. Coyle's bo…»
+- `noirStory.leads[a2_1b_the_fish_trucks].what[0]`: «Three Coyle Brothers fish trucks drove past the fish market every Tuesday night and into the Crown Line dig. …»
+- `noirStory.leads[a2_2_the_steward_in_the_footing].what[0]`: «Walt Pacek, Local 12's steward, filed a safety report on the Crown Line and vanished that week. It said the t…»
+- `noirStory.leads[a2_3_rosa_hears_things].what[0]`: «Coyle's bookkeeper played stud tonight in the Bell's back room against a precinct sergeant. He played worse t…»
+- `noirStory.leads[a2_3b_the_sergeants_game].what[0]`: «A precinct sergeant had lost his pension to Coyle's bookkeeper, one Thursday at a time, in the Bell's back ro…»
+- `noirStory.leads[a2_4_the_hill_account].what[0]`: «Coyle's money went out every Friday to an account his bookkeepers called the Hill, paid in silver. The Lanter…»
+- `noirStory.leads[a2_4_the_hill_account].add[0].then`: «Ashworth's letter, still in my coat, said silver up the Hill too.»
+- `noirStory.leads[a2_9_section_four].what[0]`: «Section Four of the Crown Line caved in on four men. The company called it an act of God. Under it, somebody …»
+- `noirStory.leads[a2_midpoint_union_hall_thursday_night].arrives[0]`: «A union handbill under the door, in two languages. Local 12 voted Thursday night on walking out. Dunne's men …»
+- `noirStory.leads[a2_5_the_deacons_furnace].arrives[0]`: «The telephone after hours, a Treasury man who wouldn't give his name. Leland Coyle was burning his books toni…»
+- `noirStory.leads[a2_5_the_deacons_furnace].soured[0]`: «Coyle heard. He doubled his choir and fed the furnace faster.»
+- `noirStory.leads[a2_5_the_deacons_furnace].add[0].then`: «Coyle's people had been asking who I worked for.»
+- `noirStory.leads[a2_6_pour_night].arrives[0]`: «A note under the door in a sandhog's block capitals. Gus Vukovich poured footings at ten tonight. Three men o…»
+- `noirStory.leads[a2_6_pour_night].soured[0]`: «Gus heard, and moved the pour up an hour. The truck was already turning.»
+- `noirStory.leads[a2_6_pour_night].add[0].then`: «Dunne had put fifty dollars on my head.»
+- `noirStory.leads[a2_7_bennys_envelope].arrives[0]`: «Benny Lusk telephoned, friendly as a bill. A drink at the Gilded Bell tonight, his treat, about my pension. B…»
+- `noirStory.leads[a2_7_bennys_envelope].soured[0]`: «Benny brought four men instead of two, and a squad car.»
+- `noirStory.leads[street_policy_writer_act2].what[0]`: «A policy writer on Lantern Row paid sixty to one on the number, and nobody on the Row had ever collected.»
+- `noirStory.leads[street_tunnel_mouth_act2].what[0]`: «Crates came up out of the Crown Line dig every night, carried by men who weren't sandhogs. Nobody ever droppe…»
+- `noirStory.leads[street_rye_under_the_bread_act2].what[0]`: «A bakery truck went off Pier Nine before dawn, too heavy for bread, the driver still in the cab. The back of …»
+- `noirStory.leads[street_wake_at_the_anchor_act2].what[0]`: «A sandhog died of bathtub gin, and his wake at the Anchor had found the man who sold it. The whole room was s…»
+- `noirStory.leads[street_raid_wagon_act2].what[0]`: «The dry squad had Rosa Quill against their wagon on Lantern Row, in the rain. She said she only poured the st…»
+- `noirStory.leads[street_bag_man_act2].what[0]`: «Coyle's bag man walked Friday's money down Lantern Row, and the Bell's night man waited under the bell sign. …»
+- `noirStory.leads[street_picket_coffee_act2].what[0]`: «Scabs took the strikers' coffee off the picket line at the Cut, while the old sandhog at the burn barrel watc…»
+- `noirStory.leads[street_rye_on_the_trolley_act2].what[0]`: «Two men rode the Cable Street trolley with suitcases that clinked. The dry agents boarded at the car barn, en…»
+- `noirStory.channels[door].joint[2]`: «A note under the door, damp from the stairs:»
+- `noirStory.channels[phone].joint[2]`: «The telephone. A voice that gave no name:»
+- `noirStory.channels[paper].joint[2]`: «The evening *Ledger*, wet from the stoop:»
+- `noirStory.channels[tag].joint[2]`: «A toe tag through the slot, in Doc's hand:»
+- `noirStory.channels[cobbler].joint[2]`: «Feld the cobbler, up the stairs with a message:»
+- `noirStory.channels[rosa].joint[2]`: «The telephone. Rosa, over the band:»
+- `noirStory.acts[2].days[7].words[0]`: «The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'»
+- `noirStory.acts[3].caption`: «A gas lamp outside my window. The Flats never had one.»
+- `noirStory.leads[a3_1_the_man_in_the_rain].what[0]`: «A man had stood two days in the rain under the Kessler Viaduct, where the jungle used to be. He didn't eat or…»
+- `noirStory.leads[a3_1b_tuesdays_tally].what[0]`: «Old Tuesday had stopped sleeping under the Viaduct. A man he'd buried in August stood by the third pier and w…»
+- `noirStory.leads[a3_2_the_lamplighters_round].what[0]`: «The lamplighters climbed Crown Hill at dusk, forty-one lamps in order since 1849. Tonight they'd added a stop…»
+- `noirStory.leads[a3_2b_the_kessler_lamp].what[0]`: «The gas company had no account for a new lamp at the Kessler yards. It went up all the same, to be lit at dus…»
+- `noirStory.leads[a3_3_stop_press].what[0]`: «The *Ledger*'s composing room had set tomorrow's obituaries a day early: eleven paupers, all dead of the same…»
+- `noirStory.leads[a3_3_stop_press].add[0].then`: «One of the eleven was Lottie Brandt.»
+- `noirStory.leads[a3_midpoint_the_reading_room].arrives[0]`: «The Athenaeum's night porter came up my stairs with his cap in his hands. Dot had sent word: the library, aft…»
+- `noirStory.leads[a3_4_ashworths_mirrors].arrives[0]`: «A pawn ticket under my door in Abe Sorkin's hand: forty silver hand mirrors, delivered over six years to Alde…»
+- `noirStory.leads[a3_4_ashworths_mirrors].soured[0]`: «Ashworth drew his curtains tighter, and his guests came early.»
+- `noirStory.leads[a3_4_ashworths_mirrors].add[0].then`: «His letter about the silver was still in my coat.»
+- `noirStory.leads[a3_4_ashworths_mirrors].add[1].then`: «His papers had burned. He had nothing left to fear.»
+- `noirStory.leads[a3_5_the_athenaeum_choir].arrives[0]`: «The *Ledger*'s society page printed forty names for the League choir. Its photographer counted forty-one voic…»
+- `noirStory.leads[a3_5_the_athenaeum_choir].soured[0]`: «The choir moved its rehearsal up an hour. The doors were already locked.»
+- `noirStory.leads[a3_5_the_athenaeum_choir].add[0].then`: «The League knew my face by then.»
+- `noirStory.leads[a3_6_every_death_in_harrow].arrives[0]`: «Doc sent a toe tag up with a boy, and a note. The County Recorder wrote the same cause of death on paupers ev…»
+- `noirStory.leads[a3_6_every_death_in_harrow].soured[0]`: «The Recorder kept his lamps lit past six now, and his door locked.»
+- `noirStory.leads[street_shell_game_act3].what[0]`: «A gentleman in a white mask ran a shell game on the Athenaeum steps. The swells who lost went home with chalk…»
+- `noirStory.leads[street_coal_cellar_act3].what[0]`: «The rats at 40 Tar Street poured up out of the coal chute all at once, like the cellar was on fire. It wasn't.»
+- `noirStory.leads[street_truck_off_the_pier_act3].what[0]`: «A laundry truck went off Pier Nine before dawn, the driver still in the cab. It was bound up the Hill with no…»
+- `noirStory.leads[street_two_drunks_act3].what[0]`: «Two League ushers drank a pauper's burial money at the Anchor. Now they were swinging at each other in the st…»
+- `noirStory.leads[street_paddy_wagon_act3].what[0]`: «A drifter off the morning freight had chalk on his palm, and a black wagon was backing up to him at the Kessl…»
+- `noirStory.leads[street_dead_cart_act3].what[0]`: «A widow on Pier Nine said a cart came for her husband before the morgue wagon could. The League paid a dollar…»
+- `noirStory.leads[street_jungle_coffee_act3].what[0]`: «Something sat at Tuesday's fire under the Viaduct every night now, drinking the coffee. It had no face, just …»
+- `noirStory.leads[street_last_car_act3].what[0]`: «The last trolley up Crown Hill ran empty but for whoever two men in black picked at the bottom. That passenge…»
+- `noirStory.channels[door].joint[3]`: «A note under the door, in pencil:»
+- `noirStory.channels[phone].joint[3]`: «The telephone. A voice that gave no name:»
+- `noirStory.channels[paper].joint[3]`: «The *Ledger*, a story below the fold:»
+- `noirStory.channels[chalk].joint[3]`: «Tuesday's chalk on my door frame, and a road kid:»
+- `noirStory.channels[tag].joint[3]`: «A toe tag through the slot, in Doc's hand:»
+- `noirStory.channels[window].joint[3]`: «Through the window, from under the new lamp:»
+- `noirStory.channels[cobbler].joint[3]`: «Feld the cobbler, up the stairs with a message:»
+- `noirStory.channels[rosa].joint[3]`: «The telephone. Rosa, over the band:»
+- `noirStory.acts[3].days[9].words[0]`: «Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.»
+
+## W5 (67)
+
+- `yard/packages/client/src/run/Calendar.tsx:41:2`: «A day off.»
+- `yard/packages/client/src/run/Calendar.tsx:83:2`: «Day {DAYS_PER_ACT} is the act's last case.»
+- `yard/packages/client/src/run/LeadCard.tsx:211:2`: «Paid when the case closes.»
+- `yard/packages/client/src/run/LeadCard.tsx:213:4`: «The case pays a relic as well.»
+- `yard/packages/client/src/run/LeadCard.tsx:243:2`: «This lead came in this morning.»
+- `content.leads[a1_1_wine_cellar].text`: «The Ashworths' maid, Bridget, went down for a bottle of the '09 an hour ago and hasn't come back up. Cook say…»
+- `content.leads[a1_2_employers_letter].text`: «Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of A…»
+- `content.leads[a1_1b_the_cook_wont_go_down].text`: «Mrs. Daly cooks for the Ashworths and doesn't care for policemen, even former ones. The maid went down for th…»
+- `content.leads[a1_3_chalk_on_the_water_tower].text`: «Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he k…»
+- `content.leads[a1_4_gray_homburg].text`: «The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gra…»
+- `content.leads[a1_5_clean_pair_of_hands].text`: «Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cl…»
+- `content.leads[a1_3b_the_brakemans_tab].text`: «The night brakeman at the Kessler yards has run up a tab at the Anchor that a brakeman can't pay. He drinks t…»
+- `content.leads[a1_6_ninth_street].text`: «Two hoods have been leaning on the newsstand on Ninth for protection the vendor never asked for. He pays them…»
+- `content.leads[a1_6b_the_cigar_box].text`: «The man who runs the newsstand on Ninth left a leg at the Marne and doesn't run anywhere now. Every Friday tw…»
+- `content.leads[a1_7_tar_street].text`: «Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to…»
+- `content.leads[a1_7b_the_fire_bell].text`: «The box on the corner of Tar Street has been ringing for ten minutes and no engine has come. A woman in the s…»
+- `content.leads[a1_8_sorkin_writes_everything_down].text`: «Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which So…»
+- `content.leads[a1_8b_a_wedding_band].text`: «Ida Pruitt pawned her wedding band at Sorkin's to meet the Ragman's interest. Sorkin wrote her a ticket the w…»
+- `content.leads[a1_midpoint_the_jungle_under_the_viaduct].text`: «Old Tuesday keeps the chalk for the jungle under the Kessler Viaduct, and Tuesday says a red-haired girl slep…»
+- `content.leads[a1_9_big_sal].text`: «Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his b…»
+- `content.leads[a1_10_twelve_dollars_and_a_watch].text`: «A night clerk from the Harrow Ledger got his head opened under the Kessler Viaduct for twelve dollars, a pock…»
+- `content.leads[a1_11_the_school_on_cable_street].text`: «Stanley Kowalczyk is nineteen, a bantamweight with a glass jaw, and he hasn't been home in nine days. His mot…»
+- `content.leads[street_shell_game_act1].text`: «There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man…»
+- `content.leads[street_coal_cellar_act1].text`: «The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go d…»
+- `content.leads[street_truck_off_the_pier_act1].text`: «A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold …»
+- `content.leads[street_two_drunks_act1].text`: «Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're bi…»
+- `content.leads[street_paddy_wagon_act1].text`: «A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has …»
+- `content.leads[street_ragmans_cart_act1].text`: «A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he d…»
+- `content.leads[street_jungle_coffee_act1].text`: «There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says…»
+- `content.leads[street_trolley_dips_act1].text`: «Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees …»
+- `content.leads[a2_1_crates_off_the_molly_b].text`: «The Molly B. ties up at Pier Nine on Tuesday nights with a hold full of Canadian fish that doesn't smell like…»
+- `content.leads[a2_1b_the_fish_trucks].text`: «Every Tuesday night three trucks lettered COYLE BROS. FRESH FISH drive past the fish market without stopping …»
+- `content.leads[a2_2_the_steward_in_the_footing].text`: «Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missin…»
+- `content.leads[a2_8_glass_plates].text`: «Emil Ostrow photographs every heading on the Crown Line for the city, on glass, the old way. He photographed …»
+- `content.leads[a2_3_rosa_hears_things].text`: «Coyle's bookkeeper is playing stud tonight in the back room of the Gilded Bell with a precinct sergeant, and …»
+- `content.leads[a2_3b_the_sergeants_game].text`: «A precinct sergeant has lost his pension to Coyle's bookkeeper one Thursday at a time, in the back room of th…»
+- `content.leads[a2_4_the_hill_account].text`: «Coyle's money goes out every Friday to an account his bookkeepers call "the Hill," paid in silver, not cash. …»
+- `content.leads[a2_9_section_four].text`: «The heading on Section Four of the Crown Line came down at six this morning with four men under it. The compa…»
+- `content.leads[a2_midpoint_union_hall_thursday_night].text`: «After the cave-in on Section Four, Local 12 votes tonight on walking out. Dunne's men will be standing along …»
+- `content.leads[a2_5_the_deacons_furnace].text`: «The Treasury men are coming for Leland Coyle on Friday, and Leland knows it. Tonight his books go into the fu…»
+- `content.leads[a2_6_pour_night].text`: «Gus Vukovich pours Local 12's footings, and lately he pours them at night, after the inspectors go home. Thre…»
+- `content.leads[a2_7_bennys_envelope].text`: «Benny Lusk wants to buy you a drink at the Gilded Bell, his treat, tonight only. He says it's about your pens…»
+- `content.leads[street_policy_writer_act2].text`: «A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He …»
+- `content.leads[street_tunnel_mouth_act2].text`: «Crates come up out of the Crown Line dig every night, carried by men who aren't sandhogs. They come up faster…»
+- `content.leads[street_rye_under_the_bread_act2].text`: «A bakery truck went off the end of Pier Nine before dawn, heavy for a load of bread, with the driver still in…»
+- `content.leads[street_wake_at_the_anchor_act2].text`: «A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him …»
+- `content.leads[street_raid_wagon_act2].text`: «The dry squad has Rosa Quill up against the wagon in the rain, and the wagon's men are climbing down. She say…»
+- `content.leads[street_bag_man_act2].text`: «Coyle's bag man walks Friday's money down Lantern Row with a bootlegger for company, and the Bell's night man…»
+- `content.leads[street_picket_coffee_act2].text`: «Scabs took the strikers' coffee off the picket line at the Cut, and the old sandhog at the burn barrel watche…»
+- `content.leads[street_rye_on_the_trolley_act2].text`: «Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at th…»
+- `content.leads[a3_1_the_man_in_the_rain].text`: «A man is standing in the rain under the Kessler Viaduct, where the jungle used to be. He has stood there two …»
+- `content.leads[a3_1b_tuesdays_tally].text`: «Old Tuesday has stopped sleeping under the Viaduct. He says a man he buried in August is standing by the thir…»
+- `content.leads[a3_2_the_lamplighters_round].text`: «The lamplighters start their round on Crown Hill at dusk, forty-one lamps in the same order every night since…»
+- `content.leads[a3_2b_the_kessler_lamp].text`: «The gas company has no account for a lamp at the Kessler yards. The lamp went up on Tuesday all the same, and…»
+- `content.leads[a3_3_stop_press].text`: «The composing room at the Harrow Ledger has set tomorrow's obituaries a day early: eleven paupers, all dead o…»
+- `content.leads[a3_midpoint_the_reading_room].text`: «Dot sent word by the Athenaeum's night porter: the library, after hours, come alone. She has something she ca…»
+- `content.leads[a3_4_ashworths_mirrors].text`: «Alderman Corwin Ashworth wears a gray homburg and keeps a house at the top of Crown Hill with every curtain d…»
+- `content.leads[a3_5_the_athenaeum_choir].text`: «The League's choir rehearses Thursdays in the Athenaeum rotunda. Forty voices, says the Ledger's society page…»
+- `content.leads[a3_6_every_death_in_harrow].text`: «The County Recorder keeps every death certificate since Harrow was a fort, and somebody up there writes the s…»
+- `content.leads[street_shell_game_act3].text`: «A gentleman in a white mask is running a shell game on the steps by the Athenaeum, and the swells are lining …»
+- `content.leads[street_coal_cellar_act3].text`: «The super at 40 Tar Street says the rats are pouring up out of his coal chute, all of them at once, like the …»
+- `content.leads[street_truck_off_the_pier_act3].text`: «A laundry truck went off the end of Pier Nine before dawn with the driver still in the cab. It was bound up t…»
+- `content.leads[street_two_drunks_act3].text`: «Two of the League's ushers buried a pauper at the potter's field this morning and drank his burial money at t…»
+- `content.leads[street_paddy_wagon_act3].text`: «A drifter off the morning freight is up against a boxcar at the Kessler yards with chalk on his palm, and a b…»
+- `content.leads[street_dead_cart_act3].text`: «A widow on Pier Nine says a cart came for her husband before the morgue wagon could, with a man in League liv…»
+- `content.leads[street_jungle_coffee_act3].text`: «Old Tuesday came back to the jungle to keep the fire lit, and something has been sitting at it every night si…»
+- `content.leads[street_last_car_act3].text`: «The last trolley up Crown Hill runs empty but for whoever two men in black have picked out at the bottom. The…»
+
+## W6 (65)
+
+- `yard/packages/client/src/run/Reward.tsx:41:2`: «What the case paid.»
+- `noirStory.cases[night_court].hands`: «June knew one more thing.»
+- `noirStory.cases[fulton_street_at_dawn].hands`: «He had one more thing to trade.»
+- `noirStory.cases[closing_time_at_the_anchor].hands`: «Haller sold me one more thing for a beer.»
+- `noirStory.cases[ashworth_study].add[0].then`: «I kept a cufflink off his desk: a little brass lamp.»
+- `noirStory.cases[ashworth_study].hands`: «At the area door she said one more thing.»
+- `noirStory.cases[chalk_on_the_water_tower].add[0].then`: «The mark went into my notebook.»
+- `noirStory.cases[a_clean_pair_of_hands].hands`: «Doc poured two and told me one more thing.»
+- `noirStory.cases[ninth_street_shakedown].hands`: «He folded the paper with a page turned down.»
+- `noirStory.cases[smoke_over_tar_street].hands`: «Wrapped in my coat, she told me one more thing.»
+- `noirStory.cases[sorkin_writes_everything_down].hands`: «Sorkin had heard of one thing, for a dollar.»
+- `noirStory.cases[the_jungle_under_the_viaduct].add[0].then`: «Then he taught me the rest of the marks.»
+- `noirStory.cases[the_jungle_under_the_viaduct].hands`: «Tuesday spat in the fire and had one more.»
+- `noirStory.cases[twelve_dollars_and_a_watch].hands`: «The clerk, bandaged, gave me a tip for them.»
+- `noirStory.cases[the_school_on_cable_street].hands`: «At the door Stanley found his voice.»
+- `noirStory.cases[shell_game_act1].hands`: «A man in the crowd owed me now.»
+- `noirStory.cases[rats_in_the_coal_cellar_act1].hands`: «He leaned on his shovel and talked.»
+- `noirStory.cases[a_truck_off_pier_nine_act1].hands`: «When his teeth stopped, he talked.»
+- `noirStory.cases[two_drunks_swinging_act1].hands`: «Over the beer, one of them talked.»
+- `noirStory.cases[the_paddy_wagon_act1].hands`: «He had one thing worth a dime.»
+- `noirStory.cases[the_ragmans_cart_act1].hands`: «She pressed a nickel and a rumor on me.»
+- `noirStory.cases[coffee_in_the_jungle_act1].hands`: «Tuesday spat in the fire and had one more.»
+- `noirStory.cases[dips_on_the_trolley_act1].hands`: «At the barn, the motorman had a word.»
+- `noirStory.daysOff[1/fence].hands`: «Wrapping the parcel, Sorkin mentioned something.»
+- `noirStory.cases[last_call_at_the_gilded_bell].hands`: «Rosa had heard one more thing.»
+- `noirStory.cases[crates_off_the_molly_b].hands`: «A stevedore who'd watched from the crane had one more.»
+- `noirStory.cases[glass_plates].hands`: «Ostrow, packing up his trays, told me one more.»
+- `noirStory.cases[rosa_hears_things].hands`: «Rosa topped me up and had one more.»
+- `noirStory.cases[the_hill_account].hands`: «The night man, sitting up, sold me one more.»
+- `noirStory.cases[section_four].hands`: «The shift boss, still sitting, told me one more.»
+- `noirStory.cases[union_hall_thursday_night].add[0].then`: «A brass lamp pin from under the seats went in my pocket.»
+- `noirStory.cases[union_hall_thursday_night].hands`: «The chairman had one more thing for me.»
+- `noirStory.cases[the_deacons_furnace].hands`: «Coyle's stoker, hands up, had one more.»
+- `noirStory.cases[pour_night].hands`: «At the gate, one of the three had one more.»
+- `noirStory.cases[bennys_envelope].hands`: «Benny, from the floor, had one more thing.»
+- `noirStory.cases[the_policy_writer_act2].hands`: «A barber in his doorway had one more.»
+- `noirStory.cases[the_tunnel_mouth_act2].hands`: «A sandhog off the night shift had one more.»
+- `noirStory.cases[rye_under_the_bread_act2].hands`: «When his teeth stopped, he talked.»
+- `noirStory.cases[the_wake_at_the_anchor_act2].hands`: «Over the last round, the brother talked.»
+- `noirStory.cases[the_raid_wagon_act2].hands`: «Rosa, dry again, had one more.»
+- `noirStory.cases[the_bag_man_act2].hands`: «A shoeshine boy under the bell had one more.»
+- `noirStory.cases[coffee_on_the_picket_line_act2].hands`: «Over the second cup, the old man talked.»
+- `noirStory.cases[rye_on_the_trolley_act2].hands`: «At the barn, the motorman had a word.»
+- `noirStory.daysOff[2/fence].hands`: «Rosa poured one more and sold me something.»
+- `noirStory.cases[the_civic_improvement_ball].add[0].then`: «The doorman had bowed me in for the brass lamp on my lapel.»
+- `noirStory.cases[the_civic_improvement_ball].hands`: «A guest running the other way had one more.»
+- `noirStory.cases[the_man_in_the_rain].hands`: «Tuesday spat in the fire and had one more.»
+- `noirStory.cases[the_lamplighters_round].hands`: «A yard man under the post had one more.»
+- `noirStory.cases[stop_press].add[0].then`: «Lottie Brandt's name was the fourth slug.»
+- `noirStory.cases[stop_press].hands`: «The foreman, wiping his hands, had one more.»
+- `noirStory.cases[the_reading_room].add[0].then`: «Whistling Joe Mercer was on page nine.»
+- `noirStory.cases[ashworths_mirrors].hands`: «Ashworth, among the pieces, had one more.»
+- `noirStory.cases[the_athenaeum_choir].hands`: «A chorister, shaking, had one more.»
+- `noirStory.cases[every_death_in_harrow].hands`: «The Recorder, wiping his pen, had one more.»
+- `noirStory.cases[the_shell_game_act3].hands`: «A swell with clean hands had one more.»
+- `noirStory.cases[rats_in_the_coal_cellar_act3].hands`: «He leaned on his shovel and talked.»
+- `noirStory.cases[a_truck_off_pier_nine_act3].hands`: «When his teeth stopped, he talked.»
+- `noirStory.cases[two_drunks_swinging_act3].hands`: «Over the last round, a stevedore talked.»
+- `noirStory.cases[the_paddy_wagon_act3].hands`: «He had one thing worth a dime.»
+- `noirStory.cases[the_dead_cart_act3].hands`: «She pressed a nickel and a rumor on me.»
+- `noirStory.cases[coffee_in_the_jungle_act3].hands`: «Tuesday spat in the fire and had one more.»
+- `noirStory.cases[the_last_car_up_the_hill_act3].hands`: «At the barn, the motorman had a word.»
+- `noirStory.daysOff[3/fence].hands`: «Rosa poured one more and sold me something.»
+- `noirStory.cases[the_spur].add[0].then`: «Dot came down off the dais by herself.»
+- `noirStory.cases[the_long_stair].add[0].then`: «Dot came down off the dais by herself.»
+
+## W7 (59)
+
+- `yard/packages/client/src/encounter/LeftColumn.tsx:70:2`: «Playing it leaves {next} of your {pv.energy}.»
+- `yard/packages/client/src/shared/theme/symbols.ts:63`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:73`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:83`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:91`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:99`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:106`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:114`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:145`: «{n} damage to you, before your Block.»
+- `yard/packages/client/src/shared/theme/symbols.ts:510`: «The case pays a relic as well.»
+- `yard/packages/client/src/shared/theme/symbols.ts:574`: «Everything that happened, day by day.»
+- `content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[0].name`: «June Lacey»
+- `content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[the_ragmans_cart_act1].enemies[1].cast.fallback`: «a yard man»
+- `content.cases[the_roofs].enemies[0].cast.choices[0].name`: «June Lacey»
+- `content.cases[the_roofs].enemies[0].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[the_roofs].enemies[0].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[the_roofs].enemies[0].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[the_roofs].enemies[0].cast.fallback`: «a yard man»
+- `content.cases[the_roofs].enemies[1].cast.choices[0].name`: «June Lacey»
+- `content.cases[the_roofs].enemies[1].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[the_roofs].enemies[1].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[the_roofs].enemies[1].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[the_roofs].enemies[1].cast.fallback`: «a yard man»
+- `content.cases[sorkins_vault].enemies[0].cast.choices[0].name`: «June Lacey»
+- `content.cases[sorkins_vault].enemies[0].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[sorkins_vault].enemies[0].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[sorkins_vault].enemies[0].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[sorkins_vault].enemies[0].cast.fallback`: «a yard man»
+- `content.cases[sorkins_vault].enemies[1].cast.choices[0].name`: «June Lacey»
+- `content.cases[sorkins_vault].enemies[1].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[sorkins_vault].enemies[1].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[sorkins_vault].enemies[1].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[sorkins_vault].enemies[1].cast.fallback`: «a yard man»
+- `content.cases[sorkins_vault].enemies[2].cast.choices[0].name`: «June Lacey»
+- `content.cases[sorkins_vault].enemies[2].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[sorkins_vault].enemies[2].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[sorkins_vault].enemies[2].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[sorkins_vault].enemies[2].cast.fallback`: «a yard man»
+- `content.cases[the_ledger_cage].enemies[0].cast.choices[0].name`: «June Lacey»
+- `content.cases[the_ledger_cage].enemies[0].cast.choices[1].name`: «Leon Hatch»
+- `content.cases[the_ledger_cage].enemies[0].cast.choices[2].name`: «Fritz Haller»
+- `content.cases[the_ledger_cage].enemies[0].cast.choices[3].name`: «Stanley Kowalczyk»
+- `content.cases[the_ledger_cage].enemies[0].cast.fallback`: «a yard man»
+- `content.cases[last_call_at_the_gilded_bell].waves[1].enemies[1].cast.name`: «Coyle's man»
+- `content.cases[the_steward_in_the_footing].waves[1].enemies[1].cast.name`: «Dunne's gunman»
+- `content.cases[rosa_hears_things].waves[1].enemies[1].cast.name`: «Coyle's bagman»
+- `content.cases[the_bag_man_act2].waves[1].enemies[0].cast.name`: «the night man»
+- `content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name`: «Coyle's gun»
+- `content.cases[the_civic_improvement_ball].enemies[0].cast.name`: «the house usher»
+- `content.cases[the_civic_improvement_ball].waves[0].enemies[1].cast.name`: «a guest who doesn't run»
+- `content.cases[the_man_in_the_rain].enemies[1].cast.name`: «the League's usher»
+- `content.cases[the_lamplighters_round].waves[1].enemies[1].cast.name`: «the gentleman's man»
+- `content.cases[ashworths_mirrors].enemies[0].cast.name`: «the Hill's lamplighter»
+- `content.cases[ashworths_mirrors].enemies[2].cast.name`: «the League's brother»
+- `content.cases[the_shell_game_act3].waves[1].enemies[0].cast.name`: «the corner's lamplighter»
+- `content.cases[the_last_car_up_the_hill_act3].waves[1].enemies[0].cast.name`: «an usher boarding»
+
+## W8 (10)
+
+- `yard/packages/client/src/run/hub/CityMap.tsx:67:2`: «Paid when the case closes.»
+- `yard/packages/client/src/run/hub/CityMap.tsx:69:2`: «The case pays a relic as well.»
+- `yard/packages/client/src/run/hub/CityMap.tsx:279:3`: «Home, over the shoe repair.»
+- `yard/packages/client/src/run/hub/District.tsx:122:2`: «Paid when the case closes.»
+- `yard/packages/client/src/run/hub/District.tsx:124:2`: «The case pays a relic as well.»
+- `noirCity.districts[flats].tag`: «Wet coal and other people's laundry.»
+- `noirCity.districts[narrows].tag`: «Fog, cranes and the county morgue.»
+- `noirCity.districts[lantern_row].tag`: «Wet neon. Every barbershop pours.»
+- `noirCity.districts[cut].tag`: «Mud, timber and lamps on wires.»
+- `noirCity.districts[crown_hill].tag`: «Iron fences, gas lamps, the clock.»
+
+## W10 (31)
+
+- `yard/packages/client/src/run/NewRun.tsx:33`: «The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbo…»
+- `yard/packages/client/src/run/NewRun.tsx:73`: «NEW RUN»
+- `yard/packages/client/src/run/NewRun.tsx:78:2`: «What you start with.»
+- `yard/packages/client/src/run/NewRun.tsx:79:2`: «What you start with.»
+- `yard/packages/client/src/run/NewRun.tsx:80:2`: «The starting deck.»
+- `yard/packages/client/src/run/NewRun.tsx:82`: «A death starts the whole run again.»
+- `yard/packages/client/src/run/Title.tsx:200`: «{profile.runsPlayed} {profile.runsPlayed === 1 ? "RUN" : "RUNS"} PLAYED»
+- `yard/packages/client/src/run/hub/Margin.tsx:43`: «Closed today. Point at it for why.»
+- `yard/packages/client/src/run/hub/Margin.tsx:49`: «Choose where this card goes.»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:146`: «ACT {run.act}»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:150`: «HARD»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:153:2`: «At 0 the run is over.»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:154:2`: «Spent at the Fence.»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:163:2`: «Every card you own.»
+- `yard/packages/client/src/shared/ui/RunBar.tsx:165:3`: «Everything that happened, day by day.»
+- `yard/packages/client/src/run/Over.tsx:119:2`: «A day off.»
+- `yard/packages/client/src/run/Over.tsx:195`: «CASE CLOSED»
+- `yard/packages/client/src/run/Over.tsx:201`: «Augie went down in {fatal.name} on day {fatal.day}.»
+- `yard/packages/client/src/run/Over.tsx:209`: «LT. ABEL STRAND»
+- `yard/packages/client/src/run/Over.tsx:218`: «SEED {snap.seed}»
+- `yard/packages/client/src/run/Over.tsx:228`: «COPIED»
+- `yard/packages/client/src/run/Over.tsx:228:2`: «COPY»
+- `yard/packages/client/src/run/Over.tsx:248:2`: «As it stood at the end.»
+- `yard/packages/client/src/run/Room9.tsx:25`: «Stop Telling It With the Mayor In It»
+- `yard/packages/client/src/run/Room9.tsx:26`: «End it on Dunne, Augie. Everybody likes Dunne for it.»
+- `yard/packages/client/src/run/Room9.tsx:30`: «You Told It Different»
+- `yard/packages/client/src/run/Room9.tsx:33`: «Where It Says Witness»
+- `yard/packages/client/src/run/Room9.tsx:34`: «Toe Tag»
+- `yard/packages/client/src/run/Room9.tsx:35`: «From the Top»
+- `yard/packages/client/src/run/Room9.tsx:48`: «From the top, Mr. Sloane. Slower this time.»
+- `yard/packages/client/src/run/Room9.tsx:126`: «Room 9»
+
+## W11 (7)
+
+- `yard/packages/client/src/run/set-words.ts:63`: «IDA PRUITT,»
+- `yard/packages/client/src/run/set-words.ts:63:2`: «HER»
+- `yard/packages/client/src/run/set-words.ts:63:3`: «X»
+- `yard/packages/client/src/run/set-words.ts:63:4`: «MARK»
+- `yard/packages/client/src/run/set-words.ts:64`: «WITNESS»
+- `yard/packages/client/src/run/set-words.ts:64:2`: «A. SLOANE,»
+- `yard/packages/client/src/run/set-words.ts:64:3`: «FOURTH PCT.»
+
+## a person (no unit names the file) (12)
+
+- `yard/packages/client/src/run/Fence.tsx:96:2`: «{props.name} is yours now.»
+- `yard/packages/client/src/run/Fence.tsx:104`: «Runs the Fence.»
+- `yard/packages/client/src/run/Fence.tsx:116:2`: «What you have to spend.»
+- `yard/packages/client/src/run/Rest.tsx:64:2`: «Of {run.maxHp}.»
+- `yard/packages/client/src/run/Study.tsx:51:2`: «Press it to upgrade it: the struck words and cost become the highlighted ones.»
+- `yard/packages/client/src/run/Study.tsx:103`: «STUDY»
+- `yard/packages/client/src/run/Study.tsx:125:2`: «{now.name} was upgraded on this visit.»
+- `yard/packages/client/src/run/parts.tsx:101:2`: «How many of each symbol your cards carry.»
+- `yard/packages/client/src/shared/ui/card/Card.tsx:186`: «RULE {r.n}»
+- `yard/packages/client/src/shared/ui/card/rarity.tsx:66:2`: «A small corner and a diamond. Rarer than a common.»
+- `yard/packages/client/src/run/Credits.tsx:15`: «MUSIC AND AMBIENCE»
+- `yard/packages/client/src/run/Credits.tsx:17`: «No music or ambience files yet.»
+
+## story (yard-story's build) (41)
+
+- `content.leads[a2_9_section_four].title`: «Section Four»
+- `content.leads[a2_9_section_four].cold.says`: «The union hall's sandhogs won't sit down for the reports.»
+- `content.cases[the_spur].name`: «Under Crown Hill»
+- `content.cases[the_spur].scene.name`: «The Landlord»
+- `content.cases[the_spur].scene.pattern.actions[leans_closer].name`: «Leans Closer»
+- `content.cases[the_spur].scene.pattern.actions[a_tenant_steps_out].name`: «A Tenant Steps Out»
+- `content.cases[the_spur].scene.pattern.actions[the_lamp_burns_black].name`: «The Lamp Burns Black»
+- `content.cases[the_spur].scene.pattern.actions[it_waits].name`: «It Waits»
+- `content.cases[the_spur].beats[0].steps[into_the_chamber].name`: «Into the chamber»
+- `content.cases[the_spur].beats[2].steps[smash_the_black_lamp].name`: «Smash the black lamp»
+- `content.cases[the_spur].beats[2].steps[defeat_mayor_hale].name`: «Defeat Mayor Hale»
+- `content.cases[the_spur].beats[2].line.says`: «You came in the back way, Mr. Sloane.»
+- `content.cases[the_spur].beats[3].steps[shut_the_door].name`: «Shut the door»
+- `content.cases[the_spur].optional.name`: «Talk Dot down»
+- `content.cases[the_spur].rival.name`: «The Long Night»
+- `content.cases[the_long_stair].scene.pattern.actions[the_lamp_burns_black].name`: «The Lamp Burns Black»
+- `content.cases[the_long_stair].scene.pattern.actions[it_waits].name`: «It Waits»
+- `content.cases[the_long_stair].beats[0].steps[into_the_chamber].name`: «Into the chamber»
+- `content.cases[the_long_stair].beats[2].steps[smash_the_black_lamp].name`: «Smash the black lamp»
+- `content.cases[the_long_stair].optional.name`: «Talk Dot down»
+- `content.enemies[dunne].pattern.actions[open_the_sluice].name`: «Open the Sluice»
+- `content.enemies[dunne].pattern.actions[valve_key].name`: «Valve Key»
+- `content.enemies[dunne].pattern.actions[men_in_the_water].name`: «Men in the Water»
+- `content.enemies[hale].name`: «Mayor Hale»
+- `content.enemies[hale].pattern.actions[opens_the_book].name`: «Opens the Book»
+- `content.enemies[hale].pattern.actions[gavel].name`: «Gavel»
+- `content.enemies[hale].pattern.actions[recite].name`: «Recite»
+- `content.enemies[hale].pattern.actions[harrow_endures].name`: «Harrow Endures»
+- `content.enemies[hale].pattern.actions[hesitate].name`: «Hesitate»
+- `content.enemies[hale].pattern.actions[recites_a_struck_name].name`: «Recites a Struck Name»
+- `content.enemies[hale].pattern.actions[sash_of_office].name`: «Sash of Office»
+- `content.enemies[hale].pattern.actions[harrow_remembers].name`: «Harrow Remembers»
+- `content.enemies[hale].pattern.actions[harrow_endures_alone].name`: «Harrow Endures, Alone»
+- `content.people[housekeeper].name`: «The housekeeper»
+- `content.flags[cave_in_unanswered].meaning`: «Nobody went down for the men under Section Four.»
+- `content.flags[rent_roll_read].meaning`: «Augie read the black book with Dot in the Athenaeum library: the League's rent roll, in hobo chalk.»
+- `content.flags[column_pulled].meaning`: «Augie pulled the eleven paupers' column from the Harrow Ledger's stone: the rent is eleven short.»
+- `content.flags[mirror_broken].meaning`: «Augie broke Alderman Ashworth's mirror on Crown Hill.»
+- `content.flags[hymn_broken].meaning`: «Augie broke the Athenaeum choir's hymn: no choir sings for the Long Night.»
+- `content.flags[october_struck].meaning`: «Augie struck Ambrose Hale's October from the County Recorder's ledgers.»
+- `content.flags[dot_willing].meaning`: «Dot Pruitt stepped down off the dais of her own will.»

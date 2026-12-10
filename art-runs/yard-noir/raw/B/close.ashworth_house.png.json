@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/close.ashworth_house.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows this place, a vault under the house: its walls, light and colours. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: a vault under a mansion at night in 1931, empty. On a low stone dais stands a plain tall mirror in a plain frame, only a mirror, showing the empty vault; on the floor before it, in a small heap of grey dust, lie a pair of fine dove-grey kid gloves and a grey homburg; the gloves and the homburg are the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across the dust. The ground is the vault's old brick, a strong sickly bile chartreuse going to bruised plum.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bg.case.under_crown_hill.png",
+   "sha256": "85d2ddcea54752cf38ff4298675a0ed5ec8528d2c8a12bae703c9e74984a2a07"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "830bd7f12bf0933cb6cfa498e87c4934b012975a540f9ddd12315bec48023ff7",
+ "generation_id": "4571c0f3-3262-47e1-9ca6-7704b4d6679e",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-39-50-01a25be3-e0a4-7f03-9839-9a39cc3e4386.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25be3-e0a4-7f03-9839-9a39cc3e4386/exec-f43f0c45-f219-424f-99f6-af76f2beac79.png",
+ "wall_seconds": 93.8,
+ "tool_seconds": 28.6
+}

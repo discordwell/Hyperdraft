@@ -15,8 +15,8 @@ export const wiki: WikiData = {
   sectionTitles: playerSectionTitles,
   // The story's two people no case lists (bible 02-story.md): the detective you play, and the client who hires him.
   people: [
-    { id: "augie", name: "Augie Sloane", also: ["Augie"], line: "You: an ex-cop working as a detective." },
-    { id: "ida", name: "Ida Pruitt", also: [], line: "Your client. She asks you to read her carbon and bring her daughter Dot home." },
+    { id: "augie", name: "Augie Sloane", also: ["Augie"], line: "You play him: a former policeman, now a private detective." },
+    { id: "ida", name: "Ida Pruitt", also: [], line: "Your client. She asks you to bring her daughter, Dot, home." },
   ],
   differ,
 };

@@ -1,0 +1,47 @@
+{
+ "about": "A person's answers to what rekey.ts listed at yard-words after the trunk's X4c (2026-12-09): six shared log lines X4c reworded, so no key showed their old or new text. Each entry follows its line to the key it stands at now, its old text as X4c built it, and its decision kept in the new words. Applied with node tools/words/rekey.ts --with ../docs/yard/noir/words/notes/rekey-answers.json; run again, it changes nothing.",
+ "answers": [
+  {
+   "key": "yard/packages/core/src/observe.ts:752",
+   "to": "yard/packages/core/src/observe.ts:774",
+   "old": "the {w.fight} is {w.passed}",
+   "new": "the {w.fight} is {w.passed}",
+   "why": "as Reward.tsx:32. The trunk's X4c reads the game's word for passed here (noirWords.passed, which the table words «closed»), so the line shows «the case is closed» as decided, and core keeps its own words for the other games"
+  },
+  {
+   "key": "yard/packages/core/src/observe.ts:752:2",
+   "to": "yard/packages/core/src/observe.ts:774:2",
+   "old": "the {w.fight} is cracked",
+   "new": "the {w.fight} is closed",
+   "why": "one name for one outcome: the game says a case is closed everywhere else (rule 5); the trunk's X4c wrote {w.fight} for {fight}"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:328",
+   "to": "yard/packages/protocol/src/narrate.ts:336",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {parts}, {hp} off {you ? \"your\" : \"its\"} HP.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {parts}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
+   "why": "cold read r2 (worst line 4): the line keeps what reached HP (the playtest that asked for it), as a sentence of its own. The trunk's X4c builds the middle from the game's words ({parts}: what was taken before Block and into it), so only the ends are this line's. No mechanic of Her Mark takes part of a hit before Block (only delve's course does), so a Her Mark player never sees this line"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:330",
+   "to": "yard/packages/protocol/src/narrate.ts:339",
+   "old": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}; no HP lost.",
+   "new": "{by}{you ? \"your\" : `${n.unit(e.target)}'s`} {bw} stops all {e.amount}{kind}. No HP lost.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw})"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:331",
+   "to": "yard/packages/protocol/src/narrate.ts:340",
+   "old": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}: {e.absorbed} into {bw}, {hp} off {you ? \"your\" : \"its\"} HP.",
+   "new": "{by}{you ? \"you take\" : `${n.unit(e.target)} takes`} {e.amount}{kind}. {bw} stops {e.absorbed}, and {you ? \"you lose\" : \"it loses\"} {hp} HP.",
+   "why": "as narrate.ts:336; the trunk's X4c reads the game's word for Block ({bw})"
+  },
+  {
+   "key": "yard/packages/protocol/src/narrate.ts:465",
+   "to": "yard/packages/protocol/src/narrate.ts:476",
+   "old": "{by}you gain {e.delta} {blockWord(w)} ({e.after}).",
+   "new": "{by}you gain {e.delta} {blockWord(w)} and have {e.after}.",
+   "why": "cold read r2: the total in brackets read as a template's part; the trunk's X4c reads the game's word for Block ({blockWord(w)})"
+  }
+ ]
+}

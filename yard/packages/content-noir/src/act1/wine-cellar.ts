@@ -46,7 +46,7 @@ export const wineCellar: CaseDef = {
   street: false,
   place: cellar,
   // The door swings shut and locks behind him, which is why the owner's door needs keys (encounter v2 6.1).
-  opening: { who: { by: "person", person: BRIDGET }, says: "It locks behind you, mister." },
+  opening: { who: { by: "person", person: BRIDGET }, says: "I dropped the bottle in the dark when the rats came, and now the door won't open!" },
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
   // should have slight animation ... while still being clear that they're not interactable with." Bridget among the barrels.
   people: [bridget(0.07)],
@@ -61,7 +61,7 @@ export const wineCellar: CaseDef = {
   // harder enemies show up."
   waves: [wave([rat, rat, rat, later(WORD_OUT, GOON), later(RAGMAN_PAYING, GOON)], LAST_WAVE_TURN.normal, 4, { via: DRAIN })],
   // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).
-  scene: { name: "The Drain", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },
+  scene: { name: "The Wine Cellar", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },
   // In order, as the owner wrote it: she has to be calm enough to say which bottle, and the door is at the top of the
   // stairs. The picture holds; only the people move, because they are leaving the room.
   beats: [

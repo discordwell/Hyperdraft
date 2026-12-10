@@ -31,7 +31,7 @@ export function daysDone(journal: readonly JournalEntry[], act: ActNo): Readonly
   return out;
 }
 
-export const OFF_DUTY_LABEL: { readonly [K in OffDutyKind]: string } = { rest: "REST", study: "STUDY", fence: "THE FENCE" };
+export const OFF_DUTY_LABEL: { readonly [K in OffDutyKind]: string } = { rest: "REST", study: "STUDY", fence: "SHOP" };
 
 /** A step's events in log order, depth first, blocks left out. */
 function* eventsOf(entries: readonly LogEntry[]): Generator<GameEvent> {
@@ -88,10 +88,10 @@ export function dayLine(events: readonly LogEntry[], content: Content): DayNews[
         break;
       }
       case "pushedOut":
-        out.push({ title: x.title, why: "pushedOut", line: "was taken off the board." });
+        out.push({ title: x.title, why: "pushedOut", line: "was taken off the map." });
         break;
       case "closedRoute":
-        out.push({ title: x.title, why: "closedRoute", line: "has no case left to lead to." });
+        out.push({ title: x.title, why: "closedRoute", line: "is gone: its case is already closed." });
         break;
       case "followed":
         break;

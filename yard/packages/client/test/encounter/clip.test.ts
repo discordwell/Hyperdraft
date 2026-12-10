@@ -32,7 +32,7 @@ describe("the spend clip", () => {
     // The rest of seed 1's opening hand, in hand order (dealt by rule 129's keyed shuffle since 2026-12-03).
     const rows = new Map(receiptRows(p, enc(store), staged, [], (u) => `Enemy ${u}`));
     expect(rows.get("HAND")).toBe("Jab, Jab, Duck to the discard pile");
-    expect(rows.get("CASE")).toBe("1 on 1 Who sent you, which fills; 2 on 2 The loose floorboard, which fills");
+    expect(rows.get("CASE")).toBe("1 on 1 Ask who sent them, which fills; 2 on 2 The loose floorboard, which fills");
     expect([p.landing.hunch, p.landing.floor]).toEqual([0, 0]);
     const markup = render(store);
     // Both staged cards sit in the slots, in staging order; their hand places stay, empty.

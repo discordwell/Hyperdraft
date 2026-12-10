@@ -450,7 +450,7 @@ describe("section 6.4 enemies", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
     const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
-    expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Feed the Fire: Advance 1", "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feed the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6.
@@ -507,14 +507,15 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       s = end(g, s, []);
     }
     expect(scene).toEqual([null, null, null, null]);
-    expect(butler).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
+    expect(butler).toEqual(["Feed the Fire: Advance 1", "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feed the Fire: Advance 1", "Feed the Fire: Advance 1"]);
   });
 
   // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
-  it("Smoke Over Tar Street: 'Fire: 5 damage to you', and 'Fire: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
+  // The words table (2026-12-09) names the two moves apart: the smoke while the door is shut, the flames once it opens.
+  it("Smoke Over Tar Street: 'Smoke: 5 damage to you', and 'Flames: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
     const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
-    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 5 damage to you");
-    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 8 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Smoke: 5 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Flames: 8 damage to you");
     let s = start(g, { case: "smoke_over_tar_street", deck });
     const shown: (string | undefined)[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -523,6 +524,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       shown.push(o.screen.scene.intent?.text);
       s = end(g, s, []);
     }
-    expect(shown).toEqual(["Fire: 5 damage to you", "Fire: 5 damage to you", "Fire: 5 damage to you"]);
+    expect(shown).toEqual(["Smoke: 5 damage to you", "Smoke: 5 damage to you", "Smoke: 5 damage to you"]);
   });
 });

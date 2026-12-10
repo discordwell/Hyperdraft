@@ -3,6 +3,7 @@
 // on the freeze and the black line; the panels play while the profile's `introSeen` is below `INTRO_VERSION`, and count
 // as seen only once the last one shows.
 
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { INTRO_VERSION, noir, noirStory } from "@yard/content-noir";
 import { PROLOGUE_PANELS, Store } from "../../src/shared/app/store.ts";
@@ -10,6 +11,7 @@ import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { PROLOGUE_MS, panelMs } from "../../src/run/hub/Prologue.tsx";
 
 /** A page over `storage`, as a reload makes it: the profile comes from the slot. */
 function page(storage: KeyValueStore): Store {
@@ -41,9 +43,25 @@ const PANELS = Array.from({ length: PROLOGUE_PANELS }, (_, i) => `panel${i}`);
 const ALL = ["freeze", "black", ...PANELS, "act"];
 
 describe("the intro by version", () => {
-  it("is this story's intro, version 2, its four panels in the store's count", () => {
-    expect(INTRO_VERSION).toBe(2);
+  it("is this story's intro, version 5, its four panels in the store's count", () => {
+    // The words build (BUILD-WORDS W1, 2026-12-09): the panels in the table's words, so version 3; W3 cut panel 1's
+    // line, so version 4; the join put Augie's line under Ida's on panel 4, so version 5.
+    expect(INTRO_VERSION).toBe(5);
     expect(noirStory.intro).toHaveLength(PROLOGUE_PANELS);
+  });
+
+  // Check A2 (2026-12-09): the words build (BUILD-WORDS W1) rewrites the panels, and the owner's profile, which saw
+  // version 2, sees the new ones only if INTRO_VERSION is raised with them; the tool writes strings only, so it was a
+  // step by hand that nothing checked. The words are pinned by version as a hash, since apply.ts rewrites a test's
+  // quote of a line the table rewords (a quoted line here would follow the new words and never fail).
+  it("changes its panels' words only with a new version, so a profile that saw the last one sees the new panels once", () => {
+    const SHIPPED: Readonly<Record<number, string>> = { 2: "f8c0bfd00b8080c5", 3: "593a4077582c06c9", 4: "9c9fa791b04877c1", 5: "3d6f81e4edb68357" };
+    // Every line said on a panel: its own, then a second speaker's (panel 4's Augie); a panel with one line hashes as
+    // the versions before the second line did.
+    const said = noirStory.intro.map((p) => (p.then === undefined ? p.line : `${p.line ?? ""}\n${p.then.line}`));
+    const words = createHash("sha256").update(said.join("\n")).digest("hex").slice(0, 16);
+    const fix = SHIPPED[INTRO_VERSION] === undefined ? `record its words here as ${INTRO_VERSION}: "${words}"` : `the words changed while it is ${INTRO_VERSION}: raise it (channels.ts), and record them here as ${INTRO_VERSION + 1}: "${words}"`;
+    expect(SHIPPED[INTRO_VERSION], `INTRO_VERSION ${INTRO_VERSION}: ${fix}`).toBe(words);
   });
 
   it("reads a stored true as 1, a missing value as 0, and a new profile at 0", () => {
@@ -54,7 +72,7 @@ describe("the intro by version", () => {
     expect(NEW_CLIENT_PROFILE.introSeen).toBe(0);
   });
 
-  it("shows a profile that saw the first intro the black line and the four new panels once, then black alone", () => {
+  it("shows a profile that saw the first intro the black line and the four new panels once, then black and Act 1's card", () => {
     const storage = oldSlot();
     const first = page(storage);
     expect(first.getSnapshot().profile.introSeen).toBe(1);
@@ -64,7 +82,8 @@ describe("the intro by version", () => {
     const second = page(storage);
     expect(second.getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
     second.newRun("regular", { seed: 4 });
-    expect(clickThrough(second)).toEqual(["freeze", "black"]);
+    // The words build's lookers (2026-12-09): a second run had no act card; Act 1's card shows every run.
+    expect(clickThrough(second)).toEqual(["freeze", "black", "act"]);
   });
 
   it("takes Esc on the freeze to the black line, and Esc on black to the card", () => {
@@ -119,18 +138,33 @@ describe("the intro by version", () => {
   });
 
   // Regression (Her Mark stage 1's look, defect 4): no act card played before the cold open. Story v3 7 and 7.1: the
-  // panels, then ACT ONE · ON ACCOUNT, then the cold open's card; a later run (STORY 15, Run B) plays no panels and no card.
-  it("plays Act 1's card, ON ACCOUNT, after the last panel, and Esc on it goes to the case card", () => {
+  // panels, then ACT ONE, then the cold open; a later run (STORY 15, Run B) plays no panels and no card. BUILD-WORDS W3:
+  // the act card shows its number alone, and after it the fight, the case's name over its first frame (no case card).
+  it("plays Act 1's card after the last panel, and Esc on it goes to the fight with the case's name over it", () => {
     const store = page(memoryStore());
     store.setSettings({ speed: "normal" });
     store.newRun("regular", { seed: 3 });
     for (let i = 0; i < PROLOGUE_PANELS + 2; i++) store.advancePrologue();
     expect(store.getSnapshot().prologue).toEqual({ phase: "act" });
-    expect(store.game.content.acts[0]).toEqual(expect.objectContaining({ act: 1, name: "On Account" }));
     expect(store.game.content.acts[0]!.card?.line).toBeUndefined();
-    expect(store.getSnapshot().intro).toBeNull();
+    expect(store.getSnapshot().caseName).toBeNull();
     store.advancePrologue(true);
     expect(store.getSnapshot().prologue).toBeNull();
-    expect(store.getSnapshot().intro).not.toBeNull();
+    expect(store.getSnapshot().caseName).not.toBeNull();
+    expect(store.getSnapshot().screen).toBe("encounter");
+  });
+});
+
+// The words build's cold look (2026-12-09): every panel held 3 s on its timer, Ida's 27-word line among them, and the
+// reader caught one panel of four. A panel now holds long enough to read its words aloud, and a click still moves on.
+describe("the intro's panels hold by their words", () => {
+  it("gives a wordless panel 3 s and each panel with words at least 350 ms a word", () => {
+    expect(panelMs(noirStory.intro[0])).toBe(PROLOGUE_MS.panel);
+    for (const p of noirStory.intro.slice(1)) {
+      const words = [p.line, p.then?.line].filter((l): l is string => l !== undefined).join(" ").split(/\s+/).length;
+      expect(panelMs(p), p.panel).toBeGreaterThanOrEqual(350 * words);
+    }
+    // Ida's line on the third panel ("That's my Dot. ... Will you bring her home?") holds ten seconds and more.
+    expect(panelMs(noirStory.intro[2])).toBeGreaterThan(10_000);
   });
 });

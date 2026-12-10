@@ -1,0 +1,1085 @@
+{
+ "about": "The checker's read-aloud sample (check.md, step 2): 120 strings of words.json whose new differs from old. Picked by key order (every 15th of the 757 changed or new), then every line a second reader said no to that the sections left standing, then every changed seams line, one of each kind not yet in, then more Act 2 and 3 story lines. Each verdict answers WORDS.md's three questions.",
+ "sample": [
+  {
+   "n": 1,
+   "key": "content.acts[2].ending[1][0].says[0].says",
+   "section": "act3",
+   "kind": "ending",
+   "pick": "every 15th",
+   "new": "I swore to what I'd witnessed, and the court threw out every debt in his books.",
+   "verdict": "passes"
+  },
+  {
+   "n": 2,
+   "key": "content.cases[ashworth_study].waves[1].enemies[0].cast.name",
+   "section": "act1",
+   "kind": "enemy name",
+   "pick": "every 15th",
+   "new": "the Ashworths' driver",
+   "verdict": "passes"
+  },
+  {
+   "n": 3,
+   "key": "content.cases[chalk_on_the_water_tower].opening.says",
+   "section": "act1",
+   "kind": "case line",
+   "pick": "every 15th",
+   "new": "Buy me another and maybe I'll remember.",
+   "verdict": "passes"
+  },
+  {
+   "n": 4,
+   "key": "content.cases[dips_on_the_trolley_act1].beats[0].steps[spot_the_dips].name",
+   "section": "chrome",
+   "kind": "step name",
+   "pick": "every 15th",
+   "new": "Spot the pickpockets",
+   "verdict": "passes"
+  },
+  {
+   "n": 5,
+   "key": "content.cases[night_court].opening.says",
+   "section": "act1",
+   "kind": "case line",
+   "pick": "every 15th",
+   "new": "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way.",
+   "verdict": "passes"
+  },
+  {
+   "n": 6,
+   "key": "content.cases[rye_under_the_bread_act2].scene.name",
+   "section": "act2",
+   "kind": "room name",
+   "pick": "every 15th",
+   "new": "The Lake",
+   "verdict": "passes"
+  },
+  {
+   "n": 7,
+   "key": "content.cases[smoke_over_tar_street].scene.pattern.actions[fire_through_the_door].name",
+   "section": "act1",
+   "kind": "intent name",
+   "pick": "every 15th",
+   "new": "Flames",
+   "verdict": "passes"
+  },
+  {
+   "n": 8,
+   "key": "content.cases[the_bag_man_act2].beats[0].steps[which_bag].name",
+   "section": "act2",
+   "kind": "step name",
+   "pick": "every 15th",
+   "new": "Find the right bag",
+   "verdict": "passes"
+  },
+  {
+   "n": 9,
+   "key": "content.cases[the_jungle_under_the_viaduct].beats[1].steps[out_past_the_bulls].name",
+   "section": "chrome",
+   "kind": "step name",
+   "pick": "every 15th",
+   "new": "Out past the railroad cops",
+   "verdict": "passes"
+  },
+  {
+   "n": 10,
+   "key": "content.cases[the_long_stair].beats[2].steps[defeat_mayor_hale].name",
+   "section": "act3",
+   "kind": "step name",
+   "pick": "every 15th",
+   "new": "Defeat Alderman Ashworth",
+   "verdict": "passes"
+  },
+  {
+   "n": 11,
+   "key": "content.cases[the_policy_writer_act2].name",
+   "section": "act2",
+   "kind": "case card",
+   "pick": "every 15th",
+   "new": "The Numbers Man",
+   "verdict": "passes"
+  },
+  {
+   "n": 12,
+   "key": "content.cases[the_shell_game_act3].beats[1].steps[the_chalked_hands].name",
+   "section": "act3",
+   "kind": "step name",
+   "pick": "every 15th",
+   "new": "Stop the game",
+   "verdict": "passes"
+  },
+  {
+   "n": 13,
+   "key": "content.cases[two_drunks_swinging_act3].scene.pattern.actions[bets_act3].name",
+   "section": "act3",
+   "kind": "intent name",
+   "pick": "every 15th",
+   "new": "Laying bets",
+   "verdict": "passes"
+  },
+  {
+   "n": 14,
+   "key": "content.enemies[dunne].pattern.actions[sinker].name",
+   "section": "chrome",
+   "kind": "intent name",
+   "pick": "every 15th",
+   "new": "Both Fists",
+   "verdict": "passes"
+  },
+  {
+   "n": 15,
+   "key": "content.enemies[penhallow].name",
+   "section": "act3",
+   "kind": "enemy name",
+   "pick": "every 15th",
+   "new": "The County Recorder",
+   "verdict": "passes"
+  },
+  {
+   "n": 16,
+   "key": "content.enemies[yard_bull].name",
+   "section": "chrome",
+   "kind": "enemy name",
+   "pick": "every 15th",
+   "new": "Railroad Cop",
+   "verdict": "passes"
+  },
+  {
+   "n": 17,
+   "key": "content.flags[sorkin_tickets].meaning",
+   "section": "act1",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "Sorkin's pawn tickets",
+   "verdict": "passes"
+  },
+  {
+   "n": 18,
+   "key": "content.leads[a3_2b_the_kessler_lamp].title",
+   "section": "act3",
+   "kind": "lead card",
+   "pick": "every 15th",
+   "new": "The New Lamp",
+   "verdict": "passes"
+  },
+  {
+   "n": 19,
+   "key": "leadHooks[a1_10_twelve_dollars_and_a_watch]",
+   "section": "act1",
+   "kind": "lead card",
+   "pick": "every 15th",
+   "new": "Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time.",
+   "verdict": "passes"
+  },
+  {
+   "n": 20,
+   "key": "leadHooks[a2_1_crates_off_the_molly_b]",
+   "section": "act2",
+   "kind": "lead card",
+   "pick": "every 15th",
+   "new": "Those fish crates off the Molly B. clink when they set them down.",
+   "verdict": "passes"
+  },
+  {
+   "n": 21,
+   "key": "leadHooks[a3_6_every_death_in_harrow]",
+   "section": "act3",
+   "kind": "lead card",
+   "pick": "every 15th",
+   "new": "Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six.",
+   "verdict": "passes"
+  },
+  {
+   "n": 22,
+   "key": "leadHooks[street_trolley_dips_act1]",
+   "section": "act1",
+   "kind": "lead card",
+   "pick": "every 15th",
+   "new": "The motorman on the Cable Street trolley takes a quarter to look the other way.",
+   "verdict": "passes"
+  },
+  {
+   "n": 23,
+   "key": "new:close:bennys_envelope:painted",
+   "section": "act2",
+   "kind": "new",
+   "pick": "every 15th",
+   "new": "A. Sloane · Hale-for-Mayor Committee",
+   "verdict": "passes"
+  },
+  {
+   "n": 24,
+   "key": "new:every-death:signature",
+   "section": "act3",
+   "kind": "new",
+   "pick": "every 15th",
+   "new": "C. Ashworth",
+   "verdict": "passes"
+  },
+  {
+   "n": 25,
+   "key": "new:letter-close:letter",
+   "section": "act1",
+   "kind": "new",
+   "pick": "every 15th",
+   "new": "Have Friday's silver brought up the Hill as usual, and lend the Ragman whatever he asks. Burn this. C. A.",
+   "verdict": "passes"
+  },
+  {
+   "n": 26,
+   "key": "new:reward:find:the-last-car-up-the-hill",
+   "section": "act3",
+   "kind": "new",
+   "pick": "every 15th",
+   "new": "A trolley bell",
+   "verdict": "passes"
+  },
+  {
+   "n": 27,
+   "key": "noirStory.cases[a_clean_pair_of_hands].passed[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "every 15th",
+   "new": "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct. I'll put his name on the tag.",
+   "verdict": "passes"
+  },
+  {
+   "n": 28,
+   "key": "noirStory.cases[glass_plates].cracked[0]",
+   "section": "act2",
+   "kind": "case close",
+   "pick": "every 15th",
+   "new": "You keep the plates. Those men will be back for them.",
+   "verdict": "passes"
+  },
+  {
+   "n": 29,
+   "key": "noirStory.cases[somebodys_been_in_her_room].passed[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "every 15th",
+   "new": "Out my window, the both of them, and one of them limping. Ragman's men, I'd say. And who pays for the glass?",
+   "verdict": "passes"
+  },
+  {
+   "n": 30,
+   "key": "noirStory.cases[the_lamplighters_round].cracked[0]",
+   "section": "act3",
+   "kind": "case close",
+   "pick": "every 15th",
+   "new": "Last time they lit a new lamp down here, the jungle was empty by spring.",
+   "verdict": "passes"
+  },
+  {
+   "n": 31,
+   "key": "noirStory.intro[1].line",
+   "section": "seams",
+   "kind": "intro panel",
+   "pick": "every 15th",
+   "new": "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?",
+   "verdict": "passes"
+  },
+  {
+   "n": 32,
+   "key": "plan:STORY.md §5.1 [Day 9] #2",
+   "section": "act1",
+   "kind": "office passage",
+   "pick": "every 15th",
+   "new": "Old Tuesday sent me. The Ragman's men got the girl you're after off the yards this morning.",
+   "verdict": "FAIL: fails 2 on a route that has not yet followed the Jungle (open to day 11): \"Old Tuesday\" is a name not yet shown; \"got the girl ... off the yards\" is clumsy. Say: \"Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.\""
+  },
+  {
+   "n": 33,
+   "key": "plan:STORY.md §8.1 [the mirror, The bell] #2",
+   "section": "act3",
+   "kind": "intent name",
+   "pick": "every 15th",
+   "new": "Call a Guest",
+   "verdict": "passes"
+  },
+  {
+   "n": 34,
+   "key": "wiki.differ.different[2].text",
+   "section": "chrome",
+   "kind": "wiki",
+   "pick": "every 15th",
+   "new": "Only the open steps take symbols, and the next ones open when those are all filled. Symbols are placed for you, to fill the most steps. Symbols that fit nothing are lost, unless the open steps wait only on an enemy to be beaten. Then they are saved for the next steps.",
+   "verdict": "passes"
+  },
+  {
+   "n": 35,
+   "key": "yard/packages/client/src/encounter/HandCard.tsx:38",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "You cannot play this now: {face.why}.",
+   "verdict": "passes"
+  },
+  {
+   "n": 36,
+   "key": "yard/packages/client/src/encounter/ScryPanel.tsx:36",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "The top of your draw pile. Drag to order: 1 is drawn next.",
+   "verdict": "passes"
+  },
+  {
+   "n": 37,
+   "key": "yard/packages/client/src/encounter/SpendClip.tsx:333:2",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "Nothing you spent fits a step, so you get a wild anyway.",
+   "verdict": "passes"
+  },
+  {
+   "n": 38,
+   "key": "yard/packages/client/src/encounter/chips.ts:119",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "Hits you {p.hits} times, {p.perHit} damage each, before your Block.",
+   "verdict": "passes"
+  },
+  {
+   "n": 39,
+   "key": "yard/packages/client/src/run/Fence.tsx:174:4",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "{c.price} gold{list !== null && list > c.price ? `, down from ${list}` : \"\"}. It goes into your deck.",
+   "verdict": "passes"
+  },
+  {
+   "n": 40,
+   "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "After day {l.lastDay} it gets harder and pays no card. It stays {c.days} more days.",
+   "verdict": "passes"
+  },
+  {
+   "n": 41,
+   "key": "yard/packages/client/src/run/Over.tsx:35",
+   "section": "seams",
+   "kind": "won screen",
+   "pick": "every 15th",
+   "new": "That'll do, Mr. Sloane. We'll keep this one.",
+   "verdict": "passes"
+  },
+  {
+   "n": 42,
+   "key": "yard/packages/client/src/run/Settings.tsx:160",
+   "section": "chrome",
+   "kind": "button",
+   "pick": "every 15th",
+   "new": "SHOW NOTES AGAIN",
+   "verdict": "passes"
+  },
+  {
+   "n": 43,
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:64:2",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "After day {l.lastDay} it comes off the map.",
+   "verdict": "passes"
+  },
+  {
+   "n": 44,
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:47",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "Close the case before this fills.",
+   "verdict": "passes"
+  },
+  {
+   "n": 45,
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:74",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "{place}. You get {heal} HP back and will have {rest?.after ?? obs.run.hp} of {obs.run.maxHp}.",
+   "verdict": "FAIL: fails 1 and 3: clunkier than the line it replaced, and the rest screen's heart and number already say it. Say: \"{place}. Heal {heal}, to {after} of {max}.\" or cut."
+  },
+  {
+   "n": 46,
+   "key": "yard/packages/client/src/run/teach/guided.ts:70",
+   "section": "chrome",
+   "kind": "notice",
+   "pick": "every 15th",
+   "new": "A Drink card gives you energy now and makes you more Drunk.",
+   "verdict": "passes"
+  },
+  {
+   "n": 47,
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:185",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "Whoever has it deals {n} more damage with each hit of an attack, until the case ends.",
+   "verdict": "passes"
+  },
+  {
+   "n": 48,
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:383",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "Beat everyone",
+   "verdict": "passes"
+  },
+  {
+   "n": 49,
+   "key": "yard/packages/client/src/shared/theme/symbols.ts:517",
+   "section": "chrome",
+   "kind": "tooltip",
+   "pick": "every 15th",
+   "new": "After its last day it gets harder and pays no card. It stays {days} more days.",
+   "verdict": "passes"
+  },
+  {
+   "n": 50,
+   "key": "yard/packages/core/src/observe.ts:805",
+   "section": "chrome",
+   "kind": "label",
+   "pick": "every 15th",
+   "new": "Each Attack card you draw as your turn starts may miss ({percent(c.miss)}){c.dead > 0 ? `, and each card may lose its symbols (${percent(c.dead)})` : \"\"}. Cards you draw later in the turn are safe.",
+   "verdict": "passes"
+  },
+  {
+   "n": 51,
+   "key": "yard/packages/protocol/src/narrate.ts:409",
+   "section": "chrome",
+   "kind": "log line",
+   "pick": "every 15th",
+   "new": "The red track is full.",
+   "verdict": "passes"
+  },
+  {
+   "n": 52,
+   "key": "noirStory.cases[sorkin_writes_everything_down].cracked[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "second reader said no; stands",
+   "new": "The silver? A charity buys it and melts it down for the soup kitchens. You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft.",
+   "verdict": "passes 1 and 2; 3 only in part: the charity sentence is there for Pier Nine's crates (a plant, VOICE rule 6). Stands by act1-r3's ruling."
+  },
+  {
+   "n": 53,
+   "key": "content.flags[cufflink].meaning",
+   "section": "act1",
+   "kind": "tooltip",
+   "pick": "second reader said no; stands",
+   "new": "You took a cufflink off Mr. Ashworth's desk.",
+   "verdict": "passes; nit: the one Act 1 Casebook exhibit still written as a sentence beside F7's nouns (\"Mr. Ashworth's letter\", \"Sorkin's pawn tickets\")."
+  },
+  {
+   "n": 54,
+   "key": "content.flags[payroll_figure].meaning",
+   "section": "act2",
+   "kind": "tooltip",
+   "pick": "second reader said no; stands",
+   "new": "What the city pays its special police",
+   "verdict": "FAIL: fails 1 as a name: a clause in a list of nouns (Walt Pacek's reports, Ostrow's plates). Say: \"The special police pay\"."
+  },
+  {
+   "n": 55,
+   "key": "new:close:the_hill_account:painted",
+   "section": "act2",
+   "kind": "new",
+   "pick": "second reader said no; stands",
+   "new": "Received in silver · C. Ashworth, for the Civic Improvement League",
+   "verdict": "passes"
+  },
+  {
+   "n": 56,
+   "key": "content.cases[the_civic_improvement_ball].opening.says",
+   "section": "act3",
+   "kind": "case line",
+   "pick": "second reader said no; stands",
+   "new": "Ambrose Hale gave his whole life to this city.",
+   "verdict": "passes"
+  },
+  {
+   "n": 57,
+   "key": "content.cases[the_civic_improvement_ball].beats[1].line.says",
+   "section": "act3",
+   "kind": "case line",
+   "pick": "second reader said no; stands",
+   "new": "Thank you, Mr. Sloane. I'll read every word.",
+   "verdict": "passes"
+  },
+  {
+   "n": 58,
+   "key": "content.cases[ashworths_mirrors].opening.says",
+   "section": "act3",
+   "kind": "case line",
+   "pick": "second reader said no; stands",
+   "new": "Mr. Ashworth is not at home, sir.",
+   "verdict": "passes"
+  },
+  {
+   "n": 59,
+   "key": "content.enemies[pale_crawler].name",
+   "section": "act3",
+   "kind": "enemy name",
+   "pick": "second reader said no; stands",
+   "new": "Pale Crawler",
+   "verdict": "passes"
+  },
+  {
+   "n": 60,
+   "key": "content.enemies[torpedo].name",
+   "section": "chrome",
+   "kind": "enemy name",
+   "pick": "second reader said no; stands",
+   "new": "Hired Gun",
+   "verdict": "passes"
+  },
+  {
+   "n": 61,
+   "key": "content.cases[big_sals_back_office].beats[0].steps[talk_terms].name",
+   "section": "act1",
+   "kind": "step name",
+   "pick": "second reader said no; stands",
+   "new": "Talk terms",
+   "verdict": "passes"
+  },
+  {
+   "n": 62,
+   "key": "content.enemies[debtor].name",
+   "section": "act1",
+   "kind": "enemy name",
+   "pick": "second reader said no; stands",
+   "new": "Debtor",
+   "verdict": "passes"
+  },
+  {
+   "n": 63,
+   "key": "yard/packages/client/src/run/Over.tsx:218",
+   "section": "seams",
+   "kind": "won screen",
+   "pick": "second reader said no; stands",
+   "new": "You won.",
+   "verdict": "passes"
+  },
+  {
+   "n": 64,
+   "key": "yard/packages/client/src/run/Over.tsx:218:2",
+   "section": "seams",
+   "kind": "loss screen",
+   "pick": "second reader said no; stands",
+   "new": "You lost.",
+   "verdict": "passes"
+  },
+  {
+   "n": 65,
+   "key": "yard/packages/client/src/run/Room9.tsx:35:2",
+   "section": "act3",
+   "kind": "room 9",
+   "pick": "second reader said no; stands",
+   "new": "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.",
+   "verdict": "passes"
+  },
+  {
+   "n": 66,
+   "key": "yard/packages/client/src/run/Room9.tsx:49",
+   "section": "act3",
+   "kind": "room 9",
+   "pick": "second reader said no; stands",
+   "new": "Your statement stops here. Take it from the top, slower this time.",
+   "verdict": "passes"
+  },
+  {
+   "n": 67,
+   "key": "plan:STORY.md §7.2 [Closing Act 1, panel 3]",
+   "section": "seams",
+   "kind": "seam panel",
+   "pick": "second reader said no; stands",
+   "new": "I signed the Ragman's papers for two years and never read one.",
+   "verdict": "passes with its picture: \"signed\" alone could read as borrowing; panel 2 paints «A. Sloane» in the witness column."
+  },
+  {
+   "n": 68,
+   "key": "noirStory.intro[3].line",
+   "section": "seams",
+   "kind": "intro panel",
+   "pick": "second reader said no; stands",
+   "new": "I put my X on that paper, and a policeman signed it for me.",
+   "verdict": "passes"
+  },
+  {
+   "n": 69,
+   "key": "new:intro-panel-4:augie",
+   "section": "seams",
+   "kind": "new",
+   "pick": "second reader said no; stands",
+   "new": "I read it all to her except the line with my name.",
+   "verdict": "passes"
+  },
+  {
+   "n": 70,
+   "key": "new:act2-close-panel-3:below",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "ASHWORTH TRUST SAYS MINERS STILL OWE",
+   "verdict": "passes"
+  },
+  {
+   "n": 71,
+   "key": "new:act2-close-panel-3:headline",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "MAYOR LOST IN MINE FLOOD · GORSKI ELECTED",
+   "verdict": "passes"
+  },
+  {
+   "n": 72,
+   "key": "new:act2-open-panel-3:headframe",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "HALE COLLIERY · NO. 9",
+   "verdict": "passes"
+  },
+  {
+   "n": 73,
+   "key": "new:act2-open-panel-3:poster",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "RE-ELECT MAYOR HALE",
+   "verdict": "passes"
+  },
+  {
+   "n": 74,
+   "key": "new:act3-open-panel-2:band",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "Ida Pruitt, her mark · ONE GIRL, ON ACCOUNT · PAY TO THE ASHWORTH TRUST · Witness: A. Sloane, Fourth Pct.",
+   "verdict": "passes"
+  },
+  {
+   "n": 75,
+   "key": "new:act3-open-panel-3:form",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "PLAINTIFF",
+   "verdict": "passes"
+  },
+  {
+   "n": 76,
+   "key": "new:act3-open-panel-3:name",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "Dorothy Pruitt",
+   "verdict": "passes"
+  },
+  {
+   "n": 77,
+   "key": "new:intro-panel-4:date",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "OCT. 1921",
+   "verdict": "passes"
+  },
+  {
+   "n": 78,
+   "key": "new:intro-panel-4:her-mark",
+   "section": "seams",
+   "kind": "new",
+   "pick": "seams (all changed)",
+   "new": "Ida Pruitt, her mark",
+   "verdict": "passes"
+  },
+  {
+   "n": 79,
+   "key": "noirStory.intro[2].line",
+   "section": "seams",
+   "kind": "intro panel",
+   "pick": "seams (all changed)",
+   "new": "That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home?",
+   "verdict": "passes"
+  },
+  {
+   "n": 80,
+   "key": "plan:STORY.md §10.2 [2, day 5, Doc's toe tag]",
+   "section": "seams",
+   "kind": "office passage",
+   "pick": "seams (all changed)",
+   "new": "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?",
+   "verdict": "passes"
+  },
+  {
+   "n": 81,
+   "key": "plan:STORY.md §5.2 [Day 10's office passage]",
+   "section": "seams",
+   "kind": "office passage",
+   "pick": "seams (all changed)",
+   "new": "LAST RALLY BEFORE THE VOTE · MINERS' UNION HALL · GORSKI FOR MAYOR",
+   "verdict": "passes"
+  },
+  {
+   "n": 82,
+   "key": "plan:STORY.md §7.2 [Opening Act 2, panel 1]",
+   "section": "seams",
+   "kind": "seam panel",
+   "pick": "seams (all changed)",
+   "new": "Keep it, Mr. Sloane. I won't have it in the house.",
+   "verdict": "passes"
+  },
+  {
+   "n": 83,
+   "key": "plan:STORY.md §7.2 [Opening Act 2, panel 2]",
+   "section": "seams",
+   "kind": "seam panel",
+   "pick": "seams (all changed)",
+   "new": "Half the miners at Number Nine signed one of these, mister. They're still paying on them.",
+   "verdict": "passes"
+  },
+  {
+   "n": 84,
+   "key": "plan:STORY.md §7.3 [Opening Act 3, panel 2]",
+   "section": "seams",
+   "kind": "seam panel",
+   "pick": "seams (all changed)",
+   "new": "We can sue the Ashworth Trust over Ma's paper. You're the witness.",
+   "verdict": "passes"
+  },
+  {
+   "n": 85,
+   "key": "yard/packages/client/src/run/Over.tsx:128",
+   "section": "seams",
+   "kind": "loss screen",
+   "pick": "seams (all changed)",
+   "new": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
+   "verdict": "passes"
+  },
+  {
+   "n": 86,
+   "key": "yard/packages/client/src/run/Over.tsx:128:2",
+   "section": "seams",
+   "kind": "loss screen",
+   "pick": "seams (all changed)",
+   "new": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
+   "verdict": "passes"
+  },
+  {
+   "n": 87,
+   "key": "yard/packages/client/src/run/Over.tsx:129",
+   "section": "seams",
+   "kind": "loss screen",
+   "pick": "seams (all changed)",
+   "new": "You died here.",
+   "verdict": "passes"
+  },
+  {
+   "n": 88,
+   "key": "yard/packages/client/src/run/Over.tsx:129:2",
+   "section": "seams",
+   "kind": "loss screen",
+   "pick": "seams (all changed)",
+   "new": "Closed the case.",
+   "verdict": "passes"
+  },
+  {
+   "n": 89,
+   "key": "yard/packages/client/src/run/set-words.ts:75:2",
+   "section": "seams",
+   "kind": "intro panel",
+   "pick": "seams (all changed)",
+   "new": "Witness: A. Sloane, Fourth Pct.",
+   "verdict": "passes"
+  },
+  {
+   "n": 90,
+   "key": "content.cards[jimmy].name",
+   "section": "chrome",
+   "kind": "card name",
+   "pick": "kind not yet sampled",
+   "new": "Crowbar",
+   "verdict": "passes"
+  },
+  {
+   "n": 91,
+   "key": "content.people[benny].name",
+   "section": "chrome",
+   "kind": "person name",
+   "pick": "kind not yet sampled",
+   "new": "Benny Lusk",
+   "verdict": "passes"
+  },
+  {
+   "n": 92,
+   "key": "content.relics[float].name",
+   "section": "chrome",
+   "kind": "relic name",
+   "pick": "kind not yet sampled",
+   "new": "Head Start",
+   "verdict": "passes"
+  },
+  {
+   "n": 93,
+   "key": "noirCity.buildings[morgue].name",
+   "section": "chrome",
+   "kind": "map",
+   "pick": "kind not yet sampled",
+   "new": "The Morgue",
+   "verdict": "passes"
+  },
+  {
+   "n": 94,
+   "key": "noirStory.channels[chalk].joint[1]",
+   "section": "act1",
+   "kind": "channel passage",
+   "pick": "kind not yet sampled",
+   "new": "Old Tuesday sent me.",
+   "verdict": "passes; on a chalk card before the Jungle, \"Old Tuesday\" is a nickname the player has not met, but \"sent me\" makes him a person."
+  },
+  {
+   "n": 95,
+   "key": "yard/packages/client/src/run/NewRun.tsx:92",
+   "section": "chrome",
+   "kind": "screen reader",
+   "pick": "kind not yet sampled",
+   "new": "Game version",
+   "verdict": "passes"
+  },
+  {
+   "n": 96,
+   "key": "yard/packages/client/src/run/Settings.tsx:124:2",
+   "section": "chrome",
+   "kind": "settings",
+   "pick": "kind not yet sampled",
+   "new": "Reduced turns off the shaking and sliding. Every number still shows.",
+   "verdict": "passes"
+  },
+  {
+   "n": 97,
+   "key": "yard/packages/client/src/run/teach/GuidedEnd.tsx:10",
+   "section": "chrome",
+   "kind": "heading",
+   "pick": "kind not yet sampled",
+   "new": "CASE CLOSED",
+   "verdict": "passes"
+  },
+  {
+   "n": 98,
+   "key": "content.cases[rats_in_the_coal_cellar_act3].opening.says",
+   "section": "act3",
+   "kind": "case line",
+   "pick": "fill (8th of 15)",
+   "new": "I saw something long and white down there this morning. I ain't going back down.",
+   "verdict": "passes"
+  },
+  {
+   "n": 99,
+   "key": "content.flags[lapel_lamp].meaning",
+   "section": "act2",
+   "kind": "tooltip",
+   "pick": "fill (8th of 15)",
+   "new": "A brass lamp pin",
+   "verdict": "passes"
+  },
+  {
+   "n": 100,
+   "key": "content.leads[a1_4_gray_homburg].title",
+   "section": "act1",
+   "kind": "lead card",
+   "pick": "fill (8th of 15)",
+   "new": "The Packard on Pier Nine",
+   "verdict": "passes"
+  },
+  {
+   "n": 101,
+   "key": "leadHooks[a1_5_clean_pair_of_hands]",
+   "section": "act1",
+   "kind": "lead card",
+   "pick": "fill (8th of 15)",
+   "new": "I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat.",
+   "verdict": "passes"
+  },
+  {
+   "n": 102,
+   "key": "leadHooks[a2_midpoint_union_hall_thursday_night]",
+   "section": "act2",
+   "kind": "lead card",
+   "pick": "fill (8th of 15)",
+   "new": "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
+   "verdict": "passes"
+  },
+  {
+   "n": 103,
+   "key": "leadHooks[street_jungle_coffee_act3]",
+   "section": "act3",
+   "kind": "lead card",
+   "pick": "fill (8th of 15)",
+   "new": "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
+   "verdict": "passes"
+  },
+  {
+   "n": 104,
+   "key": "new:close:the_numbers_man:painted",
+   "section": "act2",
+   "kind": "new",
+   "pick": "fill (8th of 15)",
+   "new": "417",
+   "verdict": "passes"
+  },
+  {
+   "n": 105,
+   "key": "new:flag:walt_home",
+   "section": "act2",
+   "kind": "new",
+   "pick": "fill (8th of 15)",
+   "new": "Walt Pacek is home.",
+   "verdict": "passes"
+  },
+  {
+   "n": 106,
+   "key": "new:pier-close:crate-stencil",
+   "section": "act1",
+   "kind": "new",
+   "pick": "fill (8th of 15)",
+   "new": "CIVIC IMPROVEMENT LEAGUE · CROWN HILL",
+   "verdict": "passes"
+  },
+  {
+   "n": 107,
+   "key": "new:school-close:stanley",
+   "section": "act1",
+   "kind": "new",
+   "pick": "fill (8th of 15)",
+   "new": "You won't tell my ma about the wallets, will you?",
+   "verdict": "passes"
+  },
+  {
+   "n": 108,
+   "key": "noirStory.cases[chalk_on_the_water_tower].passed[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "fill (8th of 15)",
+   "new": "Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.",
+   "verdict": "passes"
+  },
+  {
+   "n": 109,
+   "key": "noirStory.cases[ninth_street_shakedown].passed[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "fill (8th of 15)",
+   "new": "I never borrowed a dime from the Ragman, and they've been taking interest off me every Friday since spring.",
+   "verdict": "passes"
+  },
+  {
+   "n": 110,
+   "key": "noirStory.cases[stop_press].cracked[0]",
+   "section": "act3",
+   "kind": "case close",
+   "pick": "fill (8th of 15)",
+   "new": "Take them with you. Nobody in that column is dead yet.",
+   "verdict": "passes"
+  },
+  {
+   "n": 111,
+   "key": "noirStory.cases[the_school_on_cable_street].cracked[0]",
+   "section": "act1",
+   "kind": "case close",
+   "pick": "fill (8th of 15)",
+   "new": "He didn't say a word till we got to his mother's stop.",
+   "verdict": "passes"
+  },
+  {
+   "n": 112,
+   "key": "plan:STORY.md §5.2 [Together]",
+   "section": "act2",
+   "kind": "case line",
+   "pick": "fill (8th of 15)",
+   "new": "Mr. Ashworth has been very generous to this city.",
+   "verdict": "passes"
+  },
+  {
+   "n": 113,
+   "key": "yard/packages/client/src/run/Room9.tsx:33:2",
+   "section": "act3",
+   "kind": "room 9",
+   "pick": "fill (8th of 15)",
+   "new": "Sign it where it says witness.",
+   "verdict": "passes"
+  },
+  {
+   "n": 114,
+   "key": "content.cases[a_clean_pair_of_hands].name",
+   "section": "act1",
+   "kind": "case card",
+   "pick": "fill (4th of 15)",
+   "new": "No Name on the Tag",
+   "verdict": "passes"
+  },
+  {
+   "n": 115,
+   "key": "content.cases[ashworths_mirrors].beats[1].steps[what_the_glass_shows].name",
+   "section": "act3",
+   "kind": "step name",
+   "pick": "fill (4th of 15)",
+   "new": "Look in the mirror",
+   "verdict": "passes"
+  },
+  {
+   "n": 116,
+   "key": "content.cases[closing_time_at_the_anchor].opening.says",
+   "section": "act1",
+   "kind": "case line",
+   "pick": "fill (4th of 15)",
+   "new": "Bridget sent you? Then tell her we're square.",
+   "verdict": "passes"
+  },
+  {
+   "n": 117,
+   "key": "content.cases[every_death_in_harrow].beats[1].line.says",
+   "section": "act3",
+   "kind": "case line",
+   "pick": "fill (4th of 15)",
+   "new": "Mr. Ashworth has signed the October pages himself for eighty-two years.",
+   "verdict": "passes"
+  },
+  {
+   "n": 118,
+   "key": "content.cases[pour_night].enemies[2].cast.name",
+   "section": "act2",
+   "kind": "enemy name",
+   "pick": "fill (4th of 15)",
+   "new": "the detective Gus paid",
+   "verdict": "passes"
+  },
+  {
+   "n": 119,
+   "key": "content.cases[section_four].opening.says",
+   "section": "act2",
+   "kind": "case line",
+   "pick": "fill (4th of 15)",
+   "new": "This is company business, Mr. Sloane. Go home.",
+   "verdict": "passes"
+  },
+  {
+   "n": 120,
+   "key": "content.cases[somebodys_been_in_her_room].waves[1].enemies[1].cast.name",
+   "section": "act1",
+   "kind": "enemy name",
+   "pick": "fill (4th of 15)",
+   "new": "the Ragman's man",
+   "verdict": "passes"
+  }
+ ]
+}

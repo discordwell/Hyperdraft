@@ -20,19 +20,19 @@ export const WORD_OUT = flagId("word_out");
 export const RAGMAN_PAYING = flagId("ragman_paying");
 
 export const flags: readonly FlagDef[] = [
-  { id: LETTER_BURNED, meaning: "The Ashworth butler burned the Alderman's papers." },
-  { id: LETTER_FOUND, meaning: "Augie has the letter Fritz Haller wanted out of the Ashworth study." },
-  { id: CUFFLINK, meaning: "Augie pocketed the cufflink in the Ashworth study." },
+  { id: LETTER_BURNED, meaning: "The butler burned the letter." },
+  { id: LETTER_FOUND, meaning: "Mr. Ashworth's letter" },
+  { id: CUFFLINK, meaning: "You took a cufflink off Mr. Ashworth's desk." },
   { id: FIRE_UNANSWERED, meaning: "Nobody answered the fire on Tar Street." },
-  { id: TUESDAY_TAUGHT, meaning: "Old Tuesday taught Augie the hobo marks." },
+  { id: TUESDAY_TAUGHT, meaning: "Old Tuesday taught you the chalk marks." },
   // sorkin_tickets and ragman_warned choose the Ragman's case; mark_copied and
   // joe_named are read in Act 3 (the Reading Room, the Man in the Rain).
-  { id: MARK_COPIED, meaning: "Augie copied the chalk mark off the Kessler yards water tower." },
-  { id: JOE_NAMED, meaning: "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer." },
-  { id: SORKIN_TICKETS, meaning: "Augie read Abe Sorkin's pawn tickets." },
+  { id: MARK_COPIED, meaning: "You copied the chalk mark off the water tower." },
+  { id: JOE_NAMED, meaning: "The drowned man at the morgue is Whistling Joe Mercer." },
+  { id: SORKIN_TICKETS, meaning: "Sorkin's pawn tickets" },
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
-  { id: WORD_OUT, meaning: "Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up." },
-  { id: RAGMAN_PAYING, meaning: "The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money." },
+  { id: WORD_OUT, meaning: "Word is out that you're looking for Dot. Cases have more enemies now." },
+  { id: RAGMAN_PAYING, meaning: "The Ragman has put a price on you. One of his men joins every case." },
   // tune-fights (2026-12-06): the Ragman's own swaps read it now, so it is said as a condition ("if the Ragman was
   // warned"); how he was warned is Sorkin's case's to say (its rival's result, and its close when passed by fighting).
   { id: RAGMAN_WARNED, meaning: "The Ragman was warned." },

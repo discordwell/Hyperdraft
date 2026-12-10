@@ -1,0 +1,24 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/panel.ball.papers.png",
+ "prompt": "The reference images show the people in this picture: the first shows the man whose big taped hand this is, as a model sheet; only his hand and the cuff of his tan overcoat show, the second shows the lean gentleman in the grey homburg, grey overcoat and grey gloves. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nScene: close on two hands at a ball in 1931: from the left, a man's big taped hand holds out a few folded legal papers tied with a red ribbon, plain on their outside with no letters; from the right, a gentleman's hand in a fine dove-grey kid glove takes them; the papers and the glove are the focal point. The one light is low at the left, just out of frame, a pale cold white, never orange or amber, raking upward across them. The ground is the ballroom's lilac silk wall behind, a strong pallid lilac going to bruised plum in the shade.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/char.ashworth.idle.png",
+   "sha256": "e391169c3c2da8639256dc1e159b0cc3f63bba74b9c880eefd6327dadef5d900"
+  },
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/sheet.augie.png",
+   "sha256": "d839c095451c87a41596fd5163ed6068f3ad246b0a62b3b1919a918df76fca92"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "30f28afbab89ce763a50b80660ce61336d495a1136393fdefc92cda5ec47c54b",
+ "generation_id": "3223d400-8558-4c41-9ff8-24f622d246a6",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T11-35-00-01a25bdf-7427-7b41-b574-943d8155fd56.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25bdf-7427-7b41-b574-943d8155fd56/exec-9d8e7156-654a-4087-ad49-8ce7778c917c.png",
+ "wall_seconds": 53.5,
+ "tool_seconds": 21.7
+}

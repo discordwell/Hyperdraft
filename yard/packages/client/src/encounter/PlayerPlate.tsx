@@ -33,14 +33,14 @@ const pct = (bps: number): string => `${bps / 100}%`;
 export function drunkChip(drinking: EncounterView["drinking"], drunk: number): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
   const next = drinking.next;
   const chances = next !== null && (next.miss > 0 || next.dead > 0) ? { miss: next.miss, dead: next.dead } : null;
-  const reads = next === null ? "" : next.drunk === drunk ? "" : ` It reads ${next.drunk} then, not ${drunk}: ${next.drunk > drunk ? "a move you can see pours you more first" : "something at the end of your turn takes some off"}.`;
+  const reads = next === null ? "" : next.drunk === drunk ? "" : ` ${next.drunk > drunk ? "An enemy will pour you another drink first" : "Something at the end of your turn lowers it"}, so next turn it will be ${next.drunk}.`;
   const line =
     next === null || chances === null
-      ? `Nothing happens at ${drinking.free} or under. It drops by 1 as each of your turns starts.`
+      ? `At ${drinking.free} or under it does nothing. It drops by 1 as each of your turns starts.`
       : `As your next turn starts, each Attack you draw misses on ${pct(chances.miss)} and each card loses its symbols on ${pct(chances.dead)}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
   // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
   // the observation, which end with it.
-  const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} he refuses another drink.`;
+  const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} you can't play a Drink card.`;
   return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
 }
 
@@ -90,7 +90,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           ghost
           u={u}
           reduced={props.reduced}
-          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "The next turn's read depends on what you have not seen." : drink.next === null ? `Nothing at ${drinking.free} or under.` : `${drink.next.text}.` }}
+          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}

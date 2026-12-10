@@ -85,11 +85,12 @@ describe("on-fill sentences", () => {
   const steps = (id: string) => facts.find((c) => c.def.id === id)!.steps;
 
   it("are the screen's, swaps included", () => {
-    expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
+    // The steps and moves by the words table's names (2026-12-09).
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
-    expect(steps("the_roofs").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees.");
-    expect(steps("sorkins_vault").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 8 damage to you” instead of “Fire: 5 damage to you”.");
+    expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
+    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 5 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });
@@ -115,7 +116,7 @@ describe("case facts", () => {
 
   it("name every lead that reaches the case, and its route", () => {
     expect(ashworth.reachedBy).toEqual([
-      "“Her Employer's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the Alderman's papers.",
+      "“Mr. Ashworth's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the letter.",
     ]);
   });
 });

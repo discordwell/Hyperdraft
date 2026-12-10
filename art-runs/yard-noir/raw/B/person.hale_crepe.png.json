@@ -1,0 +1,20 @@
+{
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/person.hale_crepe.png",
+ "prompt": "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face in the framed portrait on the easel is his, smiling as he smiles there. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference.\nOne object for a game screen, the whole of it in frame from top to bottom, standing upright on its own base, legs or wheels, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing upright on its three legs, the portrait turned a little toward screen-left, three-quarter view.\nA memorial portrait of a mayor on a tall easel, draped in black crepe, at a ball.\nA large gilt-framed portrait of a smiling silver-haired man in white tie and a red sash, painted head and shoulders, standing on a tall easel of dark polished wood with three legs; black crepe is draped over the frame's top corners and hangs in two long swags down its sides, and a black crepe bow is tied at the top. The frame's foot rests on the easel's ledge, and the easel's three legs stand on the floor.\nThis is a thing standing in the picture on its own: no person, face or hand is in it but what the description names.\nStyle: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-words-art/art-runs/yard-noir/raw/B/bust.hale.png",
+   "sha256": "20d6becf68521d729efafc971f7b384c39e9107104505022294a173c107e9fb4"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "9df1f7f1a8b0dc4ce11a7adf24d73ec30f36d938edd899b27b2dd425f5600cc5",
+ "generation_id": "43e6dbfb-5f6a-4b50-9fef-4c779cce2244",
+ "session_rollout": "/Users/discordwell/.codex/sessions/2026/12/09/rollout-2026-12-09T13-09-04-01a25c35-9164-7082-b38b-a38ae78a0808.jsonl",
+ "raw_saved_path": "/Users/discordwell/.codex/generated_images/01a25c35-9164-7082-b38b-a38ae78a0808/exec-708e1fb4-8ddb-4b99-9606-1cf6f9fc6ffa.png",
+ "wall_seconds": 56.0,
+ "tool_seconds": 30.7
+}

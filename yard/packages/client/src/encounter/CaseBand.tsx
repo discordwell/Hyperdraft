@@ -9,6 +9,9 @@
 // After the beats: the optional step, dashed; the rival's meter; and the fist,
 // once the last wave is in. Every word a step used to print is its tooltip
 // (hover, long-press, focus) and its accessible name; a click opens its panel.
+// The words build (BUILD-WORDS W7, 2026-12-09): the optional step is a dotted
+// frame with its pay drawn inside it, and the rival's track is drawn red, with
+// the runner's face on it and what it costs at its end.
 
 import type { CardSymbol, SpendLanding } from "@yard/core";
 import type { CSSProperties, ReactNode } from "react";
@@ -35,7 +38,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), preview: props.preview, meanings: obs.run.flagMeanings });
+  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -101,10 +104,16 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       {band.optional !== null && (
         <>
           <span className="enc-gap" aria-hidden="true" />
-          <div className="enc-beat" data-optional-beat="true">
+          <div className="enc-beat enc-optional" data-optional-beat="true" data-done={band.optional.state === "done" ? "true" : undefined}>
             <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional onInspect={() => inspect(band.optional!.key)} />
+            {band.optional.state !== "done" && band.optional.reward.length > 0 && (
+              <span className="enc-pay" data-optional-pay="true">
+                {band.optional.reward.map((r, i) => (
+                  <Reward key={i} reward={r} u={u} />
+                ))}
+              </span>
+            )}
           </div>
-          {band.optional.state !== "done" && band.optional.reward.map((r, i) => <Reward key={i} reward={r} u={u} />)}
           {toggle && <FirstToggle on={snap.staging.optionalFirst} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
         </>
       )}

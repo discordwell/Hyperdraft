@@ -21,7 +21,7 @@ describe("the IN PLAY rail's names at rest", () => {
   });
 
   it("names up to four with a short hand, and always one", () => {
-    expect(railShown(habits, ["Jab", "Duck"], ["Who sent you"], false)).toBe(4);
+    expect(railShown(habits, ["Jab", "Duck"], ["Ask who sent them"], false)).toBe(4);
     expect(railShown(habits.slice(0, 2), ["Jab"], [], false)).toBe(2);
     const long = Array.from({ length: 10 }, () => "Process of Elimination");
     expect(railShown(habits, long, ["The men who won't say his name"], true)).toBe(1);

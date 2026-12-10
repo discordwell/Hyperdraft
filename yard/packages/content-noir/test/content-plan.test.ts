@@ -9,6 +9,7 @@ import { cardText, leadHints, relicText, upgradeText } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { archetypeRelics, bossRelics, drinkingRelics, fenceRelics, neutralRelics } from "../src/relics/index.ts";
 import { act1SpineCases, act1BossDef, act1ColdOpens } from "../src/act1/spine.ts";
+import { inGameWords, nameNow } from "./words-table.ts";
 
 const content = noir.content;
 const tc = { game: noir, combat: null };
@@ -126,9 +127,10 @@ describe("relics: part 1 section 5's 56, as part 4 prints them", () => {
   for (const [heading, relics] of RELIC_SECTIONS) {
     it(`${heading.slice(4)}: every row's relic, in order, with its rarity and text`, () => {
       const rows = tableUnder(heading);
-      expect(relics.map((r) => r.name)).toEqual(rows.map((r) => r[0]));
+      // The bible's names and game words through the words table (BUILD-WORDS W1): Little Black Book is Address Book.
+      expect(relics.map((r) => r.name)).toEqual(rows.map((r) => nameNow(r[0]!, /^content\.relics\[[^\]]+\]\.name$/)));
       for (const [i, r] of relics.entries()) {
-        expect([r.rarity, relicText(tc, r)], r.name).toEqual([rows[i]![1]!.toLowerCase(), rows[i]![3]]);
+        expect([r.rarity, relicText(tc, r)], r.name).toEqual([rows[i]![1]!.toLowerCase(), inGameWords(rows[i]![3]!)]);
       }
     });
   }
@@ -199,6 +201,8 @@ describe("Act 1: part 1 section 5's counts", () => {
     for (const m of story.matchAll(/\*\*(?:A\d-\d+\. |Midpoint \(day 4\), )([^*]+?)\.\*\*[^\n]*?\b[Hh]int (\w+)/g)) printed.set(m[1]!, m[2]!);
     for (const m of story.matchAll(/^- \*([^*]+)\* \(hint (\w+)\)/gm)) printed.set(m[1]!, m[2]!);
     const shown = leads.flatMap((l) => (l.target.kind === "case" ? [[l.title, leadHints(noir, l)[0]!] as const] : l.target.routes.map((r, i) => [r.name, leadHints(noir, l)[i]!] as const)));
+    // The story's titles through the words table (BUILD-WORDS W1): A Clean Pair of Hands is No Name on the Tag.
+    for (const [title, hint] of [...printed]) printed.set(nameNow(title, /^content\.(leads\[[^\]]+\]\.title|cases\[[^\]]+\]\.name)$/), hint);
     const compared = shown.filter(([title]) => printed.has(title));
     // The midpoint, A1-1, A1-2's two routes and A1-3 to A1-11: every Act 1 lead the story prints.
     expect(compared.map(([title]) => title)).toHaveLength(13);

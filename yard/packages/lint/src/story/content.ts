@@ -25,19 +25,24 @@ export type ContentExtras = {
   readonly names?: Readonly<Record<string, string>>;
   /** A fighter drawn with a person's face when shown under that person's name (the Debtor as June Lacey). */
   readonly faces?: readonly { readonly kind: string; readonly name: string; readonly file: string }[];
-  /** The telling between cases: each case's way in and way out, by case id. */
-  readonly telling?: { readonly cases: Readonly<Record<string, { readonly opening: string | null; readonly close: string | null; readonly by: string }>> };
   /**
-   * The safe place an act's day 1 opens on before its first case, by act, as the telling gives it: what the place shows
-   * (the first game's office and its caption). The content cannot say it: the engine starts day 1 on its case, and the
-   * client holds it in the place until the player follows the case's pin.
+   * The telling between cases (BUILD-WORDS W5, W6): each case's close by case id, its one speech said by the face beside
+   * it (empty where its picture carries it) and a second speech after it; and each lead card's speech by lead id, said
+   * by whoever brought the lead (a card whose title says it has none).
+   */
+  readonly telling?: {
+    readonly cases: Readonly<Record<string, { readonly close: Line; readonly answer?: Line }>>;
+    readonly cards: Readonly<Record<string, Line>>;
+  };
+  /**
+   * The safe place an act's day 1 opens on before its first case, by act, as the telling gives it: what the place shows.
+   * The content cannot say it: the engine starts day 1 on its case, and a client may hold it in a place first. The first
+   * game's names none: its day 1 goes from the act's opening straight to the case (BUILD-WORDS W3, WORDS rule 8).
    */
   readonly safe?: Readonly<Record<number, string>>;
   readonly strings?: Story["strings"];
   readonly chronology?: Story["chronology"];
 };
-
-const flatText = (w: readonly string[] | string | null | undefined): string | null => (w === null || w === undefined ? null : typeof w === "string" ? w : w.join(" "));
 
 /**
  * The pays of an optional step's reward: gold, a heal, a card, a tip (the act's next elite brought forward, or its gold:
@@ -127,8 +132,27 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
 
   const lineOf = (l: CoreLine): Line => ({ by: l.who.by === "augie" ? "augie" : l.who.by === "person" ? l.who.person : (l.who.cast ?? l.who.enemy), text: l.says });
 
+  // The leads whose card brings each case, in the content's order. A split lead's two routes stand in for each other, as
+  // a group: following one closes the other (rule 147), so its one card is read once.
+  const cardsTo = new Map<string, string[]>();
+  for (const l of Object.keys(leads)) for (const id of leadCases(l)) cardsTo.set(id, [...(cardsTo.get(id) ?? []), l]);
+  const routes = new Map(Object.values(leads).flatMap((l) => (l.target.kind === "split" ? l.target.routes.map((r) => [r.case as string, `lead.${l.id}`] as const) : [])));
+  /**
+   * A case's way in, as the screens tell it since the case card went (BUILD-WORDS W3, W5; VOICE.md's screens): the
+   * speech of a lead card that brings it, by whoever brought the lead, else that card's title, which a card with no
+   * speech shows alone; for a case no card brings, the line its fight opens on, by someone in the room, else its name
+   * over the fight's first frame. A title or a name is the screen's narration.
+   */
+  const wayIn = (k: CaseDef, cards: Readonly<Record<string, Line>>): Line => {
+    const by = cardsTo.get(k.id) ?? [];
+    const said = by.map((l) => cards[l]).find((x) => x !== undefined);
+    if (said !== undefined) return said;
+    if (by.length > 0) return { by: "narrator", text: leads[by[0]!]!.title };
+    return k.opening === null ? { by: "narrator", text: k.name } : lineOf(k.opening);
+  };
+
   const scenes: Scene[] = Object.values(c.cases).map((k: CaseDef): Scene => {
-    const s = slotOf.get(k.id) ?? { slot: followed.has(k.id) ? ("follow-up" as const) : ("pool" as const), day: 2 };
+    const s = slotOf.get(k.id) ?? { slot: followed.has(k.id) ? ("follow-up" as const) : ("pool" as const), day: 2, ...(routes.has(k.id) ? { group: routes.get(k.id)! } : {}) };
     const told = extras.telling?.cases[k.id];
     const shows: Shown[] = [];
     for (const p of [...k.people, ...k.beats.flatMap((b) => b.people ?? [])]) shows.push({ picture: p.figure ?? shownFile.get(`person:${p.who}`) ?? `person.${p.who}`, as: personName(p.who) });
@@ -139,8 +163,10 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
     const summoned: { enemy: string; names: string[] }[] = [];
     summonsIn([k, ...[...k.enemies, ...k.waves.flatMap((w) => w.enemies)].map((e) => enemies[e.enemy])], summoned);
     for (const x of summoned) for (const n of x.names) shows.push({ picture: faceOf(x.enemy, n) ?? idleOf(x.enemy), as: n, kind: x.enemy });
-    const opening = flatText(told?.opening) ?? k.opening?.says ?? null;
-    const close = flatText(told?.close);
+    // Without a telling, the case's own opening line is its way in, as the content alone can say it.
+    const opening = extras.telling === undefined ? (k.opening === null ? null : { by: "augie", text: k.opening.says }) : wayIn(k, extras.telling.cards);
+    // A fight line that is the way in is read there once.
+    const fightOpens = k.opening === null || (extras.telling !== undefined && !cardsTo.has(k.id)) ? [] : [lineOf(k.opening)];
     const opt = k.optional === null ? undefined : { name: k.optional.name, ...paysOf(k.optional.reward) };
     return {
       key: k.id,
@@ -149,9 +175,9 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       slot: s.slot,
       day: s.day,
       ...(s.group === undefined ? {} : { group: s.group }),
-      ...(opening === null ? {} : { opening: { by: told?.by ?? "augie", text: opening } }),
-      ...(close === null ? {} : { close: { by: told?.by ?? "augie", text: close } }),
-      lines: [...(k.opening === null ? [] : [lineOf(k.opening)]), ...k.beats.flatMap((b) => (b.line === undefined ? [] : [lineOf(b.line)]))],
+      ...(opening === null ? {} : { opening }),
+      ...(told === undefined ? {} : { close: told.close }),
+      lines: [...fightOpens, ...k.beats.flatMap((b) => (b.line === undefined ? [] : [lineOf(b.line)])), ...(told?.answer === undefined ? [] : [told.answer])],
       shows,
       ...(opt === undefined ? {} : { optional: opt }),
       fight: k.enemies.length > 0 || k.waves.length > 0,

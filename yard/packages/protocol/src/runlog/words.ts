@@ -8,7 +8,7 @@
 // when he answers.
 
 /** Shown once on the new-run screen, under Regular and Hard, while this browser has never started a recorded run. */
-export const RECORD_NOTICE = "Runs are recorded without a name, to tune the game: the cards, the choices, the times. Turn it off in Settings.";
+export const RECORD_NOTICE = "We record your runs without your name, to balance the game. You can turn this off in Settings.";
 
 /** Settings, under RECORD RUNS. */
-export const RECORD_NOTE = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Off: nothing is recorded or sent.";
+export const RECORD_NOTE = "We record your runs without your name, to balance the game. When this is off, nothing is recorded or sent.";

@@ -33,7 +33,7 @@ import { answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, scryGeometr
 type Held = { readonly uid: CardUid; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly to: number | "tray" | null };
 
 /** The choice's one line, in the player's words. */
-export const SCRY_LINE = "Drag to order: 1 is drawn next.";
+export const SCRY_LINE = "The top of your draw pile. Drag to order: 1 is drawn next.";
 
 export function ScryPanel(props: { readonly m: EncounterModel }) {
   const store = useStore();
@@ -167,14 +167,14 @@ function gapMarker(g: ScryGeometry, gap: number, kept: number) {
 function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly onReset: () => void }) {
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
-  const reset = useTip({ title: "As shown", line: "Every card back where the scry showed it." });
+  const reset = useTip({ title: "As shown", line: "Puts every card back in the order it was shown." });
   return (
     <div style={{ position: "absolute", left: g.pad, top: g.pad, width: g.panel.w - 2 * g.pad - 6, height: g.head - 8, display: "flex", alignItems: "center", gap: 12 }}>
       <div data-choice-prompt="scryPlace" data-words="prompt" style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
         <span className="display spot" data-choice-title="true" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           SCRY
         </span>
-        {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} placed before`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
+        {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {SCRY_LINE}
@@ -214,7 +214,7 @@ function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readon
  */
 function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number }) {
   const { r } = props;
-  const tip = useTip({ title: "Scrying", line: "This card scries. The rest of its words happen after DONE." }, { focusable: false });
+  const tip = useTip({ title: "Scrying", line: "The rest of this card happens after you press DONE." }, { focusable: false });
   return (
     <>
       <div data-scry-by={props.c.uid} data-words="prompt" style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge }}>
@@ -244,7 +244,7 @@ function Slot(props: {
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { r } = props;
-  const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, placed before`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
+  const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
   return (
     <div data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible" }}>
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>

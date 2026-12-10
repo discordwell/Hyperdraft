@@ -33,7 +33,7 @@ const leave: Op = { op: "flee", target: self };
 const jostle = action("jostle", "Jostle", [attack(5)], "fist");
 const punch = action("punch", "Punch", [attack(7)], "fist");
 const grab = action("grab", "Grab", [attack(3), apply("exposed", 2, player)], "fist");
-const feedsTheFire = action("feeds_the_fire", "Feeds the Fire", [advance(1)]);
+const feedsTheFire = action("feeds_the_fire", "Feed the Fire", [advance(1)]);
 
 export const act1Enemies: readonly EnemyDef[] = [
   {
@@ -81,7 +81,7 @@ export const act1Enemies: readonly EnemyDef[] = [
       [
         action("whistle", "Whistle", [{ op: "summon", enemy: MACK, count: 1, upTo: 1, cast: { cast: "fixed", name: LEON_HATCH } }]),
         distract,
-        action("whistle_again", "Whistles Again", [summon(MACK, 1, 1)]),
+        action("whistle_again", "Whistle Again", [summon(MACK, 1, 1)]),
       ],
       [action("leave", "Leave", [leave])],
     ),
@@ -93,7 +93,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     id: MACK, name: "Mack", acts: [1], role: "bruiser", hp: 18,
     pattern: cycle([], [
       action("razor", "Razor", [attack(6), apply("bleeding", 2, player)], "knife"),
-      action("patience", "Patience", [gainBlock(8)]),
+      action("patience", "Hang Back", [gainBlock(8)]),
     ]),
     triggers: [],
   },
@@ -113,7 +113,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     // the Lantern still shows the Club a turn ahead.
     id: YARD_BULL, name: "Yard Bull", acts: [1], role: "bruiser", hp: 24,
     pattern: cycle([], [
-      action("lantern_up", "Lantern Up", [gainBlock(8)]),
+      action("lantern_up", "Raise the Lantern", [gainBlock(8)]),
       action("club", "Club", [attack(11), apply("shaken", 2, player)], "club"),
     ]),
     triggers: [],
@@ -134,14 +134,14 @@ export const act1Enemies: readonly EnemyDef[] = [
     // 5.4): "I don't want a timer." and "it should still make sense". He fights only in the Ashworth study, whose
     // "Search the study" the Rewrite aims at (lint 4).
     id: BUTLER, name: "The Butler", acts: [1], role: "rival", hp: 18,
-    pattern: cycle([feedsTheFire, action("turns_down_the_lamps", "Turns Down the Lamps", [advance(1), rewrite("search_the_study", rewritten("Search the study", [symbols(4, "lens")]))])], [feedsTheFire]),
+    pattern: cycle([feedsTheFire, action("turns_down_the_lamps", "Turn Down the Lamps", [advance(1), rewrite("search_the_study", rewritten("Search the study", [symbols(4, "lens")]))])], [feedsTheFire]),
     triggers: [],
   },
   {
     // A rival: the Ragman's runner in Sorkin's back room, a Pickpocket's build (encounter v2 4 and 6.6, 2026-12-04).
     // He was the Scene filling a meter; a meter is filled only by enemies now, so he is someone you can stop.
     id: RUNNER, name: "The Runner", acts: [1], role: "rival", hp: 14,
-    pattern: always("slips_for_the_door", "Slips for the Door", [advance(1)]),
+    pattern: always("slips_for_the_door", "Make for the Door", [advance(1)]),
     triggers: [],
   },
 ];

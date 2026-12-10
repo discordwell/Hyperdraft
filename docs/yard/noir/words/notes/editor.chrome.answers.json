@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:247",
+   "new": null,
+   "why": "Editor (notes/editor.md): F4: COPIED answered COPY, which copied the seed; the seams cut SEED (no player enters one), so the button goes with it"
+  },
+  {
+   "key": "yard/packages/client/src/run/Over.tsx:247:2",
+   "new": null,
+   "why": "Editor (notes/editor.md): F4: COPY copied the seed (Over.tsx data-control copy-seed); the seams cut SEED, so it goes"
+  }
+ ]
+}

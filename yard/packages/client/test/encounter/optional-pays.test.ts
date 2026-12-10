@@ -22,7 +22,7 @@ describe("an optional step's pay, of each kind", () => {
     ["gold", "a_truck_off_pier_nine_act1", [["coin", "+10"]], "10 gold."],
     ["a heal", "coffee_in_the_jungle_act1", [["heal", "+4"]], "You get 4 HP back."],
     ["a card beside a flag", "the_jungle_under_the_viaduct", [["gift", null], ["clue", null]], "A card. In the casebook: "],
-    ["the hot tip", "rosa_hears_things", [["tip", null]], "A hot tip: an elite lead tomorrow, for one day."],
+    ["the hot tip", "rosa_hears_things", [["tip", null]], "Tomorrow brings a lead ringed in red, for one day only."],
     ["gold beside a flag", "ashworth_study", [["coin", "+10"], ["clue", null]], "10 gold. In the casebook: "],
   ] as const)("%s: its glyphs after the tile, and 'If it fills:' its pay, never that the case never needs it", (_kind, caseId, marks, pay) => {
     const { e, tile } = optionalOf(caseId);
@@ -44,6 +44,6 @@ describe("an optional step's pay, of each kind", () => {
 
   it("the clue glyph's line is its flag's casebook meaning, and the tip glyph's the story's words", () => {
     expect(words("clue", { meaning: "Augie has the letter." }).line).toBe("In the casebook: Augie has the letter.");
-    expect(words("tip")).toMatchObject({ title: "Hot tip", line: "A hot tip: an elite lead tomorrow, for one day." });
+    expect(words("tip")).toMatchObject({ title: "Hot tip", line: "Tomorrow brings a lead ringed in red, for one day only." });
   });
 });

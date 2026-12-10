@@ -212,7 +212,7 @@ describe("the drinking relics under the new costs", () => {
     expect([enc(s).enemies[0]!.hp, enc(s).player.energy]).toEqual([194, 1]);
   });
 
-  it("Rosa's Tab: a card with dead symbols spends as 1 wild", () => {
+  it("Open Tab: a card with dead symbols spends as 1 wild", () => {
     let s = end(G, rolls(withDrunk(begin([...DUCKS, "case_file", "duck", "duck", "duck", "duck"], ["rosas_tab"]), 4), five(NONE), [0]));
     expect(spendableCards(encSim({ game: G, state: s, log: createLog(false) }))).toContain(6);
     const r = act(G, s, spendAction([6 as never]));

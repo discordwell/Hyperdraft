@@ -17,13 +17,18 @@ import { Sym } from "../../src/shared/ui/Sym.tsx";
 const filled = (name: SymbolName) => words(name, Object.fromEntries(slots(name).map((k) => [k, k === "names" ? "1 Ragpicker" : 2])));
 
 describe("the symbol table", () => {
-  it("gives every symbol a name, a title and one line, and fills every template", () => {
+  // The words table (2026-12-09) cut the line where the title says it: the same "{n} damage to you, before your Block."
+  // under eight weapons' titles, a relic among the pay, the Log (chrome.words.json; BUILD-WORDS W7).
+  const TITLE_ONLY = new Set<string>(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "relic", "log"]);
+
+  it("gives every symbol a name, a title and one line (or the title alone where it says it all), and fills every template", () => {
     for (const name of SYMBOL_NAMES) {
       const d = SYMBOLS[name];
       expect(d.name.trim(), name).not.toBe("");
       const w = filled(name);
       expect(w.title.trim(), name).not.toBe("");
-      expect(w.line.trim(), name).not.toBe("");
+      if (TITLE_ONLY.has(name)) expect(w.line, name).toBe("");
+      else expect(w.line.trim(), name).not.toBe("");
       expect(`${w.title} ${w.line}`, name).not.toMatch(/[{}]/);
       // "A slight tooltip" (BRIEF 5.4): a title and one line, never a paragraph.
       expect(w.line.split(/\s+/).length, `${name}: ${w.line}`).toBeLessThanOrEqual(30);
@@ -49,7 +54,7 @@ describe("the symbol table", () => {
 
   it("refuses to show a template with a name it was not given", () => {
     expect(() => words("hook")).toThrow(/\{n\}/);
-    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "5 damage to you, before your Block." });
+    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "" });
   });
 
   it("draws every weapon, status and card symbol the observation names", () => {
