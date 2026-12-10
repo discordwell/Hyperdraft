@@ -55,3 +55,10 @@ yard/packages/core, yard/packages/protocol.
   site's build sets it; build.json names each. In Chromium: the title "Stub · 9aaf9a8a-dirty" (base "Stub · 8ebb1e85"),
   and a recorded run's header "build":{"commit":"9aaf9a8a-dirty",...} (base "8ebb1e85"). Test build-id.test.ts (two
   vite builds naming two commits: one page byte for byte; red on the old config).
+- item 7a (the scaffold's words): the scaffold states health "health", foeNumbers "twins", notesOnIntent true, so a new
+  game starts from them; the contract fixture states CHASSIS_WORDS of its own (packages/sim/test/contract/fixture.ts,
+  one line: outside my list, no one else's branch touches it; flagged for the checker). Before the fixture line the
+  contract had 4 red (it pinned the chassis's words through the scaffold), after 96 of 96. The stub's text game:
+  "Act 1, day 1 (regular). HP 60/60" and "Scaffold Dummy 1: HP 30/30" before; "Health 60/60" and "Scaffold Dummy:
+  health 30/30" after. Shell suite 47 files 281; loops/player.test.ts and delve's noise test (the scaffold's other
+  users) 42 of 42.
