@@ -166,3 +166,32 @@ test("the won run's doorstep: Ida asks what her carbon says, and Dot answers", a
   await shot(page, "her-mark-doorstep");
   expect(errors).toEqual([]);
 });
+
+// BUILD-WORDS W3's frames: a case no lead card named shows its name over its fight's first frame: each act's cold open
+// and each boss's first frame in the record.
+test("each boss's and each later act's cold open's first frame carries its name, and no card", async ({ page }) => {
+  const errors = await open(page);
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await hooks(page, (y) => y.clock.freeze());
+  const firsts = [1, 2, 3].flatMap((act) =>
+    [["tier:boss", `act:${act}`], ["day:1", `act:${act}`]].flatMap((tags) => {
+      try {
+        return [frameObs([...tags, "turn-start", "beat:1"], () => true)];
+      } catch {
+        return [];
+      }
+    }),
+  );
+  expect(firsts.length).toBeGreaterThanOrEqual(4);
+  for (const f of firsts) {
+    await loadFrame(page, [f.id]);
+    await hooks(page, (y) => y.place(["screen:card"]));
+    const o = await hooks(page, (y) => y.observation());
+    const name = o.screen.view === "encounter" ? o.screen.case.name : "";
+    await expect(page.locator("[data-region=case-name]"), f.id).toHaveText(name);
+    await expect(page.locator("[data-region=intro]")).toHaveCount(0);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `case-name-${f.id.replace(/[^\w]+/g, "-")}`);
+  }
+  expect(errors).toEqual([]);
+});

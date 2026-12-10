@@ -158,7 +158,7 @@ test("the office names its things only under the pointer, and by touch the cot a
   expect((await hooks(page, (y) => y.observation())).run.day).toBe(before.run.day + 1);
   const close = page.locator("[data-region=close][data-day-off=true]");
   await expect(close).toBeVisible();
-  await expect(close.locator("[data-asset='dayoff/cot']")).toHaveCount(1);
+  await expect(close.locator("[data-close-picture='dayoff/cot'] [data-asset='dayoff/cot']")).toHaveCount(1);
   await expect(page.locator("[data-region=close-card]")).toHaveCount(0);
   await shot(page, "hub-dayoff-close");
   await close.tap();
@@ -395,5 +395,74 @@ test("the close card types its how, then what was handed on, and holds its size 
   // A second click walks home.
   await close.click();
   await expect(page.locator("[data-region=walk], [data-region=office]").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// BUILD-WORDS W4's frames: each kind of arrival drawn in the office (a lead's own picture, else its channel's), with no
+// page and no words, and the act's days in pictures. Each state is an office frame made to the day: yesterday a Rest,
+// so no close hands the lead on and it comes to the office.
+const ARRIVALS: readonly { readonly act: ActNo; readonly lead: string; readonly drawn: string }[] = [
+  { act: 1, lead: "a1_9_big_sal", drawn: "[data-prop=sal_card]" },
+  { act: 1, lead: "a1_1_wine_cellar", drawn: "[data-ringing=true]" },
+  { act: 1, lead: "a1_7_tar_street", drawn: "[data-glass='office/glass/ida']" },
+  { act: 1, lead: "a1_7b_the_fire_bell", drawn: "[data-ringing=window] [data-smoke]" },
+  { act: 1, lead: "a1_6_ninth_street", drawn: "[data-prop=note]" },
+  { act: 1, lead: "a1_6b_the_cigar_box", drawn: "[data-prop=paper]" },
+  { act: 1, lead: "a1_3_chalk_on_the_water_tower", drawn: "[data-glass='office/glass/road_kid']" },
+  { act: 1, lead: "a1_midpoint_the_jungle_under_the_viaduct", drawn: "[data-glass='office/glass/tuesday']" },
+  { act: 1, lead: "a1_10_twelve_dollars_and_a_watch", drawn: "[data-glass='office/glass/cobbler']" },
+  { act: 1, lead: "a1_11_the_school_on_cable_street", drawn: "[data-glass='office/glass/kowalczyk']" },
+  { act: 1, lead: "street_ragmans_cart_act1", drawn: "[data-prop=tag]" },
+  { act: 2, lead: "a2_midpoint_union_hall_thursday_night", drawn: "[data-prop=handbill]" },
+  { act: 3, lead: "a3_4_ashworths_mirrors", drawn: "[data-prop=pawn_ticket]" },
+  { act: 3, lead: "street_coal_cellar_act3", drawn: "[data-glass='office/glass/super']" },
+  { act: 3, lead: "street_last_car_act3", drawn: "[data-glass='office/glass/motorman']" },
+];
+
+function officeOnDay(act: ActNo, day: number, leads: readonly string[]): GameState {
+  const s = migrateSave(frameObs(["screen:office", `act:${act}`], (o) => o.screen.view === "board").save);
+  const run = { ...s.run, day, leads: leads.map((lead) => ({ lead: lead as GameState["run"]["leads"][number]["lead"], lastDay: Math.min(11, day + 2), soured: false })), offered: leads as GameState["run"]["offered"], actLog: { followed: 2, lastOffDuty: day - 1 } };
+  return { ...s, contentHash: contentHash(noir.content), run };
+}
+
+test("each kind of arrival is drawn in the office, with no page and no words (W4)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  for (const a of ARRIVALS) {
+    await loadState(page, officeOnDay(a.act, 5, [a.lead]));
+    await expect(page.locator(a.drawn), a.lead).toHaveCount(1);
+    await expect(page.locator("[data-region=passage]"), a.lead).toHaveCount(0);
+    await expect(page.locator("[data-region=office] [data-words=story]"), a.lead).toHaveCount(0);
+    await expect(page.locator(".mini-pin[data-new=true]"), a.lead).not.toHaveCount(0);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `hub-arrival-${a.lead}`);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the act's days are pictures in the office: Act 2's glove from day 7, Act 3's lamps on days 2, 5 and 9 (W4)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  for (const [act, day, drawn] of [[2, 7, "[data-prop=glove]"], [2, 10, "[data-prop=glove]"], [3, 2, "[data-window-view='office/window.3']"], [3, 5, "[data-window-view='office/window.3.lamps']"], [3, 9, "[data-landing-lamp]"]] as const) {
+    await loadState(page, officeOnDay(act, day, []));
+    await expect(page.locator(drawn), `Act ${act} day ${day}`).toHaveCount(1);
+    if (act === 3) await expect(page.locator("[data-thing=blotter]")).toHaveCount(0);
+    await hooks(page, (y) => y.settled());
+    await shot(page, `hub-days-a${act}-d${day}`);
+    if (act === 2 && day === 7) {
+      // Pointed at, the glove names itself and nothing more.
+      await page.locator("[data-thing=glove]").hover();
+      const tip = page.locator("[role=tooltip][data-tip-open]");
+      await expect(tip).toHaveAttribute("data-tip-open", "A gray glove");
+      await expect(tip).toHaveText("A gray glove");
+      await page.mouse.move(2, 2);
+    }
+  }
   expect(errors).toEqual([]);
 });

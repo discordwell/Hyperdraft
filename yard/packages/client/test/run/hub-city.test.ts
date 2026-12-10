@@ -212,6 +212,12 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     expect(has(ten, "data-glass", "office/glass/road_kid")).toBe(false);
     expect(has(ten, "data-prop", "chalk_cage")).toBe(true);
     expect(has(officeOn(1, 8, []).markup, "data-prop", "chalk_cage")).toBe(false);
+    // A chalk lead after the cage: the road kid at the glass, the cage in the place of Tuesday's sign, never both on
+    // the door (found by the browser look, 2026-12-09: the two props stood one over the other).
+    const chalked = officeOn(1, 10, ["a1_3_chalk_on_the_water_tower"]).markup;
+    expect(has(chalked, "data-glass", "office/glass/road_kid")).toBe(true);
+    expect(has(chalked, "data-prop", "chalk_cage")).toBe(true);
+    expect(has(chalked, "data-prop", "chalk")).toBe(false);
   });
 
   it("lays the gray glove on Ida's paper from Act 2's day 7, and brings Act 3's lamps on days 5 and 9 with the blotter bare", async () => {

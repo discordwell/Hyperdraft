@@ -281,7 +281,9 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
   const shows: ArrivalShow[] = office.flatMap((p) => p.leads.flatMap((l) => arrivalShow(noirStory, l) ?? []));
   const todays: OfficeDay | undefined = days[day];
   const kept = Object.entries(days).flatMap(([d, o]) => (o !== undefined && Number(d) < day && o.stays === true && o.prop !== undefined ? [o.prop] : []));
-  const props = [...new Set([...kept, ...(todays?.prop === undefined ? [] : [todays.prop]), ...shows.flatMap((s) => (s.prop === undefined ? [] : [s.prop]))])];
+  const laid = [...new Set([...kept, ...(todays?.prop === undefined ? [] : [todays.prop]), ...shows.flatMap((s) => (s.prop === undefined ? [] : [s.prop]))])];
+  // The cage in chalk stands where Tuesday's sign is, in its place (Her Mark 4a's look, finding 10: both on the door).
+  const props = laid.includes("chalk_cage") ? laid.filter((p) => p !== "chalk") : laid;
   const glass = todays?.glass ?? shows.find((s) => s.glass !== undefined)?.glass ?? null;
   const rings = new Set(shows.flatMap((s) => (s.ring === undefined ? [] : [s.ring])));
   const windowDay = Object.entries(days).filter(([d, o]) => Number(d) <= day && o?.window !== undefined).sort((a, b) => Number(b[0]) - Number(a[0]))[0];
