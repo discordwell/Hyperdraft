@@ -6,9 +6,10 @@
 // - **Foe turns.** Every enemy turn of a fight, booked from the events `step` returns: the health it took, what of its
 //   hits the player's Block took, what a module took before Block (standing defence: a wall), what came in, the status
 //   stacks and cards it gave the player, the player's cards it put out of play, and the module's events in it. A turn
-//   that took no health, met no Block, brought no one, gave nothing and put nothing out of play asks nothing of the
-//   player (`asks`): what standing defence takes without a choice is not an ask. And every player turn's plays, by card,
-//   so the first third of a fight is read against its last (`flatness`).
+//   that took no health, met no Block, brought no one, gave nothing, put nothing out of play and moved nothing on the
+//   module's board (an event naming no card, as a block frozen) asks nothing of the player (`asks`): what standing
+//   defence takes without a choice is not an ask (a module's event naming the card that took a hit, a wall struck).
+//   And every player turn's plays, by card, so the first third of a fight is read against its last (`flatness`).
 // - **The first turn.** The hand each board deals as the fight opens, the health the first enemy turn takes, and what
 //   its foes aimed at the player before any defence. Which cards in that hand answer the first turn is read by a probe
 //   (`answerProbe`): the fight opened on the same board with the card alone in the deck, against the deck empty, on the
@@ -86,7 +87,7 @@ export type AskFight = {
 
 /** Whether a foe turn asked anything of the player (see the header). */
 export function asks(t: FoeTurn): boolean {
-  return t.hpLost > 0 || t.blocked > 0 || t.arrived > 0 || t.statuses > 0 || t.cards > 0 || t.lost > 0;
+  return t.hpLost > 0 || t.blocked > 0 || t.arrived > 0 || t.statuses > 0 || t.cards > 0 || t.lost > 0 || t.moved > 0;
 }
 
 // ---- booking ----------------------------------------------------------------------------------------------------------
