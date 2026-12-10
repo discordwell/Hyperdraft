@@ -14,7 +14,8 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
-import { DigGrid, layerOf } from "./grid.tsx";
+import { DigGrid, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -38,11 +39,17 @@ function Bar(props: Props) {
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
           <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
     />
   );
+}
+
+/** Opens the act's map over the page (the map drawer), from any page of a run travelled on one. */
+export function MapButton(props: { readonly send: Props["send"] }) {
+  return <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />;
 }
 
 /** A page's body under the bar. */
@@ -120,9 +127,27 @@ function Run(props: Props) {
   return (
     <>
       <Bar {...props} />
-      <Body region="run">{o !== null && <DigGrid layer={layerOf(props.model)} />}</Body>
+      <Body region="run">{o !== null && <Layer {...props} />}</Body>
     </>
   );
+}
+
+/**
+ * The run layer: the act's map where the run is travelled on one (the shell's RunMap, over the picture of the act's
+ * place, `map/act<n>` in the art table), else the grid dug down through.
+ */
+function Layer(props: Props) {
+  const layer = layerOf(props.model);
+  if (layer.map === undefined) return <DigGrid layer={layer} />;
+  const act = pageObs(props.model)?.run.act ?? 1;
+  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={props.box.size.w - 48} h={props.box.size.h - 36 - 48} glyphs={mapGlyphs()} backdrop={`map/act${act}`} />;
+}
+
+/** The act's map, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
+function MapDrawer(props: Props) {
+  const map = props.model.obs?.run.map;
+  if (map === undefined) return null;
+  return <RunMap map={map} open={{}} w={Math.min(900, props.box.size.w - 120)} h={Math.min(620, props.box.size.h - 160)} glyphs={mapGlyphs()} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
@@ -137,7 +162,7 @@ function Rest(props: Props) {
           <Glyph name="rest" size={64} />
           <span>+{heal}</span>
         </span>
-        {o !== null && <DigGrid layer={layerOf(props.model)} />}
+        {o !== null && <Layer {...props} />}
       </Body>
     </>
   );
@@ -280,7 +305,7 @@ export const views: Views<Shape> = {
   rest: Rest,
   services: { fence: Fence, study: Study },
   ending: Ending,
-  drawers: { deck: Deck },
+  drawers: { deck: Deck, map: MapDrawer },
   route,
   over: () => null,
   stage: scene,

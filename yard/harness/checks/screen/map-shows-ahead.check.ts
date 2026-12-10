@@ -12,11 +12,17 @@
 //   label or its tooltip, so a player who looks or points learns it before choosing. A kind drawn as a picture alone
 //   is not read: the check cannot see pictures, and the owner asked that the kinds be seen.
 //
+// - **Hidden on purpose**: a stop whose kind the game hides on purpose (core content.ts `StopKindDef.hidden`) shows the
+//   kind "unknown" (page.ts `UNKNOWN_KIND`) with the game's word for it, and is counted; one the map shows as unknown
+//   where the game hides no kind fails: nothing of the map is hidden but on purpose.
+//
 // A page that draws a map's stops and declares no map fails: its map cannot be read. A game whose run pages declare no
 // map and draw none has no such map, and the rule asks nothing of it. The shell's map (packages/shell/src/ui/RunMap.tsx)
 // draws a declared map whole, with these attributes, so a game that draws its map with it holds the rule by default.
 
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import { UNKNOWN_KIND } from "../../../packages/shell/src/page.ts";
+import type { Game } from "../../../packages/core/src/index.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { FrameFactsV2, Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
@@ -47,8 +53,11 @@ const seen = (p: Part): boolean => p.shown && (p.clip === "none" || (p.clip === 
 
 const wordsOf = (s: string): string[] => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x !== "");
 
+/** Whether the game hides a kind of stop on purpose (core content.ts `StopKindDef.hidden`). */
+const hidesAKind = (game: Game | null): boolean => game === null || Object.values(game.content.map?.kinds ?? {}).some((k) => k.hidden === true);
+
 /** What one page fails of the golden rule: its declared map against what it draws. Empty for a page with no map. */
-export function mapFaults(page: Page): Fault[] {
+export function mapFaults(page: Page, game: Game | null = null): Fault[] {
   const f = page.facts;
   if (!isV2(f)) return [];
   const declared = f.game?.map;
@@ -66,6 +75,7 @@ export function mapFaults(page: Page): Fault[] {
   for (const id of ahead.stops) {
     const mine = drawn.stops.filter((s) => s.id === id);
     const kind = kindOf.get(id)!;
+    if (kind === UNKNOWN_KIND && !hidesAKind(game)) fault("screen.map-kind-hidden", `stop ${id} is ahead and its kind is not shown, and the game hides no kind of stop on purpose`, "show every stop's kind; hide one only where the game's map rules mark its kind hidden");
     if (mine.length === 0) {
       fault("screen.map-stop-unseen", `stop ${id} (${kind}) is ahead and not drawn`, "draw every stop ahead, so a route through the act can be planned");
       continue;
@@ -95,21 +105,24 @@ const check: Check = {
   needs:
     "a run travelled on a map of branching paths declares the act's map in its run layer (`RunLayer.map`, `yard/packages/shell/src/game.ts`: every stop with its kind, every path, the kinds' words, where the player stands) and draws it with the shell's `RunMap` (`yard/packages/shell/src/ui/RunMap.tsx`) or with its `data-stop`, `data-stop-kind` and `data-path` attributes; a map drawn without them is not read, and its golden rule goes unchecked.",
   reads: ["facts"],
-  async run(_game, ctx): Promise<Verdict> {
+  async run(game, ctx): Promise<Verdict> {
     const got = await openFacts(ctx);
     if (!("set" in got)) return noFacts(check.id, ctx, got);
     const faults: Fault[] = [];
     let maps = 0;
     let stops = 0;
+    let hidden = 0;
     for (const page of got.set.pages()) {
       const declared = isV2(page.facts) ? page.facts.game?.map : undefined;
       if (declared !== undefined) {
         maps++;
-        stops += aheadOf(declared).stops.length;
+        const ahead = new Set(aheadOf(declared).stops);
+        stops += ahead.size;
+        hidden += declared.stops.filter((s) => ahead.has(s.id) && s.kind === UNKNOWN_KIND).length;
       }
-      faults.push(...mapFaults(page));
+      faults.push(...mapFaults(page, game));
     }
-    const said = [maps === 0 ? "no run page declares a map of branching paths: the rule asks nothing of this run" : `${maps} run pages declare the act's map; ${stops} stops ahead read`];
+    const said = [maps === 0 ? "no run page declares a map of branching paths: the rule asks nothing of this run" : `${maps} run pages declare the act's map; ${stops} stops ahead read, ${hidden} of them hidden on purpose (shown as unknown)`];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: maps };
   },
 };

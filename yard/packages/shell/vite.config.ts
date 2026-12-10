@@ -25,9 +25,8 @@ function yardGame(module: string): Plugin {
 /**
  * The client plays the manifest's pack: a module of the client's folder that imports `../content/index.ts` (the client
  * template's one way to its game's pack) gets the module the manifest's `pack` names. For a game whose client is its
- * own copy of the template the two are one file; a fixture game drawn by the template itself (the map's,
- * games/stub-map) plays its own pack, so the page and the harness's tools, which load the pack by the manifest, play
- * one game.
+ * own copy of the template the two are one file; a fixture game drawn by the template itself, with a pack of its own,
+ * plays that pack, so the page and the harness's tools, which load the pack by the manifest, play one game.
  */
 function yardPack(clientModule: string, packModule: string): Plugin {
   const dir = dirname(clientModule);

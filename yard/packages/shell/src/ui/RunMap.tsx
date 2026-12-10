@@ -2,34 +2,46 @@
 // you can see the paths in advance so you can basically plot your way out through the act"). A game whose run layer
 // declares a map draws it with this, or draws its own with the same attributes: every stop with its kind's glyph, its
 // kind's word as its label and tooltip, and every path between stops, the whole act at once, so the golden rule
-// (`screen.map-shows-ahead`) holds by default. The stops the player may take now are buttons that send their action.
+// (`screen.map-shows-ahead`) holds by default.
 //
-// Its look is the game's: a picture of the world under it (`backdrop`, an art key: the place drawn as a thing of the
-// game's world), the stops' glyphs from the game's table, by kind, and the skin's colours.
+// Where the player stands and where it may go are plain at every size: the stop it stands on is ringed and marked, the
+// stops it may go to now are the page's actions (buttons in the hot ink, which a key or a tap takes), the way it came
+// is drawn solid and the stops it walked past fade. A stop's tooltip says its kind and what it holds and pays, so a
+// harder fight says what it pays before it is chosen. Any stop ahead can be pressed to plot a course through it, which
+// is drawn over the paths (BRIEF 5.27: "plot your way out"); a course is the player's own and changes nothing of the run.
+//
+// Its look is the game's: a picture of the place under it (`backdrop`, an art key: the act's place drawn as a thing of
+// the game's world, its floor plan or its chart), the stops' glyphs from the game's table by kind, the skin's colours.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import type { ActionKey } from "../engine.ts";
-import type { MapFacts } from "../page.ts";
+import type { MapFacts, MapStopFacts } from "../page.ts";
 import { Art } from "./Art.tsx";
+import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
+import { useTip } from "./Tip.tsx";
 
 export type RunMapProps = {
   readonly map: MapFacts;
-  /** The stops the player may take now, by stop id, each with the legal action that takes it (RunLayer.open). */
+  /**
+   * The stops the player may take now, by stop id, each with the legal action that takes it (RunLayer.open). Empty: the
+   * map is looked at (opened over a fight), and nothing on it is taken.
+   */
   readonly open: Readonly<Record<string, ActionKey>>;
-  /** Sends a stop's action when it is taken. */
-  readonly take: (key: ActionKey) => void;
-  /** The box the map fills, in design pixels. */
+  /** The box the map fills, in design pixels: the stops, the paths and the key to the kinds under them. */
   readonly w: number;
   readonly h: number;
   /** The glyph each kind of stop draws, by kind; absent: the glyph named as the kind. */
   readonly glyphs?: Readonly<Record<string, string>>;
   /** A picture of the place under the map (an art key), so the map reads as a thing of the game's world. */
   readonly backdrop?: string;
+  /** The word the stop the player stands on is marked with ("You"). */
+  readonly here?: string;
   readonly style?: CSSProperties;
 };
 
-/** Each stop's row (its longest way from a first stop) and place along its row, from 0 to 1 each way. */
+/** Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way. */
 export function mapLayout(map: MapFacts): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
   const into = new Map<string, string[]>(map.stops.map((s) => [s.id, []]));
   for (const [a, b] of map.paths) into.get(b)?.push(a);
@@ -43,58 +55,185 @@ export function mapLayout(map: MapFacts): ReadonlyMap<string, { readonly x: numb
     row.set(id, d);
     return d;
   };
+  for (const s of map.stops) if (s.row !== undefined) row.set(s.id, s.row);
   for (const s of map.stops) depth(s.id, new Set());
   const rows = Math.max(0, ...row.values());
   const out = new Map<string, { x: number; y: number; row: number }>();
   for (let r = 0; r <= rows; r++) {
-    const here = map.stops.filter((s) => row.get(s.id) === r);
+    const here = map.stops.filter((s) => row.get(s.id) === r).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
     here.forEach((s, i) => out.set(s.id, { x: (i + 1) / (here.length + 1), y: rows === 0 ? 0.5 : 1 - r / rows, row: r }));
   }
   return out;
 }
 
-const STOP = 56;
+// ---------------------------------------------------------------------------
+// The plotted course: the stops ahead the player pressed, kept for the page's life, by the map it was plotted on.
+
+const plotted = new Map<string, readonly string[]>();
+const listeners = new Set<() => void>();
+const signature = (map: MapFacts): string => map.stops.map((s) => `${s.id}:${s.kind}`).join(" ");
+
+function useCourse(map: MapFacts): readonly [readonly string[], (id: string) => void] {
+  const key = signature(map);
+  const course = useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    () => plotted.get(key) ?? NONE,
+    () => plotted.get(key) ?? NONE,
+  );
+  const toggle = (id: string) => {
+    const now = plotted.get(key) ?? NONE;
+    plotted.set(key, now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+    for (const fn of listeners) fn();
+  };
+  return [course, toggle];
+}
+const NONE: readonly string[] = [];
+
+/** The key's strip under the map, in design pixels. */
+const KEY_H = 40;
 
 export function RunMap(props: RunMapProps) {
   const { map, w, h } = props;
-  const pad = STOP;
   const at = mapLayout(map);
+  const rows = Math.max(1, ...[...at.values()].map((p) => p.row)) + 1;
+  const widest = Math.max(1, ...[...at.values()].map((p) => [...at.values()].filter((q) => q.row === p.row).length));
+  const mapH = h - KEY_H;
+  // A stop is as large as its row's height and the widest row's spacing allow, and never smaller than a tap.
+  const stop = Math.max(44, Math.min(60, (mapH / rows) * 0.62, (w / (widest + 1)) * 0.6));
+  const pad = stop * 0.75;
   const px = (id: string) => {
     const p = at.get(id) ?? { x: 0.5, y: 0.5 };
-    return { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (h - 2 * pad) };
+    return { x: pad + p.x * (w - 2 * pad), y: pad + p.y * (mapH - 2 * pad) };
   };
+  const [course, toggle] = useCourse(map);
+  const byId = new Map(map.stops.map((s) => [s.id, s]));
+  const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
+  const next = new Set(map.next ?? Object.keys(props.open));
+  const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
+  const kinds = [...new Set(map.stops.map((s) => s.kind))];
+  const unit = stop / 56;
   return (
     <div data-region="map" style={{ position: "relative", width: w, height: h, ...props.style }}>
       {props.backdrop !== undefined && (
-        <div style={{ position: "absolute", inset: 0 }}>
-          <Art artKey={props.backdrop} w={w} h={h} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <Art artKey={props.backdrop} w={w} h={mapH} />
         </div>
       )}
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
+      <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {map.paths.map(([a, b]) => {
           const p = px(a);
           const q = px(b);
-          const taken = map.at === a || props.open[b] !== undefined;
-          return <line key={`${a}>${b}`} data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="currentColor" strokeWidth={taken ? 4 : 2} strokeDasharray={taken ? undefined : "6 6"} />;
+          const walked = taken.has(a) && taken.has(b);
+          const onNow = a === map.at && next.has(b);
+          const behind = byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
+          const look = walked
+            ? { stroke: "var(--paper)", width: 6, dash: undefined, opacity: 1 }
+            : onNow
+              ? { stroke: "var(--focus)", width: 5, dash: "10 6", opacity: 1 }
+              : behind
+                ? { stroke: "var(--line)", width: 2, dash: "3 6", opacity: 0.45 }
+                : { stroke: "var(--paper)", width: 3, dash: undefined, opacity: 0.8 };
+          return (
+            <g key={`${a}>${b}`}>
+              <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
+              {onCourse(a, b) && !walked && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--hot)" strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
+            </g>
+          );
         })}
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        const word = map.kinds[s.kind] ?? s.kind;
-        const key = props.open[s.id];
-        const here = map.at === s.id;
-        const look: CSSProperties = { position: "absolute", left: p.x - STOP / 2, top: p.y - STOP / 2, width: STOP, height: STOP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", opacity: key !== undefined || here ? 1 : 0.85 };
-        const glyph = <Glyph name={props.glyphs?.[s.kind] ?? s.kind} size={30} title={word} />;
-        return key === undefined ? (
-          <div key={s.id} data-stop={s.id} data-stop-kind={s.kind} aria-label={word} data-tip={word} {...(here ? { "aria-current": "location" as const } : {})} style={look}>
-            {glyph}
-          </div>
-        ) : (
-          <button key={s.id} type="button" data-stop={s.id} data-stop-kind={s.kind} aria-label={word} data-tip={word} data-action-key={key} onClick={() => props.take(key)} style={look}>
-            {glyph}
-          </button>
-        );
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} />;
       })}
+      <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: KEY_H, alignItems: "center", justifyContent: "center", gap: 16, flexWrap: "nowrap" }}>
+        {kinds.map((k) => (
+          <KeyItem key={k} glyph={props.glyphs?.[k] ?? k} word={map.kinds[k] ?? k} />
+        ))}
+      </div>
     </div>
+  );
+}
+
+function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
+  return (
+    <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
+      <Glyph name={props.glyph} size={20} />
+      <span>{props.word}</span>
+    </span>
+  );
+}
+
+function Stop(props: {
+  readonly stop: MapStopFacts;
+  readonly map: MapFacts;
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  readonly actionKey: ActionKey | undefined;
+  readonly here: boolean;
+  readonly hereWord: string;
+  readonly planned: boolean;
+  readonly plot: (id: string) => void;
+  readonly glyph: string;
+}) {
+  const s = props.stop;
+  const word = props.map.kinds[s.kind] ?? s.kind;
+  // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
+  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line: s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "") });
+  const open = props.actionKey !== undefined;
+  const size = open ? props.size * 1.12 : props.size;
+  const look: CSSProperties = {
+    position: "absolute",
+    left: props.x - size / 2,
+    top: props.y - size / 2,
+    width: size,
+    height: size,
+    minWidth: 0,
+    minHeight: 0,
+    padding: 0,
+    borderRadius: "50%",
+    display: "grid",
+    placeItems: "center",
+    textTransform: "none",
+    background: open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : "var(--paper)",
+    color: open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
+    border: `${props.here ? 4 : 2}px solid ${props.here ? "var(--focus)" : "var(--line)"}`,
+    boxShadow: props.planned ? "0 0 0 4px var(--hot)" : undefined,
+    opacity: s.been === "passed" ? 0.45 : 1,
+  };
+  const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
+  const glyph = <Glyph name={props.glyph} size={Math.round(props.size * 0.54)} title={word} />;
+  const marker = props.here ? (
+    <span className="display small" aria-hidden="true" style={{ position: "absolute", left: props.x - 40, width: 80, top: props.y - size / 2 - 22, textAlign: "center", color: "var(--focus)", pointerEvents: "none" }}>
+      {props.hereWord}
+    </span>
+  ) : null;
+  if (open)
+    return (
+      <>
+        <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
+          {glyph}
+        </ActionButton>
+        {marker}
+      </>
+    );
+  // A stop ahead may be pressed to plot the course through it; one behind the player is only looked at.
+  const ahead = s.been === undefined && !props.here;
+  return (
+    <>
+      {ahead ? (
+        <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={word} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
+          {glyph}
+        </UiButton>
+      ) : (
+        <div {...attrs} {...tip} role="img" aria-label={word} style={look}>
+          {glyph}
+        </div>
+      )}
+      {marker}
+    </>
   );
 }

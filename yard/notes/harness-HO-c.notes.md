@@ -40,3 +40,30 @@ Rejected:
 - Spacing as code a game writes: data, with defaults read from each kind's `does`.
 - A save schema bump: `run.map` is absent on every board run, so a board save reads the same (as `tip` did).
 - Each stop a lead: a lead carries days, a lifespan and going cold, none of which a map has.
+
+## Log (continued)
+
+- 4dff4b66d: core map (content `map`, run/map.ts, travel action, observation `run.map`, board of a map run), the text
+  game's map and travel names, the shell build's `yardPack` (the template client plays the manifest's pack), the
+  fixture game `games/stub-map` (the scaffold's pack on a map). Core property tests: 30 pass (4 rule sets x 300 seeds:
+  promises, determinism, reach, no crossing as drawn, choices, spacing; 5 plants). Generator over 2000 seeds: 6 rows,
+  mean 30.8 routes, every route >= 2 forks; 12 rows, mean 909 routes; no map broke a promise after its tries.
+  stub-map run tests: 8 pass (whole runs in the text game, save on any stop resumes the same, same seed same states,
+  board save untouched, hidden kind, walked-past flag). A stop with one way on goes straight on (WORDS.md rule 8).
+- Decided: the map is opt-in (BRIEF 5.27: "the map is an instruction for this game"); the scaffold stays the board. The
+  fixture is a new game folder (`games/stub-map`) whose client is the template itself; the shell's build resolves the
+  template's `../content/index.ts` to the manifest's pack (vite.config.ts `yardPack`).
+- 264ce843b: delve's T3-text-moves: content `movesShown`, observe `MovesView`, the text game's "Moves:" line (5 tests).
+- sim commit: routeFeatures (a travel scored by the best route on, 0.8 a row, HP carried by the census's mean
+  losses, a rest's heal), RandomRoute (--route random), route gain (sim:route-gain). Every shipped skill and random
+  finish runs on stub-map. Route gain on stub-map: expert 0.0 points (the fixture is easy: every route meets the
+  last fight at full HP, since the row before it is all rests); with the dummy's Swing at 12 on Hard, 100 seeds:
+  won 56% planned vs 25% random, gain 31.0 points [20.0, 42.0], last-fight HP +5.8 [3.5, 8.0].
+- The lab (packages/discover) on stub-map, small budget, seed 1, 2 workers: a whole pass in 117 s (reference runs,
+  forced whole runs, the shell, card values, search, whole runs). Its forced arms read a `travel` action's kind by the
+  stop's place ("travel:1b", 25 kinds): `harvest.ts kindOf` names a kind by an action's strings. A line for the
+  checker (packages/discover is not this unit's): a travel's kind is the kind its stop shows.
+- The shell: page.ts MapFacts widened (MapStopFacts: row, col, been, name, says, pays; next; UNKNOWN_KIND), so the
+  core's MapView is a MapFacts as it stands; RunMap rewritten (ActionButton stops, here marked, walked path solid,
+  passed faded, a key to the kinds, a plotted course, pays in the tooltip); Button.tsx `attrs`; the template draws
+  RunMap when the run has a map, a map drawer and a bar button on every page; frames of every stop of the act.
