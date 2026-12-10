@@ -67,7 +67,9 @@
    "owner": "the SCP Wiki, which deleted them in 2022 with every work of their author",
    "match": [
     "scp 963",
-    "scp 1004"
+    "scp 1004",
+    "scp 321",
+    "scp 590"
    ],
    "instead": "",
    "why": "[read: licence R23] the staff deleted the author's works after banning the author for sexual misconduct, minors among those harmed; the pages now show the staff's notice. The character's names are genre's row genre-24"
@@ -341,6 +343,17 @@
    "look": "the picture Valravn Corporation Rune Black as the page valravn-corporation-hub shows or showed it; checked by eye",
    "instead": "a picture the game draws new",
    "why": "[read: licence R21] Creative Commons Attribution-Share Alike 4.0 International: not free under the game's licence"
+  },
+  {
+   "id": "licence-34",
+   "name": "SCP-2006 (Too Spooky)",
+   "kind": "name",
+   "owner": "the SCP Wiki (CC BY-SA 3.0); a picture on its page is not under the licence",
+   "match": [
+    "scp 2006"
+   ],
+   "instead": "an anomaly the game invents, with an idea of its own",
+   "why": "[read: licence R21] entries.json marks it not used: SCP Ro-Man.jpg, Copyrighted (Used with permission); added by the T1 integrator"
   }
  ]
 }
