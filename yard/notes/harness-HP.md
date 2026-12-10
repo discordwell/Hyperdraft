@@ -19,7 +19,8 @@ ultimately what I want to do is be able to one-shot these roguelikes." What a ne
 - **When you say you played, your runs are read back to you** in plain words: how far each got, what you took and
   never took, what did most of your damage (Drive Home, 48%), the moves hidden from you, and where it departs from the
   targets. Each run is read on the build you played.
-- **The story on each stop's page names every speaker.** Her Mark's 34 lines by "Someone" now name who speaks.
+- **The story on each stop's page says who speaks every line.** Her Mark's 34 lines by "Someone" now say it, by the
+  game's own words for the speaker or, where it has none, by where they first speak ("A voice").
 
 Not yet for you: no screen draws a row's scene yet, so the Beast's own screen must; how many hard rooms a floor holds
 cannot be set; and the strong player's route planner does not count a hard room left behind, so on the Beast the
@@ -107,7 +108,8 @@ brief it started with: the Beast's T3 round 2 and the second game's T5 round 6.
 - **The second game** (T5 running; T7 next):
   - Its routes result reads Drive Home as pool-fed at every seed, so `bold.spike-proved` fails at A3 until what it
     counts is something only some of the pool's cards give. `pnpm discover:routes --game delve` writes the result again
-    (about five minutes at 2 workers); one written before HP is stale.
+    (about five minutes at 2 workers); one written before HP is stale. LN71, filed on the trunk while HP ran, already
+    sends its next mechanic round to change Drive Home's count; the measure reads the new count when it is run again.
   - T7 meets `screen.dress`; with no dress it reads only that its End Turn keeps its words.
   - Optional for its gameplay lane (C): the course's fires pass `about: { card, block }` to `emitMech`.
 - **Her Mark**: nothing. Its text, trace and wiki are the same; its stop page names its speakers.
