@@ -523,3 +523,4 @@
 {"at":"2026-12-10T00:20:03.243Z","key":"round|T7|r6","event":"round","stage":"T7","round":6,"role":"look-fix","why":"2 defects still open: art.screens (band) is out on 14 of 20 composed screens, and 12 of 65 figures lose their outline. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest. HH's presence change on the trunk answers it."}
 {"at":"2026-12-10T00:20:03.243Z","key":"note-taken|LN39","event":"note","row":"LN39","state":"taken","by":["T7 r5 p0"]}
 {"at":"2026-12-10T00:20:03.243Z","key":"ready|T7|r6|p0","event":"ready","stage":"T7","round":6,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-10T00:22:56.913Z","key":"started|T7|r6|p0|wf_d17ef1dd-2ac","event":"started","stage":"T7","round":6,"part":0,"work":"look-fix","run":"wf_d17ef1dd-2ac"}
