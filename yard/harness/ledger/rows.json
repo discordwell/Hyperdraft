@@ -1955,7 +1955,7 @@
     "id": "L126",
     "date": "2026-12-06",
     "quote": "there are scenarios where you could absolutely get overwhelmed by a crowd of enemies. I'm not going to complain ... But enemies spawning their equal-power-level enemies feels a little bit broken.",
-    "rule": "Crowds stay and summons are counted by calls per action and heads in a room, and the fix the owner later named is kept in B5.13-summons.",
+    "rule": "Crowds stay, and summons are counted by calls per action and heads in a room.",
     "mark": "complaint",
     "binding": "loose",
     "scope": "every-game",
