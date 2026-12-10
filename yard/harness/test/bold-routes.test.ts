@@ -74,6 +74,17 @@ describe("the bold checks on the scaling measure", () => {
     expect(v.evidence).toMatch(/took no card/);
   });
 
+  // The HJ check: bold.routes and bold.one-route filed their faults under L122, a row of the first game's alone, though
+  // they hold every game; a fault on any other game named a row that is not its.
+  it("file every fault under a row of every game", async () => {
+    const h = await openHarness(join(YARD, "harness"));
+    const scope = new Map(h.rows.map((r) => [r.id, r.scope]));
+    const planted = [await onPlant(spikeProved, selfStarting), await onPlant(routes, twoRoutesOne), await onPlant(oneRoute, oneRouteWins)];
+    const rows = planted.flatMap((v) => (v.faults ?? []).map((f) => f.row));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect([row, scope.get(row!)]).toEqual([row, "every-game"]);
+  });
+
   it("are registered, with their plants, and the measure's numbers are the limits'", async () => {
     const h = await openHarness(join(YARD, "harness"));
     for (const id of ["bold.spike-proved", "bold.routes", "bold.one-route"]) expect(h.registry.checks.has(id), id).toBe(true);

@@ -7,11 +7,12 @@ import type { Check, Fault, Verdict } from "../types.ts";
 import { TARGETS } from "../../targets.ts";
 import { readRoutes, routesStamp } from "./routes-result.ts";
 
-const ROW = "L122";
+// Every game's row (BRIEF 5.24); L122 is the first game's reading of the same ask.
+const ROW = "B5.24-routes";
 
 const check: Check = {
   id: "bold.one-route",
-  rows: [ROW, "L124"],
+  rows: [ROW, "L122", "L124"],
   level: "reference",
   cls: "band",
   stages: ["A6", "F3"],

@@ -1936,9 +1936,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:bold.spike-proved"
+      "kind": "check",
+      "id": "bold.spike-proved"
     },
     "proposed": []
   },
@@ -3260,6 +3259,20 @@
     "holder": {
       "kind": "check",
       "id": "screen.harder-way"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-routes",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "A player breaks the game in more than one way, and each way is arranged: a scaler that reaches its height with any cards beside it is a fault, and its fix is a count the player arranges, never a cap.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "bold.routes"
     },
     "proposed": []
   }

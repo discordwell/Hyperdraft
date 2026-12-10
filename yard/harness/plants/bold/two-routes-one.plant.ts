@@ -6,7 +6,7 @@ import { plantRoutes, soundRoutes } from "./routes-base.ts";
 
 const plant: Plant = {
   id: "bold.two-routes-one",
-  rows: ["L122"],
+  rows: ["B5.24-routes", "L122"],
   what: "two arranged routes that need the same partners: one way, counted twice",
   async make(game, ctx) {
     const f = soundRoutes(game, ctx.gameId);

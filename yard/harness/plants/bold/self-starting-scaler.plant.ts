@@ -7,7 +7,7 @@ import { plantRoutes, reading, soundRoutes } from "./routes-base.ts";
 
 const plant: Plant = {
   id: "bold.self-starting-scaler",
-  rows: ["L124"],
+  rows: ["L124", "B5.24-routes"],
   what: "a scaler clears the growth line among filler, with nothing arranged",
   async make(game, ctx) {
     const f = soundRoutes(game, ctx.gameId);

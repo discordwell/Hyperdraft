@@ -14,7 +14,7 @@ const ROW = "L124";
 
 const check: Check = {
   id: "bold.spike-proved",
-  rows: [ROW],
+  rows: [ROW, "B5.24-routes"],
   level: "lab",
   cls: "band",
   stages: ["A3", "A6"],

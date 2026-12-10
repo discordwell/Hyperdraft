@@ -6,7 +6,7 @@ import { plantRoutes, soundRoutes } from "./routes-base.ts";
 
 const plant: Plant = {
   id: "bold.one-route-wins",
-  rows: ["L122"],
+  rows: ["B5.24-routes", "L122"],
   what: "one route rides every one of the strongest player's wins",
   async make(game, ctx) {
     const f = soundRoutes(game, ctx.gameId);
