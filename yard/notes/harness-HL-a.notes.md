@@ -51,3 +51,7 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
   [--default]` readdresses one (journaled); the stop page's Questions open with each, its default or "none: nothing is
   taken until you answer"; STATUS lists them. Before: the page read no ask at all. Test in stop/test/page.test.ts.
 - Next: merge origin/yard-trunk, full suites, pnpm game four-dollars at 2 workers, report.
+- Merged origin/yard-trunk twice (note.ts met the trunk's back hint: both kept). Beast's T1 ended on the trunk
+  (r2, passed); its research is in the branch: research.tags passes on it (1378 blocks, 1438 citations, 41 refs),
+  beast.json equals record.ts on the trunk's references.json. Suites: harness 292/292, tsc clean, pnpm game 37/38 with
+  the art check's two LFS-picture tests passing once the three pictures were pulled. Report written.

@@ -1,6 +1,7 @@
 # Harness unit HL-A: the third game's research asks
 
-Branch `yard-hl-a`, cut from the trunk at `add76bcef`, with `origin/yard-trunk` merged at `bf3c2df83`. This unit
+Branch `yard-hl-a`, cut from the trunk at `add76bcef`, with `origin/yard-trunk` merged at `12e746944`. Beast's T1
+ended on the trunk while this unit worked (round 2, passed), so its research is in this branch now. This unit
 answers beast's seven open asks to the harness from its research stage: T1-tools, T1-entries-check, T1-ln12-rows,
 T1-census-holders, T1-refs, T1-lane-deps and T1-notice. The harness names no game: each fix reads the game's own
 files. The notes are in `yard/notes/harness-HL-a.notes.md`.
@@ -35,7 +36,9 @@ files. The notes are in `yard/notes/harness-HL-a.notes.md`.
   - fewer than 40 references measured, or a picture that failed.
 - The plants are `research.untagged-claim`, `research.unresolved-citation` and `research.short-references`. Each
   copies the game's research folder (the fixture's, for a game with none) and plants one fault.
-- Shown on beast's research as it stands, read only from the words lane (scratchpad `demo-tags.ts`):
+- On the trunk's merged research, `pnpm yard check --check research.tags --game beast` passes: 9 files, 1,378
+  blocks, 1,438 citations, nothing listed; 41 references, 243 pictures, 0 failed.
+- Shown first on beast's research as it stood in the words lane, read only (scratchpad `demo-tags.ts`):
   - **pass:** 9 files, 1,378 blocks, 1,436 citations, nothing listed; 41 references, 243 pictures, 0 failed. These
     are the fixer's counts exactly. A later read gave 1,438 citations, because the lane's round is still working.
   - **The untagged plant fails** with one fault: `genre.md:3 untagged`.
@@ -165,8 +168,10 @@ the owner).
   `record.ts`'s output from the research at the stage's head (`references.not-recorded` otherwise). Every other stage
   still gets `check-file` for it.
 
-Beast's file is recorded in this branch from the lane's measures: `yard/tools/art/check/references/beast.json`, with
-41 references, 243 pictures and method `6fb7d8d6992a`. The art check now reads it:
+Beast's T1 ended before this merge, so its gate never ran the step. Its file is recorded in this branch:
+`yard/tools/art/check/references/beast.json`, with 41 references, 243 pictures and method `6fb7d8d6992a`. It was made
+by `record.ts` from the lane's measures, and is byte for byte the record of the trunk's merged
+`docs/yard/beast/research/references/references.json`. The art check now reads it:
 `referencesFor("beast")` gives 41 references at 12.5% red plus orange, from the harness's fallback. Four Dollars still
 reads its own file, with 40 references at 34.2%, unchanged.
 
@@ -231,8 +236,8 @@ report>"`, for T1-tools, T1-entries-check, T1-ln12-rows, T1-census-holders, T1-r
 
 ## Checks run
 
-The suites at the merged head `cfeff43b6`:
-- **Type checks:** `tsc` is clean for `harness` and `tools/art/check`.
+The suites at the merged head (after `12e746944`):
+- **Type checks:** `tsc` is clean for `harness` and `tools/art/check`, and `ledger check` prints ok.
 - **Harness tests:** `vitest --config harness/test/vitest.config.ts` passes 292 of 292 (263 at the base).
 - **The research tools:** `test_tools.py` passes 38. The harness test `research.test.ts` also runs it, so `pnpm game`
   runs it.
