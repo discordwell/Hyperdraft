@@ -31,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, readManifest, withoutGame } from "../../../packages/core/node/manifest.ts";
 import type { GameArt } from "../catalog.ts";
-import { artFolder, artPaths } from "../catalog.ts";
+import { artFolder, artPaths, builtDir } from "../catalog.ts";
 import type { FinalsRow, FinalsTable, Height, Report } from "../finals.ts";
 import { SPRITE_PX_PER_UNIT, STAGE, finishOfKind, loadFinalsTable, makeFinals } from "../finals.ts";
 import { parseName } from "../check/batch.ts";
@@ -48,11 +48,6 @@ import { decodePng, encodePng } from "./png.ts";
 import type { Frame, Scene } from "./render.ts";
 import { bounds, footing, render } from "./render.ts";
 
-/** A built style's folder: `yard/games/<id>/art/built/<style>`. */
-export const builtDir = (m: Manifest, style: string): string => join(m.root, "yard", "games", m.id, "art", "built", style);
-
-/** A style is built when its folder holds a look: its pictures are rendered from models and never painted. */
-export const isBuilt = (m: Manifest, style: string): boolean => existsSync(join(builtDir(m, style), LOOK));
 
 export const FIGURES = "figures";
 export const SCENES = "scenes";
