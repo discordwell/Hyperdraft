@@ -566,13 +566,29 @@ and does five things.
 3. **Notes.** Apply pending owner notes (1.4).
 4. **Launch.** Find the ready stages: needs done, lane free, slots free, not
    held by a stop. Write each one's briefs and print one launch line: a shape
-   script with its arguments, or a job command.
+   script with its arguments, or, for a job, `advance --launched <stage>=job`.
 5. **Report.** Write `STATUS.md`. Exit with one of: launches printed, waiting,
    at a stop, halted, finished.
 
 The session launches each printed line and runs `advance` again when anything
 returns. Between stops that and note intake are its whole job. Only a session
 can launch a workflow, so this stays by hand, and it stays one command.
+
+**A job is the runner's** (delve's ask T6-job-launcher, 2026-12-10). The launch
+step writes the job's plan beside its result file: its folder in the lane, its
+command and its log. `advance --launched <stage>=job` starts it there, with no
+shell, in a process group of its own, and records its process id in the plan;
+run again while it runs, it starts nothing. Its result is read only once that
+process has exited, so nothing of the job is in the lane when the stage is
+gated; a job whose process ended with no result is launched again and
+continues from its chunks. A run id given for a job's part is refused, as
+`=job` is for a workflow's. Before, the line was the job's own command for the
+session to run in the background and record at once: the job wrote its result
+while its launcher shell was still open, the stage was gated, and its end
+refused the lane for that shell (L83), a round spent on nothing. A runner that
+blocks until the job ends was set aside: a job runs for hours, and `advance`
+is run any time; so was recording the launcher's process for the end to leave
+alone, which trusts the session to start the job the one right way.
 
 **State on disk**, in `yard/runs/<game>/`, tracked in git:
 
