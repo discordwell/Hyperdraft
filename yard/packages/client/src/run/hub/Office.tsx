@@ -496,8 +496,24 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
  * model letters badly), a visitor's face behind it the morning they come, and from Act 3's day 9 a brass lamp burning on
  * the landing, nobody near it.
  */
+/** Frosted glass over a figure: soft, grey and flat, as the painted faces at the glass are. */
+const FROSTED = "blur(3px) grayscale(0.6) contrast(0.7) brightness(0.8)";
+
+/**
+ * The figure behind the door's glass where the art has no painting of that person there but has their own figure: that
+ * figure, frosted (a stand-in for the art run, `office/glass/<id>`). Regression (the Her Mark 4b look, finding 7): Nell
+ * Pacek at the glass was a grey person anyone could be; in her own blue pit coat she is the woman a player then meets at
+ * the cage.
+ */
+export function glassFigure(glass: string, real: (key: string) => boolean = isReal): string | null {
+  if (!glass.startsWith("office/glass/") || real(glass)) return null;
+  const figure = `person/${glass.slice("office/glass/".length)}`;
+  return real(figure) ? figure : null;
+}
+
 function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; readonly lamp: Rect | null; readonly act: number }) {
   const r = props.rect;
+  const figure = props.glass === null ? null : glassFigure(props.glass);
   return (
     <span className="hub-pic door-glass" data-door-glass="true" style={{ ...pos(r), pointerEvents: "none" }}>
       {props.lamp !== null && (
@@ -506,8 +522,15 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       {props.glass !== null && (
-        <span className="hub-pic" data-glass={props.glass} style={{ inset: 0 }}>
-          <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+        <span className="hub-pic" data-glass={props.glass} data-glass-figure={figure ?? undefined} style={{ inset: 0, overflow: "hidden" }}>
+          {figure === null ? (
+            <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
+          ) : (
+            // Head and shoulders filling the glass from a little below its top, as the painted faces stand.
+            <span style={{ position: "absolute", left: "-30%", top: "8%", width: "160%", height: "200%" }}>
+              <Art assetKey={figure} act={props.act} fit="contain" style={{ objectPosition: "50% 0%", filter: FROSTED }} />
+            </span>
+          )}
         </span>
       )}
       <svg className="door-letters" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>

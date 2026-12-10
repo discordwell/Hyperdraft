@@ -5534,7 +5534,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:515",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:538",
    "text": "A. SLOANE",
    "words": 2,
    "kind": "label",
@@ -5546,7 +5546,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:516",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:539",
    "text": "INQUIRIES",
    "words": 1,
    "kind": "label",
@@ -5558,7 +5558,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:595",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:618",
    "text": "Ida's paper",
    "words": 2,
    "kind": "tooltip",
@@ -5570,7 +5570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:596",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:619",
    "text": "Ida's paper",
    "words": 2,
    "kind": "screen reader",
@@ -5582,7 +5582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:602",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:625",
    "text": "A gray glove",
    "words": 3,
    "kind": "tooltip",
@@ -5594,7 +5594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:604",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:627",
    "text": "A gray glove",
    "words": 3,
    "kind": "screen reader",

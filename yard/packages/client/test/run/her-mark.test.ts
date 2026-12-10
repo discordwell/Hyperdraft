@@ -24,7 +24,7 @@ import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { CASE_NAME_MS } from "../../src/shared/timeline/durations.ts";
-import { floorLaid, hotRect, propRect } from "../../src/run/hub/Office.tsx";
+import { floorLaid, glassFigure, hotRect, propRect } from "../../src/run/hub/Office.tsx";
 import { officeLayout } from "../../src/run/hub/city.ts";
 import { containIn } from "../../src/run/hub/places.ts";
 import { HUB_SPOTS } from "../../../../games/four-dollars/art/hubspots.ts";
@@ -181,6 +181,17 @@ describe("Her Mark on the client", () => {
       for (const r of laid) expect(r.x >= 0 && r.x + r.w <= pic.w).toBe(true);
     }
     expect(propRect(floorLaid(layout, ["tag", "glove"]), pic, "tag")).toEqual(propRect(layout, pic, "tag"));
+  });
+
+  // Regression (the Her Mark 4b look, finding 7): Nell at the door's glass was a grey person anyone could be, since her
+  // glass face is not painted; her own figure, frosted, stands there until it is (office/glass/nell, for the art run).
+  it("frosts a person's own figure behind the glass while their glass face is unpainted, and keeps a painted face", () => {
+    const real = (painted: readonly string[]) => (key: string) => painted.includes(key);
+    expect(glassFigure("office/glass/nell", real(["person/nell"]))).toBe("person/nell");
+    expect(glassFigure("office/glass/nell", real(["office/glass/nell", "person/nell"]))).toBeNull();
+    expect(glassFigure("office/glass/ida", real(["office/glass/ida"]))).toBeNull();
+    // With no figure either, the drawn stand-in stays.
+    expect(glassFigure("office/glass/nell", real([]))).toBeNull();
   });
 
   // Story v3 7.4: the court's line is Augie's narration, read plain as the intro's panels read (Her Mark stage 1's look,

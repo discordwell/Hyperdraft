@@ -426,13 +426,13 @@
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:515",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:538",
   "old": "A. SLOANE",
   "new": "A. SLOANE",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:516",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:539",
   "old": "INQUIRIES",
   "new": "INQUIRIES",
   "why": "passes: the door's glass, first-run.new.md screen 18"
@@ -3600,13 +3600,13 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:595",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:618",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:596",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:619",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
@@ -7314,13 +7314,13 @@
   "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:602",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:625",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:604",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:627",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
