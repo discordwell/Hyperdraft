@@ -37,6 +37,14 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   judge: { does: "Judge every draft through your lens alone and nothing else. Rank them, and say for each what to take and what to drop, with the line of the draft you mean." },
   synthesis: { does: "Build one result from the drafts and the judges. Say what you took from each draft and what you dropped, and why. Where the judges disagree, decide and say how to overrule you." , fills: ["decisions"] },
   revise: { does: "Revise the result against the faults the stage's verdicts name and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
+  follow: {
+    does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
+    fills: ["decisions"],
+  },
+  critic: {
+    does: "There are no drafts this round: the synthesis seat revised the standing result for what changed before this stage. Read that revision through your lens alone, wherever the stage's words above speak of drafts. Each place where the change was not carried through, where it broke something that stood, or where something was changed that the change did not need, is a finding, with the line you mean.",
+    finds: true,
+  },
   referee: {
     does: "Hold the result against every owner row this brief names, one by one, in a table: answered (where), partly (what is missing), contradicted (how), or deliberately read another way (which way, and whether that reading is defensible). A contradicted row is a finding. The fourth verdict is the one the owner most needs: list those readings so they can be overruled before they are built.",
     finds: true,
