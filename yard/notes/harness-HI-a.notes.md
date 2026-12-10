@@ -35,3 +35,7 @@ Progress, appended as I go. Continue from here if this file exists.
 - a8a0fc6e9 item 5: paysOf tip; content seams with closing/opening scenes, act card, safe (telling acts captions);
   naming checks only with spine. First game content: seams 8 -> 0, optional-step-pays 6 -> 4; refrains and
   no-text-says-no-effect examine more lines (469, 3980), same findings. Plants act-ends-bare, tip-pays-nothing.
+- ed39615d9 item 6: WORDS.md rule (list leaves off control words); voice.ts refuseOnControls (periodWordsIn on each
+  button/link, names quoted stripped); routeOfGame refuses, wordsStage asks nothing and fails; T2.synthesis line.
+  First game: its voice section is on yard-words, not the trunk (HH check: its own words hold none of the list).
+- trunk unmoved (8ebb1e85b) at 18:35 local. Next: final suites, pnpm full stub, pnpm game four-dollars, digest.
