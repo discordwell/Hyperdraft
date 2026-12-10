@@ -13,7 +13,7 @@ type Json = null | boolean | number | string | readonly Json[] | { readonly [k: 
 type Rec = { readonly [k: string]: Json };
 const isRec = (x: Json | undefined): x is Rec => typeof x === "object" && x !== null && !Array.isArray(x);
 
-/** A count a scaler reads, by name: a core count ("playedThisTurn", "statusStacks:grit"), "turns", "on:<event>", or a module's word. */
+/** A count a scaler reads, by name: a core count ("playedThisTurn", "statusStacks:<status>"), "turns", "on:<event>", or a module's word. */
 export type CountName = string;
 
 export type Scaler = {
@@ -22,7 +22,7 @@ export type Scaler = {
   readonly kind: "card" | "relic";
   /** What its effect grows with. */
   readonly reads: readonly CountName[];
-  /** The counts its effect adds to, where it adds to one another card reads (a lasting trigger's Grit). */
+  /** The counts its effect adds to, where it adds to one another card reads (what a lasting trigger feeds). */
   readonly adds: readonly CountName[];
   /** Read from core's operations, or stated by a module. */
   readonly by: "ops" | "module";

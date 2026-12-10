@@ -113,8 +113,9 @@ if (runsEach > 0) {
   const took = reference.some((r) => r.build.deck.length > starterCards.length);
   const players = [{ name: "the reference", records: reference }];
   if (!took || reference.filter((r) => r.survived).length < LEAST) players.push({ name: "the lab's values drafting", records: await harvest(guide) });
-  runs = runsRead(players, starterCards, LEAST);
-  log(`routes: whole runs: ${runs.players.map((p) => `${p.name} ${p.wins} of ${p.runs}`).join(", ")}; read ${runs.decks.length} decks of ${runs.player}`);
+  const read = runsRead(players, starterCards, LEAST)!;
+  runs = read;
+  log(`routes: whole runs: ${read.players.map((p) => `${p.name} ${p.wins} of ${p.runs}`).join(", ")}; read ${read.decks.length} decks of ${read.player}`);
 }
 
 const result: RoutesMeasured = {
