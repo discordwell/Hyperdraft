@@ -143,11 +143,34 @@ table needs:
 
 ## For the checker: lines in files this unit does not own
 
-FILL
+- `harness/ledger/rows.json`: one row appended, `L61-dress` (an every-game instruction, held by `screen.dress`),
+  written by `pnpm yard note` in a scratch runs folder (pending, then bound to the check); no other row is touched.
+- No stage text needs a line: `screen.dress` and `art.screens` say what they read (`needs`), which the briefs of T7,
+  G2, G4, J1, F1 and F6 (and T7, G1, G3, F1) print.
+- Optional, the session's: the third game's LN24 and LN26 hold, in part, what `screen.dress` checks (`gameRows: true`
+  lets a game's row bind to it). A part of each can be bound, as LN12-licence was:
+  `pnpm yard note --game beast --bind LN24-controls --held check:screen.dress --mark instruction --alone "the third game's dress, a made-up video site's" "The video dress never passes for a control, and every control keeps its plain words."`
+  LN26's other half (a fight reads at a glance as a video being watched) stays a judge's.
+
+What each live game must change to use it (a note to the stage that does it):
+
+- **The third game**, its graphics lane before T7 (from the trunk checkout's root):
+  `node yard/tools/art/check/record.ts --carry-scenes --into docs/yard/beast/style/references.json`, then
+  `node yard/tools/art/check/record.ts --style-scenes art-runs/yard-beast/style/gloss/scenes --into docs/yard/beast/style/references.json --what "the kept style gloss's own scenes"`.
+  Without them a scene composed beside its screens fails `art.screens` at T7. With them its kept Act 1 close fails at
+  1024 wide (24.6% against 22.2%): the lane calms it at 1024, or the owner accepts it and it is recorded as the game's
+  own (`record.ts --scenes`). At T7 its client fills `DRESS` in its copy of `harness/scaffold/client/dress.tsx` (the
+  frame's fixture, `games/stub-frame/client/index.tsx`, is the worked example), its skin gives `frame` inks, and
+  `screen.dress` holds the result.
+- **The second game**: nothing until it composes a scene; then the same two commands on its references and scenes.
+- **Her Mark**: nothing. Its references gain the accepted scenes; its pages, wiki and trace are the same.
 
 ## The asks' answers
 
-FILL
+From the trunk checkout's `yard/`, after the merge:
+
+- `pnpm yard ask --game beast --answer T6-video-bar --by harness --how "what a screen check reads is the shell's or declared to it, pure dress is the skin's: the shell gives the bar's face, dress items (a glyph, a number, a word, never a control) and progress line (BarDress), the window the stage and a scene stand in (Frame, SceneWindow), captions (Caption); the template's dress.tsx and viewsOf draw them; screen.dress fails a dress part that passes for a control, a dress word the count skips, a caption over the fight's parts, an end turn with no words (packages/shell/src/game.ts, ui/RunBar.tsx, ui/Frame.tsx, ui/Caption.tsx; harness/scaffold/client/dress.tsx; docs/yard/harness/X5-shell.md; HP-B 314e9016d 2a04d8027)"`
+- `pnpm yard ask --game beast --answer T6-scene-line --by harness --how "a folder named scenes is read as scenes and a screens folder brings the scenes beside it; each scene holds the picked style's own least hues (record.ts --style-scenes) and at most the busiest accepted scene's figure band at its width (record.ts --scenes; --carry-scenes carries the first game's intro and act pictures); a scene with no reading fails; art.screens reads them (tools/art/check rules.ts scenes, batch.ts; HP-B 8bcc2cda4 787ffbbd4)"`
 
 ## Runs
 
