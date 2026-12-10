@@ -813,9 +813,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.text-from-data"
+      "kind": "check",
+      "id": "engine.text-from-data"
     },
     "proposed": []
   },
