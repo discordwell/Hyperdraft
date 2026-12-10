@@ -33,6 +33,7 @@ export type RegistryInput = {
 
 const LEVELS = ["data", "engine", "lab", "reference", "reader"];
 const CLASSES = ["gate", "band", "advisory"];
+const RECORDS = ["facts", "resize", "whole"];
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 type Found = { readonly file: string; readonly id: string; readonly bad: string | null };
@@ -89,6 +90,7 @@ function checkShape(v: unknown, id: string): string | null {
   if (typeof v["run"] !== "function") return "run is not a function";
   if (v["least"] !== undefined && typeof v["least"] !== "function") return "least is not a function";
   if (v["target"] !== undefined && typeof v["target"] !== "string") return "target is not a target id";
+  if (v["reads"] !== undefined && !(isStrings(v["reads"]) && v["reads"].every((r) => RECORDS.includes(r)))) return `reads is not a list of records (${RECORDS.join(", ")})`;
   const on = v["on"];
   if (on !== undefined && !(isObject(on) && typeof on["player"] === "string" && (on["difficulty"] === "hard" || on["difficulty"] === "regular") && Array.isArray(on["acts"]) && on["acts"].length === 2))
     return "on is not { player, difficulty, acts: [from, to] }";
@@ -175,6 +177,9 @@ export async function loadRegistry(input: RegistryInput): Promise<Registry> {
         const g = STAGES.find((x) => x.id === id);
         if (g !== undefined && !g.lanes.includes("graphics")) reasons.push(`is a screen check registered for ${id}, which holds no graphics lane: it reads frames only that lane records (the join and the integration read the screens at one head)`);
       }
+    // A screen check names the records it reads, so a gate makes them again for the tree it gates before reading them
+    // (run/records.ts; the second game's slice, 2026-12-09: facts written before the gate's merge were read after it).
+    if (check.id.startsWith("screen.") && (check.reads ?? []).length === 0) reasons.push(`is a screen check that names no record it reads (reads: ${RECORDS.join(", ")}): a gate makes again only the records its checks name`);
     if (check.target === undefined) {
       if (check.cls === "band") reasons.push("is a band with no target; a band reads its line in targets.ts (DESIGN 3.4)");
     } else {

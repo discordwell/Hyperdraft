@@ -62,6 +62,8 @@ import {
   HALTS,
   type Line,
   MACHINE_HOLD,
+  RECORDS_HOLD,
+  atGate,
   type RunConfig,
   type RunState,
   type Standing,
@@ -269,7 +271,7 @@ function judgeLine(game: string, id: StageId, round: number): string {
 // not merge into the lane.
 
 /** The one command that reads a gate again after the machine refused its end. */
-const regateLine = (game: string, id: StageId): string => `pnpm yard advance --game ${game} --regate ${id} --why "<what freed the machine>"`;
+const regateLine = (game: string, id: StageId, freed = "what freed the machine"): string => `pnpm yard advance --game ${game} --regate ${id} --why "<${freed}>"`;
 
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
@@ -314,7 +316,7 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   const L = st.loop;
   let round: number;
   if (machine) {
-    if (st.status !== "gating" || st.hold !== MACHINE_HOLD) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
+    if (st.status !== "gating" || !atGate(st.hold)) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
     round = st.round;
   } else {
     const gates = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`));
@@ -850,7 +852,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason === "machine" && s.halt.stage ? `Once the machine is free: ${regateLine(o.game, s.halt.stage)}` : "The owner's answer goes in with --resume."}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];

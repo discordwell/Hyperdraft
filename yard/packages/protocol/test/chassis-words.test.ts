@@ -1,0 +1,77 @@
+// The chassis's text in a game's own words (core text/words.ts; ask T5-chassis-text, what HG left): the second game's
+// text printed "HP 20/20" beside its own "(20 health)", "Exhausted: 1" for a Cairn standing on its course, "The Great Tor
+// 1" for a lone foe, and "intends Howl: gains 2 Rise" a turn before Rise's note said what Rise is. Each is the game's
+// Words (or a module's member), never its id, and a game that states none, the first game among them, reads as before.
+
+import { describe, expect, it } from "vitest";
+import type { EncounterView, Observation, StatusId, Words } from "@yard/core";
+import { healthWord, storyStartsWord } from "@yard/core";
+import { narrate, renderObservation } from "../src/index.ts";
+import { copy, encounterObservation, uid } from "./fixtures.ts";
+
+const shaken = "shaken" as StatusId;
+
+/** The hand-written fight (fixtures.ts) under words of its own, with `edit` made to its screen. */
+function fight(words: Partial<Words> = {}, edit: (v: { -readonly [K in keyof EncounterView]: EncounterView[K] }) => void = () => {}): Observation {
+  const o = copy(encounterObservation()) as Observation & { screen: EncounterView };
+  edit(o.screen as never);
+  return { ...o, words: { ...o.words!, ...words } };
+}
+
+const text = (o: Observation) => renderObservation(o).split("\n");
+
+describe("a game's words for the chassis's text", () => {
+  it("names health by the game's word, and HP where it states none", () => {
+    expect(text(fight())[0]).toContain(". HP 68/70,");
+    expect(text(fight()).filter((l) => l.startsWith("  Sewer Rat"))).toEqual([expect.stringContaining(": HP 5/5,"), expect.stringContaining(": HP 5/5,")]);
+    const said = text(fight({ health: "health" }));
+    expect(said[0]).toContain(". Health 68/70,");
+    expect(said.filter((l) => l.startsWith("  Sewer Rat")).every((l) => l.includes(": health 5/5,"))).toBe(true);
+    expect(said.join("\n")).not.toMatch(/\bHP\b/);
+    expect(healthWord({})).toBe("HP");
+  });
+
+  it("gives a lone foe no number where the game says twins, and every foe its number where it states none", () => {
+    const lone = (words: Partial<Words>) => text(fight(words, (v) => void (v.enemies = [v.enemies[0]!]))).filter((l) => l.startsWith("  Sewer Rat"));
+    expect(lone({})).toEqual([expect.stringMatching(/^ {2}Sewer Rat 1: /)]);
+    expect(lone({ foeNumbers: "twins" })).toEqual([expect.stringMatching(/^ {2}Sewer Rat: /)]);
+    // Two of a name keep their numbers either way.
+    expect(text(fight({ foeNumbers: "twins" })).filter((l) => /^ {2}Sewer Rat \d: /.test(l))).toHaveLength(2);
+    // The narration names it as the screen does: a hit on the lone rat.
+    const before = fight({ foeNumbers: "twins" }, (v) => void (v.enemies = [v.enemies[0]!]));
+    const after = copy(before) as Observation & { screen: EncounterView };
+    const lines = narrate([{ e: "hit", source: { src: "card", card: uid(1) }, target: { unit: "enemy", uid: 1 }, amount: 6, absorbed: 0, attack: true } as never], before, after);
+    expect(lines.join(" ")).toMatch(/Sewer Rat takes 6/);
+  });
+
+  it("notes a status from the turn an intent names it, where the game says so, and once it stands where it states none", () => {
+    const named = (words: Partial<Words>) =>
+      text(
+        fight(words, (v) => {
+          // Nobody holds Shaken yet; the first rat intends to put 2 on you.
+          v.enemies = v.enemies.map((e) => ({ ...e, statuses: { ...e.statuses, [shaken]: 0 } }));
+          const i = v.enemies[0]!.intent!;
+          v.enemies = [{ ...v.enemies[0]!, intent: { ...i, text: "Snarl: 2 Shaken", parts: [{ part: "status", status: shaken, stacks: 2, on: "you" }] } }, v.enemies[1]!];
+        }),
+      ).filter((l) => l.startsWith("Note: Shaken"));
+    expect(named({})).toEqual([]);
+    expect(named({ notesOnIntent: true })).toHaveLength(1);
+  });
+
+  it("counts what a module says stands on its board apart from the exhausted pile", () => {
+    const piles = (standing?: readonly number[]) =>
+      text(
+        fight({}, (v) => {
+          v.exhausted = [copy(v.window[0]!)];
+          if (standing !== undefined) (v as { standing?: readonly number[] }).standing = standing;
+        }),
+      ).find((l) => l.startsWith("Draw pile:"));
+    expect(piles()).toBe("Draw pile: 2 (1 unseen). Discard: 0. Exhausted: 1.");
+    expect(piles([4])).toBe("Draw pile: 2 (1 unseen). Discard: 0. Exhausted: 0. Standing: 1.");
+  });
+
+  it("says when the story starts in the game's words, and nothing where the game states none", () => {
+    expect(storyStartsWord({})).toBeNull();
+    expect(storyStartsWord({ storyStarts: "once the first fight is won" })).toBe("once the first fight is won");
+  });
+});

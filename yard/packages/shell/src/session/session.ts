@@ -182,6 +182,11 @@ export class Session<G extends GameShape> {
     return this.undoStack.length;
   }
 
+  /** The key of the action an undo would take back now, or null. */
+  undoKey(): string | null {
+    return this.undoStack.at(-1)?.key ?? null;
+  }
+
   undo(): boolean {
     const frame = this.undoStack.pop();
     if (frame === undefined) return false;

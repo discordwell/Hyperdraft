@@ -50,6 +50,7 @@ import {
   replayKeys,
   sessionScreen,
   splitCommands,
+  noStoryYet,
   storyText,
   stateHash,
   summarize,
@@ -224,10 +225,10 @@ function cmdAct(a: Args, p: Played): void {
   printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"), p.forecast !== null);
 }
 
-/** `story`: the last day's passages again, from the log. */
-function cmdStory(a: Args): void {
+/** `story`: the last day's passages again, from the log; before any, when the game's story starts. */
+function cmdStory(a: Args, p: Played): void {
   const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0);
-  if (last === undefined) out("No story yet: it starts when the first case closes.");
+  if (last === undefined) out(noStoryYet(p.game));
   else for (const s of last.story ?? []) out(s);
 }
 
@@ -328,10 +329,6 @@ function cmdCheck(a: Args, p: Played): boolean {
 async function main(argv: readonly string[]): Promise<number> {
   try {
     const a = parseArgs(argv);
-    if (a.verb === "story") {
-      cmdStory(a);
-      return 0;
-    }
     if (a.verb !== "new" && a.values.has("--game")) throw new UsageError("--game is for new: every later command plays the game the run's meta names");
     // A new run plays the game --game names; every later command, the game its meta names. A blind build (--build) is
     // named in the run's folder, so every later command plays it too.
@@ -339,6 +336,9 @@ async function main(argv: readonly string[]): Promise<number> {
     const p = withBuild(await played(a.verb === "new" ? gameArg(argv) : readMeta(a.dir).game), a);
     const verb = a.verb;
     switch (verb) {
+      case "story":
+        cmdStory(a, p);
+        return 0;
       case "new":
         cmdNew(a, p);
         return 0;

@@ -1,6 +1,7 @@
 // The cold read's verdict over a game's lines (docs/yard/harness/WORDS.md), read from the reader cache and never from a
-// reader: `untrusted` until two model readers passed the calibration on the lines as they stand; per line of the
-// sample, two trusted readers agreeing decide, a side decides only when it outnumbers the other, and a line with no
+// reader: `untrusted` until two model readers passed the calibration on the lines as they stand; per line, the rule
+// first (the game's own words hold no word of its period or trade, words.ts `ruleFault`), then two trusted readers
+// agreeing decide, a side decides only when it outnumbers the other, and a line with no
 // verdict is not passed. A line the owner worded is read and listed, and never fails: it is his. A line two trusted
 // readers would cut (the third question) is listed, and never fails: see `gradeWords` in readers/words.ts. The reader stage writes the
 // answers: `node harness/readers/stage.ts --game <id> --question words`.
@@ -12,7 +13,7 @@ import { lookIn } from "../../readers/look.ts";
 import type { GameRoute } from "../../readers/words-stage.ts";
 import { calLinesOf, calRunOf, routeOfGame, sampleOf } from "../../readers/words-stage.ts";
 import type { Said } from "../../readers/words.ts";
-import { WORDS_ID, gradeLine, lineKey } from "../../readers/words.ts";
+import { WORDS_ID, gradeLine, lineKey, ruleFault } from "../../readers/words.ts";
 
 /** A check's context with a route handed in (a plant's). */
 export type WordsCtx = Ctx & { readonly words?: GameRoute };
@@ -52,6 +53,14 @@ export async function wordsVerdict(check: string, game: Game, ctx: Ctx, gate: bo
     const yes = grades.filter((x) => x.reads);
     const no = grades.filter((x) => !x.reads);
     const said = `"${short(l.text)}" (${l.as}${l.by === null ? "" : `, ${l.by}`})`;
+    // The rule first: no reader is asked a line it fails.
+    const rule = ruleFault(route, i);
+    if (rule !== null) {
+      const fault: Fault = { code: check, path: where(l), message: `${said} fails by rule: ${rule}`, row: "B5.22-period-talk", fix: "say what it does in plain words; the period's and the trade's words stay in the mouths that use them and in the game's names (docs/yard/harness/WORDS.md rule 9)" };
+      faults.push(fault);
+      if (!gate) entries.push({ path: `${fault.path}: ${fault.message}` });
+      continue;
+    }
     if (grades.filter((x) => x.cut).length >= DECIDE) {
       cuts++;
       entries.push({ path: `${where(l)}: ${said}: ${grades.filter((x) => x.cut).length} of ${grades.length} trusted readers would cut it: the screen loses nothing a player needs without it` });

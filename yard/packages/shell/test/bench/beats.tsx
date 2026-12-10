@@ -12,7 +12,7 @@ export const cues: CueTable<Shape> = {
       const b = c.event as { readonly card: number; readonly from: string; readonly to: string };
       return [{ beat: "card", uid: b.card, from: b.from, to: b.to }];
     }
-    return template.beats(c as unknown as Cue<GameEvent>, { view: at.view.inner, obs: at.obs?.inner ?? null, before: at.before?.inner ?? null });
+    return template.beats(c as unknown as Cue<GameEvent>, { view: at.view.inner, obs: at.obs?.inner ?? null, before: at.before?.inner ?? null, ...(at.level === undefined ? {} : { level: at.level }) });
   },
   panels: () => [],
 };

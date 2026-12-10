@@ -16,7 +16,7 @@ import { SWEEP_VERSION, TESTS, caught, failedTests, recordSubpath, sweepFindings
 const ROW = "B5.13-resize";
 
 /** The game's record under the root, or why there is none (no client, no record) or it cannot be trusted. */
-async function openRecord(root: string, gameId: string): Promise<{ readonly record: SweepRecord; readonly build: string; readonly path: string } | { readonly state: "blind" | "untrusted"; readonly why: string }> {
+export async function openSweep(root: string, gameId: string): Promise<{ readonly record: SweepRecord; readonly build: string; readonly path: string } | { readonly state: "blind" | "untrusted"; readonly why: string }> {
   const c = clientOfGame(gameId);
   if (!("client" in c)) return c;
   const path = recordSubpath(gameId);
@@ -40,9 +40,10 @@ const check: Check = {
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.resize-blank", "screen.resize-stale", "screen.resize-jump", "screen.v2-resize-jump"],
+  reads: ["resize"],
   least: () => 1,
   async run(_game, ctx) {
-    const got = await openRecord(ctx.root, ctx.gameId);
+    const got = await openSweep(ctx.root, ctx.gameId);
     if (!("record" in got)) return noFacts(check.id, ctx, got);
     const { record, path } = got;
     const faults: Fault[] = [];

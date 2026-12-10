@@ -433,8 +433,8 @@ export class Director {
    * already: a fight's start on the page. Off for a stage under test that places a scene to measure it.
    */
   enters = false;
-  /** The figures that have come into their places and stood there since (`present`). */
-  private readonly standing = new Set<FigureId>();
+  /** The figures that have come into their places and stood there since (`present`), each with the place it stands in. */
+  private readonly standing = new Map<FigureId, number>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -1461,15 +1461,26 @@ export class Director {
 
   /**
    * The figures standing in their places at `t` (StageProps.onPresent): each counted once it has come in (its walk or
-   * fade ended where the scene stands it), and from then on until it is gone, whatever it does meanwhile.
+   * fade ended where the scene stands it), and from then on until it is gone, whatever it does in its place (a blow
+   * struck from it, a stagger). One the scene sends to a new place is not counted on its way there: its plate, intent and
+   * statuses wait for it there, as they waited for it to come in (ask T7-presence-walk, the second game's slice,
+   * 2026-12-09: when a foe fell and the rest closed up, each one's parts jumped to its new place at once while it walked
+   * there for 0.35 to 0.9 s, about 115 px apart). A new size moves every figure at once (`relayout`): standing there
+   * already, none of them leaves the count.
    */
   present(t: number): FigureId[] {
-    for (const who of this.standing) if (!this.rigs.has(who)) this.standing.delete(who);
+    for (const [who, at] of this.standing) {
+      const r = this.rigs.get(who);
+      if (r === undefined) this.standing.delete(who);
+      else if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5) this.standing.set(who, r.slot.final());
+      // A hair's shift (the page laid out again) is not a new place.
+      else if (Math.abs(r.slot.final() - at) > HAIR_PX * this.scale()) this.standing.delete(who);
+    }
     for (const r of this.rigs.values()) {
       if (this.standing.has(r.who) || r.leaveAt !== null || this.arrivals.has(r.who)) continue;
-      if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.add(r.who);
+      if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.set(r.who, r.slot.final());
     }
-    return [...this.standing].sort();
+    return [...this.standing.keys()].sort();
   }
 
   /**
