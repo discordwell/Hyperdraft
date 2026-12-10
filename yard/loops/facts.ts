@@ -48,6 +48,8 @@ import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
+import { BUILD_FILE } from "../packages/shell/src/app/build.ts";
+import { WRAPPER_FAN, fanVerdict, layWrapperFan } from "../packages/shell/gfx/plants.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { lookOf } from "../harness/readers/look.ts";
@@ -96,8 +98,9 @@ function filesUnder(dir: string, at = ""): string[] {
 
 /**
  * The build's identity: what its page is built from, read off the built files. Every file the build wrote, by its path,
- * with two things taken out that change when the page does not (HI-A, 2026-12-09): the commit the bundle names, and the
- * script names that hash it in. Until then the id was the page's index.html, whose script names hash every script's
+ * with three things taken out that change when the page does not (HI-A, 2026-12-09): the commit the bundle names (the
+ * first game's client), the script names that hash it in, and the shell's `build.json` beside the page, which holds
+ * nothing but the commit (packages/shell/src/app/build.ts). Until then the id was the page's index.html, whose script names hash every script's
  * bytes, the commit among them: every commit made a new id, and every gate after a merge made its records again (2.5
  * minutes at the second game's slice) though no source of the page had changed. A file named by a hash of its own bytes
  * is read by its name; a source map is not read (it holds the scripts' positions, which the commit's length shifts); of
@@ -106,7 +109,7 @@ function filesUnder(dir: string, at = ""): string[] {
  */
 export function buildId(dist: string): string {
   const files = filesUnder(dist)
-    .filter((f) => !f.endsWith(".map") && !(f.split(sep)[0] === "art" && basename(f) !== "status.json"))
+    .filter((f) => f !== BUILD_FILE && !f.endsWith(".map") && !(f.split(sep)[0] === "art" && basename(f) !== "status.json"))
     .sort();
   const plain = new Map(files.flatMap((f) => {
     const m = HASHED_SCRIPT.exec(basename(f));
@@ -652,6 +655,18 @@ const V2_PLANTS: readonly V2Plant[] = [
   { name: "label cut", need: "play", lay: plantLabelCutV2 },
   ...(Object.keys(VEILS) as VeilKind[]).map((k): V2Plant => ({ name: VEILS[k], need: "choice", lay: (page, f, s) => plantVeil(page, f, s, k) })),
   { name: PLAY_VEIL, need: "play", lay: (page, f, s) => plantVeil(page, f, s, "veil", PLAY_VEIL) },
+  // The cards in reach in overlapping wrappers (packages/shell/gfx/plants.ts; ask T7-cover-wrapper): every card in its
+  // wrapper must read about all shown, as gfx/input/fan.spec.ts holds on its own page.
+  {
+    name: WRAPPER_FAN,
+    need: "play",
+    lay: async (page, f, s) => {
+      await loadFrame(page, f, s);
+      const laid = await page.evaluate(layWrapperFan);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return { plant: WRAPPER_FAN, frame: f.id, size: sizeName(s), ...fanVerdict(laid, await coverOf(page, await photograph(page))), mismatches: [] };
+    },
+  },
   ...(Object.keys(FAINT_PLANTS) as FaintPlace[]).map((place): V2Plant => ({ name: "faint words", need: "play", lay: (page, f, s) => plantFaint(page, f, s, 2, place) })),
 ];
 

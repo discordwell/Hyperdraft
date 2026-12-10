@@ -20,6 +20,7 @@ import { type PlanRunner, recordAtGate } from "../run/records.ts";
 import { type GateInput, RECORDS_HOLD, Tx, afterGate, initState, parseResult } from "../run/state.ts";
 import { NOTHING_EXAMINED, type VerdictFile, nothingExamined, settle } from "../run/verdict.ts";
 import { buildId, walkerOf } from "../../loops/facts.ts";
+import { BUILD_FILE } from "../../packages/shell/src/app/build.ts";
 import { checkFiles, row, toyHarness, type Toy } from "./toy.ts";
 
 const GAME = "stub";
@@ -168,6 +169,9 @@ describe("a build's id, of what the page is built from", () => {
     mkdirSync(join(dist(), "assets"), { recursive: true });
     mkdirSync(join(dist(), "art", "B"), { recursive: true });
     writeFileSync(join(dist(), "index.html"), `<script type="module" src="./assets/${name}"></script>`);
+    // The shell's build writes its commit beside the page (packages/shell/src/app/build.ts); the first game's client
+    // still inlines it in the bundle. A page carries either; this one carries both.
+    writeFileSync(join(dist(), BUILD_FILE), `${JSON.stringify({ commit })}\n`);
     writeFileSync(join(dist(), "assets", name), `const env={BASE_URL:\`./\`,VITE_YARD_COMMIT:\`${commit}\`,VITE_YARD_GAME:\`stub\`};import"./chunk.js";${code}`);
     writeFileSync(join(dist(), "assets", `${name}.map`), `{"mappings":"${commit.length}"}`);
     writeFileSync(join(dist(), "assets", picture), "png bytes");
