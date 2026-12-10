@@ -272,7 +272,7 @@ ledger: the second run changes nothing (the late notes only after defect 4).
 
 Open to the harness and not answered by HP, all filed while it ran: the beast's T3-caged, T3-zero-say, T3-card-mech
 and T3-routes-shape (committed on the trunk at 28d3a70fa), and the second game's T5-chassis-words-r6,
-T5-moves-first-turn and LN70-holder (in the trunk checkout's working tree, not yet committed).
+T5-moves-first-turn, LN70-holder and T3-lock-sandbox (in the trunk checkout's working tree, not yet committed).
 
 ## Runs at the end
 

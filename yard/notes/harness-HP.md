@@ -54,6 +54,7 @@ Not answered, left open to the harness (filed while HP ran):
 - **delve T5-moves-first-turn**: on a fight's first turn the moves line marks no opener.
 - **delve LN70-holder**: `content.one-ability-far-stronger-census` is not built. The balance read names the one ability
   in a person's runs (Drive Home, 48%); no check finds it before a person plays.
+- **delve T3-lock-sandbox**: inside a sandbox the worker lock counts every core (12 where the machine gives 8).
 
 ## Built with no ask
 
@@ -64,7 +65,8 @@ Not answered, left open to the harness (filed while HP ran):
   speak (HP-C).
 - At the check: a scene or follow-up no run can meet fails the map check; the map key names a thing once; a one-relic
   prize says "Take it, or leave it"; a plant that planted nothing on the map fixture; a late note filed twice is one;
-  `yard balance` prints the owner's words, the ids only with `--ids` (`harness-HP-check.md`, defects 1 to 5).
+  `yard balance` prints the owner's words, the ids only with `--ids`; End Turn's words in clear ink are not read as
+  said (`harness-HP-check.md`, defects 1 to 6).
 
 ## Not built
 
@@ -80,7 +82,7 @@ Not answered, left open to the harness (filed while HP ran):
 - **The drawing of a passed hard room**: the arrow on the plan, the count in the top bar, the marks in Act 3's queue.
   The data is there (a passed stop's `been` and kind, the run's flags); the drawing is the client's.
 - The prize's and an elite's relics are drawn by the template as buttons named TAKERELIC (older than HP).
-- Of the asks above, the seven not answered.
+- Of the asks above, the eight not answered.
 
 ## What each live game's lanes or client must change
 
