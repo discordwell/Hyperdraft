@@ -137,3 +137,4 @@ art-runs/yard-delve/review/play-slice-*/
 # beast's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-beast/
 art-runs/yard-beast/review/play-build-*/
+art-runs/yard-delve/review/built-prototypes/
