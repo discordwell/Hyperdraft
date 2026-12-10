@@ -61,7 +61,7 @@ export function Rest(props: { readonly heal?: number; readonly look?: boolean; r
         </span>
         {look && run !== null && (
           <span data-rest-hp={run.hp} data-rest-after={Math.min(run.maxHp, run.hp + heal)}>
-            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)} of ${run.maxHp}`, line: `Of ${run.maxHp}.` }} />
+            <Fact sym="heart" n={`${run.hp} ▸ ${Math.min(run.maxHp, run.hp + heal)}/${run.maxHp}`} tone="ink" size={24} tip={{ title: `HP ${run.hp} to ${Math.min(run.maxHp, run.hp + heal)} of ${run.maxHp}`, line: "" }} />
           </span>
         )}
         {props.children}

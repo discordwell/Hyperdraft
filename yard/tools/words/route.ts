@@ -241,7 +241,8 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         push({
           title: "Study",
           what: "The desk under the lamp; the cards that can be upgraded, each with what upgrading changes struck through and highlighted.",
-          words: [ui(ctx, "run/Study.tsx", "STUDY"), ...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
+          // No heading since the words build (the table, 2026-12-09): the lamp-lit desk says where you are.
+          words: [...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
         });
       // The owner's clock passed ten minutes on this Study's upgrades (r-a7cea61f: 9.8 minutes at its last).
       if (state.run.act === 1 && state.run.day === TEN_MINUTES_DAY && tenMinutes === -1) tenMinutes = screens.length - 1;

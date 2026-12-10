@@ -12,12 +12,12 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
-| [act1](act1.keys.json) | 437 / 3640 | 13 / 214 | 450 / 3854 | 90 | 90 |
-| [act2](act2.keys.json) | 301 / 2220 | 35 / 406 | 336 / 2626 | 85 | 0 |
-| [act3](act3.keys.json) | 308 / 2344 | 44 / 450 | 352 / 2794 | 87 | 0 |
-| [seams](seams.keys.json) | 45 / 233 | 7 / 115 | 52 / 348 | 14 | 10 |
-| [chrome](chrome.keys.json) | 1213 / 5664 | 0 / 0 | 1213 / 5664 | 146 | 97 |
-| **All five** | **2304 / 14101** | **99 / 1185** | **2403 / 15286** | **422** | **197** |
+| [act1](act1.keys.json) | 355 / 2143 | 13 / 214 | 368 / 2357 | 89 | 89 |
+| [act2](act2.keys.json) | 257 / 1174 | 35 / 406 | 292 / 1580 | 80 | 0 |
+| [act3](act3.keys.json) | 255 / 1368 | 44 / 450 | 299 / 1818 | 80 | 0 |
+| [seams](seams.keys.json) | 38 / 179 | 7 / 115 | 45 / 294 | 11 | 9 |
+| [chrome](chrome.keys.json) | 1156 / 5361 | 0 / 0 | 1156 / 5361 | 140 | 92 |
+| **All five** | **2061 / 10225** | **99 / 1185** | **2160 / 11410** | **400** | **190** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -84,81 +84,72 @@ Act 1: every case in its pool on every outcome and flag (lead cards, openings, l
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
 | The run's opening | 3–9 | the frozen first frame, black, the intro panels, the act card | 1 | 0 | 12 |
-| Act 1, day 1 | 10–15 | Somebody's Been in Her Room | 8 | 2 | 62 |
-| Act 1, day 2 | 16–26 | a passage; Sorkin Writes Everything Down | 10 | 0 | 76 |
+| Act 1, day 1 | 10–15 | Somebody's Been in Her Room | 8 | 3 | 66 |
+| Act 1, day 2 | 16–26 | a passage; Sorkin Writes Everything Down | 9 | 0 | 72 |
 | Act 1, day 3 | 27–36 | a passage; The Fire Bell | 7 | 0 | 51 |
 | Act 1, day 5 | 42–51 | a passage; The Jungle Under the Viaduct | 8 | 0 | 77 |
-| Act 1, day 6 | 52–62 | a passage; Big Sal's Back Office | 9 | 0 | 45 |
+| Act 1, day 6 | 52–62 | a passage; Big Sal's Back Office | 9 | 0 | 42 |
 | Act 1, day 7 | 63–71 | The Cook Won't Go Down | 9 | 0 | 81 |
 | Act 1, day 8 | 72–82 | a passage; Twelve Dollars and a Watch | 8 | 0 | 76 |
-| Act 1, day 9 | 83–94 | a passage; The School on Cable Street | 11 | 0 | 83 |
+| Act 1, day 9 | 83–94 | a passage; The School on Cable Street | 12 | 0 | 93 |
 | Act 1, day 11 | 100–108 | Chalk on the Water Tower | 8 | 0 | 69 |
-| Act 1, day 12 | 109–114 | The Ragman's Vault | 11 | 0 | 52 |
-| Act 1, not on the walk |  | not on the walk | 0 | 358 | 3170 |
+| Act 1, day 12 | 109–114 | The Ragman's Vault | 10 | 0 | 48 |
+| Act 1, not on the walk |  | not on the walk | 0 | 276 | 1670 |
 
-Not met on the walk, by what each row is part of (360 rows):
+Not met on the walk, by what each row is part of (279 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
-| Case: Somebody's Been in Her Room | Act 1, day 1 | 2 | 24 |
-| Case: Night Court | Act 1, not on the walk | 9 | 76 |
-| Case: Fulton Street at Dawn | Act 1, not on the walk | 9 | 84 |
-| Lead: Down in the Wine Cellar | Act 1, not on the walk | 3 | 66 |
+| Case: Somebody's Been in Her Room | Act 1, day 1 | 3 | 28 |
+| Case: Night Court | Act 1, not on the walk | 8 | 71 |
+| Case: Fulton Street at Dawn | Act 1, not on the walk | 8 | 77 |
+| Lead: Down in the Wine Cellar | Act 1, not on the walk | 2 | 29 |
 | Case: Down in the Wine Cellar | Act 1, not on the walk | 4 | 31 |
-| Lead: Mr. Ashworth's Letter | Act 1, not on the walk | 6 | 96 |
-| Case: Closing Time at the Anchor | Act 1, not on the walk | 9 | 44 |
-| Case: The Ashworth Study | Act 1, not on the walk | 10 | 44 |
-| Lead: The Cook Won't Go Down | Act 1, not on the walk | 1 | 45 |
-| Lead: Chalk on the Water Tower | Act 1, not on the walk | 1 | 63 |
-| Case: Chalk on the Water Tower | Act 1, not on the walk | 4 | 33 |
-| Lead: The Packard on Pier Nine | Act 1, not on the walk | 2 | 56 |
+| Lead: Mr. Ashworth's Letter | Act 1, not on the walk | 5 | 35 |
+| Case: Closing Time at the Anchor | Act 1, not on the walk | 8 | 35 |
+| Case: The Ashworth Study | Act 1, not on the walk | 8 | 24 |
+| Case: Chalk on the Water Tower | Act 1, not on the walk | 3 | 27 |
+| Lead: The Packard on Pier Nine | Act 1, not on the walk | 1 | 5 |
 | Case: The Packard on Pier Nine | Act 1, not on the walk | 9 | 44 |
-| Lead: No Name on the Tag | Act 1, not on the walk | 3 | 96 |
-| Case: No Name on the Tag | Act 1, not on the walk | 7 | 62 |
-| Lead: The Brakeman's Tab | Act 1, not on the walk | 3 | 82 |
-| Lead: Ninth Street Shakedown | Act 1, not on the walk | 3 | 50 |
-| Case: Ninth Street Shakedown | Act 1, not on the walk | 8 | 60 |
-| Lead: The Cigar Box | Act 1, not on the walk | 3 | 69 |
-| Lead: Smoke Over Tar Street | Act 1, not on the walk | 4 | 71 |
-| Case: Smoke Over Tar Street | Act 1, not on the walk | 4 | 14 |
-| Lead: The Fire Bell | Act 1, not on the walk | 1 | 56 |
-| Lead: Sorkin Writes Everything Down | Act 1, not on the walk | 1 | 51 |
-| Case: Sorkin Writes Everything Down | Act 1, not on the walk | 7 | 114 |
-| Lead: A Wedding Band | Act 1, not on the walk | 3 | 75 |
-| Lead: The Jungle Under the Viaduct | Act 1, not on the walk | 1 | 40 |
-| Case: The Jungle Under the Viaduct | Act 1, not on the walk | 5 | 47 |
-| Lead: Big Sal's Back Office | Act 1, not on the walk | 1 | 37 |
-| Case: Big Sal's Back Office | Act 1, not on the walk | 2 | 6 |
-| Lead: Twelve Dollars and a Watch | Act 1, not on the walk | 1 | 67 |
-| Case: Twelve Dollars and a Watch | Act 1, not on the walk | 3 | 17 |
-| Lead: The School on Cable Street | Act 1, not on the walk | 1 | 51 |
-| Case: The School on Cable Street | Act 1, not on the walk | 3 | 15 |
-| Lead: The Shell Game | Act 1, not on the walk | 3 | 63 |
-| Case: The Shell Game | Act 1, not on the walk | 9 | 36 |
-| Lead: Rats in the Coal Cellar | Act 1, not on the walk | 3 | 61 |
-| Case: Rats in the Coal Cellar | Act 1, not on the walk | 8 | 34 |
-| Lead: A Truck Off Pier Nine | Act 1, not on the walk | 2 | 49 |
-| Case: A Truck Off Pier Nine | Act 1, not on the walk | 9 | 31 |
-| Lead: Two Drunks Swinging | Act 1, not on the walk | 2 | 48 |
-| Case: Two Drunks Swinging | Act 1, not on the walk | 11 | 40 |
-| Lead: The Paddy Wagon | Act 1, not on the walk | 3 | 70 |
-| Case: The Paddy Wagon | Act 1, not on the walk | 9 | 59 |
-| Lead: The Ragman's Cart | Act 1, not on the walk | 3 | 72 |
-| Case: The Ragman's Cart | Act 1, not on the walk | 11 | 38 |
-| Lead: Coffee in the Jungle | Act 1, not on the walk | 3 | 64 |
-| Case: Coffee in the Jungle | Act 1, not on the walk | 9 | 46 |
-| Lead: Dips on the Trolley | Act 1, not on the walk | 3 | 69 |
-| Case: Dips on the Trolley | Act 1, not on the walk | 8 | 34 |
+| Lead: No Name on the Tag | Act 1, not on the walk | 2 | 34 |
+| Case: No Name on the Tag | Act 1, not on the walk | 6 | 53 |
+| Lead: The Brakeman's Tab | Act 1, not on the walk | 2 | 19 |
+| Lead: Ninth Street Shakedown | Act 1, not on the walk | 1 | 18 |
+| Case: Ninth Street Shakedown | Act 1, not on the walk | 7 | 51 |
+| Lead: The Cigar Box | Act 1, not on the walk | 2 | 17 |
+| Lead: Smoke Over Tar Street | Act 1, not on the walk | 3 | 30 |
+| Case: Smoke Over Tar Street | Act 1, not on the walk | 3 | 4 |
+| Case: Sorkin Writes Everything Down | Act 1, not on the walk | 6 | 105 |
+| Lead: A Wedding Band | Act 1, not on the walk | 2 | 15 |
+| Case: The Jungle Under the Viaduct | Act 1, not on the walk | 3 | 29 |
+| Case: Big Sal's Back Office | Act 1, not on the walk | 3 | 12 |
+| Case: Twelve Dollars and a Watch | Act 1, not on the walk | 2 | 8 |
+| Case: The School on Cable Street | Act 1, not on the walk | 2 | 8 |
+| Lead: The Shell Game | Act 1, not on the walk | 2 | 14 |
+| Case: The Shell Game | Act 1, not on the walk | 8 | 28 |
+| Lead: Rats in the Coal Cellar | Act 1, not on the walk | 2 | 16 |
+| Case: Rats in the Coal Cellar | Act 1, not on the walk | 7 | 27 |
+| Lead: A Truck Off Pier Nine | Act 1, not on the walk | 1 | 5 |
+| Case: A Truck Off Pier Nine | Act 1, not on the walk | 8 | 25 |
+| Lead: Two Drunks Swinging | Act 1, not on the walk | 1 | 3 |
+| Case: Two Drunks Swinging | Act 1, not on the walk | 10 | 33 |
+| Lead: The Paddy Wagon | Act 1, not on the walk | 2 | 24 |
+| Case: The Paddy Wagon | Act 1, not on the walk | 8 | 52 |
+| Lead: The Ragman's Cart | Act 1, not on the walk | 2 | 22 |
+| Case: The Ragman's Cart | Act 1, not on the walk | 5 | 18 |
+| Lead: Coffee in the Jungle | Act 1, not on the walk | 2 | 14 |
+| Case: Coffee in the Jungle | Act 1, not on the walk | 8 | 37 |
+| Lead: Dips on the Trolley | Act 1, not on the walk | 2 | 19 |
+| Case: Dips on the Trolley | Act 1, not on the walk | 7 | 26 |
 | Act 1's channels, the first line of a passage | Act 1, not on the walk | 1 | 4 |
-| Act 1's days off | Act 1, not on the walk | 1 | 6 |
-| Case: The Roofs | Act 1, not on the walk | 23 | 67 |
-| Case: The Ragman's Vault | Act 1, not on the walk | 21 | 70 |
-| Case: The Ragman's Loft | Act 1, not on the walk | 19 | 75 |
+| Case: The Roofs | Act 1, not on the walk | 13 | 45 |
+| Case: The Ragman's Vault | Act 1, not on the walk | 8 | 42 |
+| Case: The Ragman's Loft | Act 1, not on the walk | 14 | 64 |
 | STORY.md §5.1, planned | Act 1, not on the walk | 8 | 160 |
 | STORY.md §6.1, planned | Act 1, not on the walk | 3 | 35 |
 | STORY.md §6.5, planned | Act 1, not on the walk | 1 | 10 |
 | STORY.md §10.4, planned | Act 1, not on the walk | 1 | 9 |
-| Enemy kinds and their intents | Act 1, not on the walk | 35 | 68 |
+| Enemy kinds and their intents | Act 1, not on the walk | 34 | 67 |
 | People's names | Act 1, not on the walk | 8 | 16 |
 | Flags, as the Casebook says them | Act 1, not on the walk | 10 | 74 |
 
@@ -169,62 +160,56 @@ Act 2 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
 | Between Acts 1 and 2 | 115 | the act card | 0 | 1 | 20 |
-| Act 2, day 1 | 116–121 | Last Call at the Gilded Bell | 8 | 0 | 33 |
+| Act 2, day 1 | 116–121 | Last Call at the Gilded Bell | 7 | 0 | 28 |
 | Act 2, day 2 | 122–132 | a passage; Section Four | 5 | 0 | 36 |
-| Act 2, day 4 | 138–147 | a passage; The Hill Account | 8 | 0 | 52 |
-| Act 2, day 5 | 148–158 | a passage; Benny's Envelope | 12 | 0 | 62 |
-| Act 2, day 7 | 163–172 | a passage; The Sergeant's Game | 11 | 0 | 51 |
-| Act 2, day 8 | 173–183 | a passage; Pour Night | 12 | 0 | 58 |
+| Act 2, day 4 | 138–147 | a passage; The Hill Account | 7 | 0 | 49 |
+| Act 2, day 5 | 148–158 | a passage; Benny's Envelope | 12 | 0 | 57 |
+| Act 2, day 7 | 163–172 | a passage; The Sergeant's Game | 9 | 0 | 46 |
+| Act 2, day 8 | 173–183 | a passage; Pour Night | 12 | 0 | 51 |
 | Act 2, day 10 | 188–198 | a passage; Coyle's Furnace | 10 | 0 | 47 |
 | Act 2, day 11 | 199–207 | Down Number Nine | 9 | 0 | 67 |
-| Act 2, day 12 | 208–213 | Sluice Gate Nine | 10 | 0 | 35 |
-| Act 2, not on the walk |  | not on the walk | 0 | 250 | 2165 |
+| Act 2, day 12 | 208–213 | Sluice Gate Nine | 9 | 0 | 33 |
+| Act 2, not on the walk |  | not on the walk | 0 | 211 | 1146 |
 
-Not met on the walk, by what each row is part of (251 rows):
+Not met on the walk, by what each row is part of (212 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
 | STORY.md §7.2, planned | Between Acts 1 and 2 | 1 | 20 |
 | client/src/encounter/LineBubble.tsx | Act 2, not on the walk | 2 | 22 |
 | Case: Last Call at the Gilded Bell | Act 2, not on the walk | 2 | 11 |
-| Lead: Crates Off the Molly B. | Act 2, not on the walk | 3 | 69 |
-| Case: Crates Off the Molly B. | Act 2, not on the walk | 10 | 65 |
-| Lead: The Fish Trucks | Act 2, not on the walk | 2 | 51 |
-| Lead: The Steward's Report | Act 2, not on the walk | 3 | 79 |
-| Case: The Steward's Report | Act 2, not on the walk | 8 | 25 |
-| Lead: Glass Plates | Act 2, not on the walk | 2 | 55 |
-| Case: Glass Plates | Act 2, not on the walk | 11 | 72 |
-| Lead: Rosa Hears Things | Act 2, not on the walk | 3 | 58 |
-| Case: Rosa Hears Things | Act 2, not on the walk | 5 | 26 |
-| Lead: The Sergeant's Game | Act 2, not on the walk | 1 | 53 |
-| Lead: The Hill Account | Act 2, not on the walk | 1 | 35 |
-| Case: The Hill Account | Act 2, not on the walk | 5 | 29 |
-| Lead: Section Four | Act 2, not on the walk | 2 | 69 |
-| Case: Section Four | Act 2, not on the walk | 5 | 16 |
-| Lead: Down Number Nine | Act 2, not on the walk | 1 | 39 |
-| Case: The Last Rally | Act 2, not on the walk | 4 | 40 |
-| Lead: Coyle's Furnace | Act 2, not on the walk | 1 | 50 |
-| Case: Coyle's Furnace | Act 2, not on the walk | 3 | 12 |
-| Lead: Pour Night | Act 2, not on the walk | 1 | 45 |
+| Lead: Crates Off the Molly B. | Act 2, not on the walk | 2 | 18 |
+| Case: Crates Off the Molly B. | Act 2, not on the walk | 9 | 55 |
+| Lead: The Fish Trucks | Act 2, not on the walk | 1 | 3 |
+| Lead: The Steward's Report | Act 2, not on the walk | 1 | 20 |
+| Case: The Steward's Report | Act 2, not on the walk | 7 | 23 |
+| Lead: Glass Plates | Act 2, not on the walk | 1 | 2 |
+| Case: Glass Plates | Act 2, not on the walk | 10 | 63 |
+| Lead: Rosa Hears Things | Act 2, not on the walk | 2 | 21 |
+| Case: Rosa Hears Things | Act 2, not on the walk | 4 | 18 |
+| Case: The Hill Account | Act 2, not on the walk | 4 | 20 |
+| Lead: Section Four | Act 2, not on the walk | 1 | 10 |
+| Case: Section Four | Act 2, not on the walk | 4 | 7 |
+| Case: The Last Rally | Act 2, not on the walk | 2 | 20 |
+| Case: Coyle's Furnace | Act 2, not on the walk | 2 | 5 |
 | Case: Pour Night | Act 2, not on the walk | 2 | 6 |
-| Lead: Benny's Envelope | Act 2, not on the walk | 1 | 35 |
 | Case: Benny's Envelope | Act 2, not on the walk | 2 | 5 |
-| Lead: The Numbers Man | Act 2, not on the walk | 2 | 48 |
-| Case: The Numbers Man | Act 2, not on the walk | 11 | 53 |
-| Lead: The Pit Mouth | Act 2, not on the walk | 2 | 41 |
-| Case: The Pit Mouth | Act 2, not on the walk | 12 | 45 |
-| Lead: Rye Under the Bread | Act 2, not on the walk | 3 | 60 |
-| Case: Rye Under the Bread | Act 2, not on the walk | 9 | 31 |
-| Lead: The Wake at the Anchor | Act 2, not on the walk | 3 | 66 |
-| Case: The Wake at the Anchor | Act 2, not on the walk | 11 | 41 |
-| Lead: The Raid Wagon | Act 2, not on the walk | 2 | 39 |
-| Case: The Raid Wagon | Act 2, not on the walk | 7 | 29 |
-| Lead: The Bag Man | Act 2, not on the walk | 3 | 56 |
-| Case: The Bag Man | Act 2, not on the walk | 7 | 27 |
-| Lead: Coffee on the Picket Line | Act 2, not on the walk | 2 | 47 |
-| Case: Coffee on the Picket Line | Act 2, not on the walk | 8 | 36 |
-| Lead: Rye on the Trolley | Act 2, not on the walk | 2 | 41 |
-| Case: Rye on the Trolley | Act 2, not on the walk | 6 | 26 |
+| Lead: The Numbers Man | Act 2, not on the walk | 1 | 3 |
+| Case: The Numbers Man | Act 2, not on the walk | 10 | 45 |
+| Lead: The Pit Mouth | Act 2, not on the walk | 1 | 3 |
+| Case: The Pit Mouth | Act 2, not on the walk | 11 | 36 |
+| Lead: Rye Under the Bread | Act 2, not on the walk | 2 | 20 |
+| Case: Rye Under the Bread | Act 2, not on the walk | 8 | 25 |
+| Lead: The Wake at the Anchor | Act 2, not on the walk | 2 | 23 |
+| Case: The Wake at the Anchor | Act 2, not on the walk | 10 | 34 |
+| Lead: The Raid Wagon | Act 2, not on the walk | 1 | 3 |
+| Case: The Raid Wagon | Act 2, not on the walk | 6 | 23 |
+| Lead: The Bag Man | Act 2, not on the walk | 2 | 20 |
+| Case: The Bag Man | Act 2, not on the walk | 5 | 15 |
+| Lead: Coffee on the Picket Line | Act 2, not on the walk | 1 | 5 |
+| Case: Coffee on the Picket Line | Act 2, not on the walk | 7 | 28 |
+| Lead: Rye on the Trolley | Act 2, not on the walk | 1 | 4 |
+| Case: Rye on the Trolley | Act 2, not on the walk | 5 | 18 |
 | Case: Sluice Gate Nine | Act 2, not on the walk | 3 | 4 |
 | STORY.md §5.2, planned | Act 2, not on the walk | 23 | 338 |
 | STORY.md §6.2, planned | Act 2, not on the walk | 2 | 21 |
@@ -240,56 +225,51 @@ Act 3 as the plan rebuilds it, built rows and planned: its call, its cases, its 
 
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
-| Act 3, day 1 | 215–220 | The Civic Improvement Ball | 13 | 0 | 56 |
-| Act 3, day 2 | 221–231 | a passage; Stop the Presses | 9 | 0 | 62 |
-| Act 3, day 4 | 237–246 | a passage; The Man in the Rain | 8 | 0 | 51 |
+| Act 3, day 1 | 215–220 | The Civic Improvement Ball | 12 | 0 | 43 |
+| Act 3, day 2 | 221–231 | a passage; Stop the Presses | 8 | 0 | 61 |
+| Act 3, day 4 | 237–246 | a passage; The Man in the Rain | 7 | 0 | 48 |
 | Act 3, day 5 | 247–257 | a passage; Every Death in Harrow | 9 | 0 | 54 |
-| Act 3, day 7 | 263–272 | a passage; The Last Car Up the Hill | 6 | 0 | 48 |
-| Act 3, day 8 | 273–282 | a passage; The New Lamp | 7 | 0 | 54 |
-| Act 3, day 10 | 288–298 | a passage; Ashworth's Mirrors | 11 | 0 | 48 |
+| Act 3, day 7 | 263–272 | a passage; The Last Car Up the Hill | 5 | 0 | 45 |
+| Act 3, day 8 | 273–282 | a passage; The New Lamp | 6 | 0 | 51 |
+| Act 3, day 10 | 288–298 | a passage; Ashworth's Mirrors | 9 | 0 | 42 |
 | Act 3, day 11 | 299–308 | a passage; The Reading Room | 10 | 0 | 77 |
 | Act 3, day 12 | 309–312 | The Ashworth House | 8 | 0 | 24 |
-| Act 3, not on the walk |  | not on the walk | 0 | 249 | 2154 |
+| Act 3, not on the walk |  | not on the walk | 0 | 211 | 1248 |
 | The ending | 313–316 | the ending's panels | 6 | 2 | 54 |
-| After the run | 317 | the summary of a won run | 0 | 14 | 112 |
+| After the run | 317 | the summary of a won run | 0 | 6 | 71 |
 
-Not met on the walk, by what each row is part of (265 rows):
+Not met on the walk, by what each row is part of (219 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
-| Case: The Civic Improvement Ball | Act 3, not on the walk | 2 | 15 |
-| Lead: The Man in the Rain | Act 3, not on the walk | 4 | 126 |
-| Case: The Man in the Rain | Act 3, not on the walk | 4 | 29 |
-| Lead: The New Lamp | Act 3, not on the walk | 4 | 126 |
-| Case: The New Lamp | Act 3, not on the walk | 5 | 23 |
-| Lead: Stop the Presses | Act 3, not on the walk | 1 | 50 |
-| Case: Stop the Presses | Act 3, not on the walk | 4 | 21 |
-| Lead: The Reading Room | Act 3, not on the walk | 1 | 38 |
-| Case: The Reading Room | Act 3, not on the walk | 3 | 12 |
-| Lead: Ashworth's Mirrors | Act 3, not on the walk | 1 | 47 |
-| Case: Ashworth's Mirrors | Act 3, not on the walk | 3 | 11 |
-| Lead: The Athenaeum Choir | Act 3, not on the walk | 3 | 61 |
-| Case: The Athenaeum Choir | Act 3, not on the walk | 9 | 35 |
-| Lead: Every Death in Harrow | Act 3, not on the walk | 1 | 38 |
-| Case: Every Death in Harrow | Act 3, not on the walk | 3 | 15 |
-| Lead: The Shell Game | Act 3, not on the walk | 3 | 68 |
-| Case: The Shell Game | Act 3, not on the walk | 8 | 28 |
-| Lead: Rats in the Coal Cellar | Act 3, not on the walk | 3 | 67 |
-| Case: Rats in the Coal Cellar | Act 3, not on the walk | 8 | 39 |
-| Lead: A Truck Off Pier Nine | Act 3, not on the walk | 3 | 66 |
-| Case: A Truck Off Pier Nine | Act 3, not on the walk | 10 | 52 |
-| Lead: Two Drunks Swinging | Act 3, not on the walk | 3 | 60 |
-| Case: Two Drunks Swinging | Act 3, not on the walk | 11 | 41 |
-| Lead: The Paddy Wagon | Act 3, not on the walk | 3 | 67 |
-| Case: The Paddy Wagon | Act 3, not on the walk | 8 | 34 |
-| Lead: The Dead Cart | Act 3, not on the walk | 3 | 70 |
-| Case: The Dead Cart | Act 3, not on the walk | 9 | 37 |
-| Lead: Coffee in the Jungle | Act 3, not on the walk | 3 | 69 |
-| Case: Coffee in the Jungle | Act 3, not on the walk | 7 | 34 |
-| Lead: The Last Car Up the Hill | Act 3, not on the walk | 1 | 41 |
-| Case: The Last Car Up the Hill | Act 3, not on the walk | 3 | 17 |
-| Case: Under Crown Hill | Act 3, not on the walk | 14 | 52 |
-| Case: The Ashworth House | Act 3, not on the walk | 6 | 22 |
+| Case: The Civic Improvement Ball | Act 3, not on the walk | 1 | 2 |
+| Case: The Man in the Rain | Act 3, not on the walk | 3 | 20 |
+| Lead: The Man in the Rain | Act 3, not on the walk | 2 | 27 |
+| Lead: The New Lamp | Act 3, not on the walk | 1 | 24 |
+| Case: The New Lamp | Act 3, not on the walk | 4 | 14 |
+| Case: Stop the Presses | Act 3, not on the walk | 2 | 6 |
+| Case: The Reading Room | Act 3, not on the walk | 2 | 5 |
+| Case: Ashworth's Mirrors | Act 3, not on the walk | 2 | 4 |
+| Lead: The Athenaeum Choir | Act 3, not on the walk | 2 | 19 |
+| Case: The Athenaeum Choir | Act 3, not on the walk | 8 | 29 |
+| Case: Every Death in Harrow | Act 3, not on the walk | 2 | 7 |
+| Lead: The Shell Game | Act 3, not on the walk | 2 | 25 |
+| Case: The Shell Game | Act 3, not on the walk | 6 | 17 |
+| Lead: Rats in the Coal Cellar | Act 3, not on the walk | 2 | 24 |
+| Case: Rats in the Coal Cellar | Act 3, not on the walk | 7 | 32 |
+| Lead: A Truck Off Pier Nine | Act 3, not on the walk | 2 | 24 |
+| Case: A Truck Off Pier Nine | Act 3, not on the walk | 9 | 46 |
+| Lead: Two Drunks Swinging | Act 3, not on the walk | 2 | 21 |
+| Case: Two Drunks Swinging | Act 3, not on the walk | 10 | 34 |
+| Lead: The Paddy Wagon | Act 3, not on the walk | 2 | 27 |
+| Case: The Paddy Wagon | Act 3, not on the walk | 7 | 27 |
+| Lead: The Dead Cart | Act 3, not on the walk | 2 | 26 |
+| Case: The Dead Cart | Act 3, not on the walk | 8 | 28 |
+| Lead: Coffee in the Jungle | Act 3, not on the walk | 2 | 25 |
+| Case: Coffee in the Jungle | Act 3, not on the walk | 6 | 25 |
+| Case: The Last Car Up the Hill | Act 3, not on the walk | 2 | 9 |
+| Case: Under Crown Hill | Act 3, not on the walk | 13 | 44 |
+| Case: The Ashworth House | Act 3, not on the walk | 5 | 14 |
 | STORY.md §5.3, planned | Act 3, not on the walk | 19 | 275 |
 | STORY.md §6.5, planned | Act 3, not on the walk | 2 | 68 |
 | STORY.md §8.1, planned | Act 3, not on the walk | 10 | 32 |
@@ -299,7 +279,7 @@ Not met on the walk, by what each row is part of (265 rows):
 | People's names | Act 3, not on the walk | 2 | 5 |
 | Flags, as the Casebook says them | Act 3, not on the walk | 9 | 117 |
 | STORY.md §7.4, planned | The ending | 2 | 21 |
-| client/src/run/Room9.tsx | After the run | 14 | 112 |
+| client/src/run/Room9.tsx | After the run | 6 | 71 |
 
 ### seams
 
@@ -307,29 +287,27 @@ Everything between: the title and new-run screens, the black beat, the intro pan
 
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
-| Before the run | 1–2 | the title and new-run screens | 4 | 0 | 29 |
+| Before the run | 1–2 | the title and new-run screens | 3 | 0 | 6 |
 | The run's opening | 3–9 | the frozen first frame, black, the intro panels, the act card | 5 | 14 | 83 |
 | Between Acts 1 and 2 | 115 | the act card | 1 | 5 | 47 |
-| Act 2, not on the walk |  | not on the walk | 0 | 5 | 90 |
+| Act 2, not on the walk |  | not on the walk | 0 | 4 | 82 |
 | Between Acts 2 and 3 | 214 | the act card | 1 | 2 | 20 |
-| Act 3, not on the walk |  | not on the walk | 0 | 2 | 32 |
-| After the run | 317 | the summary of a won run | 3 | 10 | 47 |
+| Act 3, not on the walk |  | not on the walk | 0 | 1 | 24 |
+| After the run | 317 | the summary of a won run | 1 | 8 | 32 |
 
-Not met on the walk, by what each row is part of (38 rows):
+Not met on the walk, by what each row is part of (34 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
 | client/src/run/set-words.ts | The run's opening; Between Acts 1 and 2 | 15 | 24 |
 | The act cards | Between Acts 1 and 2; Between Acts 2 and 3 | 4 | 51 |
 | STORY.md §7.2, planned | Between Acts 1 and 2 | 1 | 4 |
-| Act 2's days off | Act 2, not on the walk | 1 | 8 |
 | STORY.md §5.2, planned | Act 2, not on the walk | 2 | 55 |
 | STORY.md §10.2, planned | Act 2, not on the walk | 1 | 17 |
 | STORY.md §10.4, planned | Act 2, not on the walk | 1 | 10 |
 | STORY.md §7.3, planned | Between Acts 2 and 3 | 1 | 5 |
-| Act 3's days off | Act 3, not on the walk | 1 | 8 |
 | STORY.md §5.3, planned | Act 3, not on the walk | 1 | 24 |
-| client/src/run/Over.tsx | After the run | 10 | 40 |
+| client/src/run/Over.tsx | After the run | 8 | 30 |
 
 ### chrome
 
@@ -337,12 +315,12 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 
 | Stretch | Walk screens | What the walk shows there | Rows met there | Rows placed there, not met | Words |
 |---|---|---|---:|---:|---:|
-| Before the run | 1–2 | the title and new-run screens | 11 | 28 | 185 |
+| Before the run | 1–2 | the title and new-run screens | 9 | 24 | 162 |
 | The run's opening | 3–9 | the frozen first frame, black, the intro panels, the act card | 0 | 1 | 2 |
-| Act 1, day 1 | 10–15 | Somebody's Been in Her Room | 15 | 0 | 44 |
-| Act 1, day 2 | 16–26 | a passage; Sorkin Writes Everything Down | 20 | 0 | 65 |
+| Act 1, day 1 | 10–15 | Somebody's Been in Her Room | 14 | 0 | 43 |
+| Act 1, day 2 | 16–26 | a passage; Sorkin Writes Everything Down | 19 | 0 | 58 |
 | Act 1, day 3 | 27–36 | a passage; The Fire Bell | 5 | 0 | 23 |
-| Act 1, day 4 | 37–41 | a passage; Study | 5 | 0 | 6 |
+| Act 1, day 4 | 37–41 | a passage; Study | 4 | 0 | 5 |
 | Act 1, day 5 | 42–51 | a passage; The Jungle Under the Viaduct | 10 | 0 | 28 |
 | Act 1, day 6 | 52–62 | a passage; Big Sal's Back Office | 6 | 0 | 11 |
 | Act 1, day 7 | 63–71 | The Cook Won't Go Down | 3 | 0 | 6 |
@@ -352,9 +330,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 1, day 11 | 100–108 | Chalk on the Water Tower | 4 | 0 | 9 |
 | Act 1, day 12 | 109–114 | The Ragman's Vault | 6 | 0 | 12 |
 | Act 1, not on the walk |  | not on the walk | 0 | 5 | 12 |
-| Act 2, day 1 | 116–121 | Last Call at the Gilded Bell | 5 | 0 | 13 |
+| Act 2, day 1 | 116–121 | Last Call at the Gilded Bell | 6 | 0 | 14 |
 | Act 2, day 2 | 122–132 | a passage; Section Four | 4 | 0 | 11 |
-| Act 2, day 4 | 138–147 | a passage; The Hill Account | 4 | 0 | 6 |
+| Act 2, day 4 | 138–147 | a passage; The Hill Account | 3 | 0 | 5 |
 | Act 2, day 5 | 148–158 | a passage; Benny's Envelope | 3 | 0 | 6 |
 | Act 2, day 8 | 173–183 | a passage; Pour Night | 7 | 0 | 13 |
 | Act 2, day 10 | 188–198 | a passage; Coyle's Furnace | 4 | 0 | 7 |
@@ -369,16 +347,16 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 10 | 288–298 | a passage; Ashworth's Mirrors | 3 | 0 | 8 |
 | Act 3, day 12 | 309–312 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
-| After the run | 317 | the summary of a won run | 3 | 11 | 41 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 1010 | 5046 |
+| After the run | 317 | the summary of a won run | 2 | 8 | 30 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 966 | 4786 |
 
-Not met on the walk, by what each row is part of (1067 rows):
+Not met on the walk, by what each row is part of (1016 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
 | client/index.html | Before the run | 1 | 2 |
-| client/src/run/NewRun.tsx | Before the run | 12 | 61 |
-| client/src/run/Title.tsx | Before the run | 14 | 66 |
+| client/src/run/NewRun.tsx | Before the run | 9 | 50 |
+| client/src/run/Title.tsx | Before the run | 13 | 63 |
 | protocol/src/runlog/words.ts | Before the run | 1 | 20 |
 | client/src/run/hub/Prologue.tsx | The run's opening | 1 | 2 |
 | Case: The Paddy Wagon | Act 1, not on the walk | 1 | 2 |
@@ -393,7 +371,7 @@ Not met on the walk, by what each row is part of (1067 rows):
 | Case: Rye on the Trolley | Act 2, not on the walk | 1 | 3 |
 | People's names | Act 2, not on the walk; Anywhere, not on the walk | 13 | 29 |
 | Case: Under Crown Hill | Act 3, not on the walk | 1 | 5 |
-| client/src/run/Over.tsx | After the run | 10 | 35 |
+| client/src/run/Over.tsx | After the run | 7 | 25 |
 | client/src/run/Room9.tsx | After the run | 1 | 2 |
 | client/src/encounter/ChoiceBanner.tsx | Anywhere, not on the walk | 7 | 47 |
 | client/src/encounter/DragLayer.tsx | Anywhere, not on the walk | 3 | 6 |
@@ -401,7 +379,7 @@ Not met on the walk, by what each row is part of (1067 rows):
 | client/src/encounter/HandCard.tsx | Anywhere, not on the walk | 15 | 71 |
 | client/src/encounter/InPlayRail.tsx | Anywhere, not on the walk | 2 | 4 |
 | client/src/encounter/Inspect.tsx | Anywhere, not on the walk | 3 | 4 |
-| client/src/encounter/LeftColumn.tsx | Anywhere, not on the walk | 7 | 47 |
+| client/src/encounter/LeftColumn.tsx | Anywhere, not on the walk | 6 | 40 |
 | client/src/encounter/Pattern.tsx | Anywhere, not on the walk | 4 | 16 |
 | client/src/encounter/PlateParts.tsx | Anywhere, not on the walk | 2 | 7 |
 | client/src/encounter/PlayerPlate.tsx | Anywhere, not on the walk | 11 | 63 |
@@ -417,30 +395,30 @@ Not met on the walk, by what each row is part of (1067 rows):
 | client/src/encounter/fx/fx.ts | Anywhere, not on the walk | 1 | 2 |
 | client/src/encounter/keys.ts | Anywhere, not on the walk | 2 | 11 |
 | client/src/encounter/plan.ts | Anywhere, not on the walk | 4 | 43 |
-| client/src/run/Calendar.tsx | Anywhere, not on the walk | 7 | 28 |
-| client/src/run/Fence.tsx | Anywhere, not on the walk | 35 | 135 |
-| client/src/run/LeadCard.tsx | Anywhere, not on the walk | 40 | 241 |
+| client/src/run/Calendar.tsx | Anywhere, not on the walk | 5 | 18 |
+| client/src/run/Fence.tsx | Anywhere, not on the walk | 32 | 123 |
+| client/src/run/LeadCard.tsx | Anywhere, not on the walk | 37 | 223 |
 | client/src/run/Ledger.tsx | Anywhere, not on the walk | 2 | 7 |
-| client/src/run/Rest.tsx | Anywhere, not on the walk | 6 | 25 |
-| client/src/run/Reward.tsx | Anywhere, not on the walk | 12 | 44 |
+| client/src/run/Rest.tsx | Anywhere, not on the walk | 5 | 23 |
+| client/src/run/Reward.tsx | Anywhere, not on the walk | 11 | 40 |
 | client/src/run/Seam.tsx | Anywhere, not on the walk | 3 | 6 |
-| client/src/run/Study.tsx | Anywhere, not on the walk | 9 | 46 |
+| client/src/run/Study.tsx | Anywhere, not on the walk | 7 | 26 |
 | client/src/run/account.ts | Anywhere, not on the walk | 9 | 32 |
-| client/src/run/hub/CityMap.tsx | Anywhere, not on the walk | 25 | 116 |
+| client/src/run/hub/CityMap.tsx | Anywhere, not on the walk | 22 | 99 |
 | client/src/run/hub/Close.tsx | Anywhere, not on the walk | 3 | 8 |
-| client/src/run/hub/District.tsx | Anywhere, not on the walk | 12 | 47 |
-| client/src/run/hub/Margin.tsx | Anywhere, not on the walk | 3 | 27 |
+| client/src/run/hub/District.tsx | Anywhere, not on the walk | 10 | 35 |
+| client/src/run/hub/Margin.tsx | Anywhere, not on the walk | 2 | 22 |
 | client/src/run/hub/Office.tsx | Anywhere, not on the walk | 30 | 77 |
 | client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 125 |
-| client/src/run/parts.tsx | Anywhere, not on the walk | 2 | 11 |
+| client/src/run/parts.tsx | Anywhere, not on the walk | 1 | 3 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
-| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 219 | 889 |
-| client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 18 | 65 |
-| client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 7 | 45 |
+| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 209 | 818 |
+| client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 13 | 41 |
+| client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 6 | 43 |
 | client/src/shared/ui/card/keywords.ts | Anywhere, not on the walk | 4 | 4 |
-| client/src/shared/ui/card/rarity.tsx | Anywhere, not on the walk | 4 | 17 |
+| client/src/shared/ui/card/rarity.tsx | Anywhere, not on the walk | 3 | 7 |
 | core/src/observe.ts | Anywhere, not on the walk | 8 | 51 |
-| client/src/run/Credits.tsx | Anywhere, not on the walk | 5 | 37 |
+| client/src/run/Credits.tsx | Anywhere, not on the walk | 3 | 28 |
 | client/src/run/Settings.tsx | Anywhere, not on the walk | 38 | 123 |
 | client/src/run/drawers/Drawers.tsx | Anywhere, not on the walk | 14 | 55 |
 | client/src/run/teach/GuidedEnd.tsx | Anywhere, not on the walk | 3 | 5 |
@@ -461,5 +439,5 @@ Not met on the walk, by what each row is part of (1067 rows):
 | Relic names | Anywhere, not on the walk | 36 | 67 |
 | Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 10 |
 | The log's words | Anywhere, not on the walk | 24 | 43 |
-| The map's names and tags | Anywhere, not on the walk | 9 | 38 |
+| The map's names and tags | Anywhere, not on the walk | 4 | 9 |
 | The wiki | Anywhere, not on the walk | 38 | 821 |

@@ -98,7 +98,7 @@ export function DeckStrip(props: { readonly deck: readonly Pick<CardView, "symbo
   const extra = symbolCounts(props.ghost === undefined || props.ghost === null ? [] : [{ symbols: props.ghost }]);
   return (
     <div data-region="deck-strip" className="deck-strip" style={props.style}>
-      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "How many of each symbol your cards carry." }} />
+      <Fact sym="deck" tone="paper" size={20} tip={{ title: "Your deck's symbols", line: "" }} />
       {SYMBOL_ORDER.map((s) => {
         const n = counts.get(s) ?? 0;
         const plus = extra.get(s) ?? 0;

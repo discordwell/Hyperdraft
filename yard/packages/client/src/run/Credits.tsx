@@ -12,12 +12,8 @@ export function Credits() {
         <p className="serif" style={{ margin: 0 }}>
           {skin.title.brand}: {skin.title.name}. Fonts: League Gothic, Source Serif 4, Courier Prime and Kalam, under the SIL Open Font License. The sound effects are made in the browser.
         </p>
-        <h3>MUSIC AND AMBIENCE</h3>
-        {AUDIO_MANIFEST.length === 0 ? (
-          <p className="serif" style={{ margin: 0 }}>
-            No music or ambience files yet.
-          </p>
-        ) : (
+        {/* No heading and no line while there is no music (the words table, 2026-12-09: the state of the build). */}
+        {AUDIO_MANIFEST.length > 0 && (
           <ul className="serif" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
             {AUDIO_MANIFEST.map((a) => (
               <li key={a.file}>

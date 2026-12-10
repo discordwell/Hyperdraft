@@ -2,11 +2,11 @@
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
   "kept": 1379,
-  "rewritten": 669,
-  "cut": 355,
-  "added": 64,
-  "before": 15286,
-  "after": 10605
+  "rewritten": 670,
+  "cut": 111,
+  "added": 63,
+  "before": 11410,
+  "after": 10601
  },
  "entries": [
   {
@@ -17,126 +17,84 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:33",
-   "old": "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her carbon copy smelled like both.",
-   "new": null,
-   "why": "first-run.new.md screen 2: no quotation (VOICE rule 4: smells; rule 5: \"carbon\" before anything shows one); the picture behind the panel is the Flats",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:66",
+   "key": "yard/packages/client/src/run/NewRun.tsx:62",
    "old": "Hard",
    "new": "Hard",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:66:2",
+   "key": "yard/packages/client/src/run/NewRun.tsx:62:2",
    "old": "Harder cases and fewer chances. The wiki's difficulty page has its rules.",
    "new": "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.",
    "why": "cold read r2: «a turn sooner» is not how a person says it; content-noir economy.ts hard.waveEarlier 1, elites 3, firstEliteBy 10",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:73",
-   "old": "NEW RUN",
-   "new": null,
-   "why": "first-run.new.md screen 2: no heading; the title's NEW RUN was just pressed",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:78",
+   "key": "yard/packages/client/src/run/NewRun.tsx:69",
    "old": "{economy.maxHp} HP",
    "new": "{economy.maxHp} HP",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:78:2",
-   "old": "What you start with.",
-   "new": null,
-   "why": "the new-run screen says these are what you start with; the title «70 HP» stays",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:79",
+   "key": "yard/packages/client/src/run/NewRun.tsx:70",
    "old": "{economy.startGold} gold",
    "new": "{economy.startGold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:79:2",
-   "old": "What you start with.",
-   "new": null,
-   "why": "the new-run screen says these are what you start with; the title «99 gold» stays",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:80",
+   "key": "yard/packages/client/src/run/NewRun.tsx:71",
    "old": "{deck} cards",
    "new": "{deck} cards",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:80:2",
-   "old": "The starting deck.",
-   "new": null,
-   "why": "the new-run screen says this is the starting deck; the title «10 cards» stays",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:82",
-   "old": "A death starts the whole run again.",
-   "new": null,
-   "why": "first-run.new.md screen 2 shows no such line; the heart's tooltip \"At 0 the run is over.\" and Room 9 after a death carry it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/NewRun.tsx:87",
+   "key": "yard/packages/client/src/run/NewRun.tsx:74",
    "old": "This replaces the run in progress: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
    "new": "A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.",
    "why": "cold read r1: «This replaces the run in progress» stopped the reader; a person warning says what is lost",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:92",
+   "key": "yard/packages/client/src/run/NewRun.tsx:79",
    "old": "Variant",
    "new": "Game version",
    "why": "\"Variant\" is a workshop word (rule 7); the group shows only when there is more than one tuning",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:98",
+   "key": "yard/packages/client/src/run/NewRun.tsx:85",
    "old": "REGULAR",
    "new": "REGULAR",
    "why": "passes: first-run.new.md screen 2",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:102",
+   "key": "yard/packages/client/src/run/NewRun.tsx:89",
    "old": "HARD",
    "new": "HARD",
    "why": "passes: first-run.new.md screen 2",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:106",
+   "key": "yard/packages/client/src/run/NewRun.tsx:93",
    "old": "The difficulty page",
    "new": "The difficulty page",
    "why": "cold read r1 asked; it stands: a screen reader hears this one and a pointer shows NewRun.tsx:106:2; no player meets both",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:106:2",
+   "key": "yard/packages/client/src/run/NewRun.tsx:93:2",
    "old": "The wiki's difficulty page",
    "new": "The wiki's difficulty page",
    "why": "cold read r1 asked; it stands: as NewRun.tsx:106",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/NewRun.tsx:116",
+   "key": "yard/packages/client/src/run/NewRun.tsx:103",
    "old": "BACK",
    "new": "BACK",
    "why": "passes: first-run.new.md screen 2",
@@ -157,122 +115,115 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:154",
+   "key": "yard/packages/client/src/run/Title.tsx:153",
    "old": "Title menu",
    "new": "Title menu",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:170",
+   "key": "yard/packages/client/src/run/Title.tsx:169",
    "old": "CONTINUE",
    "new": "CONTINUE",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:160",
+   "key": "yard/packages/client/src/run/Title.tsx:159",
    "old": "Continue",
    "new": "Continue",
    "why": "cold read r1 asked; it stands: as Title.tsx:135",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:160:2",
+   "key": "yard/packages/client/src/run/Title.tsx:159:2",
    "old": "Act {run.act}, day {run.day}, HP {run.hp} of {run.maxHp}{run.difficulty === \"hard\" ? \", Hard\" : \"\"}.",
    "new": "Act {run.act}, day {run.day}, HP {run.hp} of {run.maxHp}{run.difficulty === \"hard\" ? \", Hard\" : \"\"}.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:163",
+   "key": "yard/packages/client/src/run/Title.tsx:162",
    "old": "DAY {run.day}",
    "new": "DAY {run.day}",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:174",
+   "key": "yard/packages/client/src/run/Title.tsx:173",
    "old": "This save is from another build.",
    "new": "This save was made by a different version of the game.",
    "why": "\"build\" is a workshop word (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:177",
+   "key": "yard/packages/client/src/run/Title.tsx:176",
    "old": "NEW RUN",
    "new": "NEW RUN",
    "why": "passes: first-run.new.md screen 1",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180",
+   "key": "yard/packages/client/src/run/Title.tsx:179",
    "old": "THE WINE CELLAR, GUIDED",
    "new": "TUTORIAL",
    "why": "VOICE rule 7's own example; first-run.new.md screen 1",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180:2",
+   "key": "yard/packages/client/src/run/Title.tsx:179:2",
    "old": "The wine cellar, guided",
    "new": "Tutorial",
    "why": "one name with the button (VOICE rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:180:3",
+   "key": "yard/packages/client/src/run/Title.tsx:179:3",
    "old": "Five minutes, with the rules beside you.",
    "new": "A short case that shows you how to play. It takes about five minutes.",
    "why": "says what it is to someone who has not played (rule 3); \"the rules beside you\" said it sideways",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184",
+   "key": "yard/packages/client/src/run/Title.tsx:183",
    "old": "THE LAST RUN",
    "new": "THE LAST RUN",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184:2",
+   "key": "yard/packages/client/src/run/Title.tsx:183:2",
    "old": "The last run",
    "new": "The last run",
    "why": "cold read r1 asked; it stands: the tooltip's title over the button THE LAST RUN; a tooltip has a title",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:184:3",
+   "key": "yard/packages/client/src/run/Title.tsx:183:3",
    "old": "{over === \"won\" ? \"Won\" : \"Lost\"} on day {run.day} of Act {run.act}.",
    "new": "{over === \"won\" ? \"Won\" : \"Lost\"} on day {run.day} of Act {run.act}.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:189",
+   "key": "yard/packages/client/src/run/Title.tsx:188",
    "old": "WIKI",
    "new": "WIKI",
    "why": "passes: first-run.new.md screen 1",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:192",
+   "key": "yard/packages/client/src/run/Title.tsx:191",
    "old": "SETTINGS",
    "new": "SETTINGS",
    "why": "passes: first-run.new.md screen 1",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Title.tsx:195",
+   "key": "yard/packages/client/src/run/Title.tsx:194",
    "old": "CREDITS",
    "new": "CREDITS",
    "why": "passes: first-run.new.md screen 1",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Title.tsx:200",
-   "old": "{profile.runsPlayed} {profile.runsPlayed === 1 ? \"RUN\" : \"RUNS\"} PLAYED",
-   "new": null,
-   "why": "cold read r2 would not miss it; the title screen carries the name, the place, the year and its buttons (VOICE's screen table), and a count of runs decides nothing",
    "section": "chrome"
   },
   {
@@ -535,7 +486,7 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[somebodys_been_in_her_room].hands",
+   "key": "noirStory.cases[somebodys_been_in_her_room].hands.says",
    "old": "She had one more thing, for free.",
    "new": "Here's one for nothing.",
    "why": "first-run.new.md screen 20, as written; the landlady's words before the lead she hands on, on its card, not under the close",
@@ -612,14 +563,14 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:106",
+   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:113",
    "old": "{e.hp} of {max}{cut === undefined ? \"\" : `, ${cut} after this card`}.",
    "new": "{e.hp} of {max}{cut === undefined ? \"\" : `, ${cut} after this card`}.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:249",
+   "key": "yard/packages/client/src/encounter/EnemyPlate.tsx:263",
    "old": "{hp} Click: what it does now, and its wiki page.",
    "new": "{hp} Press for its moves and its wiki page.",
    "why": "cold read r2: «Click» is a mouse's word; the game says press everywhere else (a click or a tap)",
@@ -784,13 +735,6 @@
    "old": "Energy {next} after this card",
    "new": "Energy {next} after this card",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/encounter/LeftColumn.tsx:70:2",
-   "old": "Playing it leaves {next} of your {pv.energy}.",
-   "new": null,
-   "why": "cold read r1: odd, and the title «Energy «next» after this card» says it",
    "section": "chrome"
   },
   {
@@ -1326,21 +1270,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:23",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:27",
    "old": "Not in the fight.",
    "new": "Not in the fight.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:23:2",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:27:2",
    "old": "Not in the fight yet.",
    "new": "Not in the fight yet.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/encounter/Standers.tsx:36",
+   "key": "yard/packages/client/src/encounter/Standers.tsx:40",
    "old": "{words.line} Click: its wiki page.",
    "new": "{words.line} Press for its wiki page.",
    "why": "as EnemyPlate.tsx:249",
@@ -1998,13 +1942,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Calendar.tsx:41:2",
-   "old": "A day off.",
-   "new": null,
-   "why": "the title «Day 4: Study» says it was a day off",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/Calendar.tsx:44",
    "old": "Day {props.day}",
    "new": "Day {props.day}",
@@ -2030,13 +1967,6 @@
    "old": "The boss",
    "new": "The boss",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Calendar.tsx:83:2",
-   "old": "Day {DAYS_PER_ACT} is the act's last case.",
-   "new": null,
-   "why": "cold read r1: said in four places; the run bar's day says it, and the calendar's twelfth square says The boss",
    "section": "chrome"
   },
   {
@@ -2075,20 +2005,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Fence.tsx:96:2",
-   "old": "{props.name} is yours now.",
-   "new": null,
-   "why": "the tick and its title «Sold» say it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Fence.tsx:104",
-   "old": "Runs the Fence.",
-   "new": null,
-   "why": "the face behind the counter says who keeps the shop; the name is the tooltip's title",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/Fence.tsx:105",
    "old": "Leave",
    "new": "Leave",
@@ -2107,13 +2023,6 @@
    "old": "{props.gold} gold",
    "new": "{props.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Fence.tsx:116:2",
-   "old": "What you have to spend.",
-   "new": null,
-   "why": "in the shop, gold is plainly what you spend; the title stays",
    "section": "chrome"
   },
   {
@@ -2292,280 +2201,259 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:184",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:153",
    "old": "Pick one of {slots.length} when the case closes: {list}.",
    "new": "When the case closes, you pick one of {slots.length} cards: {list}.",
    "why": "cold read r2: «Pick one of «length» when the case closes: «list»» is not how a person gives the list; when first, then what you pick from",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:194",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:163",
    "old": "To day {l.lastDay}",
    "new": "Until day {l.lastDay}",
    "why": "cold read r1: «To day 5» was a fragment",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:194:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:163:2",
    "old": "It never goes cold, but on day {l.lastDay} it must be followed.",
    "new": "It never goes cold, but you have to follow it by day {l.lastDay}.",
    "why": "cold read r2: «on day «lastDay» it must be followed» was passive; to you",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:196",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:165",
    "old": "Last day",
    "new": "Last day",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:196:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:165:2",
    "old": "Today is the last day it is open.",
    "new": "Today is the last day it is open.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:197",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:166",
    "old": "To day {l.lastDay}",
    "new": "Until day {l.lastDay}",
    "why": "as LeadCard.tsx:194",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:197:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:166:2",
    "old": "Open {left} days, today included.",
    "new": "Open {left} days, counting today.",
    "why": "cold read r2: «today included» read as a label's",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:203",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:172",
    "old": "Hint: {h}",
    "new": "Hint: {h}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:203:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:172:2",
    "old": "The symbol its case asks for most.",
    "new": "The symbol its case asks for most.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:211",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:180",
    "old": "{p.gold} gold",
    "new": "{p.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:211:2",
-   "old": "Paid when the case closes.",
-   "new": null,
-   "why": "a lead's pay is plainly paid when its case closes; the title «30 gold» stays",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:212",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:181",
    "old": "A card",
    "new": "A card",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:212:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:181:2",
    "old": "Pick a card for your deck when the case closes.",
    "new": "Pick a card for your deck when the case closes.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:213",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:182",
    "old": "Elite: a relic",
    "new": "Hard case: a relic",
    "why": "\"Elite\" is a genre word the game never teaches; the map's note says \"harder\" (rule 3)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:213:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:182:2",
    "old": "A hard case, ringed in red pencil. It pays a relic as well.",
    "new": "A hard case, ringed in red pencil. It pays a relic as well.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:213:3",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:182:3",
    "old": "A relic",
    "new": "A relic",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:213:4",
-   "old": "The case pays a relic as well.",
-   "new": null,
-   "why": "the title «A relic», among the pay, says it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:219",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:188",
    "old": "Its take",
    "new": "Extra pay",
    "why": "\"take\" is slang for a cut of money (rule 7) Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a label a player reads to choose a lead.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:227",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:196",
    "old": "The same case",
    "new": "The same case",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:227:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:196:2",
    "old": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} there too. A case is played once.",
    "new": "{l.sameCase.join(\" and \")} {l.sameCase.length === 1 ? \"leads\" : \"lead\"} to the same case. You can only follow one.",
    "why": "cold read r1: «leads there too. A case is played once.» was garbled",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:228",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:197",
    "old": "Off the board tomorrow",
    "new": "Off the map tomorrow",
    "why": "the leads are pins on the map; \"the board\" is a name the game never shows (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:228:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:197:2",
    "old": "Tomorrow's new lead pushes it off if the board is still full.",
    "new": "If the map is still full tomorrow, the new lead pushes this one off.",
    "why": "cold read r2: «unless another comes off first» was clunky; the condition the code checks (the map still full), said first",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:229",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:198",
    "old": "Soured",
    "new": "Soured",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:229:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:198:2",
    "old": "A harder case than it was, and it pays no card.",
    "new": "A harder case than it was, and it pays no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:231",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:200",
    "old": "Hot tip, today only",
    "new": "Hot tip, today only",
    "why": "Words build (2026-12-09), a string stage 4a added: rule 187's hot tip on a lead card; plain, exact and to you, under the pointer only (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:231:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:200:2",
    "old": "Followed, it is that elite; let go, that elite is lost for the act.",
    "new": "Follow it today, or it is gone for the rest of the act.",
    "why": "Words build (2026-12-09), a string stage 4a added: what the hot tip means for you, said plainly (rule 7); «elite» is the rules' word, the screens say ringed in red",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:232",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:201",
    "old": "Goes cold",
    "new": "Goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:232:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:201:2",
    "old": "After day {l.lastDay} it leaves the board.",
    "new": "After day {l.lastDay} it comes off the map.",
    "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:233",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:202",
    "old": "Goes sour",
    "new": "Goes sour",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:233:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:202:2",
    "old": "After day {l.lastDay} it stays {c.days} more days, harder, and pays no card.",
    "new": "After day {l.lastDay} it gets harder and pays no card. It stays {c.days} more days.",
    "why": "cold read r2: «stays «days» more days, harder, and pays no card» stacked three things in one breath; two sentences",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:235",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:204",
    "old": "If it goes cold",
    "new": "If it goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:235:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:204:2",
    "old": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
    "new": "{c.says}{c.cases.length > 0 ? ` (${c.cases.join(\", \")})` : \"\"}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:243",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:212",
    "old": "New today",
    "new": "New today",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:243:2",
-   "old": "This lead came in this morning.",
-   "new": null,
-   "why": "the title «New today» says it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:244",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:213",
    "old": "New today",
    "new": "New today",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:251",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:220",
    "old": "Follow it this way; the other way closes.",
    "new": "If you follow this one, {other} is gone.",
    "why": "cold read r2: «this way» and «the other way» named nothing; {other} is the other route's name, a case's title (content-noir act1/leads.ts:59: Closing Time at the Anchor or The Ashworth Study), and «is gone» is the word the game uses for a lead with no case left (account.ts:94)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:251:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:220:2",
    "old": "Its case asks most for {props.hint}. Follow it this way; the other way closes.",
    "new": "Its case asks most for {props.hint}. If you follow this one, {other} is gone.",
    "why": "as LeadCard.tsx:247",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:254",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:223",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: first-run.new.md screen 20",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:321",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:346",
    "old": "FOLLOW",
    "new": "FOLLOW",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/LeadCard.tsx:321:2",
+   "key": "yard/packages/client/src/run/LeadCard.tsx:346:2",
    "old": "Another lead must be followed today.",
    "new": "Another lead must be followed today.",
    "why": "passes: a plain button word that says what it does (rule 7)",
@@ -2621,105 +2509,91 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Rest.tsx:64:2",
-   "old": "Of {run.maxHp}.",
-   "new": null,
-   "why": "the title now holds it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Reward.tsx:33",
+   "key": "yard/packages/client/src/run/Reward.tsx:51",
    "old": "CASE PASSED",
    "new": "CASE CLOSED",
    "why": "cold read r1: CASE PASSED and CASE CLOSED were two words for one thing (rule 181: the same rewards)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:33:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:51:2",
    "old": "CASE CLOSED",
    "new": "CASE CLOSED",
    "why": "passes: first-run.new.md screen 13",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:40",
+   "key": "yard/packages/client/src/run/Reward.tsx:58",
    "old": "Healed {r.heal}",
    "new": "Healed {r.heal}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:40:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:58:2",
    "old": "As the case closed. HP {r.hpAfter} of {r.maxHp}.",
    "new": "As the case closed. HP {r.hpAfter} of {r.maxHp}.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:41",
+   "key": "yard/packages/client/src/run/Reward.tsx:59",
    "old": "{r.gold} gold",
    "new": "{r.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:41:2",
-   "old": "What the case paid.",
-   "new": null,
-   "why": "on the reward's receipt, the gold is plainly what the case paid",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Reward.tsx:61",
+   "key": "yard/packages/client/src/run/Reward.tsx:79",
    "old": "{props.name} · optional",
    "new": "{props.name} · optional",
    "why": "Words build (2026-12-09), a string stage 4a added: the receipt's optional pay, named as the band names the step (band.ts:248)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:87",
+   "key": "yard/packages/client/src/run/Reward.tsx:105",
    "old": "Take {props.face.name}",
    "new": "Take {props.face.name}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:87:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:105:2",
    "old": "It goes into your deck.",
    "new": "It goes into your deck.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:101",
+   "key": "yard/packages/client/src/run/Reward.tsx:119",
    "old": "Take {props.name}",
    "new": "Take {props.name}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:101:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:119:2",
    "old": "A relic works for the rest of the run.",
    "new": "A relic works for the rest of the run.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:122",
+   "key": "yard/packages/client/src/run/Reward.tsx:140",
    "old": "Skip",
    "new": "Skip",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:122:2",
+   "key": "yard/packages/client/src/run/Reward.tsx:140:2",
    "old": "Take none of these cards.",
    "new": "Take none of these cards.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Reward.tsx:124",
+   "key": "yard/packages/client/src/run/Reward.tsx:142",
    "old": "SKIP",
    "new": "SKIP",
    "why": "passes: first-run.new.md screen 13",
@@ -2782,20 +2656,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Study.tsx:51:2",
-   "old": "Press it to upgrade it: the struck words and cost become the highlighted ones.",
-   "new": null,
-   "why": "cold read r1: wordy; the card itself shows the struck and highlighted words, its title says «Upgrade», and the screen says «Press a card to upgrade it.»",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Study.tsx:103",
-   "old": "STUDY",
-   "new": null,
-   "why": "first-run.new.md screen 39 shows no heading: the lamp-lit desk says where you are",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/Study.tsx:105",
    "old": "{s.left} {s.left === 1 ? \"upgrade\" : \"upgrades\"} left",
    "new": "{s.left} {s.left === 1 ? \"upgrade\" : \"upgrades\"} left",
@@ -2814,13 +2674,6 @@
    "old": "Upgraded",
    "new": "Upgraded",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Study.tsx:125:2",
-   "old": "{now.name} was upgraded on this visit.",
-   "new": null,
-   "why": "the title «Upgraded» on the card says it",
    "section": "chrome"
   },
   {
@@ -2887,203 +2740,182 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
    "old": "Hot tip, today only",
    "new": "Hot tip, today only",
    "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:50:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
    "old": "Followed, it is that elite; let go, that elite is lost for the act.",
    "new": "Follow it today, or it is gone for the rest of the act.",
    "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231:2)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
    "old": "Hint: {l.hints[0]}",
    "new": "Hint: {l.hints[0]}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
    "old": "The symbol its case asks for most.",
    "new": "The symbol its case asks for most.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:77",
    "old": "{pay.gold} gold",
    "new": "{pay.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:67:2",
-   "old": "Paid when the case closes.",
-   "new": null,
-   "why": "a lead's pay is plainly paid when its case closes; the title stays",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
    "old": "A card",
    "new": "A card",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:68:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78:2",
    "old": "Pick a card when the case closes.",
    "new": "Pick a card when the case closes.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
    "old": "A relic",
    "new": "A relic",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:69:2",
-   "old": "The case pays a relic as well.",
-   "new": null,
-   "why": "the title «A relic», among the pay, says it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
    "old": "Goes cold",
    "new": "Goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80:2",
    "old": "After day {l.lastDay} it leaves the board.",
    "new": "After day {l.lastDay} it comes off the map.",
    "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
    "old": "Goes sour",
    "new": "Goes sour",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
    "old": "Later it comes back harder, with no card.",
    "new": "Later it comes back harder, with no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:72",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
    "old": "If it goes cold",
    "new": "If it goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125",
    "old": "Soured",
    "new": "Soured",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:114:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125:2",
    "old": "A harder case than it was, and it pays no card.",
    "new": "A harder case than it was, and it pays no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:128",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:139",
    "old": "It {n.line}",
    "new": "It {n.line}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:133",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:144",
    "old": "It {n.line}",
    "new": "It {n.line}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163",
    "old": "Day {props.day} of {DAYS_PER_ACT}",
    "new": "Day {props.day} of {DAYS_PER_ACT}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:152:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163:2",
    "old": "One lead or one day off a day. Day 12 is the act's last case.",
    "new": "One lead or one day off a day.",
    "why": "cold read r1: as Calendar.tsx:83:2; the run bar's day says the rest",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279",
-   "old": "OFFICE",
-   "new": "OFFICE",
-   "why": "passes: first-run.new.md screen 19",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:298",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:279:3",
-   "old": "Home, over the shoe repair.",
-   "new": null,
-   "why": "cold read r2 would not miss it; the boot sign over the office on the map and the cot in the office show where Augie lives, and the sign's title «The office» names it",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:300",
+   "old": "OFFICE",
+   "new": "OFFICE",
+   "why": "passes: first-run.new.md screen 19",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:308",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:329",
    "old": "THE OFFICE",
    "new": "THE OFFICE",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:334",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:355",
    "old": "Put the lead back",
    "new": "Put the lead back",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:140",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:212",
    "old": "Go home",
    "new": "To the office",
    "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:299",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:231",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:317",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -3111,13 +2943,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:122:2",
-   "old": "Paid when the case closes.",
-   "new": null,
-   "why": "a lead's pay is plainly paid when its case closes; the title stays",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/hub/District.tsx:123",
    "old": "A card",
    "new": "A card",
@@ -3139,13 +2964,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:124:2",
-   "old": "The case pays a relic as well.",
-   "new": null,
-   "why": "the title «A relic», among the pay, says it",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/hub/District.tsx:125",
    "old": "Soured",
    "new": "Soured",
@@ -3160,80 +2978,73 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:200",
+   "key": "yard/packages/client/src/run/hub/District.tsx:193",
    "old": "Nothing doing here today.",
    "new": "No leads here today.",
    "why": "\"Nothing doing\" is a voice; the game's own words belong to nobody (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/District.tsx:205",
+   "key": "yard/packages/client/src/run/hub/District.tsx:198",
    "old": "THE MAP",
    "new": "THE MAP",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:32",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
    "old": "The map is the way out.",
    "new": "Press the map to go out.",
    "why": "first-run.new.md screen 18; \"The map is the way out.\" is VOICE rule 7's example of a wrong note",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:33",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
    "old": "No lead open: walk the beat.",
    "new": "No leads today. Go out anyway and you'll find a case.",
    "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); says what pressing the door does",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:34",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
    "old": "Each pin is a lead. One a day.",
    "new": "Each pin is a lead. You can follow one a day.",
    "why": "first-run.new.md screen 19; a pencil note, once a profile: one plain sentence to you (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:35",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
    "old": "Last day. Tomorrow it goes cold.",
    "new": "This one goes cold after today.",
    "why": "cold read r1 asked; it stands: the reader took «goes cold» to mean it expires, which is right",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:36",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:40",
    "old": "Red pencil: a hard case. Pays a relic.",
    "new": "Leads ringed in red are harder and pay a relic.",
    "why": "cold read r1 asked; it stands: the pin shows the relic among its pay, and the reward screen says «A relic works for the rest of the run.»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:37",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:41",
    "old": "Gone sour: harder, and no card.",
    "new": "This lead went sour. It's harder now and pays no card.",
    "why": "cold read r1 asked; it stands: it is the note that teaches sour, on the soured pin itself",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:38",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:42",
    "old": "One case, two ways in. Follow one.",
    "new": "Both pins lead to the same case, so you can only follow one.",
    "why": "cold read r1: the line did not say why it matters; following one leaves the other with no case (account.ts «is gone: its case is already closed»), and that is the choice the red string marks (in place of first-run.new.md 74's line)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:39",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
    "old": "A day off: rest, study or shop.",
    "new": "Instead of a case today, you can rest, study or shop.",
    "why": "cold read r1 asked; it stands: the desk lamp's tooltip says «Upgrade 2 cards»",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:43",
-   "old": "Closed today. Point at it for why.",
-   "new": null,
-   "why": "first-run.new.md screen 18: a padlock on the cot and the lamp, and the reason under the pointer",
    "section": "chrome"
   },
   {
@@ -3251,31 +3062,24 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:46",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:48",
    "old": "More are coming. Here, next turn.",
    "new": "Another one comes in next turn.",
    "why": "cold read r1 asked; it stands: its pencil arrow points at the figure in the doorway, and that figure is the one",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:47",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
    "old": "If this fills first, it costs you.",
    "new": "Close the case before this fills.",
    "why": "first-run.new.md screen 22; VOICE rule 7's own example",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:48",
+   "key": "yard/packages/client/src/run/hub/Margin.tsx:50",
    "old": "Optional. Fill it for a bonus.",
    "new": "This one is optional. It pays if you fill it.",
    "why": "first-run.new.md screen 47: the dotted frame with its pay drawn on it carries \"a bonus\"",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Margin.tsx:49",
-   "old": "Choose where this card goes.",
-   "new": null,
-   "why": "cold read r1: «what card, where?»; the banner over the choice says it in full (PUT A CARD ON TOP OF YOUR DRAW PILE; the scry tray's «Drag to order: 1 is drawn next.»)",
    "section": "chrome"
   },
   {
@@ -3699,13 +3503,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/parts.tsx:101:2",
-   "old": "How many of each symbol your cards carry.",
-   "new": null,
-   "why": "the title «Your deck's symbols» over the counts says it",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/run/set-words.ts:98",
    "old": "IDA PRUITT,",
    "new": "Ida Pruitt,",
@@ -3748,13 +3545,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:63",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:71",
    "old": "Blade",
    "new": "Blade",
@@ -3766,13 +3556,6 @@
    "old": "Blade {n}",
    "new": "Blade {n}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:73",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
    "section": "chrome"
   },
   {
@@ -3790,13 +3573,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:83",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:89",
    "old": "Hook",
    "new": "Hook",
@@ -3808,13 +3584,6 @@
    "old": "Hook {n}",
    "new": "Hook {n}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:91",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
    "section": "chrome"
   },
   {
@@ -3832,13 +3601,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:99",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:104",
    "old": "Bottle",
    "new": "Bottle",
@@ -3853,13 +3615,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:106",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:112",
    "old": "Shot",
    "new": "Shot",
@@ -3871,13 +3626,6 @@
    "old": "Shot {n}",
    "new": "Shot {n}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:114",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
    "section": "chrome"
   },
   {
@@ -3955,13 +3703,6 @@
    "old": "Reach {n}",
    "new": "Reach {n}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:145",
-   "old": "{n} damage to you, before your Block.",
-   "new": null,
-   "why": "cold read r1: the same line eight times; the title («Punch «n»») says it, and a fight's hit writes its own line (chips.ts:122)",
    "section": "chrome"
   },
   {
@@ -4903,13 +4644,6 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:510",
-   "old": "The case pays a relic as well.",
-   "new": null,
-   "why": "the title «A relic», among the pay, says it",
-   "section": "chrome"
-  },
-  {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:516",
    "old": "Goes cold",
    "new": "Goes cold",
@@ -5051,9 +4785,9 @@
   },
   {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:566",
-   "old": "What Augie has learned, and the open leads in full.",
-   "new": "What you have learned, and the open leads in full.",
-   "why": "the game's own words speak to you, not of Augie (rule 7)",
+   "old": "What you have learned, and the open leads in full.",
+   "new": "What you have learned, and the open leads.",
+   "why": "the game's own words speak to you, not of Augie (rule 7). BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds",
    "section": "chrome"
   },
   {
@@ -5068,13 +4802,6 @@
    "old": "Log",
    "new": "Log",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/theme/symbols.ts:574",
-   "old": "Everything that happened, day by day.",
-   "new": null,
-   "why": "the title «Log» says it",
    "section": "chrome"
   },
   {
@@ -5267,143 +4994,94 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:57",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:59",
    "old": "{about ?? \"\"}{BUILD_COMMIT === null ? \"\" : ` Build ${BUILD_COMMIT}.`}",
    "new": "{about ?? \"\"}",
    "why": "the build's commit is the workshop's (rule 7); the tuning's own sentence stays",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:70",
    "old": "Day {props.day} of {DAYS_PER_ACT}",
    "new": "Day {props.day} of {DAYS_PER_ACT}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:68:2",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:70:2",
    "old": "Day {DAYS_PER_ACT} is the boss's.",
    "new": "Day {DAYS_PER_ACT} is the act's last case.",
    "why": "one wording with the calendar's tooltip; \"the boss's\" left the noun off",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:146",
-   "old": "ACT {run.act}",
-   "new": null,
-   "why": "first-run.new.md screen 11: the run bar shows no act or difficulty; the act card names the act",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:150",
-   "old": "HARD",
-   "new": null,
-   "why": "first-run.new.md screen 11: the run bar shows no act or difficulty",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:151",
    "old": "HP {hp} of {run.maxHp}",
    "new": "HP {hp} of {run.maxHp}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:153:2",
-   "old": "At 0 the run is over.",
-   "new": null,
-   "why": "cold read r1 would not miss it; the heart's number is the HP, and a death shows Room 9 and the summary",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:152",
    "old": "{gold} gold",
    "new": "{gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:154:2",
-   "old": "Spent at the Fence.",
-   "new": null,
-   "why": "cold read r1: nobody says it; the coin and its number are enough, and the shop prices everything in gold",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:161",
    "old": "Your deck, {deck} cards",
    "new": "Your deck, {deck} cards",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162",
+   "old": "Casebook",
+   "new": "Casebook",
+   "why": "passes: a plain label for what it marks (rule 7)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:2",
+   "old": "Casebook",
+   "new": "Casebook",
+   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:3",
+   "old": "What you have learned, and the open leads in full.",
+   "new": "What you have learned, and the open leads.",
+   "why": "the one line that says what the Casebook holds before a player opens it. BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
+   "old": "Log",
+   "new": "Log",
+   "why": "passes: a plain label for what it marks (rule 7)",
+   "section": "chrome"
+  },
+  {
    "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163:2",
-   "old": "Every card you own.",
-   "new": null,
-   "why": "the title «Your deck, 10 cards» says it",
+   "old": "Log",
+   "new": "Log",
+   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
    "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
-   "old": "Casebook",
-   "new": "Casebook",
-   "why": "passes: a plain label for what it marks (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:2",
-   "old": "Casebook",
-   "new": "Casebook",
-   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
-   "old": "What Augie has learned, and the open leads in full.",
-   "new": "What you have learned, and the open leads in full.",
-   "why": "cold read r2 would not miss it here but would under symbols.ts:557, the same line; it stands: the one line that says what the Casebook holds before a player opens it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165",
-   "old": "Log",
-   "new": "Log",
-   "why": "passes: a plain label for what it marks (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:2",
-   "old": "Log",
-   "new": "Log",
-   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:3",
-   "old": "Everything that happened, day by day.",
-   "new": null,
-   "why": "the title «Log» says it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:166",
    "old": "Menu",
    "new": "Menu",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:169",
+   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:167",
    "old": "Not saving: this browser blocked storage.",
    "new": "Not saving: this browser blocked storage.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/card/Card.tsx:186",
-   "old": "RULE {r.n}",
-   "new": null,
-   "why": "a rule number is the workshop's (rule 7); the keyword's text above it stays",
    "section": "chrome"
   },
   {
@@ -5481,13 +5159,6 @@
    "old": "Uncommon",
    "new": "Uncommon",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/shared/ui/card/rarity.tsx:66:2",
-   "old": "A small corner and a diamond. Rarer than a common.",
-   "new": null,
-   "why": "the mark is the picture, and «Uncommon» says the rest",
    "section": "chrome"
   },
   {
@@ -5624,13 +5295,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[night_court].hands",
-   "old": "June knew one more thing.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.cases[fulton_street_at_dawn].name",
    "old": "Fulton Street at Dawn",
    "new": "Fulton Street at Dawn",
@@ -5687,13 +5351,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[fulton_street_at_dawn].hands",
-   "old": "He had one more thing to trade.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_1_wine_cellar].title",
    "old": "Down in the Wine Cellar",
    "new": "Down in the Wine Cellar",
@@ -5705,13 +5362,6 @@
    "old": "The Ashworths' maid went down for wine an hour ago.",
    "new": "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
    "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_1_wine_cellar].text",
-   "old": "The Ashworths' maid, Bridget, went down for a bottle of the '09 an hour ago and hasn't come back up. Cook says the rats have been bad since the river rose, and that the cellar door sticks.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -5820,13 +5470,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_2_employers_letter].text",
-   "old": "Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of Alderman Ashworth's study. Haller drinks at the Anchor on Pier Nine with two friends until they close the place around him. The Alderman dines at the Athenaeum on Thursdays, and his butler has orders to burn his papers tonight. Today is Thursday.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_2_employers_letter].cold.says",
    "old": "The butler burns the Alderman's papers.",
    "new": "The butler burns the letter.",
@@ -5904,13 +5547,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[closing_time_at_the_anchor].hands",
-   "old": "Haller sold me one more thing for a beer.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.cases[ashworth_study].name",
    "old": "The Ashworth Study",
    "new": "The Ashworth Study",
@@ -5974,20 +5610,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[ashworth_study].add[0].then",
-   "old": "I kept a cufflink off his desk: a little brass lamp.",
-   "new": null,
-   "why": "cut: the cufflink, a little brass lamp, in Augie's palm in front of the close is the picture",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[ashworth_study].hands",
-   "old": "At the area door she said one more thing.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_1b_the_cook_wont_go_down].title",
    "old": "The Cook Won't Go Down",
    "new": "The Cook Won't Go Down",
@@ -6002,13 +5624,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_1b_the_cook_wont_go_down].text",
-   "old": "Mrs. Daly cooks for the Ashworths and doesn't care for policemen, even former ones. The maid went down for the Alderman's wine and the cellar kept her. Mrs. Daly can hear her down there, and the rats, and she isn't going down after either one.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_3_chalk_on_the_water_tower].title",
    "old": "Chalk on the Water Tower",
    "new": "Chalk on the Water Tower",
@@ -6020,13 +5635,6 @@
    "old": "Strange chalk on the water tower, and two men gone.",
    "new": "Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.",
    "why": "first-run.new.md screen 101, as written; after the road kid's \"Old Tuesday sent me.\"; any bringer from the jungle or the rail yards can say it",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_3_chalk_on_the_water_tower].text",
-   "old": "Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he knows all those. Two men who bedded down under the tower this month were gone by morning, and they left their boots. The night brakeman saw something and keeps buying rounds to forget it. The railroad bulls have started sleeping in the yard office.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6100,24 +5708,10 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[chalk_on_the_water_tower].add[0].then",
-   "old": "The mark went into my notebook.",
-   "new": null,
-   "why": "cut: the notebook open on the copied chalk door, in front of the close, is the picture",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_4_gray_homburg].title",
    "old": "The Gray Homburg",
    "new": "The Packard on Pier Nine",
    "why": "revision 2: no line says \"homburg\" now (row 105), and the reader did not know the word; the title says where the lead goes",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_4_gray_homburg].text",
-   "old": "The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6205,13 +5799,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_5_clean_pair_of_hands].text",
-   "old": "Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cleanest fingernails Doc ever saw on a working man. Doc wants a name before the city buries him under a number, and can't be seen letting you in. The Ragman's people have been by twice, asking after the dead man's coat.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.cases[a_clean_pair_of_hands].name",
    "old": "A Clean Pair of Hands",
    "new": "No Name on the Tag",
@@ -6254,13 +5841,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[a_clean_pair_of_hands].hands",
-   "old": "Doc poured two and told me one more thing.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_3b_the_brakemans_tab].title",
    "old": "The Brakeman's Tab",
    "new": "The Brakeman's Tab",
@@ -6275,13 +5855,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_3b_the_brakemans_tab].text",
-   "old": "The night brakeman at the Kessler yards has run up a tab at the Anchor that a brakeman can't pay. He drinks to a pair of boots standing under the water tower with nobody in them. There's chalk on the tower's legs, he says, and it isn't any mark the bums use. The yard bulls won't let anybody close enough to read it.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_6_ninth_street].title",
    "old": "Ninth Street Shakedown",
    "new": "Ninth Street Shakedown",
@@ -6293,13 +5866,6 @@
    "old": "Two hoods squeeze the Ninth Street newsstand. Today is Friday.",
    "new": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday.",
    "why": "plain talk any street bringer can say; first-run.new.md 61 puts it after Sal's boy's \"Want a tip? Costs a dollar.\"",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_6_ninth_street].text",
-   "old": "Two hoods have been leaning on the newsstand on Ninth for protection the vendor never asked for. He pays them Fridays. Today is Friday, and he'd rather pay you.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6352,13 +5918,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[ninth_street_shakedown].hands",
-   "old": "He folded the paper with a page turned down.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_6b_the_cigar_box].title",
    "old": "The Cigar Box",
    "new": "The Cigar Box",
@@ -6373,13 +5932,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_6b_the_cigar_box].text",
-   "old": "The man who runs the newsstand on Ninth left a leg at the Marne and doesn't run anywhere now. Every Friday two hoods take his week out of the cigar box he keeps it in, and he watches them count it. He'd like it back. Mostly he'd like to watch them go.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_7_tar_street].title",
    "old": "Smoke Over Tar Street",
    "new": "Smoke Over Tar Street",
@@ -6391,13 +5943,6 @@
    "old": "Tar Street is burning, with Dot's last friend inside.",
    "new": "There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?",
    "why": "plain talk Ida or any Flats bringer can say; it names Lottie as Dot's friend, as the Fire Bell does. Revision 3: cold read r2 (cold2/act1.r2.md 68, worst line 4): Ida talked like a newspaper; she asks, as VOICE.md has her, and the house number went; the fire company arguing out front is the card's picture",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_7_tar_street].text",
-   "old": "Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6464,13 +6009,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[smoke_over_tar_street].hands",
-   "old": "Wrapped in my coat, she told me one more thing.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it; Lottie in Augie's coat is the picture",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_7b_the_fire_bell].title",
    "old": "The Fire Bell",
    "new": "The Fire Bell",
@@ -6485,13 +6023,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_7b_the_fire_bell].text",
-   "old": "The box on the corner of Tar Street has been ringing for ten minutes and no engine has come. A woman in the street says the girl in the third-floor back is Lottie Brandt, who still writes to Dot's mother. The stairs went first. The fire company is two blocks off, waiting to hear who's paying.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_8_sorkin_writes_everything_down].title",
    "old": "Sorkin Writes Everything Down",
    "new": "Sorkin Writes Everything Down",
@@ -6503,13 +6034,6 @@
    "old": "Sorkin keeps every pawn ticket. Somebody wants into his back room.",
    "new": "The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room.",
    "why": "first-run.new.md screen 20, as written; after the bringer's words (row 9 on this route); any Flats bringer can say it",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_8_sorkin_writes_everything_down].text",
-   "old": "Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which Sorkin will deny to your face. He denies it slower to men who know what they're talking about. Somebody has been in his back room twice this week, and not to pawn anything.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6590,13 +6114,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[sorkin_writes_everything_down].hands",
-   "old": "Sorkin had heard of one thing, for a dollar.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_8b_a_wedding_band].title",
    "old": "A Wedding Band",
    "new": "A Wedding Band",
@@ -6611,13 +6128,6 @@
    "section": "act1"
   },
   {
-   "key": "content.leads[a1_8b_a_wedding_band].text",
-   "old": "Ida Pruitt pawned her wedding band at Sorkin's to meet the Ragman's interest. Sorkin wrote her a ticket the way he writes everybody one, in a hand like a bank's, and he keeps a copy. If anybody in the Flats wrote down where Dot sold what she took, it was Abe Sorkin. He'll tell you he never heard of her.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_midpoint_the_jungle_under_the_viaduct].title",
    "old": "The Jungle Under the Viaduct",
    "new": "The Jungle Under the Viaduct",
@@ -6629,13 +6139,6 @@
    "old": "A red-haired girl slept four nights in the hobo jungle.",
    "new": "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.",
    "why": "first-run.new.md screen 45, as written; Old Tuesday, his name under his face the first time. Revision 3: cold read r2 (cold2/act1.r2.md 20 and terms): \"the jungle\" came in speech before the card's picture taught it; the card's title and its picture of the camp teach it (first-run.new.md 45 changed for this fault) Ruling (notes/rulings.md, 2026-12-09): the line the owner was shown comes back: a character keeps his period word, and the card's own title and picture name the jungle as he says it.",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_midpoint_the_jungle_under_the_viaduct].text",
-   "old": "Old Tuesday keeps the chalk for the jungle under the Kessler Viaduct, and Tuesday says a red-haired girl slept there four nights running. The jungle doesn't like men who smell of the precinct. The yard bulls come through at dark.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6716,31 +6219,10 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[the_jungle_under_the_viaduct].add[0].then",
-   "old": "Then he taught me the rest of the marks.",
-   "new": null,
-   "why": "cut: Tuesday at his pillar, chalking the marks for Augie, in front of the close, is the picture",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.cases[the_jungle_under_the_viaduct].hands",
-   "old": "Tuesday spat in the fire and had one more.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_9_big_sal].title",
    "old": "Big Sal's Back Office",
    "new": "Big Sal's Back Office",
    "why": "first-run.new.md screen 55, as written",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_9_big_sal].text",
-   "old": "Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6814,7 +6296,7 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[big_sals_back_office].hands",
+   "key": "noirStory.cases[big_sals_back_office].hands.says",
    "old": "One of Sal's boys had something to sell.",
    "new": "Want a tip? Costs a dollar.",
    "why": "first-run.new.md screen 61, as written; Sal's boy at the door, before the lead Sal's close hands on, on its card; his face in its corner",
@@ -6832,13 +6314,6 @@
    "old": "A man in a peacoat laughed while he split a clerk's head.",
    "new": "Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time.",
    "why": "revision 2: cold read 2 (cold2/act1.r1.md 31, worst line 4): \"the Ledger's night clerk\" read as the ledgers' clerk, and a clerk who writes stories is a reporter; the cobbler holds up the paper, so \"their\" is plain (first-run.new.md 75 changed for this fault)",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_10_twelve_dollars_and_a_watch].text",
-   "old": "A night clerk from the Harrow Ledger got his head opened under the Kessler Viaduct for twelve dollars, a pocket watch, and his notes for a story about men who go missing from the jungle. The man who did it wears a sailor's peacoat and laughs the whole time. Sergeant Lusk would like it known that he'll be at the other end of his beat until eleven.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6891,13 +6366,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[twelve_dollars_and_a_watch].hands",
-   "old": "The clerk, bandaged, gave me a tip for them.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[a1_11_the_school_on_cable_street].title",
    "old": "The School on Cable Street",
    "new": "The School on Cable Street",
@@ -6905,24 +6373,10 @@
    "section": "act1"
   },
   {
-   "key": "new:school-close:stanley",
-   "old": null,
-   "new": "You won't tell my ma about the wallets, will you?",
-   "why": "first-run.new.md screen 92, as written: Stanley's question after Augie's line, every close of the school",
-   "section": "act1"
-  },
-  {
    "key": "leadHooks[a1_11_the_school_on_cable_street]",
    "old": "The Professor teaches pickpockets in a Cable Street cellar.",
    "new": "My Stanley hasn't been home in nine days, Mr. Sloane. He's a good boy. Then I saw him at the fish market, holding another man's wallet.",
    "why": "first-run.new.md screen 86, as written; Mrs. Kowalczyk in the corner",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[a1_11_the_school_on_cable_street].text",
-   "old": "Stanley Kowalczyk is nineteen, a bantamweight with a glass jaw, and he hasn't been home in nine days. His mother has seen him outside the fish market holding a man's wallet. A man called the Professor runs a school in a cellar on Cable Street, and the lessons aren't in reading.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -6989,10 +6443,10 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[the_school_on_cable_street].hands",
-   "old": "At the door Stanley found his voice.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it; Stanley's own question closes the case (new:school-close:stanley)",
+   "key": "noirStory.cases[the_school_on_cable_street].answer.line[0]",
+   "old": null,
+   "new": "You won't tell my ma about the wallets, will you?",
+   "why": "first-run.new.md screen 92, as written: Stanley's question after Augie's line, every close of the school",
    "section": "act1"
   },
   {
@@ -7007,13 +6461,6 @@
    "old": "A crowd that never wins, and a shell man with fast hands.",
    "new": "Nobody ever wins at that shell game on Cable and Ninth.",
    "why": "plain talk any street bringer can say; was Augie's note. Revision 3: cold read r2 (cold2/act1.r2.md 71): the cards' one shape; one sentence; the muscle's length of pipe is the fight's picture",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_shell_game_act1].text",
-   "old": "There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7073,13 +6520,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[shell_game_act1].hands",
-   "old": "A man in the crowd owed me now.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_coal_cellar_act1].title",
    "old": "Rats in the Coal Cellar",
    "new": "Rats in the Coal Cellar",
@@ -7091,13 +6531,6 @@
    "old": "Rats in the coal cellar, and the tenants burning their chairs.",
    "new": "The furnace has been out all week at 40 Tar Street.",
    "why": "plain talk any Flats bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 72): the cards' one shape; the title says the rats and the super says he won't go down, so the card says only what neither does",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_coal_cellar_act1].text",
-   "old": "The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7150,24 +6583,10 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act1].hands",
-   "old": "He leaned on his shovel and talked.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_truck_off_the_pier_act1].title",
    "old": "A Truck Off Pier Nine",
    "new": "A Truck Off Pier Nine",
    "why": "kept: a plain name, understood cold",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_truck_off_the_pier_act1].text",
-   "old": "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7227,24 +6646,10 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[a_truck_off_pier_nine_act1].hands",
-   "old": "When his teeth stopped, he talked.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_two_drunks_act1].title",
    "old": "Two Drunks Swinging",
    "new": "Two Drunks Swinging",
    "why": "kept: a plain name, understood cold",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_two_drunks_act1].text",
-   "old": "Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7318,13 +6723,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[two_drunks_swinging_act1].hands",
-   "old": "Over the beer, one of them talked.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_paddy_wagon_act1].title",
    "old": "The Paddy Wagon",
    "new": "The Paddy Wagon",
@@ -7336,13 +6734,6 @@
    "old": "A yard bull has a drifter who knew me at the Fourth.",
    "new": "A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force.",
    "why": "plain talk any bringer can say; \"yard bull\" and \"the Fourth\" were words a newcomer cannot read (rule 5). Revision 3: cold read r2 (cold2/act1.r2.md 75): \"and somebody's called the wagon\" went; the title says the wagon Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); \"the Fourth\" stays out, a story term, not a period word.",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_paddy_wagon_act1].text",
-   "old": "A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7409,13 +6800,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[the_paddy_wagon_act1].hands",
-   "old": "He had one thing worth a dime.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_ragmans_cart_act1].title",
    "old": "The Ragman's Cart",
    "new": "The Ragman's Cart",
@@ -7427,13 +6811,6 @@
    "old": "A picker lifted a dead man's burial coat off a bench.",
    "new": "A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine.",
    "why": "plain talk Doc or any docks bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 76): the cards' one shape; it opens on who wants something now (VOICE rule 2)",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_ragmans_cart_act1].text",
-   "old": "A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he died, before the morgue wagon came. It's the coat he was to be buried in. The picker's cart is two streets over, and the yard bulls don't trouble him.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7458,41 +6835,6 @@
    "section": "act1"
   },
   {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ragmans_cart_act1].enemies[1].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
    "key": "content.cases[the_ragmans_cart_act1].waves[1].enemies[0].cast.name",
    "old": "the yard bull",
    "new": "the yard bull",
@@ -7514,13 +6856,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[the_ragmans_cart_act1].hands",
-   "old": "She pressed a nickel and a rumor on me.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_jungle_coffee_act1].title",
    "old": "Coffee in the Jungle",
    "new": "Coffee in the Jungle",
@@ -7532,13 +6867,6 @@
    "old": "A new man in the jungle is drinking everybody's coffee.",
    "new": "Somebody's been taking the coffee since the new man came.",
    "why": "plain talk the road kid or any jungle bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 77): the cards' one shape, and a list of three; one sentence, and Tuesday's \"That's him, Sloane\" in the fight says the rest",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_jungle_coffee_act1].text",
-   "old": "There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says the coffee has gone short since he came, and the coffee was most of what they had. Tuesday would like a word said to him, by somebody else.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7605,13 +6933,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[coffee_in_the_jungle_act1].hands",
-   "old": "Tuesday spat in the fire and had one more.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "content.leads[street_trolley_dips_act1].title",
    "old": "Dips on the Trolley",
    "new": "Dips on the Trolley",
@@ -7623,13 +6944,6 @@
    "old": "Two dips work the Cable Street trolley at the shift change.",
    "new": "The motorman on the Cable Street trolley takes a quarter to look the other way.",
    "why": "plain talk any street bringer can say. Revision 3: cold read r2 (cold2/act1.r2.md 78, worst line 2): a summary in the cards' one shape; the title says the pickpockets, so the card says only the motorman's quarter",
-   "section": "act1"
-  },
-  {
-   "key": "content.leads[street_trolley_dips_act1].text",
-   "old": "Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them.",
-   "new": null,
-   "why": "cut: a lead is told once, on its card (rule 6); the card has no back, and the Casebook shows the card's one line",
    "section": "act1"
   },
   {
@@ -7689,13 +7003,6 @@
    "section": "act1"
   },
   {
-   "key": "noirStory.cases[dips_on_the_trolley_act1].hands",
-   "old": "At the barn, the motorman had a word.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
-   "section": "act1"
-  },
-  {
    "key": "noirStory.channels[chalk].joint[1]",
    "old": "Tuesday's chalk on my door frame, and a road kid:",
    "new": "Old Tuesday sent me.",
@@ -7707,13 +7014,6 @@
    "old": "Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her.",
    "new": "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
    "why": "the plan's day-9 news, said by the boy from Tuesday's fire at the door (rule 1: a face beside every line), with a cage chalked on the door frame. Revision 2: cold read 2 (cold2/act1.r1.md 84): a boy from the jungle would not say \"the Pruitt girl\". Revision 3: cold read r2 (cold2/act1.r2.md 84): \"and his book with her\" was unclear (whose book?) and named a book a run without Fulton Street never met; the book on the Ragman's wrist in every boss form's first frame shows he has it back Ruling (notes/rulings.md, 2026-12-09): the check: \"got ... off the yards\" was clumsy; the boy says it the way the check heard it. \"Old Tuesday sent me\" says Tuesday is a person on a route that has not met him (VOICE rule 5: a line that says what the name is).",
-   "section": "act1"
-  },
-  {
-   "key": "noirStory.daysOff[1/fence].hands",
-   "old": "Wrapping the parcel, Sorkin mentioned something.",
-   "new": null,
-   "why": "cut: a lead handed on is a pin with its name under the close (VOICE.md, screen table); the close's speaker, whose face is in the lead card's corner, is who brought it",
    "section": "act1"
   },
   {
@@ -7770,76 +7070,6 @@
    "old": "Interest",
    "new": "Interest",
    "why": "kept: a plain intent name",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[0].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_roofs].enemies[1].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
    "section": "act1"
   },
   {
@@ -7938,111 +7168,6 @@
    "old": "Interest",
    "new": "Interest",
    "why": "kept: a plain intent name",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "first-run.new.md screen 109, as written; cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[0].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "first-run.new.md screen 109, as written; cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[1].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[sorkins_vault].enemies[2].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
    "section": "act1"
   },
   {
@@ -8148,41 +7273,6 @@
    "old": "Interest",
    "new": "Interest",
    "why": "kept: a plain intent name",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[0].name",
-   "old": "June Lacey",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[1].name",
-   "old": "Leon Hatch",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[2].name",
-   "old": "Fritz Haller",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.choices[3].name",
-   "old": "Stanley Kowalczyk",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
-   "section": "act1"
-  },
-  {
-   "key": "content.cases[the_ledger_cage].enemies[0].cast.fallback",
-   "old": "a yard man",
-   "new": null,
-   "why": "cut: the vault's Debtors wear strangers' faces and show the kind's name, Debtor (first-run.new.md 109; voice-decision.md, faults)",
    "section": "act1"
   },
   {
@@ -8466,13 +7556,6 @@
    "section": "chrome"
   },
   {
-   "key": "content.cases[last_call_at_the_gilded_bell].waves[1].enemies[1].cast.name",
-   "old": "Coyle's man",
-   "new": null,
-   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section).",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[last_call_at_the_gilded_bell].beats[0].steps[get_dot_talking].name",
    "old": "Get Dot talking",
    "new": "The coat check",
@@ -8515,13 +7598,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[last_call_at_the_gilded_bell].hands",
-   "old": "Rosa had heard one more thing.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_1_crates_off_the_molly_b].title",
    "old": "Crates Off the Molly B.",
    "new": "Crates Off the Molly B.",
@@ -8533,13 +7609,6 @@
    "old": "The Molly B. unloads Canadian fish that doesn't smell like fish.",
    "new": "Those fish crates off the Molly B. clink when they set them down.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_1_crates_off_the_molly_b].text",
-   "old": "The Molly B. ties up at Pier Nine on Tuesday nights with a hold full of Canadian fish that doesn't smell like fish. Coyle's boys unload her by hand, fast, with the dock lights off. The trucks take the crates into the Cut, which is a funny place to take fish.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -8613,24 +7682,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[crates_off_the_molly_b].hands",
-   "old": "A stevedore who'd watched from the crane had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_1b_the_fish_trucks].title",
    "old": "The Fish Trucks",
    "new": "The Fish Trucks",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_1b_the_fish_trucks].text",
-   "old": "Every Tuesday night three trucks lettered COYLE BROS. FRESH FISH drive past the fish market without stopping and down the ramp into the Crown Line dig. Nobody digging a subway eats that much fish. The trucks load off Pier Nine, where the dock lights go out at ten.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -8645,13 +7700,6 @@
    "old": "A shop steward filed a safety report and vanished that week.",
    "new": "My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift.",
    "why": "Checker (notes/check.md): a pool lead, so this card can come on day 2 or 3, before Nell's midpoint card shows who Walt is; \"My Walt\" says it in her mouth, as her midpoint card does (VOICE rule 5). Round 2: Nell, as she counts things; 'Mr. Sloane' goes, since the reader heard it on every card.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_2_the_steward_in_the_footing].text",
-   "old": "Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missing the same week. His widow says the report called the tunnel \"going the wrong way.\" The site office keeps its own hours. The men he worked with won't say his name above a whisper.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -8697,13 +7745,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_steward_in_the_footing].waves[1].enemies[1].cast.name",
-   "old": "Dunne's gunman",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut to the kind's own name (Hired Gun): Dunne is not shown before the Last Rally, and this case can come first.",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[the_steward_in_the_footing].beats[0].steps[the_site_office].name",
    "old": "The site office",
    "new": "The site office",
@@ -8736,13 +7777,6 @@
    "old": null,
    "new": "E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek",
    "why": "Painted on the receipt pinned to the report; it is in the corner of Glass Plates' lead card, which it hands on.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_8_glass_plates].text",
-   "old": "Emil Ostrow photographs every heading on the Crown Line for the city, on glass, the old way. He photographed Section Four the week before it caved in, and the week Walt Pacek went missing. Dunne's men have been asking at the camera shop where Ostrow keeps his darkroom. The plates are still wet.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -8823,13 +7857,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[glass_plates].hands",
-   "old": "Ostrow, packing up his trays, told me one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_3_rosa_hears_things].title",
    "old": "Rosa Hears Things",
    "new": "Rosa Hears Things",
@@ -8841,13 +7868,6 @@
    "old": "Coyle's bookkeeper plays stud tonight, and Rosa pours. Keep up.",
    "new": "I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him?",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_3_rosa_hears_things].text",
-   "old": "Coyle's bookkeeper is playing stud tonight in the back room of the Gilded Bell with a precinct sergeant, and he plays worse the more he drinks. Rosa says she'll pour. You'd have to keep up with him.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -8883,13 +7903,6 @@
    "old": "the sergeant",
    "new": "the sergeant",
    "why": "Passes: a plain name plate.",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[rosa_hears_things].waves[1].enemies[1].cast.name",
-   "old": "Coyle's bagman",
-   "new": null,
-   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section).",
    "section": "act2"
   },
   {
@@ -8935,13 +7948,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[rosa_hears_things].hands",
-   "old": "Rosa topped me up and had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_3b_the_sergeants_game].title",
    "old": "The Sergeant's Game",
    "new": "The Sergeant's Game",
@@ -8956,13 +7962,6 @@
    "section": "act2"
   },
   {
-   "key": "content.leads[a2_3b_the_sergeants_game].text",
-   "old": "A precinct sergeant has lost his pension to Coyle's bookkeeper one Thursday at a time, in the back room of the Gilded Bell. The bookkeeper keeps the Bell's books in his head and gets them wrong after the fourth drink. Rosa Quill pours. She says the chair across from him is empty tonight.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_4_the_hill_account].title",
    "old": "The Hill Account",
    "new": "The Hill Account",
@@ -8974,13 +7973,6 @@
    "old": "Coyle pays an account called the Hill, in silver, every Friday.",
    "new": "Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader could not tie 'the Hill' to Crown Hill. Dot says Crown Hill, the map's name, and the title The Hill Account then reads as its short form, the way Acts 1 and 3 say 'up the Hill'. The 'mister' goes with the tic.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_4_the_hill_account].text",
-   "old": "Coyle's money goes out every Friday to an account his bookkeepers call \"the Hill,\" paid in silver, not cash. The Lantern Row Savings Bank clears it and keeps a night man who used to box.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9054,24 +8046,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_hill_account].hands",
-   "old": "The night man, sitting up, sold me one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_9_section_four].title",
    "old": "Section Four",
    "new": null,
    "why": "Round 2, after the cold read (cold2/act2.r1.md): cut. Section Four is the act's cold open: day 1 holds this one case and nothing to choose, so its lead card is a screen with one choice (WORDS rule 8). The seams' last opening panel (Number Nine's pithead at dawn, women at the gate) goes straight into the fight, and the case's name lies over its first frame (content.cases[section_four].name), as Act 1's cold open does.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_9_section_four].text",
-   "old": "The heading on Section Four of the Crown Line came down at six this morning with four men under it. The company has posted a guard and called it an act of God. The men on the surface can hear tapping on the pipe. Nobody has been sent down, because the company is still deciding whose fault it is.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9152,13 +8130,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[section_four].hands",
-   "old": "The shift boss, still sitting, told me one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_midpoint_union_hall_thursday_night].title",
    "old": "Union Hall, Thursday Night",
    "new": "Down Number Nine",
@@ -9184,13 +8155,6 @@
    "old": "Local 12 votes tonight on walking out. Dunne's men line the walls.",
    "new": "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Nell at the glass, telling it once; 'Mr. Sloane' goes, since the reader heard it on every card.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_midpoint_union_hall_thursday_night].text",
-   "old": "After the cave-in on Section Four, Local 12 votes tonight on walking out. Dunne's men will be standing along the walls, and the men in the seats know their faces. Somebody has to get the floor and hold it.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9271,20 +8235,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[union_hall_thursday_night].add[0].then",
-   "old": "A brass lamp pin from under the seats went in my pocket.",
-   "new": null,
-   "why": "Cut: the brass lamp pin is drawn in Augie's palm in the close, and its pay on the optional step; lapel_lamp's Casebook line names it.",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].hands",
-   "old": "The chairman had one more thing for me.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_5_the_deacons_furnace].title",
    "old": "The Deacon's Furnace",
    "new": "Coyle's Furnace",
@@ -9296,13 +8246,6 @@
    "old": "Coyle burns his books tonight, a page at a time, reading Lamentations.",
    "new": "Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages.",
    "why": "Round 3, after the second cold read (cold2/act2.r2.md): the reader heard 'Mr. Sloane', 'mister', 'Sloane' or 'pal' on nearly every line, so every speaker sounded alike; the name goes where it does no work; 'Coyle's burning' is how a man says it on the telephone.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_5_the_deacons_furnace].text",
-   "old": "The Treasury men are coming for Leland Coyle on Friday, and Leland knows it. Tonight his books go into the furnace at the Coyle Brothers bottling plant, a page at a time, while he reads Lamentations aloud to the men feeding it. The Deacon doesn't go anywhere without his choir.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9369,13 +8312,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_deacons_furnace].hands",
-   "old": "Coyle's stoker, hands up, had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_6_pour_night].title",
    "old": "Pour Night",
    "new": "Pour Night",
@@ -9387,13 +8323,6 @@
    "old": null,
    "new": "GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the reader took a beat on 'pours' and 'roster'. The note says what is poured, and 'crew' for 'roster'.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_6_pour_night].text",
-   "old": "Gus Vukovich pours Local 12's footings, and lately he pours them at night, after the inspectors go home. Three men who talked to the Treasury are on tonight's roster. Gus has never once been late for a pour. The concrete truck is due at ten.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9467,13 +8396,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[pour_night].hands",
-   "old": "At the gate, one of the three had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[a2_7_bennys_envelope].title",
    "old": "Benny's Envelope",
    "new": "Benny's Envelope",
@@ -9485,13 +8407,6 @@
    "old": "Benny Lusk wants to buy me a drink. His treat.",
    "new": "Let me buy you a drink at the Gilded Bell tonight, Augie. My treat.",
    "why": "Benny on the telephone, his face in the corner, says it himself (rules 1, 2); he is one of the two who call him Augie.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[a2_7_bennys_envelope].text",
-   "old": "Benny Lusk wants to buy you a drink at the Gilded Bell, his treat, tonight only. He says it's about your pension. Benny never talked pensions in his life without two men standing behind him.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9572,13 +8487,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[bennys_envelope].hands",
-   "old": "Benny, from the floor, had one more thing.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_policy_writer_act2].title",
    "old": "The Policy Writer",
    "new": "The Numbers Man",
@@ -9590,13 +8498,6 @@
    "old": null,
    "new": "417",
    "why": "The one number on every slip spilling from the hat in the close: the rigged game, drawn.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_policy_writer_act2].text",
-   "old": "A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He keeps the day's slips in his hat and a Coyle man at his elbow. The beat cop hasn't decided whose side he's on.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9677,24 +8578,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_policy_writer_act2].hands",
-   "old": "A barber in his doorway had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_tunnel_mouth_act2].title",
    "old": "The Tunnel Mouth",
    "new": "The Pit Mouth",
    "why": "The plan's name (STORY.md 11).",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_tunnel_mouth_act2].text",
-   "old": "Crates come up out of the Crown Line dig every night, carried by men who aren't sandhogs. They come up faster than anybody can count them. There's a timber gate on the tunnel mouth that nobody ever drops.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9775,13 +8662,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_tunnel_mouth_act2].hands",
-   "old": "A sandhog off the night shift had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_rye_under_the_bread_act2].title",
    "old": "Rye Under the Bread",
    "new": "Rye Under the Bread",
@@ -9793,13 +8673,6 @@
    "old": "A bakery truck went off Pier Nine, heavy with rye.",
    "new": "A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Doc's 'before they bring him to me' was a sting at the end of the cards' one shape; he says what he wants.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_rye_under_the_bread_act2].text",
-   "old": "A bakery truck went off the end of Pier Nine before dawn, heavy for a load of bread, with the driver still in the cab. The water is cold enough to stop a heart. The cases in the back clink.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9859,13 +8732,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[rye_under_the_bread_act2].hands",
-   "old": "When his teeth stopped, he talked.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_wake_at_the_anchor_act2].title",
    "old": "The Wake at the Anchor",
    "new": "The Wake at the Anchor",
@@ -9877,13 +8743,6 @@
    "old": "A sandhog died of bathtub gin. His brother found the seller.",
    "new": "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): the title says the wake and the Anchor; the cobbler says the rest, without the cards' 'Mr. Sloane'. Ruling (notes/rulings.md, 2026-12-09): a character's line keeps its period word (the owner, 2026-12-09: \"Period talk is fine, BTW.\"); the cobbler says bathtub gin.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_wake_at_the_anchor_act2].text",
-   "old": "A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him by the collar, and the whole room is standing rounds. Somebody is going to swing before the toast is done.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -9957,24 +8816,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_wake_at_the_anchor_act2].hands",
-   "old": "Over the last round, the brother talked.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_raid_wagon_act2].title",
    "old": "The Raid Wagon",
    "new": "The Raid Wagon",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_raid_wagon_act2].text",
-   "old": "The dry squad has Rosa Quill up against the wagon in the rain, and the wagon's men are climbing down. She says she only pours the stuff. They'd like her to say it to a judge.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -10027,13 +8872,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_raid_wagon_act2].hands",
-   "old": "Rosa, dry again, had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_bag_man_act2].title",
    "old": "The Bag Man",
    "new": "The Bag Man",
@@ -10052,13 +8890,6 @@
    "old": "Coyle's bag man walks Friday's money down Lantern Row.",
    "new": "A bag man comes down Lantern Row tonight with two bags. Find out where the money goes.",
    "why": "Round 2, after the cold read (cold2/act2.r1.md): Rosa says what she wants (rule 2); 'Only one of them is money' was a turn on the last beat.",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_bag_man_act2].text",
-   "old": "Coyle's bag man walks Friday's money down Lantern Row with a bootlegger for company, and the Bell's night man waits under the bell sign to take it in. Only one of the bags is the money.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -10083,13 +8914,6 @@
    "section": "act2"
   },
   {
-   "key": "content.cases[the_bag_man_act2].waves[1].enemies[0].cast.name",
-   "old": "the night man",
-   "new": null,
-   "why": "Round 2, after the cold read (cold2/act2.r1.md): cut to the kind's own name (Bouncer): 'the Bell' was a second name for the Gilded Bell (rule 5).",
-   "section": "act2"
-  },
-  {
    "key": "content.cases[the_bag_man_act2].beats[0].steps[which_bag].name",
    "old": "Which bag",
    "new": "Find the right bag",
@@ -10104,24 +8928,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[the_bag_man_act2].hands",
-   "old": "A shoeshine boy under the bell had one more.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_picket_coffee_act2].title",
    "old": "Coffee on the Picket Line",
    "new": "Coffee on the Picket Line",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_picket_coffee_act2].text",
-   "old": "Scabs took the strikers' coffee off the picket line at the Cut, and the old sandhog at the burn barrel watched them do it. Somebody ought to say something. The scabs came on a wagon, and the wagon has more of them.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -10174,24 +8984,10 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[coffee_on_the_picket_line_act2].hands",
-   "old": "Over the second cup, the old man talked.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
    "key": "content.leads[street_rye_on_the_trolley_act2].title",
    "old": "Rye on the Trolley",
    "new": "Rye on the Trolley",
    "why": "Passes: a plain name a newcomer reads cold (rule 5).",
-   "section": "act2"
-  },
-  {
-   "key": "content.leads[street_rye_on_the_trolley_act2].text",
-   "old": "Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at the car barn, end of the line. Whatever is in the suitcases had better be gone by then.",
-   "new": null,
-   "why": "Cut: a lead card holds one short speech by whoever brought it, and its turned-over text goes (VOICE.md screen table; rule 6).",
    "section": "act2"
   },
   {
@@ -10237,20 +9033,6 @@
    "section": "act2"
   },
   {
-   "key": "noirStory.cases[rye_on_the_trolley_act2].hands",
-   "old": "At the barn, the motorman had a word.",
-   "new": null,
-   "why": "Cut: a lead handed on is a pin with its name under the close (VOICE.md screen table).",
-   "section": "act2"
-  },
-  {
-   "key": "noirStory.daysOff[2/fence].hands",
-   "old": "Rosa poured one more and sold me something.",
-   "new": null,
-   "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close",
-   "section": "seams"
-  },
-  {
    "key": "content.cases[sluice_gate_nine].name",
    "old": "Sluice Gate Nine",
    "new": "Sluice Gate Nine",
@@ -10290,13 +9072,6 @@
    "old": "Draining",
    "new": "Draining",
    "why": "Passes: a plain move name; its symbol and number carry the rest (rule 7).",
-   "section": "act2"
-  },
-  {
-   "key": "content.cases[sluice_gate_nine].waves[0].enemies[0].cast.name",
-   "old": "Coyle's gun",
-   "new": null,
-   "why": "Cut: Coyle is not shown cold here (rule 5); the plate shows its kind's name (chrome's section).",
    "section": "act2"
   },
   {
@@ -10727,24 +9502,10 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_civic_improvement_ball].enemies[0].cast.name",
-   "old": "the house usher",
-   "new": null,
-   "why": "cut: 'the house usher', 'Usher' and 'the League's usher' read as three kinds (cold2/act3.r2.md); the kind's plate, Usher, names him",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_civic_improvement_ball].enemies[1].cast.name",
    "old": "a footman",
    "new": "a footman",
    "why": "a plain name a newcomer reads cold (VOICE 5, 7); the footman who hands Ashworth his homburg",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[the_civic_improvement_ball].waves[0].enemies[1].cast.name",
-   "old": "a guest who doesn't run",
-   "new": null,
-   "why": "a cute name on a plate; the kind's plate, Masked Guest, names him",
    "section": "act3"
   },
   {
@@ -10776,20 +9537,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_civic_improvement_ball].add[0].then",
-   "old": "The doorman had bowed me in for the brass lamp on my lapel.",
-   "new": null,
-   "why": "the brass lamp pin from Act 2 is drawn on Serve the papers as part of its head start (act3.pictures.md); no sentence",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_civic_improvement_ball].hands",
-   "old": "A guest running the other way had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_1_the_man_in_the_rain].title",
    "old": "The Man in the Rain",
    "new": "The Man in the Rain",
@@ -10801,13 +9548,6 @@
    "old": "A man stands in the rain where the jungle used to be.",
    "new": "A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else.",
    "why": "the road kid, yellow chalk on his hands in the corner: 'Tuesday sent me.' opened his Act 1 card too (cold2/act3.r2.md: a reused opener)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_1_the_man_in_the_rain].text",
-   "old": "A man is standing in the rain under the Kessler Viaduct, where the jungle used to be. He has stood there two days. He doesn't eat and he doesn't sit, and the rain runs off him like he's a lamppost. Old Tuesday won't go within a block of him, but he'll tell you who it looks like.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -10836,13 +9576,6 @@
    "old": "the man in the rain",
    "new": "the man in the rain",
    "why": "a plain name a newcomer reads cold (VOICE 5, 7)",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[the_man_in_the_rain].enemies[1].cast.name",
-   "old": "the League's usher",
-   "new": null,
-   "why": "cut: 'the League's usher' was a possessive stamp and read as a third kind of usher (cold2/act3.r2.md); the kind's plate, Usher, names him",
    "section": "act3"
   },
   {
@@ -10881,13 +9614,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_man_in_the_rain].hands",
-   "old": "Tuesday spat in the fire and had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_1b_tuesdays_tally].title",
    "old": "Tuesday's Tally",
    "new": "The Man in the Rain",
@@ -10902,13 +9628,6 @@
    "section": "act3"
   },
   {
-   "key": "content.leads[a3_1b_tuesdays_tally].text",
-   "old": "Old Tuesday has stopped sleeping under the Viaduct. He says a man he buried in August is standing by the third pier, and won't sit down, and won't say his name. Tuesday chalked that man's tally himself. He'd like it rubbed out.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_2_the_lamplighters_round].title",
    "old": "The Lamplighters' Round",
    "new": "The New Lamp",
@@ -10920,13 +9639,6 @@
    "old": "Forty-one lamps since 1849. Tonight there are forty-two.",
    "new": "Says here the lamplighters are lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years.",
    "why": "the cobbler reading from the paper, his face in the corner; 'Mr. Sloane' goes (cold2/act3.r2.md: the vocative)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_2_the_lamplighters_round].text",
-   "old": "The lamplighters start their round on Crown Hill at dusk, forty-one lamps in the same order every night since 1849. Tonight they've added a stop at the Kessler yards, where nobody has paid for a gas lamp in thirty years. Somebody ought to be there when they light it.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -10965,13 +9677,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_lamplighters_round].waves[1].enemies[1].cast.name",
-   "old": "the gentleman's man",
-   "new": null,
-   "why": "cut: 'the gentleman's man' was a tongue twister beside the gentleman (cold2/act3.r2.md); the kind's plate, Usher, names him",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_lamplighters_round].beats[0].steps[put_out_the_lamp].name",
    "old": "Put out the lamp",
    "new": "Put out the lamp",
@@ -10990,13 +9695,6 @@
    "old": "The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time.",
    "new": "Last time they lit a new lamp down here, the jungle was empty by spring.",
    "why": "the yard man's one speech under the dark post: why a lamp matters, in his mouth (VOICE 2); the plan's 'marks where the rent will be taken' without the word rent",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_lamplighters_round].hands",
-   "old": "A yard man under the post had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
    "section": "act3"
   },
   {
@@ -11028,13 +9726,6 @@
    "section": "act3"
   },
   {
-   "key": "content.leads[a3_2b_the_kessler_lamp].text",
-   "old": "The gas company has no account for a lamp at the Kessler yards. The lamp went up on Tuesday all the same, and the lamplighters are coming to light it at dusk. The yard men say the last time Harrow lit a new lamp, the jungle was empty by spring.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6); its last sentence is the close's, by key noirStory.cases[the_lamplighters_round].cracked[0]",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_3_stop_press].title",
    "old": "Stop Press",
    "new": "Stop the Presses",
@@ -11046,13 +9737,6 @@
    "old": "Tomorrow's obituaries are set a day early: eleven paupers.",
    "new": "Somebody paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime. I don't like it.",
    "why": "the night foreman, his face in the corner: 'paupers' obituaries' was stiff and did not say why it was wrong (cold2/act3.r2.md); now he says it, nobody pays for poor people's notices; 'sent down' had no 'from'",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_3_stop_press].text",
-   "old": "The composing room at the Harrow Ledger has set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October. The copy came down from the Hill by hand and isn't to be touched. The type is still in the form, and type reads backwards.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11126,20 +9810,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[stop_press].add[0].then",
-   "old": "Lottie Brandt's name was the fourth slug.",
-   "new": null,
-   "why": "with fire_unanswered the proof in front reads LOTTIE BRANDT fourth (key new:stop-press-close:proof); the picture says it",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[stop_press].hands",
-   "old": "The foreman, wiping his hands, had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_midpoint_the_reading_room].title",
    "old": "The Reading Room",
    "new": "The Reading Room",
@@ -11151,13 +9821,6 @@
    "old": "Dot sent word: the Athenaeum library, after hours. Come alone.",
    "new": "The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight.",
    "why": "Dot's note, her face in the corner, in law words a person says ('produced' read as 'made'); the place is the one the run has been to, not a name never shown ('the Athenaeum'), and nothing painted at the Ball says 'club'; the lawyers' 'abroad' goes, Graves's 'He's downstairs' answers where he is (cold2/act3.r2.md: its worst line)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_midpoint_the_reading_room].text",
-   "old": "Dot sent word by the Athenaeum's night porter: the library, after hours, come alone. She has something she can't read and can't burn. The reading lamps are gas, and somebody lights them whether or not anyone is reading.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11238,13 +9901,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_reading_room].add[0].then",
-   "old": "Whistling Joe Mercer was on page nine.",
-   "new": null,
-   "why": "Page nine's dotted frame and pay show it filled; Joe's name is said in the Man in the Rain, by key content.cases[the_man_in_the_rain].opening.says",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_4_ashworths_mirrors].title",
    "old": "Ashworth's Mirrors",
    "new": "Ashworth's Mirrors",
@@ -11256,13 +9912,6 @@
    "old": "Alderman Ashworth let his staff go. His lamps burn in every room.",
    "new": "I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors?",
    "why": "Sorkin's question on his pawn ticket, his face in the corner: the subpoena sentence was a legal word, did not follow ('so here they are') and only carried Dot's suit, which the seams' cutscene shows (cold2/act3.r2.md, among its five worst)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_4_ashworths_mirrors].text",
-   "old": "Alderman Corwin Ashworth wears a gray homburg and keeps a house at the top of Crown Hill with every curtain drawn. Over six years Abe Sorkin delivered forty silver hand mirrors there. Ashworth let his whole staff go on Monday. The lamps are lit in every room.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11284,20 +9933,6 @@
    "old": "Crown Hill",
    "new": "Crown Hill",
    "why": "a plain name a newcomer reads cold (VOICE 5, 7)",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[ashworths_mirrors].enemies[0].cast.name",
-   "old": "the Hill's lamplighter",
-   "new": null,
-   "why": "cut: 'the Hill's lamplighter' beside a 'Lamplighter' read as two kinds, and a possessive stamp (cold2/act3.r2.md); the kind's plate names him",
-   "section": "act3"
-  },
-  {
-   "key": "content.cases[ashworths_mirrors].enemies[2].cast.name",
-   "old": "the League's brother",
-   "new": null,
-   "why": "'brother' reads as kin; the kind's plate, Masked Guest, names him",
    "section": "act3"
   },
   {
@@ -11336,13 +9971,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[ashworths_mirrors].hands",
-   "old": "Ashworth, among the pieces, had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_5_the_athenaeum_choir].title",
    "old": "The Athenaeum Choir",
    "new": "The Athenaeum Choir",
@@ -11354,13 +9982,6 @@
    "old": "The Ledger counted forty voices in the League choir. Then forty-one.",
    "new": "The paper says the League's choir has forty voices, but I count forty-one in the picture.",
    "why": "the cobbler holding up the paper, his face in the corner: what he sees, in one sentence; 'their photographer' had two owners and 'nobody's seen him since' was the leads' shared twist (the cold read (cold2/act3.r1.md))",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_5_the_athenaeum_choir].text",
-   "old": "The League's choir rehearses Thursdays in the Athenaeum rotunda. Forty voices, says the Ledger's society page, and it printed all forty names. The Ledger's photographer counted forty-one, and he hasn't been back to the paper since. The rotunda doors lock at eight.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11427,13 +10048,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_athenaeum_choir].hands",
-   "old": "A chorister, shaking, had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[a3_6_every_death_in_harrow].title",
    "old": "Every Death in Harrow",
    "new": "Every Death in Harrow",
@@ -11445,13 +10059,6 @@
    "old": "Somebody writes the same cause of death on paupers every October.",
    "new": "Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six.",
    "why": "Doc's speech, his face in the corner; only Doc and Benny call him Augie (VOICE: the people); Doc wants a name for every body",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[a3_6_every_death_in_harrow].text",
-   "old": "The County Recorder keeps every death certificate since Harrow was a fort, and somebody up there writes the same cause of death on paupers every October. The office closes at six. The lamplighters start their round at dusk.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11525,13 +10132,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[every_death_in_harrow].hands",
-   "old": "The Recorder, wiping his pen, had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_shell_game_act3].title",
    "old": "The Shell Game",
    "new": "The Shell Game",
@@ -11543,13 +10143,6 @@
    "old": "A shell game on Crown Hill, and nobody leaves with clean hands.",
    "new": "Some of my swells came in tonight with chalk on their palms. They lost at a shell game on the Athenaeum steps.",
    "why": "Rosa, her face and name in the corner; 'Sloane' goes (cold2/act3.r2.md: the vocative); 'swells' stands, period talk approved (BRIEF 5.22) and the Peacoat's word in Act 1",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_shell_game_act3].text",
-   "old": "A gentleman in a white mask is running a shell game on the steps by the Athenaeum, and the swells are lining up to lose. Whoever loses goes home with chalk on his palm. Nobody has asked what the pea is made of.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11581,13 +10174,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_shell_game_act3].waves[1].enemies[0].cast.name",
-   "old": "the corner's lamplighter",
-   "new": null,
-   "why": "cut: 'the corner's lamplighter' was a possessive stamp (cold2/act3.r2.md); the kind's plate names him",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_shell_game_act3].beats[0].steps[watch_the_shells].name",
    "old": "Watch the shells",
    "new": "Watch the shells",
@@ -11602,13 +10188,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_shell_game_act3].hands",
-   "old": "A swell with clean hands had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_coal_cellar_act3].title",
    "old": "Rats in the Coal Cellar",
    "new": "Rats in the Coal Cellar",
@@ -11620,13 +10199,6 @@
    "old": "The rats are fleeing up the coal chute, not coming down.",
    "new": "The rats are all coming up out of my coal chute at once. Will you come down and look?",
    "why": "the super, his lantern in the corner; 'Mr. Sloane' goes (cold2/act3.r2.md: the vocative)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_coal_cellar_act3].text",
-   "old": "The super at 40 Tar Street says the rats are pouring up out of his coal chute, all of them at once, like the cellar's on fire. It isn't. Something long and white was down there this morning, and he isn't going back.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11686,13 +10258,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].hands",
-   "old": "He leaned on his shovel and talked.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_truck_off_the_pier_act3].title",
    "old": "A Truck Off Pier Nine",
    "new": "A Truck Off Pier Nine",
@@ -11704,13 +10269,6 @@
    "old": "A laundry truck went off Pier Nine with the driver inside.",
    "new": "A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet.",
    "why": "Doc, his toe tag in the corner; 'Augie' kept for his other card (cold2/act3.r2.md: the vocative)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_truck_off_the_pier_act3].text",
-   "old": "A laundry truck went off the end of Pier Nine before dawn with the driver still in the cab. It was bound up the Hill with a load of linen and no linen in it. The harbor police are coming after lunch.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11777,13 +10335,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[a_truck_off_pier_nine_act3].hands",
-   "old": "When his teeth stopped, he talked.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_two_drunks_act3].title",
    "old": "Two Drunks Swinging",
    "new": "Two Drunks Swinging",
@@ -11795,13 +10346,6 @@
    "old": "Two League mourners swinging at each other outside the Anchor.",
    "new": "Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch.",
    "why": "the cobbler's speech, his face in the corner; 'Mr. Sloane' cut, he says it on his other cards (the cold read (cold2/act3.r1.md): the vocative)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_two_drunks_act3].text",
-   "old": "Two of the League's ushers buried a pauper at the potter's field this morning and drank his burial money at the Anchor. Now they're in the street swinging at each other, and they're buying the crowd rounds to watch.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11875,13 +10419,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[two_drunks_swinging_act3].hands",
-   "old": "Over the last round, a stevedore talked.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_paddy_wagon_act3].title",
    "old": "The Paddy Wagon",
    "new": "The Paddy Wagon",
@@ -11893,13 +10430,6 @@
    "old": "A black wagon, and a drifter with a chalked hand.",
    "new": "There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you.",
    "why": "Editor (notes/editor.md): F12: Act 1's drifter, on a run that met him, already said \"I never knew you, Mr. Sloane\"; the card no longer repeats his claim",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_paddy_wagon_act3].text",
-   "old": "A drifter off the morning freight is up against a boxcar at the Kessler yards with chalk on his palm, and a black wagon with no markings is backing up to him. He says he knew you at the Fourth.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -11952,13 +10482,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_paddy_wagon_act3].hands",
-   "old": "He had one thing worth a dime.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_dead_cart_act3].title",
    "old": "The Dead Cart",
    "new": "The Dead Cart",
@@ -11970,13 +10493,6 @@
    "old": "The League pays a dollar a body. A widow wants hers back.",
    "new": "The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name.",
    "why": "Doc's speech, his face in the corner, for the widow; the dollar a body is said once, by the carter in the fight (VOICE 6); 'Augie' cut, Doc says it on his other cards (the cold read, cold2/act3.r1.md: the vocative in almost every line)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_dead_cart_act3].text",
-   "old": "A widow on Pier Nine says a cart came for her husband before the morgue wagon could, with a man in League livery driving and a gentleman walking beside it. They pay a dollar a body. She wants him buried in his own name.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -12036,13 +10552,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_dead_cart_act3].hands",
-   "old": "She pressed a nickel and a rumor on me.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_jungle_coffee_act3].title",
    "old": "Coffee in the Jungle",
    "new": "Coffee in the Jungle",
@@ -12054,13 +10563,6 @@
    "old": "Something with no face is drinking Tuesday's coffee.",
    "new": "Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it.",
    "why": "Tuesday's own speech at the door, his face in the corner; 'Sloane' cut (the cold read (cold2/act3.r1.md): the vocative in almost every line)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_jungle_coffee_act3].text",
-   "old": "Old Tuesday came back to the jungle to keep the fire lit, and something has been sitting at it every night since. It drinks the coffee. It has no face, just a window. Tuesday would like a word said to it, by somebody else.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -12127,13 +10629,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[coffee_in_the_jungle_act3].hands",
-   "old": "Tuesday spat in the fire and had one more.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
    "key": "content.leads[street_last_car_act3].title",
    "old": "The Last Car Up the Hill",
    "new": "The Last Car Up the Hill",
@@ -12145,13 +10640,6 @@
    "old": "Two men in black ride the last car, marking a passenger.",
    "new": "Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight.",
    "why": "the motorman, his face in the corner; 'Mr. Sloane' goes from the end of a lead card (cold2/act3.r2.md: the vocative)",
-   "section": "act3"
-  },
-  {
-   "key": "content.leads[street_last_car_act3].text",
-   "old": "The last trolley up Crown Hill runs empty but for whoever two men in black have picked out at the bottom. The motorman sees it every night. The passenger they mark gets off at the top and doesn't ride back down.",
-   "new": null,
-   "why": "the card no longer turns over to a second telling: its one speech, by whoever brought it, tells the lead once (VOICE 6)",
    "section": "act3"
   },
   {
@@ -12176,13 +10664,6 @@
    "section": "act3"
   },
   {
-   "key": "content.cases[the_last_car_up_the_hill_act3].waves[1].enemies[0].cast.name",
-   "old": "an usher boarding",
-   "new": null,
-   "why": "reads oddly on a plate; the kind's plate, Usher, names him",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_last_car_up_the_hill_act3].beats[0].steps[spot_the_marked_man].name",
    "old": "Spot the marked man",
    "new": "Spot the marked man",
@@ -12195,20 +10676,6 @@
    "new": "Keep him on the car",
    "why": "a step named as a thing to do, like Act 1's 'Get her out' (VOICE 7); 'Before the Hill stop' read as the motorman calling a stop (the cold read (cold2/act3.r1.md))",
    "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_last_car_up_the_hill_act3].hands",
-   "old": "At the barn, the motorman had a word.",
-   "new": null,
-   "why": "a lead handed on is a pin with its name under the close (VOICE: Close); the joint goes",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.daysOff[3/fence].hands",
-   "old": "Rosa poured one more and sold me something.",
-   "new": null,
-   "why": "VOICE screens table: a lead handed on is a pin with its name, under the Fence's close",
-   "section": "seams"
   },
   {
    "key": "content.cases[the_spur].name",
@@ -12309,13 +10776,6 @@
    "section": "act3"
   },
   {
-   "key": "noirStory.cases[the_spur].add[0].then",
-   "old": "Dot came down off the dais by herself.",
-   "new": null,
-   "why": "the Spur form is cut (STORY.md 6.3): one boss, the Ashworth House; Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again",
-   "section": "act3"
-  },
-  {
    "key": "content.cases[the_long_stair].name",
    "old": "Under Crown Hill",
    "new": "The Ashworth House",
@@ -12404,13 +10864,6 @@
    "old": "The Long Night",
    "new": "His reflection steps out",
    "why": "the rival named by what happens when it fills, as Act 1's runner is (first-run.new.md 22); 'The Long Night' told the player nothing",
-   "section": "act3"
-  },
-  {
-   "key": "noirStory.cases[the_long_stair].add[0].then",
-   "old": "Dot came down off the dais by herself.",
-   "new": null,
-   "why": "Talk Dot down and the dais are cut (STORY.md 6.3); Dot is the plaintiff, not taken again",
    "section": "act3"
   },
   {
@@ -12778,287 +11231,175 @@
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:35",
+   "key": "yard/packages/client/src/run/Over.tsx:39",
    "old": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
    "new": "That'll do, Mr. Sloane. We'll keep this one.",
    "why": "Strand, beside his portrait, closing a statement. Shown only on a profile that has lost a run, and so has sat in Room 9 while Strand took the statement from the top (act3): \"keep this one\" answers that. A profile that has never lost sees no line, since nothing has set the statement up. The count is cut: \"once\" contradicted \"keep this one\", and a number dropped into a fixed sentence read as a machine's. Words stand after cold read r2, which met it with no Strand and no Room 9 before it: a player who sees it has sat across from that face in Room 9 (act3 screen 97: \"Take it from the top.\") and met his name at Section Four (act2). The picture now gives \"this one\" its object: Strand's portrait squares the typed statement on Room 9's table",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:109",
+   "key": "yard/packages/client/src/run/Over.tsx:113",
    "old": "HP {l.hpClose}.",
    "new": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "why": "a closed case that cost nothing: \"No HP lost.\" (cold read r2 found \"HP 58.\" said nothing a player needs); a heal comes after, in the order it happened",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:109:2",
+   "key": "yard/packages/client/src/run/Over.tsx:113:2",
    "old": "HP {l.hpIn} to {l.hpClose}.",
    "new": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
    "why": "what the fight cost, then what the close healed, in the order they happened. Cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as a heal of 6 that left him 12 lower; the heal now follows the fight: \"HP 70 to 58, then healed 6.\" (the heal moves here from Over.tsx:129:2)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:110",
+   "key": "yard/packages/client/src/run/Over.tsx:114",
    "old": "Augie went down.",
    "new": "You died here.",
    "why": "the lost tile's one line, which the screen reader also reads (it has no HP line: the case never closed). Cold read r2: \"The run ended here.\" is nobody's sentence, and a person says \"You died here.\"; Room 9 calls a loss dying (\"You say you died\"). The game's own words, to \"you\" (VOICE rule 7)",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:110:2",
+   "key": "yard/packages/client/src/run/Over.tsx:114:2",
    "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
    "new": "Closed the case.",
    "why": "a closed case's tooltip starts with how it ended; the heal moves after the HP line (Over.tsx:128:2), since cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as numbers that disagree",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:111",
+   "key": "yard/packages/client/src/run/Over.tsx:115",
    "old": "Day {l.day}: {l.beat ? \"on the beat, \" : \"\"}{l.name}",
    "new": "Day {l.day}: {l.name}",
    "why": "cold read r1 asked; it stands: a label, read «Day 4: The Fire Bell»",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:111:2",
+   "key": "yard/packages/client/src/run/Over.tsx:115:2",
    "old": "{how}{hp}",
    "new": "{how}{hp}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:118",
+   "key": "yard/packages/client/src/run/Over.tsx:122",
    "old": "HP {l.hpIn} to {l.hpOut}.",
    "new": "HP {l.hpIn} to {l.hpOut}.",
    "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads. Stands after cold read r2, which saw no rest in it: the tooltip's title over it reads \"Day 10: Rest\" (chrome's), and the rise is the rest's heal",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:119",
+   "key": "yard/packages/client/src/run/Over.tsx:123",
    "old": "Day {l.day}: {name.charAt(0)}{name.slice(1).toLowerCase()}",
    "new": "Day {l.day}: {name}",
    "why": "cold read r1: the read showed «Day «day»: «…»«…»»; {name} is the day off's name as the word table gives it (Rest, Study, Shop), capitalized as now",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:119:2",
-   "old": "A day off.",
-   "new": null,
-   "why": "the title «Day 4: Study» says it was a day off",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:195",
-   "old": "CASE CLOSED",
-   "new": null,
-   "why": "VOICE rule 6, once: the heading \"You won.\" says it; CASE CLOSED is the receipt's word for one case",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:199",
+   "key": "yard/packages/client/src/run/Over.tsx:198",
    "old": "The run is won.",
    "new": "You won.",
    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is won.\" was nobody's sentence. Stands after cold read r2: a heading read at a glance, not a line anybody says; without it a player who skipped the ending's panels cannot tell the run is over",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:199:2",
+   "key": "yard/packages/client/src/run/Over.tsx:198:2",
    "old": "The run is lost.",
    "new": "You lost.",
    "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is lost.\" was nobody's sentence. Stands after cold read r2, which thought the struck tile says it: the tile says where, the heading says that the run is over, in two words",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:201",
-   "old": "Augie went down in {fatal.name} on day {fatal.day}.",
-   "new": null,
-   "why": "VOICE rule 5: the struck tile in the row of days shows where the run ended, and its tooltip names the case and day",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:209",
-   "old": "LT. ABEL STRAND",
-   "new": null,
-   "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line, and his name was under it at Section Four (act2)",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:218",
-   "old": "SEED {snap.seed}",
-   "new": null,
-   "why": "Cut on cold read r2 (\"no idea what a seed is for\"). Nowhere in the game takes a seed (NewRun.tsx: the client picks it; only the test hooks take one), so on the summary it is a workshop id (WORDS rule 7). COPY and COPIED (chrome's, Over.tsx:247) go with it",
-   "section": "seams"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:228",
-   "old": "COPIED",
-   "new": null,
-   "why": "Editor (notes/editor.md): F4: COPIED answered COPY, which copied the seed; the seams cut SEED (no player enters one), so the button goes with it",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:228:2",
-   "old": "COPY",
-   "new": null,
-   "why": "Editor (notes/editor.md): F4: COPY copied the seed (Over.tsx data-control copy-seed); the seams cut SEED, so it goes",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:234",
+   "key": "yard/packages/client/src/run/Over.tsx:214",
    "old": "NEW RUN",
    "new": "NEW RUN",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:234:2",
+   "key": "yard/packages/client/src/run/Over.tsx:214:2",
    "old": "AGAIN, FROM THE TOP",
    "new": "AGAIN, FROM THE TOP",
    "why": "passes: the owner's dated wording (BRIEF 5.17), and a phrase people say (\"again, from the top\")",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:236",
+   "key": "yard/packages/client/src/run/Over.tsx:216",
    "old": "TITLE",
    "new": "TITLE",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:248",
+   "key": "yard/packages/client/src/run/Over.tsx:228",
    "old": "Your deck, {run.deck.length} cards",
    "new": "Your deck, {run.deck.length} cards",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:248:2",
-   "old": "As it stood at the end.",
-   "new": null,
-   "why": "the summary is the end of the run; the title says whose deck",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Over.tsx:255",
+   "key": "yard/packages/client/src/run/Over.tsx:235",
    "old": "×{g.n}",
    "new": "×{g.n}",
    "why": "a count beside a card's name; a label. Cold read r2: needed, the counts",
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:263",
+   "key": "yard/packages/client/src/run/Over.tsx:243",
    "old": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "new": "{run.relics.length} {run.relics.length === 1 ? \"relic\" : \"relics\"}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Over.tsx:263:2",
+   "key": "yard/packages/client/src/run/Over.tsx:243:2",
    "old": "Point at one for what it does.",
    "new": "Point at one for what it does.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:25",
-   "old": "Stop Telling It With the Mayor In It",
-   "new": null,
-   "why": "the scene never plays (STORY.md 7.5); a heading over one line repeats it in any case",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:26",
-   "old": "End it on Dunne, Augie. Everybody likes Dunne for it.",
-   "new": null,
-   "why": "the scene never plays (STORY.md 7.5); Strand would not call him Augie (VOICE: the people)",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:30",
-   "old": "You Told It Different",
-   "new": null,
-   "why": "no heading: Strand's face and his line are the scene (VOICE: Room 9, pictures and at most one line)",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:30:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:33",
    "old": "'The chandeliers went out.' Last time you said the band stopped.",
    "new": "A man walked into a mirror? Tell it again, and leave the mirror out.",
    "why": "Strand on a first death in Act 3, which has always passed the Ball; he wants a telling he can file (STORY.md 4); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:33",
-   "old": "Where It Says Witness",
-   "new": null,
-   "why": "no heading",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:33:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:36",
    "old": "Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'",
    "new": "Sign it where it says witness.",
    "why": "Strand holding out the pen; 'Mr. Sloane' kept for his first line (cold2/act3.r2.md: the vocative)",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:34",
-   "old": "Toe Tag",
-   "new": null,
-   "why": "no heading",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:34:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:37",
    "old": "Doc lifts a sheet on a John Doe with taped knuckles and chalked palms, writes \"unknown,\" and drinks.",
    "new": "The morgue sent this up. It's off a John Doe with tape on his knuckles, like yours.",
    "why": "Strand, the toe tag on the table (VOICE 1); 'Mr. Sloane' cut (the cold read (cold2/act3.r1.md): the vocative)",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:35",
-   "old": "From the Top",
-   "new": null,
-   "why": "no heading",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:35:2",
+   "key": "yard/packages/client/src/run/Room9.tsx:38",
    "old": "You say you died in an alley on Tar Street, Mr. Sloane. You're drinking my coffee. Again, from what you signed.",
    "new": "You say you died, Mr. Sloane, and here you are drinking my coffee. Take it from the top.",
    "why": "Strand's first line to a profile: the frame in his mouth; 'what you signed' leaned on the black line, which is cut, and 'an alley on Tar Street' was wrong for most deaths",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:48",
-   "old": "From the top, Mr. Sloane. Slower this time.",
-   "new": null,
-   "why": "cut: the read-back with no case to name; a lost run always has its last case, and with none the panel has no line (VOICE: Room 9, often none); shown beside the case's line, it read as Strand saying it twice (the cold read (cold2/act3.r1.md))",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:49",
+   "key": "yard/packages/client/src/run/Room9.tsx:51",
    "old": "You say you went down in {caseName}, Mr. Sloane. From the top. Slower this time.",
    "new": "Your statement stops here. Take it from the top, slower this time.",
    "why": "Strand reading the statement's last page: the case's name dropped mid-sentence read as a form's blank (cold2/act3.r2.md); the summary screen marks the case that ended the run, and this line now reads with or without one",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:121",
+   "key": "yard/packages/client/src/run/Room9.tsx:127",
    "old": "ROOM 9, FOURTH PRECINCT",
    "new": "ROOM 9, FOURTH PRECINCT",
    "why": "the place, on the panel's corner: the precinct named on Ida's paper in intro panel 4",
    "section": "act3"
   },
   {
-   "key": "yard/packages/client/src/run/Room9.tsx:126",
-   "old": "Room 9",
-   "new": null,
-   "why": "no heading; the panel's corner names the room",
-   "section": "act3"
-  },
-  {
-   "key": "yard/packages/client/src/run/Room9.tsx:130",
+   "key": "yard/packages/client/src/run/Room9.tsx:138",
    "old": "GO ON",
    "new": "GO ON",
    "why": "passes: a plain button word that says what it does (rule 7)",
@@ -13079,21 +11420,7 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Credits.tsx:15",
-   "old": "MUSIC AND AMBIENCE",
-   "new": null,
-   "why": "a heading over files that do not exist yet: the state of the build (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Credits.tsx:17",
-   "old": "No music or ambience files yet.",
-   "new": null,
-   "why": "the state of the build (rule 7)",
-   "section": "chrome"
-  },
-  {
-   "key": "yard/packages/client/src/run/Credits.tsx:25",
+   "key": "yard/packages/client/src/run/Credits.tsx:21",
    "old": "Source",
    "new": "Source",
    "why": "passes: a plain button word that says what it does (rule 7)",
@@ -13366,98 +11693,98 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:62",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:63",
    "old": "Sort by",
    "new": "Sort by",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:63",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:64",
    "old": "SORT BY",
    "new": "SORT BY",
    "why": "passes: names the screen or drawer in plain words (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:77",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:78",
    "old": "No relics yet. A case can pay one, and the Fence sells them.",
    "new": "No relics yet. A case can pay one, and the shop sells them.",
    "why": "one plain name for the shop: \"the Fence\" is thieves' slang a newcomer cannot read, and first-run.new.md 28 already says \"rest, study or shop\" Ruling (notes/rulings.md, 2026-12-09): the game's own words stay plain (VOICE rule 4), so this stands; not because the period word is slang: a note that teaches, one name with SHOP.",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:98",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:94",
    "old": "Nothing noted yet. What Augie learns that changes a later case is written here.",
    "new": "Nothing yet. When you learn something that changes a later case, it goes here.",
    "why": "cold read r2: «is written here» read as a rule; said to you",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:121",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:117",
    "old": "WINDOW",
    "new": "WINDOW",
    "why": "passes: names the screen or drawer in plain words (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:123",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:119",
    "old": "ORDER UNKNOWN",
    "new": "ORDER UNKNOWN",
    "why": "passes: names the screen or drawer in plain words (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:156",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:152",
    "old": "LOG",
    "new": "LOG",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:164",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:160",
    "old": "A new turn",
    "new": "A new turn",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
    "old": "NOTEBOOK",
    "new": "NOTEBOOK",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:195",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:209",
    "old": "Nothing written yet.",
    "new": "Nothing written yet.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:198",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:212",
    "old": "ACT {d.act} · DAY {d.day}",
    "new": "ACT {d.act} · DAY {d.day}",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:233",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:241",
    "old": "D X K C L",
    "new": "D X K C L",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:236",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:244",
    "old": "R S F",
    "new": "R S F",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:243",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:251",
    "old": "KEYS",
    "new": "KEYS",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -13639,28 +11966,28 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:974",
+   "key": "yard/packages/client/src/shared/app/store.ts:980",
    "old": "You are off the notes now. The rats keep coming.",
    "new": "You're on your own now. The rats will keep coming.",
    "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1148",
+   "key": "yard/packages/client/src/shared/app/store.ts:1154",
    "old": "That card cannot be spent.",
    "new": "That card cannot be spent.",
    "why": "passes: one plain sentence to you that the screen needs (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1150",
+   "key": "yard/packages/client/src/shared/app/store.ts:1156",
    "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
    "new": "Your spend slots are full.",
    "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1236",
+   "key": "yard/packages/client/src/shared/app/store.ts:1242",
    "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
    "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "why": "cold read r1: «returned: spend limit «n»» was a receipt",
@@ -13758,7 +12085,7 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/shared/ui/Sym.tsx:182",
+   "key": "yard/packages/client/src/shared/ui/Sym.tsx:188",
    "old": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
    "new": "{props.loss === 0 ? \"0\" : `−${props.loss}`}{floor ? \"+\" : \"\"}",
    "why": "cold read r2 could not read «0+»; it stands: a number on the heart, and its tooltip's title says «At least −N if you end now» or «Not known if you end now»",
@@ -16908,24 +15235,10 @@
    "section": "chrome"
   },
   {
-   "key": "noirCity.districts[flats].tag",
-   "old": "Wet coal and other people's laundry.",
-   "new": null,
-   "why": "a smell line, VOICE rule 4's own wrong example; the district's painted plate carries the place",
-   "section": "chrome"
-  },
-  {
    "key": "noirCity.districts[narrows].name",
    "old": "The Narrows",
    "new": "The Narrows",
    "why": "passes: first-run.new.md screen 19, once a profile",
-   "section": "chrome"
-  },
-  {
-   "key": "noirCity.districts[narrows].tag",
-   "old": "Fog, cranes and the county morgue.",
-   "new": null,
-   "why": "a run of fragments (rule 4); the plate shows the fog and cranes, and the map's sign The Morgue says the rest",
    "section": "chrome"
   },
   {
@@ -16936,13 +15249,6 @@
    "section": "chrome"
   },
   {
-   "key": "noirCity.districts[lantern_row].tag",
-   "old": "Wet neon. Every barbershop pours.",
-   "new": null,
-   "why": "fragments ending on a sting (rule 4); the plate shows the street",
-   "section": "chrome"
-  },
-  {
    "key": "noirCity.districts[cut].name",
    "old": "The Cut",
    "new": "The Cut",
@@ -16950,24 +15256,10 @@
    "section": "chrome"
   },
   {
-   "key": "noirCity.districts[cut].tag",
-   "old": "Mud, timber and lamps on wires.",
-   "new": null,
-   "why": "a run of fragments (rule 4); the plate shows the mud and timber",
-   "section": "chrome"
-  },
-  {
    "key": "noirCity.districts[crown_hill].name",
    "old": "Crown Hill",
    "new": "Crown Hill",
    "why": "passes: first-run.new.md screen 19, once a profile",
-   "section": "chrome"
-  },
-  {
-   "key": "noirCity.districts[crown_hill].tag",
-   "old": "Iron fences, gas lamps, the clock.",
-   "new": null,
-   "why": "a run of fragments (rule 4); the plate shows the fences and the clock",
    "section": "chrome"
   },
   {

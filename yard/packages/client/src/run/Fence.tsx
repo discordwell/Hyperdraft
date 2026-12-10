@@ -93,7 +93,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 function Sold(props: { readonly name: string; readonly kind: "card" | "relic" }) {
   return (
     <span className={`sold sold-${props.kind}`} aria-label={`Sold: ${props.name}`}>
-      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: `${props.name} is yours now.` }} />
+      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: "" }} />
     </span>
   );
 }
@@ -101,7 +101,7 @@ function Sold(props: { readonly name: string; readonly kind: "card" | "relic" })
 /** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
 function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
-  const bust = useTip({ title: host.name, line: "Runs the Fence." });
+  const bust = useTip({ title: host.name, line: "" });
   const leave = useTip({ title: "Leave", line: "This ends the day." });
   return (
     <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
@@ -113,7 +113,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
       </p>
       <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "What you have to spend." }} />
+        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "" }} />
       </div>
       {props.look ? (
         <LookBack />

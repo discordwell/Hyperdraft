@@ -183,7 +183,7 @@ function KeywordTip(props: { readonly k: Keyword }) {
       </span>
       {props.k.rules.map((r) => (
         <span key={r.n} style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          {r.text} <span className="display small">RULE {r.n}</span>
+          {r.text}
         </span>
       ))}
     </span>
