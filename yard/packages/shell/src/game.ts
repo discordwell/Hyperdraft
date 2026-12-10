@@ -172,8 +172,10 @@ export type ShellState = {
   readonly revision: number;
   /** Counts the sessions this page has begun: the stage starts afresh with each. */
   readonly session: number;
-  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press closes it. */
+  /** The run's introduction is drawn over the page (GameWords.intro): a new run opens it, a press goes on through it. */
   readonly intro: boolean;
+  /** The page of the introduction drawn, from 0 (`introPages`); 0 while it is closed. */
+  readonly introPage: number;
 };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -702,13 +704,26 @@ export type ArtTable = {
  * (harness/readers/intro.ts), never shown. A game's story stage writes it from its story's opening.
  */
 export type Intro = {
-  /** The page's words, a short paragraph each. */
-  readonly lines: readonly string[];
+  /** The page's words, a short paragraph each: an intro of one page with no picture, as the earlier games wrote it. */
+  readonly lines?: readonly string[];
+  /**
+   * The intro's pages in order, each a picture of the game's own with a line or two under it (BRIEF 5.24, the owner:
+   * "Give me an actual intro ... a couple of screens for cutscenes"). A press goes on to the next; the last goes into
+   * the run. Where a game gives them, its `lines` are not drawn. `screen.intro-pictured` holds two or more, each
+   * pictured.
+   */
+  readonly pages?: readonly IntroPage[];
   /** Who the player is. */
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
 };
+
+/** One page of the run's introduction: the art table's key of its picture (null for none), and its words. */
+export type IntroPage = { readonly picture: string | null; readonly lines: readonly string[] };
+
+/** The pages an intro draws: its own, or its lines as one page with no picture. */
+export const introPages = (intro: Intro): readonly IntroPage[] => intro.pages ?? [{ picture: null, lines: intro.lines ?? [] }];
 
 export type GameWords = {
   /** The run's introduction, when the game has one. */

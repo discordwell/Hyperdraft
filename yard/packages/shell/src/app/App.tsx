@@ -7,13 +7,15 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
-import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import type { DesignBox, GameShape, IntroPage, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import { introPages } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult } from "../layout/screens.ts";
 import { boxFor } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/Tip.tsx";
+import { Art } from "../ui/Art.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -140,10 +142,15 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
 }
 
 /**
- * The run's introduction (game.ts `Intro`): its words on one page over the run, pressed anywhere to go on. Its words
- * are story words; its one control moves the game on, as a panel's does.
+ * The run's introduction (game.ts `Intro`): one page of it over the run, its picture over its words, pressed anywhere
+ * to go on to the next page or, after the last, into the run. Its words are story words; its one control moves the
+ * game on, as a panel's does.
  */
-function IntroPanel(props: { readonly lines: readonly string[]; readonly onGo: () => void }) {
+function IntroPanel(props: { readonly page: IntroPage; readonly box: DesignBox; readonly onGo: () => void }) {
+  const { picture, lines } = props.page;
+  // The picture takes the page's upper part, at the design box's width less the margins (the page's art key).
+  const w = Math.round(props.box.size.w * 0.64);
+  const h = Math.round(props.box.size.h * (lines.length === 0 ? 0.7 : 0.52));
   return (
     <div
       data-region="intro"
@@ -151,7 +158,12 @@ function IntroPanel(props: { readonly lines: readonly string[]; readonly onGo: (
       onClick={props.onGo}
       style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: "0 18%", background: "var(--ground)", color: "var(--paper)" }}
     >
-      {props.lines.map((l, i) => (
+      {picture !== null && (
+        <div data-region="intro-picture" style={{ width: w, height: h, flex: "none" }}>
+          <Art artKey={picture} w={w} h={h} />
+        </div>
+      )}
+      {lines.map((l, i) => (
         <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
           {l}
         </p>
@@ -233,7 +245,7 @@ export function App() {
       )}
       {intro !== null && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
-          <IntroPanel lines={intro.lines} onGo={() => store.closeIntro()} />
+          <IntroPanel page={introPages(intro)[s.introPage] ?? { picture: null, lines: [] }} box={f} onGo={() => store.introOn()} />
         </div>
       )}
       {s.drawer !== null && <DrawerLayer box={f} name={s.drawer} />}

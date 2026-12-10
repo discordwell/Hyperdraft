@@ -114,6 +114,12 @@ export const encounterTag = (id: string): string => `case:${id}`;
 export const INTRO_TAG = "intro";
 
 /**
+ * `intro-page:<n>`, beside `intro`: the introduction drawn at its page n, from 1. The shell records a frame of each page
+ * of a game's pictured intro, copied from the game's own frame tagged `intro` (hooks.ts `frames`).
+ */
+export const INTRO_PAGE_TAG = "intro-page";
+
+/**
  * A figure as the state holds it, by the id its plate, status chips and intent row carry: every status by its glyph id
  * (`data-status`) with its count (0 is not held), and its intent's chips (glyph, number, times), or `unread` when the
  * intent is hidden. The screen truth check holds what the page draws to it.
@@ -133,8 +139,12 @@ export type GamePageFacts = {
   readonly budget: number | null;
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
-  /** While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`). */
-  readonly intro?: { readonly who: string; readonly doing: string };
+  /**
+   * While the run's introduction is drawn: what a newcomer should say after reading it (game.ts `Intro`), the page drawn
+   * (from 1) of how many, the art table's key of its picture (null for none), and whether the table has that picture
+   * (false: its stand-in is drawn). A file recorded before pictured intros holds `who` and `doing` alone.
+   */
+  readonly intro?: { readonly who: string; readonly doing: string; readonly page?: number; readonly pages?: number; readonly picture?: string | null; readonly pictured?: boolean };
   /** On a fight of a game that declares its cast: who acts, on whom, who stands by (game.ts `Staging`). */
   readonly staging?: { readonly actor: string; readonly on: readonly string[]; readonly by: readonly string[] };
   /** On a fight of a game that states them: each figure's statuses and intent as the state holds them (`FigureFacts`). */
