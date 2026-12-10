@@ -144,6 +144,16 @@ check holds none until then.
 
 ## Finish
 
-`pnpm typecheck` clean. `harness/test` 343 pass (310 at the base). `harness/brief/test` 74. `checks/story/test` 50
-(one skipped, as at the base). `checks/screen/test` 197. The shell's 300 (294 at the base). `pnpm yard ledger check` ok. The dry run and
-`pnpm game` are in the notes file's last lines.
+All of these were run at the branch's head, with `origin/yard-trunk` merged (the trunk had nothing newer at the end;
+HM had not landed):
+
+- `pnpm typecheck`: clean.
+- `harness/test`: 343 pass (310 at the base).
+- `harness/brief/test`: 74. `checks/story/test`: 50, one skipped as at the base. `checks/screen/test`: 197.
+- `harness/test/dryrun`: 29.
+- The shell's own tests: 300 (294 at the base).
+- `pnpm yard ledger check`: ok.
+- `pnpm game --workers 2` passes every step for the first game and the stub but one: the art check's screens test,
+  which reads `art-runs/yard-noir/review/b-quiet/img/*.jpg`. In this checkout those files are Git LFS pointers (not
+  pulled), as they were before this unit. On the stub, the intake step timed out under load, and run again alone, it
+  passed.
