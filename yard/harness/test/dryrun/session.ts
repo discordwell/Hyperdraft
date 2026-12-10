@@ -73,7 +73,7 @@ export class DryRun {
   readonly runs = join(this.root, "runs");
   readonly claude = join(this.root, "claude");
   readonly harness: ReturnType<typeof scriptedHarness>;
-  /** The repository the stages run in: its trunk, its four lanes, its bare remote. */
+  /** The repository the stages run in: its trunk, the game's lanes as its stages make them, its bare remote. */
   /** Sparse, as `yard new` makes lanes: the yard in each, the game's art run in the graphics lane alone. */
   readonly lanes: LaneRepo = laneRepo({ sparse: "probe" });
   readonly game = "probe";

@@ -15,7 +15,7 @@ import { type Lane, type Phase, PHASES, PLAYER_CHECKS, ROLE_SHAPE, type Shape, S
 import { LIMITS } from "../targets.ts";
 import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
-import type { JournalEvent, JournalRow } from "./journal.ts";
+import { type JournalEvent, type JournalRow, readJournal } from "./journal.ts";
 import { NOTHING_EXAMINED, type VerdictFile } from "./verdict.ts";
 
 // ---- run.json ---------------------------------------------------------------------------------------------------
@@ -143,7 +143,18 @@ export type RunState = {
   /** Messages the session has not yet said it sent (`advance --sent <key>`). Printed by every advance until then. */
   outbox: { key: string; message: string; at: string }[];
   finished: string | null;
+  /**
+   * The owner's send-back while it is not finished (`yard back`, DESIGN 1.4): each stage it moved, how, the result it
+   * left as the base, the round it opened, and the send-backs whose words its rounds carry. Every round of those
+   * stages from the one it opened carries his words (brief/back.ts), a fix round or a round the runner's own step back
+   * opens among them, until every stage it moved is done. Absent in a state written before it existed: read from the
+   * journal (`readState`).
+   */
+  sentBack?: readonly LiveStage[] | null;
 };
+
+/** A stage the owner's send-back moved, while the send-back is not finished (`RunState.sentBack`). */
+export type LiveStage = BackStage & { readonly keys: readonly string[] };
 
 const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null });
 const freshListed = (): Listed => ({ bands: [], defects: [], pictures: [], advisories: [] });
@@ -183,6 +194,7 @@ export function initState(run: RunConfig, now: string): RunState {
     halt: null,
     messages: [],
     outbox: [],
+    sentBack: null,
     finished: null,
   };
 }
@@ -213,6 +225,7 @@ export function readRun(dir: string): RunConfig {
 export function readState(dir: string): RunState {
   const s = JSON.parse(readFileSync(runPaths(dir).state, "utf8")) as RunState;
   if (s.version !== 1) throw new Error(`${runPaths(dir).state}: version ${String(s.version)} is not 1`);
+  if (s.sentBack === undefined) s.sentBack = sentBackFrom(readJournal(dir), s);
   return s;
 }
 
@@ -570,9 +583,23 @@ export function stepBack(s: RunState, tx: Tx, from: StageId, to: StageId, why: s
   const n = s.steps[`edge:${from}>${to}`]!;
   tx.log("step-back", `step-back|${from}>${to}|${n}`, { stage: from, round, to, why, taken: n });
   tx.decide(from, "runner", `Stepped back from ${from} to ${to} (${role}): ${why}`, `halt at ${from}`, evidence, "stop page: reset the stage instead", `step-back|${from}>${to}|${n}`);
-  nextRound(s, tx, to, role, `stepped back from ${from}: ${why}`, true);
+  // A stage that follows the owner's live send-back keeps following: his words make its last result its base, and a
+  // panel draws no drafts (the runner's own step back, HK check, 2026-12-09).
+  nextRound(s, tx, to, backRole(s, to) === "following" ? "following" : role, `stepped back from ${from}: ${why}`, true);
   reopen(s, tx, dependentsOf(to), `reopened: ${from} stepped back to ${to}`);
   return true;
+}
+
+/**
+ * How a stage the owner's live send-back moved goes round when the runner sends it round: "again" while the round his
+ * words opened has not launched, else "following" (his words make its last result its base). Null for a stage no
+ * live send-back moved: it goes round as any stage does.
+ */
+function backRole(s: RunState, id: StageId): "again" | "following" | null {
+  const b = s.sentBack?.find((x) => x.id === id);
+  if (b === undefined) return null;
+  const st = s.stages[id]!;
+  return b.how === "again" && st.round === b.round && st.started === null ? "again" : "following";
 }
 
 /** Stages whose input changed go round again. A stage that has not yet run is left as it is. */
@@ -584,7 +611,7 @@ function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string): void
       if (st.status === "ready") st.status = "pending";
       continue;
     }
-    goRound(s, tx, id, "rerun", why);
+    goRound(s, tx, id, backRole(s, id) ?? "rerun", why);
     touched.push(id);
   }
   if (touched.length > 0) tx.log("stale", `stale|${why}|${touched.join(",")}|${tx.at}`, { stages: touched, why });
@@ -684,11 +711,51 @@ export type BackWords = {
 export function sendBack(s: RunState, tx: Tx, plan: BackPlan, words: BackWords): void {
   const key = backKey(plan, words.notes);
   const rows = words.notes.join(", ");
+  s.sentBack = foldBack(s.sentBack ?? [], plan.stages, key, (id) => s.stages[id]!);
   for (const b of plan.stages)
     goRound(s, tx, b.id, b.how, b.how === "again" ? `the owner sent the run back here (${rows}): ${words.why}` : `follows ${plan.to.join(", ")}, which the owner sent back (${rows})${b.kept ? "; his words keep its result" : ""}`);
   tx.log("step-back", key, { by: "the owner", to: plan.to, keep: plan.keep, notes: words.notes, stands: words.stands, why: words.why, stages: plan.stages, notYet: plan.notYet });
   const kept = plan.keep.length ? `; ${plan.keep.join(", ")} kept, following only` : "";
   tx.decide(plan.to.join(", "), "runner", `The owner sent the run back to ${plan.to.join(", ")} on his words (${rows})${kept}: ${words.why}`, "carry on, with his words reaching only stages still to run", "journal.jsonl", "his own to change: say so, and the session sends the run back again or carries on", key);
+}
+
+/**
+ * The live send-back with one more folded in: each stage the new one moves takes its entry from it, with the words of
+ * an earlier one whose round of that stage never launched (they reached no agent: HK check, 2026-12-09), and a kept
+ * stage stays kept; a stage it does not move keeps its entry. `at` reads a stage as it was before the new one moved it.
+ */
+function foldBack(live: readonly LiveStage[], moved: readonly BackStage[], key: string, at: (id: StageId) => Pick<StageState, "round" | "started">): LiveStage[] {
+  const by = new Map(live.map((x) => [x.id, x]));
+  for (const b of moved) {
+    const was = by.get(b.id);
+    const st = at(b.id);
+    const unseen = was !== undefined && st.round === was.round && st.started === null;
+    by.set(b.id, unseen ? { ...b, from: was.from, kept: b.how !== "again" && (was.kept || b.kept), keys: [...was.keys, key] } : { ...b, keys: [key] });
+  }
+  return STAGES.flatMap((g) => by.get(g.id) ?? []);
+}
+
+/**
+ * The live send-back of a state written before `sentBack` existed, from the journal's send-backs of the owner: folded
+ * as `sendBack` folds them, the pool set aside whenever every stage in it had merged its moved round before the next
+ * one, and null once every stage in it is done.
+ */
+export function sentBackFrom(journal: readonly JournalRow[], s: RunState): LiveStage[] | null {
+  let live: LiveStage[] = [];
+  const merged = (id: string, round: number, by: string): boolean => journal.some((r) => r.event === "merge" && r.stage === id && (r.round ?? 0) >= round && r.at <= by);
+  for (const r of journal) {
+    if (r.event !== "step-back" || r["by"] !== "the owner" || !Array.isArray(r["stages"])) continue;
+    if (live.every((x) => merged(x.id, x.round, r.at))) live = [];
+    const moved = r["stages"] as BackStage[];
+    // Before this send-back, a stage's round was the one an earlier send-back opened, launched or not: launched when
+    // this one's base is that round or later.
+    live = foldBack(live, moved, r.key, (id) => {
+      const was = live.find((x) => x.id === id);
+      const b = moved.find((x) => x.id === id)!;
+      return was !== undefined && b.from < was.round ? { round: was.round, started: null } : { round: b.round - 1, started: "launched" };
+    });
+  }
+  return live.length > 0 && !live.every((x) => s.stages[x.id]?.status === "done" && s.stages[x.id]!.round >= x.round) ? live : null;
 }
 
 /** The stage is done. Its stop, if it writes one, is reached. */
@@ -701,6 +768,11 @@ export function endStage(s: RunState, tx: Tx, run: RunConfig, id: StageId, outco
     st.merged = commit;
     tx.log("merge", `merge|${id}|r${st.round}`, { stage: id, round: st.round, commit, outcome });
   } else tx.log("listed", `dropped|${id}|r${st.round}`, { stage: id, round: st.round, what: "the variant is dropped and listed" });
+  // The owner's send-back is finished once every stage it moved is done: later rounds carry his words no more.
+  if (s.sentBack?.length && s.sentBack.every((b) => s.stages[b.id]!.status === "done")) {
+    tx.log("listed", `sent-back-done|${s.sentBack.flatMap((b) => b.keys).filter((k, i, all) => all.indexOf(k) === i).join(";")}|${id}|r${st.round}`, { stage: id, round: st.round, what: "every stage the owner's send-back moved is done: its words leave the briefs" });
+    s.sentBack = null;
+  }
   const stop = stageOf(id).stop;
   if (stop !== undefined) reachStop(s, tx, run, stop);
 }

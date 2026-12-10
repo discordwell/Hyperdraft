@@ -2,13 +2,16 @@
 // from the mark; the judge never sets them. So no reading turns an example into a kept rule, a loose row never gets a
 // gate, and a gate needs a kept row and one of the six kinds.
 //
+// A remark held by a check not built yet is told meanwhile: its rule is the line the briefs of the stages its reading
+// names carry (`told`, schema.ts), in this game and every later one, until a check is bound to it (BRIEF 5.27).
+//
 // The "told by" words are hints for the judge, never the rule (1.5). The code uses one of them for one thing only: a
 // kept remark whose own words carry a hedge gets the example's reading written beside it (`otherReading`), so the
 // marks page lists it first and the owner settles it in one word. The judge's mark stands.
 
 import { stageOf } from "../graph.ts";
-import { HARNESS_UNIT, type Holder, type Mark } from "../ledger/schema.ts";
-import type { Bound, GateKind, Remark } from "./types.ts";
+import { HARNESS_UNIT, type Holder, type Mark, scopeFault } from "../ledger/schema.ts";
+import type { Bound, GateKind, NewRow, Remark } from "./types.ts";
 
 /** The words that tell each mark (1.5's middle column), given to the judge. A hint, never the rule. */
 export const TOLD_BY: Readonly<Record<Mark, string>> = {
@@ -42,11 +45,15 @@ const BINDING: Readonly<Record<Mark, "kept" | "loose">> = {
 };
 export const bindingOf = (mark: Mark): "kept" | "loose" => BINDING[mark];
 
-/** Each mark's scope: a remark about the theme, an owner number and a verdict belong to this game (1.5). */
-function scopeOf(r: Remark, game: string): "every-game" | `game:${string}` {
-  if (r.mark === "philosophy") return "every-game";
-  const always = r.mark === "example" || r.mark === "complaint" || r.mark === "owner-number" || r.mark === "verdict";
-  return !always && r.everyGame ? "every-game" : `game:${game}`;
+/**
+ * A remark's scope (1.5): every game's, unless the judge says why it is this game's alone, and that reason goes on the
+ * row. Design philosophy is every game's whatever the judge says. Before BRIEF 5.27 the mark decided (an example, a
+ * complaint, an owner number and a verdict were always this game's, the rest unless the judge said otherwise), and the
+ * first game's lessons reached no later game.
+ */
+function scopeOf(r: Remark, game: string): Pick<NewRow, "scope" | "alone"> {
+  if (r.mark === "philosophy" || r.alone === null || r.alone.trim() === "") return { scope: "every-game" };
+  return { scope: `game:${game}`, alone: r.alone.trim() };
 }
 
 const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "note";
@@ -64,6 +71,9 @@ const GATE_GROUP: Readonly<Record<GateKind, string>> = { 1: "content", 2: "engin
 export const EXAMPLE_LINE = "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.";
 const EXAMPLE_SEEN = "changes.tsv rows on its paths, which head the change list";
 
+/** Marks whose row a brief carries (a brief line, or a line told until its check is built): all but a direction and a question. */
+export const TELLS = (m: Mark): boolean => m !== "direction" && m !== "question";
+
 /** Binds one remark. `date` is the message's day. */
 export function bind(r: Remark, game: string, date: string): Bound {
   const binding = BINDING[r.mark];
@@ -71,7 +81,9 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const unit = r.stages[0] ?? "T0";
   // A check is written by the harness, never by the game's stage the remark bears on (T1-census-holders, 2026-12-10):
   // a row waiting on a check waits on the harness, which intake asks (apply.ts fileCheckAsks).
-  const pending = (then: string): Holder => ({ kind: "pending", unit: then.startsWith("check:") ? HARNESS_UNIT : unit, then });
+  // Told meanwhile (BRIEF 5.27): the lesson's sentence, carried to the briefs of the stages the reading names, so the next
+  // game hears it at once and not once the check is built (the HN check, 2026-12-10).
+  const pending = (then: string): Holder => ({ kind: "pending", unit: then.startsWith("check:") ? HARNESS_UNIT : unit, then, told: r.rule });
   let holder: Holder;
   let held: string;
   let carry: readonly string[] | null = null;
@@ -132,6 +144,7 @@ export function bind(r: Remark, game: string, date: string): Bound {
   const hedges = hedgesIn(r.quote);
   if (binding === "kept" && hedges.length > 0)
     flags.push(`Or an example: "${hedges.join('", "')}" is in the words. Read so, it is loose, built first as given, with no check.`);
+  if (holder.kind === "pending") carry = r.stages;
   return {
     row: {
       date,
@@ -139,7 +152,7 @@ export function bind(r: Remark, game: string, date: string): Bound {
       rule: r.rule,
       mark: r.mark,
       binding,
-      scope: scopeOf(r, game),
+      ...scopeOf(r, game),
       holder,
       proposed: [],
       ...(flags.length ? { otherReading: flags.join(" ") } : {}),
@@ -168,8 +181,10 @@ export const isGate = (h: Holder): boolean => h.kind === "pending" && h.then.sta
  * What 1.5 forbids, read over bound rows. Empty for anything `bind` makes; a test holds that, and `apply` refuses rows
  * that break it whoever wrote them.
  */
-export function forbidden(row: Pick<Bound["row"], "mark" | "binding" | "holder" | "scope">): string[] {
+export function forbidden(row: Pick<Bound["row"], "mark" | "binding" | "holder" | "scope" | "alone">): string[] {
   const out: string[] = [];
+  const scoped = row.mark === "philosophy" ? null : scopeFault(row);
+  if (scoped !== null) out.push(scoped);
   if (row.binding === "loose" && isGate(row.holder)) out.push("a loose row never gets a gate");
   if (row.mark === "example" && row.binding === "kept") out.push("an example is never kept");
   if (row.mark === "example" && row.holder.kind !== "brief") out.push("an example has no check: it is built first as given");

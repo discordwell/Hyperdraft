@@ -5,7 +5,9 @@
 // --game <id>       four-dollars (default), or any game with a manifest, yard/games/<id>/game.json
 // --workers N       threads a check may start for sims or the lab (default 2)
 // --harness <dir>   another harness folder (a toy registry)
-// --runs <dir>      where verdicts go (default yard/runs)
+// --runs <dir>      the run folder: where verdicts go, and the job results a check reads (default yard/runs). Run in
+//                   a lane with no --runs, the verdicts go outside the lane, under the game's scratch, and the
+//                   results are read from the lane's yard/runs (run/scratch.ts verdictsHome)
 // --record          a gate's: build the game's client and make again each record the checks read that is not this
 //                   tree's before reading it (harness/run/records.ts). Without it a record that is not this tree's
 //                   leaves its checks with nothing examined.
@@ -21,6 +23,7 @@ import { ManifestError, packUrl, readManifest } from "../../packages/core/node/m
 import { openHarness } from "../checks/registry.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { readRecords, recordAtGate } from "../run/records.ts";
+import { verdictsHome } from "../run/scratch.ts";
 import { RECORDS_CHECK, blocks, machineStamp, nothingExamined, settle, stampFor, unbuiltVerdict, writeVerdictFile } from "../run/verdict.ts";
 
 export const about = "--stage <id> | --check <id> | --all [--game <id>]: run checks, write their verdicts";
@@ -151,7 +154,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     refused: registry.refused,
     blocking,
   };
-  const path = writeVerdictFile(resolve(values.runs ?? join(YARD, "runs")), file);
+  const path = writeVerdictFile(resolve(values.runs ?? verdictsHome(YARD)), file);
   console.log(`  wrote ${path}`);
   for (const r of registry.refused) console.error(`  refused ${r.id}: ${r.reason}`);
   if (blocking.length > 0) console.error(`  gates that block: ${blocking.join(", ")}`);

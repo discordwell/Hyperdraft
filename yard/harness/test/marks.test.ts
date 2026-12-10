@@ -35,6 +35,9 @@ describe("the marks page", () => {
     expect(rowLine(rows[2]!, EMPTY)).toBe("T3 · guideline, loose · every game · default: a toy default (pending H1) · (no words kept) → A toy rule for a test. Or: An instruction, kept.");
     expect(rowLine(rows[1]!, EMPTY)).toContain("· gate content.x (pending D1) ·");
     expect(rowLine(rows[4]!, EMPTY)).toContain("· a brief line, prose alone ·");
+    // A game's row says why it is that game's alone, so a wrong reason is caught in one word (BRIEF 5.27).
+    expect(rowLine({ ...rows[0]!, alone: "the first game's theme" }, EMPTY)).toContain("· Four Dollars alone, as the first game's theme ·");
+    expect(page.head.join("\n")).toContain('"L53 Four Dollars because <why it is that game\'s alone>"');
     expect(renderMarks(page).split("\n").filter((l) => /^ {2}T\d /.test(l))).toHaveLength(rows.length);
   });
 

@@ -57,12 +57,15 @@ async function pastPanels(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
+    // What is drawn over the page, and which screen of it: an introduction of screens goes on a screen at a press.
+    const shown = () => page.evaluate(() => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}`);
+    const was = await shown();
     // The panel is drawn after the page it stands over: its own control is the last that moves on.
     await page.locator("[data-move-on]:not([disabled])").last().click();
     // A player's page has no hooks to ask whether it is still (the HE check, 2026-12-09: this threw on every game with
     // an intro): it waits on the page's own marks.
     if (await page.evaluate(() => "__yard" in window)) await still(page);
-    else await page.waitForFunction((was) => document.body.getAttribute("data-page-over") !== was && document.body.getAttribute("data-busy") === "false", over);
+    else await page.waitForFunction((before) => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}` !== before && document.body.getAttribute("data-busy") === "false", was);
   }
 }
 const legal = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
@@ -336,6 +339,13 @@ test("a run recorded as a player's page records it: kept in the browser and sent
   await page.locator('[data-control="new-run"]').click();
   await page.locator('[data-control="start"]').click();
   await pastPanels(page);
+  // The first fight: where the run opens between fights (a run on a map opens on the map), the page's first enabled
+  // action until a fight opens.
+  for (let i = 0; i < 50 && (await kind(page)) !== "fight"; i++) {
+    await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
+    if ((await kind(page)) === "fight") break;
+    await page.locator("[data-action-key]:not([disabled])").first().click();
+  }
   // The first fight played to its end by its own controls: the first enabled action, until the page is no longer a fight.
   for (let i = 0; i < 200; i++) {
     await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");

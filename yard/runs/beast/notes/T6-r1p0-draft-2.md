@@ -1,0 +1,24 @@
+# T6 r1 p0 draft-2 notes
+
+- Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics (branch yard/beast/T6).
+- Late notes read at start: LN6..LN16. LN16 (T6): scratch in a folder named beast-T6-r1-draft-2; gate check with --runs to it; painted (one batch at a time, <=3 at once) or built; say which and why.
+- Direction: research look.md direction B (institutional green); seats draft-1/draft-2 take A/B by order, draft-codex its own (no late note names seats). Painted, not built: the theme is not a block game; the Beast's face carries him (synthesis 4), and a flat cartoon line with code-drawn flat grounds holds together.
+- Design fixed in scripts/jobs.py before any other seat's work was seen: Beast plum-violet shaggy fur, pale grey too-small jumpsuit, hot magenta-pink chalk and tags (his one colour); Porter in dove grey with slate-blue cuffs; bottle-green ink line, no black.
+- Blindness slip: a `pgrep -fl` to check for other batches printed draft-1's running prompts (cyan palette, cream-fur Beast, lemon chalk, violet Porter). My jobs were already written; nothing changed after. turns.py now reads pids only.
+- Stage 1 (10 jobs) launched via scripts/turns.py, log in scratch beast-T6-r1-draft-2/stage1.log.
+- Stage 1: sheets (Beast, Porter), idles (moth, guard, dog, Nan), relics (trophy, keys, cap) all good on first try; looked at each. Moth came with a dark glow in its alpha: sprites.py clears dark low-alpha pixels.
+- Scripts in art-runs/yard-beast/style/draft-2/scripts: jobs.py, turns.py, sprites.py, kit.py (drawn grounds + interface), compose.py, measure_refs.py, contact.py. Stage 2 (15 jobs) queued behind stage 1.
+- Late notes re-read: LN6..LN16, nothing new.
+- card.counting v1 rejected on looking: the tool gave the Counting Man pink chalk (in hand and a pouch) and pink tallies; pink is the Beast's alone. Prompt now says scratched grey tallies, empty hands, no pink; redo queued after stage 2. v1 kept in review/rejected/.
+- Run plan and home screens rewritten (irregular rooms, only the three doors in reach show what is behind them, his cell with tallies, bunk, camera, the door with no lock; Nan in Cell One's doorway with her shadow).
+- Stage 2 turns 0-2 in: Beast idle/attack/hit hold his face, horns, chalk and patch; Porter idle holds his sheet; moth/guard/dog poses good. Looked at each.
+- sprites.py now: clears only a far glow (the moth's), keeps ink antialiasing; holds the Beast's pink off other figures (moth and dog mouths/ears, Nan's clasp: 800-9000 px each to dusty mauve).
+- Screens: panel made neutral grey-green (was saturated emerald, screens held 1.3-1.5 hues); cage bars mid steel; cage tag out of the mask; Cell One doorway lit so Nan reads. Yard plate quieted (mesh/rain) 12.9% -> 4.8% figure band.
+- Gate (`yard check --stage T6 --runs scratch/gate`): both checks fail 'beast has no art run on disk' (manifest names no art: the synthesis names the kept style). Expected for a draft.
+- Late notes re-read: LN6..LN16.
+- Stage 2 turn 3 in: card.cage (comic far, the Beast caging a moth down a long green hall) and card.prize (pink rosette to a clerk in a drawer) good; dog hit good. Porter moved into the gate (x .88).
+- Doc draft written through section 8 at docs/yard/beast/style/draft-2.md; sections 9-13 wait for the last pictures and measures.
+- Stage 2 done, 15 of 15, no failures. Intro panel (cell, tallies, camera, Ruth with tray and binder), Act 1 close panel (chalking the Counting Man's door, Ruth with the book), card.carry (rain, the gate) all good; the Beast holds across all nine of his pictures. Faults seen: two chalk sticks behind his ear in the close panel; the dog's inner ear hot pink on card.carry (cards are not held in code). Counting redo (stage3) running.
+- card.counting redo blocked by the tool's output moderation (flagged 'sexual': the first take was a huge backside). One more try framed chest-up from behind; if blocked, v1 with its pink held in code.
+- Counting card retaken (chest-up from behind, no pink): good. Final compose, finals, measures and art check run; fixes for outline (grey concrete, dead far strip, lilac Cell One, whole-alpha mask) and grout/paper quieting applied.
+- Doc complete (sections 1-13). Report written at run/results/T6/r1/p0/draft-2.md. Late notes at last read: LN6..LN16 (11 rows).

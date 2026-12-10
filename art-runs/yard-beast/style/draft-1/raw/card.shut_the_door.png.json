@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/card.shut_the_door.png",
+ "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from across a bright open-plan office with cream walls, sage filing cabinets and a grey-blue carpet under flat strip lights: a row of heavy slate-blue shelter doors along the far wall, and beside each door a small screen showing a tiny shaggy plum-violet figure waving. Office workers in pale shirts hurry into the shelters and pull the heavy doors shut behind themselves.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nA few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no screens with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "99ef8db95747ff7fe2eedd46c713569ba4784a26ae2330343e429f25086507bb",
+ "generation_id": "0813b119-bdd9-40f6-acef-a5b2b394c49a",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-12-03-01a26082-ee29-7c31-9405-08bf44cbf8e9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26082-ee29-7c31-9405-08bf44cbf8e9/exec-2d42a948-9747-4a27-bf18-e60debd2598e.png",
+ "wall_seconds": 53.8,
+ "tool_seconds": 35.5
+}

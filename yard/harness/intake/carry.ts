@@ -1,11 +1,13 @@
-// Which stages' briefs carry a ledger row held by a brief line (DESIGN 1.4, step 4; the wave 3a record's open item).
-// Before this, every brief printed every such row: a G4 brief carried 26, most of them for story beats and art tools.
-// Now a row is carried by the stages intake bound it to, in `carry.json`, and by no other.
+// Which stages' briefs carry a ledger row's line (DESIGN 1.4, step 4; 1.5): a row held by a brief line, and a row told
+// while it waits for its check (BRIEF 5.27; the HN check, 2026-12-10: a kept remark of one game reached the next game's
+// briefs only once a harness unit built its check). Before the map, every brief printed every brief-held row: a G4 brief
+// carried 26, most of them for story beats and art tools. Now a row is carried by the stages intake bound it to, in
+// `carry.json`, and by no other; a row a check holds keeps its entry, and its line stays where its check does not run.
 //
 // A row held by a brief line and missing from the map is carried by every brief, as before, so nothing is dropped
-// silently; the tests hold that every such row of the ledger has its entry.
+// silently; a told line is carried only where named. The tests hold that every such row of the ledger has its entry.
 
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { StageId } from "../graph.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
@@ -28,18 +30,30 @@ export function readCarry(file = CARRY): Carry {
   return out;
 }
 
-let kept: { readonly file: string; readonly mtime: number; readonly carry: Carry } | null = null;
-
-/** Whether a brief of `stage` carries the row. Read once a process while the file is unchanged. */
-export function carries(rowId: string, stage: StageId, file = CARRY): boolean {
-  const mtime = existsSync(file) ? statSync(file).mtimeMs : 0;
-  if (kept === null || kept.file !== file || kept.mtime !== mtime) kept = { file, mtime, carry: readCarry(file) };
-  const e = kept.carry[rowId];
-  return e === undefined || e === "every" || e.includes(stage);
+/**
+ * Whether a brief of `stage` carries a row's line: where its entry names. A brief line with no entry is carried by every
+ * brief, as before, so none is dropped silently; a line told while a row waits, and a row a check holds, only where named.
+ */
+export function carriedAt(carry: Carry, r: LedgerRow, stage: StageId): boolean {
+  const e = carry[r.id];
+  if (e === undefined) return lineOf(r) !== null && !(r.holder.kind === "pending" && r.holder.told !== undefined);
+  return e === "every" || e.includes(stage);
 }
 
-/** Whether a row is held by a brief line, bound or pending. */
-export const briefHeld = (r: LedgerRow): boolean => r.holder.kind === "brief" || (r.holder.kind === "pending" && r.holder.then.startsWith("brief:"));
+/**
+ * The line a brief carries for a row, or null: a brief line, bound or pending as one, or the line a row waiting on a
+ * check or a default is told meanwhile (schema.ts `told`).
+ */
+export function lineOf(r: LedgerRow): string | null {
+  const h = r.holder;
+  if (h.kind === "brief") return h.line;
+  if (h.kind !== "pending") return null;
+  if (h.then.startsWith("brief:")) return h.then.replace(/^brief:/, "").replace(/ \| observation:.*$/, "");
+  return h.told ?? null;
+}
+
+/** Whether a row is held by a brief line, bound or pending, or told by one while it waits. */
+export const briefHeld = (r: LedgerRow): boolean => lineOf(r) !== null;
 
 /** Adds or replaces entries, written whole and renamed into place. */
 export function writeCarry(entries: Carry, file = CARRY): void {

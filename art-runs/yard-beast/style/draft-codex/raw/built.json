@@ -1,0 +1,357 @@
+{
+ "renderer": "59596648024d",
+ "px": 17.4005,
+ "pictures": {
+  "bg.cells.hall": {
+   "sha": "7cd1b1eb99818234a9a179a5f991333d90d8cb10a6e1cb664532d2a8db2fb376",
+   "from": "scenes/bg.cells.hall.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 941
+  },
+  "card.enormous_tip": {
+   "sha": "d87866652f56df045f06acf848991c5cce1a9241fa4047d47a652c8cff3c9bc3",
+   "from": "scenes/card.enormous_tip.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 512
+  },
+  "card.hundred_days": {
+   "sha": "15fc5f36f3c0d9674f8b30a98873dfa5e9b43e8e0f927854e319b64752cd4d13",
+   "from": "scenes/card.hundred_days.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 512
+  },
+  "card.last_to_leave": {
+   "sha": "68d6d41700e45adf09b847fb61cd3fbb72b740503395ca18f93b497765b9bbc1",
+   "from": "scenes/card.last_to_leave.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 512
+  },
+  "char.fence_walker.attack": {
+   "sha": "6e08c9fb48062a5a6164e8956521a816fe17623a8f6730b040742e8492deec38",
+   "from": "figures/fence_walker.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 522.63,
+   "below": 0,
+   "height": 798
+  },
+  "char.fence_walker.contact": {
+   "sha": "0923fc99083671e5a693d97fc4addfacd58d1a70ed1808965243af9bd08d6ec1",
+   "from": "figures/fence_walker.vox",
+   "pose": "contact",
+   "facing": "left",
+   "feetX": 522.63,
+   "below": 0,
+   "height": 798
+  },
+  "char.fence_walker.defeat": {
+   "sha": "47d6826c586dff9786845c1c44cb9125900526cd3ef9121068584b82fc492831",
+   "from": "figures/fence_walker.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 187.3,
+   "below": 0,
+   "height": 696
+  },
+  "char.fence_walker.hit": {
+   "sha": "f4007a029e61bc702e9af8d896e47eeed796ad505b74ea2bb5504c374f53ce76",
+   "from": "figures/fence_walker.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 393.19,
+   "below": 0,
+   "height": 847
+  },
+  "char.fence_walker.idle": {
+   "sha": "0e69d125371488976646209967c46cb7202042e32ffa5f34c868972e3e96f678",
+   "from": "figures/fence_walker.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 506.11,
+   "below": 0,
+   "height": 830
+  },
+  "char.fence_walker.recover": {
+   "sha": "a3c772e4ebf239521b5fc9a10acb0b66ac5a7d5a4a896bbad08343594746f871",
+   "from": "figures/fence_walker.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 589.37,
+   "below": 0,
+   "height": 846
+  },
+  "char.hall_moth.attack": {
+   "sha": "caa209b002afb39b3cc20ffa0d0c53a2847d703c06d61786160cb9845e7f5d7f",
+   "from": "figures/hall_moth.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 274.08,
+   "below": 0,
+   "height": 662
+  },
+  "char.hall_moth.contact": {
+   "sha": "6067a1db4a8bf5c5b4cb7a86bf920eebf9a41bb67fbe9bd10164292b86813d28",
+   "from": "figures/hall_moth.vox",
+   "pose": "contact",
+   "facing": "left",
+   "feetX": 230.66,
+   "below": 0,
+   "height": 411
+  },
+  "char.hall_moth.defeat": {
+   "sha": "cf500a7350606b4a72f39745153c07b6b941954676628c11885ede4aca73e89d",
+   "from": "figures/hall_moth.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 327.04,
+   "below": 0,
+   "height": 376
+  },
+  "char.hall_moth.hit": {
+   "sha": "f08ba4972cc524881e107bf265cbfc938e2427128710d0a87c8455873aa60dd7",
+   "from": "figures/hall_moth.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 420.67,
+   "below": 0,
+   "height": 392
+  },
+  "char.hall_moth.idle": {
+   "sha": "e0ef55ad668f9967eb33b7c7b6ee233171bc72624ce627164b29091d1df09231",
+   "from": "figures/hall_moth.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 415.48,
+   "below": 0,
+   "height": 490
+  },
+  "char.hall_moth.recover": {
+   "sha": "3b935cc8a29bbf8c6b4bb2ca00739edd2091077dda5154ec0c6fa1d0ed398aab",
+   "from": "figures/hall_moth.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 414.27,
+   "below": 0,
+   "height": 516
+  },
+  "char.office_guard.attack": {
+   "sha": "648b606679688b3cee78c78da806e0e4e04d21bf1764ee0c35d546b5191dc129",
+   "from": "figures/office_guard.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 221.53,
+   "below": 0,
+   "height": 576
+  },
+  "char.office_guard.contact": {
+   "sha": "4e9c05838ebb364721d27340e585e41fa8c118ff0e32838f611f758b393b162c",
+   "from": "figures/office_guard.vox",
+   "pose": "contact",
+   "facing": "left",
+   "feetX": 221.53,
+   "below": 0,
+   "height": 612
+  },
+  "char.office_guard.defeat": {
+   "sha": "e162082e231e542250dcda550f1d33dcd15435770cbf809be2cdb37623c70aac",
+   "from": "figures/office_guard.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 232,
+   "below": 0,
+   "height": 396
+  },
+  "char.office_guard.hit": {
+   "sha": "2b4c4b1bc4ba756f6d13a475f3486425feaf95117a1d91c7d16900a8d4191253",
+   "from": "figures/office_guard.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 212.34,
+   "below": 0,
+   "height": 536
+  },
+  "char.office_guard.idle": {
+   "sha": "b05c8c3879db97100ccdfddeae2f06230a9e5d0a8b2b10d4abe8970b68f6d4a4",
+   "from": "figures/office_guard.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 232,
+   "below": 0,
+   "height": 570
+  },
+  "char.office_guard.recover": {
+   "sha": "8ed7a17198bfcc71342b26a9500fbe7af834995962033278ec98800aa08932ff",
+   "from": "figures/office_guard.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 232,
+   "below": 0,
+   "height": 592
+  },
+  "char.player.attack": {
+   "sha": "9ce229268ff203060b3d385dfeca7bd548d88f0193f5c58ac034592e6c2ae372",
+   "from": "figures/player.vox",
+   "pose": "attack",
+   "facing": "right",
+   "feetX": 546.65,
+   "below": 0,
+   "height": 715
+  },
+  "char.player.contact": {
+   "sha": "3937fa879a1986c71b54a843a090912af9e26b5c7313ec762c66e2935190a7d8",
+   "from": "figures/player.vox",
+   "pose": "contact",
+   "facing": "right",
+   "feetX": 546.65,
+   "below": 0,
+   "height": 710
+  },
+  "char.player.defeat": {
+   "sha": "4b051b0e5431d233ba4b948a583e40bb506a7016c1abe2373954afd581e211ca",
+   "from": "figures/player.vox",
+   "pose": "defeat",
+   "facing": "right",
+   "feetX": 533.77,
+   "below": 0,
+   "height": 717
+  },
+  "char.player.hit": {
+   "sha": "e572100ae5dbebe2bd5f5e7120375e49bbe20cbdf59ba8aefb48c6988c55718e",
+   "from": "figures/player.vox",
+   "pose": "hit",
+   "facing": "right",
+   "feetX": 504.73,
+   "below": 0,
+   "height": 780
+  },
+  "char.player.idle": {
+   "sha": "db5c49f9ddc1a0e4d1813f8db054c0f6dcc234a1b06c1fe045d60c34a99ea802",
+   "from": "figures/player.vox",
+   "pose": "idle",
+   "facing": "right",
+   "feetX": 501,
+   "below": 0,
+   "height": 790
+  },
+  "char.player.intro": {
+   "sha": "35203a145a8580b4a46e4d162d411ca4333a1b78b979a9ea2e8d52e8c5a8efba",
+   "from": "figures/player.vox",
+   "pose": "intro",
+   "facing": "right",
+   "feetX": 523.28,
+   "below": 0,
+   "height": 697
+  },
+  "char.player.recover": {
+   "sha": "1a819a8449d9b12472c5dbe213c229609d032ec18f00153c7196664cff9ba173",
+   "from": "figures/player.vox",
+   "pose": "recover",
+   "facing": "right",
+   "feetX": 501,
+   "below": 0,
+   "height": 765
+  },
+  "char.trader.idle": {
+   "sha": "20b200ce2a9c354cf6dc23918c400983d3738d333e386c5aa74d448e8d9a0a4a",
+   "from": "figures/trader.vox",
+   "pose": "idle",
+   "facing": "right",
+   "feetX": 104.42,
+   "below": 0,
+   "height": 395
+  },
+  "char.villain.attack": {
+   "sha": "b2c2550ee31d9758f09ab732ba3bffee9534f0c0951e18dcb80343906f620ae3",
+   "from": "figures/villain.vox",
+   "pose": "attack",
+   "facing": "left",
+   "feetX": 156.81,
+   "below": 0,
+   "height": 489
+  },
+  "char.villain.contact": {
+   "sha": "ea4f6d5ad25bd26f331ff89f9b8960d67c783f1919f274ed344fc622102bc7eb",
+   "from": "figures/villain.vox",
+   "pose": "contact",
+   "facing": "left",
+   "feetX": 156.81,
+   "below": 0,
+   "height": 489
+  },
+  "char.villain.defeat": {
+   "sha": "4d7e325b58a1f4a3d09c925225105cc16735b918a7f0cd35f9b2ab79b27fa13e",
+   "from": "figures/villain.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "feetX": 156.81,
+   "below": 0,
+   "height": 492
+  },
+  "char.villain.hit": {
+   "sha": "df90b1f3169b34ed11b2714ceda5efd28a7e5428c38af98dc8fc6bbfbb2365f3",
+   "from": "figures/villain.vox",
+   "pose": "hit",
+   "facing": "left",
+   "feetX": 156.81,
+   "below": 0,
+   "height": 493
+  },
+  "char.villain.idle": {
+   "sha": "8172156ae5913c83d108d9e1f098094ff57f7afdcb196685da2436c50a86f4b0",
+   "from": "figures/villain.vox",
+   "pose": "idle",
+   "facing": "left",
+   "feetX": 156.81,
+   "below": 0,
+   "height": 490
+  },
+  "char.villain.recover": {
+   "sha": "a5119ccd5914ed2d77f1ab17993934b3ef8ff579f30cc6c19b137a979b03281c",
+   "from": "figures/villain.vox",
+   "pose": "recover",
+   "facing": "left",
+   "feetX": 156.2,
+   "below": 0,
+   "height": 489
+  },
+  "panel.intro_1": {
+   "sha": "3a57900280a943544a7df24f33aebdb839df5d09f1d0d09b92b0ca7234a12e07",
+   "from": "scenes/panel.intro_1.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 941
+  },
+  "panel.stair": {
+   "sha": "462f5a14aa2c4ad928fdc9ba87d4b7ef731f823c2bdd4baee2794c0a33714e9b",
+   "from": "scenes/panel.stair.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 941
+  },
+  "panel.stair_figures": {
+   "sha": "92b2bf240d0de97fccba86bc5008b748c698935ab6658574f01326ae1a832a57",
+   "from": "scenes/panel.stair_figures.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 445
+  },
+  "relic.keys_to_nothing": {
+   "sha": "cef2b6d9e056ff338a292c1c7a90f915466010d5c5546630ecdaad13f94ed2d9",
+   "from": "scenes/relic.keys_to_nothing.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 524
+  },
+  "relic.runner_up_cup": {
+   "sha": "413cfa4d5237fe9a29dec1afa4af210602653ab471d9acff981efe773ac17895",
+   "from": "scenes/relic.runner_up_cup.scene",
+   "pose": null,
+   "facing": "right",
+   "height": 430
+  }
+ }
+}

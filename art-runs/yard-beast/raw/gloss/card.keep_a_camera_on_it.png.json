@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/card.keep_a_camera_on_it.png",
+ "prompt": "The reference images show the people in this picture: the first shows the Beast, a huge shaggy monster; the second shows a hall moth, a moth as big as a dog. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from across a long bright hall of cells, a small plain cream-white security camera of the bullet kind, with a round slate-blue lens and its short steel wall bracket broken off at the end and still on it sits on top of a small square cage of thick pale steel bars, its lens pointed down at a hall moth as big as a dog inside the cage, who glares up at it, miserable; a hot magenta pink paper tag hangs from the cage. Behind them the Beast, grinning, waves at the camera with both hands. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors, and white strip lights\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.hall_moth.idle.png",
+   "sha256": "9c9fd052e1ab3e7c80b36ceed100a8550b4516ad77ced2c431959ad3cc33162b"
+  },
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.player.png",
+   "sha256": "05855b76876fa6f6ceb9721654fd637507a333b7b7ef61d8e74be0693bddf679"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "291e55f9731f7d417bd6ac0bcfd37b84da3429363d166a105ca299a01bfe3703",
+ "generation_id": "b381bd7c-7b94-4b74-aeda-c95d7c89adcd",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-14-40-01a26085-55a3-7793-8d56-b08ec83551a7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26085-55a3-7793-8d56-b08ec83551a7/exec-ff73aadb-f2f1-452d-942c-72a63b5d3f22.png",
+ "wall_seconds": 49.1,
+ "tool_seconds": 23.1
+}

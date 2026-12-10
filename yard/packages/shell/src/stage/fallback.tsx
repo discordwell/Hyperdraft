@@ -1,5 +1,6 @@
 // The stage without WebGL: the backdrop as an image (the same drawing the WebGL stage rasterizes), the figures as
-// images on their shadows in their rest pose, darker for a bystander or a waiting figure and rimmed past the light, the
+// images on their shadows in their rest pose (a figure down in its defeat pose, where it has one), darker for a
+// bystander or a waiting figure and rimmed past the light, the
 // light under who acts, and the shade under the bottom band. It does not move. Input never waits on it.
 
 import type { CSSProperties } from "react";
@@ -31,7 +32,8 @@ function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
  */
 function Figure(props: { readonly f: StageFigure; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly lit: boolean; readonly pool: StageTable["pool"]; readonly inline?: boolean }) {
   const { f, tokens } = props;
-  const rest = props.table.poses(f.art)[0] ?? "idle";
+  const poses = props.table.poses(f.art);
+  const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
   const picture = props.art.figure(f.art, rest);
   const drawn = picture === null ? props.art.standIn(f.art)(STAND_IN_BOX) : null;
   const src = picture ?? svgUrl(drawn!);

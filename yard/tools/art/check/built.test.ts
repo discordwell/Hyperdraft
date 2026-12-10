@@ -75,7 +75,7 @@ describe("each built plant is caught by art.built", () => {
     const h = await openHarness(join(REPO, "yard/harness"));
     expect(h.registry.refused.filter((r) => r.id.startsWith("art."))).toEqual([]);
     const check = h.registry.checks.get("art.built")!;
-    expect(check.plants).toEqual(["art.built-off-baseline", "art.built-idle-again", "art.built-recolour"]);
+    expect(check.plants).toEqual(["art.built-off-baseline", "art.built-idle-again", "art.built-recolour", "art.built-stale"]);
     const game = await loadGame("four-dollars");
     const plan = await loadPlan("four-dollars", game);
     const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -116,5 +116,11 @@ describe("each built plant is caught by art.built", () => {
     const v = await run("art.built-recolour");
     expect(v.state).toBe("fail");
     expect(paths(v)).toContain("hound+prowler");
+  }, 300_000);
+  // Regression (ask T6-built-skip, 2026-12-10): a record naming a model renamed since threw ENOENT out of the check.
+  it("a batch whose prowler was renamed after it was built: a fault naming the model, never a throw", async () => {
+    const v = await run("art.built-stale");
+    expect(v.state).toBe("fail");
+    expect(JSON.stringify(v)).toContain("figures/prowler.vox is no longer in");
   }, 300_000);
 });

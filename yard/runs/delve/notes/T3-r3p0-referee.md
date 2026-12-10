@@ -1,0 +1,35 @@
+# T3 r3 p0 referee: notes
+
+- Started. Read worker.md, the brief, late-notes (LN1 to LN61 at this read), revise.md of this round.
+- Lane: yard-trunk-lanes/gameplay. Gate words read in harness/graph.ts (three parts: contract fits; three or more growth systems; risk module writes none of the defining module's state).
+- Next: r2 referee report, the synthesis document in the lane with its r3 folder, the story (T2 r3) and style (T6 r5), the balance read, asks to gameplay.
+- Late notes re-read before this append: LN1 to LN61, none new.
+- Read: r2 referee report, verdicts/T3.json, the mechanic's document (top to section 12, 13.12, 16 to 19), results-r3.json, probe.patch, run.sh, the revise's notes, the ledger's rows.
+- Checked results-r3.json against the document's round 3 tables: every number I compared agrees (candidates, first minute, drafted decks, light, first hand, the unmended rows). Two table rows cite arms run with `driveBeside` true (s-b2p1, s-left2) beside twins without it (t-b2p1, t-left2); the document prints the twins' numbers.
+- Scratch copy of the lane's yard/ (my scratchpad, t3r3ref/copy) with probe.patch: it applies clean. trace.ts 1000290 under the rule prints example-r3.txt byte for byte. row.ts gives 9.1's rows: Cairn, wall, Drive Home 40 then Swing Through, Drive Home 40 and 40, won on turn 2 at 70; Pick, Pick, Drive Home, wall: 5, 5, 5, three snaps, Wren 46.
+- Thought so far: the rule answers LN44 on its letter (the count is things standing; no card laid before feeds it). Whether it "stops being free" is not shown: the starter holds the things, the first hand deals two, the bare starter wins the same, the first fight's order share fell, and the one partner deck (Fold) lifts the same as built (+9.2) as under the rule (+8.6). Brace is not a partner.
+- Next: my own run of the first minute on a second seed pool, as built and round 3.
+- Late notes re-read before this append: LN1 to LN61, none new.
+- My runs (scratch copy, one slot of the worker lock each, dev and confirm seeds, never frozen):
+  - First minute, fork fell-turn's runner, Hard. Dev 20 seeds reproduces the revise exactly: as built 47.9% / 2.7%, round 3 45.3% / 2.4%; first fight with the starter 45.9% then 33.7%; Tor 85% then 90%.
+  - The same on confirm seeds 0 to 99 (3,500 fights, about 13,000 turns): as built 47.1% / 2.8%, round 3 45.2% / 2.6%; first fight with the starter 49.9% then 41.3%; Tor 78% then 93%. So the order line holds on a second pool, by 0.4 of a point, and the fall of about 2 points is real.
+  - Drive Home's count in the first fight (my count.ts: the run's first fight, bare starter, reference player, Hard, dev 0 to 199). Round 3: 507 fires, 391 at 5 times its size (two things standing), 116 at 3 times (one), none at its size alone, none higher. As built: 517 fires at 2, 3, 4, 5 times (23, 190, 177, 127). Mean 4.54 times against 3.79. Both win 198 of 200.
+  - The light below the meadow with the mended leaf (standCap 0.5), dev 20 seeds. Unmended rows reproduce the revise exactly. Mended: the Old Country never laid 54.8 health, 71.5% won; as built laid 25.4%, 54.9, 71.0%; round 3 laid 70.8% (decks 54.2, 45.8, 83.3), 55.1, 72.1%. The caves: never 33.7; as built 56.4% laid, 31.2; round 3 68.9% laid, 30.1.
+- Read: the balance read (READ.md), the story's sections 5, 6, 7.4, 11, 12, 15, the story referee's readings (its reading 9: the pack's keys keep the old story's names; overrule at the mechanic stage), T6 r5's report, the packet's dark rule, the asks, the contract's scales member, the routes unit's note (HJ) and its reading of delve as built.
+- Found: the routes measure LN44 names was not run by the revise. Its base is the starter less its scalers, which keeps the Cairn and the wall: the things the new Drive Home counts. Running it now on the scratch copy, as built then under the rule.
+- Late notes re-read before this append: LN1 to LN61, none new.
+- The routes measure (pnpm discover:routes --game delve --scales <stand-in> --runs 0 --workers 2; the harness's own, 48 fights an arm, the pilot t2, the line read from targets.ts by the tool), on my two scratch copies:
+  - As built (the HJ stand-in): Drive Home self-starting, alone 2.94 [2.73, 3.16] with two copies added, among filler 2.37 [2.28, 2.46], with partners 39.23 (Temper x3). Temper's partners: Sledge, Set a Prop. Agrees with the HJ note's reading of delve.
+  - Round 3's rule (tuning defaults set to builtAll, 2, lampFreeAll; the stand-in's Drive Home reading "things standing on the course"): Drive Home self-starting, alone 2.60 [2.38, 2.80], among filler 2.60 [2.49, 2.69], with partners 47.05 (Temper x2). Temper's partners are now Drive Home x3. Routes: "Drive Home + Temper", one, self-starting. Separate arranged routes: 0.
+  - So by the measure LN44 names, the new Drive Home clears the line among filler, where the old one read under it among filler. The base the measure adds it to is the starter less its scalers, which holds the Cairn and the wall.
+- The third game has no mechanic yet (its T3 is pending), so "another game of this yard" is Four Dollars alone.
+- Next: write the report.
+- Late notes re-read before this append and before finishing: LN1 to LN61, none new.
+- Report written: run/results/T3/r3/p0/referee.md. Five findings (worst 7, 5, 4, 3, 2), ten readings, nine open items.
+- Checked before finishing: the routes measure's pool takes the worker lock itself (packages/discover/src/pool.ts); the text game's text.ts lists no foe's moves; a lost move leaves the pattern's cursor running (core ops/changeIntent.ts, rule 56).
+- How to remake my numbers: copy the lane's yard/ to a scratch folder as r3/run.sh says, apply probe.patch, put the r3 probe scripts in yard/probe/.
+  - First minute on a second pool: in fm.ts read the pool's name from POOL in place of "dev"; POOL=confirm node probe/locked.ts 1 -- node probe/fm.ts --difficulty hard --seeds 100 [the rule's four --set].
+  - Drive Home's count: a script that plays each run's first fight with the reference player (as trace.ts does) for dev seeds 0 to 199 on Hard and, for each "Drive Home fires" line of the narration, divides the next line's "takes N" by the size at the tier named (stone 5, bluesilver 8).
+  - The light with the mend: node probe/locked.ts 1 -- node probe/light.ts --seeds 20 --set tuning.mech.course.standCap=0.5, with and without lampFreeAll=true, and with dead=["delve_lamp"].
+  - Routes: node packages/discover/bin/routes.ts --game delve --scales <stand-in>#scales --runs 0 --workers 2 --out <scratch>/routes.json; for the rule, a second copy whose tuning.ts defaults are driveCounts builtAll, drivePer 2, driveLeaf 0, lampFreeAll true, and a stand-in whose "follow" line reads "course:things standing on the course".
+- State at the end: I wrote this notes file and the report, nothing else. No code, document or ask changed. Nothing committed. No process left. The two scratch copies are in my session's scratchpad and can be thrown away.

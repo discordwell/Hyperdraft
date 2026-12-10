@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/card.do_not_hide.png",
+ "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: close up at the dark end of a block of cells, seen from behind and from the chest up, a huge, stooped, grey-green figure, broad and heavy with rounded shoulders, stands with its face pressed to the wall and its forehead resting on its bent arm, the way a child counts in hide and seek; only its back and shoulders are seen, never its face. The wall is pale green tile with rows of tally marks scratched into it in pale grey. One strip light flickers above it. The dark around it is a deep green. There is no pink anywhere in this picture.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "964123f3bfe81f803dcc264ce41d10d442add60d61772dbe1ff7c04a00265e74",
+ "generation_id": "e3a57875-0e8d-4bd7-9a11-7ba32a22cc89",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-33-27-01a25fba-cbe4-7421-80fe-d4ff62b1e811.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fba-cbe4-7421-80fe-d4ff62b1e811/exec-0b51c415-ca5f-4cf1-9160-a7abdf635dfb.png",
+ "wall_seconds": 39.0,
+ "tool_seconds": 20.6
+}

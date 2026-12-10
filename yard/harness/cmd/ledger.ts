@@ -15,6 +15,7 @@ import type { Graph, LedgerReport, Sources } from "../ledger/check.ts";
 import { DESIGN_READINGS, heldAs, ledgerCheck } from "../ledger/check.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
 import type { Registry } from "../checks/registry.ts";
+import { readCarry } from "../intake/carry.ts";
 
 export const about = "check: the ledger as a test; every row held, no † a gate or a band (DESIGN 3.8)";
 
@@ -88,6 +89,8 @@ export function printReport(report: LedgerReport, registry: Registry, counts: { 
   console.log(`holders: ${tally(rows, (r) => r.holder.kind)}`);
   console.log(`held as, bound or pending: ${tally(rows, (r) => becomes(r, registry))}`);
   console.log(`pending: ${pending.length}${pending.length ? ` (${tally(pending, (r) => (r.holder.kind === "pending" ? r.holder.unit : ""))})` : ""}`);
+  const told = pending.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined);
+  if (told.length > 0) console.log(`told meanwhile, in the briefs of the stages they bear on: ${told.length} of the ${pending.length} pending`);
   console.log(`held by prose alone: ${proseAlone.length}${proseAlone.length ? ` (${proseAlone.map((r) => r.id).join(", ")})` : ""}`);
   if (report.ready.length > 0) console.log(`ready to bind, their check is registered: ${report.ready.map((x) => `${x.row} to ${x.check}`).join(", ")}`);
   if (report.stuck.length > 0) console.log(`waiting on a game's stage for a check, which no stage writes: ${report.stuck.map((r) => r.id).join(", ")}; bind each to a holder that exists: pnpm yard note --game <game> --bind <row> --held "<holder>"`);
@@ -115,9 +118,16 @@ export async function main(argv: readonly string[]): Promise<number> {
     sources,
     readings: DESIGN_READINGS,
   });
+  // A row told while it waits is carried where carry.json says; with no entry it is told to no stage (BRIEF 5.27). A
+  // harness with no carry map (a test's copy) is not read for it, and says so.
+  const carryFile = join(dir, "intake", "carry.json");
+  const carry = existsSync(carryFile) ? readCarry(carryFile) : null;
+  if (carry === null) console.log(`not checked: the stages a told row is carried to (${carryFile} does not exist)`);
+  const untold = carry === null ? [] : report.pending.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined && carry[r.id] === undefined);
   const fails = [
     ...missing.map((p) => `sources: cannot read ${p}`),
     ...report.fails,
+    ...untold.map((r) => `${r.id}: is told while it waits, and harness/intake/carry.json names no stage whose briefs carry it`),
     ...(values["zero-pending"] && report.pending.length > 0 ? [`pending: ${report.pending.length} rows wait on a unit; --zero-pending needs none`] : []),
   ];
   printReport(report, h.registry, { targets: Object.keys(h.targets).length, limits: Object.keys(h.limits).length });

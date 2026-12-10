@@ -10,7 +10,9 @@
 //      The last stage does not close while a late-note row is owed.
 //   3. Notes: a late-note row a result took is journaled; a row nobody took in one cycle is red (exit 1).
 //   4. Launch: each ready stage gets its lanes (`stage start`; a stage that holds them but no longer runs is parked
-//      on its branch), its briefs and one launch line. A job runs in the lane. A stop page is written here.
+//      on its branch), its briefs and one launch line. A job runs in the lane: its launch line is `--launched
+//      <stage>=job`, which starts it (run/job-start.ts), and its result is read once its process has exited. A stop
+//      page is written here.
 //   5. Report: STATUS.md, and one of: launches printed, waiting, at a stop, halted, finished.
 //
 // A stage with no lane (T0, the pages) is the session's own work on the trunk: it is gated where advance runs.
@@ -18,7 +20,8 @@
 // The session launches each line, records it, and runs advance again when anything returns:
 //
 //   pnpm yard advance --game <id>                          what runs next
-//   pnpm yard advance --game <id> --launched T2=<run id>   after launching a workflow (or T5=job, T0=session)
+//   pnpm yard advance --game <id> --launched T2=<run id>   after launching a workflow (or T0=session)
+//   pnpm yard advance --game <id> --launched T5=job        starts a job part in its lane and records it
 //   pnpm yard advance --game <id> --resume "<said>"        after the owner answers a halt (a `by hand` row)
 //   pnpm yard advance --game <id> --sent <key>             after sending a message to the owner it printed
 //   pnpm yard advance --game <id> --judged T1=pass --why "<what the session read>"
@@ -53,6 +56,7 @@ import type { Verdict } from "../checks/types.ts";
 import { openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
+import { forgetJob, jobPlanFile, jobStanding, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
@@ -87,7 +91,7 @@ import {
   writeState,
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
-import { LANES, readConfig, readRecord, sha, topOf } from "../run/lanes.ts";
+import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
 import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -432,7 +436,9 @@ function scrubber(o: AdvanceOptions): (text: string) => string {
   };
   try {
     const c = readConfig(o.repo);
-    for (const l of LANES) add(c.worktrees[l], `<the ${l} lane>`);
+    for (const r of everyLane(o.repo)) add(r.worktree, `<${r.game === o.game ? "the" : `${r.game}'s`} ${r.lane} lane>`);
+    for (const x of spares(o.repo)) add(x.worktree, `<a spare ${x.lane} lane>`);
+    add(c.folder, "<the lanes' folder>");
   } catch {
     // no lanes on this machine yet
   }
@@ -457,8 +463,8 @@ function startInLane(o: AdvanceOptions, s: RunState, id: StageId): { readonly ok
   const said = (faults: readonly { code: string; path: string; message: string }[]) => faults.map((f) => `  ${f.code} ${f.path}: ${f.message}`);
   try {
     for (const lane of stageOf(id).lanes) {
-      const rec = readRecord(o.repo, lane);
-      if (rec.state !== "held" || rec.game !== o.game || rec.stage === id) continue;
+      const rec = readRecord(o.repo, o.game, lane);
+      if (rec === null || rec.state !== "held" || rec.stage === id) continue;
       const holder = s.stages[rec.stage];
       if (holder === undefined || BUSY.has(holder.status)) continue; // not this run's to move: stage start says who holds it
       const p = parkStage({ ...a, stage: rec.stage });
@@ -566,9 +572,10 @@ function lanesLine(o: AdvanceOptions): string {
   } catch {
     return "Lanes: none on this machine yet (`pnpm yard stage lanes --make <folder>`).";
   }
+  // The game's own lanes: no other game's stage holds one (lanes.ts).
   return `Lanes: ${LANES.map((l) => {
-    const r = readRecord(o.repo, l);
-    return r.state === "held" ? `${l} held by ${r.game === o.game ? r.stage : `${r.game} ${r.stage}`}` : `${l} free`;
+    const r = readRecord(o.repo, o.game, l);
+    return r === null ? `${l} not made yet` : r.state === "held" ? `${l} held by ${r.stage}` : `${l} free`;
   }).join(", ")}.`;
 }
 
@@ -691,6 +698,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     // from, and waits for ever (the second game's style, round 5, 2026-12-10).
     const work = st.work[st.part];
     if (runId === "job" && work !== "job") throw new Error(`--launched ${id}=job: ${id}'s part is ${work === undefined ? "not a job" : `a ${work}`}, launched as a workflow: give its run id`);
+    // And a job's part is no workflow's: the runner starts it on `=job` (job-start.ts).
+    if (runId !== "job" && work === "job" && st.status === "ready") throw new Error(`--launched ${id}=${runId}: ${id}'s part is a job, which the runner starts and waits for: --launched ${id}=job`);
     // A round so recorded before that refusal existed takes its workflow's run id in the wrong record's place.
     const mistaken = st.status === "running" && st.run === "job" && work !== "job";
     if (st.status !== "ready" && !okRevive && !mistaken) throw new Error(`--launched ${id}=${runId}: ${id} is ${st.status}, not ready${st.revive ? "" : " and not waiting on a revive"}`);
@@ -736,6 +745,25 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       let raw: unknown;
       let failedRows = 0;
       let wall = 0;
+      if (work === "job") {
+        // A job the runner started is read only once its process is gone (job-start.ts; L83); one that ended with no
+        // result is launched again, and continues from its chunks.
+        const planFile = jobPlanFile(dir, g.id, st.round, st.part);
+        const plan = readJobPlan(planFile);
+        let standing = jobStanding(plan, existsSync(file));
+        if (standing === "finishing" && (await waitGone(plan!, 15_000))) standing = "done";
+        if (standing === "running" || standing === "finishing") continue;
+        if (standing === "ended with no result") {
+          const t = tx();
+          forgetJob(planFile);
+          st.status = "ready";
+          st.run = null;
+          t.log("ready", `job-ended|${g.id}|r${st.round}|p${st.part}|${plan!.pid}`, { stage: g.id, round: st.round, part: st.part, work, role: st.role, what: `the job (process ${plan!.pid}) ended with no result; its output is in ${relative(dir, plan!.log)}, and it is launched again` });
+          commit(t);
+          moved = true;
+          continue;
+        }
+      }
       if (fileWork) {
         if (!existsSync(file)) continue;
         try {
@@ -1094,12 +1122,17 @@ function dropped(a: { readonly repo: string; readonly game: string; readonly sta
 
 function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, round: number, part: number, work: Work, role: string, why: string, index: BriefIndex, lane: string | null): Launch {
   const out = resultFile(dir, id, round, part);
-  // A job measures the stage's own code: it runs in the lane's tree.
-  const where = lane === null ? "" : `cd ${JSON.stringify(join(lane, "yard"))} && `;
-  if (work === "job") return { stage: id, round, part, work, role, line: `${where}pnpm yard job ${id} --game ${run.game} --round ${round} --out ${out}`, then: `pnpm yard advance --game ${run.game} --launched ${id}=job` };
+  // A job measures the stage's own code: it runs in the lane's tree. The runner starts it and waits for it (job-start.ts):
+  // the session records the launch, which starts it, and no line of the job's is run in the background by hand.
+  if (work === "job") {
+    const cwd = lane === null ? YARD : join(lane, "yard");
+    const plan = { stage: id, round, part, cwd, argv: [join(cwd, "harness", "bin", "yard.ts"), "job", id, "--game", run.game, "--round", String(round), "--out", out], out, log: join(dir, "results", id, `r${round}`, `p${part}.job.log`) };
+    planJob(jobPlanFile(dir, id, round, part), plan);
+    return { stage: id, round, part, work, role, line: `pnpm yard advance --game ${run.game} --launched ${id}=job`, then: `pnpm yard advance --game ${run.game}` };
+  }
   if (work === "session") return { stage: id, round, part, work, role, line: `the session: ${stageOf(id).title} (${why}); then write ${out}`, then: `pnpm yard advance --game ${run.game}` };
   if (!isShape(work)) throw new Error(`${id}: no launch line for ${work}`);
-  const { folder: briefs, agents, worker } = writeStageBriefs({ game: run.game, dir, id, round, part, role, shape: work, index });
+  const { folder: briefs, agents, worker } = writeStageBriefs({ game: run.game, dir, id, round, part, role, shape: work, index, repo: o.repo });
   return {
     stage: id,
     round,
@@ -1121,6 +1154,21 @@ export function printOut(out: AdvanceOut): void {
   for (const l of out.launches) console.log(`launch ${l.stage} r${l.round}${l.part ? ` part ${l.part + 1}` : ""} ${l.work} (${l.role}): ${typeof l.line === "string" ? l.line : JSON.stringify(l.line)}\n  then: ${l.then}`);
   for (const m of out.messages) console.log(`message to the owner: ${m.message}\n  then: pnpm yard advance --game ${out.game} --sent '${m.key}'`);
   console.log(`advance: ${out.standing}`);
+}
+
+/**
+ * Starts each job part `--launched <stage>=job` names, when its stage is ready with a planned job and it is not running
+ * already. A stage that is not ready, or not a job's, is left to `advance`, which refuses it or finds it recorded.
+ */
+export function startJobs(dir: string, ids: readonly StageId[], now: string): readonly string[] {
+  if (ids.length === 0 || !existsSync(join(dir, "state.json"))) return [];
+  const s = readState(dir);
+  return ids.flatMap((id) => {
+    const st = s.stages[id];
+    if (st === undefined || st.status !== "ready" || st.work[st.part] !== "job") return [];
+    const plan = startJob(jobPlanFile(dir, id, st.round, st.part), now);
+    return plan === null ? [] : [`started ${id}'s job in its lane (process ${plan.pid}, its output in ${relative(dir, plan.log)}); advance reads its result once that process has exited`];
+  });
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
@@ -1154,9 +1202,13 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   try {
+    // A job's launch starts it (job-start.ts): here, at the command's boundary, so a test that calls `advance` records
+    // a launch and starts nothing.
+    const runs = resolve(values.runs ?? join(YARD, "runs"));
+    for (const line of startJobs(join(runs, values.game), launched.filter(([, r]) => r === "job").map(([id]) => id), new Date(now).toISOString())) console.log(line);
     const out = await advance({
       game: values.game,
-      runs: resolve(values.runs ?? join(YARD, "runs")),
+      runs,
       repo: topOf(resolve(values.repo ?? YARD)),
       harness: resolve(values.harness ?? HARNESS),
       claude: resolve(values.claude ?? join(homedir(), ".claude", "projects")),

@@ -171,6 +171,8 @@ const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
 /** A killing blow's fall starts this long after the blow's own pause. */
 const KILL_GAP = 60;
+/** A figure with no defeat pose crumples over this long, from 60 ms past its fall's look (its squash and its lean). */
+const CRUMPLE_MS = 280;
 /** A hit figure's drawing keeps this far inside the stage's edge behind it, past its idle's sway. */
 const KNOCK_MARGIN = 3;
 
@@ -414,9 +416,14 @@ function channels(r: Rig): readonly Channel[] {
   return [r.slot, ...moves(r), r.drain, r.split, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha];
 }
 
-/** A figure's value at rest by its part in the picture. */
+/** A figure's value at rest by its part in the picture: a figure down stays in full colour. */
 function valueOf(kind: FigureKind): number {
   return kind === "bystander" ? VALUE.bystander : kind === "waiting" ? VALUE.waiting : 1;
+}
+
+/** How long a figure that stays down takes from its fall's start to lie still: its fall and hold, or its crumple. */
+function staysMs(falls: boolean, boss: boolean): number {
+  return falls && !boss ? FALL_MS + FALLEN_HOLD : (boss ? BOSS_FALL : 0) + CRUMPLE_MS;
 }
 
 /** A figure's own share of a move, 0.9 to 1.1 by who it is (one per `salt`): two of a kind never lunge alike. */
@@ -640,6 +647,8 @@ export class Director {
       r.rim.place(f.dark ? 1 : 0);
       r.height = f.height;
       r.feetY = y;
+      // A figure down from the start (a save opened mid-fight): already lying in its defeat pose, or crumpled.
+      if (f.kind === "down") this.lieDown(r);
       // At the start it stands there; later it comes into the picture, unseen in a cut's hold or fading in.
       if (!this.reduced && !this.snapped && this.placedOnce) {
         if (swap !== null) r.alpha.set(t, 0).set(swap, 1);
@@ -1586,9 +1595,12 @@ export class Director {
     if (this.light === who) this.light = null;
     const boss = r.weight === "boss";
     const falls = this.has(r, "defeat");
+    // A figure whose defeat is no death goes down and stays (DefeatLook `stays`); a flight still leaves.
+    const stays = how === "fall" && r.looks.defeat === "stays";
     if (this.reduced) {
       if (how === "fall") r.pose.cut(t, falls ? "defeat" : "hit");
-      r.leaveAt = t + beat.reducedHold;
+      if (stays) r.kind = "down";
+      else r.leaveAt = t + beat.reducedHold;
       return;
     }
     if (how === "flee") {
@@ -1635,6 +1647,11 @@ export class Director {
       r.tilt.to(at + 60, 220, -this.lv(6 * DEG), ease.out);
       this.dust(r, at + 160, 1.2);
     }
+    if (stays) {
+      // Down in colour where it fell, for the rest of the fight: nothing drains, fades or leaves.
+      r.kind = "down";
+      return;
+    }
     const goes = fall.goes;
     switch (r.looks.defeat) {
       case "ink":
@@ -1656,6 +1673,18 @@ export class Director {
     r.leaveAt = t0 + fall.gone;
   }
 
+  /** A figure down from the start: its defeat pose, or its hit pose crumpled, held still with no fall played. */
+  private lieDown(r: Rig): void {
+    if (this.has(r, "defeat")) {
+      r.pose.place("defeat");
+      return;
+    }
+    // As a fall crumples it: its hit pose, which a stand-in leans as the pose would.
+    r.pose.place("hit");
+    r.squash.place(0.12);
+    r.tilt.place(-this.lv(6 * DEG));
+  }
+
   /**
    * How long `who`'s going runs from its defeat beat's start until it is gone, in stage ms at Normal, as `defeat` runs
    * it: a killing blow's pause first where the fall lands on that blow (`kill`, the pause; null for none), then its fall,
@@ -1667,6 +1696,8 @@ export class Director {
     if (r === undefined || r.leaveAt !== null) return 0;
     if (this.reduced) return beat.reducedHold;
     if (how === "flee") return beat.walk;
+    // A figure that stays down holds the cut only until it lies still.
+    if (r.looks.defeat === "stays") return (kill === null ? 0 : kill + KILL_GAP) + staysMs(this.has(r, "defeat"), r.weight === "boss");
     return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;
   }
 
@@ -1693,11 +1724,11 @@ export class Director {
     return this.cut !== null && t < this.cut.swapAt;
   }
 
-  /** A bystander flinches when a hit lands within a figure's width of it. */
+  /** A bystander flinches when a hit lands within a figure's width of it; a figure down stays as it lies. */
   private flinch(v: Rig, t: number): void {
     if (this.reduced) return;
     for (const r of this.rigs.values()) {
-      if (r.kind === "fighter" || Math.abs(r.slot.at(t) - v.slot.at(t)) > v.height * 0.45) continue;
+      if (r.kind === "fighter" || r.kind === "down" || Math.abs(r.slot.at(t) - v.slot.at(t)) > v.height * 0.45) continue;
       const away = r.slot.at(t) < v.slot.at(t) ? -1 : 1;
       r.knock.set(t, 0).to(t, beat.flinch / 2, away * beat.flinchPx * this.scale(), ease.out).to(t + beat.flinch / 2, beat.flinch / 2, 0, ease.inOut);
     }

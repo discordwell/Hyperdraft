@@ -504,3 +504,84 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: T6 round 4's gate failed on one fault only, and it was the maintainer's: the stage's measuring job was recorded as launched while its launcher shell was still open, so the stage end counted that shell as a process the stage left running. Nothing in the packet answers it. Round 5's work is the seven findings of round 4's referee (run/results/T6/r4/p0/referee.md, 'Findings for a fixer'), and nothing else changes. Start no process that outlives your seat, and run the gate's check with --runs set to your scratch folder so no verdict file is left in the lane.
 - mark: instruction, kept
 - placed: T6
+
+## LN62
+
+- at: 2026-12-10T12:26:55.784Z
+- by: maintainer
+- rule: Round 4's work is the five findings of round 3's referee (run/results/T3/r3/p0/referee.md, 'Findings for a fixer'), worst first, and nothing else changes: above all finding 1, where the starter's scaler must read under the line among filler and over it with a partner by pnpm discover:routes run under the rule and printed in the document, with more than one arranged route (the owner on Drive Home, LN44: 'It just kind of happens').
+- mark: instruction, kept
+- placed: T3
+
+## LN63
+
+- at: 2026-12-10T17:01:00.248Z
+- by: maintainer
+- rule: Drive Home's reading by pnpm discover:routes holds at every one of the tool's seeds 1 to 12 on the written pool and not at its first draw alone (run/results/T3/r4/p0/referee.md finding 1), and the second and third arranged routes of LN44 are built here.
+- mark: instruction, kept
+- placed: A3
+
+## LN64
+
+- at: 2026-12-10T17:01:00.770Z
+- by: maintainer
+- rule: The reference player's leaf is built with the mend and the term the mechanic document's 16.1 lists, the document's three overstated sentences are corrected as run/results/T3/r4/p0/referee.md finding 5 lists them, and no other reading of round 4 is reopened.
+- mark: instruction, kept
+- placed: T4
+
+## LN65
+
+- at: 2026-12-10T17:01:01.319Z
+- by: maintainer
+- rule: The first minute's order line is read again on confirm seeds 100 to 299 with the leaf as T4 built it and, where it is under LN30's line, the first foes ask for an order; and the Ice Cave is sized on dev seeds and confirmed on seeds not used to find it (run/results/T3/r4/p0/referee.md findings 3 and 4).
+- mark: instruction, kept
+- placed: T5
+
+## LN66
+
+- at: 2026-12-10T17:01:01.871Z
+- by: maintainer
+- rule: LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).
+- mark: instruction, kept
+- placed: A2
+
+## LN67
+
+- at: 2026-12-10T17:52:07.851Z
+- by: maintainer
+- rule: The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).
+- mark: instruction, kept
+- placed: T4
+
+## LN68
+
+- at: 2026-12-10T17:52:08.346Z
+- by: maintainer
+- rule: Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.
+- mark: instruction, kept
+- placed: T7
+
+## LN69
+
+- at: 2026-12-10T17:52:08.840Z
+- by: maintainer
+- rule: Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.
+- mark: instruction, kept
+- placed: G1
+
+## LN70
+
+- at: 2026-12-10T19:05:52.485Z
+- by: owner
+- rule: A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.
+- quote: So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?
+- mark: instruction, kept
+- placed: T5
+
+## LN71
+
+- at: 2026-12-10T20:13:32.475Z
+- by: maintainer
+- rule: Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).
+- mark: instruction, kept
+- placed: T3

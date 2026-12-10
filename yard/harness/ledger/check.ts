@@ -1,7 +1,9 @@
 // `yard ledger check` (DESIGN 3.8), as a pure function over what the command reads. It fails when:
 //   - a row does not fit `LedgerRow`, or its mark and binding disagree with the table of DESIGN 1.5;
+//   - a row of one game does not say why it is that game's alone (`alone`), or an every-game row says it;
 //   - a row has no holder, or a bound check, default or edge does not exist, or a check is refused by the registry
 //     (a check with no plant; a gate on a loose row; a gate or band on a † target);
+//   - a row waits on a check that is registered and names it (the check holds it: the row is bound);
 //   - a loose row holds a gate (bound, or pending as `check:gate:`);
 //   - a † number is not one advisory `ledger†` target in targets.ts, or a target breaks its source class (L136);
 //   - a quote is not the owner's words as written, or a row of the ledger is missing;
@@ -16,7 +18,7 @@ import type { Registry } from "../checks/registry.ts";
 import type { CheckClass } from "../checks/types.ts";
 import type { Limit, Target } from "../targets.ts";
 import type { LedgerRow } from "./schema.ts";
-import { HARNESS_UNIT, baseId, parseRows, parseThen } from "./schema.ts";
+import { HARNESS_UNIT, baseId, parseRows, parseThen, scopeFault } from "./schema.ts";
 
 /** The owner's words and the build plan, as text. */
 export type Sources = { readonly ledger: string; readonly brief: string; readonly build: string };
@@ -150,6 +152,10 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
     if (KEPT_MARKS.includes(r.mark) && loose) fail(r.id, `${markName(r.mark)} is kept`);
     if (r.mark === "verdict" && loose && WITHDRAWN[r.id] === undefined) fail(r.id, "a verdict is an anchor and is kept");
     if (r.mark === "philosophy" && r.scope !== "every-game") fail(r.id, "design philosophy belongs to every game");
+    // A remark about one game is a lesson for every game unless the row says why not (BRIEF 5.27, LN20): the first
+    // game's 82 rows reached no later game, and two runs carried its lessons by hand.
+    const scoped = scopeFault(r);
+    if (scoped !== null) fail(r.id, scoped);
   }
 
   // ---- holders (DESIGN 3.8) --------------------------------------------------------------------------------------
@@ -181,7 +187,11 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
       // check waits for ever (the third game's LN6, LN9 and LN10 on T1, 2026-12-10). Listed, not failed: the live
       // ledger holds such rows until the maintainer binds each (`yard note --bind`), and intake makes no more.
       if (then.kind === "check" && r.scope !== "every-game" && (input.graph?.stages.has(h.unit) ?? false)) stuck.push(r);
-      if (then.kind === "check" && input.registry.checks.has(then.id)) ready.push({ row: r.id, check: then.id });
+      // A registered check that names the row holds it, so the row says so. A row put back to waiting on it fails: the
+      // trunk's ledger once lost six bindings to a write from a stale copy (LN25, 2026-12-10), and only "ready" said so.
+      const named = then.kind === "check" ? input.registry.checks.get(then.id) : undefined;
+      if (named !== undefined && named.rows.includes(r.id)) fail(r.id, `waits on check ${named.id}, which is registered and names it: it is held, so bind it (pnpm yard note --game <game> --bind ${r.id} --held "check:${named.id}")`);
+      if (named !== undefined) ready.push({ row: r.id, check: named.id });
     }
   }
 

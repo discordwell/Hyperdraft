@@ -11,8 +11,8 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
-import { SYMBOLS } from "@yard/core";
+import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import { LAST_STOP, SYMBOLS } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -394,6 +394,8 @@ export type BoardInput = {
    */
   readonly offDutyLeft: number;
   readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
+  /** The act's map, for a run travelled on one (core run/map.ts `MapView`): what `travel` is scored by. */
+  readonly map?: MapView;
 };
 
 export function boardInput(obs: Observation): BoardInput {
@@ -402,6 +404,7 @@ export function boardInput(obs: Observation): BoardInput {
     day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
     offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
+    ...(obs.run.map === undefined ? {} : { map: obs.run.map }),
   };
 }
 
@@ -459,8 +462,96 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
         scaled((fence ??= fenceFeatures(game, b, p)), 1, x);
       }
     } else if (a.t === "walkBeat") x["walk"] = 1;
+    else if (a.t === "travel" && b.map !== undefined) return routeFeatures(game, b, b.map, a.stop, p);
     return x;
   });
+}
+
+/**
+ * How much of what lies a row further on a route counts, against the stop taken now: what is further away is less
+ * sure (the deck, the HP and the relics change on the way), so each row on counts this much of the one before.
+ */
+export const ROUTE_AHEAD = 0.8;
+
+/** The HP a fight of this tier costs on average, from the census's fights (PlayRates.loss); no census, none. */
+function meanLoss(rates: PlayRates, tier: string): number {
+  const q = rates.loss?.[tier];
+  return q === undefined || q.length === 0 ? 0 : q.reduce((a, x) => a + x, 0) / q.length;
+}
+
+/**
+ * A stop of the map scored as the board scores the same thing (a fight as a lead of its tier, a harder one with what
+ * an elite pays and risks; the Rest, the Study, the Fence as on a day off), at the HP the route reaches it with, and
+ * the HP it leaves: a fight costs its tier's mean loss, a rest heals. A stop hidden on purpose, and the last fight that
+ * every route ends on, score nothing.
+ */
+function stopFeatures(game: Game, b: BoardInput, kind: string, row: number, rows: number, hp: number, p: RunPolicy): { readonly x: Features; readonly hp: number } {
+  const def = game.content.map?.kinds[kind];
+  if (def === undefined || kind === LAST_STOP) return { x: {}, hp };
+  const x: Features = {};
+  const share = (row + 1) / Math.max(1, rows + 1);
+  const at = { ...b, hp };
+  switch (def.does.does) {
+    case "fight": {
+      x["follow"] = 1;
+      if (def.does.tier !== "elite") return { x, hp: Math.max(1, hp - meanLoss(p.rates, "normal")) };
+      x["elite"] = 1;
+      scaled(eliteRelicFeatures(game, at, p), 1, x);
+      const risk = eliteRisk(hp, p.rates);
+      add(x, "eliteDeath", risk.death);
+      add(x, "eliteCost", risk.cost / 10);
+      add(x, "eliteDay", share);
+      return { x, hp: Math.max(1, hp - meanLoss(p.rates, "elite")) };
+    }
+    case "rest": {
+      const heal = Math.min(b.maxHp - hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
+      x["restBase"] = 1;
+      add(x, "rest", heal / Math.max(1, b.maxHp));
+      add(x, "restLow", Math.max(0, 0.5 - hp / Math.max(1, b.maxHp)) * 10);
+      return { x, hp: hp + heal };
+    }
+    case "study":
+      x["study"] = 1;
+      add(x, "studyDay", share);
+      if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+      else scaled(studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares), 1, x);
+      return { x, hp };
+    case "fence":
+      x["fence"] = 1;
+      scaled(fenceFeatures(game, at, p), 1, x);
+      return { x, hp };
+  }
+}
+
+/**
+ * Going on to `stop`: its own features, then the best route on from it to the last fight, each row on counted by
+ * `ROUTE_AHEAD` (a route is scored by the policy's weights, so the bot weighs the whole act ahead as it weighs a day's
+ * leads). The HP each stop is met with is carried along the route (`stopFeatures`). Routes are walked once a stop and
+ * an HP, so a long map costs no more than its stops times its HP.
+ */
+export function routeFeatures(game: Game, b: BoardInput, map: MapView, stop: string, p: RunPolicy): Features {
+  const byId = new Map(map.stops.map((s) => [s.id, s]));
+  const onFrom = new Map<string, string[]>();
+  for (const [a, c] of map.paths) onFrom.set(a, [...(onFrom.get(a) ?? []), c]);
+  const memo = new Map<string, { readonly x: Features; readonly v: number }>();
+  const best = (id: string, hp: number): { readonly x: Features; readonly v: number } => {
+    const key = `${id}@${Math.round(hp)}`;
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    const s = byId.get(id)!;
+    const here = stopFeatures(game, b, s.kind, s.row, map.rows, hp, p);
+    let on: { readonly x: Features; readonly v: number } | null = null;
+    for (const n of onFrom.get(id) ?? []) {
+      const c = best(n, here.hp);
+      if (on === null || c.v > on.v) on = c;
+    }
+    const x = { ...here.x };
+    if (on !== null) scaled(on.x, ROUTE_AHEAD, x);
+    const out = { x, v: dot(p.weights, x) };
+    memo.set(key, out);
+    return out;
+  };
+  return byId.has(stop) ? best(stop, b.hp).x : {};
 }
 
 /**

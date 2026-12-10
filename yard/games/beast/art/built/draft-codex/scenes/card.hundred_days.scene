@@ -1,0 +1,7 @@
+size card
+camera px 26 turn 17 pitch 12 ss 2
+origin 0.50 0.96
+sky #6d7da7 #a3acc8 horizon 0.6
+point -7 3 7 #eeefff 19 strength 0.50
+object ../props/cell.vox pose bare at 0 -3 -19 scale 0.69
+object ../props/cage.vox at 0 0 0 scale 0.68 keyline

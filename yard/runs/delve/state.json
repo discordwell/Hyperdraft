@@ -158,16 +158,16 @@
     },
     "T3": {
       "status": "running",
-      "round": 3,
+      "round": 5,
       "part": 0,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48); his words keep its result",
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
       "work": [
         "several"
       ],
-      "run": "wf_a16351cd-52c",
-      "started": "2026-12-10T10:30:32.094Z",
-      "progress": "2026-12-10T10:30:32.094Z",
+      "run": "wf_eacfc57e-99d",
+      "started": "2026-12-10T20:14:15.580Z",
+      "progress": "2026-12-10T20:14:15.580Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -196,16 +196,16 @@
     },
     "T4": {
       "status": "pending",
-      "round": 3,
+      "round": 4,
       "part": 0,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -234,17 +234,17 @@
     },
     "T5": {
       "status": "pending",
-      "round": 6,
+      "round": 8,
       "part": 0,
-      "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "role": "again",
+      "why": "the owner sent the run back here (LN44, LN70): In the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost: the owner's complaint (LN44, LN70) would meet him again in the slice, so the rival routes and Drive Home's count are settled before it is built (LN71).",
       "work": [
         "job",
         "play"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -273,17 +273,17 @@
     },
     "T7": {
       "status": "pending",
-      "round": 8,
+      "round": 9,
       "part": 0,
       "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -312,16 +312,16 @@
     },
     "T8": {
       "status": "pending",
-      "round": 2,
+      "round": 3,
       "part": 0,
       "role": "following",
-      "why": "follows T2, T6, which the owner sent back (LN48)",
+      "why": "follows T3, T4, T5, which the owner sent back (LN44, LN70)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "progress": "2026-12-10T20:13:57.173Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1276,5 +1276,86 @@
   "halt": null,
   "messages": [],
   "outbox": [],
-  "finished": null
+  "finished": null,
+  "sentBack": [
+    {
+      "id": "T2",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T3",
+      "how": "again",
+      "kept": false,
+      "from": 4,
+      "round": 5,
+      "was": "done",
+      "keys": [
+        "back|T3,T4,T5|keep:|LN44,LN70"
+      ]
+    },
+    {
+      "id": "T4",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T3,T4,T5|keep:|LN44,LN70"
+      ]
+    },
+    {
+      "id": "T5",
+      "how": "again",
+      "kept": false,
+      "from": 6,
+      "round": 8,
+      "was": "ready",
+      "keys": [
+        "back|T3,T4,T5|keep:|LN44,LN70"
+      ]
+    },
+    {
+      "id": "T7",
+      "how": "following",
+      "kept": false,
+      "from": 7,
+      "round": 9,
+      "was": "pending",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48",
+        "back|T3,T4,T5|keep:|LN44,LN70"
+      ]
+    },
+    {
+      "id": "T8",
+      "how": "following",
+      "kept": false,
+      "from": 1,
+      "round": 3,
+      "was": "pending",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48",
+        "back|T3,T4,T5|keep:|LN44,LN70"
+      ]
+    }
+  ]
 }

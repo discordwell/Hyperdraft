@@ -16,6 +16,7 @@
 //   --upgrade-first x           Study upgrades these first: a card id or a card type (attack), repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
+//   --route random              on a map (core run/map.ts), go on along a path at random, everything else as the bot would (route-gain.ts)
 //   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
@@ -149,6 +150,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
   let runTemp: number | undefined;
+  let route: "random" | undefined;
   let salt = 17;
   const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
   let rollouts: number | undefined;
@@ -239,6 +241,12 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         const v = Number(next());
         if (!Number.isFinite(v) || v < 0) throw new Error("--run-temp needs a number of 0 or more");
         runTemp = v;
+        break;
+      }
+      case "--route": {
+        const v = next();
+        if (v !== "random") throw new Error("--route takes random");
+        route = v;
         break;
       }
       case "--salt":
@@ -332,6 +340,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(upgradeFirst.length === 0 ? {} : { upgradeFirst }),
     ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
     ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
+    ...(route === undefined ? {} : { route: { salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
@@ -385,6 +394,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null; re
   if (s.upgradeFirst !== undefined) parts.push(`upgrade-first=${s.upgradeFirst.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
+  if (s.route !== undefined) parts.push("route=random");
   const salt = s.fallible?.salt ?? s.spread?.salt;
   if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));

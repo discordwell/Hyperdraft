@@ -59,16 +59,18 @@ export function holderWords(row: LedgerRow, registry: Registry): string {
         then.kind === "edge" ? `edge ${then.from}>${then.to}` :
         then.kind === "brief" ? `a brief line, seen in: ${then.observation}` :
         `default: ${then.what}`;
-      return `${what} (pending ${h.unit})`;
+      return `${what} (pending ${h.unit}${h.told === undefined ? "" : "; told meanwhile to the stages it bears on"})`;
     }
   }
 }
 
-/** One row in one line: id, mark, binding, scope, holder, the owner's words (or the rule where none were kept), the reading. */
+/** One row in one line: id, mark, binding, scope (and why a game's row is that game's alone), holder, the owner's words
+ * (or the rule where none were kept), the reading. */
 export function rowLine(row: LedgerRow, registry: Registry): string {
   const words = row.quote ? `"${row.quote}"` : "(no words kept)";
   const other = row.otherReading === undefined ? "" : ` Or: ${row.otherReading}`;
-  return `${row.id} · ${MARK_WORDS[row.mark]}, ${row.binding} · ${scopeWords(row.scope)} · ${holderWords(row, registry)} · ${words} → ${row.rule}${other}`;
+  const scope = row.alone === undefined ? scopeWords(row.scope) : `${scopeWords(row.scope)} alone, as ${row.alone}`;
+  return `${row.id} · ${MARK_WORDS[row.mark]}, ${row.binding} · ${scope} · ${holderWords(row, registry)} · ${words} → ${row.rule}${other}`;
 }
 
 export function marksPage(rows: readonly LedgerRow[], registry: Registry): MarksPage {
@@ -91,7 +93,8 @@ export function marksPage(rows: readonly LedgerRow[], registry: Registry): Marks
     head: [
       `The marks page: ${rows.length} rows, ${kept} kept and ${rows.length - kept} loose, ${unsure.length} with two readings.`,
       "Each line: the row · its mark, kept or loose · the game it binds · what holds it · your words → how the harness reads them.",
-      'One word changes a reading: name the row and the word, as in "L19 example", "L126 kept" or "L53 Four Dollars".',
+      // A game's name needs its reason since BRIEF 5.27 (apply.ts applyWord): what is said of one game is every game's.
+      'One word changes a reading: name the row and the word, as in "L19 example", "L126 kept", "L53 every game" or "L53 Four Dollars because <why it is that game\'s alone>".',
     ],
     sections: sections.filter((s) => s.lines.length > 0 || s.title.startsWith("Two readings")),
   };

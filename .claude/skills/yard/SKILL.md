@@ -38,7 +38,7 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | It prints | You do |
 |---|---|
 | `launch <stage> ... {"workflow": {"scriptPath": ..., "args": ...}}` | Start that script with the Workflow tool, `args` exactly as given. Then `pnpm yard advance --game <id> --launched <stage>=<run id>`. |
-| `launch <stage> ... pnpm yard job ...` | Run the command in the background. Then `--launched <stage>=job`. |
+| `launch <stage> ... pnpm yard advance --game <id> --launched <stage>=job` | Run it as printed, in the foreground: it starts the job in the stage's lane, records it and returns at once. Never run a job's own command yourself; advance reads the job's result once its process has exited. |
 | `launch <stage> ... the session: ...` | Do that work yourself and write the result file it names. |
 | `judge <stage> rN: ...` | No check is registered for that gate. Read the stage's result against the gate's words it quotes, then `--judged <stage>=pass --why "<what you read>"`, or `=fail` for a fix round. Judge honestly: a pass is a `by hand` row on every page. |
 | `revive <stage> ...` | Confirm the daemon and the network answer, then follow the `revive-workflow-agents` skill. Never start it fresh. |
@@ -54,8 +54,9 @@ When anything returns, run advance again. Between stops, that and note intake ar
 ## What the owner says during a run
 
 Every message goes through intake: save it outside the repository, write your reading, then
-`pnpm yard note apply --game <id> --message <file> --reading <file>`. Restate what you understood in two or three
-lines; do not wait for a reply. Running stages read `yard/runs/<id>/late-notes.md`, so a note reaches them without
+`pnpm yard note apply --game <id> --message <file> --reading <file>`. Your reading names the stages each remark bears on:
+their briefs carry it, in this game and every later one, until its check is built, and a remark with none, but a
+direction or a question, is refused. Restate what you understood in two or three lines; do not wait for a reply. Running stages read `yard/runs/<id>/late-notes.md`, so a note reaches them without
 a restart. Then, by what he said:
 
 | He says | You do |
@@ -67,7 +68,8 @@ a restart. Then, by what he said:
 ## Never asked, always confirmed
 
 Never ask whether to fan out, whether an example's number may change, whether to fix a defect the harness found, or
-anything about token cost. Always wait for the owner's yes before: a deploy, DNS or host changes, deleting data, a
+anything about token cost. A stage held up by a gap in the harness waits for the harness's fix; never do its work by
+hand. Always wait for the owner's yes before: a deploy, DNS or host changes, deleting data, a
 force-push to a shared branch, system configuration, hosted CI, spending outside the ChatGPT plan, a message to
 anyone outside the run. Never run `git stash`, `reset`, `clean` or `rebase`.
 

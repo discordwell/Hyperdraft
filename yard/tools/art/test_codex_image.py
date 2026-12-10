@@ -7,6 +7,12 @@
   the batch says why: the second game's style run was told to report such a failure, not loop on it.
 - gen and batch hold the machine's image lock: a second batch waits, or with --no-wait exits 4, so one batch runs at a
   time on the owner's plan whichever run or lane starts it (L37, three at a time).
+- A picture's provenance holds no absolute path: the repository is public (ask T6-sidecar-paths). paths.py fix mends a
+  folder written before, and a second run changes nothing.
+- A batch stopped with SIGTERM stops the sessions it started and nothing else, releases the lock and says what it
+  stopped; a batch that finds sessions it did not start leaves them and says so (ask T6-batch-orphans).
+
+The image model is never called: `test-standin/codex`, put first on PATH, stands in for `codex local exec`.
 """
 import io
 import json
@@ -21,6 +27,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codex_image  # noqa: E402
+import paths  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+STANDIN = HERE / "test-standin"
 
 
 class Batch(unittest.TestCase):
@@ -103,6 +113,179 @@ class Batch(unittest.TestCase):
         code, lines, _ = self.run_batch(f, "--no-wait")
         self.assertEqual((code, len(self.calls)), (0, 3))
         self.assertLess(time.time() - t, 10)
+
+
+
+
+class LockPath(unittest.TestCase):
+    """Regression (ask T6-image-lock): the lock lay in the temporary folder, which follows TMPDIR, so a seat that points
+    TMPDIR at its own scratch held a lock of its own and its batch ran beside another seat's."""
+
+    def setUp(self):
+        self.saved = {k: os.environ.get(k) for k in ("YARD_IMAGE_LOCK", "TMPDIR", "HOME")}
+        self.dir = Path(tempfile.mkdtemp(prefix="yard-codex-lock-")).resolve()
+        os.environ.pop("YARD_IMAGE_LOCK", None)
+        os.environ["HOME"] = str(self.dir / "home")
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        tempfile.tempdir = None
+
+    def test_two_seats_with_their_own_tmpdir_share_one_lock(self):
+        seen = []
+        for seat in ("a", "b"):
+            (self.dir / seat).mkdir()
+            os.environ["TMPDIR"] = str(self.dir / seat)
+            tempfile.tempdir = None
+            seen.append(codex_image.lock_path())
+        self.assertEqual(seen[0], seen[1])
+        self.assertFalse(str(seen[0]).startswith(str(self.dir / "a")))
+        held = codex_image.image_lock(wait=False)
+        self.assertIsNotNone(held)
+        try:
+            os.environ["TMPDIR"] = str(self.dir / "a")
+            tempfile.tempdir = None
+            self.assertIsNone(codex_image.image_lock(wait=False))
+        finally:
+            held.close()
+
+    def test_the_lock_named_by_the_environment_is_kept(self):
+        os.environ["YARD_IMAGE_LOCK"] = str(self.dir / "mine.lock")
+        self.assertEqual(codex_image.lock_path(), self.dir / "mine.lock")
+
+
+class StandIn(unittest.TestCase):
+    """The tool run against the stand-in, in a folder of the test's own: a home, a Codex home in it, and a repository."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="yard-codex-standin-")).resolve()
+        self.home = self.dir / "home"
+        self.codex = self.home / ".codex"
+        self.repo = self.dir / "repo"
+        (self.repo / ".git").mkdir(parents=True)
+        self.codex.mkdir(parents=True)
+        self.pids = self.dir / "pids"
+        self.pids.mkdir()
+        self.env = {**os.environ, "HOME": str(self.home), "CODEX_HOME": str(self.codex), "PATH": f"{STANDIN}{os.pathsep}{os.environ['PATH']}",
+                    "YARD_IMAGE_LOCK": str(self.dir / "image.lock"), "FAKE_CODEX_PIDS": str(self.pids), "TMPDIR": str(self.dir)}
+        self.saved = {k: os.environ.get(k) for k in self.env}
+        os.environ.update(self.env)
+        tempfile.tempdir = None
+        self.codex_home = codex_image.CODEX_HOME
+        codex_image.CODEX_HOME = self.codex
+        self.started = []
+
+    def tearDown(self):
+        for p in self.started:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+        codex_image.CODEX_HOME = self.codex_home
+        for k, v in self.saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        tempfile.tempdir = None
+
+    def absolute(self, value):
+        if isinstance(value, dict):
+            return [x for v in value.values() for x in self.absolute(v)]
+        if isinstance(value, list):
+            return [x for v in value for x in self.absolute(v)]
+        return [value] if isinstance(value, str) and (os.path.isabs(value) or str(self.home) in value) else []
+
+    # Regression (ask T6-sidecar-paths): every provenance file named the account in a public repository.
+    def test_a_picture_made_in_the_repository_records_no_absolute_path(self):
+        ref = self.repo / "art-runs/yard-lamp/ref.png"
+        ref.parent.mkdir(parents=True)
+        ref.write_bytes(b"ref")
+        out = self.repo / "art-runs/yard-lamp/raw/card.lamp.png"
+        with redirect_stdout(io.StringIO()) as said:
+            code = codex_image.main(["gen", "--prompt", "A lamp.", "--out", str(out), "--ref", str(ref), "--no-wait"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(said.getvalue())["out"], "art-runs/yard-lamp/raw/card.lamp.png")
+        meta = json.loads(Path(str(out) + ".json").read_text())
+        self.assertEqual(self.absolute(meta), [])
+        self.assertEqual((meta["out"], meta["refs"][0]["path"]), ("art-runs/yard-lamp/raw/card.lamp.png", "art-runs/yard-lamp/ref.png"))
+        self.assertTrue(meta["session_rollout"].startswith("~/.codex/sessions/"), meta["session_rollout"])
+        self.assertTrue(meta["raw_saved_path"].startswith("~/.codex/generated_images/"), meta["raw_saved_path"])
+
+    def test_fix_mends_a_folder_written_before_and_changes_nothing_twice(self):
+        raw = self.repo / "art-runs/yard-lamp/raw"
+        raw.mkdir(parents=True)
+        old = {"out": str(raw / "card.lamp.png"), "refs": [{"path": str(self.repo / "art-runs/yard-lamp/ref.png"), "sha256": "0"}],
+               "session_rollout": str(self.codex / "sessions/2026/12/10/rollout-x.jsonl"), "error": f"no image made [{self.codex}/sessions/x.jsonl]", "width": 1}
+        (raw / "card.lamp.png.json").write_text(json.dumps(old, indent=1) + "\n")
+        (raw / "measures.jsonl").write_text(json.dumps({"path": str(raw / "card.lamp.png"), "colour": {"strong": 0.4}}) + "\n")
+        with redirect_stdout(io.StringIO()) as said:
+            paths.main(["fix", str(self.repo / "art-runs")])
+        self.assertEqual(json.loads(said.getvalue().splitlines()[-1]), {"files": 2, "changed": 2})
+        meta = json.loads((raw / "card.lamp.png.json").read_text())
+        self.assertEqual(meta, {"out": "art-runs/yard-lamp/raw/card.lamp.png", "refs": [{"path": "art-runs/yard-lamp/ref.png", "sha256": "0"}],
+                                "session_rollout": "~/.codex/sessions/2026/12/10/rollout-x.jsonl", "error": "no image made [~/.codex/sessions/x.jsonl]", "width": 1})
+        self.assertEqual(json.loads((raw / "measures.jsonl").read_text())["path"], "art-runs/yard-lamp/raw/card.lamp.png")
+        with redirect_stdout(io.StringIO()) as said:
+            paths.main(["fix", str(self.repo / "art-runs")])
+        self.assertEqual(json.loads(said.getvalue().splitlines()[-1]), {"files": 2, "changed": 0})
+
+    def running(self):
+        """The stand-in sessions of this test still running, by the pids they wrote as they started."""
+        def alive(pid):
+            try:
+                os.kill(pid, 0)
+                return True
+            except ProcessLookupError:
+                return False
+        return sorted(int(p.name) for p in self.pids.iterdir() if alive(int(p.name)))
+
+    def wait_for(self, n, seconds=30):
+        t = time.time()
+        while len(self.running()) < n and time.time() - t < seconds:
+            time.sleep(0.1)
+        return self.running()
+
+    # Regression (ask T6-batch-orphans): a batch stopped with SIGTERM left its three sessions running with no parent.
+    def test_a_stopped_batch_stops_the_sessions_it_started_and_releases_the_lock(self):
+        jobs = self.dir / "jobs.json"
+        jobs.write_text(json.dumps([{"prompt": f"picture {i}", "out": f"raw/p{i}.png"} for i in range(6)]))
+        env = {**self.env, "FAKE_CODEX_SLEEP": "120"}
+        batch = subprocess.Popen([sys.executable, str(HERE / "codex_image.py"), "batch", str(jobs), "-j", "3"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.started.append(batch)
+        sessions = self.wait_for(3)
+        self.assertEqual(len(sessions), 3)
+        batch.send_signal(subprocess.signal.SIGTERM)
+        out, _ = batch.communicate(timeout=60)
+        left = self.running()
+        for pid in left:  # the stand-ins this test started, by the pids they wrote
+            os.kill(pid, subprocess.signal.SIGKILL)
+        self.assertEqual(left, [], "the stopped batch left its sessions running")
+        self.assertEqual(batch.returncode, 128 + subprocess.signal.SIGTERM)
+        said = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual((said["stopped_by"], said["lock"]), ("SIGTERM", "released"))
+        self.assertEqual(sorted(said["sessions_stopped"]), sessions)
+        free = codex_image.image_lock(wait=False)
+        self.assertIsNotNone(free)
+        free.close()
+
+    def test_a_batch_leaves_the_sessions_it_did_not_start_and_says_so(self):
+        work = Path(tempfile.mkdtemp(prefix="codex-image-", dir=self.dir))
+        other = subprocess.Popen([str(STANDIN / "codex"), "local", "exec", "-C", str(work), '{"prompt": "x", "transparent_background": false}'],
+                                 env={**self.env, "FAKE_CODEX_SLEEP": "120"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.started.append(other)
+        self.wait_for(1)
+        jobs = self.dir / "jobs.json"
+        jobs.write_text(json.dumps([{"prompt": "picture", "out": "raw/p.png"}]))
+        batch = subprocess.run([sys.executable, str(HERE / "codex_image.py"), "batch", str(jobs), "-j", "1"], env=self.env, capture_output=True, text=True, timeout=120)
+        self.assertEqual(batch.returncode, 0, batch.stderr)
+        # Another lane's image sessions may be running on this machine too: the line names this test's among them.
+        self.assertRegex(batch.stderr, rf"image sessions? this run did not start (is|are) running \(pid ([0-9, ]*, )?{other.pid}(, [0-9, ]*)?\); it leaves them as they are")
+        self.assertIsNone(other.poll())
+
 
 
 if __name__ == "__main__":

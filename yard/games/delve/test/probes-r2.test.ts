@@ -42,7 +42,7 @@ describe("looker-rules F5: the narration says what the rule does", () => {
     expect(courseEvents(work(at, "").events)).toContain("flat:1");
   });
 
-  it("F5 (3): the Fell's dark line says the hits from the dark pass Guard", () => {
+  it("F5 (3): the meadow's dark line says the hits from the dark pass Guard", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", [...BRACES])));
     expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*their hits get past your Guard, though walls still stop them/);
   });
@@ -61,7 +61,7 @@ describe("looker-screen S12: each foe is marked front, lit or in the dark, and b
 
   it("S12: the pack's wolves say they snap back while no wall stands", () => {
     const text = renderObservation(observe(pack, encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck: BRACES.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, 1)));
-    expect(text).toMatch(/Each Starving Wolf snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or turns it to stone\./);
+    expect(text).toMatch(/Each Starving Wolf snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or stops it still\./);
   });
 });
 
@@ -99,7 +99,7 @@ describe("looker-rules F3, looker-screen S3: the forecast has a source", () => {
 });
 
 describe("looker-screen S2: a fight whose every intent is hidden shows no Incoming number", () => {
-  it("S2: in the Noon Hall's glare with no light standing, the Incoming line prints no number", () => {
+  it("S2: in the Old Country's starlight with no light standing, the Incoming line prints no number", () => {
     const text = renderObservation(observe(fixture, fightOf("hall", [...BRACES])));
     expect(text).toMatch(/Incoming: unknown, enemy intents are hidden/);
     expect(text).not.toMatch(/Incoming: \d/);

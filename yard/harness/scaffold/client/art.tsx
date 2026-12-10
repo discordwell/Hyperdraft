@@ -42,6 +42,18 @@ function motif(key: string): Drawn {
   };
 }
 
+/** A screen's picture (`panel/<id>`: a cutscene, an intro's screen): the backdrop with a figure in it, by the key's hash. */
+function panel(key: string): Drawn {
+  const who = figure(key, DRAW.hero);
+  return (size) => {
+    const { w, h } = size;
+    const fh = h * 0.5;
+    const fx = w * pick(hashId(key), 4, 0.3, 0.7);
+    const inner = who({ w: fh / 2, h: fh }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
+    return svg(w, h, `${backdrop(size).replace(/^<svg[^>]*>|<\/svg>$/g, "")}<g transform="translate(${fx - fh / 4} ${h * 0.78 - fh}) scale(${fh / 200})">${inner}</g>`);
+  };
+}
+
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
@@ -62,10 +74,14 @@ export const art: ArtTable = {
     return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
   },
   ...(HERO_ART === null ? {} : { hero: HERO_ART }),
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : box),
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") ? panel(key) : box),
 };
 
-/** What the stage draws: every figure's poses (its idle first), how it takes a hit and falls, the backdrop, the light. */
+/**
+ * What the stage draws: every figure's poses (its idle first), how it takes a hit and falls, the backdrop, the light. A
+ * game whose defeat is no death (a foe caged or held) gives its foes the defeat look `stays` and names each, once down,
+ * as kind `down` in its scene (packages/shell/src/game.ts DefeatLook, StageFigure): it stays in its defeat pose.
+ */
 export const stage: StageTable = {
   poses: () => ["idle", "play", "attack"],
   looks: () => ({ hit: "flash", defeat: "fade" }),

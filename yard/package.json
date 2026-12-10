@@ -41,6 +41,7 @@
     "sim:damage": "node packages/sim/bin/damage.ts",
     "sim:runlog": "node packages/sim/bin/runlog.ts",
     "sim:digest": "node packages/sim/bin/digest.ts",
+    "sim:route-gain": "node packages/sim/bin/route-gain.ts",
     "sim:text-digest": "node packages/sim/bin/text-digest.ts",
     "anchor:baseline": "node packages/content-anchor/bin/baseline.ts",
     "discover": "node packages/discover/bin/discover.ts",

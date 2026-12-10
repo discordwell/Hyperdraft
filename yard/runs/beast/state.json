@@ -80,24 +80,24 @@
     },
     "T2": {
       "status": "done",
-      "round": 3,
+      "round": 4,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (18.2 s): Test Files 1 failed | 5 passed (6); Tests 1 failed | 73 passed (74) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T2.pnpm-game.log))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several"
       ],
-      "run": "wf_a26f57f4-51a",
-      "started": "2026-12-10T09:39:22.474Z",
-      "progress": "2026-12-10T09:54:25.307Z",
-      "merged": "5bc7e168dbd5aa2836c403dc5e4ad0903eeaf21e",
+      "run": "wf_9d1bc115-f13",
+      "started": "2026-12-10T13:43:56.195Z",
+      "progress": "2026-12-10T14:59:55.503Z",
+      "merged": "c22f47e3942ccc94eb757e3002ae9e5ce917873e",
       "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T07:45:01.675Z",
+        "since": "2026-12-10T13:43:56.195Z",
         "cost": null
       },
       "listed": {
@@ -117,20 +117,20 @@
       }
     },
     "T6": {
-      "status": "running",
-      "round": 1,
-      "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "status": "done",
+      "round": 2,
+      "part": 1,
+      "role": "again",
+      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several",
         "job"
       ],
-      "run": "wf_df96b946-fe2",
-      "started": "2026-12-10T10:30:57.461Z",
-      "progress": "2026-12-10T10:30:57.461Z",
-      "merged": null,
-      "outcome": null,
+      "run": "job",
+      "started": "2026-12-10T15:01:43.207Z",
+      "progress": "2026-12-10T16:32:03.276Z",
+      "merged": "e8cc347121a4bd3a90c55291e9f635e387fad548",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -145,7 +145,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T15:01:43.207Z",
         "cost": null
       },
       "listed": {
@@ -156,25 +156,25 @@
       }
     },
     "T3": {
-      "status": "pending",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.)",
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_ac25d5cc-88f",
+      "started": "2026-12-10T19:08:48.444Z",
+      "progress": "2026-12-10T19:08:48.444Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -183,7 +183,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T16:32:27.876Z",
         "cost": null
       },
       "listed": {
@@ -288,7 +288,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5, T6",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1275,5 +1275,6 @@
   "halt": null,
   "messages": [],
   "outbox": [],
-  "finished": null
+  "finished": null,
+  "sentBack": null
 }

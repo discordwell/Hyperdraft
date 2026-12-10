@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.thousand_eyes.hit.png",
+ "prompt": "The reference image is a full-length figure of this creature. Paint the same creature, matching its shape, face, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: recoiling toward screen-right, its stalks flung back and tangled, its body squashed flat, every eye screwed shut and wincing; still facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the thing with a thousand eyes, an old thing from the isolation room. A small round body on four short stubby legs, from which rises a tall bunch of eyes on long thin bendy stalks, like a bunch of balloons twice as tall as the body: about twenty big round eyes, each on its own stalk, each with its own heavy eyelid. No mouth, no arms, no head. It is read by its silhouette: a small round body and a tall bouquet of eyes on stalks. Its small round body and its many thin stalks are a pale lilac-grey, each eyelid a soft pale lilac, and every open eye white with a big round deep slate-blue iris.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nOne flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey. It is an old, grand, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes, its mouths and how it holds its body, never in marks, symbols or lines drawn beside it.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/char.thousand_eyes.idle.png",
+   "sha256": "3e99bcb4af72c9ce002998717c4f0031884a49c5890c4c1868454be725345692"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "2fc9cb1f60c88d2ba97bcf340cc48d526a8d7ce6c38224044ef93d667544a530",
+ "generation_id": "ca880c7d-f161-4a22-9146-a95c22975b33",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-21-19-01a2608b-6b3f-7eb2-b6d3-f3d934c5b880.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2608b-6b3f-7eb2-b6d3-f3d934c5b880/exec-fa3da9fd-821e-40e1-88de-5915f8534ab7.png",
+ "wall_seconds": 63.7,
+ "tool_seconds": 33.6
+}

@@ -1,0 +1,35 @@
+# T3 r1 p0 synthesis: notes
+
+- Started. Lane: the gameplay lane of beast (branch yard/beast/T3). Scratch: the seat's own folder.
+- Late notes read at start: LN6 to LN28 (LN26, LN27, LN28 were added after the brief was made; all three are placed at T7).
+- Reading order: judges, drafts' reports, drafts, story synthesis, the contract.
+- Read: the three judges, the five drafts in full, the contract (X4 to HJ), the story's sections 6 and 12, the gate's words, the Plan type, delve's synthesis sections 16 to 19 (the shape of a plan section). Late notes read again: LN6 to LN28, none new.
+- Judges: rows and buildable put draft-2 first, bold draft-3; all three put draft-1 second or third. Each names draft-1's pen as the thing to lay under its first pick (rows open 2; bold's own overrule line; buildable's "nerve the health").
+- Direction decided (to be proved in my own sim before it is written):
+  - Base: draft-1's pen and door (Fright to nerve, bolt at the turn's end, bars against strain, burst, hold or shut).
+  - No energy. The price of a card is its noise (draft-3): Fright on every loose thing. Under the engine, nerve left is the chassis's health and a scare or a noise is a `damage` operation (buildable's fact 5), drawn as a bar that fills.
+  - Every held thing rattles (bold's fix), a day chalked for each bar rattled away (rows, buildable).
+  - Hundred days: draft-1's lock on the door, as given, dated; variant: a day is a bar rattling cannot take.
+  - Routes to try: the pot (draft-1), the hundred days (draft-1), Loud (draft-3), Pile-in with the count "went in on this press" (draft-3, the judges' count). Lockdown dropped as a route.
+  - Risk: dares (draft-1), forfeit rising with each open dare (bold), a lost dare at the win billed in the next fight (draft-4's "nothing forgives").
+  - From draft-2: a format beside every card, names against the wiki's titles, guests-only counting, cost in its own kind. Its fresh catch's job (a reason to wait, paid in the run) goes to crowding: a cell pays the square of its head count (draft-1).
+  - From draft-codex: the caged-defeat ask's words, the opening hand's quiet card, the L62 test (the defining JSON equal across the risk hook), what the routes measure needs.
+- Next: copy draft-1's sim into my scratch, change it to these rules, run players and routes.
+- Late notes read again before this append: LN6 to LN28, none new.
+- The sim is in my scratch folder: `sim.py` (from draft-1's, changed to the decided rules), `explore.py` and `try*.py` (number tries, not results), `results-dev.json`, `results-confirm.json`, `cmp-*.json` (one rule changed back each), `example-eyes.txt`, `show.py` (prints a result). `YARD_TARGETS=<lane>/yard/harness/targets.ts python3 sim.py --pool dev --seeds 40 --out results-dev.json`.
+- What the sim settled (dev / confirm, 320 fights a player, the starter):
+  - With every card free and strain as draft-1 had it, the player who plays every card won every fight: the pen needs a price. With strain raised 1.4 times, noise is that price: random 28.1 / 24.4%, plays-everything 69.4 / 65.6%, greedy 96.9 / 95.6%, search 100 / 99.7%. Acts with health carried (20 seeds): 0, 0, 2 and 20 of 20 / 0, 0, 4 and 19 of 20. Search keeps a card back on 63.6 / 64.1% of turns, holds the door on 35.6 / 36.4% of turns with someone in the pen.
+  - Routes in the measure's shape (nerve and the Beast's health times `routes.stress`, the room kept full, windows from `routes.windows`): the pot 9.12 / 10.1 with partners (1.02 / 1.07 alone), the hundred days 2.89 / 3.40 (0.97 / 1.02), Hype 3.17 / 3.36 (1.05 / 1.07). The crowd cards do not grow (0.92 / 0.91): not a route. Megaphone on draft-3's rule (any card, the nearest thing) reads 5.27 in the lab and loses real fights (80.6%, boss 2.5%): the pen bursts. Decided: only a card he aims.
+  - A burst as draft-1 wrote it (things stay at their nerve, bars gone) can lock a fight: they run in again every press into no bars. Decided: a thing let out falls to half its nerve and hits half again as hard that turn. Draft-1's rule beside it: greedy 92.5% against 96.9%.
+  - A Safe thing held free (draft-1): the door held on 56% of turns against 35.6%.
+  - Dares as draft-1 wrote them: a won dare's two cards are worth 0.2 health a fight (cards are not scarce here), and the search played dares on the winning turn because the forfeit was not billed. Decided: each dare card names its own bet (one or two shut in by the end of the next turn), a won dare pays prize money, a lost one's forfeit is owed in the next fight if the room clears. Dares deck against plain finds in the same slots: 97.5 / 97.8% against 96.9 / 97.8%, 12 and 10 acts of 20 against 12 and 13, with 726 / 717 dares won.
+  - The no-clock variant: days deck 100% (dev and confirm), route 2.90; as given the lock fired in 90 / 93 of 320 fights, 87 / 88 of them past the bars.
+- Names: "Time Flies" is entry 9211's title (found against a T2 seat's extract of the titles); the card is "Jump Cut". "Noise" and "Quiet" are entry titles too, and noise is delve's word: the card's number is "Loud".
+- Next: write docs/yard/beast/mechanic/synthesis.md, copy the sim beside it, run the two names tools, write the report.
+- Correction to the line above: the file now holds LN6 to LN30. LN29 (the style's floor of strong colour, placed T7) is not mine. LN30 (the titles list filled with `titles.py fill` before the pool's names are checked, placed A3) is A3's; my names were held against a T2 seat's extract by hand, and the document says so and points A3 at LN30.
+- Late notes read again before finishing: LN6 to LN30, none new since the last read.
+- Written: `docs/yard/beast/mechanic/synthesis.md` (23 sections: the rules, the cards, the hundred days both ways, dares, growth, three routes, the example fight, the contract, the cost, the copy checks, the simulation, eight forks, names, what came from each draft, the judges' eleven disagreements, what T4 builds with 21 promises and 13 breaks, the plan). The sim and its readings are copied to `docs/yard/beast/mechanic/synthesis/`; the copy reproduces the kept dev result byte for byte.
+- Added since the last note: `--strain` (at draft-1's strain the plays-everything player wins 97.8% of fights and 15 acts of 20: the pen needs a price) and two free-dare arms (a won dare's two cards are worth 0.1 health a fight on dev, nothing on confirm).
+- Filed in `run/asks.jsonl`: T3-caged, T3-zero-say, T3-card-mech, T3-routes-shape (to the harness), T3-pen-screen (to graphics).
+- Both names tools exit 0 on the document, the sim and the report.
+- Report: `run/results/T3/r1/p0/synthesis.md`. Nothing committed.

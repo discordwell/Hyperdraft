@@ -3,14 +3,15 @@
 // renders every final, then only what changed, into the finals the painted route makes; a height the game states is
 // rendered at that size; a scene renders whole at the catalog's size.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { SIZE } from "../jobs.ts";
 import { REPO } from "../check/game.ts";
-import { MODELS_ONLY, buildStyle, figureFrame, figureScene } from "./build.ts";
+import { MODELS_ONLY, buildStyle, figureFrame, figureScene, skippedLines } from "./build.ts";
+import { recordStale } from "./record.ts";
 import { parseLook, parseScene, readLook, readScene, renderScene } from "./look.ts";
 import { key, loadModel, parseModel } from "./model.ts";
 import { blank, decodePng, encodePng } from "./png.ts";
@@ -144,6 +145,58 @@ describe("one command, every final", () => {
     expect(existsSync(join(raw, "char.prowler.idle.png")) || existsSync(join(out, "char.prowler.idle.webp")) || existsSync(join(out, "char.prowler.idle.png"))).toBe(false);
     expect(Object.keys(JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")).characters)).toEqual(["miner"]);
     expect(Object.keys(JSON.parse(readFileSync(join(out, "built.json"), "utf8")).pictures).some((f) => f.includes("prowler"))).toBe(false);
+  }, 300_000);
+});
+
+// Regression (ask T6-built-skip, the second game's style stage, 2026-12-10): a scene the finals could not place was
+// dropped with no line in the build's output; delve's map.house.scene built nothing, and the same scene as
+// bg.house.day.scene built a place.
+describe("what the build does not render", () => {
+  const style = join(scratch, "skips");
+  mkdirSync(join(style, "figures"), { recursive: true });
+  mkdirSync(join(style, "scenes"), { recursive: true });
+  for (const f of ["look.json", "palette.vox", "figures/miner.vox"]) cpSync(join(EXAMPLE, f), join(style, f));
+  cpSync(join(EXAMPLE, "props"), join(style, "props"), { recursive: true });
+  const scene = readFileSync(join(EXAMPLE, "scenes", "card.pick_bite.scene"), "utf8");
+  writeFileSync(join(style, "scenes", "map.house.scene"), scene);
+  writeFileSync(join(style, "scenes", "card.house.scene"), scene);
+  writeFileSync(join(style, "scenes", "notes.txt"), "a modeller's note\n");
+  const m = { id: "test", root: REPO } as unknown as Manifest;
+  const raw = join(scratch, "skips-art", "raw", "t");
+  const out = join(scratch, "skips-art", "final", "t");
+  const lines = (r: { skipped: Parameters<typeof skippedLines>[0] }) => {
+    const said: string[] = [];
+    return { code: skippedLines(r.skipped, (l) => said.push(l)), said: said.join("\n") };
+  };
+
+  it("names a scene whose name the finals cannot place, and a file that is no model or scene, and exits 0", async () => {
+    const r = await buildStyle({ m, style: "t", dir: style, raw, out, table: MODELS_ONLY });
+    expect(r.rendered).toContain("card.house");
+    expect(r.skipped.map((s) => [s.file, s.planned])).toEqual([["scenes/map.house.scene", false], ["scenes/notes.txt", false]]);
+    const l = lines(r);
+    expect(l.code).toBe(0);
+    expect(l.said).toMatch(/scenes\/map\.house\.scene: "map\.house" names a hub picture, which the finals make nothing of: a picture of its own is named .*bg\.<place>\.<name>/);
+  }, 300_000);
+
+  it("exits non-zero when the style's own table plans the picture a skipped scene is named for", async () => {
+    const row = { key: "card/house", kind: "card", contentId: "house", pose: null, file: "card.house", parent: null, facing: "right" as const };
+    const table = { ...MODELS_ONLY, rows: () => [row], finish: () => null };
+    const r = await buildStyle({ m, style: "t", dir: style, raw, out, table });
+    expect(r.skipped.find((s) => s.file === "scenes/card.house.scene")).toEqual({ file: "scenes/card.house.scene", why: "the style's table plans card/house and makes nothing of it in style t", planned: true });
+    const l = lines(r);
+    expect(l.code).toBe(1);
+    expect(l.said).toContain("FAIL: 1 file the style's table plans made no picture");
+  }, 300_000);
+
+  it("says a batch is older than its models when one it was made from is renamed or changed, never throws", async () => {
+    const r = await buildStyle({ m, style: "t", dir: style, raw, out, table: MODELS_ONLY });
+    const record = { ...r.record, models: style };
+    expect(recordStale(record, "/")).toBeNull();
+    writeFileSync(join(style, "scenes", "card.house.scene"), `${scene}\n# moved a block\n`);
+    expect(recordStale(record, "/")).toMatch(/scenes\/card\.house\.scene changed since/);
+    renameSync(join(style, "figures", "miner.vox"), join(style, "figures", "digger.vox"));
+    expect(recordStale(record, "/")).toMatch(/figures\/miner\.vox is no longer in .*, and scenes\/card\.house\.scene changed since; build it again/);
+    renameSync(join(style, "figures", "digger.vox"), join(style, "figures", "miner.vox"));
   }, 300_000);
 });
 

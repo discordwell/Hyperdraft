@@ -11,7 +11,8 @@
 //   the page.
 // - a game the shell draws: version 2 (packages/shell/gfx/facts.ts), over the frames its page scripts
 //   (`__yard.frames()`, kept in loops/.cache/<id>/frames.jsonl). The walker's verdicts are the one judge: there are no
-//   live checks to hold it to.
+//   live checks to hold it to. Then one frame of each kind of page those frames show, drawn with Names on
+//   (`names:on`, `namesFrames`), at every size: the index keeps them apart, and `screen.text-size` alone reads them.
 //
 // Then three planted faults, the ones the owner found by eye (BRIEF 5.12, 5.13; DESIGN 7.4): a move-on control pushed
 // half off the window must show a box outside it, an overlay laid over the cards a choice must leave in sight must show
@@ -49,6 +50,7 @@ import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
 import { BUILD_FILE } from "../packages/shell/src/app/build.ts";
+import { INTRO_TAG, MOMENT_TAG, NAMES_TAG, PAGE_KINDS, STAGING_TAG } from "../packages/shell/src/page.ts";
 import { WRAPPER_FAN, fanVerdict, layWrapperFan } from "../packages/shell/gfx/plants.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
@@ -712,8 +714,43 @@ export type IndexFile = {
   readonly filtered: boolean;
   /** The variant whose pages these are (`--variant`), absent for the default's. */
   readonly variant?: string;
-  readonly frames: readonly { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> }[];
+  readonly frames: readonly IndexEntry[];
+  /**
+   * A shell game's frames drawn with Names on (page.ts NAMES_TAG): one of each kind of page its frames show, kept apart
+   * from `frames` so that only `screen.text-size` reads them. Absent on a pass that read only some frames, on the first
+   * game's own client, and on an index written before they were recorded.
+   */
+  readonly names?: readonly IndexEntry[];
 };
+
+/** One frame of the index, and the file that holds it at each size. */
+export type IndexEntry = { readonly id: string; readonly tags: readonly string[]; readonly hash: string; readonly files: Readonly<Record<string, string>> };
+
+/** A frame to read, its hash, and the key its fact files are named by. */
+type Job = { readonly f: Frame; readonly hash: string; readonly key: string };
+
+/** Tags a frame drawn with Names on leaves out: what opens a layer over the page, or holds a step mid-play. */
+const LAYER_TAGS = (t: string): boolean => t === INTRO_TAG || t === STAGING_TAG || t.startsWith(`${MOMENT_TAG}:`) || t.startsWith("drawer:") || t.startsWith(`${NAMES_TAG}:`);
+
+/**
+ * The frames drawn with Names on: for each kind of page, the first frame of that kind at rest with nothing over it, as
+ * its fact file at 1440 by 900 reads it (none pending first, then any), copied with `names:on`. `read` gives a frame's
+ * facts, or null when it has none.
+ */
+export function namesFrames<J extends { readonly f: Frame }>(jobs: readonly J[], read: (j: J) => Pick<v2.PageRead, "page"> | null): Frame[] {
+  const plain = jobs.filter((j) => !j.f.tags.some(LAYER_TAGS));
+  const facts = new Map(plain.map((j) => [j, read(j)] as const));
+  const out: Frame[] = [];
+  for (const kind of PAGE_KINDS) {
+    const of = plain.filter((j) => {
+      const r = facts.get(j);
+      return r !== null && r !== undefined && r.page.kind === kind && r.page.over === null && !r.page.busy;
+    });
+    const pick = of.find((j) => facts.get(j)!.page.pending === null) ?? of[0];
+    if (pick !== undefined) out.push({ id: `${pick.f.id}+names`, tags: [...pick.f.tags, `${NAMES_TAG}:on`], save: pick.f.save });
+  }
+  return out;
+}
 
 /** What one pass reads: the walker's version, the build it serves, where it writes, and where its frames come from. */
 type Pass = { readonly id: string; readonly version: 1 | 2; readonly dist: string; readonly dir: string; readonly frames: string | null };
@@ -792,8 +829,12 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   let plants: PlantResult[] = [];
   let all: Frame[] = [];
   let frames: Frame[] = [];
-  let jobs: { readonly f: Frame; readonly hash: string; readonly key: string }[] = [];
+  let jobs: Job[] = [];
   let todo: typeof jobs = [];
+  /** The frames drawn with Names on, one of each kind of page, and how many of them this pass read. */
+  let namesJobs: Job[] = [];
+  let namesRead = 0;
+  const filteredPass = a.ids.length > 0 || a.tags.length > 0 || named !== undefined;
   const build = buildId(t.dist);
   const walker = walkerOf(t.version);
   const fileOf = (key: string, s: Size) => `${key}@${sizeName(s)}.json`;
@@ -822,16 +863,18 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     todo = a.plantsOnly ? [] : jobs.filter((j) => a.force || sizes.some((s) => !existsSync(`${t.dir}${fileOf(j.key, s)}`)));
 
     const t1 = performance.now();
-    if (todo.length > 0) {
+    // The sizes at which a fast photograph was held to Playwright's (photographDiffers), once each a pass.
+    const held = new Set<string>();
+    /** Reads every job of a list at every size it lacks, on `a.workers` pages, writing one fact file a page. */
+    const readAll = async (list: readonly Job[]): Promise<void> => {
+      if (list.length === 0) return;
       const { server, browser } = await open();
-      const pages = await Promise.all(Array.from({ length: Math.min(a.workers, todo.length) }, () => openPage(browser, server.url)));
+      const pages = await Promise.all(Array.from({ length: Math.min(a.workers, list.length) }, () => openPage(browser, server.url)));
       let next = 0;
-      // The sizes at which a fast photograph was held to Playwright's (photographDiffers), once each a pass.
-      const held = new Set<string>();
       await Promise.all(
         pages.map(async (page) => {
-          for (let j = next++; j < todo.length; j = next++) {
-            const job = todo[j]!;
+          for (let j = next++; j < list.length; j = next++) {
+            const job = list[j]!;
             for (const s of sizes) {
               const file = `${t.dir}${fileOf(job.key, s)}`;
               if (!a.force && existsSync(file)) continue;
@@ -877,6 +920,22 @@ export async function run(argv: readonly string[]): Promise<boolean> {
           }
         }),
       );
+      await Promise.all(pages.map((p) => p.context().close()));
+    };
+    await readAll(todo);
+    // One frame of each kind of page drawn with Names on, at every size (page.ts NAMES_TAG; the rest of ask
+    // T7-names-card-size): `screen.text-size` reads them, and no other check does (the index keeps them apart).
+    if (t.version === 2 && !a.plantsOnly && !filteredPass) {
+      namesJobs = namesFrames(jobs, (j) => {
+        const file = `${t.dir}${fileOf(j.key, GRID[2]!)}`;
+        return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as v2.PageRead) : null;
+      }).map((f) => {
+        const hash = frameHash(f);
+        return { f, hash, key: sha(hash, build, walker).slice(0, 16) };
+      });
+      const namesTodo = namesJobs.filter((j) => a.force || sizes.some((s) => !existsSync(`${t.dir}${fileOf(j.key, s)}`)));
+      await readAll(namesTodo);
+      namesRead = namesTodo.length;
     }
     if (a.plants || a.plantsOnly) {
       const { server, browser } = await open();
@@ -937,6 +996,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   }
 
   // The index: which file holds which frame at which size.
+  const entry = (j: Job) => ({ id: j.f.id, tags: j.f.tags, hash: j.hash, files: Object.fromEntries(sizes.filter((s) => existsSync(`${t.dir}${fileOf(j.key, s)}`)).map((s) => [sizeName(s), fileOf(j.key, s)])) });
   const index: IndexFile = {
     game: t.id,
     ...(a.variant === undefined ? {} : { variant: a.variant }),
@@ -944,13 +1004,14 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     build,
     walker,
     sizes: sizes.map(sizeName),
-    filtered: a.ids.length > 0 || a.tags.length > 0 || named !== undefined,
-    frames: jobs.map((j) => ({ id: j.f.id, tags: j.f.tags, hash: j.hash, files: Object.fromEntries(sizes.filter((s) => existsSync(`${t.dir}${fileOf(j.key, s)}`)).map((s) => [sizeName(s), fileOf(j.key, s)])) })),
+    filtered: filteredPass,
+    frames: jobs.map(entry),
+    ...(t.version === 2 && !filteredPass ? { names: namesJobs.map(entry) } : {}),
   };
   if (!a.plantsOnly) writeFileSync(`${t.dir}index.json`, `${JSON.stringify(index, null, 1)}\n`);
-  const missingFiles = a.plantsOnly ? 0 : index.frames.reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0);
+  const missingFiles = a.plantsOnly ? 0 : [...index.frames, ...(index.names ?? [])].reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0);
   const plantMismatches = plants.flatMap((p) => p.mismatches);
-  const report = { game: t.id, version: index.version, build, walker, frames: frames.length, sizes: sizes.map(sizeName), computed: todo.length, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
+  const report = { game: t.id, version: index.version, build, walker, frames: frames.length, names: namesJobs.length, sizes: sizes.map(sizeName), computed: todo.length + namesRead, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };
   writeFileSync(`${t.dir}report.json`, `${JSON.stringify(report, null, 1)}\n`);
 
   for (const m of [...found, ...plantMismatches].slice(0, 20)) {
@@ -968,7 +1029,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   for (const n of noFrames) console.log(`FAIL ${n}`);
   const ok = noFrames.length === 0 && found.length === 0 && plantMismatches.length === 0 && failed.length === 0 && missingFiles === 0 && plants.every((p) => p.shown);
   console.log(
-    `facts: ${t.id} (walker version ${index.version}): ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${live ? `${checks} pages held to the live checks, ${found.length} mismatches` : "no live checks (the walker's verdicts are the judge)"}; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${t.dir}`,
+    `facts: ${t.id} (walker version ${index.version}): ${frames.length} frames at ${sizes.length} sizes; ${todo.length} read (${written} files), ${jobs.length - todo.length} cached; ${index.names === undefined ? "" : `${index.names.length} frames with Names on (${namesRead} read); `}${live ? `${checks} pages held to the live checks, ${found.length} mismatches` : "no live checks (the walker's verdicts are the judge)"}; ${plants.filter((p) => p.shown).length} of ${plants.length} plants shown; ${(ms / 1000).toFixed(1)} s. ${ok ? "ok" : "FAILED"}. ${t.dir}`,
   );
   return ok;
 }

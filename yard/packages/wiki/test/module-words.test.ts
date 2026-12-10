@@ -12,6 +12,8 @@ import type { Model } from "../src/model.ts";
 import { buildModel, cardFacts } from "../src/model.ts";
 import { buildManual } from "../src/manual.ts";
 import { noir } from "@yard/content-noir";
+import { noirOwn } from "../src/noir/own.ts";
+import { ownOf } from "../src/pack.ts";
 import { cardPage } from "../src/site/pages.ts";
 
 const art = { card: () => "" } as unknown as GameArt;
@@ -21,7 +23,7 @@ const strikeOf = (game: Game) => cardFacts(game, art, [], game.content.cards[STR
 const words = (tier: number) => cairn.cardText!(fixture, fixture.content.cards[STRIKE]!, tier);
 
 /** The least of a model a card page reads. */
-const modelOf = (game: Game): Model => ({ game, terms: [], book: { source: "", sections: [], rules: [] }, entities: [], cards: [strikeOf(game)], examples: [] }) as unknown as Model;
+const modelOf = (game: Game): Model => ({ game, terms: [], book: { source: "", sections: [], rules: [] }, entities: [], cards: [strikeOf(game)], examples: [], own: ownOf(game) }) as unknown as Model;
 
 describe("the wiki's card page of a card a module words", () => {
   it("prints the module's words, at the starting tier and as upgraded one tier up, each named by the module's word for the tier", () => {
@@ -51,7 +53,7 @@ describe("the wiki's card page of a card a module words", () => {
   // The X4c check: with the manual's cost column put back, every wiki test still passed.
   it("the manual's card tables have no cost column on a game with no energy pool; the first game's keep it", () => {
     const heads = (game: Game) =>
-      buildManual(buildModel({ game, wiki: { title: "", tagline: "", terms: [], rules: {}, sectionTitles: {}, people: [], differ: { lede: "", standard: [], different: [] } }, art: blankArt }, { source: "", sections: [], rules: [] }, []))
+      buildManual(buildModel({ game, wiki: { title: "", tagline: "", terms: [], rules: {}, sectionTitles: {}, people: [], differ: { lede: "", standard: [], different: [] } }, art: blankArt, own: game === noir ? noirOwn : ownOf(game) }, { source: "", sections: [], rules: [] }, []))
         .sections.flatMap((s) => s.blocks)
         .flatMap((b) => (b.kind === "table" && b.head.includes("Card") ? [b.head] : []));
     expect(heads(fixture).length).toBeGreaterThan(0);

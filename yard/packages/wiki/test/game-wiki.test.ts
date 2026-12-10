@@ -1,7 +1,7 @@
 // The wiki's check takes a game (harness unit HC, the loops): `pnpm wiki:check --game <id>` builds the wiki the game's
 // manifest names, from the module's `wikiGame` (build.ts WikiGame), and reads that game's rules, its rules without an
 // example and its coverage floor, never the first game's files in their place. A game whose wiki module exports none is
-// refused by name.
+// refused by name; one whose manifest names none is built from its own pack (HO-B, pack.ts).
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,12 +23,15 @@ describe("a game's wiki", () => {
     expect((await wikiFrom(m, "pnpm wiki:check")).game).toBe(wikiGame);
   });
 
-  it("refuses a game with no wiki, and a wiki module that exports none", async () => {
-    await expect(wikiFrom(readManifest("probe"), "pnpm wiki:check")).rejects.toThrow("probe has no wiki: yard/games/probe/game.json names none, and pnpm wiki:check needs one");
+  it("builds a game with no wiki module from its own pack, and refuses a wiki module that exports none", async () => {
+    const probe = await wikiFrom(readManifest("probe"), "pnpm wiki:check");
+    expect(probe.from).toBe("pack");
+    expect(probe.game.source().wiki.title).toBe(readManifest("probe").title);
+    expect(probe.game.source().own).not.toBe(wikiGame.source().own);
     const module = join(dir, "wiki.ts");
     writeFileSync(module, "export const notAWiki = 1;\n");
     const m = { ...readManifest("probe"), root: "/", wiki: module.slice(1) };
-    await expect(wikiFrom(m, "pnpm wiki:check")).rejects.toThrow(/exports no `wikiGame`/);
+    await expect(wikiFrom(m, "pnpm wiki:check")).rejects.toThrow(/exports no `wikiGame`.*and no `wikiData`/);
   });
 
   it("reads the game's own rules, its rules without an example and its floor", () => {
@@ -48,6 +51,6 @@ describe("a game's wiki", () => {
     const floor = join(dir, "baseline.json");
     writeFileSync(floor, JSON.stringify({ covered: [3, 4] }));
     expect(readBaseline(floor)).toEqual([3, 4]);
-    expect(readBaseline(wikiGame.baseline)).toEqual((JSON.parse(readFileSync(wikiGame.baseline, "utf8")) as { covered: number[] }).covered);
+    expect(readBaseline(wikiGame.baseline!)).toEqual((JSON.parse(readFileSync(wikiGame.baseline!, "utf8")) as { covered: number[] }).covered);
   });
 });

@@ -1,0 +1,24 @@
+{
+  "painted": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat"
+  ],
+  "roles": {
+    "boss": [
+      "contact"
+    ]
+  },
+  "enemies": {},
+  "code": [
+    "walk",
+    "lunge",
+    "knock",
+    "shake",
+    "flinch",
+    "bob",
+    "recover",
+    "cower"
+  ]
+}

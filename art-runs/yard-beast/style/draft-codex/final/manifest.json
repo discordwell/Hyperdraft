@@ -1,0 +1,128 @@
+{
+ "style": "draft-codex",
+ "stage": {
+  "unit": "the background's height",
+  "head": 0.4,
+  "feet": 0.82,
+  "detectiveX": 0.17,
+  "enemyX": [
+   0.62,
+   0.77,
+   0.92
+  ],
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "fence_walker": {
+   "height": 0.4413,
+   "canvas": [
+    1530,
+    855
+   ],
+   "baseline": 851,
+   "anchor": 523,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "contact",
+    "recover",
+    "defeat"
+   ]
+  },
+  "hall_moth": {
+   "height": 0.2605,
+   "canvas": [
+    746,
+    670
+   ],
+   "baseline": 666,
+   "anchor": 269,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat",
+    "contact",
+    "recover"
+   ]
+  },
+  "office_guard": {
+   "height": 0.303,
+   "canvas": [
+    448,
+    620
+   ],
+   "baseline": 616,
+   "anchor": 223,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "contact",
+    "recover",
+    "defeat"
+   ]
+  },
+  "player": {
+   "height": 0.42,
+   "canvas": [
+    972,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 506,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "defeat",
+    "contact",
+    "recover",
+    "intro"
+   ]
+  },
+  "trader": {
+   "height": 0.21,
+   "canvas": [
+    316,
+    403
+   ],
+   "baseline": 399,
+   "anchor": 105,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "villain": {
+   "height": 0.2605,
+   "canvas": [
+    296,
+    501
+   ],
+   "baseline": 497,
+   "anchor": 157,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "contact",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "bg/cells/hall": {
+   "raining": false
+  }
+ },
+ "casts": {}
+}

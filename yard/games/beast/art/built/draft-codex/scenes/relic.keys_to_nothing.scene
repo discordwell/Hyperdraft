@@ -1,0 +1,4 @@
+size square
+camera px 20 turn 18 pitch 11 ss 2
+origin 0.50 0.81
+object ../props/keys.vox keyline

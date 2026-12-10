@@ -1,0 +1,46 @@
+# T6 r2 p0 judge-rows: notes
+
+- 2026-12-10: started. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T6/r2/p0/judge-rows.
+- Late notes read at start: LN6 to LN25 (20 rows). LN25 was added after launch: the dress may joke too.
+- Read the three seat reports (draft-1, draft-2, draft-codex).
+- Next: the three documents in the lane, round 1's result, the story, then every screen at both sizes, then `pnpm yard art check` on each.
+- Read: round 1's synthesis and judge-rows; the story's 5.4, 5.5, 6.1 to 6.4, 9, 10, 12; draft-1.md, draft-2.md, draft-codex.md in the lane.
+- Late notes re-read at this append: LN6 to LN25, no new row.
+- Both painted drafts are named *On Air* and both carry gloss whole; they differ in frame, plan, controls, old things. draft-codex is built, *Night Wash*, a new look.
+- Next: open all screens at both sizes (10 + 2 scene for draft-1, 12 + 2 for draft-2, 12 for draft-codex), then art check on each.
+- draft-1 screens opened, all 10 + 2 scene, both sizes. By eye:
+  - Frame: light paper bar, host face in pink ring, "212 watching from the shelters", furry thumb 99, chalk Route bar in three parts. Reads as a video lightly; no caption on fights; the fear has no words on a fight.
+  - End turn: paper disc, pink triangle, label "End turn", "and subscribe!" chip. Clear. At 1024 the chip sits over the disc.
+  - Old things: thousand eyes (shut lids read as a bunch of grapes/balls, fear not read), every warning (sleeves over faces: reads), tall thing (reads as a jointed robot/dummy, attacking, not afraid). Fear on fights is weak in 2 of 3.
+  - Plan: paper sheet, title block, key, boss page, way taken solid chalk, open ways cyan, shut ways greyed, plotted course dashed, arrows on hard fights left. LN22 met in full. But rooms are equal square nodes joined by diagonal grey bands: reads as the reference's node map on graph paper, not a building's floor. LN23 half met.
+  - Home: three things with no word and no leave; Nan's shadow in Cell One reads.
+  - Scene: strong; the Thing's fear reads small; five tallies not one.
+- Late notes re-read: no new row (LN6 to LN25).
+- draft-2 screens opened, all 12 + 2 scene, both sizes. By eye:
+  - The fear reads at once and in words: the Counting Man peeking over its arm and sweating with its caption; the Thing hiding behind the guard with its caption. Best LN19 of the three.
+  - Frame: title bar + Route bar, no window round the picture, no host in the bar. Dress "214 watching, 1 like, 12 subscribed" is the best joke set. Captions are the video's own. The cover is a title panel over the home plate; the panel covers the wall's last row of tallies.
+  - End turn: slate plate with rivets, pink triangle with speed lines, "End turn". Reads as a button with an arrow more than a video's play button; a rounded box with a triangle is the shape LN24 holds off (here blue and pink, with the words).
+  - Plan: orthogonal corridors, named wide rooms (GUARD POST, DAY ROOM), rows 0-12 and columns A-G, title block, key card, boss page. Reads as a building's drawing: best LN23. Faults: ways shut are not drawn (rooms passed look like rooms ahead; B5.27); "where he is" is a pink chalk ring round a cross, which reads as the Hard fight mark (a ringed cross) beside the real ones; the Route bar's ring sits on the act's name.
+  - Home: three named things and "Leave them". Scene: strong; the Thing's fear reads large.
+- draft-codex screens opened, all 12, both sizes. By eye:
+  - Voxel figures: the second game's sibling (delve, voxel). The Beast is a green block mass, no grin reads at 1024; the moth does not read; no old thing on any fight. Floors are beige; least vivid.
+  - Frame: top strip of words, foot strip "204 views / Like & shut the door / Subscribe". "Subscribe" with a bell at the foot reads as a button that does nothing. End turn is a flat slate button with a small white triangle: plain, not in the game's character (L61).
+  - Plan: the only one that keys the three states (Open now, Door shut, Ahead) and says "You are here". But long horizontal bands, three columns: paths are hard to trace; typeset labels, not the guards' hand; reads as an app's diagram.
+  - Stair scene: Ruth stands inside the Beast's outline; fear not read from the shapes.
+- Late notes re-read: no new row.
+- Next: measures.
+- Measures (outputs in scratch: finals.txt/.json, screens.txt/.json, screen-measures.jsonl, figure-measures.jsonl, gate.txt):
+  - Art check, finals: all three pass. Cast r+o 0.0% each. draft-1 cyan 21.4%, chroma 19.8, strong 41.2%; draft-2 cyan 10.5%, chroma 16.0, strong 31.5%; codex blue 18.5% then azure 17.2%, chroma 25.9 (band top 26.5), strong 67.1%, six bands over the advisory margin. "the candidate styles' dominant hues: cyan, cyan, blue: they do not all differ".
+  - Art check, screens: all three pass. Tightest: draft-1 Deep Cells 10.4/10.7 at 2560 and 11.6/12.1 at 1024; draft-2 Yard 10.1/10.7, Offices 10.7/12.1; codex 4.4 to 9.8, stair 11.3/12.1 at 1024. Weakest outline: draft-1 20.7 (0%), draft-2 17.7 (6.0%, on the line, the carried fence walker), codex 20.9 (10.7% under, the caged moth at 1024).
+  - screen.py on all 38 (screens and scenes): mean chroma of a screen draft-1 21.7, draft-2 21.9, codex 13.4; saturated pixels of a screen, mean 60.3%, 63.7%, 22.5% (codex home 3.7 to 4.8%, offices 7.0 to 7.5%). The check reads vibrancy on the cast only, so codex passes with the dullest screens.
+  - Scenes: draft-1's 19.5%/22.8% band, 4.8 hues; draft-2's 25.6%/26.2% band, 2.65 hues (cyan 70%): under the hues line if it were a screen. codex's stair is inside both lines.
+  - measure.py by figure: draft-1 thousand_eyes strong 17.5%, inner edges 37.2%; tall_thing 2.5%, 39.9%; every_warning 70.8% (cyan 54.8%), 21.1%. draft-2 boss_1 9.9%, 15.2%; runner 7.5%, 21.6%, 3 pieces (sweat drops). Old things are pale in both painted drafts.
+  - Gate with --runs to scratch: 2 of 2 pass (examined 19 and 23); it reads kept gloss. Lane status 855 lines before and after: nothing of mine in the lane.
+  - Names: belongs.py and entries.py check exit 0 on all three documents and on the painted drafts' scripts; codex 0 on document and compose.py. draft-1's test_style.py: ok. No account path found.
+  - codex NOTES.md: eight screens were under the hue floor at first; "gave the yard and plan distinct material colours": the plan's green, lilac and gold blocks are there for the measure.
+- Mistake caught: one command wrote a temp file outside scratch (/tmp/x); removed at once.
+- Late notes re-read: 20 rows, LN6 to LN25, no new row.
+- Rank settled: draft-2, draft-1 (close), draft-codex. Writing the report.
+- Report written: run/results/T6/r2/p0/judge-rows.md. Rank: draft-2, draft-1 (close; two-and-two on the owner's words), draft-codex.
+- Late notes re-read before finishing: 20 rows, LN6 to LN25, no new row.
+- No ask filed (the seat writes its report and notes only). Nothing of mine in the lane; scratch holds every output.

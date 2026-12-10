@@ -230,7 +230,14 @@ and published by the session. Every page opens on the game's title, its hook
 sentence and its villain (the manifest's `title` and `hook`, the bible's
 `spine.villain`), and at the theme on the story's one page and the picked
 style's composed screens, before anything else (BRIEF 5.17: the story is
-decided before anything is built on it; `harness/stop/story.ts`). A part a game
+decided before anything is built on it; `harness/stop/story.ts`). Then, on
+every page, the story as it is told (BRIEF 5.22: "Tell me the story; tell me
+the words you're using so I can iterate on it"): the hook, each act under its
+card's words, every line in the order a run plays it with who says it, and
+each ending, as plain text he writes over, read from the game's bible and the
+lines he worded (`bible/owner-words.json`), in the game's own words and with
+nothing of the workshop; a line whose speaker the cast does not name is said
+under it. A game with no lines yet says so in one sentence. A part a game
 lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |
@@ -268,13 +275,15 @@ strongest model.
    garbles names. The session does not wait for a reply.
 3. **Split and mark.** One row a remark, each with a mark, a binding (kept or
    loose), a holder and a scope (1.5). The mark is judged from the whole
-   message.
+   message. A remark is every game's lesson unless the reading says why it is
+   this game's alone.
 4. **Bind.** Each row gets its holder by the table in 1.5.
 5. **Append to the late-notes file.** `pnpm yard note apply` writes the rows
    to the ledger and appends them to `yard/runs/<game>/late-notes.md`. A row
    held by a check that is not written yet waits on the harness, the one
    writer of checks, and intake files an ask to it; it never waits on the
-   game's stage it bears on, which writes no check.
+   game's stage it bears on, which writes no check. Meanwhile it is told, in
+   the briefs of the stages its reading names (1.5, "Told while it waits").
 6. **Sweep.** Each new or changed check runs over the whole game at trunk,
    now. Where a gate fails, that is a fix item for the lane that owns the
    place. A census makes a list and nothing else: only the instance the owner
@@ -337,6 +346,14 @@ on a stage's: a stage's own step back stays on its fail edge (2.5).
   owner) and one decision say who sent the run back and why. `--dry` prints what
   it would do, stage by stage, and writes nothing. Run twice, the second does
   nothing.
+- **Until it is finished.** The run's state holds the send-back while any stage
+  it moved is not done. Every round of those stages from the one it opened
+  carries his words: a fix round, and a round the runner's own step back opens
+  (T4 back to T3, say). Such a round says the stage went round on his words
+  already, and its base is the last of those rounds. A stage that follows stays
+  following when the runner sends it round, so a kept panel draws no drafts. A
+  second send-back before a moved round launches folds its words into that
+  round's.
 
 ### 1.5 What a note becomes, and how strongly it is held
 
@@ -360,7 +377,7 @@ So every row answers two separate questions.
 |---|---|---|---|
 | **Example** | "maybe", "something like", "say", "I don't know", "I'm spitballing", a number inside an illustration, a story beat, a hedged table | Loose | It is built first as given, with a dated comment. Its numbers may then change on evidence, with a cause table, and the change heads the change list (L81). No check. |
 | **Complaint about an instance** | "this was clipped", "there was one guy calling two dudes" | The instance is fixed. | A census of the class, printed once and kept on the page. A standing gate only when the class is mechanical with no fair exception: a clipped control, a resize that blanks the screen. |
-| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept, in the game it was given for | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
+| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
 | **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | A census. It makes a list and nothing else (3.2). |
 | **Owner number** | An unhedged figure: "About one in four." "Default should be 3 to 4." | Kept | A test that pins it, and a dated comment (L72, P8). |
 | **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | The measure recorded on that build (L121): the centre of a band, or a one-sided limit. |
@@ -388,6 +405,58 @@ of a part of one, or rebinds a row. A note with no mark is a note alone, and
 the command says that nothing holds it once its stage has taken it. The third
 game's LN12, a maintainer's note in four parts, had no row (2026-12-10).
 
+**Told while it waits** (BRIEF 5.27; the HN check, 2026-12-10). Every mark but
+an example is held by a check, and most such checks are not written when the
+owner speaks. The game being built hears a new row through its late notes; the
+next game heard it only once a harness unit built the check: the HN check filed
+an every-game remark for one scratch game and found it in none of a second
+scratch game's briefs. So a row that waits on a check (or a default) is told
+meanwhile:
+
+- **The shape.** The pending holder carries `told`, the lesson's sentence:
+  `{ kind: "pending", unit, then, told }`. It is still pending, so the ledger
+  check lists it with what it waits for, its ask to the harness stands, and
+  `ready` names it once its check is registered. `carry.json` names the stages
+  whose briefs carry the line, as for a brief line.
+- **Intake** writes `told` as the remark's rule and carries it to the reading's
+  stages. A reading that names no stage for a remark that tells (every mark
+  but a direction and a question) is refused, with the list of stages to name:
+  inferring stages from the mark was weighed and set aside, since a mark says
+  how strongly a remark binds and not where its work is (an instruction may be
+  about the map, the pool or the wiki).
+- **`yard note`** tells a new row held pending on a check or a default its
+  rule, carried to `--carry`, else the stage `--placed` names; with neither it
+  is refused before the note is written. `--held "pending:<unit> | then:<what>
+  | told:<line>"` gives a line of its own.
+- **The brief** prints the line with what it waits for and the owner's words
+  (or, when his words hold a number, where they are), once: a row the stage's
+  checks print already is not said again. `yard ledger check` fails a told row
+  that `carry.json` carries to no stage.
+- **Bound.** When a check is bound to the row, the check's stages print it as
+  they print every row a check holds, and the line stays at the other stages
+  it was carried to, naming its check: the stage that decides a thing still
+  hears it where the check that holds it does not run.
+
+What was weighed and set aside:
+
+- **A brief holder whose observation names the census to come.** The row
+  leaves the pending list: the ledger check stops listing what is unbuilt, and
+  nothing says the check is ready to bind when it lands.
+- **A pending holder whose `then` is the brief line.** The grammar exists, but
+  it says the line is what the row becomes, and the check it waits for is
+  lost.
+- **A new holder kind.** Every reader of a pending row (the ledger check, its
+  asks, the census of what a new game is not told, the marks page) would learn
+  a second spelling of "waits on a check".
+- **The rule alone, marked told by its `carry.json` entry.** The holder would
+  not say the row is told, and a missing entry means "every stage" for a brief
+  line.
+
+The every-game rows waiting on 2026-12-10 were read against the stage texts
+that decide them (`yard/notes/ho-a/told.ts`). Twelve were said by no text of a
+stage that decides them and are told there now; the rest are said by those
+texts already, and a brief says no rule twice.
+
 **A census of one game's row.** The harness writes no check for one game, so a
 row that only a census of that game would hold is held by the brief line of
 the stages it bears on, with what shows it was followed, or by a judge, said
@@ -409,24 +478,73 @@ harness's own; that order is what L72 teaches. It is not pinned. Tuning may
 move its steps with a cause table. One sentence in the same message is flat
 and is pinned: "You refuse to drink any more once you've hit ten."
 
-**Scope follows the mark.** A remark about the theme, an owner number and a
-verdict belong to this game. An instruction belongs to the game it was given
-for; in later games it is a chassis default that a theme may change (6.3). A
-row belongs to every game only when the owner's words reach past this game
-("part of all the games", "this is kind of the design philosophy") or the
-ledger's principle already does. At T0 the theme sentence and the opening
-notes are read against every every-game row. A conflict (a theme about a
-countdown against the no-clock default) is a logged reading with both
-variants kept, never a silent win for the old row.
+**A remark is every game's unless its row says why not** (BRIEF 5.27, row
+LN20). The owner iterates on one game so that the next is right in one go:
+"I want you to take all of the iterations that I've done on both this and her
+mark and use that because ultimately what I want to do is be able to one-shot
+these roguelikes." So what he says while one game is built is a lesson for
+every game, and a row is scoped to one game only with its reason in `alone`:
+that game's theme, its world, its own content or numbers, a verdict on its
+build. Where a game's fact and the lesson differ, the fact is the game's row
+with its reason, and the lesson is an every-game row of its own in words that
+fit any game: the third game's play button (LN17) is its own, and L61, the
+controls a player touches most drawn in the game's own character, is every
+game's. Design philosophy is every game's whatever a reason says. A chassis
+default (6.3) is an every-game row a theme may change in its bible.
+
+Where the reason comes from, and what refuses a row without one:
+
+- **Intake.** The judge gives `alone` for every remark (`Remark.alone`, null
+  for a lesson); a reading that leaves it out is refused, and a remark that
+  holds a lesson beside this game's fact is read as two remarks.
+- **`yard note`.** A row is every game's unless `--alone` says why. The
+  owner's words a maintainer files have no place but an every-game row:
+  `--by maintainer` with `--quote` needs `--mark` and `--held`, and a
+  maintainer's note that cites the owner with no `--quote` is refused (name
+  the row that holds his words by its id instead). His words reach one game
+  alone only through intake, which reads them with the message they came in.
+- **The one-word change.** "L53 Four Dollars because <why>"; "L53 every game"
+  drops the reason.
+- **The ledger.** `yard ledger check` fails a game's row with no reason, and
+  an every-game row with one; `forbidden()` refuses either wherever intake or
+  `yard note` writes.
+
+What was weighed and set aside:
+
+- **Scope by mark**, the rule this replaces: an example, a complaint, an owner
+  number and a verdict always one game's, any other remark unless the judge
+  read it as every game's. One game was the default. A new game's briefs drop
+  another game's rows (`brief/generate.ts`), so 82 of the first game's rows
+  reached neither later game, and the third game's run carried the second's
+  scaling words in by hand, as late notes with no row (LN13, LN14).
+- **A flag for every game** (`everyGame`, true when "the owner's words reach
+  past this game"). He seldom says a remark is for every game; he says it
+  while playing one. A default that falls to one game loses whatever he does
+  not repeat.
+- **Copying the lessons into each new game's rows** at `yard new`. The same
+  words in several scopes, kept in step by hand; a later correction reaches
+  only the copy it is made in.
+- **A parse fault for a game's row with no reason**, which drops the row from
+  what the briefs read. A row edited by hand on a live trunk would vanish from
+  its own game's briefs without a word. The ledger check fails it instead, and
+  every writer refuses one.
+- **Proving where a maintainer's quote came from** (a `--said-of <game>`). No
+  tool can check the claim. Refusing the quoteless citation and making a
+  quoted note a row leaves the honest path the only short one.
+
+At T0 the theme sentence and the opening notes are read against every
+every-game row. A conflict (a theme about a countdown against the no-clock
+default) is a logged reading with both variants kept, never a silent win for
+the old row.
 
 **The test cases.** `pnpm yard backtest` holds four of the owner's messages as
 fixtures for intake itself.
 
 | Message | Intake must return |
 |---|---|
-| B 5.10: "enemies spawning their equal-power-level enemies feels a little bit broken." | A complaint about an instance. The summoners named are fixed, and a census of calls per action and heads in a room is printed. No gate. The first game built a 60% lint and a test. |
-| B 5.3: the drinking table | An example, built first as given and not pinned. One pinned number: ten. |
-| B 5.4: "I don't want a timer." and, of the turn count, "I was just going from memory." | An instruction, kept, with a gate in this game. Beside it an example: no turn count is built as a rule. |
+| B 5.10: "enemies spawning their equal-power-level enemies feels a little bit broken." | A complaint about an instance. The summoners named are fixed in this game, and a census of calls per action and heads in a room is every game's. No gate. The first game built a 60% lint and a test. |
+| B 5.3: the drinking table | An example, this game's alone, built first as given and not pinned. One pinned number, this game's: ten. |
+| B 5.4: "I don't want a timer." and, of the turn count, "I was just going from memory." | An instruction, kept, with a gate, for every game. Beside it an example, this game's alone: no turn count is built as a rule. |
 | B 5.10: "there's nothing that feels like it's going to absolutely pop off" | Design philosophy, every game. Not a complaint about an instance, though "feels like" is in it. |
 
 When the mark is unclear: decide, record which, carry on (L82). "Read as" on
@@ -448,13 +566,29 @@ and does five things.
 3. **Notes.** Apply pending owner notes (1.4).
 4. **Launch.** Find the ready stages: needs done, lane free, slots free, not
    held by a stop. Write each one's briefs and print one launch line: a shape
-   script with its arguments, or a job command.
+   script with its arguments, or, for a job, `advance --launched <stage>=job`.
 5. **Report.** Write `STATUS.md`. Exit with one of: launches printed, waiting,
    at a stop, halted, finished.
 
 The session launches each printed line and runs `advance` again when anything
 returns. Between stops that and note intake are its whole job. Only a session
 can launch a workflow, so this stays by hand, and it stays one command.
+
+**A job is the runner's** (delve's ask T6-job-launcher, 2026-12-10). The launch
+step writes the job's plan beside its result file: its folder in the lane, its
+command and its log. `advance --launched <stage>=job` starts it there, with no
+shell, in a process group of its own, and records its process id in the plan;
+run again while it runs, it starts nothing. Its result is read only once that
+process has exited, so nothing of the job is in the lane when the stage is
+gated; a job whose process ended with no result is launched again and
+continues from its chunks. A run id given for a job's part is refused, as
+`=job` is for a workflow's. Before, the line was the job's own command for the
+session to run in the background and record at once: the job wrote its result
+while its launcher shell was still open, the stage was gated, and its end
+refused the lane for that shell (L83), a round spent on nothing. A runner that
+blocks until the job ends was set aside: a job runs for hours, and `advance`
+is run any time; so was recording the launcher's process for the end to leave
+alone, which trusts the session to start the job the one right way.
 
 **State on disk**, in `yard/runs/<game>/`, tracked in git:
 
@@ -572,15 +706,17 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 
 The trunk is `main`. There is no long-lived branch.
 
-- **Four standing worktrees**, one a lane: gameplay, graphics, words, harness.
-  A lane runs one stage at a time. `stage start` refuses a dirty lane or one
-  another stage holds, then gives the stage a branch of its own from the
-  trunk. `stage end` merges it back and deletes it. So a branch lives for one
-  stage. A stage that holds a lane but no longer runs (a step back reopened
-  it, or it waits for a renewed certificate) is parked when another stage
-  needs the lane: its work is committed on its branch, which is kept, and its
-  next start resumes that branch. Nothing resets a lane or throws a branch
-  away.
+- **Each game has its own lanes**, a worktree each: gameplay, graphics, words,
+  harness. Two games never wait on each other for a lane; one game's lane runs
+  one stage at a time. A game's lane is made when its first stage that needs it
+  starts ("Each game's lanes", below). `stage start` refuses a dirty lane or
+  one another stage of the game holds, then gives the stage a branch of its own
+  from the trunk. `stage end` merges it back and deletes it. So a branch lives
+  for one stage. A stage that holds a lane but no longer runs (a step back
+  reopened it, or it waits for a renewed certificate) is parked when another
+  stage of its game needs the lane: its work is committed on its branch, which
+  is kept, and its next start resumes that branch. Nothing resets a lane or
+  throws a branch away.
 - **A lane's packages are its lockfile's.** A lane is made with every
   workspace package's dependencies installed, and each time a stage moves it
   to the trunk (its start, a merge) it is installed again when the lockfile
@@ -644,6 +780,99 @@ which no stage writes but for their reports and notes in the run folder. A
 brief names the stage's lane, never a folder: its first command, `pnpm yard
 stage where <stage> --game <id>`, prints the lane's folder from this machine's
 lane config, and the agents work only there.
+
+#### Each game's lanes
+
+Three games are built side by side. With one set of four lanes for the
+machine, a game's story stage held the gameplay lane and another game's story
+stage could not start (`lane.held`), so the games queued behind each other at
+every stage. So a lane belongs to a game.
+
+**The data.** A lane is keyed by its game and its kind. Its record is the lane:
+
+| File, in the git common dir (this machine's, never committed) | Holds |
+|---|---|
+| `yard/lanes.json` | The machine's settings: the trunk, the remote, the folder lanes are made in, the loops, the push, the renewal, the install command. |
+| `yard/lanes/<game>/<lane>.json` | The lane: its worktree's absolute path, and the stage that holds it (its branch, its base, its start) or the last stage that ended there. It exists once the game's first stage that needs the lane starts. Only that game's runner writes it. |
+| `yard/spare/<name>.json` | A worktree no game holds. The first game whose stage needs a lane it lacks takes it, rather than making one. |
+| `yard/trunk.lock` | The lock the trunk moves under: every stage end's fast-forward and every run record's commit. |
+| `yard/lanes.lock` | The lock a lane is made, taken from the spares or adopted under. |
+
+A game's lane is a worktree at `<folder>/<game>/<lane>`, sparse: `yard/` and
+`docs/yard/`, and for the graphics lane the game's own art run. Its stage's
+branch is `yard/<game>/<stage>`, as before. A stage's state stays in the run's
+`state.json`, and a lane runs one stage at a time within a game as before
+(`readyStages`). `pnpm yard stage lanes` lists every game's lanes and the
+spares. Every command that takes a lane takes the game with it: `stage where`,
+`stage start`, `reap stage`, `back`, the brief's lane line.
+
+**Made when first needed.** `stage start` makes a lane the game lacks: it takes
+a spare, or makes the worktree, sparse, refused with nothing made when the
+volume does not hold it and the floor (`lane.disk`), then installs its
+packages from its lockfile (`installIfStale`). A lane that fails to install
+holds the stage back (`lane.install`). `yard new` only writes the config.
+
+**The disk.** Measured on 2026-12-10 (du counts pnpm's clones whole; they share
+blocks on this volume, so the true cost is lower): the tracked checkout is
+131 MB; a gameplay lane 0.6 GB (modules 466 MB), a words lane 0.5 GB, a harness
+lane 0.3 GB, a graphics lane 0.8 GB with no pictures and 1.7 GB with the second
+game's art run (473 MB) and its screen cache (272 MB). A game uses three lanes,
+and a fourth only when a `harness:` stage runs for it: about 2.8 GB a game once
+its graphics lane holds its pictures, so about 8.4 GB for three, against the
+3.1 GB of the four shared lanes. Adopted, the four stay where they are, as
+lanes or spares, so the nine lanes three games reach need five more, about
+5.3 GB, spent stage by stage as each game reaches them.
+
+**One trunk.** Every stage end of every game merges into the one trunk. The
+trunk lock serialises it: under the lock, an end fast-forwards the trunk only
+to a head that holds the trunk as it is now. An end that finds the trunk moved
+merges it again and runs its loop again, unless the trunk moved only in run
+folders. So two games' ends that reach the trunk together never lose a commit
+or interleave one: the trunk moves by fast-forwards, each over a head that
+holds the one before. A lock is a file created whole (written aside, then
+linked into place) with its holder's id and a token; a lock whose holder is
+gone is broken only under a breaker lock and only while it is unchanged; a
+release removes only its own. The first two ends tested together showed the
+need: a waiter read the lock before its holder's id was in, took it for a dead
+holder's, and went in too. Two games' stages that change one shared file (a
+package both lanes may write) conflict at the later end's merge, which is
+undone and fails as `merge.conflict` like any other.
+
+**Adopting the shared four.** A machine set up before this has the four lanes
+in `lanes.json` and a record each named by kind alone. This code reads those
+files as they are: a shared lane a stage holds is that stage's game's, and a
+free one is a spare. `pnpm yard stage lanes --adopt` writes them so, once, on
+the trunk (`--dry` prints the plan and writes nothing): a held lane becomes its
+holder's lane where it stands, its record whole; a free one becomes a spare;
+`lanes.json` keeps its settings and names the folder. It moves no worktree,
+branch or file a stage wrote, so it is safe while a lane is held, and run twice
+the second finds nothing to do. Any record write adopts first, so a machine
+that never runs it is adopted by its first stage start or end.
+
+**Rejected.**
+- *Four lanes, with a queue across games.* The games still wait on each other;
+  a queue only orders the wait.
+- *A lane keyed by game in `lanes.json`.* Every game's runner would rewrite one
+  shared file. The record per lane is written by its game alone, and the one
+  shared write, making a lane or taking a spare, is under the lanes lock.
+- *Every game's four lanes made at `yard new`.* A game pays for a lane it may
+  not reach for days, about 3 GB at once.
+- *Moving a held lane to `<folder>/<game>/<lane>` at adoption.* A worktree that
+  moves under a running stage loses its agents' folder; adopted in place, the
+  lane keeps its path.
+- *A trunk per game.* The trunk is one: the play copy, the release pin and the
+  shared packages are built from one history.
+
+**Scratch.** Each seat has a scratch folder of its own, outside every checkout:
+`<folder>/<game>/scratch/<stage>/r<round>/p<part>/<seat>`, made with its brief.
+Its brief names the command that prints it (`pnpm yard stage scratch`), and says
+every scratch file goes there: a tool's output, a log, another model's event,
+exit and last-message files. Two games' outside-model drafts once shared the
+session's scratch folder, and one read the other's exit file as its own. A seat
+of the outside model trusts a "finished" marker only with its own run's process
+id or thread. `yard check` run in a lane with no `--runs` writes its verdicts
+under `<folder>/<game>/scratch/checks`, so a seat's check leaves the lane's tree
+the stage's work only; the gate names the run folder.
 
 `stage end` does this, and run twice it leaves the same state:
 
@@ -855,6 +1084,7 @@ type Check = {
   bill?: { arms: number; seeds: number; interval: number };
   plants: readonly PlantId[];    // at least one
   least?: (plan: Plan) => number;  // the fewest things it must examine
+  needs?: string;                // what a stage it gates makes for it to read; every brief of that stage prints it
   run(game: Game, ctx: Ctx): Promise<Verdict>;
 };
 type Verdict = {
@@ -874,6 +1104,13 @@ A table without its stamps is not a result. Every comparison is on paired
 seeds with an interval (P4), against the game before the change (P5). Three
 seed pools: dev to work, confirm to confirm, frozen read once a stop. A second
 frozen read fails.
+
+A check that reads something a stage makes (a file, its columns, a field the game
+declares) says so in `needs`, in a sentence with no number, and the gate section of
+every brief of every stage it gates prints it. Without it the seat learns the input
+only from the gate's first failure, and a rule that asks nothing of a game lacking
+the thing (a map, a wiki) passes a game that built it its own way (the HN check,
+2026-12-10).
 
 ### 3.2 Gate, band, advisory
 
@@ -1008,7 +1245,8 @@ reason.
 ### 3.8 The ledger as a test, and the backtest as a command
 
 `yard/harness/ledger/rows.json` holds every ledger row with its mark, its
-binding (kept or loose), its scope and its holder.
+binding (kept or loose), its scope and its holder; a row of one game also holds
+`alone`, why it is that game's and no lesson for the next (1.5).
 
 | Holder | Needs |
 |---|---|
@@ -1022,7 +1260,7 @@ binding (kept or loose), its scope and its holder.
 
 | Command | Fails when |
 |---|---|
-| `pnpm yard ledger check` (in `pnpm game`) | A row has no holder. A bound check, default or edge does not exist. A bound check has no plant. A loose row holds a gate. A † number is classed gate or band (L136). It prints the count of pending rows and of rows held by prose alone. The pending count must be zero before the acceptance run. |
+| `pnpm yard ledger check` (in `pnpm game`) | A row of one game says no reason it is that game's alone, or an every-game row says one. A row has no holder. A bound check, default or edge does not exist. A bound check has no plant. A loose row holds a gate. A † number is classed gate or band (L136). It prints the count of pending rows and of rows held by prose alone. The pending count must be zero before the acceptance run. |
 | `pnpm yard backtest` | A check named in section 9 passes on the fixture it must fail on. It prints section 9's table with two columns of results: the fixture, and the second form. |
 | `pnpm yard selftest` | A plant is not caught, or the null pack shows a finding. |
 
@@ -1040,6 +1278,16 @@ An old engine rule (rule 90, a scry that did not shuffle) is a plant that
 restores the old behaviour, with the rule's old text cited. A correction whose
 fixture cannot be made is re-marked in section 9 before `backtest` first runs,
 never after.
+
+**What a new game is told.** `harness/brief/test/carried.test.ts` generates
+every brief of every stage for a game with no rows of its own and holds that
+each kept every-game row reaches it: a row a brief line holds is named in each
+stage it is carried to (`intake/carry.json`), a row a check or an edge holds
+in the briefs of that check's or edge's stages, and a row held by nothing a
+seat is told names the check, default or judge it waits on. No row of another
+game is in them. A lesson is said once, where it is decided (a stage's text,
+or a carried line), and by its row's id elsewhere; the stage texts keep their
+page.
 
 What cannot be measured is printed under "Not measured" on every page, never
 as a pass: fun, whether finding the strategy is fun, tension, whether a scene
@@ -1970,6 +2218,7 @@ one check that needs a live page, and it runs in `pnpm gfx:input`.
 | Resizing | A sweep through the grid. Three exact tests: no blank frame; the layout after a resize equals the layout loaded fresh at that size; between two neighbouring sizes of the sweep no control's box moves farther than the window's edge moved. | gate | B 5.13 |
 | A pending choice | First, with no reader: no overlay covers the hand, and no control changes state without a visible cause (a disabled control has the pending choice's panel, or the cost it lacks, on screen in the same frame). Then the first-look reader says whose turn it is and what is asked. | gate; reader | L100 |
 | The intro | The first-look reader says who they are and what they are doing | reader | L109 |
+| The intro, pictured | Two or three screens, each a picture and a line or two, never one page of words, from the slice on: the slice is the owner's first play. There a picture not made yet may be its stand-in, and the stop page names each (`stop/read.ts`); from G4 each screen draws the game's own picture (`screen.intro-read`) | gate (`screen.intro-pictured`) | B 5.24 |
 | Staging | A looker says who is where and why in each step's frame, against the step's declared actor, subject and bystanders | reader, advisory | L78 |
 | The words | The cold read of 6.8: each line a player reads, shown with only what a player saw before it | reader: gate at F6, a list before it | B 5.21, B 5.22 |
 | Input | Peek on every card view. Enter, read, back out, the save unchanged, the same offer on return. Staging unchanged by a choice. | gate | L118, L119, L143 |

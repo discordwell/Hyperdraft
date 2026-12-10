@@ -79,10 +79,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     const file = record(message, inboxOf(game, values.inbox ? { ...process.env, YARD_INBOX: values.inbox } : process.env));
     const applied = applyIntake(result, message, places);
     // A kept row or a complaint on a stage already done reaches nobody there: say so, and how the run goes back.
-    const back = backHint(readState(dir), game, applied.rows.map((r, i) => ({ id: r.id, mark: r.mark, binding: r.binding, stages: result.bound[i]!.remark.stages })));
-    if (values.json) console.log(JSON.stringify({ inbox: file, rows: applied.rows, fixes: applied.fixes, conflicts: result.conflicts, back }));
+    const back = backHint(readState(dir), game, applied.rows.map((r, i) => ({ id: r.id, mark: r.mark, binding: r.binding, stages: applied.bound[i]!.remark.stages })));
+    if (values.json) console.log(JSON.stringify({ inbox: file, rows: applied.rows, already: applied.already, fixes: applied.fixes, conflicts: result.conflicts, back }));
     else {
       for (const r of applied.rows) console.log(`  ${rowLine(r, h.registry)}`);
+      for (const a of applied.already) console.log(`  ${a.id} holds "${a.rule}" already, in the same words: not written again.`);
       if (applied.fixes.length) console.log(`Fix items: ${applied.fixes.join(", ")}, in late-notes.md.`);
       for (const c of result.conflicts) console.log(`Against ${c.row}: "${c.remark}". Both variants are kept; it is in decisions.tsv.`);
       console.log(`Written: ${applied.rows.length} rows to the ledger and late-notes.md. The message is in the inbox, outside git.`);

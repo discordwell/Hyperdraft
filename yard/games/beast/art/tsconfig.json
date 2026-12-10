@@ -1,0 +1,6 @@
+{
+  "//": "Beast's art tables (games/beast/art/tables.ts), as games/four-dollars/art and games/delve/art have their own projects.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts"]
+}

@@ -81,11 +81,11 @@
     "rule": "A card reward offers 3 or 4 cards.",
     "mark": "owner-number",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "default",
+      "path": "harness/scaffold/content/index.ts",
+      "example": "the scaffold's economy offers three cards a reward (offerSize), within the owner's three or four"
     },
     "proposed": [],
     "otherReading": "Every game, as L53 is read. As it stands a later game takes 3 to 4 cards a reward as a chassis default it may change."
@@ -101,7 +101,7 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.healthy-run-death"
+      "then": "brief:Health carries between fights, and one unlucky ordinary fight does not end a healthy run. | observation:balance.healthy-run-death (Z2), once built, lists the runs a healthy start lost to one ordinary fight"
     },
     "proposed": [
       "1%†"
@@ -116,9 +116,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:telegraphed intents; a theme may propose enemy decks in its bible, with its reason"
+      "kind": "default",
+      "path": "packages/core/src/engine/intents.ts",
+      "example": "enemies act from patterns and show each next action as an intent (rules 46 to 48); a theme may propose enemy decks in its bible, with its reason"
     },
     "proposed": []
   },
@@ -131,9 +131,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:advisory:content.growth-systems"
+      "kind": "check",
+      "id": "mechanic.contract"
     },
     "proposed": []
   },
@@ -250,6 +249,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "the first game's theme: a film noir detective story",
     "holder": {
       "kind": "pending",
       "unit": "Y1",
@@ -280,6 +280,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "the first game's own mechanic: dual-use cards and a case's symbols in order",
     "holder": {
       "kind": "default",
       "path": "packages/mechanics/src/case/module.ts",
@@ -294,7 +295,7 @@
     "rule": "Encounters may differ in how they are won and what presses the player, not only in enemy numbers.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -313,11 +314,10 @@
     "rule": "A choice on the map says what it will ask for, by its mark or by its text.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.lead-kind-and-hint"
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -328,7 +328,7 @@
     "rule": "The mechanic asks for breadth, and some relics let a player break that.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -344,7 +344,7 @@
     "rule": "A run cannot take every encounter on offer, so the player has to choose.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -359,11 +359,11 @@
     "rule": "A lopsided deck can pick the encounters that suit it.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.lopsided-route"
+      "then": "brief:The route lets a lopsided deck pick the fights that suit it. | observation:balance.lopsided-route (Z2), once built, measures how far a lopsided deck gets by choosing its fights"
     },
     "proposed": [
       "wins more often than the same deck on the default route†"
@@ -378,6 +378,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "four days off an act is the first game's own number; the lesson for every game is B5.14-office",
     "holder": {
       "kind": "pending",
       "unit": "Y1",
@@ -393,7 +394,7 @@
     "rule": "One pool holds a few archetypes a deck can be built around.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -409,11 +410,12 @@
     "rule": "Using deck manipulation twice is better than using it once.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.promise-examples"
+      "then": "check:gate:engine.promise-examples",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -421,14 +423,14 @@
     "id": "L27",
     "date": "2026-12-02",
     "quote": "some cards that benefit from adjacency in your hand. a variety of buffs and debuffs.",
-    "rule": "Some cards read their place in the hand, and the pool holds a variety of statuses.",
+    "rule": "A pool holds a variety of buffs and debuffs, each with cards that use it.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "brief:Position in the hand and several statuses are in the pool. | observation:cards that read their place in the hand, and statuses, counted"
+      "then": "brief:The pool holds a variety of buffs and debuffs, each with cards that apply it or read it. | observation:the statuses, each with the cards that apply or read it, counted from effect data"
     },
     "proposed": [],
     "otherReading": "An instruction for this game: a census with the departure rule in place of a list."
@@ -440,11 +442,11 @@
     "rule": "Something in the game pays for variety, because relics push one status.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:advisory:content.pays-for-variety"
+      "then": "brief:Something in the pool pays for variety, because relics push one status. | observation:content.pays-for-variety (D1), once built, lists what pays for variety"
     },
     "proposed": [],
     "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
@@ -456,7 +458,7 @@
     "rule": "Risk-resource cards may sit above the curve, because their later cost limits how many are used.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -471,7 +473,7 @@
     "rule": "Whether a mechanic is too complex is found by testing, not argued.",
     "mark": "question",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Q6",
@@ -491,9 +493,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Q6",
-      "then": "default:packages/discover and packages/players: search at volume, model players, and study of one encounter"
+      "kind": "default",
+      "path": "packages/discover/src/lab.ts",
+      "example": "the deck lab beside the search players and model players, at several levels"
     },
     "proposed": []
   },
@@ -521,9 +523,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Q4b",
-      "then": "brief:A player's strategy has a run layer, a turn layer and notes on each enemy. | observation:strategy.json holds a note for every boss and elite on what beats it"
+      "kind": "brief",
+      "line": "A player's strategy has a run layer, a turn layer and notes on each enemy.",
+      "observation": "strategy.json holds a note for every boss and elite on what beats it"
     },
     "proposed": [],
     "otherReading": "An instruction: a census with the departure rule in place of a list."
@@ -539,7 +541,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.always-picks"
+      "then": "check:advisory:balance.always-picks",
+      "told": "Imbalance is fine, and cards that are always picked whatever the deck are few."
     },
     "proposed": [
       "3†"
@@ -644,6 +647,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "a rule of the first game's own mechanic, its dual-use cards",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -658,11 +662,12 @@
     "rule": "Death restarts the whole run.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints"
+      "then": "default:death restarts the run; the core has no checkpoints",
+      "told": "Death restarts the whole run."
     },
     "proposed": []
   },
@@ -673,11 +678,12 @@
     "rule": "A competent first-timer wins about one run in four on Regular.",
     "mark": "owner-number",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.newcomer-on-regular"
+      "then": "check:advisory:balance.newcomer-on-regular",
+      "told": "A competent first-timer wins about one run in four on Regular."
     },
     "proposed": []
   },
@@ -688,7 +694,7 @@
     "rule": "The game is standard in size, and its card and relic pools may be larger.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -703,7 +709,7 @@
     "rule": "The owner reviews at three stops, and everything between runs without them.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "stop",
       "part": "Play"
@@ -732,7 +738,7 @@
     "rule": "Sound effects are synthesized and music is CC0.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "audio.report"
@@ -780,9 +786,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:two difficulty tables, Regular and Hard"
+      "kind": "default",
+      "path": "harness/scaffold/content/index.ts",
+      "example": "the scaffold's content has two difficulty tables, Regular and Hard, and no more"
     },
     "proposed": [],
     "otherReading": "An instruction: L131 and L132 later treat Regular and Hard as given."
@@ -796,9 +802,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -826,9 +831,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:balance.hard-beatable"
+      "kind": "check",
+      "id": "balance.hard-beatable"
     },
     "proposed": [],
     "otherReading": "Scoped to Four Dollars, as DESIGN 1.5 scopes an owner number. DESIGN 2.8 carries the 25% floor to a new game, so it is read for every game."
@@ -842,9 +846,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.fixed-order-examples"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -871,6 +874,7 @@
     "mark": "verdict",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "a style pick of the first game's, withdrawn in the next message",
     "holder": {
       "kind": "stop",
       "part": "Look"
@@ -881,10 +885,10 @@
     "id": "L57",
     "date": "2026-12-03",
     "quote": "actually I take that back. I love the vibrancy of B I just wish it weren't so busy",
-    "rule": "The picked style keeps style B's vibrancy and is less busy, judged on a composed game screen.",
+    "rule": "The art direction is picked from candidates shown side by side on composed game screens, vibrant and not busy.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "art.vibrancy-and-busyness"
@@ -898,7 +902,7 @@
     "rule": "The art matches real examples of the named style, and no one hue carries both the light and the clothes.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "art.hue-spread"
@@ -911,10 +915,10 @@
     "id": "L59",
     "date": "2026-12-03",
     "quote": "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want rain all the time! Occasionally is good!",
-    "rule": "Rain belongs to the scenes that have it, and is not on every screen.",
+    "rule": "Weather belongs to the scenes that have it, and is not on every screen.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "art.weather"
@@ -925,10 +929,10 @@
     "id": "L60",
     "date": "2026-12-03",
     "quote": "It doesn't need to say 'The CASE' in capital letters.",
-    "rule": "The panel label was removed, and words that name what the screen already shows are counted.",
+    "rule": "No label names what the screen already shows, and words that do are counted.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "screen.words-at-rest"
@@ -939,14 +943,14 @@
     "id": "L61",
     "date": "2026-12-03",
     "quote": "I like the more stylised End Turn banner and 3/3",
-    "rule": "The end-turn control and the energy counter keep the style's character.",
+    "rule": "The controls a player touches most, end turn and energy, are drawn in the game's own character and keep their plain meaning.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "brief:The end-turn control and the energy counter are drawn in the style; panels stay flat. | observation:the skin has its own entries for the end-turn control and the energy counter"
+      "then": "brief:The controls a player touches most (end turn, energy) are drawn in this game's own character, the style's or the theme's, and keep their plain meaning; panels stay flat. | observation:the skin has its own entries for the end-turn control and the energy counter"
     },
     "proposed": []
   },
@@ -954,10 +958,10 @@
     "id": "L62",
     "date": "2026-12-03",
     "quote": "drinking can have multiple costs, accumulating ... it affects you on the next turn ... a 'play now pay later' ... Costing you accumulated progress isn't great",
-    "rule": "A drink's cost is paid on a later turn and never takes progress already made on the case.",
+    "rule": "A drawback is paid on a later turn and never takes progress already made on the defining mechanic.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "default",
       "path": "packages/core/src/mechanic.ts",
@@ -989,9 +993,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1019,9 +1022,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1076,14 +1078,13 @@
     "id": "L70",
     "date": "2026-12-04",
     "quote": "the fact that you can rest when exactly you need to is definitely going to help the player out significantly",
-    "rule": "Rest on the day it is needed is a strong tool on purpose, and no tuning step removes it.",
+    "rule": "A strong tool the player times is strong on purpose, and no tuning step removes it.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1112,6 +1113,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's drinking table; what it teaches every game is P8, an owner's example built first exactly as given",
     "holder": {
       "kind": "pending",
       "unit": "Z1",
@@ -1127,10 +1129,10 @@
     "mark": "owner-number",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "a number of the first game's drinking table; what it teaches every game is P8",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "check",
+      "id": "content.owner-numbers"
     },
     "proposed": []
   },
@@ -1138,10 +1140,10 @@
     "id": "L73",
     "date": "2026-12-04",
     "quote": "they're cards that don't always give you energy. They often do ... drink cards can be more powerful than otherwise would be because of the drawback",
-    "rule": "Drink cards are stronger than other cards of their cost because of the drawback, and not all of them give energy.",
+    "rule": "Cards that feed a risk resource are stronger than others of their cost because of its drawback.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -1171,11 +1173,12 @@
     "rule": "The game has no timer: nothing counts down and no rule fires on an announced turn.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.no-clock"
+      "then": "check:gate:content.no-clock",
+      "told": "The game has no timer: nothing counts down and no rule fires on an announced turn."
     },
     "proposed": []
   },
@@ -1187,6 +1190,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's arrival turn, an example; the rule for every game is L75, no clock",
     "holder": {
       "kind": "pending",
       "unit": "Z1",
@@ -1198,14 +1202,15 @@
     "id": "L76",
     "date": "2026-12-04",
     "quote": "You gain nothing by continuing to fight enemies ... If you beat them you don't get anything extra but you can pass just by fighting.",
-    "rule": "Lingering in a fight earns nothing, and beating everyone passes the case with no bonus.",
+    "rule": "Lingering in a fight earns nothing, and fighting every enemy is a full way through with no bonus.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.ways-through"
+      "then": "check:gate:content.ways-through",
+      "told": "Lingering in a fight earns nothing, and fighting every enemy is a full way through with no bonus."
     },
     "proposed": []
   },
@@ -1232,7 +1237,7 @@
     "rule": "The scene makes sense: people stand where the action puts them, bystanders are in the picture, and a step that would not happen in a fight does not.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -1247,7 +1252,7 @@
     "rule": "Each encounter with several steps says whether they are done in order or together.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
@@ -1320,11 +1325,12 @@
     "rule": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks.",
     "mark": "question",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.forms-say-what-selects"
+      "then": "check:advisory:wiki.forms-say-what-selects",
+      "told": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1338,9 +1344,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N4b",
-      "then": "default:the play copy serves the latest build after every merge, and STATUS.md shows each stage's last progress"
+      "kind": "default",
+      "path": "harness/run/stage.ts",
+      "example": "every stage end rebuilds the play copy from the trunk's head, so a playable build of the head always exists"
     },
     "proposed": []
   },
@@ -1413,9 +1419,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N4b",
-      "then": "check:gate:run.browser-hygiene"
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "the Browsers line of every brief: close every browser and server you start"
     },
     "proposed": []
   },
@@ -1474,9 +1480,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "U0",
-      "then": "default:.github/workflows/yard.yml is manual start, and no gate depends on a hosted workflow"
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief says hosted CI waits for the owner's yes"
     },
     "proposed": []
   },
@@ -1549,9 +1555,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "N4b",
-      "then": "default:the served play copy is the whole run as it stands"
+      "kind": "default",
+      "path": "harness/run/stage.ts",
+      "example": "every stage end rebuilds the play copy from the trunk's head: the whole run as it stands"
     },
     "proposed": []
   },
@@ -1578,9 +1584,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1593,9 +1598,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.player-text-words"
+      "kind": "check",
+      "id": "engine.player-text-words"
     },
     "proposed": []
   },
@@ -1608,9 +1612,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.links"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1623,9 +1626,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1671,9 +1673,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "default:one glossary of genre terms in the wiki package; each game maps its words onto it"
+      "kind": "default",
+      "path": "packages/core/src/wiki.ts",
+      "example": "CANONICAL, the genre's shared vocabulary, which each game's terms map onto"
     },
     "proposed": []
   },
@@ -1684,7 +1686,7 @@
     "rule": "The fight screen the owner accepted is the word budget for fight screens.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "screen.words-at-rest-fight"
@@ -1698,11 +1700,10 @@
     "rule": "A run opens with an introduction, so the player knows who they are and why they are here.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:a run opens with an introduction, with its example; a first-look reader says who they are and what they are doing"
+      "kind": "check",
+      "id": "screen.intro-read"
     },
     "proposed": []
   },
@@ -1710,10 +1711,10 @@
     "id": "L110",
     "date": "2026-12-06",
     "quote": "you go back to your office between cases and then you see a map of the city ... The town should have some character ... click on specific buildings for the upgrade, rest, and shop options. And then a shop screen obviously.",
-    "rule": "Between cases the player is in a place: an office, a painted city map, buildings for the services, and a shop scene.",
+    "rule": "Between fights the player is in a place with character, its services are places in it, and the shop is a scene.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "art.coverage"
@@ -1724,10 +1725,10 @@
     "id": "L111",
     "date": "2026-12-06",
     "quote": "each case needs to have some text ... a story transition as to why we're going from these scenarios to each other / each scenario has a 'how' and then the 'what' is random?",
-    "rule": "Every case has opening text, and a story passage joins each case to the next lead.",
+    "rule": "Every encounter has an opening, and a passage joins each encounter to the next.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.pieces-read-as-intended"
@@ -1741,11 +1742,12 @@
     "rule": "The wiki says what the starting deck is and where its cards stand.",
     "mark": "question",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.starter-deck-page"
+      "then": "check:advisory:wiki.starter-deck-page",
+      "told": "The wiki says what the starting deck is and where its cards stand."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1769,10 +1771,10 @@
     "id": "L114",
     "date": "2026-12-06",
     "quote": "damage feels low and more to the point, it feels like there are not a lot of options for scaling damage ... what would be my option for doing a big chunk of damage very quickly?",
-    "rule": "On the anchor build damage was low, with few ways to scale it and no way to one big turn, so a committed build must have both.",
+    "rule": "A committed build has ways to scale its damage and a way to one big turn.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
@@ -1787,14 +1789,13 @@
     "id": "L115",
     "date": "2026-12-06",
     "quote": "it's much easier to finish the cases than it is to fight. Which is fine.",
-    "rule": "Cracking the case may be the easier way through, and tuning does not try to make the two ways equal.",
+    "rule": "One way through may be easier than another, and tuning does not try to make the ways equal.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -1805,11 +1806,12 @@
     "rule": "A status that ends with the turn it is applied in is weak, and a status must be worth using.",
     "mark": "verdict",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:band:balance.no-dead-status"
+      "then": "check:band:balance.no-dead-status",
+      "told": "A status that ends with the turn it is applied in is weak, and a status must be worth using."
     },
     "proposed": [],
     "otherReading": "A complaint about two statuses. Then the two are fixed, the band becomes a list, and the grade loses a deciding band."
@@ -1821,11 +1823,11 @@
     "rule": "An enemy that arrives during the player's turn shows its intent first and acts a turn later.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.arrivals-wait"
+      "kind": "default",
+      "path": "packages/core/src/engine/enemy-turn.ts",
+      "example": "rule 54: an enemy that arrives during the player's turn first acts on the next one, and shows its intent before then"
     },
     "proposed": []
   },
@@ -1836,7 +1838,7 @@
     "rule": "Any card, anywhere, shows its upgraded version on a peek.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "S2",
@@ -1851,7 +1853,7 @@
     "rule": "A scarce action can be opened, read and left without spending it.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "S2",
@@ -1867,6 +1869,7 @@
     "mark": "verdict",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "a verdict on one card of the first game's; the lesson for every game is L129, the go line",
     "holder": {
       "kind": "pending",
       "unit": "Q4b",
@@ -1882,6 +1885,7 @@
     "mark": "verdict",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "a verdict on the first game's Hard tuning; a new game starts from the centre tuning carries (F3)",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
@@ -1895,10 +1899,10 @@
     "id": "L122",
     "date": "2026-12-06",
     "quote": "it's more like there are multiple systems combining. In my run I had cards that hit multiple times, plus strength gain ... there's just not enough bleed.",
-    "rule": "Bleed was too thin to be a plan, and scaling comes from several systems that combine.",
+    "rule": "Scaling comes from several systems that combine, and a damage-over-time status is strong enough to carry a build.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z2",
@@ -1960,14 +1964,13 @@
     "id": "L126",
     "date": "2026-12-06",
     "quote": "there are scenarios where you could absolutely get overwhelmed by a crowd of enemies. I'm not going to complain ... But enemies spawning their equal-power-level enemies feels a little bit broken.",
-    "rule": "Crowds stay and summons are counted by calls per action and heads in a room, and the fix the owner later named is kept in B5.13-summons.",
+    "rule": "Crowds stay, and summons are counted by calls per action and heads in a room.",
     "mark": "complaint",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:advisory:content.summons-census"
+      "kind": "check",
+      "id": "content.summons-census"
     },
     "proposed": [
       "60%†"
@@ -1997,9 +2000,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2026,6 +2028,7 @@
     "mark": "verdict",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "the owner's winning deck in the first game; the lesson for every game is L129",
     "holder": {
       "kind": "pending",
       "unit": "Q4b",
@@ -2044,9 +2047,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "check:band:balance.hard-beatable"
+      "kind": "check",
+      "id": "balance.hard-beatable"
     },
     "proposed": [
       "25 to 50%†"
@@ -2078,9 +2080,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z2",
-      "then": "brief:Snowballing is the genre and stays. | observation:the share of the reference's wins on Hard that went off"
+      "kind": "brief",
+      "line": "Snowballing is the genre and stays.",
+      "observation": "the share of the reference's wins on Hard that went off"
     },
     "proposed": [],
     "otherReading": "An instruction, kept. Nothing built changes: the brief line holds it either way."
@@ -2106,10 +2108,10 @@
     "id": "L135",
     "date": "2026-12-06",
     "quote": "Yeah heal after a case was strong because the rest power was kind of weak in comparison.",
-    "rule": "Healing after a case looked strong because Rest was weak, so the weak option is made stronger.",
+    "rule": "When one option looks strong because its rival is weak, the weak option is made stronger.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "Z1",
@@ -2172,9 +2174,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "brief",
-      "line": "Several asks run as parallel workflows; the coordinating session and judgment stages run on the strongest model.",
-      "observation": null
+      "kind": "default",
+      "path": "harness/brief/cast.ts",
+      "example": "judgment seats run on the strongest model, and a stage's seats run as one workflow"
     },
     "proposed": []
   },
@@ -2199,11 +2201,12 @@
     "rule": "A choice among several cards shows them all at once.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice"
+      "then": "check:gate:engine.one-panel-choice",
+      "told": "A choice among several cards shows them all at once."
     },
     "proposed": []
   },
@@ -2214,11 +2217,12 @@
     "rule": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.scry-property"
+      "then": "check:gate:engine.scry-property",
+      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
     },
     "proposed": []
   },
@@ -2229,11 +2233,12 @@
     "rule": "Opening a choice never moves cards the player has staged.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "S2",
-      "then": "check:gate:screen.input"
+      "then": "check:gate:screen.input",
+      "told": "Opening a choice never moves cards the player has staged."
     },
     "proposed": []
   },
@@ -2244,11 +2249,11 @@
     "rule": "A scry that needs more cards than the draw pile holds shuffles the discard pile in.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:engine.scry-property"
+      "kind": "default",
+      "path": "packages/core/src/engine/scry.ts",
+      "example": "a scry that reads past the draw pile shuffles the discard pile in below the unseen cards (rules 86, 87 and 90)"
     },
     "proposed": []
   },
@@ -2261,9 +2266,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "brief:A compounding payoff keeps a large upside and a steep cost of its own; it is not averaged down. | observation:the list of compounding payoffs, each with the cost it carries"
+      "kind": "brief",
+      "line": "A compounding payoff keeps a large upside and a steep cost of its own; it is not averaged down.",
+      "observation": "the list of compounding payoffs, each with the cost it carries"
     },
     "proposed": []
   },
@@ -2276,9 +2281,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2306,9 +2310,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2336,9 +2339,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.fire-census"
+      "kind": "check",
+      "id": "content.fire-census"
     },
     "proposed": []
   },
@@ -2351,9 +2353,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "brief",
-      "line": "Every real defect gets a regression test that fails without its fix; name it in your result's `tests`.",
-      "observation": "the `tests` field of each fix seat's result, kept in results/<stage>/r<n>/p<part>.json"
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "the Defects line of every brief: every real defect gets a regression test that fails without its fix"
     },
     "proposed": []
   },
@@ -2366,9 +2368,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:gate:content.owner-numbers"
+      "kind": "check",
+      "id": "content.owner-numbers"
     },
     "proposed": []
   },
@@ -2381,9 +2382,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Z1",
-      "then": "check:gate:balance.proposal-gate"
+      "kind": "check",
+      "id": "balance.proposal-gate"
     },
     "proposed": []
   },
@@ -2530,6 +2530,7 @@
     "mark": "question",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "an open question on the first game's shop and Rest",
     "holder": {
       "kind": "stop",
       "part": "Questions"
@@ -2545,6 +2546,7 @@
     "mark": "direction",
     "binding": "kept",
     "scope": "game:four-dollars",
+    "alone": "a direction for the first game's retune",
     "holder": {
       "kind": "pending",
       "unit": "V1",
@@ -2556,14 +2558,13 @@
     "id": "B5.13-summons",
     "date": "2026-12-06",
     "quote": "Okay it doesn't have to be a test-enforced rule. / It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand.",
-    "rule": "The enemy that called two at once is fixed, and summons are counted, not enforced by a test.",
+    "rule": "No enemy calls two at once, and summons are counted by a census, never enforced by a test.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "D1",
-      "then": "check:advisory:content.summons-census"
+      "kind": "check",
+      "id": "content.summons-census"
     },
     "proposed": []
   },
@@ -2571,14 +2572,14 @@
     "id": "B5.13-weak-caller",
     "date": "2026-12-06",
     "quote": "Honestly being able to call in one guy is fine. It's okay if you have somebody who's very easy to kill and he calls in a very hard person so then you want to kill him quickly.",
-    "rule": "Calling in one person is fine, and a weak caller who brings a hard person is a good fight.",
+    "rule": "Calling in one foe is fine, and a weak caller who brings a strong foe is a good fight.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "brief:One call for one person is fine, and a weak caller who brings a hard person is a good fight; no summon is sized against its summoner. | observation:the summons census prints calls per action and heads in a room, and no stat ratio"
+      "then": "brief:One summon at a time is fine, and a weak caller who brings a strong foe is a good fight; no summon is sized against its caller. | observation:the summons census prints calls per action and heads in a room, and no stat ratio"
     },
     "proposed": [],
     "otherReading": "An instruction, kept: the sentence withdraws a rule that was built and tested, so no summon is sized against its summoner again. Loose, nothing can bring that rule back as a test either."
@@ -2619,7 +2620,7 @@
     "rule": "The harness can read back what a person did in a run.",
     "mark": "question",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "default",
       "path": "harness/cmd/owner-runs.ts",
@@ -2634,7 +2635,7 @@
     "rule": "Cutscenes between acts close one act and set up the next, the player heals fully or nearly, and no forced fight follows a boss.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.seams"
@@ -2648,7 +2649,7 @@
     "rule": "The story is written from an outline, with recurring characters who have motives and personality.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.cast-wants"
@@ -2662,7 +2663,7 @@
     "rule": "Each act makes clear why its boss must fall.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.spine-must"
@@ -2687,10 +2688,10 @@
     "id": "B5.14-villain",
     "date": "2026-12-06",
     "quote": "Ultimately the big bad is responsible for all of the disturbances going on and you can write the story that is about how each act's big bad is masterminding their city / Basically he's been bankrolling the other two.",
-    "rule": "One villain may stand behind every act's boss and bankroll the other two.",
+    "rule": "One villain may stand behind every act's boss.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.villain-graph"
@@ -2702,10 +2703,10 @@
     "id": "B5.14-tease",
     "date": "2026-12-06",
     "quote": "If we're going to do this sudden switch into the occult, I think it's kind of good to tease it a little bit.",
-    "rule": "A turn into the occult is teased a little before it comes.",
+    "rule": "A turn in the story's genre or tone is teased a little before it comes.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.turn-teased"
@@ -2721,6 +2722,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's plot beats",
     "holder": {
       "kind": "brief",
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
@@ -2736,6 +2738,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's plot beats",
     "holder": {
       "kind": "brief",
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
@@ -2751,6 +2754,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's plot beats",
     "holder": {
       "kind": "brief",
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
@@ -2767,6 +2771,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's plot beats",
     "holder": {
       "kind": "brief",
       "line": "The owner's plot beats are built first as given and may change on evidence; a change heads the change list.",
@@ -2782,11 +2787,11 @@
     "rule": "The story need not go hard on its darkest theme.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "brief",
-      "line": "The story ties the acts together through the children the Ragman takes, and does not dwell on it.",
-      "observation": null
+      "line": "A story touches its darkest material lightly and does not dwell on it, and a comedy or send-up mocks nothing real for what it is.",
+      "observation": "the story's referee (T2) marks the row in its owner table, and the bible names the darkest material and how lightly it is touched"
     },
     "proposed": []
   },
@@ -2798,6 +2803,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:four-dollars",
+    "alone": "the first game's finale; the check that reads a collectible finale runs on every game",
     "holder": {
       "kind": "check",
       "id": "story.collectible"
@@ -2823,14 +2829,14 @@
     "id": "B5.14-office",
     "date": "2026-12-06",
     "quote": "both the study and the rest should be in your office because you're going to the office. / We should just have it consistently be there.",
-    "rule": "Study and Rest are in the office, in every act.",
+    "rule": "Between-fight services are scarce actions the player times, offered the same way in every act.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
-      "unit": "Y1",
-      "then": "default:upgrade and rest are at the home in every act, with its example"
+      "unit": "harness",
+      "then": "brief:Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, and offered the same way in every act: at one home, or as stops of the act's map. | observation:content.services-at-home, once written, lists each act's services and where they are"
     },
     "proposed": [],
     "otherReading": "Loose, because the sentence starts \"I think\". Nothing built changes."
@@ -2857,7 +2863,7 @@
     "rule": "An optional objective pays something small, and a step left unexplained is an aesthetic choice.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.optional-step-pays"
@@ -2871,11 +2877,11 @@
     "rule": "An optional step's reward may be gold, a card pick, a tip to an elite or a little healing, and may be random.",
     "mark": "example",
     "binding": "loose",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "brief",
-      "line": "Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a hot tip to an elite, a little healing.",
-      "observation": "the kinds of reward on optional steps, \"pays by kind\" in story.optional-step-pays's evidence, counted from story.ts"
+      "line": "Rewards for optional steps start from the owner's list: a little gold, an extra card pick, a tip to a harder fight taken next or lost, a little healing; they may be random.",
+      "observation": "the kinds of reward on optional steps, \"pays by kind\" in story.optional-step-pays's evidence"
     },
     "proposed": []
   },
@@ -2888,9 +2894,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:a boss offers only rares, and the chance of a rare rises until one is seen, with its example"
+      "kind": "check",
+      "id": "content.rare-pity"
     },
     "proposed": []
   },
@@ -2920,7 +2925,7 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:advisory:content.rarity-identity"
+      "then": "brief:Rarity rules are guidelines: a rare that is simply always welcome, not build-defining, is a good rare. | observation:content.rarity-identity (D1), once built, lists each rare with its shape"
     },
     "proposed": []
   },
@@ -2931,7 +2936,7 @@
     "rule": "A card shows its rarity at a glance, by a convention players know.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "S2",
@@ -2944,10 +2949,10 @@
     "id": "B5.14-hook",
     "date": "2026-12-06",
     "quote": "I think the $4 is the problem: it's totally inconsistent. It would make sense if it were a little bit of a parody but this seems to be played completely straight otherwise. It's kind of weird. It's not a bad story hook. It just doesn't fit.",
-    "rule": "The four-dollar hook does not fit the tone, and the story rewrite fixes it.",
+    "rule": "A hook's stakes fit the story's tone and carry the whole run, and a hook that does not is rewritten.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "check",
       "id": "story.hook-object"
@@ -2958,14 +2963,14 @@
     "id": "B5.15-shuffle-marks",
     "date": "2026-12-06",
     "quote": "Cards that came in after the shuffle don't need to be specifically marked. You can just shuffle.",
-    "rule": "Cards that came in after a shuffle carry no mark of their own.",
+    "rule": "A pile view marks no difference that no longer matters to play.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "Y1",
-      "then": "default:after a shuffle the cards in a scry are not marked as newer, with its example"
+      "kind": "brief",
+      "line": "A pile view marks no difference that no longer matters to play: cards that came in after a shuffle carry no mark of their own.",
+      "observation": "the pile views the G2 lookers read, with no mark on cards that came in after a shuffle"
     },
     "proposed": []
   },
@@ -2996,6 +3001,37 @@
       "kind": "pending",
       "unit": "Q6",
       "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.18-harness-gap",
+    "date": "2026-12-08",
+    "quote": "Continue and now that you have the harness I want to see how you do on a Minecraft deck builder roguelike.",
+    "rule": "A stage held up by a gap in the harness is unblocked by fixing the harness, never by doing the stage by hand.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief's Asks rule: a gap in the harness that holds up a seat's work is an ask to the harness, named in its report, and never done by hand"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-balance-read",
+    "date": "2026-12-10",
+    "quote": "I'm curious to see what you find from the balance.",
+    "rule": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
+      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
     },
     "proposed": []
   },
@@ -3049,6 +3085,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:delve",
+    "alone": "the second game's start; the lesson for every game is L12, one game made and then the motion",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the mechanic's referee (T3) held the plan against it in its owner table, answered at delve T3 r1; the run's stages are the harness's own (yard advance)"
@@ -3063,6 +3100,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:delve",
+    "alone": "names the second game's foil, Slay the Spire; the lesson for every game is B5.16-own-turn",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the mechanic's judges and referee (T3) read a turn of each draft against the reference game's, answered at delve T3 r1 in the referee's owner table"
@@ -3077,6 +3115,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:delve",
+    "alone": "names the first game's mechanic as the second game's foil; the lesson for every game is B5.16-own-turn",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the mechanic's referee (T3) held the plan against it in its owner table, answered at delve T3 r1"
@@ -3091,6 +3130,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:delve",
+    "alone": "the second game's theme, a block world; the lesson for every game is B5.25-kind",
     "holder": {
       "kind": "brief",
       "line": "Each verb of the theme (digging, crafting, building, surviving) has its place in the story, the mechanic and the look, named in this world's own words and drawn from none of the founder's.",
@@ -3102,14 +3142,14 @@
     "id": "LN5",
     "date": "2026-12-08",
     "quote": "I'd like better animations for the detective game that I have: some light idle animations and reaction animations for when they're being hit. Make it feel a little bit more alive, and the same for attacking.",
-    "rule": "In Four Dollars, figures idle lightly, react when hit and move when they attack, so a fight feels more alive.",
+    "rule": "Figures idle lightly, react when hit and move when they attack, so a fight feels alive.",
     "mark": "direction",
     "binding": "kept",
-    "scope": "game:four-dollars",
+    "scope": "every-game",
     "holder": {
       "kind": "default",
-      "path": "harness/cmd/direction.ts",
-      "example": "the asked step and one beyond, both served"
+      "path": "packages/shell/src/stage/director.ts",
+      "example": "the shell's fight stage draws every figure of every game breathing at rest, stepping out to strike and recoiling from a blow (stage/director.ts, app.ts, actors.ts)"
     },
     "proposed": []
   },
@@ -3121,6 +3161,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's premise",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the story's and the mechanic's referees (T2, T3) hold the bible and the plan against it, row by row; research.names passes the hero's own word and fails the real man's names (LN12-send-up)"
@@ -3135,6 +3176,7 @@
     "mark": "example",
     "binding": "loose",
     "scope": "game:beast",
+    "alone": "the third game's own example; what it teaches every game is P8",
     "holder": {
       "kind": "brief",
       "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
@@ -3150,6 +3192,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's goal",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the story's referee (T2) and the mechanic's (T3) hold the outline's goal against it, row by row"
@@ -3164,6 +3207,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's world",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the story's judges rank the drafts on it and its referee (T2) holds the bible against it, row by row"
@@ -3178,6 +3222,7 @@
     "mark": "guideline",
     "binding": "loose",
     "scope": "game:beast",
+    "alone": "the third game's hero's abilities",
     "holder": {
       "kind": "brief",
       "line": "Most of the hero's abilities send up a challenge-video format, each named for the format and never for a real video, product or brand.",
@@ -3193,6 +3238,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's tone",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the story's judges read every line aloud and its referee (T2) holds the bible against it; the slice's lookers (T7) read the screens against it"
@@ -3277,6 +3323,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "names the third game's subject; the lesson for every game is B5.26-send-up",
     "holder": {
       "kind": "check",
       "id": "research.names"
@@ -3291,6 +3338,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's licensed source; research.entries holds every game's licensed entries",
     "holder": {
       "kind": "check",
       "id": "research.entries"
@@ -3305,6 +3353,7 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's verb",
     "holder": {
       "kind": "brief",
       "line": "The mechanic starts from caging: a fight is won by putting a foe in a cage, never by killing it.",
@@ -3320,9 +3369,613 @@
     "mark": "instruction",
     "binding": "kept",
     "scope": "game:beast",
+    "alone": "the third game's comedy set in horror; the lesson for every game is B5.14-tone",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: the story's judges and referee (T2) and the slice's lookers (T7) read the bible and every line against it; the cold read asks whether a line is said and understood, not what it mocks"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN17",
+    "date": "2026-12-10",
+    "quote": "You could make the next turn button look like a YouTube play, with references to like and subscribe.",
+    "rule": "The end-turn control is drawn as a video player's play button, and the screen makes like-and-subscribe jokes.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the third game's own example of a styled control; the lesson for every game is L61",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN18",
+    "date": "2026-12-10",
+    "quote": "You could make it look like a video and your protagonist is the beast of YouTube.",
+    "rule": "The game's screen is framed as a video being watched, and the Beast is that video's host.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the third game's frame, a video being watched",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN19",
+    "date": "2026-12-10",
+    "quote": "I kind of like the idea of eldritch horrors that are SCPs being scared of MrBeast. / So if we can have some interaction there, it would be actually pretty funny.",
+    "rule": "The eldritch horrors among the SCPs are scared of the Beast, and the game shows it in exchanges between them and him.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "the third game's cast",
+    "holder": {
+      "kind": "brief",
+      "line": "The horrors among the SCPs, the eldritch ones too, are scared of the Beast, and exchanges between them and him show it.",
+      "observation": "the story's bible lists the exchanges, and T2's referee marks the row in its owner table"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN20",
+    "date": "2026-12-10",
+    "quote": "the point of this is both because I like the concept but mostly it's to test the harness. I want you to take all of the iterations that I've done on both this and her mark and use that because ultimately what I want to do is be able to one-shot these roguelikes.",
+    "rule": "Every iteration the owner made on an earlier game is carried by the harness into each new game, so a new game needs none of them said again.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.iterations-carried-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN21",
+    "date": "2026-12-10",
+    "quote": "Also this one should have a more normal map where it has branching paths in some sort of map of an SCP facility.",
+    "rule": "The run is travelled on a map of the Site with branching paths.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's place, the Site; the lesson for every game is LN22",
+    "holder": {
+      "kind": "brief",
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN22",
+    "date": "2026-12-10",
+    "quote": "Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.",
+    "rule": "On a map of branching paths the player sees the paths and the kind of every stop ahead (a fight, a harder fight, a shop and the rest) before choosing, so a route through the act can be planned.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN23",
+    "date": "2026-12-10",
+    "quote": "I want you to add a little extra style. This should look like an in-universe map of the SCP facility that you're plotting your course out on.",
+    "rule": "The map of branching paths is drawn as an in-universe map of the Site, on which the player plots a course.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's place, the Site; the lesson for every game is B5.27-run-page",
+    "holder": {
+      "kind": "brief",
+      "line": "The map of branching paths is drawn as an in-universe map of the Site, on which the player plots a course.",
+      "observation": "the style's composed run page (T6) and the lookers' notes on it (G4)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN24",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The video dress of LN17 and LN18 is a made-up video site's own, copies no real site's name, logo, mark, layout or type, and never costs a control its plain meaning.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "the third game's dress, a made-up video site; the lesson for every game is B5.26-send-up",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stop-1 reader and T6's referee"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.27-run-page",
+    "date": "2026-12-10",
+    "quote": "Show that the side walls are all blocked off and make it visually obvious, kind of, what you're doing. / I want you to add a little extra style. This should look like an in-universe map of the SCP facility that you're plotting your course out on.",
+    "rule": "The run page between fights is drawn as a thing of the game's world, so a glance says where the player is, what is being chosen and what is shut.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "The run page between fights is drawn as a thing of this game's world (a map of its place, with the way taken, the ways open and the ways shut), so a glance says where the player is and what is being chosen; the owner asked for this on two games, a run page that read as three buttons and a map to plot a course on.",
+      "observation": "the style's composed run page (T6) and the G4 and J1 lookers' notes on what a glance at it says; screen.run-page-read, once written, asks it of every run-page frame"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-intro-pictured",
+    "date": "2026-12-10",
+    "quote": "Give me an actual intro, a little bit of story (or maybe not story), or a couple of screens for cutscenes.",
+    "rule": "A run opens on two or three pictured screens with few words, so the player knows who he is and what he is doing before the first fight.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.intro-pictured"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.25-kind",
+    "date": "2026-12-10",
+    "quote": "Also I kind of thought this would be more like Minecraft. / I just expected more Minecraft reference and less like, \"Oh you're underground and chasing down the sun.\"",
+    "rule": "When the theme names a game or a genre, the new game is unmistakably of that kind in its verbs, its run and its look, while taking nothing that is that game's own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "When the theme names a game or a genre, this game is unmistakably of that kind in its verbs, its run and its look, and takes nothing that is that game's own; a game that read such a theme as a tale set beside the genre was sent back to its story and its style.",
+      "observation": "the T2 judges' answer to whether it is of the kind the theme names (T2.judge), and the research's belongs list (research.names)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-act1",
+    "date": "2026-12-10",
+    "quote": "I think Act One being a pushover when you know what you're doing. The first, I literally jumped right in so I did not know what I was doing. I kind of got my shit kicked in, which is as it should be.",
+    "rule": "On Hard a blind first run loses and Act 1 is easy for a player who knows the game, so an expert's easy Act 1 is no finding and no stage hardens Act 1 for it.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "On Hard a blind first run loses and Act 1 is easy for a player who knows the game, and that is right: the owner lost his first run blind and then walked Act 1, and called it as it should be. An expert's or a looker's easy Act 1 is no finding, and no stage hardens Act 1 for it.",
+      "observation": "no changes.tsv row hardens Act 1 on an expert's or a looker's walkover reading"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.19-lone-card",
+    "date": "2026-12-08",
+    "quote": "some cards are a little bit over-tuned by themselves / when I didn't have enough block, I kind of got my ass kicked so upgrades shouldn't necessarily be so big. / I feel like find the cards that are over-tuned by themselves and make them a little bit less so.",
+    "rule": "A card strong by itself or far over its rarity's spread is trimmed toward that spread while the game's level stays, and enemies that punish a build short of defence stay as they are.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "A card strong by itself, or far over its rarity's spread in the lab, is trimmed toward that spread while the game's level stays, with no enemy growth tried first; enemies that punish a build short of defence stay as they are.",
+      "observation": "the changes.tsv row of each such trim names the card's lab value against its rarity's spread"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-hidden",
+    "date": "2026-12-10",
+    "quote": "Blocking out enemy intent is really annoying. Maybe that's kind of the point.",
+    "rule": "Hidden enemy intent stays only where the player has a visible answer he chooses, and how much is hidden and how often the answer is used are measured.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Enemy intent is hidden only where the player has an answer he can see and choose (a light, an order of play); the owner found hidden intent really annoying where it had none.",
+      "observation": "the fights' plan names each hidden intent and its answer; fights.hidden-answered, once written, measures how much is hidden and how often the answer is taken"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-undo",
+    "date": "2026-12-10",
+    "quote": "As long as you can undo that turn, I think not needing an undo button is fine because of clicking it: being able to click something and pull it back up until you commit.",
+    "rule": "A play that can be lifted until the turn is committed is undo enough, and an Undo button left unused is no defect.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "A play that can be lifted until the turn is committed is undo enough; an Undo button left unused is no defect, and none is built to push it.",
+      "observation": "no looker's finding names a missing or unused Undo button as a defect"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.26-send-up",
+    "date": "2026-12-10",
+    "quote": "The premise is that you are the Beast, a reference to Mr. Beast. / You could make it look like a video and your protagonist is the beast of YouTube.",
+    "rule": "A send-up of a real person, company or product uses none of their names, face, voice, logos or trade dress and puts no words in their mouth, held to the research's belongs list.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "A send-up of a real person, company, product or site takes none of their names, face, voice, logos, layout or trade dress and puts no words in their mouth as theirs; the research's belongs list names them, and every later stage is held to it.",
+      "observation": "the research's belongs list names the real person's and companies' marks (research.names-list prints it)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B1.4-risk-relics",
+    "date": "2026-12-02",
+    "quote": "Relics boost the upside of being drunk and soften the downside, so a player who finds them wants more booze.",
+    "rule": "Relics raise a risk resource's upside and soften its cost, so a player who finds them leans in.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Where the game has a risk resource, some relics raise its upside and soften its cost, so a player who finds them leans in.",
+      "observation": "the pool's set designs list the relics that touch the risk resource's tuning paths"
+    },
+    "proposed": []
+  },
+  {
+    "id": "P19",
+    "date": "undated",
+    "quote": "nerf the CARDS, not the deck composition",
+    "rule": "An over-strong card is changed itself, never kept in check by fewer offers or a copy limit.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "An over-strong card is changed itself (its cost, its numbers, its effect), never kept in check by fewer offers or a copy limit.",
+      "observation": "no changes.tsv row lowers an offer weight or adds a copy limit"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.16-own-turn",
+    "date": "2026-12-07",
+    "quote": "This one should play differently from both SCS and the... It shouldn't just be a basic clone but it shouldn't have the same symbol mechanic as the detective one.",
+    "rule": "A new game's turn plays unlike the reference game's and unlike every earlier game's defining mechanic.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the mechanic's judges and referee (T3) read a turn of each draft against the reference game's and every earlier game's, as T3.draft asks"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.22-story-shown",
+    "date": "2026-12-09",
+    "quote": "Tell me the story; tell me the words you're using so I can iterate on it",
+    "rule": "The owner is shown the story plainly and every line in play order with who says it, so he can edit it, and a line he rewords stays his.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/stop/story.ts",
+      "example": "every stop's page tells the story as a run plays it, the hook, each act's way in, every line with who says it and each ending, as plain text he writes over, his worded lines marked his (stop/test/told.test.ts, on a planted bible)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.19-elite-pay",
+    "date": "2026-12-08",
+    "quote": "Also consistent double card rewards for elites. We can have a strong reward or maybe a larger pool of cards but having two makes elites really good.",
+    "rule": "An elite pays more than a plain fight by one stronger reward or a wider choice, never so much that taking it stops being a choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "brief:A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice. | observation:fights.harder-pays prints each act's harder fights' pay beside its plain fights'; a ceiling waits on a measure of it"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.26-licence",
+    "date": "2026-12-10",
+    "quote": "You are an SCP.",
+    "rule": "Material taken under a share-alike licence is credited by entry in the game and its wiki, and shared alike.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "brief:Material taken under a share-alike licence is credited by entry in the game and in its wiki, and what is made from it is shared alike. | observation:research.credits, once written, holds each usable entry's credit in the game and the wiki"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.17-hook-swept",
+    "date": "2026-12-08",
+    "quote": "So when the story is updated, make cracking fixes because there's still the $4.",
+    "rule": "When a story's hook or title changes, every place it lives changes with it: the title, the intro, the props, the refrains, the wiki and the pictures.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "brief:When the story's hook or title changes, every place it lives changes with it: the title, the intro, the props, the refrains, the wiki and the pictures. | observation:story.hook-swept, once written, finds the old hook's words left in content, client and wiki"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN62",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 4's work is the five findings of round 3's referee (run/results/T3/r3/p0/referee.md, 'Findings for a fixer'), worst first, and nothing else changes: above all finding 1, where the starter's scaler must read under the line among filler and over it with a partner by pnpm discover:routes run under the rule and printed in the document, with more than one arranged route (the owner on Drive Home, LN44: 'It just kind of happens').",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "a work order for one round of the second game's mechanic; the lesson it cites is B5.24-routes",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee and the session at T3's gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN25",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The story's sentence that like-and-subscribe is in the Beast's mouth only (story 5.4) does not bind the style: by LN17 the screen's own dress may joke too (the thumbs-up, the bell, the view count, the play button's label), while every control still says plainly what it does (LN24).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles one sentence of this game's story against this game's rows LN17 and LN24",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN26",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A fight screen reads at a glance as a video being watched (LN18), louder than a thin line and one bar, in the made-up site's dress and without costing a control its plain meaning or the fight its reading (LN24).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN27",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "A like-and-subscribe joke stands by the end-turn play control itself, in his chalk, because LN17 puts the references with the button and the style round left them on the cover and in the counts alone.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN28",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Each old thing's attack is painted as its worst and dreadful while its idle and its hit stay afraid of him, because a horror that never looks like one halves the joke of LN19.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it settles this game's style readings against this game's rows LN17, LN18 and LN19",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's cold reader and the stop-1 reader"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN63",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Drive Home's reading by pnpm discover:routes holds at every one of the tool's seeds 1 to 12 on the written pool and not at its first draw alone (run/results/T3/r4/p0/referee.md finding 1), and the second and third arranged routes of LN44 are built here.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN64",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The reference player's leaf is built with the mend and the term the mechanic document's 16.1 lists, the document's three overstated sentences are corrected as run/results/T3/r4/p0/referee.md finding 5 lists them, and no other reading of round 4 is reopened.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN65",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The first minute's order line is read again on confirm seeds 100 to 299 with the leaf as T4 built it and, where it is under LN30's line, the first foes ask for an order; and the Ice Cave is sized on dev seeds and confirmed on seeds not used to find it (run/results/T3/r4/p0/referee.md findings 3 and 4).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN66",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it carries findings of this game's fourth mechanic round to the stages that close them",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's referee and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN29",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens on the kept style's screens into docs/yard/beast/style/references.json, as yard/notes/harness-HO.md gives the command, since art.screens reads undecided without it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN30",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the pool's names are checked, the seat fills the game's titles list with python3 yard/tools/research/titles.py fill as yard/notes/harness-HO.md gives the command, reading the saved pages again through the research tools where the story seat's scratch is gone, and runs its lint.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN67",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "The game's content sets movesShown true, as its rule light.order asks, so that the text game lists each foe's moves in order (yard/notes/harness-HO.md, the second game).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN68",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before the slice's art check is read, the graphics seat records the kept style's own floor of strong colour with node yard/tools/art/check/record.ts --style-screens art-runs/yard-delve/style/voxel/screens into docs/yard/delve/style/references.json, as yard/notes/harness-HO.md gives the command, and the intro is written as two or three Intro.screens.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN69",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it is this game's one-time step to take up harness unit HO, which landed after the stage that would have done it had passed",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the stage's verifier and the session at its gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN70",
+    "date": "2026-12-10",
+    "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.one-ability-far-stronger-census",
+      "told": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"something like\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN31",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 2's work is the nine findings of round 1's referee (run/results/T3/r1/p0/referee.md, 'Findings for the fixer'), worst first, with the lane merged up to the trunk first: above all findings 1, 3 and 5, where each route is read in real fights of grown things and the route list is settled on that reading, where the run on the Site's plan is written as the map's kinds, rows, widths and weights, and where a card found never leaves the deck worse by its size alone, settled in the rules and not left to a fork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's second mechanic round from its first round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 2's referee and the session at the gate"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN71",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "it brings this game's rows LN44 and LN63 forward from the pool stage to before the slice is played again, on this game's sixth play round",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 5's referee and the session at the gate"
     },
     "proposed": []
   }

@@ -1,5 +1,6 @@
-// The probe pack's three acts, the Fell, the Salt and the Noon Hall, on the chassis's board: the stand-in for the
-// story's run layer (your own tunnels down, the house, bread), which is not built (T4 architect, open 2). Each act
+// The probe pack's three acts, The Long Meadow, The King's Stair and The Old Country (keys `fell`, `salt`, `hall`), on
+// the chassis's board: the stand-in for the story's run layer (your own tunnels down, the house, a loaf from Tansy),
+// which is not built (T4 architect, open 2). An act's title is its place's name (fights.ts `PLACE_NAMES`). Each act
 // opens on its place's first fight and ends on its boss; between them the board offers the rest as leads, one followed
 // a day. Its midpoint and its elite are the board's own two kinds of lead. Its street lead points at the cold open: it
 // cannot be followed once that fight has closed, and a board day with no lead left to follow walks the beat and plays

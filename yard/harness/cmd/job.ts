@@ -31,13 +31,14 @@
 // Exit: 0 done; 1 a chunk failed, its result does not fold, the job is already running, or a halt; 2 a usage error; 3 past its wall budget
 // (run it again to continue).
 
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { machineSlots, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
+import { lockText, tryLock, unlock } from "../run/lanes.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
 
@@ -275,30 +276,14 @@ export function chunksOnFile(dir: string, spec: JobSpec, key: string): { readonl
 /** The chunks already on disk that count (chunksOnFile). */
 export const chunksDone = (dir: string, spec: JobSpec, key: string): ChunkFile[] => chunksOnFile(dir, spec, key).done;
 
-const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-};
-
-/** Takes the job's lock, or says who holds it. A lock whose process is gone is taken over. */
-function takeLock(file: string): number | null {
+/** Takes the job's lock for this hold (`text`), or says who holds it. A lock whose process is gone is taken over; a lock
+ * read before its holder's id is in is never a gone one (run/lanes.ts `tryLock`). */
+function takeLock(file: string, text: string): number | null {
   mkdirSync(dirname(file), { recursive: true });
   for (let i = 0; i < 2; i++) {
-    try {
-      const fd = openSync(file, "wx");
-      writeSync(fd, `${process.pid}\n`);
-      closeSync(fd);
-      return null;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      const pid = Number(readFileSync(file, "utf8").trim());
-      if (Number.isInteger(pid) && pid > 1 && alive(pid)) return pid;
-      rmSync(file, { force: true });
-    }
+    const held = tryLock(file, text);
+    if (held === true) return null;
+    if (held > 1) return held;
   }
   return -1;
 }
@@ -309,7 +294,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
   const spec = o.spec;
   const n = spec.chunks.length;
   const lock = join(o.chunks, "job.lock");
-  const holder = takeLock(lock);
+  const hold = lockText();
+  const holder = takeLock(lock, hold);
   if (holder !== null) {
     print(`job ${o.stage}: already running${holder > 0 ? ` (process ${holder})` : ""}; this start does nothing`);
     return { code: 1, done: 0, of: n };
@@ -448,7 +434,7 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     return { code: 0, done: n, of: n };
   } finally {
     if (watch !== null) clearInterval(watch);
-    rmSync(lock, { force: true });
+    unlock(lock, hold);
   }
 }
 

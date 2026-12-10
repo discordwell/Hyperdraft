@@ -1,0 +1,71 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T6"
+  },
+  "at": "2026-12-10T16:32:07.255Z",
+  "machine": {
+    "mechanicsHash": "ca8154b4af322a2c",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "e8cc347121a4",
+    "load": 6.24
+  },
+  "plan": {
+    "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "art.hue-spread": "band",
+    "art.vibrancy-and-busyness": "band"
+  },
+  "verdicts": [
+    {
+      "check": "art.hue-spread",
+      "state": "pass",
+      "examined": 32,
+      "value": 0.00003125,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "ca8154b4af322a2c",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "e8cc347121a4",
+        "load": 6.24
+      },
+      "faults": [],
+      "evidence": "beast's kept finals (final/gloss)\npictures: 51 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 0.0% of the cast's pixels, against the references' 12.5% (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table)): pass\n  dominant hue: cyan (12.0%); bands over 1%: yellow 3.4%, emerald 4.1%, cyan 12.0%, azure 3.7%, blue 2.2%, magenta 8.4%, rose 1.1%\n  near-black 9.1% of the cast's pixels, the references' 40.3% (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): cyan 12.0% > 6.8%, magenta 8.4% > 5.4%\n  red plus orange 0.0%, beside the discarded palettes: B-orange 62.3%, C 24.1%, draft-1 (Tiled) 0.2%, draft-codex (Cold Porcelain) 0.0%, draft-codex r2 (Night Wash) 0.0%"
+    },
+    {
+      "check": "art.vibrancy-and-busyness",
+      "state": "pass",
+      "examined": 37,
+      "value": 17.647499999999997,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "ca8154b4af322a2c",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "e8cc347121a4",
+        "load": 6.24
+      },
+      "faults": [],
+      "evidence": "beast's kept finals (final/gloss)\npictures: 51 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 17.6 (references 8.7 to 26.5), strong colour 36.4% (floor 27.4%, style gloss): pass\nbusyness: the busiest plate's band 3.8% (bg.block.home), against the accepted screens' 6.6%; 0 of 5 over: pass"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

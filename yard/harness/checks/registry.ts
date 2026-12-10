@@ -91,6 +91,7 @@ function checkShape(v: unknown, id: string): string | null {
   if (v["least"] !== undefined && typeof v["least"] !== "function") return "least is not a function";
   if (v["gameRows"] !== undefined && typeof v["gameRows"] !== "boolean") return "gameRows is not true or false";
   if (v["target"] !== undefined && typeof v["target"] !== "string") return "target is not a target id";
+  if (v["needs"] !== undefined && !(typeof v["needs"] === "string" && v["needs"].trim() !== "")) return "needs is not a sentence";
   if (v["reads"] !== undefined && !(isStrings(v["reads"]) && v["reads"].every((r) => RECORDS.includes(r)))) return `reads is not a list of records (${RECORDS.join(", ")})`;
   const on = v["on"];
   if (on !== undefined && !(isObject(on) && typeof on["player"] === "string" && (on["difficulty"] === "hard" || on["difficulty"] === "regular") && Array.isArray(on["acts"]) && on["acts"].length === 2))

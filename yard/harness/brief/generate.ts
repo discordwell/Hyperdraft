@@ -10,29 +10,34 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, relative } from "node:path";
 import { openHarness } from "../checks/registry.ts";
 import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
-import type { LedgerRow } from "../ledger/schema.ts";
+import { type LedgerRow, parseThen } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { backSection } from "./back.ts";
 import { readLateNotes } from "./late-notes.ts";
-import { carries } from "../intake/carry.ts";
+import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
+import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 
-/** What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows. */
+/**
+ * What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows, and the
+ * stages whose briefs carry each row's line (`intake/carry.json`).
+ */
 export type BriefIndex = {
-  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[] }[]>>;
+  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[]; readonly needs?: string | null }[]>>;
   readonly targets: Readonly<Record<string, { readonly source: string; readonly cls: string; readonly what: string }>>;
   readonly rows: readonly LedgerRow[];
+  readonly carry: Carry;
 };
 
 /** The files an index is read from, with their change times: the same signature, the same index. */
 function signature(harness: string): string {
   const stamp = (f: string) => (existsSync(f) ? `${f}@${statSync(f).mtimeMs}` : `${f}@-`);
-  const files = [join(harness, "ledger", "rows.json"), join(harness, "targets.ts")];
+  const files = [join(harness, "ledger", "rows.json"), join(harness, "intake", "carry.json"), join(harness, "targets.ts")];
   for (const kind of ["checks", "plants"]) {
     const top = join(harness, kind);
     if (!existsSync(top)) continue;
@@ -50,11 +55,11 @@ export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   const kept = INDEXES.get(harness);
   if (kept?.signature === sig) return kept.index;
   const h = await openHarness(harness);
-  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[] }[]> = {};
-  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows });
+  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[]; needs: string | null }[]> = {};
+  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows, needs: c.needs ?? null });
   const targets: Record<string, { source: string; cls: string; what: string }> = {};
   for (const [id, t] of Object.entries(h.targets)) targets[id] = { source: t.source, cls: t.cls, what: t.what };
-  const index = { checks, targets, rows: h.rows };
+  const index = { checks, targets, rows: h.rows, carry: readCarry(join(harness, "intake", "carry.json")) };
   INDEXES.set(harness, { signature: sig, index });
   return index;
 }
@@ -85,6 +90,9 @@ export type BriefInput = {
   readonly worker: string;
   /** The harness folder (head.md, stages/). */
   readonly harness?: string;
+  /** The repository whose lanes' folder holds the seats' scratch: `writeBriefs` makes each named seat's folder there.
+   * Absent, none is made at once: the command the brief names makes it when the seat runs it. */
+  readonly repo?: string | null;
 };
 
 const code = (s: string) => `\`${s}\``;
@@ -100,11 +108,13 @@ const LOOP = (game: string): Readonly<Record<Lane, string>> => ({
   harness: `\`pnpm game --game ${game}\` is the harness lane's loop; it runs the ledger check and the harness's own tests.`,
 });
 
-/** The lanes a stage holds, by name (2.3): a stage of several works in one (lanes.ts `primaryOf`) and writes the others' paths there. */
-const laneName = (lanes: readonly Lane[]): string => {
-  if (lanes.length <= 1) return `the ${lanes[0] ?? "session's"} lane`;
+/** The lanes a stage holds, by kind and game (2.3): each game has its own, and a stage of several works in one
+ * (lanes.ts `primaryOf`) and writes the others' paths there. */
+const laneName = (lanes: readonly Lane[], game: string): string => {
+  if (lanes.length === 0) return "the session's lane";
+  if (lanes.length === 1) return `the ${lanes[0]} lane of \`${game}\``;
   const p = primaryOf(lanes);
-  return `the ${p} lane, and holds the ${lanes.filter((l) => l !== p).join(" and ")} lanes too: their paths are written in the ${p} lane's folder`;
+  return `the ${p} lane of \`${game}\`, and holds its ${lanes.filter((l) => l !== p).join(" and ")} lanes too: their paths are written in the ${p} lane's folder`;
 };
 
 /** Seats that change no code: they write their report and notes, and nothing else. */
@@ -114,7 +124,7 @@ const TESTS = new Set(["reviewer", "investigator", "triage"]);
 
 function pathsOf(seat: Seat, id: StageId, game: string): string {
   const lanes = stageOf(id).lanes;
-  const lane = lanes.length ? lanes.map((l) => `the ${l} lane`).join(" and ") : "no lane";
+  const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
   const docs = writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : "";
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
@@ -138,7 +148,8 @@ function fill(template: string, values: Readonly<Record<string, string>>): strin
   });
 }
 
-function ownerRows(input: BriefInput): string[] {
+/** The rows the stage's checks and edges hold, each with its rule; `ids` collects them, so no rule is said twice. */
+function ownerRows(input: BriefInput, ids: Set<string>): string[] {
   const { index, id, game } = input;
   const checks = index.checks[id] ?? [];
   const byCheck = new Map(checks.map((c) => [c.id, c]));
@@ -151,18 +162,37 @@ function ownerRows(input: BriefInput): string[] {
     if (h.kind === "check" && byCheck.has(h.id)) how = `held by the check ${code(h.id)}`;
     else if (h.kind === "edge" && (h.to === id || h.from === id)) how = `held by the edge ${code(h.from)} to ${code(h.to)}`;
     else if (held.has(r.id)) how = `read by this stage's checks`;
-    if (how) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${how}): ${sayRule(r.rule)}`);
+    if (how) {
+      out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${how}): ${sayRule(r.rule)}`);
+      ids.add(r.id);
+    }
   }
   return out;
 }
 
-function briefLines(input: BriefInput): string[] {
+/** The owner's words beside a told line, unless they hold a number, which stays in rows.json. */
+const hisWords = (r: LedgerRow): string => (r.quote.trim() === "" ? "" : numbersIn(r.quote).length ? " The owner's words hold a number: read them in `yard/harness/ledger/rows.json`." : ` The owner: "${r.quote}"`);
+
+/**
+ * The lines carried to this stage (carry.json): each row held by a brief line, and each row told while it waits for
+ * its check (BRIEF 5.27: a kept remark reaches the next game at once, not once its check is built), in the lesson's
+ * sentence with the owner's words. A row a check holds keeps its line where it was carried and its check does not run,
+ * naming the check. A row the stage's checks print already is not said again.
+ */
+function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
   const out: string[] = [];
+  const stagesOf = (check: string) => Object.entries(input.index.checks).filter(([, cs]) => cs.some((c) => c.id === check)).map(([s]) => s);
   for (const r of input.index.rows) {
-    if (!inScope(r, input.game)) continue;
+    if (!inScope(r, input.game) || said.has(r.id)) continue;
+    if (!carriedAt(input.index.carry, r, input.id)) continue;
     const h = r.holder;
-    const line = h.kind === "brief" ? h.line : h.kind === "pending" && h.then.startsWith("brief:") ? h.then.replace(/^brief:/, "").replace(/ \| observation:.*$/, "") : null;
-    if (line !== null && carries(r.id, input.id)) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    const line = lineOf(r);
+    if (h.kind === "pending" && h.told !== undefined) {
+      const then = parseThen(h.then);
+      const until = then.kind === "check" ? `told until the check ${code(then.id)} is built` : `told while it waits on ${code(h.unit)}`;
+      out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${until}): ${sayRule(line!)}${hisWords(r)}`);
+    } else if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    else if (h.kind === "check") out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; held by the check ${code(h.id)}${stagesOf(h.id).length ? ` at ${stagesOf(h.id).join(", ")}` : ""}): ${sayRule(r.rule)}`);
   }
   return out;
 }
@@ -177,8 +207,10 @@ function gate(input: BriefInput): string[] {
     ];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
+  const needs = checks.filter((c) => typeof c.needs === "string");
   return [
-    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}.`,
+    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
+    ...(needs.length ? ["", "What those checks read that the game's work makes:", ...needs.map((c) => `- ${code(c.id)}: ${c.needs!.replaceAll("<game>", input.game)}`)] : []),
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
           const x = input.index.targets[t];
@@ -305,6 +337,24 @@ function resultPart(input: BriefInput, seat: Seat): string[] {
   return lines;
 }
 
+/** The seat's own key, for its scratch folder: a fanned seat's name is on its prompt's second line. */
+const keyOf = (input: BriefInput, seat: Seat, name = seat.fanned ? "<your name>" : seat.name) => ({ game: input.game, stage: input.id, round: input.round, part: input.part, seat: name });
+
+/**
+ * Where the seat's scratch goes (HM, 2026-12-10): a folder of its own, outside every checkout, keyed by game, stage,
+ * round, part and seat (run/scratch.ts). The brief names the command that prints it, as it names the lane's: a tracked
+ * file names no folder of this machine. Two games' outside-model drafts shared one session scratch folder once, and
+ * one could read the other's exit file as its own.
+ */
+function scratchPart(input: BriefInput, seat: Seat): string[] {
+  return [
+    "## Your scratch folder",
+    "",
+    `Your scratch folder is your own, outside every checkout. In the \`yard/\` folder of the checkout you start in, ${code(scratchCommand(keyOf(input, seat)))} prints it, and makes it when it is not there${seat.fanned ? " (your name is on your prompt's second line)" : ""}. Every scratch file you write goes there and nowhere else: a working copy, a tool's or a command's output, a log, a check run's verdicts, another model's event, exit and last-message files. Never the session's scratch folder, the OS temp folder or a lane's tree: no other seat, of this game or another, writes in yours.`,
+    "",
+  ];
+}
+
 /** One seat's brief, whole. */
 export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   const g = stageOf(input.id);
@@ -323,16 +373,18 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
-    lane_name: laneName(g.lanes),
+    lane_name: laneName(g.lanes, input.game),
     where: `pnpm yard stage where ${input.id} --game ${input.game}`,
     notes: `run/${placeOf(input.id, input.round, input.part).notes(seat.fanned ? "<your name>" : seat.name)}`,
   });
   const late = readLateNotes(input.dir);
-  const rows = ownerRows(input);
-  const lines = briefLines(input);
+  const said = new Set<string>();
+  const rows = ownerRows(input, said);
+  const lines = briefLines(input, said);
   return [
     head.trimEnd(),
     "",
+    ...scratchPart(input, seat),
     ...theGame(input),
     "## The owner's rows for this stage",
     "",
@@ -379,6 +431,8 @@ export function writeBriefs(input: BriefInput): { readonly folder: string; reado
     const file = join(folder, `${seat.brief}.md`);
     writeFileSync(file, briefText(input, cast, seat));
     files.push(relative(input.dir, file));
+    // The seat's scratch folder, made with its brief; a fanned seat's name is known only when it runs.
+    if (input.repo !== undefined && !seat.fanned) makeSeatScratch(input.repo, keyOf(input, seat));
   }
   return { folder, agents: agentsOf(input.shape, cast), files };
 }

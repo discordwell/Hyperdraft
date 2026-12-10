@@ -46,11 +46,19 @@ export type Remark = {
    * it cannot. Read only for an instruction, a complaint and an owner number.
    */
   readonly gate: GateKind | null;
-  /** The owner's words reach past this game ("part of all the games", "the design philosophy"). */
-  readonly everyGame: boolean;
+  /**
+   * Why the remark is this game's alone and no lesson for another game, in a line (its theme, its world, its own content
+   * or numbers, a verdict on its build); null when it is a lesson for every game, which is the default: what the owner
+   * says while one game is built teaches the next (BRIEF 5.27). A remark that holds a lesson beside this game's fact is
+   * two remarks, the fact with its reason and the lesson with none.
+   */
+  readonly alone: string | null;
   /** A complaint: each instance the owner named. Each is fixed, and only those (1.4, step 6). */
   readonly instances: readonly string[];
-  /** The stages whose work the row bears on. A row held by a brief line is carried by these stages' briefs only. */
+  /**
+   * The stages whose work the row bears on. A row held by a brief line, or told while it waits for its check, is carried
+   * by these stages' briefs only. Empty only for a direction or a question (judge.ts refuses it otherwise).
+   */
   readonly stages: readonly StageId[];
   /** Every-game rows this remark contradicts (a theme about a countdown against the no-clock default). */
   readonly conflicts: readonly string[];
@@ -85,7 +93,7 @@ export type NewRow = Omit<LedgerRow, "id">;
 export type Bound = {
   readonly row: NewRow;
   readonly remark: Remark;
-  /** The stages whose briefs carry it, when its holder is a brief line; else null. */
+  /** The stages whose briefs carry it, when its holder is a brief line or a line told while it waits; else null. */
   readonly carry: readonly StageId[] | null;
   /** What makes sure, in words: "a gate", "a census", "a band", "built first as given; no check", ... */
   readonly held: string;

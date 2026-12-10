@@ -16,7 +16,12 @@ export type Holder =
   | { readonly kind: "brief"; readonly line: string; readonly observation: string | null }
   | { readonly kind: "stop"; readonly part: string }
   | { readonly kind: "none"; readonly proxy: string }
-  | { readonly kind: "pending"; readonly unit: string; readonly then: string };
+  /**
+   * Waits on `unit` for what `then` names. `told`: the line the briefs of the stages carry.json names carry meanwhile,
+   * the lesson's sentence, so a new game hears a kept remark at once and not only once its check is built (BRIEF 5.27;
+   * the HN check, 2026-12-10). Absent: nothing is told while it waits.
+   */
+  | { readonly kind: "pending"; readonly unit: string; readonly then: string; readonly told?: string };
 
 export type LedgerRow = {
   readonly id: RowId; // "L72", "P3", "B5.14-rarity"
@@ -26,13 +31,22 @@ export type LedgerRow = {
   readonly mark: Mark;
   readonly binding: "kept" | "loose";
   readonly scope: "every-game" | `game:${string}`;
+  /**
+   * Why a row of one game is that game's alone and no lesson for the next: its theme, its world, its own content or
+   * numbers, a verdict on its build. What the owner says while one game is built is a lesson for every game unless its
+   * row says why it is not (BRIEF 5.27, row LN20): `yard ledger check` fails a game's row with none, and an every-game
+   * row has none. Where a game's fact and the lesson differ, the fact is the game's row with its reason and the lesson is
+   * an every-game row of its own.
+   */
+  readonly alone?: string;
   readonly holder: Holder;
   readonly proposed: readonly string[]; // every † number in the row, as written
   /** Where two readings stand: the other one, and what it would change. The marks page lists these rows first. */
   readonly otherReading?: string;
 };
 
-/** Each holder kind with exactly its fields (beside `kind`). */
+/** Each holder kind with exactly its fields (beside `kind`), and those it may have. */
+const HOLDER_OPTIONAL: Readonly<Partial<Record<Holder["kind"], readonly string[]>>> = { pending: ["told"] };
 const HOLDER_FIELDS: Readonly<Record<Holder["kind"], readonly string[]>> = {
   check: ["id"],
   default: ["path", "example"],
@@ -56,7 +70,17 @@ export const STOP_PARTS = ["Play", "The grade", "Changes", "Read as", "Decided i
 export const THEN = /^(check:(gate|band|advisory):[a-z0-9]+(\.[a-z0-9-]+)+|default:.+|edge:[A-Z]\d>[A-Z]\d|brief:.+ \| observation:.+)$/;
 
 const ROW_FIELDS = ["id", "date", "quote", "rule", "mark", "binding", "scope", "holder", "proposed"] as const;
-const OPTIONAL_FIELDS = ["otherReading"] as const;
+const OPTIONAL_FIELDS = ["otherReading", "alone"] as const;
+
+/** What a game's row with no reason is told, wherever it is refused: the ledger check, intake, `yard note`. */
+export const NO_REASON = "a row of one game says why it is that game's alone (`alone`: its theme, its world, its own content or numbers, a verdict on its build); else it is every game's lesson (BRIEF 5.27)";
+
+/** Why a row's scope and its reason disagree, or null. The ledger check, intake and `yard note` all ask it. */
+export function scopeFault(row: { readonly scope: string; readonly alone?: string | undefined }): string | null {
+  const reason = row.alone?.trim() ?? "";
+  if (row.scope === "every-game") return row.alone === undefined ? null : "an every-game row is no game's alone: it has no `alone`";
+  return reason === "" ? NO_REASON : null;
+}
 
 const isString = (v: unknown): v is string => typeof v === "string";
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -95,6 +119,10 @@ export function parseRows(raw: unknown): { readonly rows: readonly LedgerRow[]; 
     if (scope !== "every-game" && !(isString(scope) && /^game:[a-z0-9-]+$/.test(scope))) fail(at, `scope '${String(scope)}' is not every-game or game:<id>`);
     if (!Array.isArray(proposed) || !proposed.every((p) => isString(p) && p.endsWith("†"))) fail(at, "proposed is not a list of † numbers as written");
     if ("otherReading" in r && !(isString(r["otherReading"]) && r["otherReading"].trim().length > 0)) fail(at, "otherReading is empty");
+    // A reason that is not a string, or a reason on an every-game row, does not read. A game's row with no reason reads,
+    // so the briefs still carry it, and the ledger check fails it (check.ts).
+    if ("alone" in r && !isString(r["alone"])) fail(at, "alone is not a string");
+    else if ("alone" in r && scope === "every-game") fail(at, "an every-game row is no game's alone: it has no `alone`");
     holderFaults(holder).forEach((m) => fail(at, m));
     if (faults.length === before) rows.push(r as unknown as LedgerRow);
   }
@@ -105,15 +133,17 @@ function holderFaults(h: unknown): readonly string[] {
   if (!isObject(h) || !isString(h["kind"]) || !Object.hasOwn(HOLDER_FIELDS, h["kind"])) return ["holder is not one of the seven kinds"];
   const kind = h["kind"] as Holder["kind"];
   const fields = HOLDER_FIELDS[kind];
-  const keys = Object.keys(h).filter((k) => k !== "kind");
-  if (keys.length !== fields.length || !fields.every((f) => keys.includes(f))) return [`holder '${kind}' does not have exactly the fields ${fields.join(", ")}`];
+  const optional = (HOLDER_OPTIONAL[kind] ?? []).filter((f) => f in h);
+  const keys = Object.keys(h).filter((k) => k !== "kind" && !optional.includes(k));
+  if (keys.length !== fields.length || !fields.every((f) => keys.includes(f))) return [`holder '${kind}' does not have exactly the fields ${fields.join(", ")}${HOLDER_OPTIONAL[kind] ? ` (and may have ${HOLDER_OPTIONAL[kind]!.join(", ")})` : ""}`];
   const out: string[] = [];
-  for (const f of fields) {
+  for (const f of [...fields, ...optional]) {
     const v = h[f];
     const nullObservation = kind === "brief" && f === "observation" && v === null;
     if (!nullObservation && !(isString(v) && v.trim().length > 0)) out.push(`holder.${f} is empty`);
   }
   if (kind === "pending" && isString(h["then"]) && !THEN.test(h["then"])) out.push(`holder.then '${h["then"]}' is not check:<class>:<id>, default:, edge:<from>><to> or brief: | observation:`);
+  if (kind === "pending" && "told" in h && isString(h["then"]) && h["then"].startsWith("brief:")) out.push("holder.told: a row that waits to be a brief line is told by that line already");
   if (kind === "stop" && !(STOP_PARTS as readonly unknown[]).includes(h["part"])) out.push(`'${String(h["part"])}' is no part of the stop page (DESIGN 1.3)`);
   return out;
 }

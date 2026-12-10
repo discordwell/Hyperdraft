@@ -4,8 +4,9 @@
 // presented view, because both may hold what a player cannot see. The game's own hooks are apart, under `game`.
 
 import type { GameShape, TestClock } from "../game.ts";
+import { introFacts } from "../game.ts";
 import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
-import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STRUCK_POSES, isPageKind } from "../page.ts";
+import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -58,6 +59,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   const pageKind = (): string => document.body.getAttribute(ATTR.pageKind) ?? "title";
   // The motion setting the page opened with: a frame drawn at another level (`motion:<level>`) has it back at the next save.
   const openedMotion: MotionSetting = store.getSnapshot().shell.settings.motion;
+  const openedLabels = store.getSnapshot().shell.settings.labels;
   const SETTING_OF: Readonly<Record<string, MotionSetting>> = { off: "reduced", light: "full", lively: "lively" };
   /** Held time let pass before a moment's step: longer than any window the stage keeps of what came before (a second). */
   const HISTORY_MS = 2000;
@@ -98,6 +100,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
     loadSave: async (save) => {
       since = { console: consoleErrors.length, store: store.errors.length, replay: store.replayer.errors.length, art: artErrors.length, glyph: glyphErrors.length };
       if (store.getSnapshot().shell.settings.motion !== openedMotion) store.setSettings({ motion: openedMotion });
+      if (store.getSnapshot().shell.settings.labels !== openedLabels) store.setSettings({ labels: openedLabels });
       store.holding = false;
       if (save === null) store.toTitle();
       else store.loadFixture(save as G["state"]);
@@ -110,7 +113,13 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const drawer = tagValue(tags, "drawer");
       if (drawer !== undefined) store.openDrawer(drawer);
       // A frame of the run's introduction, drawn over the page as a new run opens it.
-      if (tags.includes(INTRO_TAG)) store.openIntro();
+      if (tags.includes(INTRO_TAG)) store.openIntro(introScreenOf(tags));
+      // A frame drawn with Names on (page.ts NAMES_TAG), for this frame alone.
+      const names = tagValue(tags, NAMES_TAG);
+      if (names !== undefined) {
+        if (names !== "on") throw new Error(`${NAMES_TAG}:${names}: the tag is ${NAMES_TAG}:on`);
+        store.setSettings({ labels: true });
+      }
       const level = tagValue(tags, MOTION_TAG);
       if (level !== undefined) {
         const setting = SETTING_OF[level];
@@ -138,10 +147,15 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       // own rules, not the page's (the first game's live checks did the same): none.
       const drawer = store.getSnapshot().shell.drawer !== null;
       const budget = drawer || !isPageKind(kind) || kind === "fight" ? null : (game.facts.budgets[kind] ?? null);
-      const intro = store.getSnapshot().shell.intro ? game.words.intro : undefined;
+      const shell = store.getSnapshot().shell;
+      const intro = shell.intro ? game.words.intro : undefined;
       const staging = obs === null || kind !== "fight" ? null : (game.facts.staging?.(obs) ?? null);
       const figures = obs === null || kind !== "fight" ? undefined : game.facts.figures?.(obs);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: { who: intro.who, doing: intro.doing } }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }) };
+      // The act's map, on the run page of a run travelled on one and under a drawer open over any page (a map opened over
+      // a fight): what the run view draws, from the one place it reads.
+      const snap = store.getSnapshot();
+      const map = (kind === "run" || drawer) && snap.shell.screen === "game" && snap.model !== null ? game.views.layer(snap.model).map : undefined;
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {

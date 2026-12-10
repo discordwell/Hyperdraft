@@ -1,0 +1,47 @@
+model OfficeGuard
+use palette
+part body
+ball -1 18 0 6 10 5 slate
+box 2 17 -4 4 3 8 ink
+box 5 17 -1 1 3 2 steel
+box 3 23 2 2 2 2 cream
+part head parent body pivot 0 25 0
+ball 1 27 0 4 5 4 skin
+ball 0 30 0 5 4 5 blue
+box 1 29 -4 6 1 8 slate
+box 4 27 2 1 1 1 ink
+part boot pivot -1 14 3
+ball -1 7 3 3 7 2 slate
+box -4 0 1 8 3 5 ink
+part otherBoot like boot mirror
+part arm parent body pivot 0 23 4
+ball -1 19 5 3 6 3 blue
+ball 1 15 5 3 3 3 skin
+part farArm like arm mirror
+part pole parent arm pivot 1 15 6 rz -40 loose
+box 0 14 6 2 27 2 steel
+ball 1 43 7 7 7 2 mist
+-ball 1 43 7 5 5 3
+box 0 38 7 1 10 1 slate
+box -4 42 7 10 1 1 slate
+pose idle
+  arm rz 15
+pose attack
+  body dx 3 dy -2 rz -9
+  arm rz 37
+  farArm rz 20
+  boot rz 18
+  otherBoot rz -14
+pose contact from attack
+  arm rz 61
+pose hit
+  body dx -3 rz 18
+  arm rz -10
+  farArm rz 90
+  boot rz 30
+pose recover
+  arm rz 22
+pose defeat
+  body dy -3
+  arm rz -25
+  pole hide

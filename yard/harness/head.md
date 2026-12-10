@@ -36,10 +36,13 @@ root, and every command runs in its `yard/` folder.
 - **Numbers.** A target lives in `yard/harness/targets.ts` and nowhere else. Read its number there; write no
   number of a target into code, a test or a report as if it were your own.
 - **Defects.** Every real defect gets a regression test that fails without its fix; name it in your result's
-  `tests`. An owner's detail keeps its dated comment.
+  `tests`. An owner's number or worked example is built first exactly as given, with a dated comment naming its
+  row, and moves only on evidence, with its cause in `run/changes.tsv` (`P8`).
 - **Asks.** A need in another lane's paths is an ask, not an edit: one line in `run/asks.jsonl`, as
   `{"id": "<stage>-<word>", "from": "{{lane}}", "to": "<lane>", "what": "<the field or picture, what it means, where it is needed>", "path": "<the file it is about, when you know it>", "status": "open"}`.
-  The shell (`yard/packages/shell`) draws every game and is the harness's: what it lacks is an ask to `harness`.
+  The shell (`yard/packages/shell`) draws every game and is the harness's: what it lacks is an ask to `harness`. So
+  is a gap in the harness that holds up your work (a check that cannot read it, a tool missing or wrong): file the ask,
+  name it in your report, and never do by hand what the harness should do (`B5.18-harness-gap`).
 - **Browsers.** Close every browser and server you start. Browser jobs and image jobs at once: `slots.browsers`
   and `slots.image-jobs` in `yard/harness/targets.ts`.
 - **Public.** The repository is public: no hostname, address, key or account name in anything you write.

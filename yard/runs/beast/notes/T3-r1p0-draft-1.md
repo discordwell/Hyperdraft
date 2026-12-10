@@ -1,0 +1,24 @@
+# T3 r1 p0 draft-1 notes
+
+- Started 2026-12-10. Lane folder: yard-trunk-lanes/harness (branch yard/beast/T3). Scratch: yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-1.
+- Late notes read at start: LN6..LN25 (20 rows).
+- Read: worker.md, brief, X4-contract, research.md (sections 1-2, 5-8), engine-costs.md, what-binds.md, story synthesis (1-7, 12-15), T6 synthesis head, BRIEF 5.23-5.27, ledger rows, HJ notes, belongs mechanic rows.
+- Engine facts that shape the design: cards reach a module only through the end-turn payload (no cardPlayed hook; `mech` op allowed in intents only); `defeatEnemy(es, uid, "killed"|"fled")` + `settle` exist; `hesitate` exists; statuses take one of four damage-centred behaviours.
+- Design chosen: the pen and the door. Fright (status, dealsLess) fills a foe's Nerve; at turn end frightened things bolt into the one open pen; the pen holds if its Bars cover the Strain of all inside, else it bursts; payload is shut or hold; things in an open pen frighten the loose ones (scarecrow) and rattle the bars. No card deals damage. Risk module: dares. Routes: full house (things in the pen), hundred days (days on the door; LN7 lock at 100 as given, L75 variant beside), grand prize (prize in the pen).
+- Core asks named: a card `mech` op (S) and a third defeat `how`, "caged" (S).
+- Next: write the throwaway sim in the seat's scratch folder.
+- Late notes re-read at this append: LN6..LN25, no new rows.
+- Sim built in the seat's scratch (sim.py; earlier versions sim-r1..r5.py kept). What the rounds taught:
+  - r1: counts that reset with each pen (bars, days, prize) cannot grow over a fight; the haul (things per shut) grew in every deck, so a card reading it asked nothing.
+  - r2-r3: crowding (strain +1 per other thing) killed cramming outright; dropped. Lab "work" must count only nerve and strain overcome, not wasted Fright.
+  - r4: the tally and the pot last the fight; routes became prize (pot), days (tally, LN7 lock), lockdown (bars kept by Permanent Fixture); dares are the risk module (catch two by the end of the next turn).
+  - r5/final: rattle by class (Safe 0, Euclid 2, Keter 4); a won dare pays two cards next turn (risk module's draw member).
+- Final population: results.json (given), results-noclock.json (L75 variant), boss-probe.txt, example-chairs.txt, example-boss-days.txt.
+- Key numbers: search 0.929 / greedy 0.543 / random 0.383 (starter, 420 fights each). Long room growth with partners: prize 6.48, days 2.14, lockdown 1.48; alone and among random 0.99-1.28. Dares: search took 274 in 420 fights, won 61%.
+- Open: route decks lose Act 1's boss more than the lean starter unless they carry defence (days + 2 Take Cover 50/60); prize alone 1-3/60 against the boss; prize + days lock 22/60.
+- Next: write docs/yard/beast/mechanic/draft-1.md in the lane, then the report.
+- Late notes re-read: LN26, LN27, LN28 added (all placed T7); not mine, noted in the draft's section 14.
+- Added unspent chalk as days (final rule); the searcher leaves 1.3-1.7 sticks a fight; numbers otherwise unchanged.
+- Draft written: docs/yard/beast/mechanic/draft-1.md in the lane (613 lines). belongs.py check exit 0 (after dropping outside works' names from the copy checks); entries check: the game keeps no entries file at that path, nothing asked.
+- Next: the report at run/results/T3/r1/p0/draft-1.md, then the result.
+- Report written: run/results/T3/r1/p0/draft-1.md. Late notes at last read: LN6..LN28. No asks filed (T4's to file if taken). Done.
