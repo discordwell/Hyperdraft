@@ -1,0 +1,598 @@
+{
+ "unit": "format",
+ "written": "2026-12-10",
+ "rows": [
+  {
+   "id": "format-1",
+   "name": "MrBeast, and the real man's names, handles and stage names",
+   "kind": "name",
+   "owner": "a real person: the channel's maker (James Stephen Donaldson)",
+   "match": [
+    "mrbeast",
+    "mr beast",
+    "mister beast",
+    "mrbeast6000",
+    "jimmy donaldson",
+    "james donaldson",
+    "james stephen donaldson",
+    "mrlean"
+   ],
+   "instead": "the Beast, the owner's hero (LN6); never the real man's name, handle or nickname",
+   "why": "His names: James Stephen \"Jimmy\" Donaldson, MrBeast, formerly MrBeast6000, and the rap name MrLean [read: format R1]; LN12 (1) bars his name [read: late notes LN12]."
+  },
+  {
+   "id": "format-2",
+   "name": "His face and likeness",
+   "kind": "look",
+   "owner": "a real person: the channel's maker (James Stephen Donaldson)",
+   "match": [],
+   "look": "any drawn face, build, hair, beard or clothes meant to be recognised as the real channel host",
+   "instead": "the Beast's own face, designed from the SCP side (LN6), resembling no real person",
+   "why": "LN12 (1) bars the real man's face; the game is a send-up of a kind of video, not a likeness [read: late notes LN12]."
+  },
+  {
+   "id": "format-3",
+   "name": "His voice",
+   "kind": "sound",
+   "owner": "a real person: the channel's maker (James Stephen Donaldson)",
+   "match": [],
+   "instead": "no recording, impression or soundalike of the real man; any voice the Beast has is the game's own",
+   "why": "LN12 (1) bars his voice [read: late notes LN12]."
+  },
+  {
+   "id": "format-4",
+   "name": "Words put in his mouth as his",
+   "kind": "phrase",
+   "owner": "a real person: the channel's maker (James Stephen Donaldson)",
+   "match": [],
+   "instead": "the Beast speaks as a character of this game; no line is presented as the real man's, quoted or invented",
+   "why": "LN12 (1): the game puts no words in his mouth as his [read: late notes LN12]."
+  },
+  {
+   "id": "format-5",
+   "name": "His channels: MrBeast Gaming, Beast Reacts (formerly BeastHacks), MrBeast 2 (formerly MrBeast Shorts), Beast Philanthropy, Beast Animations",
+   "kind": "name",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "mrbeast gaming",
+    "beast reacts",
+    "beasthacks",
+    "mrbeast 2",
+    "mrbeast shorts",
+    "beast philanthropy",
+    "beast animations"
+   ],
+   "instead": "the Beast's own show, unnamed or named in the game's words; no 'Beast' plus a common noun (decision D5)",
+   "why": "Companion channels named in [read: format R1]; Beast Animations listed by the fan wiki [read: format R31]; Beast Philanthropy is managed by Beast Industries [read: format R3]."
+  },
+  {
+   "id": "format-6",
+   "name": "Beast Industries, his holding company",
+   "kind": "brand",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "beast industries"
+   ],
+   "instead": "",
+   "why": "The holding company for his media, snacks, fintech and nonprofit [read: format R3]."
+  },
+  {
+   "id": "format-7",
+   "name": "Feastables and the MrBeast Bar",
+   "kind": "brand",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "feastables",
+    "mrbeast bar"
+   ],
+   "instead": "a chocolate bar with no brand, or one the game invents",
+   "why": "His snack company and its first bar line [read: format R1, R5]."
+  },
+  {
+   "id": "format-8",
+   "name": "MrBeast Burger",
+   "kind": "brand",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "mrbeast burger"
+   ],
+   "instead": "a burger joint the game invents",
+   "why": "His virtual restaurant brand, licensed to kitchens through Virtual Dining Concepts [read: format R1, R7]."
+  },
+  {
+   "id": "format-9",
+   "name": "Lunchly",
+   "kind": "brand",
+   "owner": "a joint venture of the real man with two other creators (Lunchly)",
+   "match": [
+    "lunchly"
+   ],
+   "instead": "a lunch kit with no brand",
+   "why": "A snack-kit brand launched in 2024 with KSI and Logan Paul [read: format R1, R6]."
+  },
+  {
+   "id": "format-10",
+   "name": "MrBeast Lab, a toy line",
+   "kind": "brand",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "mrbeast lab"
+   ],
+   "instead": "",
+   "why": "Listed among his ventures [read: format R4]."
+  },
+  {
+   "id": "format-11",
+   "name": "Beast Land, a temporary theme park in Riyadh (2025)",
+   "kind": "place",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "beast land",
+    "beastland"
+   ],
+   "instead": "a park or fairground the game names in its own words, not 'Beast' plus a noun (decision D5)",
+   "why": "His theme park, with rides drawn from the channel's videos [read: format R1]."
+  },
+  {
+   "id": "format-12",
+   "name": "Beast Games, its places Beast City and Beast Island, and its numbered contestants",
+   "kind": "name",
+   "owner": "a TV show: Beast Games (Amazon MGM Studios and the real man's company)",
+   "match": [
+    "beast games",
+    "beast city",
+    "beast island"
+   ],
+   "instead": "a challenge show of the game's own, named without 'Beast' plus a noun (decision D5)",
+   "why": "His Prime Video competition and the names of its sets [read: format R1, R2]."
+  },
+  {
+   "id": "format-13",
+   "name": "Step and Vyro, his fintech and marketing companies",
+   "kind": "brand",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [
+    "vyro"
+   ],
+   "instead": "",
+   "why": "Subsidiaries of Beast Industries; 'step' is too common a word to match, so it is checked by eye [read: format R3] [judged]."
+  },
+  {
+   "id": "format-14",
+   "name": "Team Trees, Team Seas and Team Water, his fundraisers with Mark Rober",
+   "kind": "name",
+   "owner": "fundraisers of the real man and another creator (Team Trees, Team Seas, Team Water)",
+   "match": [
+    "team trees",
+    "teamtrees",
+    "team seas",
+    "teamseas",
+    "team water",
+    "teamwater"
+   ],
+   "instead": "",
+   "why": "Fundraisers he co-founded [read: format R1]."
+  },
+  {
+   "id": "format-15",
+   "name": "Finger on the App, a mobile endurance contest made with MSCHF",
+   "kind": "name",
+   "owner": "a mobile contest by the real man and the art collective MSCHF",
+   "match": [
+    "finger on the app"
+   ],
+   "instead": "a last-finger-on-the-screen contest, unnamed",
+   "why": "A 2020 contest in which the last player touching the screen won [read: format R1]."
+  },
+  {
+   "id": "format-16",
+   "name": "The Most Dangerous Games, a novel written with James Patterson (2026)",
+   "kind": "name",
+   "owner": "a novel by the real man and James Patterson (HarperCollins)",
+   "match": [
+    "the most dangerous games"
+   ],
+   "instead": "",
+   "why": "His thriller novel; the singular 'The Most Dangerous Game' is a different, older story [read: format R1] [judged]."
+  },
+  {
+   "id": "format-17",
+   "name": "The channel's look: its own thumbnails and titles",
+   "kind": "look",
+   "owner": "the real man's companies (Beast Industries and its ventures)",
+   "match": [],
+   "look": "a thumbnail with the real host's face in bright, simple light, often shown in the captive's place",
+   "instead": "the Beast's own portrait in the format's pose (in the cell, a late day number on the wall) is the game's joke on the format; no copy of a real thumbnail or title card",
+   "why": "The pose is the format's and anyone's; the pictures are his [counted: format 2.4] [judged]."
+  },
+  {
+   "id": "format-18",
+   "name": "His recurring cast and business people, all real: Chandler Hallow, Karl Jacobs, Nolan Hansen, Tareq Salameh, Mack Hopkins, Ava Kris Tyson, Garrett Ronalds, Jake Franklin, Jeffrey Housenbold, Reed Duchscher, Darren Margolias, Thea Booysen, Mark Rober",
+   "kind": "person",
+   "owner": "real people: the channel's recurring cast and business people",
+   "match": [
+    "chandler hallow",
+    "karl jacobs",
+    "nolan hansen",
+    "tareq salameh",
+    "mack hopkins",
+    "ava kris tyson",
+    "kris tyson",
+    "garrett ronalds",
+    "jake franklin",
+    "jeffrey housenbold",
+    "reed duchscher",
+    "darren margolias",
+    "thea booysen",
+    "mark rober"
+   ],
+   "instead": "the game's own crew characters, modeled on no real cast member, and no running gag about a real person",
+   "why": "The crew, co-hosts and business people named in [read: format R1, R2, R3, R4]; LN12 (4) bars real people as targets [read: late notes LN12]."
+  },
+  {
+   "id": "format-19",
+   "name": "YouTube and YouTube Shorts",
+   "kind": "name",
+   "owner": "a video platform: YouTube (Google)",
+   "match": [
+    "youtube",
+    "youtube shorts"
+   ],
+   "instead": "'the channel' or 'the feed' in the game's own words; no real platform's name",
+   "why": "The platform he posts on, owned by Google [read: format R40]."
+  },
+  {
+   "id": "format-20",
+   "name": "YouTube's logo",
+   "kind": "logo",
+   "owner": "a video platform: YouTube (Google)",
+   "match": [],
+   "look": "a red rounded rectangle with a white play triangle",
+   "instead": "the game's own frame; a play triangle alone is generic, never inside a red rounded rectangle",
+   "why": "The platform's mark [read: format R40]."
+  },
+  {
+   "id": "format-21",
+   "name": "The Creator Awards (Play Buttons): silver, gold, diamond, custom and red diamond plaques",
+   "kind": "logo",
+   "owner": "a video platform: YouTube (Google)",
+   "match": [
+    "silver play button",
+    "gold play button",
+    "diamond play button",
+    "red diamond play button",
+    "creator award",
+    "creator awards"
+   ],
+   "look": "a framed metal plaque with the channel's name and a play-button triangle; a crystal triangle on the diamond tiers",
+   "instead": "a trophy of the game's own design",
+   "why": "Plaques issued by the platform by subscriber tier [read: format R39]."
+  },
+  {
+   "id": "format-22",
+   "name": "The platform's player and channel page",
+   "kind": "interface",
+   "owner": "a video platform: YouTube (Google)",
+   "match": [],
+   "look": "a red progress bar and scrubber, a subscribe button with a bell, like and dislike thumbs, a views-and-age line under the title",
+   "instead": "the game's counters drawn as things in the scene: a wall tally, a money pile, an alarm clock (format 4.2)",
+   "why": "The platform's own interface; a screen that copies it reads as the platform [read: format R40] [judged]."
+  },
+  {
+   "id": "format-23",
+   "name": "Lamborghini, the channel's recurring prize car",
+   "kind": "brand",
+   "owner": "a car maker: Automobili Lamborghini",
+   "match": [
+    "lamborghini"
+   ],
+   "instead": "a supercar with no badge",
+   "why": "In 10 of 496 main-channel titles [counted: format R8 population]; LN12 (1) bars real product names [read: late notes LN12]."
+  },
+  {
+   "id": "format-24",
+   "name": "iPhone",
+   "kind": "brand",
+   "owner": "a phone maker: Apple (iPhone)",
+   "match": [
+    "iphone"
+   ],
+   "instead": "a phone",
+   "why": "In 4 main-channel titles, including the Halloween giveaway [counted: format R8 population]."
+  },
+  {
+   "id": "format-25",
+   "name": "Walmart",
+   "kind": "brand",
+   "owner": "a retailer: Walmart",
+   "match": [
+    "walmart"
+   ],
+   "instead": "a big-box store",
+   "why": "In 2 main-channel titles and in the trapped-room offers [counted: format R8 population] [read: format R32]."
+  },
+  {
+   "id": "format-26",
+   "name": "Squid Game, and its reality version Squid Game: The Challenge",
+   "kind": "name",
+   "owner": "a TV series: Squid Game (Netflix, created by Hwang Dong-hyuk)",
+   "match": [
+    "squid game"
+   ],
+   "instead": "a deadly children's-game contest in the game's own words, if any",
+   "why": "The drama and its reality adaptation [read: format R41, R42]."
+  },
+  {
+   "id": "format-27",
+   "name": "Squid Game's guards, uniforms and doll",
+   "kind": "look",
+   "owner": "a TV series: Squid Game (Netflix, created by Hwang Dong-hyuk)",
+   "match": [],
+   "look": "pink-jumpsuited guards in masks marked with a circle, triangle or square; green numbered tracksuits; a giant singing girl-doll at the line",
+   "instead": "the game's own guards and uniforms",
+   "why": "The drama's marks [read: format R41]."
+  },
+  {
+   "id": "format-28",
+   "name": "Squid Game's candy game: cutting a shape out of a sugar candy without breaking it",
+   "kind": "mechanic",
+   "owner": "a TV series: Squid Game (Netflix, created by Hwang Dong-hyuk)",
+   "match": [],
+   "instead": "",
+   "why": "A game from the drama [read: format R41]."
+  },
+  {
+   "id": "format-29",
+   "name": "Split or Steal and Golden Balls",
+   "kind": "phrase",
+   "owner": "a TV format: Golden Balls (ITV; Banijay)",
+   "match": [
+    "split or steal",
+    "golden balls"
+   ],
+   "instead": "a two-way choice between two captives, the prisoner's dilemma, in the game's own words (for example 'share or take')",
+   "why": "The show's final; the hundred-day room ends on it [read: format R53, R32]."
+  },
+  {
+   "id": "format-30",
+   "name": "Deal or No Deal and its Banker",
+   "kind": "name",
+   "owner": "a TV format: Deal or No Deal (Banijay)",
+   "match": [
+    "deal or no deal"
+   ],
+   "instead": "the host's buyout offer, unnamed",
+   "why": "The format and its offer-maker [read: format R54]."
+  },
+  {
+   "id": "format-31",
+   "name": "Who Wants to Be a Millionaire? and its lifelines",
+   "kind": "phrase",
+   "owner": "a TV format: Who Wants to Be a Millionaire? (Sony Pictures)",
+   "match": [
+    "who wants to be a millionaire",
+    "phone a friend",
+    "ask the audience"
+   ],
+   "instead": "a ladder of rising stakes with a walk-away; help cards of the game's own",
+   "why": "The format and its named lifelines [read: format R51]."
+  },
+  {
+   "id": "format-32",
+   "name": "Big Brother and its Diary Room",
+   "kind": "name",
+   "owner": "a TV format: Big Brother (Banijay)",
+   "match": [
+    "big brother",
+    "diary room"
+   ],
+   "instead": "a confession camera, unnamed",
+   "why": "The format; its name comes from Orwell's Nineteen Eighty-Four [read: format R44]."
+  },
+  {
+   "id": "format-33",
+   "name": "Survivor's phrases and tokens",
+   "kind": "phrase",
+   "owner": "a TV format: Survivor (Banijay)",
+   "match": [
+    "the tribe has spoken",
+    "immunity idol"
+   ],
+   "instead": "a vote among captives; a token that protects once",
+   "why": "The format's ritual line and token; 'tribal council' and 'sole survivor' are left out as too common [read: format R45] [judged]."
+  },
+  {
+   "id": "format-34",
+   "name": "The Running Man and its Hunters",
+   "kind": "name",
+   "owner": "a novel and films: The Running Man (Stephen King)",
+   "match": [],
+   "instead": "money per turn a captive lasts; watchers who hunt",
+   "why": "The novel and its films [read: format R43]; 'the running man' is also a dance, so it is checked by eye [judged]."
+  },
+  {
+   "id": "format-35",
+   "name": "The Hunger Games and the mockingjay",
+   "kind": "name",
+   "owner": "a book series and films: The Hunger Games (Suzanne Collins; Scholastic)",
+   "match": [
+    "hunger games",
+    "mockingjay"
+   ],
+   "instead": "",
+   "why": "The series and its symbol [read: format R46]."
+  },
+  {
+   "id": "format-36",
+   "name": "Takeshi's Castle",
+   "kind": "name",
+   "owner": "a TV show: Takeshi's Castle (TBS)",
+   "match": [
+    "takeshi's castle"
+   ],
+   "instead": "",
+   "why": "The show [read: format R48]."
+  },
+  {
+   "id": "format-37",
+   "name": "Dungeon Crawler Carl, its cast and its corporation",
+   "kind": "name",
+   "owner": "a book series: Dungeon Crawler Carl (Matt Dinniman)",
+   "match": [
+    "dungeon crawler carl",
+    "princess donut",
+    "borant",
+    "dungeon crawler world"
+   ],
+   "instead": "",
+   "why": "The series, its cat and its dungeon's corporation [read: format R47]."
+  },
+  {
+   "id": "format-38",
+   "name": "A system AI hosting a lethal dungeon as a game show for a galactic audience, with loot boxes",
+   "kind": "mechanic",
+   "owner": "a book series: Dungeon Crawler Carl (Matt Dinniman)",
+   "match": [],
+   "instead": "the Beast is the host and the captor himself; no separate snide machine voice handing out loot boxes",
+   "why": "The series' frame, the nearest comic neighbour to beast's [read: format R47] [judged]."
+  },
+  {
+   "id": "format-39",
+   "name": "Saw's puppet, killer and traps",
+   "kind": "character",
+   "owner": "a film series: Saw (Lionsgate)",
+   "match": [
+    "billy the puppet",
+    "reverse bear trap",
+    "jigsaw killer"
+   ],
+   "instead": "the Beast's own props; tests that cage, never hurt",
+   "why": "The franchise's mascot and traps [read: format R50]."
+  },
+  {
+   "id": "format-40",
+   "name": "The Truman Show and Seahaven",
+   "kind": "name",
+   "owner": "a film: The Truman Show (Paramount)",
+   "match": [
+    "truman show",
+    "seahaven"
+   ],
+   "instead": "",
+   "why": "The film and its town [read: format R49]."
+  },
+  {
+   "id": "format-41",
+   "name": "Willy Wonka and the chocolate factory",
+   "kind": "character",
+   "owner": "a novel and its films: Charlie and the Chocolate Factory (Roald Dahl)",
+   "match": [
+    "willy wonka",
+    "wonka"
+   ],
+   "instead": "",
+   "why": "The channel's chocolate-factory contest mirrored it [read: format R1]."
+  },
+  {
+   "id": "format-42",
+   "name": "The Beast Games contestants' lawsuit and the conditions on its set (2024)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [
+    "beast games lawsuit"
+   ],
+   "instead": "",
+   "why": "Read to be avoided, not retold [read: format R1, R2]."
+  },
+  {
+   "id": "format-43",
+   "name": "The former employees' workplace accounts and the 2026 lawsuit by a former employee",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [],
+   "instead": "",
+   "why": "Read to be avoided, not retold [read: format R1]."
+  },
+  {
+   "id": "format-44",
+   "name": "The Titan submersible implosion (2023)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [
+    "titan submersible",
+    "oceangate"
+   ],
+   "instead": "",
+   "why": "A real tragedy he was invited to and declined [read: format R1]."
+  },
+  {
+   "id": "format-45",
+   "name": "The medical and aid videos and the people in them",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [],
+   "instead": "",
+   "why": "People who are blind, deaf or unable to walk, and communities given wells and shoes, are real people [read: format R1]."
+  },
+  {
+   "id": "format-46",
+   "name": "The dispute over filming at Chichén Itzá (2025)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [
+    "chichen itza"
+   ],
+   "instead": "",
+   "why": "Read to be avoided, not retold [read: format R1]."
+  },
+  {
+   "id": "format-47",
+   "name": "The death of the ages video's oldest contestant (2025)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [
+    "jake larson"
+   ],
+   "instead": "",
+   "why": "A real person's death [read: format R11]."
+  },
+  {
+   "id": "format-48",
+   "name": "Squid Game: The Challenge contestants' complaints of cold and rigging",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [],
+   "instead": "",
+   "why": "Real contestants [read: format R42]."
+  },
+  {
+   "id": "format-49",
+   "name": "The reports of mould and lead in Lunchly kits",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [],
+   "instead": "",
+   "why": "Read to be avoided, not retold [read: format R6]."
+  },
+  {
+   "id": "format-50",
+   "name": "Fans' losses in a cryptocurrency venture he endorsed (2021)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [],
+   "instead": "",
+   "why": "Real people's losses [read: format R1]."
+  },
+  {
+   "id": "format-51",
+   "name": "The lawsuit over the MrLean name by a late rapper's manager (2026)",
+   "kind": "phrase",
+   "owner": "real people and events: not a target (LN12 (4))",
+   "match": [
+    "lucas coly"
+   ],
+   "instead": "",
+   "why": "A real person who has died [read: format R1]."
+  }
+ ]
+}
