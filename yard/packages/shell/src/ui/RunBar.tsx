@@ -5,7 +5,6 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
-import { BUILD_COMMIT } from "../app/variant.ts";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { TipWords } from "./Tip.tsx";
@@ -51,7 +50,7 @@ function SettingsButton(props: { readonly onClick: () => void }) {
 function VariantMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
-  const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${BUILD_COMMIT === null ? "" : ` Build ${BUILD_COMMIT}.`}` });
+  const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });
   if (v === undefined || v.isDefault) return null;
   return (
     <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="display" style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>

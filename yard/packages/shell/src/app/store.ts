@@ -54,6 +54,8 @@ export type StoreDeps<G extends GameShape> = {
    * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
    */
   readonly inTuning?: boolean;
+  /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
+  readonly commit?: string | null;
 };
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
@@ -67,6 +69,8 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
+  /** The build's commit (StoreDeps.commit), or null. */
+  readonly commit: string | null;
   private readonly deps: StoreDeps<G>;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
@@ -108,6 +112,7 @@ export class Store<G extends GameShape> {
     this.deps = deps;
     this.game = deps.game;
     this.inTuning = deps.inTuning === true;
+    this.commit = deps.commit ?? null;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
     this.pageVariant = this.knownVariant(deps.variant ?? null);
