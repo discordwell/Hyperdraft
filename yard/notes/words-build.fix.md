@@ -35,3 +35,17 @@ Continue from the log's last line when this file exists.
   the notebook opens on the intro's four lines; Act 1's card every run (tests). Seam lines beside their speakers' faces.
   Elite take "N more, likelier to be rare"; "1 more day". "It goes into your deck." cut. Table settled (settle.py in
   the scratchpad), all checks pass. 8 client tests wait on frames.jsonl (content hash): re-record at the end.
+- 16f92771e: an arrival in the office names its lead under the pointer and a press turns up its card on the map (hub
+  `{ at: "map", lead }`); spec in hub.spec.ts. The Peacoat's and Big Sal's head discs measured again on the words art's
+  idles (heads.ts). Waiting figures kept clear of bystanders (scene.ts clearOfFighters takes the people). The desk
+  sergeant (Night Court) and the brakeman (the water tower) stand at the left where they speak. The vault's room is
+  "The Ragman's Vault" (its forecast said the Loft). No Casebook button in a fight with nothing learned. A silent lead
+  card gives its room to its picture. The new-run screen keeps the record notice's room (the buttons stay put). The Hot
+  tip's glossary sentence in plain words. words-fix.spec.ts: the log's ✕ in sight and a press outside closes it; no
+  empty quote at the shop at both sizes; a fight's notes off every band tile at both sizes.
+- owner-lines.md: day 12 staged as built; a section of the lines other runs meet (each with who says it; the two cards
+  changed since he was sent them). Committed.
+- 701fdf362: Her Mark's words say `actNames: false`, so the log's act line is "ACT TWO." (core Words option; protocol
+  narrate; hand-run test).
+- Then: a day off's wordless close goes on to the office after 2.5 s (rule 8; a press still goes at once); the
+  casebook's log line keeps its stop. Frames recording (pnpm game:frames --workers 2) since 16f92771e.
