@@ -27,8 +27,8 @@ paired run. Build: branch `yard-delve-balance` at 920dffec7 (game files as at 38
 
 **Corrected; repeat only in the corrected form:**
 - The dark is a tax on **not knowing each foe's moves**, not on "a turn nothing can read". A foe that cycles always
-  opens with its first move; the strong player, which knows the order, loses nothing to the dark (−0.2 ±0.3 health a
-  Hall fight against being shown). A player who does not know the order pays about 2.5 to 2.7 health a Hall fight. The
+  opens with its first move; the strong player, which knows the order, loses nothing measurable to the dark (0.2 ±0.3
+  health a Hall fight more than when shown). A player who does not know the order pays about 2.5 to 2.7 health a Hall fight. The
   screen never shows the order. The light costs the strong player about 1 health a fight, not 2.6.
 - Change 2 **as written** (first hand 3 from the Salt on) makes Hard about 12 points easier for the best play (65.5% to
   77.5%). That is his choice to make, and the page did not say it.
@@ -50,7 +50,7 @@ rates, and the page uses them that way.
 ## 1. The owner's runs (page sections 1, 2, 5)
 
 Route: `check/replay.ts` replays his five logs (`r-ff54ee30`, `r-533aafbe`, `r-dc17964d`, `r-23b58354`, `r-dec59f9b`,
-Hard, read from big-fluffy's `yard/playtests/runlogs` at 23:11 and again at the end: the same five delve runs) through
+Hard, read from big-fluffy's `yard/playtests/runlogs` at 23:11 CST and again at 00:25: the same five delve runs, no new one) through
 the shell's own replay and dumps every step's observation before and after (11 s; 2,090 decisions, 0 refused).
 `check/his_runs.py` reads health from the observations (health before a Work less health after it, a won fight's heal
 added back) and damage from the narration, crediting a foe's hit to the last card that fired and capping it at what the
@@ -99,7 +99,8 @@ the base by about 7.
 | §3 expert (= greedy = mid = c3), Hard | 58 / 0 / 0 | 63.4 [59.1, 67.5] / 0 / 0 | **Holds** (inside seed noise). |
 | §3 expert, Regular | 99 / 5 / 0 | 99.0 / 6.2 / 0 | **Holds.** |
 | §3 look-ahead player (p4), Hard | 84 / 9 / 0 | 88.0 [84.9, 90.6] / 10.4 / 0; 4 runs capped | **Holds.** |
-| §3 look-ahead player, Regular | 98 / 33 / 0 | TBD | TBD |
+| §3 look-ahead player, Regular | 98 / 33 / 0 | 97.6 / 35.0 / 0.4 (2 wins in 500); 6 runs capped | **Holds.** |
+| §3 the gap is a wider search and two choices between fights (digging, Drive Home first) | | The strong player at the sim's own beam (10), otherwise the same: 4.0% (125 lost, 2 gained); at beam 60 digging only when cheap: 7.5%; Drive Home last: 3.0% | **Holds.** Each of the three alone takes the strong player down to the shipped players' level. |
 | §3 strong player, Hard | 95.5 / 91 / 64 | 95.0 / 90.0 / 65.5 | **Holds.** |
 | §3 strong player, Regular | 97.5 / 97.5 / 91 | 99.0 / 97.0 / 90.5 | **Holds.** |
 | §3 the owner: Act 1 4 of 5, Act 2 3 of 5, won 2 of 5 | | the same, from his logs | **Holds.** |
@@ -173,7 +174,7 @@ screen never lists the order; the owner did not know it and lost 189 of his 249 
 | Page claim (§5) | My number | Verdict |
 |---|---|---|
 | A player who does not count loses 2.3 health a Hall fight to the dark | Strong player not knowing the order: +2.72 ±0.78 against shown; 43 Hall fights lost against 4 won | **Holds** (a different player; the same size). Hall acts cleared (7.5% against 13.8%) not re-derived: my forks keep one run line. |
-| (the counting player loses little) | Strong player: −0.17 ±0.27, nothing measurable | **Holds.** |
+| (the counting player loses little) | Strong player as is: 0.17 ±0.27 health a fight more than shown, nothing measurable | **Holds.** |
 | The light, laid as soon as held, costs 2.6 health a Hall fight | Strong player: +1.00 ±0.73 against asis, and it wins 11 fights asis loses against 3 the other way | **Holds but weaker.** For the strong player it is about 1 health a fight and a few more fights won: close to even. |
 | The engine's player lays a light in at most 1.2% of Hall fights | Strong player: 3.9% (32 of 816) | **Holds but weaker** (still rare). |
 | A light shows nothing the turn it is laid and holds one of six blocks | By the rules: intents are read off what is built, and a Hall Lampstone keeps its block | **Holds.** |
@@ -192,7 +193,7 @@ crowds stay; 5.11 tune on Hard against the best play, Regular derived, a good pl
 |---|---|---|---|---|---|
 | 1. Drive Home counts edges only; Sledge gets the count | No | No: 5.24 asks for exactly this ("stays strong and stops being free", its count from something built or chosen). But 5.24 also asks for **at least two** rivals raised to its level beside Temper; the change names one (Sledge). | No | No | Its measure "Drive Home's share falls under half (69 to 74% today)" counts overkill: of the damage that mattered it is already 44% in runs 3 and 4. The measure needs its unit stated. The starter's Picks and Chisel are edges, so the bare starter still feeds it. |
 | 2. First hand 3 from the Salt on | No: Act 1 is left as built (my run of it as written: Act 1 95.0% either way, 0 seeds changed) | No | No | No | The first-turn claim holds. But the page measured only first hand 3 in every act. **As written** (Acts 2 and 3 only) it lifts the strong player's Hard wins from 65.5% to **77.5%** [71.2, 82.7] (41 gained, 17 lost; confirm[0..200), `check/salthand.ts`), halving Hard's gap to Regular (90.5%). His run-5 words ask for this direction, and 5.11's "a good player should be able to beat hard" allows it, but 5.10 says Hard was right as he played it: the page should say the change makes Hard about 12 points easier for the best play and let him choose. Its wording "holds every built thing" is not first hand 3 for a drafted deck: a deck with spikes holds more than three built things. |
-| 3. First move shown in the glare; tips list moves; Hall Lampstone leaves its block | No | No | No | **Partly.** Showing every first move removes the turn where 189 of his 249 Hall health went. | **Yes.** It rests on "the one turn nothing can read", which does not hold: a cycling foe always opens with its first listed move, and the strong player that knows the order loses nothing to the dark (−0.17 ±0.27 a Hall fight). The tip that lists the moves in order (and says a foe starts at its first) answers the first turn on its own, keeps the dark, and passes 5.23's test (an answer he can see). Showing the first move as well would take away the part a learned player can already read; only the Heat-Hungry picks at random. The light half rests on a cost that is smaller than the page says (1.0 ±0.7 health a fight for the strong player, and 11 fights won against 3 lost). |
+| 3. First move shown in the glare; tips list moves; Hall Lampstone leaves its block | No | No | No | **Partly.** Showing every first move removes the turn where 189 of his 249 Hall health went. | **Yes.** It rests on "the one turn nothing can read", which does not hold: a cycling foe always opens with its first listed move, and the strong player that knows the order loses nothing measurable to the dark (0.17 ±0.27 health a Hall fight more than when shown). The tip that lists the moves in order (and says a foe starts at its first) answers the first turn on its own, keeps the dark, and passes 5.23's test (an answer he can see). Showing the first move as well would take away the part a learned player can already read; only the Heat-Hungry picks at random. The light half rests on a cost that is smaller than the page says (1.0 ±0.7 health a fight for the strong player, and 11 fights won against 3 lost). |
 | 4. The Hall offers five leads for four days | No | No | No | No | No: every Stowe fight in my runs held the whole kit (133 of 133), and he cost 1.75 health. It answers 5.24's "just kind of sits around" only in part (one live move); his own direction was a boss that calls many. |
 | 5. At most four noise arrivals a fight | No | No | No | No | Its premise holds but is rarer here: the sim expert drafting his picks (the readers' `players-run.ts`, forge Drive Home, Mattock, Fold, Temper first; Hard, confirm[0..500), 60 s) left **2** of 500 runs that never end (page: 5 of 500), each with 13,000 arrivals. But the cap is not only a stall fix: four arrivals is passed in 8.2% of the fights the strong player plays with his picks (93 of 1,130) and 1.8% of the sim expert's, and never by the no-card strong player. It would cut noise's price for exactly the decks that pay it, against the page's own "Noise: a price paid on purpose" and 5.10's "Crowds stay". It states its job, as 5.10 asks of a cap; a rule aimed at the stall itself (a fight where nothing new can be laid) would leave crowds alone. |
 
@@ -237,8 +238,8 @@ average of 18 to 24 on the shared machine.
 | `python3 notes/delve-balance/check/his_runs.py OUT.jsonl` | section 1's numbers | under 1 s |
 | `node notes/delve-balance/check/whatif.ts <log> <Work> [--first k1,k2]` | every row of one of his Works | 0.2 to 39 s |
 | `sh notes/delve-balance/check/sim-players.sh OUT 500` (Hard part) | shipped players, Hard, confirm[0..500) | random 0, careless 38, newcomer 36, greedy 15, expert 15, mid 16, c3 85, p4 1,139 s |
-| `sh notes/delve-balance/check/chain2.sh SCRATCH` | expert always taking one kind (10 to 12 s each); first hand 3, expert and newcomer (16 s each); shipped players on Regular | random 1, careless 47, newcomer 44, greedy 21, expert 20, mid 20, c3 126 s; p4 TBD |
-| `sh notes/delve-balance/check/strong-arms.sh OUT [arm...]` | the strong player's arms, confirm[0..200) | 23 to 46 s each (owner's picks, 100 runs: 12 s) |
+| `sh notes/delve-balance/check/chain2.sh SCRATCH` | expert always taking one kind (10 to 12 s each); first hand 3, expert and newcomer (16 s each); shipped players on Regular | random 1, careless 47, newcomer 44, greedy 21, expert 20, mid 20, c3 126 s; p4 1,222 s |
+| `sh notes/delve-balance/check/strong-arms.sh OUT [arm...]` | the strong player's arms, confirm[0..200) | 23 to 46 s each (owner's picks, 100 runs: 12 s); the beam-10 arm (`drive.ts` with no `--beam`): 8 s |
 | `sh notes/delve-balance/check/chain3.sh SCRATCH` | Chisel first, diggers first; the expert drafting his picks | 32, 43 and 60 s |
 | `node notes/delve-balance/check/dark.ts --from 0 --runs 200 --workers 2 --out F` | the dark, 816 Hall fights by four seats | 71 s |
 | `python3 notes/delve-balance/check/dark_read.py F` | section 4's table | under 1 s |

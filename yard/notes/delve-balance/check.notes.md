@@ -5,13 +5,13 @@ Progress log for the check of yard/notes/delve-balance/READ.md (page part, secti
 ## Status
 - [x] Read READ.md, BRIEF 5.10-5.12, 5.16, 5.23-5.26 (big-fluffy BRIEF is newer: has 5.23-5.26)
 - [x] Runlog folder at start: 5 delve runs (r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354, r-dec59f9b), same as READ
-- [ ] Replay his runs by my own route (own parser over runlog.ts output / raw jsonl)
-- [ ] Sim players on unused seeds (readers: dev 0-499 sim players, dev 0-199 strong)
-- [ ] Strong player arms on unused seeds
-- [ ] Solved lines played in text game, 3 seeds each
-- [ ] Hidden-intent paired run
-- [ ] Recommendations vs owner's words
-- [ ] Correct READ.md, write check.md, commit, push
+- [x] Replay his runs by my own route (own parser over runlog.ts output / raw jsonl)
+- [x] Sim players on unused seeds (readers: dev 0-499 sim players, dev 0-199 strong)
+- [x] Strong player arms on unused seeds
+- [x] Solved lines played in text game, 3 seeds each
+- [x] Hidden-intent paired run
+- [x] Recommendations vs owner's words
+- [x] Correct READ.md, write check.md, commit, push (70869157d pushed; p4 Regular and a beam-10 arm still to add)
 
 ## Log
 - 23:12 replayed his 5 runs (check/replay.ts -> scratchpad own.jsonl, 11 s); check/his_runs.py reads observations + narration.
@@ -54,3 +54,6 @@ Progress log for the check of yard/notes/delve-balance/READ.md (page part, secti
 - READ.md corrected in place, marked *(check)*: §1.1 overkill, §1.3 wall, §1 footnote confirm numbers, §2 wall-first-fight, DH rows 27-33, lights, footnote run 2, §3 Regular gap/Rubble + footnote, §4 drivelast + footnote, §5 light cost, verdict rewritten + footnote, §6 change 1/2/3/4 notes, Noise 13.5-16, Hard 64-65.5.
 - 00:04 owner-line (sim expert + his picks, players-run.ts, Hard, confirm[0..500), 60 s): 2 capped of 500 (page 5), 3 won. Arrivals >4 a fight: strong+owner picks 93/1130 (8.2%), sim expert owner-line 1.8%, strong no-card 0 (max 3).
 - 00:05 p4-regular rerun started (bg).
+- 00:10 READ.md: Act 1 hand-play note, Stowe 1.75-2.7. To do after p4 Regular: beam-10 strong arm (is the wider search part of the gap?), fill p4 Regular row, re-read runlog folder, commit, push.
+- 00:25 p4 Regular confirm[0..500): 97.6 / 35.0 / 0.4 (2 wins), 6 capped, 1221.6 s on 2 threads. beam10 strong (default beam, ore 3, DF, no card): 4.0% (+2/-125), 8 s.
+- 00:26 runlog folder re-read: same five delve runs. Final commit + push.
