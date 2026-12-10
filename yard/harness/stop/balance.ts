@@ -26,6 +26,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { CardUid, CaseTier, Game, GameState, LegalAction } from "../../packages/core/src/index.ts";
+import { gameForRun, legalAction, legalActions, observe, step } from "../../packages/core/src/index.ts";
 import type { Manifest } from "../../packages/core/src/manifest.ts";
 import type { RunLog } from "../../packages/protocol/src/index.ts";
 import { LIMITS, TARGETS } from "../targets.ts";
@@ -242,10 +243,10 @@ export function runReader(r: Reader, start: GameState) {
     open = { name: def?.name ?? c, tier: def?.tier ?? null, act: s.run.act, maxHp: s.run.maxHp, hpIn: s.run.hp, turns: 0, first: null, ends: 0, blind: 0, lifted: 0 };
     last = open.name;
   };
-  const gameOf = (s: GameState): Game => gameForRunOf(game0, s);
+  const gameOf = (s: GameState): Game => gameForRun(game0, s.run);
   if (caseOf(start) !== null) openFight(start);
   const hiddenOf = (game: Game, s: GameState): ReadonlyMap<number, boolean> => {
-    const o = observeOf(game, s);
+    const o = observe(game, s);
     if (o.screen.view !== "encounter") return new Map();
     return new Map(o.screen.enemies.filter((e) => e.intent !== null || e.intentHidden === true).map((e) => [e.uid as number, e.intentHidden === true]));
   };
@@ -255,7 +256,7 @@ export function runReader(r: Reader, start: GameState) {
       const after = r.inner(afterOuter);
       const game = gameOf(before);
       if (before.screen.screen !== "encounter") {
-        const legal = legalOf(game, before);
+        const legal = legalActions(game, before);
         const taken = legal.find((l) => l.key === entry.key);
         const seen = new Set<string>();
         for (const l of legal) {
@@ -332,22 +333,10 @@ export function runReader(r: Reader, start: GameState) {
   };
 }
 
-// The core's own readers, bound once (balance.ts is imported by the stop page, which must not load the core eagerly).
-let observeOf: (game: Game, s: GameState) => import("../../packages/core/src/index.ts").Observation;
-let legalOf: (game: Game, s: GameState) => readonly LegalAction[];
-let gameForRunOf: (game: Game, s: GameState) => Game;
-async function bindCore(): Promise<void> {
-  const core = await import("../../packages/core/src/index.ts");
-  observeOf = core.observe;
-  legalOf = core.legalActions;
-  gameForRunOf = (g, s) => core.gameForRun(g, s.run);
-}
-
 // ---- the reference player ----------------------------------------------------------------------------------------------
 
 /** The reference player's run from a core state to its end: where it ended. */
 export async function referenceReach(game: Game, start: GameState, make: () => import("../../packages/sim/src/index.ts").Bot, cap = 20_000): Promise<Reach> {
-  const core = await import("../../packages/core/src/index.ts");
   const { publicModel } = await import("../../packages/sim/src/model.ts");
   const b = make();
   b.reset();
@@ -355,11 +344,11 @@ export async function referenceReach(game: Game, start: GameState, make: () => i
   let won = 0;
   let last: string | null = s.screen.screen === "encounter" ? (game.content.cases[s.screen.enc.caseId]?.name ?? null) : null;
   for (let i = 0; i < cap && s.screen.screen !== "over"; i++) {
-    const g = core.gameForRun(game, s.run);
-    const d = b.decide(core.observe(g, s), publicModel(g, s));
-    const legal = core.legalAction(g, s, d.key);
+    const g = gameForRun(game, s.run);
+    const d = b.decide(observe(g, s), publicModel(g, s));
+    const legal = legalAction(g, s, d.key);
     if (legal === null) throw new Error(`the reference chose ${d.key}, which is not legal`);
-    const r = core.step(g, s, legal.action, { events: false });
+    const r = step(g, s, legal.action, { events: false });
     if (!r.ok) throw new Error(`the reference's ${d.key} was refused`);
     const was = s.screen.screen === "encounter" ? s.screen.enc.caseId : null;
     const now = r.state.screen.screen === "encounter" ? r.state.screen.enc.caseId : null;
@@ -400,7 +389,6 @@ export async function readBalance(o: BalanceOptions): Promise<BalanceRead | null
   const { clientOf, packUrl } = await import("../../packages/core/node/manifest.ts");
   const m = o.manifest;
   if (clientOf(m)?.kind !== "shell") return null;
-  await bindCore();
   const { splitRuns } = await import("../../packages/shell/node/runs.ts");
   const { loadShellClient } = await import("../../packages/shell/node/load.ts");
   const { replayShellRun } = await import("../../packages/shell/node/replay.ts");
@@ -526,6 +514,7 @@ export function departuresOf(runs: readonly RunRead[]): Departure[] {
 const when = (iso: string | null): string => (iso === null ? "at a time not recorded" : `${iso.slice(0, 10)} ${iso.slice(11, 16)}`);
 const NUMBER = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const count = (n: number): string => NUMBER[n] ?? String(n);
+const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** Where a run ended, in words. */
 export function reachWords(r: Reach): string {
@@ -579,9 +568,9 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
     title: "What you took",
     lines: [
       most.length === 0 ? "You took no card." : `Cards you took most: ${most.map(([name, p]) => `${name} (in ${count(p.runs)} of ${count(n)} runs)`).join(", ")}.`,
-      ...(never.length === 0 ? [] : [`Cards offered and never taken: ${never.map(([name, p]) => `${name} (offered ${p.offered} times)`).join(", ")}.`]),
+      ...(never.length === 0 ? [] : [`Cards offered and never taken: ${never.map(([name, p]) => `${name} (offered ${times(p.offered)})`).join(", ")}.`]),
       ...(cMost.length === 0 ? [] : [`Between fights you chose: ${cMost.map(([w, c]) => `${w} ${c.taken} of the ${c.offered} times it was offered`).join("; ")}.`]),
-      ...(cNever.length === 0 ? [] : [`Never chosen, though offered: ${cNever.map(([w, c]) => `${w} (${c.offered} times)`).join(", ")}.`]),
+      ...(cNever.length === 0 ? [] : [`Never chosen, though offered: ${cNever.map(([w, c]) => `${w} (${times(c.offered)})`).join(", ")}.`]),
     ],
   });
   const dmg = new Map<string, number>();
@@ -633,7 +622,7 @@ export function balanceParts(b: BalanceRead, o: { readonly ids: boolean }): { re
     parts.push({
       title: "Against the reference player, on your own starts",
       lines: [
-        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the harness's reference player won ${refWon === 0 ? "none" : count(refWon)}; you went further on ${count(further)}${same > 0 ? `, as far on ${count(same)}` : ""} and less far on ${count(refRuns.length - further - same)}.${id(b.reference ?? "")}`,
+        `On the starts of your ${count(refRuns.length)} run${refRuns.length === 1 ? "" : "s"}, the harness's reference player won ${refWon === 0 ? "none" : count(refWon)}; ${compared(further, same, refRuns.length - further - same)}.${id(b.reference ?? "")}`,
         ...refRuns.map((r) => `Run ${n - b.runs.indexOf(r)}: you ${reachWords(r.reach)}; the reference ${reachWords((r.reference as { reach: Reach }).reach)}.`),
       ],
     });
@@ -657,6 +646,14 @@ function answerOf(runs: readonly RunRead[]): { readonly name: string; readonly l
   for (const r of runs) for (const c of r.lifts.cards) by.set(c.name, { lifts: (by.get(c.name)?.lifts ?? 0) + c.lifts, ends: (by.get(c.name)?.ends ?? 0) + c.ends });
   const tied = [...by].filter(([, c]) => 2 * c.lifts >= steps && c.lifts / steps >= 1.5 * (c.ends / ends)).sort((a, x) => x[1].lifts - a[1].lifts)[0];
   return tied === undefined ? null : { name: tied[0], lifts: tied[1].lifts, ends: tied[1].ends, of: ends };
+}
+
+/** How his runs went against the reference's on the same starts, in words: only the parts that hold. */
+function compared(further: number, same: number, less: number): string {
+  const all = further + same + less;
+  if (same === all) return all === 1 ? "you went as far as it" : "you went as far as it on every one";
+  const parts = [further > 0 ? `further on ${count(further)}` : null, same > 0 ? `as far on ${count(same)}` : null, less > 0 ? `less far on ${count(less)}` : null].filter((x) => x !== null);
+  return `you went ${parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)!}`}`;
 }
 
 /** The read as the command prints it: each part under its heading, with the maintainer's ids. */
