@@ -669,3 +669,4 @@
 {"at":"2026-12-10T09:57:27.054Z","key":"gate|T6|r4","event":"gate","stage":"T6","round":4,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
 {"at":"2026-12-10T09:57:27.054Z","key":"round|T6|r5","event":"round","stage":"T6","round":5,"role":"amend-packet","why":"the gate failed: run.stage-end (fail: /bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83))"}
 {"at":"2026-12-10T09:57:27.054Z","key":"ready|T6|r5|p0","event":"ready","stage":"T6","round":5,"part":0,"work":"several","role":"amend-packet"}
+{"at":"2026-12-10T09:57:38.469Z","key":"started|T6|r5|p0|job","event":"started","stage":"T6","round":5,"part":0,"work":"several","run":"job"}
