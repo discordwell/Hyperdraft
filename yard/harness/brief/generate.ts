@@ -184,7 +184,7 @@ function gate(input: BriefInput): string[] {
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
   return [
-    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}.`,
+    `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}. Run in the lane, it writes its verdicts outside the lane, in the game's scratch, and prints the file; the lane's tree keeps the stage's work only. The gate's own verdicts are ${code(`run/verdicts/${input.id}.json`)}.`,
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
           const x = input.index.targets[t];

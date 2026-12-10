@@ -2,7 +2,7 @@
 // first line and carries the late-notes lines. Every stage's briefs are generated here from the real ledger, the
 // real targets and the real registry, for every round a stage can run.
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import { initState, nextRound, Tx } from "../../run/state.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText, numbersIn, writeBriefs } from "../generate.ts";
 import { homeRelative } from "../worker.ts";
+import { gameScratch, seatScratch } from "../../run/scratch.ts";
 
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 const scratch = mkdtempSync(join(tmpdir(), "yard-n3-briefs-"));
@@ -231,5 +232,20 @@ describe("writing a round's briefs", () => {
     expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
     expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
     expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
+  });
+
+  it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {
+    const game = `hm-scratch-${process.pid}`;
+    const root = gameScratch(null, game);
+    try {
+      writeBriefs({ game, dir, id: "T2", round: 1, part: 0, role: "first", shape: "several", index, worker, repo: null });
+      for (const seat of ["draft-1", "draft-codex", "synthesis", "referee"]) {
+        const folder = seatScratch(null, { game, stage: "T2", round: 1, part: 0, seat });
+        expect(folder.startsWith(`${root}/`)).toBe(true);
+        expect(existsSync(folder), seat).toBe(true);
+      }
+    } finally {
+      rmSync(join(root, ".."), { recursive: true, force: true });
+    }
   });
 });
