@@ -112,9 +112,10 @@ export class LookLayer {
   }
 
   /** What the look drew, for the checks: each overlay's key and whether its art is in, the Landlord, the lamps, the level. */
-  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly graded: boolean } {
+  probe(): { readonly overlays: readonly string[]; readonly landlord: boolean; readonly lamps: number; readonly level: string | null; readonly levelBoxes: number | null; readonly levelTop: number | null; readonly graded: boolean } {
     const l = this.look;
-    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, graded: this.gradeKey !== "" };
+    // The level as drawn (K5's check: it matches the meter both ways): the meter's boxes it is drawn at, and its top.
+    return { overlays: this.overlays.filter((c) => c.root.visible && c.sprite.texture !== Texture.EMPTY).map((c) => c.key), landlord: this.landlord.root.visible && this.landlord.sprite.texture !== Texture.EMPTY, lamps: l?.lamps.length ?? 0, level: l?.level?.kind ?? null, levelBoxes: l?.level?.boxes ?? null, levelTop: l?.level?.top ?? null, graded: this.gradeKey !== "" };
   }
 
   private texture(c: Clipped, key: string, act: number): void {

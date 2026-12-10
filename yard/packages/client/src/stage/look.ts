@@ -36,8 +36,12 @@ export type StageLook = {
   readonly overlays: readonly { readonly key: string; readonly poly: readonly Point[] }[];
   /** The Landlord in the chamber's mirror (`scene/landlord`): its opening on screen, and how near it has leaned (0 to 1). */
   readonly landlord: { readonly poly: readonly Point[]; readonly near: number } | null;
-  /** A rival meter as a level: what fills, the band it fills (x from, x to, its floor) and the y its top has reached. */
-  readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number } | null;
+  /**
+   * A rival meter as a level: what fills, the band it fills (x from, x to, its floor), the y its top has reached, and the
+   * meter's boxes it is drawn at (`boxes`: the water's level rises a box at a time and falls a box a turn after Close the
+   * gate, Her Mark 4b K5, as the meter does).
+   */
+  readonly level: { readonly kind: LevelKind; readonly x0: number; readonly x1: number; readonly floor: number; readonly top: number; readonly boxes: number } | null;
   /** Lamps lit by a rival meter, on screen, each with its glow's radius; dark ones are not listed. */
   readonly lamps: readonly { readonly x: number; readonly y: number; readonly r: number }[];
 };
@@ -72,7 +76,7 @@ const METER_LOOK: Readonly<Record<string, "water" | "concrete" | "lamps" | "nigh
 };
 
 /** The water's top at meter 0 to 3, as a share of the detective's height above the floor: ankles, knees, waist, chest (act2-staged 10.6). */
-const WATER = [0.07, 0.27, 0.5, 0.7];
+export const WATER = [0.07, 0.27, 0.5, 0.7];
 
 /** The Landlord's pattern leans closer on enemy turns 1, 4, 7 (content act3/spine.ts `landlord`): how many by turn `t`, at most 4. */
 const leansBy = (turn: number): number => Math.min(4, turn <= 1 ? 0 : Math.floor((turn - 2) / 3) + 1);
@@ -107,13 +111,14 @@ export function lookOf(i: LookInput): StageLook {
   const landlord = i.enc.scene.name === "The Landlord" && mirror !== null ? { poly: openingOnScreen(pic, mirror, i.mirror), near: leansBy(i.enc.turn) / 4 } : null;
   let level: StageLook["level"] = null;
   if (as === "water") {
-    const top = i.layout.floor - WATER[Math.min(WATER.length - 1, meter!.filled)]! * i.augieHeight;
+    const boxes = Math.min(WATER.length - 1, meter!.filled);
+    const top = i.layout.floor - WATER[boxes]! * i.augieHeight;
     // Down to the picture's foot: the whole floor in front of the fight is under it.
-    level = { kind: "water", x0: pic.x, x1: pic.x + pic.w, floor: pic.y + pic.h, top };
+    level = { kind: "water", x0: pic.x, x1: pic.x + pic.w, floor: pic.y + pic.h, top, boxes };
   } else if (as === "concrete") {
     const men = i.people.find((p) => p.who === "men_in_the_forms");
     if (men !== undefined)
-      level = { kind: "concrete", x0: men.feet.x - men.height * 0.42, x1: men.feet.x + men.height * 0.42, floor: men.feet.y, top: men.feet.y - (0.12 + 0.6 * share) * men.height };
+      level = { kind: "concrete", x0: men.feet.x - men.height * 0.42, x1: men.feet.x + men.height * 0.42, floor: men.feet.y, top: men.feet.y - (0.12 + 0.6 * share) * men.height, boxes: meter!.filled };
   }
   const lampsAt = as === "lamps" ? (LAMPS[i.plateKey] ?? []) : [];
   const lamps = lampsAt.slice(0, meter?.filled ?? 0).map(([x, y]) => ({ x: pic.x + (i.mirror ? 1 - x : x) * pic.w, y: pic.y + y * pic.h, r: pic.h * 0.07 }));

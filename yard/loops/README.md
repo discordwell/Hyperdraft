@@ -60,7 +60,8 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   A frame's id says where its state came from: `run/<skill>/<difficulty>/<seed>/<n>` is the state after `n` actions of
   that skill's whole run on that seed, `encounter/<skill>/<seed>/<n>` the same in a sampled encounter (a random deck,
   as the fire census draws them), and `encounter/<skill>/<case>/<seed>/<n>` one of that case alone, played when an Act 1
-  case's beat has no frame after a round. `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
+  case's beat has no frame after a round, or while the flood at Sluice Gate Nine lacks one of its states (its water at
+  each level, its fall, the strikers there and gone, Hale's first turn). `pnpm game:frames --seed <seed> --skill <skill> --every 1` (with `--hard` for a
   Hard run) records that whole run state by state, to look at what led to a frame.
 
   Tags come from this vocabulary and no other, as `packages/sim/src/frames.ts` (`frameTags`) settles them:
@@ -79,6 +80,9 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `hand:<n>` | Cards in hand. |
   | `enemies:<n>` | Enemies standing. |
   | `dying` | The coming enemy turn, after Block, takes all of Augie's HP (the observation's `incoming.afterBlock` >= HP). |
+  | `meter:<n>` | A case with a rival: its meter's boxes filled (rules 60, 61; the water's level at Sluice Gate Nine). |
+  | `meter-down` | The step into this state took boxes off the rival's meter (rule 60's drain: the water falling after Close the gate). |
+  | `people:<n>` | In a fight: the bystanders standing in the picture (rule 184; one leaves as her `until` step fills, as the strikers do when Get the men out fills). |
   | `screen:office`, `screen:study`, `screen:shop`, `screen:reward`, `screen:relic`, `screen:won`, `screen:lost` | A screen between fights: the observation's view (`office` is the board, drawn as Augie's office; `shop` the Fence; `reward` is a card reward, `relic` an elite's or the boss's relic). |
   | `screen:rest` | The board just after a rest healed: the save is that board, and the client plays its rest beat over it (Rest has no view). |
   | `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file` | A place between cases drawn from an office frame (office-and-city.md §1.1): the same save, opened on the city map, a district, the day's close scene or the case file (`__yard.place`). Of each act, the office with the most leads gives them; its id is the office's with `#` and the place. |
@@ -86,6 +90,7 @@ The gameplay side owns both halves of the contract. The graphics side reads them
   | `screen:cutscene` with `cutscene:<id>` and `panel:<n>` | A picture of a cutscene between acts (rule 186): `1-closing` (4), `2-opening` (3), `2-closing` (3), `3-opening` (4), drawn over the next act's cold open's first turn as the notebook plays it (`__yard.place`). The graphics loop shoots each at every size, 1024 among them. |
   | `seam:<beat>` with `screen:heal`, `screen:act-card` | The seam into a later act over its cold open's first turn (rule 186): the heal between acts (`heal`, the HP bar filling) and the act card, its number alone (`act`). The cold open's fight follows the opening's last picture: an act's day 1 has no office (BUILD-WORDS W3). |
   | `scenes:<n>` | On a `screen:file` frame: the cutscenes its case file lists, to play again (two for each seam crossed). |
+  | `screen:calendar` | The office's calendar opened large, drawn from the same office frame as the map (its strip of twelve days; in an act with a late case, rule 107, its day 11 holds that case). |
   | `day:<n>` | The day of the act. On every frame. |
   | `act:<n>` | The act (1 to 3). On every frame. |
   | `act-card:<n>` | The first state of a later act: the step into it showed that act's card (the `actStarted` event, run-whole.md R8). It is the cold open's first turn. |

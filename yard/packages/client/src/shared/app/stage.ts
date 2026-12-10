@@ -6,7 +6,10 @@
 // your next action"), a beat's picture, people and line come with
 // `beatOpened`, a wave's waiting figures and tell go with its `waveIn`, and the
 // next tell shows with the intents (rule 179). So the cut, the restaging and
-// the walk-in land on their own events, not at the replay's start.
+// the walk-in land on their own events, not at the replay's start. A step's
+// line is said, and the bystanders whose `until` it is leave, as it fills
+// (`stepFilled`; rules 175 and 184, Her Mark 4b: Dunne's shout at the rally,
+// Hale's line at the gate, the strikers out of the water).
 //
 // The owner, 2026-12-04 (BRIEF 5.4): "the characters will need to change their
 // positions relative to what they're doing", and "often this might mean
@@ -56,7 +59,14 @@ export function stageOnEvent(s: PresentedStage | null, e: GameEvent, newest: Obs
     case "beatOpened": {
       if (s === null) return stageOf(newest);
       const people = e.people === null ? s.people : e.people.map((p) => ({ who: p.who, name: content.people[p.who]?.name ?? p.who, at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) }));
-      return { ...s, place: e.place ?? s.place, people, line: e.line === null ? null : { who: e.line.who, name: speakerName(content, e.line), says: e.line.says } };
+      // A beat with no line of its own keeps the line the step that opened it said (core staging.ts: rule 175).
+      return { ...s, place: e.place ?? s.place, people, line: e.line === null ? s.line : { who: e.line.who, name: speakerName(content, e.line), says: e.line.says } };
+    }
+    case "stepFilled": {
+      if (s === null) return s;
+      const gone = new Set<PersonId>(e.leaves ?? []);
+      const people = gone.size === 0 ? s.people : s.people.filter((p) => !gone.has(p.who));
+      return { ...s, people, line: e.line === undefined ? s.line : { who: e.line.who, name: speakerName(content, e.line), says: e.line.says } };
     }
     case "waveIn":
       if (s === null) return null;
