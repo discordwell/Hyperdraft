@@ -233,14 +233,15 @@ describe("a brief and its lane", () => {
     const fails: string[] = [];
     for (let i = 0; i < 40 && run.state().stages["T2"]!.status !== "running"; i++) await step(run, collect(fails));
     const brief = readFileSync(join(run.dir, "briefs", "T2", "r1", "p0", "synthesis.md"), "utf8");
-    expect(brief.replace(/\s+/g, " ")).toContain("This stage works in the gameplay lane. First, in the `yard/` folder of the checkout you start in, run `pnpm yard stage where T2 --game probe`. It prints the lane's folder. Work only there");
+    expect(brief.replace(/\s+/g, " ")).toContain("This stage works in the gameplay lane of `probe`. First, in the `yard/` folder of the checkout you start in, run `pnpm yard stage where T2 --game probe`. It prints the lane's folder. Work only there");
     for (const folder of [run.lanes.root, run.runs, homedir()]) expect(brief).not.toContain(folder);
     const where = yard(["stage", "where", "T2", "--game", run.game, "--repo", run.lanes.repo]);
     expect([where.status, where.stdout.trim()]).toEqual([0, run.lanes.lanes["gameplay"]]);
     const notHeld = yard(["stage", "where", "T3", "--game", run.game, "--repo", run.lanes.repo]);
     expect(notHeld.status).toBe(2);
     expect(notHeld.stderr).toMatch(/T3 holds no lane/);
-    expect(readFileSync(join(run.dir, "STATUS.md"), "utf8")).toContain("Lanes: gameplay held by T2, graphics free, words free, harness free.");
+    // The game's own lanes: the words lane T1 made, the gameplay lane T2 holds, the others not made yet (HM).
+    expect(readFileSync(join(run.dir, "STATUS.md"), "utf8")).toContain("Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.");
     expect(fails).toEqual([]);
   });
 });

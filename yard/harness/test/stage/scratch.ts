@@ -6,7 +6,7 @@
 // any git command runs.
 
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ensureLane } from "../../run/game-lanes.ts";
@@ -210,7 +210,8 @@ export function snapshot(s: Scratch): string {
     refs: run(s.repo, ["for-each-ref", "--format=%(refname) %(objectname)"]),
     remote: run(s.remote, ["for-each-ref", "--format=%(refname) %(objectname)"]),
     trunk: run(s.repo, ["status", "--porcelain"]),
-    lanes: Object.entries(s.lanes).map(([l, w]) => `${l} ${run(w, ["rev-parse", "HEAD"]).trim()} ${run(w, ["status", "--porcelain", "--branch"])}`),
+    // A lane not made yet has nothing to say: a game's lanes are made by its first stage that needs one.
+    lanes: Object.entries(s.lanes).map(([l, w]) => (existsSync(w) ? `${l} ${run(w, ["rev-parse", "HEAD"]).trim()} ${run(w, ["status", "--porcelain", "--branch"])}` : `${l} not made`)),
     records: files(yard),
   });
 }
