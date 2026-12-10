@@ -64,3 +64,6 @@ Branch yard-wb-3, cut from yard-words-build at 4dace6558. Units: W7 (the board),
 - pnpm gfx again after the catalog fix: 40 failing pictures (was 50: the unknown bust keys gone), none in what W7 to W10
   draw; facts 361 frames at 5 sizes, 0 mismatches, 22 of 22 plants; the drawn suite's ending spec followed W10 (no Strand
   line on a new profile) and the front page's words, then 4 of 4 in acts.spec.
+- Input specs at the head (playwright, input project, 2 workers): 224 passed, 4 skipped, 7 failed: cutscene (seams),
+  her-mark's office x2 (W4), hub's notebook (W4), run-screens' case file x2 (W5), seams' wiki link (no wiki built). The
+  resize sweep passes 13 of 14 screens; scry's jump is not mine.

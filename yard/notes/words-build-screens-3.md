@@ -84,7 +84,8 @@ wait, all W3, W4, W5, W6, W11, story's or a person's); a second `rekey.ts` write
 | `pnpm game --workers 2` | the fast tests that pinned the cut cast names follow them, the text digest is recorded again (behaviour parts unchanged); red as at the base: the story check tests (4, W12's) and, in this worktree only, the art check tests (2: `art-runs/.../review` holds LFS pointers) |
 | the trace gate (`sim/bin/trace.ts --write`, 713 s on 2 workers) | 100 of 101 digests move with the content; no item's outcome, act, day or action count changes |
 | `pnpm gfx --workers 2` (port 4873, real art) | 361 frames, 760 pictures, 40 failing, none in what these units draw: words over budget on the case file, the prologue and a cutscene (W4, W5, W3, seams), and fight-chip classes (faces under chips, rows, by-then marks). The run before the catalog fix had 50: 10 were `bust/big_sal` and `bust/pour_man` unknown on the map and district pages, fixed here |
-| `pnpm gfx:input --workers 2` (port 4874) | see the notes file's last entry |
+| `pnpm gfx --workers 2`, facts and drawn | facts: 361 frames at 5 sizes, 0 mismatches, 22 of 22 plants; drawn: the ending spec follows W10 and the front page's words, then green |
+| `pnpm gfx:input --workers 2` (port 4874) | resize sweep: 13 of 14 screens (the map's first-visit lift fixed to end in time); scry's 1 to 2 px jump is not these units' (it stays with my chip height and plate portraits reverted). Input specs run alone: 224 passed, 4 skipped, 7 failed, all others' screens quoting W1's old words or needing the wiki (below) |
 
 Frames re-recorded: `loops/frames.jsonl` whole (`pnpm game:frames`, 1,961 s on 2 workers), since the content changed;
 `gfx/out/client-frames.jsonl` by the input loop. The graphics loop's photographs and facts are written afresh.
