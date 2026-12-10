@@ -321,7 +321,9 @@ export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
   place: yards,
   opening: { who: { by: "person", person: BRAKEMAN }, says: "Buy me another and maybe I'll remember." },
-  people: [],
+  // The brakeman with his bottle at the left, so his line comes from someone in the picture (VOICE.md rule 1; the words
+  // build's screen look, 2026-12-09: he talked with no figure on stage).
+  people: [{ who: BRAKEMAN, at: 0.05 }],
   // Rule 185 (tune-attrition, 2026-12-05): from day 5 a yard man is at the fence and another comes with the boss; from
   // day 9 the Ragman's picker comes along the tracks on turn 2.
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), later(WORD_OUT, PICKPOCKET)],

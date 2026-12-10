@@ -443,6 +443,28 @@ test("each kind of arrival is drawn in the office, with no page and no words (W4
   expect(errors).toEqual([]);
 });
 
+// The words build's screen look (2026-12-09): the telephone, the face at the glass, the chalk and the note had no hover
+// and no press, and nothing tied an arrival to its lead. Each names its lead under the pointer, and a press turns up
+// that lead's card on the map. Sal's card and the handbill keep their own press (they open large).
+test("an arrival in the office names its lead under the pointer and, pressed, turns up its card on the map", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  for (const a of ARRIVALS.filter((x) => x.act === 1 && x.lead !== "a1_9_big_sal")) {
+    await loadState(page, officeOnDay(a.act, 5, [a.lead]));
+    const hot = page.locator(`[data-arrival="${a.lead}"]`);
+    await expect(hot, a.lead).toHaveCount(1);
+    const title = noir.content.leads[a.lead as keyof typeof noir.content.leads]!.title;
+    await expect(hot, a.lead).toHaveAttribute("aria-label", title);
+    await hot.click();
+    await expect(page.locator("[data-region=map]"), a.lead).toBeVisible();
+    await expect(page.locator(`[data-region=map] [data-lead-id="${a.lead}"]`), a.lead).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
 test("the act's days are pictures in the office: Act 2's glove from day 7, Act 3's lamps on days 2, 5 and 9 (W4)", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });

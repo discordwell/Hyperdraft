@@ -2582,8 +2582,8 @@
  {
   "key": "content.cases[sorkins_vault].scene.name",
   "old": "The Ragman's Loft",
-  "new": "The Ragman's Loft",
-  "why": "kept: a plain room name the picture shows"
+  "new": "The Ragman's Vault",
+  "why": "kept: a plain room name the picture shows. the fixer (2026-12-09), the words build's cold look: in the vault the forecast named \"The Ragman's Loft\"; the room is named as the Roofs name theirs, the case's own name"
  },
  {
   "key": "content.cases[sorkins_vault].scene.pattern.actions[interest_due_5].name",

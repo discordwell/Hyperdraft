@@ -25,9 +25,12 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
   debtor_yard_man_1: [0.28, 0.13, 0.065],
   debtor_yard_man_2: [0.335, 0.135, 0.065],
   debtor_yard_man_3: [0.32, 0.085, 0.062],
-  peacoat: [0.4, 0.1, 0.07],
+  // Measured again on the words art's idles (2026-12-09): the Peacoat's canvas grew to 1052 wide for his fall, and the
+  // old centre left an empty disc with a sliver of his face at its edge; Big Sal's disc cut his fedora at the brow (the
+  // words build's screen look).
+  peacoat: [0.49, 0.08, 0.07],
   pickpocket: [0.47, 0.11, 0.08],
-  big_sal: [0.47, 0.13, 0.075],
+  big_sal: [0.48, 0.09, 0.085],
   ragman: [0.465, 0.19, 0.062],
   // Art top-up 4 grew the Yard Bull's canvas from 663 to 747 wide to the right, his anchor unchanged at 363: his head
   // stands where it stood, 0.55 of 663 = 0.488 of 747.

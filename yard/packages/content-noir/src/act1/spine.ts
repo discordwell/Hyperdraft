@@ -96,7 +96,9 @@ export const nightCourt: CaseDef = {
   place: courtroom,
   // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): June Lacey is held, so she is in the dock, not on the bench.
   opening: { who: { by: "person", person: DESK_SERGEANT }, says: "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way." },
-  people: [{ who: JUNE, at: 0.34 }],
+  // The desk sergeant stands at the left, so his line comes from someone in the picture (VOICE.md rule 1; the words
+  // build's screen look, 2026-12-09: it came from a bubble in the corner).
+  people: [{ who: DESK_SERGEANT, at: 0.05 }, { who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
   scene: { name: "Night Court", pattern: null },
@@ -281,7 +283,9 @@ export const sorkinsVault: CaseDef = {
   // turn of his own a player could keep one guard standing and never read the last ticket (the expert did, for a
   // hundred turns, game2-b3 notes).
   waves: [wave([slot(RAGMAN)], [4, 5], undefined, { waits: { x: 0.9, lift: 0.24 } }), hisPickers],
-  scene: loft,
+  // The room the player is in, as the Roofs name theirs (the words build's cold look, 2026-12-09: the vault's forecast
+  // named "The Ragman's Loft").
+  scene: { ...loft, name: "The Ragman's Vault" },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the tickets behind it, and the tickets
   // bring him down; then the debts and the man together; then out.

@@ -9,7 +9,7 @@
 // gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
-import type { ActNo, BoardView, Observation } from "@yard/core";
+import type { ActNo, BoardView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
 import { arrivalShow, noirCity, noirStory } from "@yard/content-noir";
 import type { ReactNode } from "react";
@@ -26,7 +26,7 @@ import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Calendar } from "../Calendar.tsx";
-import { LeadCard, MustFollowLine } from "../LeadCard.tsx";
+import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { useDayOff } from "./dayoff.tsx";
@@ -274,11 +274,17 @@ export type OfficeToday = {
   readonly says: Passage | null;
   /** The leads that came today: their pins drop onto the wall map. */
   readonly fresh: ReadonlySet<string>;
+  /** Each lead that came to the office today with the picture that brought it, so the picture names it under the pointer. */
+  readonly arrivals: readonly { readonly lead: string; readonly show: ArrivalShow }[];
 };
 
 export function officeToday(act: ActNo, day: number, office: readonly Passage[], scene: Passage | null): OfficeToday {
   const days = noirStory.acts.find((a) => a.act === act)?.days ?? {};
-  const shows: ArrivalShow[] = office.flatMap((p) => p.leads.flatMap((l) => arrivalShow(noirStory, l) ?? []));
+  const arrivals = office.flatMap((p) => p.leads.flatMap((l) => {
+    const show = arrivalShow(noirStory, l);
+    return show === null || show === undefined ? [] : [{ lead: l as string, show }];
+  }));
+  const shows: ArrivalShow[] = arrivals.map((a) => a.show);
   const todays: OfficeDay | undefined = days[day];
   const kept = Object.entries(days).flatMap(([d, o]) => (o !== undefined && Number(d) < day && o.stays === true && o.prop !== undefined ? [o.prop] : []));
   const laid = [...new Set([...kept, ...(todays?.prop === undefined ? [] : [todays.prop]), ...shows.flatMap((s) => (s.prop === undefined ? [] : [s.prop]))])];
@@ -289,7 +295,27 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
   const windowDay = Object.entries(days).filter(([d, o]) => Number(d) <= day && o?.window !== undefined).sort((a, b) => Number(b[0]) - Number(a[0]))[0];
   const says = office.find((p) => p.leads.length === 0 && p.lines.length > 0) ?? null;
   const fresh = new Set([...office.flatMap((p) => p.leads), ...(scene?.leads ?? [])]);
-  return { props, glass, rings, window: windowDay?.[1]?.window ?? noirCity.acts[act].office.window, says, fresh };
+  return { props, glass, rings, window: windowDay?.[1]?.window ?? noirCity.acts[act].office.window, says, fresh, arrivals };
+}
+
+/**
+ * What brought a lead today, pressable: its title under the pointer, and a press opens its card on the map. The words
+ * build's screen look (2026-12-09): the telephone, the face at the glass, the chalk and the note had no hover and no
+ * press, and nothing tied an arrival to its lead. The office still raises no page and waits for nothing (W4).
+ */
+function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly act: number }) {
+  const store = useStore();
+  const words = useCardWords(props.lead as LeadId, props.act);
+  const tip = useTip({ title: props.title, line: words.says.join(" ") });
+  return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={() => store.goHub({ at: "map", lead: props.lead })} />;
+}
+
+/** Where an arrival's picture stands in the office: the telephone, the window, the door's glass, or its prop. */
+function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
+  if (show.ring === "telephone") return thingRect(pic, "telephone");
+  if (show.ring === "window") return inPic(pic, layout.window);
+  if (show.glass !== undefined) return inPic(pic, layout.doorGlass);
+  return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
 export function Office(props: { readonly frame: Frame; readonly file: boolean }) {
@@ -375,6 +401,13 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
             <RingArcs />
           </span>
         )}
+        {today.arrivals.flatMap((a) => {
+          const r = arrivalRect(layout, pic, a.show);
+          const lead = board.leads.find((l) => l.lead === a.lead);
+          // A prop that opens large on its own (Sal's card, the handbill) keeps its own press.
+          if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill") return [];
+          return [<ArrivalHot key={a.lead} rect={r} lead={a.lead} title={lead.title} act={act} />];
+        })}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (

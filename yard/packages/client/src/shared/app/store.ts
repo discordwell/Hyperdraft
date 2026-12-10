@@ -80,7 +80,8 @@ export type Hub =
   | { readonly at: "close" }
   | { readonly at: "walk" }
   | { readonly at: "office" }
-  | { readonly at: "map" }
+  /** The map; with `lead`, that lead's card turned up over it (an arrival pressed in the office). */
+  | { readonly at: "map"; readonly lead?: string }
   | { readonly at: "district"; readonly district: CityDistrict }
   | { readonly at: "file" };
 

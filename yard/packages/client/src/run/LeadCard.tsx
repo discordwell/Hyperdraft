@@ -318,7 +318,7 @@ export function LeadCard(props: LeadCardProps) {
     >
       {props.arrived && <NewPin />}
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
-        <div className="lead-face">
+        <div className="lead-face" data-silent={words.says.length === 0 ? "true" : undefined}>
           <span className="lead-pics" data-split={split ? "true" : undefined}>
             {picture !== null ? (
               <span className="lead-pic" data-lead-picture={picture}>

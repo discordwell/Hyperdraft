@@ -235,7 +235,11 @@ export function CityMap(props: { readonly frame: Frame }) {
       if (k > i && q.lead.lead !== p.lead.lead && q.caseId === p.caseId) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
     });
   });
-  const open = openLead === null ? null : (board.leads.find((l) => l.lead === openLead.lead) ?? null);
+  // An arrival pressed in the office comes here with its lead: its card turns up at its pin.
+  const asked = snap.hub.at === "map" ? (snap.hub.lead ?? null) : null;
+  const askedAt = asked === null ? -1 : pins.findIndex((p) => p.lead.lead === asked);
+  const shownLead = openLead ?? (askedAt < 0 ? null : { lead: asked!, x: at[askedAt]!.x, y: at[askedAt]!.y });
+  const open = shownLead === null ? null : (board.leads.find((l) => l.lead === shownLead.lead) ?? null);
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
@@ -319,7 +323,22 @@ export function CityMap(props: { readonly frame: Frame }) {
           onOpen={() => setOpenLead({ lead: p.lead.lead, x: at[i]!.x, y: at[i]!.y })}
         />
       ))}
-      {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={cardW} h={cardH} frame={props.frame} must={must === open.lead} onClose={() => setOpenLead(null)} />}
+      {open !== null && shownLead !== null && (
+        <LeadPop
+          lead={open}
+          obs={obs}
+          x={shownLead.x}
+          y={shownLead.y}
+          w={cardW}
+          h={cardH}
+          frame={props.frame}
+          must={must === open.lead}
+          onClose={() => {
+            setOpenLead(null);
+            if (asked !== null) store.goHub({ at: "map" });
+          }}
+        />
+      )}
       <RunBar style={{ height: 36 }} />
       {news.length > 0 && (
         <div className="day-line-map" data-region="day-line" style={{ left: 16, top: 44 }}>

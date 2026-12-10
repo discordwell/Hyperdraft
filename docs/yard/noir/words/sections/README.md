@@ -18,7 +18,7 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [seams](seams.keys.json) | 37 / 202 | 6 / 89 | 43 / 291 | 12 | 10 |
 | [chrome](chrome.keys.json) | 1152 / 5302 | 0 / 0 | 1152 / 5302 | 140 | 92 |
 | **All five** | **2079 / 10378** | **97 / 1151** | **2176 / 11529** | **402** | **192** |
-| Rules and glossary, in none | | | 732 / 10668 | | |
+| Rules and glossary, in none | | | 732 / 10669 | | |
 
 ## How a row is placed
 

@@ -46,7 +46,8 @@ describe("Night Court (encounter v2 6.6)", () => {
     const v = screen(s);
     expect(v.turn).toBe(1);
     expect(v.stage.line).toMatchObject({ name: "The desk sergeant", says: "Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way." });
-    expect(people(s)).toEqual([["June Lacey", 0.34]]);
+    // The desk sergeant at the left, the one who says it (the words build's screen look, 2026-12-09).
+    expect(people(s)).toEqual([["The desk sergeant", 0.05], ["June Lacey", 0.34]]);
     expect(onBoard(s)).toEqual(["nightbird", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));
     expect(augie(s)).toMatchObject({ at: 0.26, pose: "lips" });

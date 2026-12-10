@@ -60,7 +60,7 @@
   "why": "cold read r2: «keep a record of each run» read as a written notice; said the way a person tells it, and it still says the two things BRIEF 5.13 asks: no name, and how to turn it off"
  },
  {
-  "key": "yard/packages/client/src/run/NewRun.tsx:103",
+  "key": "yard/packages/client/src/run/NewRun.tsx:107",
   "old": "BACK",
   "new": "BACK",
   "why": "passes: first-run.new.md screen 2"
@@ -384,19 +384,19 @@
   "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:347",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:373",
   "old": "THE MAP",
   "new": "THE MAP",
   "why": "passes, under the pointer only: first-run.new.md screen 18 (nothing carries a plaque)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:358",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:384",
   "old": "GO OUT",
   "new": "GO OUT",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:360",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:386",
   "old": "CALENDAR",
   "new": "CALENDAR",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
@@ -408,31 +408,31 @@
   "why": "first-run.new.md screen 18: a padlock on the desk lamp, its reason under the pointer"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:365",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:391",
   "old": "DECK",
   "new": "DECK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:367",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:393",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes, under the pointer only: first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:368",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:394",
   "old": "CASE FILE",
   "new": "TODAY'S LEADS",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (its name under the pointer)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:414",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:447",
   "old": "A. SLOANE",
   "new": "A. SLOANE",
   "why": "passes: the door's glass, first-run.new.md screen 18"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:448",
   "old": "INQUIRIES",
   "new": "INQUIRIES",
   "why": "passes: the door's glass, first-run.new.md screen 18"
@@ -480,7 +480,7 @@
   "why": "under the pointer on first-run.new.md screen 19, a screen before the landlady names Abe Sorkin; a sign a newcomer reads cold (rule 5)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:306",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:310",
   "old": "OFFICE",
   "new": "OFFICE",
   "why": "passes: first-run.new.md screen 19"
@@ -540,13 +540,13 @@
   "why": "passes: a name a newcomer reads, beside the card's picture and text; first-run.new.md screen 24"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:363",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:389",
   "old": "REST",
   "new": "REST",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:364",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:390",
   "old": "STUDY",
   "new": "STUDY",
   "why": "passes, under the pointer only: first-run.new.md screen 28"
@@ -3366,7 +3366,7 @@
   "why": "cold read r1: as Calendar.tsx:83:2; the run bar's day says the rest"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:304",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:308",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3378,13 +3378,13 @@
   "why": "cold read r2 would not miss it; the boot sign over the office on the map and the cot in the office show where Augie lives, and the sign's title «The office» names it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:335",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:354",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:361",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:380",
   "old": "Put the lead back",
   "new": "Put the lead back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
@@ -3552,61 +3552,61 @@
   "why": "cold read r1 asked; it stands: a screen reader's name for the room; the pointer shows each thing's own name"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:347:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:373:2",
   "old": "The map",
   "new": "The map",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:353",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:379",
   "old": "WALK THE BEAT",
   "new": "GO OUT",
   "why": "\"walk the beat\" is a policeman's word for the game's own action (rule 7); the door says GO OUT on every other day"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:358:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:384:2",
   "old": "Go out",
   "new": "Go out",
   "why": "cold read r1 asked; it stands: a screen reader's name; GO OUT is the one the pointer shows"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:391:2",
   "old": "Deck",
   "new": "Deck",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:367:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:393:2",
   "old": "Notebook",
   "new": "Notebook",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:368:2",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:394:2",
   "old": "Case file",
   "new": "Today's leads",
   "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:382",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:415",
   "old": "Put the calendar back",
   "new": "Put the calendar back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:383",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:416",
   "old": "The calendar",
   "new": "The calendar",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:494",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:527",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:495",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:528",
   "old": "Ida's carbon",
   "new": "Ida's paper",
   "why": "VOICE: Ida's paper, never \"carbon\""
@@ -5124,31 +5124,31 @@
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
   "old": "Casebook",
   "new": "Casebook",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:2",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:2",
   "old": "Casebook",
   "new": "Casebook",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:162:3",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
   "old": "What you have learned, and the open leads in full.",
   "new": "What you have learned, and the open leads.",
   "why": "the one line that says what the Casebook holds before a player opens it. BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165",
   "old": "Log",
   "new": "Log",
   "why": "passes: a plain label for what it marks (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:163:2",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165:2",
   "old": "Log",
   "new": "Log",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -5160,13 +5160,13 @@
   "why": "the title «Log» says it"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:166",
   "old": "Menu",
   "new": "Menu",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:167",
+  "key": "yard/packages/client/src/shared/ui/RunBar.tsx:169",
   "old": "Not saving: this browser blocked storage.",
   "new": "Not saving: this browser blocked storage.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
@@ -5778,43 +5778,43 @@
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:219",
+  "key": "yard/packages/client/src/shared/app/store.ts:220",
   "old": "{nameIn(enc, uid)} is no longer staged: {where}.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word; the reasons are written out. Check A's open list: the reasons are the code's own `where` (store.ts:202), word for word the table's, so apply.ts writes it; a player reads the same words"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:227",
+  "key": "yard/packages/client/src/shared/app/store.ts:228",
   "old": "{nameIn(enc, uid)} is no longer staged: it went on top of your draw pile.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:229",
+  "key": "yard/packages/client/src/shared/app/store.ts:230",
   "old": "{nameIn(enc, uid)} is no longer staged: it cannot be spent now.",
   "new": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:987",
+  "key": "yard/packages/client/src/shared/app/store.ts:988",
   "old": "You are off the notes now. The rats keep coming.",
   "new": "You're on your own now. The rats will keep coming.",
   "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1161",
+  "key": "yard/packages/client/src/shared/app/store.ts:1162",
   "old": "That card cannot be spent.",
   "new": "That card cannot be spent.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1163",
+  "key": "yard/packages/client/src/shared/app/store.ts:1164",
   "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
   "new": "Your spend slots are full.",
   "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1249",
+  "key": "yard/packages/client/src/shared/app/store.ts:1250",
   "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
   "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
   "why": "cold read r1: «returned: spend limit «n»» was a receipt"
@@ -7320,25 +7320,25 @@
   "why": "Words build (2026-12-09), a string stage 4a added: what the list does, said to you plainly as a whole sentence (rules 4 and 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:501",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:534",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09), a string the screen adds: Act 2 from day 7, a gray kid glove across Ida's paper on the blotter; pointed at, it names itself and nothing more (seams.pictures.md, Act 2's office). Plain, the game's own words (rule 7); \"gray\" ties it to the gentleman in gray gloves June saw (Night Court)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:503",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:536",
   "old": "A gray glove",
   "new": "A gray glove",
   "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:371",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:397",
   "old": "A card in the door",
   "new": "A card in the door",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:372",
+  "key": "yard/packages/client/src/run/hub/Office.tsx:398",
   "old": "A handbill",
   "new": "A handbill",
   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)"

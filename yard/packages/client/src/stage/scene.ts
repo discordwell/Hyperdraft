@@ -215,7 +215,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
-  return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage) };
+  return { people, waiting: clearOfFighters(layout, insidePicture(layout, waiting), spots, upstage, people) };
 }
 
 /** About half a painted figure's width, as a share of its height. */
@@ -256,11 +256,14 @@ function insidePicture(layout: EncounterLayout, waiting: readonly StageWaiting[]
  * step upstage and side by side as at its spot, in the free stretch of the picture nearest it; where no stretch is wide
  * enough, it stays. Who the room brings in (`r:`) stands at the room's opening, which the room's own chips mark.
  */
-function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots: ReadonlyMap<string, { readonly at: Mark; readonly share: number }>, upstage: (at: Mark, share: number) => { feet: Point; height: number; clip: null; face: null }): StageWaiting[] {
+function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots: ReadonlyMap<string, { readonly at: Mark; readonly share: number }>, upstage: (at: Mark, share: number) => { feet: Point; height: number; clip: null; face: null }, people: readonly StagePerson[] = []): StageWaiting[] {
   const fighters: (readonly [number, number])[] = layout.enemyFeet.map((f, i) => {
     const half = Math.max((layout.enemySlots[i]?.w ?? 0) / 2, HALF_W * (layout.enemyHeights[i] ?? layout.figureH));
     return [f.x - half, f.x + half] as const;
   });
+  // A bystander is kept clear too: a told wave's figure stood in front of Sorkin while his line's tail pointed at it (the
+  // words build's screen look, 2026-12-09).
+  for (const p of people) fighters.push([p.feet.x - HALF_W * p.height, p.feet.x + HALF_W * p.height]);
   // Augie's poses reach out further than a fighter stands: a boot, a jab, a hand held out.
   fighters.push([layout.augie.feet.x - 1.4 * HALF_W * layout.augie.height, layout.augie.feet.x + 1.4 * HALF_W * layout.augie.height]);
   const hidden = (x: number, h: number) => fighters.some(([a, b]) => x + HALF_FACE * h > a && x - HALF_FACE * h < b);

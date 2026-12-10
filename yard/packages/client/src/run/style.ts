@@ -90,6 +90,9 @@ export const RUN_CSS = `
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
 .lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
+/* A card with no speech (its title says it: Big Sal's card, the Packard) gives the room to its picture, not to a cream
+   gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
+.lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
 .lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in

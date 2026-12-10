@@ -95,10 +95,14 @@ export function NewRun() {
           </a>
         </div>
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
-        {store.recordNotice && (
+        {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look
+            (2026-12-09) found every button 60 px higher on the second visit, the same click landing on the start row. */}
+        {store.recordNotice ? (
           <p className="serif" data-region="record-notice" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>
             {RECORD_NOTICE}
           </p>
+        ) : (
+          <div aria-hidden="true" data-record-room="true" className="serif" style={{ margin: 0, fontSize: "var(--fs-sm)", height: "2.9em" }} />
         )}
         <button type="button" data-control="back" onClick={() => store.toTitle()} style={{ alignSelf: "flex-start" }}>
           BACK

@@ -31,11 +31,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 24 | 10 | 3 | 315 | 226 |
-| act1 | 221 | 148 | 9 | 1 | 2439 | 2298 |
+| act1 | 220 | 149 | 9 | 1 | 2439 | 2298 |
 | act2 | 150 | 125 | 26 | 18 | 1652 | 1397 |
 | act3 | 123 | 119 | 59 | 17 | 1828 | 1350 |
 | chrome | 868 | 281 | 0 | 0 | 5295 | 5306 |
-| **All** | **1375** | **697** | **104** | **39** | **11529** | **10577** |
+| **All** | **1374** | **698** | **104** | **39** | **11529** | **10577** |
 
 ## The story, in play order
 
@@ -735,7 +735,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| room name | The Ragman's Loft | *kept* |
+| room name | The Ragman's Loft | The Ragman's Vault |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
 | intent name | Interest due in 3 | *kept* |

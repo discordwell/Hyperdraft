@@ -1306,7 +1306,7 @@
 >
 > The Ragman's Vault
 
-## 110. The fight: The Ragman's Loft
+## 110. The fight: The Ragman's Vault
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 

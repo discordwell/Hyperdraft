@@ -46,8 +46,8 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | person name | 28 / 64 |  |  |
 | map | 11 / 24 |  |  |
 | wiki | 38 / 821 |  |  |
-| glossary |  |  | 164 / 1524 |
-| **All** | **2079 / 10378** | **99 / 1158** | **730 / 10661** |
+| glossary |  |  | 164 / 1525 |
+| **All** | **2079 / 10378** | **99 / 1158** | **730 / 10662** |
 
 The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **172 strings, 1917 words.** Planned and not built: **99 strings, 1158 words.**
 
@@ -839,7 +839,7 @@ Each line is a string as the screen shows it, with its kind and its word count. 
 - `heading · 4` DAY 12 · THE FLATS
 - `case card · 3` The Ragman's Vault
 
-**110. The fight: The Ragman's Loft** (Act 1, day 12)
+**110. The fight: The Ragman's Vault** (Act 1, day 12)
 
 - `case line · 16` Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
 - `step name · 3` The vault door
