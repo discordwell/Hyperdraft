@@ -54,7 +54,10 @@ const plant: Plant = {
   rows: ["B5.24-harder-shown"],
   what: "a page between fights offering the elite beside two plain fights, the three alike but for their names: no mark, no pay drawn",
   async make(game, ctx) {
-    return { game, ctx: plantRoot(ctx, plant.id, [await harderWayFrame(game, false)]) };
+    // The screen group's tests hand a plant no game (screen/test/ctx.ts NO_GAME): the check reads the content, so it is
+    // given the context's game.
+    const g = (game as Partial<Game>).content === undefined ? await (await import("../../cmd/check.ts")).loadGame(ctx.gameId) : game;
+    return { game: g, ctx: plantRoot(ctx, plant.id, [await harderWayFrame(g, false)]) };
   },
 };
 
