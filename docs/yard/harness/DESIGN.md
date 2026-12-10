@@ -189,6 +189,7 @@ The session's `yard` skill turns that into one command.
 | `pnpm yard new "<sentence>" --stops none` | The same, with no stops. `--stops done` stops only at the end. |
 | `pnpm yard go` | Leaves a stop. Unanswered questions take their stated defaults (L63). |
 | `pnpm yard note` | Takes in what the owner said, at any time (1.4). |
+| `pnpm yard back --to <stage> --note <row>` | The owner's "this is wrong, go back" (1.4): the stage his words bear on is done again, and the stages after it follow. |
 | `pnpm yard direction "looser"` | Builds that step and one beyond, both playable (5.6). |
 | `pnpm yard status` | What is running, each gate's last result, what is stale, when the next stop is expected. |
 | `pnpm yard marks` | Every ledger row with its mark, kept or loose, and its holder. One word changes a mark (1.3). |
@@ -242,6 +243,7 @@ lacks is said in its place. Then, in this order.
 | **Look** | Three or four styles as composed screens, with their measures. | Contact sheets of every screen at every size. | The same, all acts. The wiki. |
 | **Not measured** | The proxies of 3.8. "Motion and sound: not judged." The rows held by prose alone, with their count. How many human runs the numbers have met. How many stages ran for the first time. "Not built for phones." | The same. | The same. |
 | **Questions** | At most five, each with the default that stands. | Open points only. | None. |
+| **If something built is wrong** | How "this is wrong, go back" is taken (1.4), and each time since the last stop the owner sent the run back. | The same. | The same. |
 | **Spoilers (folded shut)** | What model players found strong in the probe pack. | The card table, the best builds, the ladder, upgrade values. | The same, whole run. |
 
 A run with no stops ends on the third page. It is the only thing the owner
@@ -299,7 +301,39 @@ What happens to the stage that owns the touched thing:
 | Pending | Nothing. Its brief is generated at launch and carries the row. |
 | Running | It reads the late-notes file and carries on. |
 | Running, and the note deletes what it is building, or it is generating images in a style just dropped | It is stopped at once through the stop wrapper, which reaps its process tree. Its notes file keeps what it learned. |
-| Done | The sweep of step 6. Stages the sweep does not touch stay finished. |
+| Done | The sweep of step 6. Stages the sweep does not touch stay finished. A kept row or a complaint placed on it reaches nobody there: intake prints which done stages it bears on, the earliest of them, and the one command that takes the run back. |
+
+**Back to a done stage.** The owner may say, after playing, that something built is
+wrong: "the theme and the look are wrong, the mechanic is right". His words go in
+through intake as rows. A done stage reads no new note, so the session then runs
+`pnpm yard back --game <id> --to <stages> --note <rows>`, on his word and never
+on a stage's: a stage's own step back stays on its fail edge (2.5).
+
+- **Again.** Each stage his words bear on opens a new round. Its brief holds his
+  words, the stage's last result as what is being replaced, and what in it he did
+  not fault (`--stands`, and whatever his words do not name). A panel draws fresh
+  drafts.
+- **Following.** Every done or running stage after it opens a round too. Its brief
+  holds what changed before it: his rows, and each earlier stage's old result
+  beside its new one once that exists. It says: your last result stands as your
+  base; change what follows from the change, keep everything else, say what you
+  kept and why, and show your gate again. A panel that follows draws no drafts:
+  its synthesis seat revises the standing synthesis, and its critics (the judges'
+  lenses, seated after it) and its referee read the revision.
+- **Kept.** A stage whose result his words say stands is named with `--keep`, and
+  then it only follows, even when his words bear on it.
+- **Order.** A following stage waits for the stages before it to finish their new
+  rounds, as the graph's needs say, and its lanes merge as for any round. The
+  stops between are reached again. A stage not yet run is left as it is: its brief
+  carries his rows when it launches.
+- **A stage caught running.** Its workflow's result is not read. What its round
+  left in its lane is committed on its branch as that round's, and its next round
+  starts from it.
+- **The record.** The step-back bounds of 2.5 do not bind the owner, and his
+  send-back counts against none of them. One journal row (`step-back`, by the
+  owner) and one decision say who sent the run back and why. `--dry` prints what
+  it would do, stage by stage, and writes nothing. Run twice, the second does
+  nothing.
 
 ### 1.5 What a note becomes, and how strongly it is held
 
@@ -649,7 +683,7 @@ No stage has a token budget (L3).
 | Art redo | 3 rounds, 15% of a batch a round | The same | Amend the packet. A card or relic still without a picture is drawn in code and listed. An enemy or person without one fails coverage. |
 | Getting good (A5, F2) | 3 rounds | The progress rule | The flat-game check (2.7), then one return to the pool, or the degraded mode. |
 | Tuning (A6, F3) | 15 h and 20 h. One round may carry every change that shares one cause table. | The progress rule | Open bands listed, ranked. |
-| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. | The same | Halt. |
+| A step back | Tuning to the pool: 2. The pool to the mechanic: 1. Anything to the story: 1 a phase. The owner's send-back (1.4) is bound by none of these. | The same | Halt. |
 
 **The progress rule.** "I want to see sort of how good a game you can make by
 going into completely autonomous mode." "I have a lot of accounts. I have a

@@ -61,14 +61,16 @@ const one = (s: string): string => s.replace(/\s+/g, " ").trim();
 const results = (id: StageId, round: number): string => code(`run/results/${id}/r${round}/`);
 const named = (id: StageId): string => `${code(id)} (${stageOf(id).title})`;
 
-/** The owner's rows, quoted when their words hold no number. */
+/** The owner's rows: his words quoted, and how they were read, each where it holds no number. */
 function words(dir: string, notes: readonly string[]): string[] {
   const rows = new Map(readLateNotes(dir).map((r) => [r.id, r]));
   return notes.map((id) => {
     const r = rows.get(id);
     if (r === undefined) return `- ${code(id)}: read it in \`run/late-notes.md\`.`;
     const said = r.quote ?? r.rule;
-    return numbersIn(said).length || numbersIn(r.rule).length ? `- ${code(id)}: its words name a number: read it in \`run/late-notes.md\`.` : `- ${code(id)}: "${one(said)}"${r.quote ? ` Read as: ${one(r.rule)}` : ""}`;
+    if (numbersIn(said).length) return `- ${code(id)}: his words name a number: read them in \`run/late-notes.md\`.`;
+    const read = r.quote === null ? "" : numbersIn(r.rule).length ? " How they were read is the row's rule, in `run/late-notes.md`." : ` Read as: ${one(r.rule)}`;
+    return `- ${code(id)}: "${one(said)}"${read}`;
   });
 }
 
