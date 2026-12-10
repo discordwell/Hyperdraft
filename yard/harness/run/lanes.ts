@@ -265,14 +265,34 @@ export const installCommand = (c: Pick<LaneConfig, "install"> | null): readonly 
  * Whether a lane's installed packages are not its lockfile's: pnpm keeps the lockfile it installed from at
  * `node_modules/.pnpm/lock.yaml`, and a lane whose copy differs from its `pnpm-lock.yaml` (or has none) lacks what its
  * tree imports. The third game's words lane was installed before the shell package existed, then moved to the trunk at
- * a stage's start with nothing installed: 11 of its loop's 35 steps failed on an unchanged tree. A tree with no
- * lockfile has nothing to install.
+ * a stage's start with nothing installed: 11 of its loop's 35 steps failed on an unchanged tree. A workspace package
+ * the lockfile gives dependencies whose own node_modules is gone is stale too, though the copy is the lockfile's (the
+ * HL check, 2026-12-10: `--install` said "kept" while the shell's types did not resolve). A tree with no lockfile has
+ * nothing to install.
  */
 export function packagesStale(worktree: string): boolean {
-  const lock = join(worktree, "yard", "pnpm-lock.yaml");
+  const yard = join(worktree, "yard");
+  const lock = join(yard, "pnpm-lock.yaml");
   if (!existsSync(lock)) return false;
-  const have = join(worktree, "yard", "node_modules", ".pnpm", "lock.yaml");
-  return !existsSync(have) || readFileSync(have, "utf8") !== readFileSync(lock, "utf8");
+  const have = join(yard, "node_modules", ".pnpm", "lock.yaml");
+  const text = readFileSync(lock, "utf8");
+  if (!existsSync(have) || readFileSync(have, "utf8") !== text) return true;
+  return importersWithDependencies(text).some((p) => !existsSync(join(yard, p, "node_modules")));
+}
+
+/** The workspace packages a pnpm lockfile installs dependencies for: each key under `importers:` whose value is not `{}`. */
+export function importersWithDependencies(lock: string): readonly string[] {
+  const out: string[] = [];
+  let inside = false;
+  for (const line of lock.split("\n")) {
+    if (/^importers:\s*$/.test(line)) inside = true;
+    else if (inside && /^\S/.test(line)) break;
+    else if (inside) {
+      const m = /^ {2}([^\s'"][^:]*|'[^']*'|"[^"]*"):\s*(\{\})?\s*$/.exec(line);
+      if (m !== null && m[2] === undefined) out.push(m[1]!.replace(/^['"]|['"]$/g, ""));
+    }
+  }
+  return out;
 }
 
 /**

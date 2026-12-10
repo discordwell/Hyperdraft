@@ -699,6 +699,35 @@ describe("the trunk into a held lane", () => {
     expect(existsSync(join(s.lanes["gameplay"]!, "yard/runs/installed.txt"))).toBe(false);
   });
 
+  // The HL check (2026-12-10): a lane one of whose workspace packages had lost its node_modules (its shell's, as the
+  // words lane's was) kept its lock copy, so `--install` said "kept" while `tsc -p packages/shell` failed on 'vite/client'.
+  it("`stage lanes --install` installs a lane whose workspace package lost its node_modules, though its lock copy is the lockfile's", async () => {
+    const s = fresh();
+    s.config({ install: [process.execPath, "-e", `${LOCKED};fs.mkdirSync('packages/shell/node_modules',{recursive:true})`] });
+    trunkCommit(s, ".gitignore", "yard/runs/\nnode_modules/\n");
+    trunkCommit(s, "yard/pnpm-lock.yaml", "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    devDependencies:\n      typescript:\n        specifier: 5.0.0\n        version: 5.0.0\n\n  packages/core: {}\n\n  packages/shell:\n    dependencies:\n      react:\n        specifier: 18.3.1\n        version: 18.3.1\n\npackages:\n\n  react@18.3.1: {}\n");
+    run(s.lanes["words"]!, ["switch", "-q", "--detach", "main"]);
+    const { main } = await import("../../cmd/stage.ts");
+    const install = async (): Promise<string> => {
+      const out: string[] = [];
+      const log = console.log;
+      console.log = (m: string) => void out.push(m);
+      try {
+        expect(await main(["lanes", "--install", "--repo", s.repo])).toBe(0);
+      } finally {
+        console.log = log;
+      }
+      return out[2]!.replace(/ran in [\d.]+ s/, "ran");
+    };
+    const installed = join(s.lanes["words"]!, "yard/runs/installed.txt");
+    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    // Installed: every package with dependencies has its node_modules; packages/core, with none, needs no folder.
+    expect(await install()).toBe("words: kept, its packages are its lockfile's");
+    rmSync(join(s.lanes["words"]!, "yard/packages/shell/node_modules"), { recursive: true, force: true });
+    expect(await install()).toMatch(/^the words lane's packages were not its lockfile's/);
+    expect(readFileSync(installed, "utf8")).toBe("xx");
+  });
+
   it("a lane whose packages cannot be installed after the merge says so", async () => {
     const s = fresh();
     s.config({ install: [process.execPath, "-e", "console.error('no such package');process.exit(3)"] });
