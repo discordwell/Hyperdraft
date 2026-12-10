@@ -693,9 +693,9 @@ lane 0.3 GB, a graphics lane 0.8 GB with no pictures and 1.7 GB with the second
 game's art run (473 MB) and its screen cache (272 MB). A game uses three lanes,
 and a fourth only when a `harness:` stage runs for it: about 2.8 GB a game once
 its graphics lane holds its pictures, so about 8.4 GB for three, against the
-3.1 GB of the four shared lanes. Adopting the four keeps two as lanes and two as
-spares, so the five more lanes three games reach cost about 5.3 GB more, spent
-stage by stage as each game reaches them.
+3.1 GB of the four shared lanes. Adopted, the four stay where they are, as
+lanes or spares, so the nine lanes three games reach need five more, about
+5.3 GB, spent stage by stage as each game reaches them.
 
 **One trunk.** Every stage end of every game merges into the one trunk. The
 trunk lock serialises it: under the lock, an end fast-forwards the trunk only

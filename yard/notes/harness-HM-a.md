@@ -28,8 +28,8 @@ The design, the disk and what I rejected are in DESIGN 2.3, "Each game's lanes".
 lower): the tracked checkout is 131 MB; a gameplay lane 0.6 GB, words 0.5 GB, harness 0.3 GB, graphics 0.8 GB bare and
 1.7 GB with the second game's art run (473 MB) and screen cache (272 MB). A game uses three lanes, and the harness
 lane only for a `harness:` stage: about 2.8 GB a game, 8.4 GB for three, against 3.1 GB for the four shared lanes. The
-four become two lanes and two spares, so the five more lanes the three games reach cost about 5.3 GB, made one at a
-time as each game's stages need them. The machine had 46 GB free.
+four stay where they are, as lanes or spares, so the nine lanes the three games reach need five more, about 5.3 GB,
+made one at a time as each game's stages need them. The machine had 46 GB free.
 
 **Adopting the live files.** This code reads the trunk's files as they stand: a shared lane a stage holds is that
 game's lane, and a free one is a spare. `pnpm yard stage lanes --adopt` writes that once. It changes no worktree, branch
