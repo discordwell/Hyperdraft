@@ -1,13 +1,13 @@
-// A game's client plays the pack its manifest names, wherever the client module is loaded (node/pack.ts): in the build,
+// A game's client plays the pack its manifest names, wherever the client module is loaded (packages/shell/node/pack.ts): in the build,
 // and in Node, where `pnpm full`, `pnpm sim:runlog` and `yard owner-runs` load it. The map's fixture game is drawn by
 // the client template itself with a pack of its own (a run on a map): loaded in Node, its engine must start runs of
 // that pack, not of the template's. It played the template's lead board, and `pnpm full` stopped on its first step.
 
 import { describe, expect, it } from "vitest";
-import { readManifest } from "../../core/node/manifest.ts";
-import { contentHash } from "../../core/src/index.ts";
-import { loadShellClient } from "../node/load.ts";
-import { game } from "../../../games/stub-map/content/index.ts";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { contentHash } from "../../../packages/core/src/index.ts";
+import { loadShellClient } from "../../../packages/shell/node/load.ts";
+import { game } from "../content/index.ts";
 
 describe("a client plays its manifest's pack", () => {
   it("loads the map's fixture in Node with the fixture's own pack", async () => {
