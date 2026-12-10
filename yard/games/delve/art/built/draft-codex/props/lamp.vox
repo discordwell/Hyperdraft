@@ -1,0 +1,8 @@
+model lamp
+use palette
+part stone
+  box -5 0 -5 11 3 11 slate
+  box -4 3 -4 9 4 9 mint
+  box -3 7 -3 7 3 7 salt
+  box -2 10 -2 5 1 5 chalk
+  box -3 3 4 3 3 1 leaf

@@ -1,0 +1,14 @@
+# Near things of the meadow: a lampstone by the path, two risen stones that were not there yesterday.
+model meadow_near
+use palette
+
+part near
+  box 4 0 -16  2 4 2  slatedeep
+  box 3 4 -17  4 4 4  lampstone
+  box 4 8 -16  2 1 2  slatedeep
+  ball 46 3.8500000000000005 -40  5.25 4.2 4.2  nslate
+  ball 44.95 5.6000000000000005 -39.3  3.5 2.4499999999999997 3.15  ncrag
+  ball 58 2.75 -46  3.75 3.0 3.0  nslatedeep
+  ball 57.25 4.0 -45.5  2.5 1.75 2.25  ncrag
+  ball 126 3.3000000000000003 -44  4.5 3.5999999999999996 3.5999999999999996  nslate
+  ball 125.1 4.800000000000001 -43.4  3.0 2.0999999999999996 2.7  ncrag

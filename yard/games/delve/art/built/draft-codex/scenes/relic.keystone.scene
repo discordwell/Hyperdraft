@@ -1,0 +1,4 @@
+size 440 440
+camera px 17 turn 24 pitch 18 ss 2
+origin 0.5 0.83
+object ../props/keystone.vox keyline

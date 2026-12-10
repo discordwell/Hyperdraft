@@ -1,0 +1,7 @@
+# The run: the act's layer of ground lifted out and cut open, seen a little from the side.
+size plate
+camera px 12 turn 16 pitch 11 ss 2
+origin 0.15 0.42
+sky #7ab2ec #d6eaf8 horizon 0.6
+point 39 -27 2 #fff2c8 26 strength 1.0
+object ../props/run_section.vox keyline creases

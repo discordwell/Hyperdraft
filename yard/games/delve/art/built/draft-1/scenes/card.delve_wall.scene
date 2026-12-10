@@ -1,0 +1,6 @@
+# A card's picture: a drystone wall on the meadow at night. The subject fills the middle, which is what a card's window shows.
+size card
+camera px 14 turn 14 pitch 18 ss 2
+origin 0.227 0.719
+sky #2a4692 #6f9cd8 horizon 0.9 stars
+object ../props/card_wall.vox keyline creases fog #4668ae 30 140 0.4

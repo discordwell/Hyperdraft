@@ -1,0 +1,18 @@
+art check: raw (art-runs/yard-delve/style/draft-2/built/painted/raw): FAIL
+  pictures: 3 in the batch
+  references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)
+  the cast: 1 pictures, red plus orange 0.3%, dominant hue azure
+  hue spread: red plus orange 0.3% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass
+    dominant hue: azure (46.7%); bands over 1%: yellow 2.3%, lime 1.4%, green 5.9%, emerald 3.1%, azure 46.7%, blue 24.7%, violet 3.8%, rose 1.7%
+    near-black 0.7% of the cast's pixels (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): azure 46.7% > 11.9%, blue 24.7% > 8.0%
+    red plus orange 0.3%, beside the discarded palettes: B-orange 62.3%, C 24.1%
+  vibrancy: chroma 33.9 (references 11.7 to 33.7), strong colour 90.7% (floor 65.7%, style print): fail
+    FAULT cast: mean chroma 33.9 is outside the references' 11.7 to 33.7
+
+each style's red plus orange, beside the discarded palettes:
+  raw                0.3%  dominant azure
+  B-orange (discarded)  62.3%  dominant red: the first game's: the cleared batch, set aside at "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black" (2026-12-03)
+  C (discarded)     24.1%  dominant orange: the first game's: the Dark Deco cel batch, set aside when the owner took C back: "I love the vibrancy of B I just wish it weren't so busy" (2026-12-03)
+  references        14.2%  (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints))
+FAIL: raw

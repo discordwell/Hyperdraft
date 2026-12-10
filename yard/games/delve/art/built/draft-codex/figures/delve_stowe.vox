@@ -1,0 +1,82 @@
+model The_King
+use palette
+part trunk pivot 0 17 0
+  ball -1 22 0 7 11 9 indigo
+  ball -3 24 0 6 11 11 plum
+  box -5 15 -8 10 8 16 violet
+  box -6 7 -9 7 11 18 plum
+  box -3 12 -9 7 3 18 lilac
+  box 3 12 -3 2 3 6 gold
+  box 3 15 2 2 8 3 orchid
+  box -8 13 8 8 20 2 indigo
+  box -7 7 9 6 11 2 violet
+part head parent trunk pivot 0 29 0
+  ball 0 34 0 6.1 6.8 6.35 silver
+  ball -2 35 0 6 5.7 7 indigo
+  box 4 35 1 2 1 3 plum
+  box 4 35 -4 2 1 3 plum
+  box 5 35 2 1 1 1 gold
+  box 5 35 -3 1 1 1 gold
+  box 5 32 -1 2 3 2 silver
+  box 4 36 -4 2 2 8 lilac
+part beard parent head pivot 3 31 0
+  ball 4 29 0 4.7 5.6 6.5 chalk
+  box 6 27 3 2 5 2 gold
+  box 7 25 2 1 4 2 twig
+  box 5 23 2 2 4 2 gold
+  box 6 24 -4 2 6 2 twig
+  box 6 28 -5 2 2 2 gold
+  box 7 29 -1 2 1 2 slate
+  box 5 22 -1 2 4 3 silver
+part crown parent head pivot 0 39 0
+  ball -1 39 0 6.4 2.2 7.5 gold
+  box 2 38 -7 3 3 14 gold
+  box 1 40 4 4 4 3 lilac
+  box 1 43 5 3 3 2 gold
+  box 0 45 5 2 4 2 gold
+  box -5 41 1 3 5 3 slate
+  box -6 45 2 2 3 2 silver
+  box 0 41 -7 4 5 3 gold
+  box -1 45 -6 3 6 2 chalk
+  box 4 40 -2 2 3 4 orchid
+part arm parent trunk pivot 0 28 8 rz -13
+  ball -1 27 8 5 4 4.9 violet
+  box -5 25 8 8 4 4 lilac
+  box -3 18 8 5 9 4 indigo
+  box -3 16 7 6 4 5 gold
+  ball .5 16 10 3.4 3.8 2.5 silver
+part offarm like arm mirror parent trunk
+part foot pivot 0 12 5
+  box -4 1 2 8 13 7 indigo
+  box -4 0 2 11 4 7 plum
+  box 4 2 2 3 2 7 violet
+part offfoot like foot mirror
+pose idle
+  trunk rz -4
+  offarm rz 20
+  foot rz 5
+pose attack
+  trunk rz -14 dx 3
+  head rz 8
+  arm rz 69
+  offarm rz -20
+  foot rz 22 dx 2
+pose hit
+  trunk rz 11 dx -2 dy -2
+  head rz -8
+  arm rz 30
+  foot rz 12
+pose recover from idle
+  head rz 5
+  trunk dy -2
+pose defeat
+  trunk dy -9 rz -20
+  offarm rz 60
+  foot rz 62
+  offfoot rz -30
+  head rz -12
+pose contact
+  trunk rz -29 dx 5
+  arm rz 40
+  offarm rz 16
+  foot rz 21 dx 3

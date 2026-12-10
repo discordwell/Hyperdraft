@@ -1,0 +1,19 @@
+# A block of the course in hall, the seam showing in its face: a cut block, its face sunk inside a rim.
+model tile_hall_seam
+use palette
+
+part block
+  box 0 0 0  12 12 12  violet
+  -box 2 2 11  8 8 1
+  box 2 2 10  8 8 1  violetdeep
+  box 0 11 0  12 1 12  violetpale
+  box 3 3 10  1 1 2  ore
+  box 4 4 10  1 1 2  ore
+  box 5 4 10  1 1 2  ore
+  box 6 5 10  1 1 2  ore
+  box 7 6 10  1 1 2  ore
+  box 8 7 10  1 1 2  ore
+  box 4 7 10  1 1 2  ore
+  box 7 3 10  1 1 2  ore
+  box 3 8 10  1 1 2  ore
+  box 5 9 11  2 1 1  oregold

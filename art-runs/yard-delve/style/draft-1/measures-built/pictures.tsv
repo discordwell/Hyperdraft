@@ -1,0 +1,62 @@
+file	kind	red+orange	near-black	dominant	hues	chroma	strong	edge band
+bg.caves.stair.webp	bg	0.000	0.000	cyan	1.16	21.2	0.392	0.018
+bg.home.day.webp	bg	0.000	0.000	azure	2.81	26.8	0.719	0.037
+bg.meadow.night.webp	bg	0.000	0.000	azure	2.46	37.6	0.974	0.034
+bg.oldcountry.hall.webp	bg	0.007	0.000	violet	1.71	30.1	0.372	0.022
+bg.run.section.webp	bg	0.000	0.000	emerald	3.81	13.9	0.162	0.020
+card.delve_cairn.webp	card	0.000	0.004	violet	1.52	32.2	0.379	
+card.delve_lamp.webp	card	0.000	0.001	cyan	1.18	23.9	0.775	
+card.delve_lode.webp	card	0.000	0.002	azure	1.61	43.1	0.985	
+card.delve_pick.webp	card	0.000	0.003	azure	1.64	42.6	0.984	
+card.delve_wall.webp	card	0.000	0.002	azure	2.65	40.0	0.993	
+char.delve_crawler.attack.webp	char	0.000	0.103	magenta	3.09	31.6	0.869	
+char.delve_crawler.hit.webp	char	0.000	0.108	magenta	3.12	31.5	0.865	
+char.delve_crawler.idle.webp	char	0.000	0.115	magenta	3.06	31.6	0.856	
+char.delve_crawler.recover.webp	char	0.000	0.105	magenta	3.16	31.6	0.870	
+char.delve_household.attack.webp	char	0.005	0.082	violet	3.20	24.5	0.826	
+char.delve_household.hit.webp	char	0.006	0.081	violet	3.19	25.5	0.871	
+char.delve_household.idle.webp	char	0.008	0.086	blue	3.27	24.8	0.771	
+char.delve_household.recover.webp	char	0.008	0.081	blue	3.24	25.1	0.807	
+char.delve_wolf.attack.webp	char	0.000	0.081	violet	1.96	43.0	0.892	
+char.delve_wolf.defeat.webp	char	0.000	0.080	violet	1.96	43.6	0.903	
+char.delve_wolf.hit.webp	char	0.000	0.071	violet	1.95	44.3	0.910	
+char.delve_wolf.idle.webp	char	0.000	0.077	violet	1.97	43.8	0.903	
+char.delve_wolf.recover.webp	char	0.000	0.080	violet	1.97	43.7	0.900	
+char.player.attack.webp	char	0.090	0.124	blue	4.34	29.4	0.698	
+char.player.contact.webp	char	0.059	0.138	blue	3.56	29.2	0.652	
+char.player.defeat.webp	char	0.065	0.143	blue	3.85	28.9	0.652	
+char.player.empty.webp	char	0.091	0.129	blue	4.46	30.3	0.706	
+char.player.hit.webp	char	0.089	0.113	blue	4.22	28.3	0.648	
+char.player.idle.webp	char	0.068	0.121	blue	3.90	29.4	0.691	
+char.player.recover.webp	char	0.072	0.122	blue	3.96	29.1	0.669	
+char.smith.idle.webp	char	0.001	0.081	violet	2.91	26.3	0.569	
+char.villain.attack.webp	char	0.062	0.034	cyan	2.77	25.0	0.870	
+char.villain.contact.webp	char	0.101	0.030	cyan	3.14	26.7	0.820	
+char.villain.defeat.webp	char	0.100	0.031	cyan	3.12	26.6	0.841	
+char.villain.hit.webp	char	0.069	0.034	cyan	2.90	27.0	0.911	
+char.villain.idle.webp	char	0.106	0.036	cyan	3.40	26.1	0.759	
+char.villain.recover.webp	char	0.083	0.032	cyan	3.19	26.4	0.794	
+panel.intro_meadow.webp	panel	0.001	0.000	azure	2.47	36.8	0.966	
+panel.the_door.webp	panel	0.001	0.000	violet	1.54	34.0	0.746	
+relic.horn.webp	relic	0.000	0.078	rose	2.64	27.4	0.769	
+relic.keystone.webp	relic	0.064	0.057	blue	1.50	34.9	0.938	
+built-1-meadow-fight.1024x768.png	screen	0.004	0.019	azure	4.34	28.9	0.589	0.093
+built-1-meadow-fight.2560x1440.png	screen	0.003	0.008	azure	4.06	29.6	0.633	0.081
+built-2-caves-fight.1024x768.png	screen	0.004	0.021	cyan	4.42	19.9	0.308	0.119
+built-2-caves-fight.2560x1440.png	screen	0.003	0.011	cyan	4.13	19.7	0.316	0.104
+built-3-oldcountry-fight.1024x768.png	screen	0.011	0.025	violet	4.32	27.4	0.394	0.115
+built-3-oldcountry-fight.2560x1440.png	screen	0.010	0.014	violet	3.93	27.1	0.373	0.094
+built-4-run.1024x768.png	screen	0.001	0.007	emerald	4.02	15.9	0.204	0.048
+built-4-run.2560x1440.png	screen	0.001	0.004	emerald	3.97	17.2	0.241	0.033
+built-5-home.1024x768.png	screen	0.006	0.018	emerald	4.39	23.5	0.419	0.027
+built-5-home.2560x1440.png	screen	0.004	0.008	emerald	4.16	23.5	0.464	0.029
+figures-1-meadow-fight.1024x768.png	screen	0.004	0.021	blue	4.43	29.3	0.560	0.086
+figures-1-meadow-fight.2560x1440.png	screen	0.003	0.006	blue	4.33	31.9	0.652	0.069
+figures-2-caves-fight.1024x768.png	screen	0.004	0.024	cyan	5.57	17.4	0.224	0.116
+figures-2-caves-fight.2560x1440.png	screen	0.003	0.009	cyan	4.01	17.8	0.284	0.100
+figures-3-oldcountry-fight.1024x768.png	screen	0.009	0.022	blue	5.21	21.5	0.279	0.112
+figures-3-oldcountry-fight.2560x1440.png	screen	0.007	0.009	violet	4.19	24.0	0.326	0.092
+figures-4-run.1024x768.png	screen	0.000	0.004	emerald	4.22	13.5	0.145	0.048
+figures-4-run.2560x1440.png	screen	0.000	0.001	emerald	4.12	14.5	0.174	0.028
+figures-5-home.1024x768.png	screen	0.006	0.018	azure	5.23	22.5	0.302	0.006
+figures-5-home.2560x1440.png	screen	0.004	0.008	azure	4.62	22.7	0.340	0.012

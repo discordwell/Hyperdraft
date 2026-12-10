@@ -1,0 +1,8 @@
+model wall
+use palette
+part stone
+  box -10 0 -3 21 3 7 slate
+  box -9 3 -3 8 4 7 moonstone
+  box 0 3 -3 10 4 7 silver
+  box -7 7 -3 16 4 7 navy
+  box -6 11 -2 13 2 5 moonstone

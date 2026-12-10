@@ -1,0 +1,7 @@
+# Chisel: a roots-metal edge on violet stone, the stone sky's ore glinting.
+size card
+camera px 15 turn 22 pitch 26 ss 2
+origin 0.12 0.62
+sky #3a2e78 #5a4a9a horizon 0.9 stars
+point 46 6 3 #b8f0e0 24 strength 0.9
+object ../props/card_chisel.vox keyline creases

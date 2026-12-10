@@ -1,0 +1,9 @@
+# A block of the course in caves: a cut block, its face sunk inside a rim.
+model tile_caves
+use palette
+
+part block
+  box 0 0 0  12 12 12  cave
+  -box 2 2 11  8 8 1
+  box 2 2 10  8 8 1  cavedeep
+  box 0 11 0  12 1 12  cavepale

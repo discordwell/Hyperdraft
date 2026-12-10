@@ -1,0 +1,194 @@
+{
+ "style": "draft-2",
+ "models": "yard/games/delve/art/built/draft-2",
+ "hero": "player",
+ "px": 24.8201,
+ "renderer": "59596648024d",
+ "pictures": {
+  "bg.caves.stair": {
+   "from": "scenes/bg.caves.stair.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.country.hall": {
+   "from": "scenes/bg.country.hall.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.house.day": {
+   "from": "scenes/bg.house.day.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.meadow.night": {
+   "from": "scenes/bg.meadow.night.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "bg.run.meadow": {
+   "from": "scenes/bg.run.meadow.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_chisel": {
+   "from": "scenes/card.delve_chisel.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_lamp": {
+   "from": "scenes/card.delve_lamp.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_pick": {
+   "from": "scenes/card.delve_pick.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.delve_wall": {
+   "from": "scenes/card.delve_wall.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "char.delve_eel.attack": {
+   "from": "figures/delve_eel.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_eel.hit": {
+   "from": "figures/delve_eel.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_eel.idle": {
+   "from": "figures/delve_eel.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.attack": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.hit": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_hungry.idle": {
+   "from": "figures/delve_hungry.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.attack": {
+   "from": "figures/delve_stone.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.hit": {
+   "from": "figures/delve_stone.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stone.idle": {
+   "from": "figures/delve_stone.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.attack": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.contact": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.hit": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.delve_stowe.idle": {
+   "from": "figures/delve_stowe.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.player.attack": {
+   "from": "figures/player.vox",
+   "pose": "attack",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.contact": {
+   "from": "figures/player.vox",
+   "pose": "contact",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.defeat": {
+   "from": "figures/player.vox",
+   "pose": "defeat",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.hit": {
+   "from": "figures/player.vox",
+   "pose": "hit",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.idle": {
+   "from": "figures/player.vox",
+   "pose": "idle",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.recover": {
+   "from": "figures/player.vox",
+   "pose": "recover",
+   "facing": "right",
+   "below": 0
+  },
+  "char.smith.idle": {
+   "from": "figures/smith.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "panel.intro_meadow": {
+   "from": "scenes/panel.intro_meadow.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "panel.rubble": {
+   "from": "scenes/panel.rubble.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.horn": {
+   "from": "scenes/relic.horn.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.keystone": {
+   "from": "scenes/relic.keystone.scene",
+   "pose": null,
+   "facing": "right"
+  }
+ }
+}

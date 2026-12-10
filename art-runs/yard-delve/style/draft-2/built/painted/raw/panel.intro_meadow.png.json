@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-delve/style/draft-2/built/painted/raw/panel.intro_meadow.png",
+ "prompt": "A small handmade diorama built entirely of cubes, rendered: every figure, rock and patch of ground is made of small cubes, with soft shade where cubes meet and a thin dark indigo outline round each figure. Flat colours, no texture on any cube; each block a hair lighter or darker than the next. Each place takes its colour from sky, grass, stone and water; pale green glowing stones are the only lights. No flame, no orange, no black. Figures are chunky but rounded, built from rounded stacks of small cubes, each with its own silhouette: no square heads and no painted pixel faces. No text, no letters, no interface. Subject: morning on a wide green meadow with a river, a wood of round trees, and a grassy hill with a hole in its top and a grey crag standing in the hole. A small girl in a yellow oilskin coat and a rose scarf, with a teal pack, stands alone in the grass with a pick. Wide landscape, side view, low camera.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-delve/style/draft-2/built/raw/char.player.idle.png",
+   "sha256": "b51a3dd41c79a79df7d142058f672e2eda9d1611a1a0681ca8f6629081a2ffdf"
+  },
+  {
+   "path": "art-runs/yard-delve/style/draft-2/built/raw/panel.intro_meadow.png",
+   "sha256": "f3226b68ff85c1a24fe5a7450b3913238935ee349acdfc1084bbce44eb44de16"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "256e4e92043d0be5c4c74161126cb005622e3f3628a0017fe05108b27065a300",
+ "generation_id": "2ba06fd6-7ad6-46b3-890c-530f11dc7715",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T02-18-31-01a25f08-4d87-70c3-b35b-2a5c59680131.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f08-4d87-70c3-b35b-2a5c59680131/exec-8c55730b-3fa0-4001-a27c-8d1993fe3ea6.png",
+ "wall_seconds": 49.0,
+ "tool_seconds": 27.6
+}

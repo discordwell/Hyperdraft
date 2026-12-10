@@ -1,0 +1,8 @@
+# meadow: a fight's ground, built. The floor's top is where the figures stand; the place goes back into its fog.
+size plate
+camera px 12.5 turn 0 pitch 9 ss 2
+origin 0.02 0.988
+sky #2a4692 #6f9cd8 horizon 0.95 moon 0.3 0.66 34 stars
+point 5 8 -15 #c8ffe0 30 strength 1.5
+object ../props/meadow_ground.vox fog #4668ae 12 150 0.78
+object ../props/meadow_near.vox keyline creases fog #4668ae 12 150 0.78

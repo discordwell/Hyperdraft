@@ -1,0 +1,7 @@
+size 1600 920
+camera px 5 turn 11 pitch 22 ss 2
+origin 0.5 0.76
+sky #83c1d4 #e1ede0 horizon 0.76
+object ../props/valley-back.vox
+object ../props/valley-floor.vox
+object ../figures/wren.vox pose arrival at -55 0 33 scale 0.9 keyline ground

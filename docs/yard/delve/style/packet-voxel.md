@@ -1,0 +1,302 @@
+# The King Below: the voxel packet
+
+The kept style of `delve` is `voxel` (`yard/games/delve/game.json`, `art.style`). It is **built, not painted**: every
+figure, place, card picture, relic and panel is a model of cubes, rendered by `pnpm art:build --game delve`. It spends
+nothing from the image plan. This file is the style's packet in the one format (`yard/tools/art/packets.ts`): the art
+catalog finds it by its name, and reads the prompt blocks at its end from the fence under each `###` heading.
+
+It was picked in the style stage's fourth round, after the owner's words of 2026-12-10: "Maybe we should have the
+characters look like the visual voxel style ... I just expected more Minecraft reference." The print it replaces is
+recorded in `packet.md` and `packet-print.md`; the slice's client draws from the print's finals until the slice goes
+round.
+
+## 1. The look
+
+The King Below is a world of small cubes, seen as a lit diorama from one fixed camera, a little above and to the side.
+
+- **One grain.** Figures and world are the same cubes. Wren stands 26 voxels tall. A world block is six voxels, about
+  a quarter of her. On a screen the world's cubes are the cast's size at the largest window and about four fifths of
+  it at the smallest, because one plate covers every stage.
+- **Flat colour.** Every cube is one flat colour with no texture. A block's faces take the light, its neighbours darken
+  its corners, and each block is a shade off the next, so a wall of one ink still reads as blocks.
+- **One keyline.** A deep indigo line runs round every figure and every near thing. The ground's own blocks carry
+  none.
+- **Figures are chunky and round-headed.** A head is a rounded mass of cubes with its features in relief: eye cubes, a
+  nose, cheeks. No figure is one box with a face drawn on it.
+- **Every place holds two or three inks of its own**, each in its own band of the wheel, and the cast takes inks its
+  ground does not. No ground is grey.
+- **An hour is colour and fog**, not a second light: near blocks keep their colour and far ones go into the place's air.
+- **There is no flame and no black.** Lampstone, glow moss and ore are the lights. Keld's forge is the one warm light,
+  small and at home.
+
+## 2. Two strengths, and the pick
+
+The owner asked for voxel figures. The stage shows that step and one beyond it. Both use the same figures, palette and
+furniture.
+
+| Strength | Built | Drawn in code | Screens |
+|---|---|---|---|
+| Built figures on a drawn ground (the asked step) | the figures, the card pictures | the place, flat; the cut face; the furniture | `2-built-figures-on-a-drawn-ground-*` |
+| The whole screen built (one beyond, **the pick**) | the figures, each place's plate, the run's layer, the house, the card pictures, the relics, the panels | the cut face of the ground under the stage, as blocks; the furniture | `1-whole-screen-built-*` |
+
+The whole screen built is kept. A world made of the same cubes as its people reads as a block world at a glance; on a
+flat ground the figures look like toys stood on a painting. To take the asked step, the client keeps the rooms it draws
+in code and takes only the figure finals.
+
+## 3. What is built, what is drawn in code, what is painted
+
+- **Built** (models in `yard/games/delve/art/built/voxel/`, rendered by `pnpm art:build --game delve` into
+  `art-runs/yard-delve/final/voxel/`):
+  - the figures, by hand, one `figures/<id>.vox` each, every pose a `pose` block;
+  - each place's plate, the run's layer, the house, the card pictures, the relics and the panels, written as props and
+    scenes by `art-runs/yard-delve/style/voxel/compose/world.py`, because a world of blocks is a grid and a grid is a
+    loop.
+- **Drawn in code** (the client; `compose/screens.py` on the composed screens):
+  - the cut face of the ground under the stage, as rows of blocks in the place's strata;
+  - the fight's row of blocks, in the place's lit stone, with no keyline; the seam's block carries ore in its face;
+  - card frames, intent chips, plates, health bars, status chips, Work, the run bar, the run's rings and marks, the
+    home's buttons, every glyph.
+- **Painted**: nothing. Section 12 says how a painted picture is made if one is ever needed.
+
+**A place's plate.** A plate is the catalog's plate (1672 by 941) with its floor at its foot: the feet's line is 0.988
+of its height, and it holds nothing under the floor's front edge. The shell lays a backdrop picture to cover the stage,
+standing on the stage's bottom (`packages/shell/src/stage/backdrop.ts`), and the stage ends just under the feet. So a
+plate drops in as `backdrop: { picture }`, and everything a fight shows is in the plate's lower half.
+
+## 4. The places
+
+Colours from the story (`docs/yard/delve/story/synthesis.md` 5.2, 5.3, 12). The palette is
+`yard/games/delve/art/built/voxel/palette.vox`.
+
+| Place | Its plate | Ground and strata | Its dark | Its light | Lead hues on its screen |
+|---|---|---|---|---|---|
+| Act 1, the Long Meadow, at night | `bg.meadow.night` | green turf; under it violet soil, then blue stone | a blue night, never black | a round moon; lampstone, pale green-white, on a post | azure, blue, violet, emerald |
+| Act 2, the King's Stair | `bg.caves.stair` | teal stone; under it grey-green stone, then blue stone; a blue far wall; a still lake | the caves' dark, teal | glow moss; the lake; a watch's lampstone. The stair is the King's own violet stone, the next place's colour climbing into this one | blue, azure, cyan, emerald |
+| Act 3, the Old Country | `bg.oldcountry.hall` | violet paving; under it violet, indigo, then slate blue; orchid walls and doors; rose ore standing out of the floor | the stone sky, indigo | ore-stars in white, gold and a little rose; the valley's roots hanging through | azure, blue, violet, orchid |
+| Home, by day | `bg.home.day` | green turf on violet soil on blue stone; a green hill; a house front of cut blue-grey stone | none | daylight; lit windows; the forge, small | blue, violet, emerald, azure |
+| The run (Act 1's layer) | `bg.run.section` | the meadow on top, two rows of violet soil, two of blue stone, the caves' teal at the foot | rock the lamp has not reached is the same ink, shut and darker | the dug tunnels, lamp-lit | azure, blue, emerald, violet |
+
+## 5. The cast, by silhouette
+
+| Figure | Model | Silhouette and inks | Height beside Wren |
+|---|---|---|---|
+| Wren | `figures/player.vox` | small; a round head under a mop of indigo hair; a mustard coat; a rose scarf with a tail, the screen's warm accent; a pack and bedroll; a stone pick | 1 |
+| The King | `figures/delve_stowe.vox` | the largest figure in the game: shoulders broader than his mantle's skirt, a slate-blue stone face under a heavy brow, a white beard to his belt with roots grown through it, a crown of rough gold ore | 1.74, held under the stage's top on a fight |
+| Starving wolf (Act 1) | `figures/delve_wolf.vox` | lean and long-legged, ribs showing; lilac with a dark mane, frost along its back, pale lit eyes | 0.81 |
+| Crawler (Act 2) | `figures/delve_crawler.vox` | low and wide; three pale rose shell segments, six legs, a tuft of glowing moss on its back | 0.55 |
+| King's folk (Act 3) | `figures/delve_household.vox` | tall and narrow, dark stone; a hood and sash of the King's green; a pale mask with two lit eyes; a stone maul | 1.26 |
+| Keld | `figures/smith.vox` | broad; a plum dress with the sleeves rolled, a teal apron, a grey bun, a hammer | 1.17 |
+
+A figure's file is named for its content id, so the art check's coverage counts it. The King's content id is still
+`delve_stowe`; the story keeps every foe's key.
+
+**One face, one person.** A figure is one model, so its face is the same cubes in every pose. Each figure's poses are
+side by side in `art-runs/yard-delve/style/voxel/sheets/`.
+
+## 6. The verbs, each in the look
+
+| Verb | What the player sees |
+|---|---|
+| Gather | Ore, lampstone and bread on the run bar, each its own glyph. The harder way names what it pays: "+3 bluesilver". |
+| Dig | The run is the act's layer cut open: Wren in her own shaft, three ways on ringed, every other face shut rock. A dug cell is a block taken out. The fight's row is blocks of the place's stone, and one carries the seam. |
+| Craft | Keld at her forge by the door. A card's frame is its metal: wood, stone, bluesilver, lake-iron, roots-metal. |
+| Build | The house is blocks, with what was built on it standing beside its door. In a fight a wall, a lampstone or a cairn stands on its block. |
+| Survive the night | The meadow is a blue night under a round moon. A foe the lamp does not reach is dimmed and its intent is a shut eye; a lampstone stands by the row. |
+| Go deeper | Each place's colour is the next band of the wheel: green, teal, violet. The run's layer shows the next place's ink at its foot. |
+
+## 7. What belongs to one game, and how the models keep off it
+
+A world of blocks is a kind of game. One game's own creatures, characters, textures, interface, music and names are
+not (research.md, "Belongs to one game"). Every model and every prompt is held to this list.
+
+| The founder's own | Here |
+|---|---|
+| The square-headed box figure; box creatures with flat pixel faces | Heads are rounded masses of cubes with hair as its own mass; eyes, nose and cheeks are cubes in relief |
+| 16-pixel textures on every block | No texture anywhere: every block is one flat colour with its own small shade |
+| The grass block: a green top on brown dirt sides with a pixel fringe | Turf blocks are green through; under them is violet soil, then blue stone; no brown dirt |
+| Cube trees: square leaf blocks on a one-block trunk | Trees are round heaps of leaf cubes on a thin trunk |
+| Its creatures (the green four-legged stalker, the tall black teleporter, slimes, golems, zombies, skeletons, spiders) | Wolves, crawlers, hooded stone folk, a king: our own outlines and colours. The folk are tall and dark with lit eyes, so they keep a hood, a mask, a sash of green and a maul |
+| The square sun and moon; pixel clouds | A round moon; no clouds drawn |
+| A struck figure tinted red and knocked back; death by tipping onto its side in a puff of white smoke | A recoil pose with a wince; defeat is a pose of the figure's own: Wren sits down hard, the King goes to one knee, a beast comes apart at the joints |
+| The crack overlay on a block being mined; spinning drop cubes; the enchanting glint | None drawn |
+| First-person view; the hotbar; grey bevelled inventory slots; pixel lettering; rows of hearts and drumsticks; a block with a question mark | A side camera; flat dark chips and plates; a rounded sans; one health bar with a number; a shut eye for a hidden intent |
+| Its tool ladder in its colours; the cyan gem tier | Wood, stone, bluesilver (pale periwinkle), lake-iron (jade), roots-metal (rose); no cyan gem |
+| Torches; light levels as numbers | Lampstone blocks; lit and unlit |
+| Path-traced realistic block light | Flat face shading, corner darkening and fog |
+| Its place and item names | The story's own (its section 10) |
+
+## 8. The furniture
+
+Every part of a fight stands where the game's own layout puts it (`fightLayout` in
+`yard/games/delve/client/table.tsx`, ported into `compose/screens.py`).
+
+- **Intents**: a symbol and a number in a flat chip over the head. A falling pick-head is a hit (`6`, `4×2`), three
+  stones are Guard, a horn is the King's call, a shut eye is an intent the dark hides, and `in 1` stands over a told
+  arrival.
+- **Plates** under the feet: flat, a health bar with its number, Guard and statuses as chips.
+- **The row**: blocks of the place's lit stone, no keyline; laid cards stand in their blocks; the forecast's marks over
+  them; Work at the far end in Wren's mustard.
+- **A card**: its frame is its metal. Its rarity is a lozenge on the top edge for each step: one, two, three, and gold
+  on a rare card. Its width is pips at its foot. Then its name, its picture and its words.
+- **The run**: three ways on, each ringed on its face; the harder way's ring is rose, with "Harder" and what it pays by
+  name beside it; every other face is shut rock.
+- **The home**: its services in a row of buttons under the house, and Dig on.
+
+The cards' words on the composed screens are stand-ins for the mechanic stage's.
+
+## 9. Motion
+
+The pose plan is data, `yard/games/delve/style/poses.json`. A built pose is one `pose` block and one render, so every
+enemy is built in five poses, and a figure with a weapon adds a contact frame.
+
+| Pose | What it is | Who |
+|---|---|---|
+| idle | at rest, weight set; Wren holds her pick up across her body | everyone |
+| attack | the wind-up: Wren's pick high over her shoulder, the King's arm up as he calls, a wolf's lunge | every fighter |
+| contact | the blow landing: the blade or the maul down at a foe's chest height | Wren, a boss, the King's folk |
+| hit | knocked back; Wren's eyes swap for a wince, the King's eyes shut | every fighter |
+| recover | halfway back to idle | every fighter |
+| defeat | Wren sits down hard; the King goes to one knee, his crown slipped; a beast comes apart at the joints; the folk kneel and drop the maul | every fighter |
+
+The shell makes the rest in code: the walk, the lunge, the knock, the shake, a bystander's flinch and the idle bob. It
+shows stills; an in-between is one more pose and a render, never a tween.
+
+## 10. Tools, and how to make everything again
+
+The style uses the harness's own art tools and nothing else: `pnpm art:build` (`yard/tools/art/built/`) to render,
+`pnpm yard art check` (`yard/tools/art/check/`) to measure, and `yard/tools/art/codex_image.py` only for a picture
+painted over a render (section 12). A later art stage adds models and scenes to the built folder. It builds no new
+pipeline, no second renderer and no image route of its own.
+
+From the lane's `yard/` folder:
+
+```
+python3 ../art-runs/yard-delve/style/voxel/compose/world.py
+pnpm art:build --game delve
+python3 ../art-runs/yard-delve/style/voxel/compose/screens.py
+node ../art-runs/yard-delve/style/voxel/compose/refs.mts
+python3 ../art-runs/yard-delve/style/voxel/compose/test_screens.py
+pnpm yard art check ../art-runs/yard-delve/final/voxel --game delve
+pnpm yard art check ../art-runs/yard-delve/style/voxel/screens --game delve
+```
+
+| What | Where |
+|---|---|
+| The look, the palette, the figures | `yard/games/delve/art/built/voxel/look.json`, `palette.vox`, `figures/*.vox` |
+| The world's props and scenes | `yard/games/delve/art/built/voxel/props/`, `scenes/` (written by `compose/world.py`) |
+| The finals | `art-runs/yard-delve/final/voxel/` (44 pictures; raw in `raw/voxel/`, mattes in `matte/voxel/`) |
+| The composed screens and their masks | `art-runs/yard-delve/style/voxel/screens/`, `screens/masks/` |
+| The pose plan | `yard/games/delve/style/poses.json` |
+| The references | `docs/yard/delve/style/references.json` (written by `compose/refs.mts`) |
+| The art check's readings | `art-runs/yard-delve/style/voxel/measures/` |
+
+## 11. The measures
+
+The art check's own (`art-runs/yard-delve/style/voxel/measures/`). The references are 30 pictures of five voxel and
+toy-block games, as the research measured them; the founder and its spin-offs are left out.
+
+- **The cast, 30 pictures.** Red plus orange 3.7% (references 14.8%). Dominant hue blue. Near-black 8.3%. Chroma 30.4
+  (references 17.7 to 44.7). Strong colour 80.0%; the floor this sets is 76.3%.
+- **The plates, 5.** The busiest bare plate's figure band is 2.4% (the line 6.6%).
+- **The screens, 20.** Every screen holds 3.94 hues or more (the line 3.83) and is under its width's busy line; the
+  closest is the King's Stair fight with three crawlers, 12.0% at 1024 wide (the line 12.1%). Every one of 56 figures
+  keeps its outline (the weakest median 17.6, the line 14.5). Strong colour is 71% to 89% of a built screen, and
+  near-black at most 1.9%.
+- **Coverage** fails, as a style stage's does: 87 of the catalog's 132 keys have no model yet (17 enemies in 89
+  poses, 23 cards, 20 places).
+
+## 12. A painted picture, if one is ever needed
+
+Nothing here is painted. The image tool, given words alone, drew a square moon and pixel clouds, which are the
+founder's; given a built render as its reference, it held the look. So a painted picture is always a paint-over: build
+the scene from the models, render it, and pass the render to `yard/tools/art/codex_image.py` as the reference with the
+blocks below. The blocks name no game.
+
+### Core block
+
+```
+Style: a small lit diorama built entirely of small cubes. Every figure, rock, tree and patch of ground is made of cubes, each cube one flat colour with no texture, each block a shade lighter or darker than the next. Light falls from above and a little to the left; corners where cubes meet are a little darker; far things fade into the colour of the place's own air. Every figure and near object has a thin deep indigo outline (#2B295E). Cool grounds in strong clear colour: meadow green, night blue, cave teal, violet stone. Pale green-white glowing stones, glowing moss and bright ore are the only lights. No flame, no orange light, no black. Figures are chunky and round-headed, their eyes, nose and cheeks built as cubes in relief: no square heads and no faces drawn flat on a box. A round moon, never a square one; no clouds.
+```
+
+### Figure closing
+
+```
+Keep the figure exactly as the reference render shows it: the same cubes, colours, proportions and outline, the whole body in frame.
+```
+
+### Card closing
+
+```
+One subject large in the middle of the frame, on the ground of its place, as the reference render shows it. Few marks: broad faces of flat colour and regular joints.
+```
+
+### Object closing
+
+```
+One object at a shallow three-quarter view with its top and one side showing, as the reference render shows it, the same cubes and colours.
+```
+
+### Frame line for relics
+
+```
+A single object for a 2D game, about 60% of the canvas height, centred, seen from slightly above.
+```
+
+### Background line for sprites
+
+```
+Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.
+```
+
+### Background line for objects
+
+```
+Background: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.
+```
+
+### Background line for model sheets
+
+```
+Background: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.
+```
+
+### No-text line for pictures
+
+```
+The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature, no interface.
+```
+
+## Character colours
+
+How the style builds each figure, under the story's name for it. A painted picture takes the figure from its render;
+these lines say what must not drift.
+
+- **Wren**: small, a round head under a mop of dark indigo hair, a mustard work coat, a rose scarf with one tail, a sea-green pack with a pale bedroll, dark blue trousers and boots, a stone pick with a pale ash handle.
+- **The King**: the largest figure, a long moss-green mantle to the ground with shoulders broader than its skirt, a slate-blue stone face under a heavy brow with two pale gold lit eyes, a white beard to his belt with lilac roots grown through it, a crown of rough gold ore set with raw rose and white stones.
+- **Keld**: broad and stout, a plum dress with the sleeves rolled, a teal leather apron, grey hair in a bun, a hammer with a pale handle and a blue-grey head.
+- **Starving Wolf**: lean and long-legged with its ribs showing, lilac with a darker violet mane, frost along its back, pale lit eyes.
+- **Crawler**: low and wide, three pale rose shell segments on six legs, small sea-green lit eyes on feelers, a tuft of glowing green moss on its back.
+- **King's Folk**: tall and narrow, dark violet-grey stone, a hood and a sash of moss green, a pale mask with two pale gold lit eyes, a stone maul on a dark haft.
+
+## Pose words
+
+- **idle**: at rest, the weight set, the tool held clear of the ground.
+- **attack**: the wind-up, the tool or the arm raised high, the weight on the back foot.
+- **contact**: the blow landing, the arms out level, the tool down at chest height in front.
+- **hit**: knocked back, the head thrown back, the eyes shut.
+- **recover**: halfway back to rest.
+- **defeat**: down, the head bowed, the tool fallen; a beast flat with its parts come loose.
+
+## 13. Cost at the full count
+
+Nothing from the image plan. All 44 finals render in under a minute, and a change renders only what it touches.
+The cost is modelling.
+
+| Part | Made | Left | Cost each |
+|---|---|---|---|
+| A figure kind, all its poses | 6 | 13 enemy kinds, Tansy, Marl, the keepers | 45 to 160 lines, 20 to 40 minutes with looking |
+| A card picture | 5 | 18 | a prop of 10 to 20 lines and a scene, about 5 minutes |
+| A fight's place | 3 kinds | the catalog's 20 fights, as variants of the three | a variant is a seed and a few props |
+| A panel | 2 | the intro's other two, four seam cutscenes, the ending's house | a prop and a scene, 15 to 30 minutes |
+
+The rest of the game is about two working days of modelling.

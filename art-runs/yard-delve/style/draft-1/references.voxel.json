@@ -1,0 +1,2152 @@
+{
+ "game": "delve",
+ "method": "6fb7d8d6992a",
+ "named": {
+  "style": "the built treatment's references: voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)",
+  "quote": "Maybe we should have the characters look like the visual voxel style (the owner, LN48)"
+ },
+ "covers": {
+  "what": "30 pictures of 5 voxel and toy-block games, whole, as T1 measured them (docs/yard/delve/research/references/references.json)",
+  "crop": [
+   0,
+   1,
+   0,
+   1
+  ],
+  "sources": [
+   {
+    "file": "dragon-quest-builders-2/0",
+    "title": "Dragon Quest Builders 2, store screenshot 0 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 0,
+     "file": "ss_47cc0703debbb8c0ed66b96fea2e164af5c548a7"
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/1",
+    "title": "Dragon Quest Builders 2, store screenshot 1 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 1,
+     "file": "ss_d52a284f0afb2f56d88051870e8fc75aa31b12de"
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/2",
+    "title": "Dragon Quest Builders 2, store screenshot 2 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 2,
+     "file": "ss_1007a35a45f4109046398fe4d39bce2a5a7885c7"
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/3",
+    "title": "Dragon Quest Builders 2, store screenshot 3 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 3,
+     "file": "ss_317716627f3dfed40bcb1628274919527b2da0c0"
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/4",
+    "title": "Dragon Quest Builders 2, store screenshot 4 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 4,
+     "file": "ss_ecb633121e7451cd354b0cb7b29edf48da51cfc3"
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/5",
+    "title": "Dragon Quest Builders 2, store screenshot 5 (R14)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1072420,
+     "id": 5,
+     "file": "ss_b280692f08886dc01dacd7fe71661aeb5646c791"
+    }
+   },
+   {
+    "file": "cube-world/0",
+    "title": "Cube World, store screenshot 0 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 0,
+     "file": "ss_452f10f60d51b30a736daf98680e45da4fe2f872"
+    }
+   },
+   {
+    "file": "cube-world/1",
+    "title": "Cube World, store screenshot 1 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 1,
+     "file": "ss_98156101d5ea52e62420a3567505d3405db29429"
+    }
+   },
+   {
+    "file": "cube-world/2",
+    "title": "Cube World, store screenshot 2 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 2,
+     "file": "ss_b4ab5328b2ab7b7d09451fee1b273f36bfc9a788"
+    }
+   },
+   {
+    "file": "cube-world/3",
+    "title": "Cube World, store screenshot 3 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 3,
+     "file": "ss_7b04259be0c93fb71cd7c3875b221613c4a0f07b"
+    }
+   },
+   {
+    "file": "cube-world/4",
+    "title": "Cube World, store screenshot 4 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 4,
+     "file": "ss_28d16fa23b675a55baa61a28ecc2fbbacb142f19"
+    }
+   },
+   {
+    "file": "cube-world/5",
+    "title": "Cube World, store screenshot 5 (R16)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1128000,
+     "id": 5,
+     "file": "ss_b07d08398d84109918ba6384b80a17e3533a25a6"
+    }
+   },
+   {
+    "file": "trove/0",
+    "title": "Trove, store screenshot 0 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 0,
+     "file": "ss_58c0f25b023d15d56b9782b1d374b6ac3b5cf5ee"
+    }
+   },
+   {
+    "file": "trove/1",
+    "title": "Trove, store screenshot 1 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 1,
+     "file": "ss_518fb4ea0c748cf9b25537c8d686cfe874d79566"
+    }
+   },
+   {
+    "file": "trove/2",
+    "title": "Trove, store screenshot 2 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 2,
+     "file": "ss_d3281d2f6d4afe5d89c04d44cad3b475e145551a"
+    }
+   },
+   {
+    "file": "trove/3",
+    "title": "Trove, store screenshot 3 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 3,
+     "file": "ss_aaeceb5d727c11ab49b124b8055f413aa372c477"
+    }
+   },
+   {
+    "file": "trove/4",
+    "title": "Trove, store screenshot 4 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 4,
+     "file": "ss_441520e804edad74ac721fef41da8e4b2ef7bbbf"
+    }
+   },
+   {
+    "file": "trove/5",
+    "title": "Trove, store screenshot 5 (R17)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 304050,
+     "id": 5,
+     "file": "ss_b7c893fefa8b64e4fa8bd488f797696c5e5c9a6f"
+    }
+   },
+   {
+    "file": "lego-builders-journey/0",
+    "title": "LEGO Builder's Journey, store screenshot 0 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 0,
+     "file": "ss_d2d18046c32a1c8c3b6cdf0a3a5da0ce6ddc5d77"
+    }
+   },
+   {
+    "file": "lego-builders-journey/1",
+    "title": "LEGO Builder's Journey, store screenshot 1 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 1,
+     "file": "ss_c0ae405bdb3e3b63a696f5be32915923312b187e"
+    }
+   },
+   {
+    "file": "lego-builders-journey/2",
+    "title": "LEGO Builder's Journey, store screenshot 2 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 2,
+     "file": "ss_4b0fe94ef8fbe8702233de695e0f844d37e7ec19"
+    }
+   },
+   {
+    "file": "lego-builders-journey/3",
+    "title": "LEGO Builder's Journey, store screenshot 3 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 3,
+     "file": "ss_d677cdc1c17f414ff88586a818d743b5084ce28c"
+    }
+   },
+   {
+    "file": "lego-builders-journey/4",
+    "title": "LEGO Builder's Journey, store screenshot 4 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 4,
+     "file": "ss_18de4a74b39dd01da4e68630bd6255ba81c90879"
+    }
+   },
+   {
+    "file": "lego-builders-journey/5",
+    "title": "LEGO Builder's Journey, store screenshot 5 (R26)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": 1544360,
+     "id": 5,
+     "file": "ss_2951c77f46e4f23d95c154990eccd4b3bb706e7b"
+    }
+   },
+   {
+    "file": "veloren/0",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   },
+   {
+    "file": "veloren/1",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   },
+   {
+    "file": "veloren/2",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   },
+   {
+    "file": "veloren/3",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   },
+   {
+    "file": "veloren/4",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   },
+   {
+    "file": "veloren/5",
+    "title": "Veloren, store screenshot None (R71)",
+    "year": null,
+    "commons": "",
+    "store": {
+     "appid": null,
+     "id": null,
+     "file": null
+    }
+   }
+  ],
+  "measures": [
+   {
+    "file": "dragon-quest-builders-2/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0016,
+      "orange": 0.0368,
+      "yellow": 0.0097,
+      "lime": 0.3623,
+      "green": 0.0068,
+      "emerald": 0.0003,
+      "cyan": 0.0004,
+      "azure": 0.1812,
+      "blue": 0.0021,
+      "violet": 0.0002,
+      "magenta": 0.0004,
+      "rose": 0.0001
+     },
+     "saturated": 0.6019,
+     "muted": 0.1287,
+     "neutral": 0.2474,
+     "black": 0.0186,
+     "white": 0.0034,
+     "chroma": 31.96,
+     "L_mean": 55.32,
+     "top_band": "lime",
+     "top_band_share": 0.3623
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0032,
+      "orange": 0.2047,
+      "yellow": 0.027,
+      "lime": 0.0014,
+      "green": 0.0034,
+      "emerald": 0.0006,
+      "cyan": 0.0002,
+      "azure": 0.4249,
+      "blue": 0.0001,
+      "violet": 0.0002,
+      "magenta": 0.0002,
+      "rose": 0.0
+     },
+     "saturated": 0.6661,
+     "muted": 0.0426,
+     "neutral": 0.0478,
+     "black": 0.2431,
+     "white": 0.0004,
+     "chroma": 30.94,
+     "L_mean": 40.43,
+     "top_band": "azure",
+     "top_band_share": 0.4249
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0325,
+      "orange": 0.0611,
+      "yellow": 0.1869,
+      "lime": 0.009,
+      "green": 0.004,
+      "emerald": 0.0001,
+      "cyan": 0.0031,
+      "azure": 0.0361,
+      "blue": 0.0188,
+      "violet": 0.003,
+      "magenta": 0.0011,
+      "rose": 0.0009
+     },
+     "saturated": 0.3566,
+     "muted": 0.0648,
+     "neutral": 0.3261,
+     "black": 0.2509,
+     "white": 0.0016,
+     "chroma": 19.18,
+     "L_mean": 31.53,
+     "top_band": "yellow",
+     "top_band_share": 0.1869
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0009,
+      "orange": 0.0175,
+      "yellow": 0.0026,
+      "lime": 0.0008,
+      "green": 0.0021,
+      "emerald": 0.0007,
+      "cyan": 0.0001,
+      "azure": 0.1725,
+      "blue": 0.0176,
+      "violet": 0.0013,
+      "magenta": 0.0005,
+      "rose": 0.0001
+     },
+     "saturated": 0.2167,
+     "muted": 0.2919,
+     "neutral": 0.2065,
+     "black": 0.2846,
+     "white": 0.0003,
+     "chroma": 19.67,
+     "L_mean": 26.33,
+     "top_band": "azure",
+     "top_band_share": 0.1725
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.1077,
+      "orange": 0.06,
+      "yellow": 0.002,
+      "lime": 0.0001,
+      "green": 0.0001,
+      "emerald": 0.0004,
+      "cyan": 0.0036,
+      "azure": 0.0,
+      "blue": 0.0001,
+      "violet": 0.0017,
+      "magenta": 0.1391,
+      "rose": 0.0177
+     },
+     "saturated": 0.3327,
+     "muted": 0.044,
+     "neutral": 0.0083,
+     "black": 0.6132,
+     "white": 0.0018,
+     "chroma": 17.48,
+     "L_mean": 24.73,
+     "top_band": "magenta",
+     "top_band_share": 0.1391
+    }
+   },
+   {
+    "file": "dragon-quest-builders-2/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0002,
+      "orange": 0.0042,
+      "yellow": 0.0023,
+      "lime": 0.0005,
+      "green": 0.0071,
+      "emerald": 0.1311,
+      "cyan": 0.2746,
+      "azure": 0.5154,
+      "blue": 0.0007,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.9363,
+     "muted": 0.0381,
+     "neutral": 0.0207,
+     "black": 0.0036,
+     "white": 0.0014,
+     "chroma": 30.35,
+     "L_mean": 63.38,
+     "top_band": "azure",
+     "top_band_share": 0.5154
+    }
+   },
+   {
+    "file": "cube-world/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0997,
+      "orange": 0.0342,
+      "yellow": 0.0501,
+      "lime": 0.0217,
+      "green": 0.0227,
+      "emerald": 0.0027,
+      "cyan": 0.0061,
+      "azure": 0.0845,
+      "blue": 0.0256,
+      "violet": 0.0009,
+      "magenta": 0.0003,
+      "rose": 0.0015
+     },
+     "saturated": 0.3499,
+     "muted": 0.0173,
+     "neutral": 0.543,
+     "black": 0.0878,
+     "white": 0.002,
+     "chroma": 19.69,
+     "L_mean": 46.4,
+     "top_band": "red",
+     "top_band_share": 0.0997
+    }
+   },
+   {
+    "file": "cube-world/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0076,
+      "orange": 0.0391,
+      "yellow": 0.0213,
+      "lime": 0.0323,
+      "green": 0.2782,
+      "emerald": 0.0269,
+      "cyan": 0.0106,
+      "azure": 0.1842,
+      "blue": 0.0099,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0001
+     },
+     "saturated": 0.6104,
+     "muted": 0.0333,
+     "neutral": 0.0432,
+     "black": 0.3019,
+     "white": 0.0112,
+     "chroma": 44.63,
+     "L_mean": 41.55,
+     "top_band": "green",
+     "top_band_share": 0.2782
+    }
+   },
+   {
+    "file": "cube-world/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0423,
+      "orange": 0.4354,
+      "yellow": 0.2149,
+      "lime": 0.0332,
+      "green": 0.0525,
+      "emerald": 0.0054,
+      "cyan": 0.0008,
+      "azure": 0.0165,
+      "blue": 0.0003,
+      "violet": 0.0,
+      "magenta": 0.0001,
+      "rose": 0.0011
+     },
+     "saturated": 0.8024,
+     "muted": 0.0026,
+     "neutral": 0.0103,
+     "black": 0.1827,
+     "white": 0.002,
+     "chroma": 57.33,
+     "L_mean": 53.79,
+     "top_band": "orange",
+     "top_band_share": 0.4354
+    }
+   },
+   {
+    "file": "cube-world/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0155,
+      "orange": 0.165,
+      "yellow": 0.0157,
+      "lime": 0.1921,
+      "green": 0.049,
+      "emerald": 0.0014,
+      "cyan": 0.0018,
+      "azure": 0.001,
+      "blue": 0.0008,
+      "violet": 0.0005,
+      "magenta": 0.0001,
+      "rose": 0.0001
+     },
+     "saturated": 0.4429,
+     "muted": 0.0169,
+     "neutral": 0.0154,
+     "black": 0.5237,
+     "white": 0.0011,
+     "chroma": 30.41,
+     "L_mean": 25.3,
+     "top_band": "lime",
+     "top_band_share": 0.1921
+    }
+   },
+   {
+    "file": "cube-world/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0068,
+      "orange": 0.0907,
+      "yellow": 0.257,
+      "lime": 0.0132,
+      "green": 0.1196,
+      "emerald": 0.0264,
+      "cyan": 0.0047,
+      "azure": 0.1196,
+      "blue": 0.0102,
+      "violet": 0.0191,
+      "magenta": 0.0025,
+      "rose": 0.0027
+     },
+     "saturated": 0.6726,
+     "muted": 0.0229,
+     "neutral": 0.0407,
+     "black": 0.256,
+     "white": 0.0078,
+     "chroma": 40.47,
+     "L_mean": 49.49,
+     "top_band": "yellow",
+     "top_band_share": 0.257
+    }
+   },
+   {
+    "file": "cube-world/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0037,
+      "orange": 0.0127,
+      "yellow": 0.0355,
+      "lime": 0.0894,
+      "green": 0.3391,
+      "emerald": 0.0456,
+      "cyan": 0.0091,
+      "azure": 0.0454,
+      "blue": 0.0872,
+      "violet": 0.1039,
+      "magenta": 0.0053,
+      "rose": 0.0026
+     },
+     "saturated": 0.7795,
+     "muted": 0.095,
+     "neutral": 0.0298,
+     "black": 0.0944,
+     "white": 0.0013,
+     "chroma": 50.0,
+     "L_mean": 50.2,
+     "top_band": "green",
+     "top_band_share": 0.3391
+    }
+   },
+   {
+    "file": "trove/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0155,
+      "orange": 0.0174,
+      "yellow": 0.0528,
+      "lime": 0.0502,
+      "green": 0.0385,
+      "emerald": 0.0664,
+      "cyan": 0.1158,
+      "azure": 0.0036,
+      "blue": 0.0019,
+      "violet": 0.0006,
+      "magenta": 0.0027,
+      "rose": 0.0034
+     },
+     "saturated": 0.3688,
+     "muted": 0.3271,
+     "neutral": 0.077,
+     "black": 0.2175,
+     "white": 0.0095,
+     "chroma": 22.18,
+     "L_mean": 39.97,
+     "top_band": "cyan",
+     "top_band_share": 0.1158
+    }
+   },
+   {
+    "file": "trove/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0021,
+      "orange": 0.0385,
+      "yellow": 0.082,
+      "lime": 0.011,
+      "green": 0.0418,
+      "emerald": 0.0715,
+      "cyan": 0.2036,
+      "azure": 0.0088,
+      "blue": 0.0017,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.461,
+     "muted": 0.4708,
+     "neutral": 0.0415,
+     "black": 0.0176,
+     "white": 0.009,
+     "chroma": 24.89,
+     "L_mean": 41.36,
+     "top_band": "cyan",
+     "top_band_share": 0.2036
+    }
+   },
+   {
+    "file": "trove/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.076,
+      "orange": 0.0419,
+      "yellow": 0.0228,
+      "lime": 0.0792,
+      "green": 0.0024,
+      "emerald": 0.0022,
+      "cyan": 0.0388,
+      "azure": 0.165,
+      "blue": 0.1297,
+      "violet": 0.0434,
+      "magenta": 0.0028,
+      "rose": 0.0063
+     },
+     "saturated": 0.6106,
+     "muted": 0.1975,
+     "neutral": 0.0803,
+     "black": 0.1031,
+     "white": 0.0085,
+     "chroma": 25.21,
+     "L_mean": 42.84,
+     "top_band": "azure",
+     "top_band_share": 0.165
+    }
+   },
+   {
+    "file": "trove/3",
+    "colour": {
+     "pixels": 146944,
+     "bands": {
+      "red": 0.0205,
+      "orange": 0.1264,
+      "yellow": 0.0324,
+      "lime": 0.062,
+      "green": 0.0021,
+      "emerald": 0.0003,
+      "cyan": 0.0012,
+      "azure": 0.0279,
+      "blue": 0.1772,
+      "violet": 0.1181,
+      "magenta": 0.032,
+      "rose": 0.0137
+     },
+     "saturated": 0.6138,
+     "muted": 0.2048,
+     "neutral": 0.1594,
+     "black": 0.0171,
+     "white": 0.0048,
+     "chroma": 25.57,
+     "L_mean": 48.98,
+     "top_band": "blue",
+     "top_band_share": 0.1772
+    }
+   },
+   {
+    "file": "trove/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0179,
+      "orange": 0.0122,
+      "yellow": 0.0634,
+      "lime": 0.0049,
+      "green": 0.0012,
+      "emerald": 0.0077,
+      "cyan": 0.0378,
+      "azure": 0.2868,
+      "blue": 0.0909,
+      "violet": 0.0266,
+      "magenta": 0.0527,
+      "rose": 0.1012
+     },
+     "saturated": 0.7034,
+     "muted": 0.0771,
+     "neutral": 0.0199,
+     "black": 0.1444,
+     "white": 0.0551,
+     "chroma": 39.24,
+     "L_mean": 49.13,
+     "top_band": "azure",
+     "top_band_share": 0.2868
+    }
+   },
+   {
+    "file": "trove/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.003,
+      "orange": 0.0055,
+      "yellow": 0.0004,
+      "lime": 0.0012,
+      "green": 0.0075,
+      "emerald": 0.0115,
+      "cyan": 0.0183,
+      "azure": 0.326,
+      "blue": 0.0097,
+      "violet": 0.0016,
+      "magenta": 0.0008,
+      "rose": 0.006
+     },
+     "saturated": 0.3912,
+     "muted": 0.0457,
+     "neutral": 0.0143,
+     "black": 0.5443,
+     "white": 0.0044,
+     "chroma": 26.72,
+     "L_mean": 21.9,
+     "top_band": "azure",
+     "top_band_share": 0.326
+    }
+   },
+   {
+    "file": "lego-builders-journey/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0019,
+      "orange": 0.646,
+      "yellow": 0.0003,
+      "lime": 0.0,
+      "green": 0.0,
+      "emerald": 0.0,
+      "cyan": 0.0,
+      "azure": 0.0002,
+      "blue": 0.0007,
+      "violet": 0.0002,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.6493,
+     "muted": 0.3095,
+     "neutral": 0.0298,
+     "black": 0.0,
+     "white": 0.0114,
+     "chroma": 25.11,
+     "L_mean": 70.9,
+     "top_band": "orange",
+     "top_band_share": 0.646
+    }
+   },
+   {
+    "file": "lego-builders-journey/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0135,
+      "orange": 0.0633,
+      "yellow": 0.0023,
+      "lime": 0.0,
+      "green": 0.0,
+      "emerald": 0.0,
+      "cyan": 0.0,
+      "azure": 0.0047,
+      "blue": 0.7699,
+      "violet": 0.0084,
+      "magenta": 0.0019,
+      "rose": 0.003
+     },
+     "saturated": 0.867,
+     "muted": 0.0497,
+     "neutral": 0.0632,
+     "black": 0.0192,
+     "white": 0.0009,
+     "chroma": 35.96,
+     "L_mean": 41.31,
+     "top_band": "blue",
+     "top_band_share": 0.7699
+    }
+   },
+   {
+    "file": "lego-builders-journey/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0006,
+      "orange": 0.0291,
+      "yellow": 0.0484,
+      "lime": 0.2476,
+      "green": 0.5606,
+      "emerald": 0.0479,
+      "cyan": 0.0094,
+      "azure": 0.0053,
+      "blue": 0.0,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.9487,
+     "muted": 0.0228,
+     "neutral": 0.0283,
+     "black": 0.0002,
+     "white": 0.0001,
+     "chroma": 34.51,
+     "L_mean": 64.3,
+     "top_band": "green",
+     "top_band_share": 0.5606
+    }
+   },
+   {
+    "file": "lego-builders-journey/3",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0084,
+      "orange": 0.0554,
+      "yellow": 0.0017,
+      "lime": 0.0061,
+      "green": 0.0001,
+      "emerald": 0.0001,
+      "cyan": 0.0,
+      "azure": 0.0002,
+      "blue": 0.0,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0035
+     },
+     "saturated": 0.0754,
+     "muted": 0.7746,
+     "neutral": 0.0058,
+     "black": 0.144,
+     "white": 0.0002,
+     "chroma": 17.71,
+     "L_mean": 25.22,
+     "top_band": "orange",
+     "top_band_share": 0.0554
+    }
+   },
+   {
+    "file": "lego-builders-journey/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0001,
+      "orange": 0.048,
+      "yellow": 0.0253,
+      "lime": 0.0097,
+      "green": 0.0,
+      "emerald": 0.0,
+      "cyan": 0.0,
+      "azure": 0.0,
+      "blue": 0.0,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.0832,
+     "muted": 0.7606,
+     "neutral": 0.155,
+     "black": 0.001,
+     "white": 0.0003,
+     "chroma": 14.41,
+     "L_mean": 53.93,
+     "top_band": "orange",
+     "top_band_share": 0.048
+    }
+   },
+   {
+    "file": "lego-builders-journey/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0,
+      "orange": 0.086,
+      "yellow": 0.0418,
+      "lime": 0.5364,
+      "green": 0.0082,
+      "emerald": 0.0002,
+      "cyan": 0.0,
+      "azure": 0.0,
+      "blue": 0.0,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.6727,
+     "muted": 0.2731,
+     "neutral": 0.0002,
+     "black": 0.0541,
+     "white": 0.0,
+     "chroma": 23.74,
+     "L_mean": 34.19,
+     "top_band": "lime",
+     "top_band_share": 0.5364
+    }
+   },
+   {
+    "file": "veloren/0",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0008,
+      "orange": 0.647,
+      "yellow": 0.0057,
+      "lime": 0.0275,
+      "green": 0.0698,
+      "emerald": 0.0128,
+      "cyan": 0.0005,
+      "azure": 0.0017,
+      "blue": 0.0048,
+      "violet": 0.0008,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.7714,
+     "muted": 0.0515,
+     "neutral": 0.0069,
+     "black": 0.1702,
+     "white": 0.0,
+     "chroma": 27.67,
+     "L_mean": 43.14,
+     "top_band": "orange",
+     "top_band_share": 0.647
+    }
+   },
+   {
+    "file": "veloren/1",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0186,
+      "orange": 0.0095,
+      "yellow": 0.0001,
+      "lime": 0.0001,
+      "green": 0.0031,
+      "emerald": 0.0045,
+      "cyan": 0.0,
+      "azure": 0.0,
+      "blue": 0.0057,
+      "violet": 0.0008,
+      "magenta": 0.0,
+      "rose": 0.0001
+     },
+     "saturated": 0.0424,
+     "muted": 0.0275,
+     "neutral": 0.0066,
+     "black": 0.9236,
+     "white": 0.0,
+     "chroma": 10.65,
+     "L_mean": 6.59,
+     "top_band": "red",
+     "top_band_share": 0.0186
+    }
+   },
+   {
+    "file": "veloren/2",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0,
+      "orange": 0.6991,
+      "yellow": 0.0273,
+      "lime": 0.0001,
+      "green": 0.0,
+      "emerald": 0.0014,
+      "cyan": 0.0004,
+      "azure": 0.0018,
+      "blue": 0.0049,
+      "violet": 0.0008,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.7358,
+     "muted": 0.0241,
+     "neutral": 0.0051,
+     "black": 0.2349,
+     "white": 0.0,
+     "chroma": 45.25,
+     "L_mean": 43.71,
+     "top_band": "orange",
+     "top_band_share": 0.6991
+    }
+   },
+   {
+    "file": "veloren/3",
+    "colour": {
+     "pixels": 141824,
+     "bands": {
+      "red": 0.0003,
+      "orange": 0.141,
+      "yellow": 0.0992,
+      "lime": 0.2623,
+      "green": 0.0655,
+      "emerald": 0.0001,
+      "cyan": 0.0,
+      "azure": 0.0,
+      "blue": 0.0026,
+      "violet": 0.054,
+      "magenta": 0.0204,
+      "rose": 0.0003
+     },
+     "saturated": 0.6458,
+     "muted": 0.1703,
+     "neutral": 0.0822,
+     "black": 0.1016,
+     "white": 0.0,
+     "chroma": 34.03,
+     "L_mean": 44.94,
+     "top_band": "lime",
+     "top_band_share": 0.2623
+    }
+   },
+   {
+    "file": "veloren/4",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.006,
+      "orange": 0.006,
+      "yellow": 0.0179,
+      "lime": 0.06,
+      "green": 0.2342,
+      "emerald": 0.2478,
+      "cyan": 0.0001,
+      "azure": 0.0,
+      "blue": 0.0,
+      "violet": 0.0,
+      "magenta": 0.0,
+      "rose": 0.0
+     },
+     "saturated": 0.572,
+     "muted": 0.1164,
+     "neutral": 0.2546,
+     "black": 0.057,
+     "white": 0.0,
+     "chroma": 25.89,
+     "L_mean": 46.88,
+     "top_band": "emerald",
+     "top_band_share": 0.2478
+    }
+   },
+   {
+    "file": "veloren/5",
+    "colour": {
+     "pixels": 147456,
+     "bands": {
+      "red": 0.0105,
+      "orange": 0.0857,
+      "yellow": 0.0139,
+      "lime": 0.0187,
+      "green": 0.1147,
+      "emerald": 0.116,
+      "cyan": 0.0007,
+      "azure": 0.0179,
+      "blue": 0.0088,
+      "violet": 0.0,
+      "magenta": 0.0002,
+      "rose": 0.0007
+     },
+     "saturated": 0.3877,
+     "muted": 0.186,
+     "neutral": 0.1494,
+     "black": 0.2708,
+     "white": 0.006,
+     "chroma": 20.6,
+     "L_mean": 33.19,
+     "top_band": "emerald",
+     "top_band_share": 0.116
+    }
+   }
+  ]
+ },
+ "summary": {
+  "n": 30,
+  "bands": {
+   "red": {
+    "mean": 0.017246666666666664,
+    "p10": 0.00019000000000000004,
+    "median": 0.0063999999999999994,
+    "p90": 0.045670000000000044
+   },
+   "orange": {
+    "mean": 0.1306466666666667,
+    "p10": 0.009150000000000002,
+    "median": 0.051699999999999996,
+    "p90": 0.4564600000000003
+   },
+   "yellow": {
+    "mean": 0.04542333333333334,
+    "p10": 0.0015700000000000004,
+    "median": 0.024050000000000002,
+    "p90": 0.10797000000000012
+   },
+   "lime": {
+    "mean": 0.0711,
+    "p10": 0.0001,
+    "median": 0.01595,
+    "p90": 0.24907
+   },
+   "green": {
+    "mean": 0.06781,
+    "p10": 0.0,
+    "median": 0.0073,
+    "p90": 0.23860000000000006
+   },
+   "emerald": {
+    "mean": 0.027733333333333332,
+    "p10": 9.000000000000005e-05,
+    "median": 0.00245,
+    "p90": 0.07595000000000006
+   },
+   "cyan": {
+    "mean": 0.02472333333333333,
+    "p10": 0.0,
+    "median": 0.001,
+    "p90": 0.04650000000000011
+   },
+   "azure": {
+    "mean": 0.08770666666666666,
+    "p10": 0.0,
+    "median": 0.012650000000000002,
+    "p90": 0.29072000000000003
+   },
+   "blue": {
+    "mean": 0.046063333333333324,
+    "p10": 0.0,
+    "median": 0.0036999999999999997,
+    "p90": 0.09478000000000004
+   },
+   "violet": {
+    "mean": 0.012870000000000001,
+    "p10": 0.0,
+    "median": 0.0007,
+    "p90": 0.04446000000000001
+   },
+   "magenta": {
+    "mean": 0.00877,
+    "p10": 0.0,
+    "median": 0.0002,
+    "p90": 0.021560000000000017
+   },
+   "rose": {
+    "mean": 0.005503333333333333,
+    "p10": 0.0,
+    "median": 0.00019999999999999998,
+    "p90": 0.007040000000000011
+   }
+  },
+  "redOrange": {
+   "mean": 0.14789333333333332,
+   "p10": 0.01596,
+   "median": 0.0814,
+   "p90": 0.49471000000000026
+  },
+  "chroma": {
+   "mean": 29.048333333333332,
+   "p10": 17.687,
+   "median": 26.305,
+   "p90": 44.692
+  },
+  "saturated": {
+   "mean": 0.5456066666666666,
+   "p10": 0.20335000000000006,
+   "median": 0.6105,
+   "p90": 0.8088600000000001
+  }
+ },
+ "picked": {
+  "style": "print",
+  "batch": "final/print, the cast (the two model sheets, the figures and the bystander): draft-1's kept pictures, with the two sheets, the five idles and the bystander pulled again calm in round 3",
+  "n": 20,
+  "saturated": {
+   "mean": 0.7094,
+   "se": 0.0262,
+   "floor": 0.6571
+  },
+  "chroma": 29.187,
+  "redOrange": 0.013
+ },
+ "accepted": {
+  "what": "the first game's, carried until the owner accepts a screen of delve's: the plates of the screens the owner accepted: B2's cleared plates (\"that's fine\", 2026-12-03) and the kept style's plates, played since, as painted and as shown; edge share in the figure band (rows 430 to 880 of 1080, cover-cropped)",
+  "plates": [
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_alley",
+    "edgeBand": 0.0021
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_office",
+    "edgeBand": 0.0038
+   },
+   {
+    "batch": "style/B2/cleared/raw",
+    "file": "bg_rooftop",
+    "edgeBand": 0.0075
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0115
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.007
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0421
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.049
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0309
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0118
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.025
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0244
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0337
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0099
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0326
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.03
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0214
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0383
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0127
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0324
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0549
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0005
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0203
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0084
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0279
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0083
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0465
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0175
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.0349
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0152
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0645
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0213
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0034
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0655
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.012
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0059
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.021
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.024
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0239
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0198
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0323
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0251
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0618
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.01
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0197
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0106
+   },
+   {
+    "batch": "raw/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0121
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.1",
+    "edgeBand": 0.0109
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.2",
+    "edgeBand": 0.0062
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.act.3",
+    "edgeBand": 0.0227
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_clean_pair_of_hands",
+    "edgeBand": 0.0415
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.a_truck_off_pier_nine_act1",
+    "edgeBand": 0.0462
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ashworth_study",
+    "edgeBand": 0.0299
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.big_sals_back_office",
+    "edgeBand": 0.0113
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.chalk_on_the_water_tower",
+    "edgeBand": 0.0235
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.closing_time_at_the_anchor",
+    "edgeBand": 0.0224
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.coffee_in_the_jungle_act1",
+    "edgeBand": 0.0314
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.dips_on_the_trolley_act1",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.every_death_in_harrow",
+    "edgeBand": 0.0315
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.fulton_street_at_dawn",
+    "edgeBand": 0.0253
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.glass_plates",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.last_call_at_the_gilded_bell",
+    "edgeBand": 0.0375
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.night_court",
+    "edgeBand": 0.0123
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.ninth_street_shakedown",
+    "edgeBand": 0.0296
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.pour_night",
+    "edgeBand": 0.0516
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rats_in_the_coal_cellar_act1",
+    "edgeBand": 0.0003
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.rosa_hears_things",
+    "edgeBand": 0.0188
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.section_four",
+    "edgeBand": 0.0074
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.shell_game_act1",
+    "edgeBand": 0.0211
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sluice_gate_nine",
+    "edgeBand": 0.0266
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.smoke_over_tar_street",
+    "edgeBand": 0.0069
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.somebodys_been_in_her_room",
+    "edgeBand": 0.0456
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkin_writes_everything_down",
+    "edgeBand": 0.005
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.sorkins_vault",
+    "edgeBand": 0.0167
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.stop_press",
+    "edgeBand": 0.034
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_athenaeum_choir",
+    "edgeBand": 0.0146
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_civic_improvement_ball",
+    "edgeBand": 0.0634
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_deacons_furnace",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_gray_homburg",
+    "edgeBand": 0.0025
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_hill_account",
+    "edgeBand": 0.0648
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_jungle_under_the_viaduct",
+    "edgeBand": 0.0114
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ledger_cage",
+    "edgeBand": 0.0056
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_paddy_wagon_act1",
+    "edgeBand": 0.0225
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_ragmans_cart_act1",
+    "edgeBand": 0.0202
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_reading_room",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_roofs",
+    "edgeBand": 0.0233
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.the_school_on_cable_street",
+    "edgeBand": 0.0194
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.twelve_dollars_and_a_watch",
+    "edgeBand": 0.0298
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.two_drunks_swinging_act1",
+    "edgeBand": 0.0223
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.under_crown_hill",
+    "edgeBand": 0.0601
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.union_hall_thursday_night",
+    "edgeBand": 0.0103
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.case.wine_cellar",
+    "edgeBand": 0.0081
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.crown_hill",
+    "edgeBand": 0.0196
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.cut",
+    "edgeBand": 0.0186
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.flats",
+    "edgeBand": 0.0287
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.lantern_row",
+    "edgeBand": 0.0094
+   },
+   {
+    "batch": "final/B",
+    "file": "bg.district.narrows",
+    "edgeBand": 0.0117
+   }
+  ],
+  "edgeBandMax": 0.0655,
+  "screens": {
+   "what": "the first game's, carried until the owner accepts a composed screen of delve's: the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships",
+   "method": "07185bdac267",
+   "widths": [
+    1024,
+    1280,
+    1440,
+    1920,
+    2560
+   ],
+   "files": [
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared.jpg",
+     "sha256": "4a8eeaa5af87d0f80bd1efba3fd4d3cd2b8a8c0d41128dd5b3d1f901d75f027c",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.74,
+     "edgeBand": {
+      "1024": 0.1206,
+      "1280": 0.1143,
+      "1440": 0.1122,
+      "1920": 0.1055,
+      "2560": 0.1071
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_office.jpg",
+     "sha256": "419227e7794b1ff45a685a43728b988de320014d72e6324b3d52423e235df00f",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 3.83,
+     "edgeBand": {
+      "1024": 0.1129,
+      "1280": 0.1068,
+      "1440": 0.1049,
+      "1920": 0.0983,
+      "2560": 0.0999
+     }
+    },
+    {
+     "file": "art-runs/yard-noir/review/b-quiet/img/screen_cleared_rooftop.jpg",
+     "sha256": "bb13df2632bcb25ecc3291f0421188ba8b8a0a78ec7b95e29cf3b38ecc91db78",
+     "size": [
+      1920,
+      1080
+     ],
+     "hues": 5.38,
+     "edgeBand": {
+      "1024": 0.1144,
+      "1280": 0.1078,
+      "1440": 0.1057,
+      "1920": 0.099,
+      "2560": 0.1006
+     }
+    }
+   ],
+   "hues": 3.83,
+   "edgeBandAt": {
+    "1024": 0.1206,
+    "1280": 0.1143,
+    "1440": 0.1122,
+    "1920": 0.1055,
+    "2560": 0.1071
+   }
+  },
+  "outline": {
+   "what": "the picked print's figures on its composed screens (the style stage's round 2, art-runs/yard-delve/style/packet/screens/picked, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of delve's",
+   "method": "07185bdac267",
+   "dE": 10,
+   "median": 14.5,
+   "under": 0.146,
+   "figures": [
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/cross_section.1024x768.png",
+     "box": [
+      622,
+      302,
+      644,
+      363
+     ],
+     "median": 23.1,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/cross_section.1440x900.png",
+     "box": [
+      774,
+      362,
+      799,
+      434
+     ],
+     "median": 21.6,
+     "under": 0.005
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1024x768.png",
+     "box": [
+      167,
+      288,
+      242,
+      501
+     ],
+     "median": 49.6,
+     "under": 0.069
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1024x768.png",
+     "box": [
+      552,
+      252,
+      676,
+      501
+     ],
+     "median": 14.5,
+     "under": 0.118
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1440x900.png",
+     "box": [
+      235,
+      312,
+      341,
+      612
+     ],
+     "median": 54.3,
+     "under": 0.09
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_fell.1440x900.png",
+     "box": [
+      776,
+      262,
+      951,
+      612
+     ],
+     "median": 17.3,
+     "under": 0.146
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      139,
+      332,
+      209,
+      531
+     ],
+     "median": 46.4,
+     "under": 0.067
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      319,
+      403,
+      643,
+      531
+     ],
+     "median": 51.6,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1024x768.png",
+     "box": [
+      713,
+      311,
+      803,
+      531
+     ],
+     "median": 43.4,
+     "under": 0.056
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      195,
+      337,
+      294,
+      617
+     ],
+     "median": 52.6,
+     "under": 0.08
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      449,
+      437,
+      905,
+      616
+     ],
+     "median": 56.9,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_noon.1440x900.png",
+     "box": [
+      1002,
+      307,
+      1129,
+      617
+     ],
+     "median": 52.2,
+     "under": 0
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1024x768.png",
+     "box": [
+      167,
+      318,
+      242,
+      531
+     ],
+     "median": 44.7,
+     "under": 0.057
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1024x768.png",
+     "box": [
+      589,
+      296,
+      803,
+      531
+     ],
+     "median": 34.9,
+     "under": 0.006
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1440x900.png",
+     "box": [
+      235,
+      317,
+      341,
+      617
+     ],
+     "median": 50.7,
+     "under": 0.075
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/fight_salt.1440x900.png",
+     "box": [
+      829,
+      288,
+      1130,
+      617
+     ],
+     "median": 45.5,
+     "under": 0.095
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1024x768.png",
+     "box": [
+      393,
+      388,
+      593,
+      618
+     ],
+     "median": 44.1,
+     "under": 0.093
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1440x900.png",
+     "box": [
+      583,
+      454,
+      740,
+      724
+     ],
+     "median": 54.8,
+     "under": 0.088
+    },
+    {
+     "screen": "art-runs/yard-delve/style/packet/screens/picked/home.1440x900.png",
+     "box": [
+      750,
+      454,
+      846,
+      724
+     ],
+     "median": 49.7,
+     "under": 0.076
+    }
+   ]
+  }
+ },
+ "discarded": [
+  {
+   "style": "B-orange",
+   "why": "the first game's: the cleared batch, set aside at \"maybe a bit less orange--for whatever reason all of your designs are primarily orange/black\" (2026-12-03)",
+   "n": 87,
+   "redOrange": 0.6229,
+   "top": "red"
+  },
+  {
+   "style": "C",
+   "why": "the first game's: the Dark Deco cel batch, set aside when the owner took C back: \"I love the vibrancy of B I just wish it weren't so busy\" (2026-12-03)",
+   "n": 50,
+   "redOrange": 0.2415,
+   "top": "orange"
+  }
+ ]
+}
