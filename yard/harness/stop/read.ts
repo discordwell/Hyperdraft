@@ -247,7 +247,8 @@ function readAsOf(entries: readonly IntakeEntry[], rows: readonly LedgerRow[], r
     for (const id of e.rows) {
       const r = byId.get(id);
       if (r === undefined) continue;
-      const was = e.kind === "word" ? (e.before ?? "?").replace(/game:[a-z0-9-]+|every-game/g, (x) => scopeWords(x as LedgerRow["scope"])).replace("owner-number", "owner number").replace("philosophy", "design philosophy") : null;
+      // A row bound or rebound by `yard note --bind` says what held it before (nothing, for a row it wrote).
+      const was = e.kind === "word" ? (e.before ?? "?").replace(/game:[a-z0-9-]+|every-game/g, (x) => scopeWords(x as LedgerRow["scope"])).replace("owner-number", "owner number").replace("philosophy", "design philosophy") : e.kind === "bind" && e.before !== undefined && e.before !== "no row" ? `held by ${e.before}` : null;
       out.push(asRow(r, registry, was === null ? null : `was ${was}`));
     }
   }

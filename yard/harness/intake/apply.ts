@@ -8,7 +8,11 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
-import { MARKS, type LedgerRow, type Mark, parseRows } from "../ledger/schema.ts";
+import type { Registry } from "../checks/registry.ts";
+import { STAGES } from "../graph.ts";
+import { heldLine } from "../ledger/held.ts";
+import { HARNESS_UNIT, type Holder, MARKS, type LedgerRow, type Mark, parseRows, parseThen } from "../ledger/schema.ts";
+import { asksFile, readAsks } from "../run/asks.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal } from "../run/journal.ts";
 import { type Carry, briefHeld, writeCarry } from "./carry.ts";
@@ -45,7 +49,8 @@ export const intakeLog = (dir: string): string => join(dir, "intake.jsonl");
 
 export type IntakeEntry = {
   readonly at: string;
-  readonly kind: "message" | "word";
+  /** An owner's message read; one word that changed a reading; a row bound or rebound by `yard note --bind`. */
+  readonly kind: "message" | "word" | "bind";
   readonly judge?: string;
   readonly restate?: readonly string[];
   /** The rows made (or changed, for a word) from the owner's sentences. */
@@ -140,6 +145,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
       key: `intake-conflict|${m.at}|${i}`,
     })),
   );
+  fileCheckAsks(p.dir, rows, m.at);
   const entry: IntakeEntry = { at: m.at, kind: "message", judge: result.judge, restate: result.restate, rows: rows.map((r) => r.id), fixes, conflicts: result.conflicts };
   appendFileSync(intakeLog(p.dir), `${JSON.stringify(entry)}\n`);
   appendJournal(p.dir, [{ at: m.at, key: `intake|${m.at}`, event: "note", what: "intake", rows: entry.rows, fixes }]);
@@ -203,3 +209,108 @@ export function applyWord(line: string, p: Places, at: string, games: readonly s
 }
 
 const markName = (m: Mark) => (m === "owner-number" ? "an owner number" : m === "philosophy" ? "design philosophy" : `${/^[aeiou]/.test(m) ? "an" : "a"} ${m}`);
+
+// ---- a row waits on a check: the harness is asked (T1-census-holders, 2026-12-10) ----------------------------------
+
+/**
+ * A row intake binds to a check that is not written yet waits on the harness, the one writer of checks (2.3, a
+ * `harness:` stage), never on the game's stage it bears on: the third game's three census rows waited on T1, which
+ * writes no check, and stayed pending after it, as the second game's LN4 had. Each such row is an ask to the harness
+ * in the run's asks.jsonl: write the check for every game, or bind the row to a holder that exists
+ * (`pnpm yard note --bind`). Run twice, it asks once.
+ */
+export function fileCheckAsks(dir: string, rows: readonly LedgerRow[], at: string): readonly string[] {
+  const have = new Set(readAsks(dir).map((a) => a.id));
+  const lines: string[] = [];
+  for (const r of rows) {
+    if (r.holder.kind !== "pending" || r.holder.unit !== HARNESS_UNIT) continue;
+    const then = parseThen(r.holder.then);
+    if (then.kind !== "check") continue;
+    const id = `${r.id}-holder`;
+    if (have.has(id)) continue;
+    have.add(id);
+    lines.push(JSON.stringify({ id, from: "intake", to: "harness", what: `Row ${r.id} ("${r.rule}") waits on ${then.cls} check ${then.id}, which no check holds yet. Write it for every game (a check that holds a game's rows sets gameRows), or bind the row to a holder that exists: pnpm yard note --game <game> --bind ${r.id} --held "<holder>".`, path: "yard/harness/ledger/rows.json", status: "open", at }));
+  }
+  if (lines.length > 0) appendFileSync(asksFile(dir), `${lines.join("\n")}\n`);
+  return lines;
+}
+
+// ---- a late note bound in the ledger: `yard note --bind` (T1-ln12-rows, 2026-12-10) ---------------------------------
+
+export type BindInput = {
+  /** A late note's id (LN12), or a part of one (LN12-licence): the note itself must be in the run's late-notes.md. */
+  readonly id: string;
+  readonly game: string;
+  readonly at: string;
+  readonly held: Holder;
+  /** Its mark; a new row takes its note's when none is given, and a row rebound keeps its own. */
+  readonly mark?: Mark;
+  /** Its rule, one sentence; a new row of a whole note takes the note's. */
+  readonly rule?: string;
+  /** The stages whose briefs carry a row held by a brief line; by default the stage its note is placed at, else every. */
+  readonly carry?: readonly string[];
+};
+
+export type BindOut = { readonly row: LedgerRow; readonly before: LedgerRow | null; readonly carry: readonly string[] | "every" | null };
+
+/** The notes a row id may belong to, longest first: the id itself, then the id before each "-<part>" ("LN12-send-up": LN12-send-up, LN12-send, LN12). */
+const noteOf = (id: string): readonly string[] => [id, ...[...id.matchAll(/-/g)].map((m) => id.slice(0, m.index)).reverse()];
+
+/**
+ * Writes a late note's row in the ledger, or rebinds a row that is there: its holder, and its mark and rule where given.
+ * Refused, with nothing written: a row whose note is not in the run's late notes, a holder the ledger would not read
+ * (1.5's table: a loose row never gets a gate, an example no check), and a check that is not registered or holds no
+ * game's rows. A brief line's stages are written to carry.json. Journaled, and recorded in intake.jsonl for the stop
+ * page's "Read as". Run twice with the same words, the second changes nothing.
+ */
+export function bindRow(input: BindInput, p: Places, registry: Registry): BindOut {
+  const { raw, rows } = readLedger(p.ledger);
+  const notes = readLateNotes(p.dir);
+  const note = noteOf(input.id).map((id) => notes.find((n) => n.id === id)).find((n) => n !== undefined);
+  const i = rows.findIndex((r) => r.id === input.id);
+  const before = i < 0 ? null : rows[i]!;
+  if (note === undefined && before === null) throw new Error(`no late note ${noteOf(input.id).at(-1)} in ${p.dir}/late-notes.md and no row ${input.id} in the ledger`);
+  if (before !== null && before.scope !== `game:${input.game}`) throw new Error(`${input.id} is a row of ${before.scope}, not of game:${input.game}`);
+  const mark = input.mark ?? before?.mark ?? (MARKS.find((m) => m === note?.mark) as Mark | undefined);
+  if (mark === undefined) throw new Error(`${input.id} has no mark: give --mark (${MARKS.join(", ")})`);
+  const rule = input.rule ?? before?.rule ?? (note !== undefined && note.id === input.id ? note.rule : undefined);
+  if (rule === undefined) throw new Error(`${input.id} is a part of ${note?.id}: give its own rule, one sentence`);
+  const row: LedgerRow = {
+    id: input.id,
+    date: before?.date ?? note!.at.slice(0, 10),
+    quote: before?.quote ?? note?.quote ?? "",
+    rule,
+    mark,
+    binding: mark === before?.mark ? before.binding : bindingOf(mark),
+    scope: `game:${input.game}`,
+    holder: input.held,
+    proposed: before?.proposed ?? [],
+  };
+  const wrong = forbidden(row);
+  if (wrong.length > 0) throw new Error(`${input.id}: ${wrong.join("; ")}`);
+  const next = i < 0 ? [...raw, row] : raw.map((r, k) => (k === i ? (row as unknown as Record<string, unknown>) : r));
+  const parsed = parseRows(next);
+  if (parsed.faults.length > 0) throw new Error(`${input.id} does not read: ${parsed.faults.join("; ")}`);
+  const held = input.held;
+  if (held.kind === "check") {
+    const c = registry.checks.get(held.id);
+    if (c === undefined) throw new Error(`no check ${held.id} is registered (${[...registry.checks.keys()].filter((k) => k.split(".")[0] === held.id.split(".")[0]).join(", ") || "none of its group"})`);
+    if (c.gameRows !== true && !c.rows.includes(input.id)) throw new Error(`check ${c.id} holds no game's rows (Check.gameRows) and does not name ${input.id}`);
+    if (c.cls === "gate" && row.binding === "loose") throw new Error(`${input.id} is loose, and ${c.id} is a gate: a loose row never gets a gate (DESIGN 1.5)`);
+  }
+  if (held.kind === "pending" && held.unit !== HARNESS_UNIT && STAGES.some((s) => s.id === held.unit) && parseThen(held.then).kind === "check")
+    throw new Error(`a stage of a game writes no check: ${input.id} cannot wait on ${held.unit} for one; write pending:harness, or a holder that exists`);
+  const same = before !== null && JSON.stringify(before) === JSON.stringify(row);
+  let carry: readonly string[] | "every" | null = null;
+  if (row.holder.kind === "brief") {
+    carry = input.carry !== undefined && input.carry.length > 0 ? input.carry : note?.placed && STAGES.some((s) => s.id === note.placed) ? [note.placed] : "every";
+    writeCarry({ [row.id]: carry }, p.carry);
+  }
+  if (!same) {
+    writeLedger(p.ledger, next);
+    const entry: IntakeEntry = { at: input.at, kind: "bind", rows: [row.id], before: before === null ? "no row" : heldLine(before.holder), after: heldLine(row.holder) };
+    appendFileSync(intakeLog(p.dir), `${JSON.stringify(entry)}\n`);
+    appendJournal(p.dir, [{ at: input.at, key: `bind|${row.id}|${input.at}`, event: "note", what: before === null ? "bound in the ledger" : "rebound in the ledger", row: row.id, holder: heldLine(row.holder), ...(before === null ? {} : { before: heldLine(before.holder) }) }]);
+  }
+  return { row, before, carry };
+}

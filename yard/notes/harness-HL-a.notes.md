@@ -33,3 +33,9 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
   The names and entries checks pass beast's words (113 runs, the scaffold pack) and fail planted MrBeast, Beast Games,
   Feastables, SCP-173 (both lists), SCP-999/096 unsettled, SCP-9999 not in the file; "the Beast" passes.
 - Next: item 3, the ledger (yard note writes a row; intake's census holders; Check.gameRows already in).
+- Item 3 done: yard note --mark --held writes the row; --bind writes/rebinds a note's (or a part's) row; intake's
+  check holders wait on `harness` with an ask (fileCheckAsks), never on a game stage; ledger check lists rows stuck on
+  a game stage for a check (LN1-3 delve; LN6, 8, 9, 10, 11 beast) without failing; Check.gameRows lets
+  research.names/entries hold LN12-send-up/licence. Commands for the trunk: scratchpad bind-beast.sh, tried on a copy of
+  the trunk's runs/beast with this worktree's rows.json (restored after): ledger check ok, beast's stuck list empty,
+  run twice changes nothing.

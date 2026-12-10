@@ -269,7 +269,10 @@ strongest model.
    message.
 4. **Bind.** Each row gets its holder by the table in 1.5.
 5. **Append to the late-notes file.** `pnpm yard note apply` writes the rows
-   to the ledger and appends them to `yard/runs/<game>/late-notes.md`.
+   to the ledger and appends them to `yard/runs/<game>/late-notes.md`. A row
+   held by a check that is not written yet waits on the harness, the one
+   writer of checks, and intake files an ask to it; it never waits on the
+   game's stage it bears on, which writes no check.
 6. **Sweep.** Each new or changed check runs over the whole game at trunk,
    now. Where a gate fails, that is a fix item for the lane that owns the
    place. A census makes a list and nothing else: only the instance the owner
@@ -343,6 +346,20 @@ kinds, each with a yes or no and no fair exception:
    picture of its own.
 5. An unhedged owner number.
 6. Machine hygiene.
+
+**A note the session or a maintainer writes is a row too.** `pnpm yard note`
+with a mark writes the row to the ledger with the holder `--held` names, and
+`pnpm yard note --bind <row>` writes the row of a note already in the file, or
+of a part of one, or rebinds a row. A note with no mark is a note alone, and
+the command says that nothing holds it once its stage has taken it. The third
+game's LN12, a maintainer's note in four parts, had no row (2026-12-10).
+
+**A census of one game's row.** The harness writes no check for one game, so a
+row that only a census of that game would hold is held by the brief line of
+the stages it bears on, with what shows it was followed, or by a judge, said
+plainly: the judge's seats are named in the holder, and the stop page lists
+the row under "Not measured". A check written for every game may hold a
+game's rows (`gameRows`): the research checks do (6.9).
 
 A loose row never gets a gate, whatever intake thinks. A kept row outside the
 six kinds gets a census and the departure rule. Sections 3, 6 and 7 class
@@ -492,7 +509,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | Stage | Writes | Shape | Gate | A failure goes to |
 |---|---|---|---|---|
 | T0 intake | The game folder from the scaffold, `brief.md`, `run.json`, the art folder's ignore and LFS lines | The session, `yard new` | `selftest` at data level; the scaffold's pack passes `pnpm game`; the disk plan fits (2.5); a test picture is an LFS pointer; the theme read against every-game rows | A harness fix stage, after which `selftest` and `backtest` run (2.3) |
-| T1 research | The briefs this theme lacks. 40 real references as a source list with their hue, chroma and edge measures. The parity table if the theme names another reference game. Every reference figure carries its population (3.4). | Writers ‖ (at most 8 fetching), a verifier each | Every claim tagged read, counted, inferred or judged. With no stops, fewer than 40 references is a failure. | One round of gap briefs |
+| T1 research | The briefs this theme lacks. 40 real references as a source list with their hue, chroma and edge measures. The parity table if the theme names another reference game. Every reference figure carries its population (3.4). | Writers ‖ (at most 8 fetching), a verifier each | `research.tags`: every claim tagged read, counted, inferred or judged, every citation resolved, no source named by an address, and 40 references measured with none failed, with stops or without (6.9). | One round of gap briefs |
 | T2 story, cast and world | `story.ts`: the outline, the spine, the villain, each boss's reason, the cast with wants, the collectible, the seams. The home, the map, the services, the screen list. | `several`: 5 drafts, 3 judges (raised from 2 on 2026-12-08: the hook is what everything is built on) | The outline's story checks (6.2): the gates for any story, and each default of method taken or dropped with a reason. The screen list against the parity table (6.6). The referee's owner table has no "contradicted" row. | Revise twice, then new drafts once |
 | T3 mechanic | The mechanic's synthesis, with the plan as a section of its own (T4 writes it as data, `bible/plan.ts`): the defining mechanic, its promises, the forks, the growth systems, the risk resource, the statuses, the archetype tags, and whether the mechanic alone can finish an encounter. Its inputs are T2's outline and T6's pick (L13). | `several`: 5 drafts with a worked encounter (raised from 3 on 2026-12-08: the mechanic is the game, and blind drafts from one brief converge, so a late note may give each seat a different scarce thing to start from) | The module's contract fits (6.1). Three or more growth systems (L9). The risk module writes none of the defining module's state and bills at a later turn's start (L62). | As T2 |
 | T4 mechanic in text | `bible/plan.ts`, where the checks read the plan; the module behind the slot, a probe pack of 25 cards at draft numbers, examples | `build` | `pnpm game`; tier 0; an example for every promise; every deliberate break caught | T3, once |
@@ -1639,6 +1656,41 @@ Why a gate at F6 alone, and a list before it:
 - **The list at T7 is BRIEF 5.21's "held to it before its first build is
   shown".** The slice's fixer works from it, and its count stands on stop 1's
   page among the open items. No stop waits for the owner (5.20).
+
+### 6.9 The research, and the lists every later stage is held to
+
+The research tools are one copy, `yard/tools/research`, run on a game's own
+folder, `<docs>/research`. Nothing in them names a game: the reader map is
+research.md's table of short names and files, the game's own words are
+`belongs/own.txt`, and the entries rule is the game's entries file.
+
+- **`research.tags` gates T1.** `tags.py` reads research.md's numbered sections
+  and every reader file its table names. Every claim carries a tag, and a
+  sentence after a block's last tag is listed. Every citation resolves, and no
+  source is named by an address. The measured references
+  (`references/references.json`) number at least the limit
+  `research.references`, with no picture failed. Before, the session judged
+  this gate by hand, and a run with stops read the number as asked rather than
+  as a bar.
+- **`research.names` and `research.entries`** hold the game's words to its
+  lists. The words are those of the bible, the pack, the wiki and the client:
+  string literals and JSX text, JSON string values and Markdown paragraphs,
+  with comments, tests and settings left out. A name on the list of what
+  belongs to one work (`belongs/*.json`) is a hit, given with the row's "use
+  instead"; the hero's own word passes, since no row may list it. An entry the
+  entries file (`entries/entries.json`) lacks or marks other than usable is a
+  hit. A game with no list or no entries file is not asked.
+- **Where they gate.** The `-list` checks list the hits at every stage that
+  writes those words, from T2 to F5. The checks themselves gate at F6. A hit
+  is a fact, but the list it is read against is a judgment: a reader chose
+  each row and its match strings, and an unsettled entry waits on the owner's
+  reading. A gate at every stage would send fixers to rename what a common
+  word caught, or to drop what the owner may yet settle, which is writing to a
+  check (6.8). The names change until the end, and F6 holds them at one head,
+  where a hit costs one rename, once, after every stop page has shown the list.
+- **When T1 ends** its gate records the measured references for the art check
+  (`yard/tools/art/check/references/<game>.json`, `record.ts`), so the style
+  stage reads the game's own.
 
 ## 7. Art, audio and the client
 
