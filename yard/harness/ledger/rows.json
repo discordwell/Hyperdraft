@@ -3105,8 +3105,8 @@
     "scope": "every-game",
     "holder": {
       "kind": "default",
-      "path": "harness/cmd/direction.ts",
-      "example": "the asked step and one beyond, both served"
+      "path": "packages/shell/src/stage/director.ts",
+      "example": "the shell's fight stage draws every figure of every game breathing at rest, stepping out to strike and recoiling from a blow (stage/director.ts, app.ts, actors.ts)"
     },
     "proposed": []
   },
