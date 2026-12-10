@@ -279,22 +279,27 @@ function clearOfFighters(layout: EncounterLayout, waiting: StageWaiting[], spots
     const tall = Math.max(...stood.map((x) => x.s.height));
     const pad = HALF_W * tall;
     const want = group.reduce((sum, { w }) => sum + w.feet.x, 0) / group.length;
-    // The free stretches between the fighters; in each the group fits half a figure apart, or closer down to a quarter.
-    const edges = [...fighters, ...bystanders].sort((a, b) => a[0] - b[0]);
-    const free: [number, number][] = [];
-    let from = left;
-    for (const [a, b] of edges) {
-      if (a > from) free.push([from, a]);
-      from = Math.max(from, b);
-    }
-    if (from < right) free.push([from, right]);
     const gaps = Math.max(1, stood.length - 1);
-    const fits = free.flatMap(([a, b]) => {
-      const spread = stood.length === 1 ? 0 : Math.min(0.36 * tall, (b - a - 2 * pad) / gaps);
-      if (b - a < 2 * pad || (stood.length > 1 && spread < 0.24 * tall)) return [];
-      const half = ((stood.length - 1) * spread) / 2 + pad;
-      return [{ x: Math.max(a + half, Math.min(b - half, want)), spread }];
-    });
+    // The free stretches between what it must stand clear of; in each the group fits half a figure apart, or closer
+    // down to a quarter. Clear of the bystanders too where it can be, else as before, clear of the fighters alone.
+    const fitsAmong = (blocks: readonly (readonly [number, number])[]) => {
+      const edges = [...blocks].sort((a, b) => a[0] - b[0]);
+      const free: [number, number][] = [];
+      let from = left;
+      for (const [a, b] of edges) {
+        if (a > from) free.push([from, a]);
+        from = Math.max(from, b);
+      }
+      if (from < right) free.push([from, right]);
+      return free.flatMap(([a, b]) => {
+        const spread = stood.length === 1 ? 0 : Math.min(0.36 * tall, (b - a - 2 * pad) / gaps);
+        if (b - a < 2 * pad || (stood.length > 1 && spread < 0.24 * tall)) return [];
+        const half = ((stood.length - 1) * spread) / 2 + pad;
+        return [{ x: Math.max(a + half, Math.min(b - half, want)), spread }];
+      });
+    };
+    const clear = fitsAmong([...fighters, ...bystanders]);
+    const fits = clear.length > 0 ? clear : fitsAmong(fighters);
     if (fits.length === 0) continue;
     const at = fits.reduce((best, c) => (Math.abs(c.x - want) < Math.abs(best.x - want) ? c : best));
     const offs = stood.map((_, n) => (n - (stood.length - 1) / 2) * at.spread);
