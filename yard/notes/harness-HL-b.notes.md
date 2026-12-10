@@ -34,3 +34,13 @@ Branch `yard-hl-b`, cut from the trunk at `add76bcef`. Owns `packages/shell` (sr
     no fade, a moved figure's parts faded in 160 ms of stage time), at most 2500 ms; at off a fall is not waited for.
   - A foe coming home from a blow when the row closes up now walks straight to its new place (`homeTo`).
   - test/stage/rest-walk.test.ts: red without the hold and without homeTo, green after; shell suite 292 green.
+- Items 3 and 4 done (bench and stub, headless Chromium):
+  - wide card: the bench's fight-bench frame never stood a wide card (no cost-2 card in the starter deck); now it makes
+    a hand card the content's first cost-2 card. Before: a laid Heavy (266x178) at 11 px, its window 95 px (cut from
+    126), its text box 252x31; a laid Strike/Guard (128x178) at 16 px. After: the window is capped at a 3:4 face's
+    of its height (57 px), text box 252x69, 16 px, at 1024 and 1440. `wide-card.spec` red on the old Card, green after.
+  - names: scratch glyph text on the scaffold's faces (restored). Before: names 7.91 px at 1024 and 1440 (floor 8),
+    7.41 at 1280x720 (7.5), 9.49 at 1920 (9.5), 12.65 at 2560 (13). After: at least 11 design px (10.31 at 1280x720,
+    13.2 at 1920, 17.6 at 2560); a face whose names under the glyphs fit at no size writes each name after its glyph,
+    at the text's size (`data-names="after"`), shown with ten glyphs on a Strike. `names.spec` red on 0.62 em at all
+    five sizes, green after; it passes on the stub's own pages (chips' names).
