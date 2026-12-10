@@ -1496,6 +1496,44 @@ The maintainer's reading:
   called the text intro fine two messages earlier; this is the wish behind
   that). They are painted while the image plan lasts.
 
+### 5.25 The owner: the second game should be more of a block world (2026-12-10)
+
+Sent while 5.24 was being acted on:
+
+> Also I kind of thought this would be more like Minecraft. Maybe we should
+> have the characters look like the visual voxel style. I don't know what the
+> best way to do that would be. You have to render them in Blender or
+> something. It's like a decent roguelike. I just expected more Minecraft
+> reference and less like, "Oh you're underground and chasing down the sun."
+
+The maintainer's reading:
+
+- **The mechanic stands** ("a decent roguelike"); the theme and the look are
+  redone. The game he expected is the block-world sandbox itself: gather,
+  mine, craft, build, last the night, go deeper for better ore. The folk tale
+  of a buried sun goes, or shrinks to a line.
+- **The figures and the world are voxel-built**: models made of cubes,
+  rendered to pictures (Blender is on the machine), not painted. This also
+  frees the game's art from the image plan that may end on 2026-12-12.
+- **I had read the theme too far the other way.** The run's earlier rule
+  (late note LN9) forbade any creature built from boxes and the words blocky
+  and voxel, as one game's signature. A voxel look is a kind of game, not one
+  game's property, and that rule is withdrawn.
+- **The line that stays.** Nothing is taken that belongs to Minecraft itself:
+  its name, its creatures and characters (no creeper, no Steve), its
+  textures, its interface's look, its music, its place and item names where
+  they are its own. The game is unmistakably of its kind and is its own game:
+  its own creatures, names and blocks. He was told this line plainly.
+- **How it is done.** Through the harness: the run steps back to the story
+  stage and the style stage with these words, and the stages after them go
+  round again on what changed, keeping the mechanic. The harness lacked two
+  things, which are built first: a way for the owner's words at a stop to
+  send a run back to a named stage, and an art route that builds pictures
+  from models and renders them.
+- **The step and one beyond (5.16).** The style stage's treatments are his
+  asked step (voxel figures on the present world) and one beyond (the whole
+  screen voxel-built: ground, course, cards' pictures), both shown.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
