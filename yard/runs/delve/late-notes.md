@@ -488,3 +488,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Act 3 is read on people's runs as well as the sim's: the owner's five Hard runs are in the session's worktree under yard/playtests/runlogs (untracked), read with YARD_HUMAN_RUNS; no shipped sim player reaches Act 3 on this game.
 - mark: instruction, kept
 - placed: A2
+
+## LN60
+
+- at: 2026-12-10T07:59:43.628Z
+- by: maintainer
+- rule: For this round's draft by the other model family only: its codex run shared its scratch files (codex-events.jsonl, codex-last.md, codex-exit.txt, codex-stderr.log, codex-start.txt in the session scratchpad) with another game's codex draft that started two minutes earlier and ended at 01:58 local. An exit file or a last message seen around then was the other run's. Take the run as ended only by its own process id and its own thread's turn.completed; read only its own thread's lines, or its own session rollout; a draft that speaks of another game is not filed. Scratch files carry the prefix delve-T6-r4- from here on.
+- mark: instruction, kept
+- placed: T6

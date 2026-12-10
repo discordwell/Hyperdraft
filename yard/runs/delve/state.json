@@ -119,18 +119,18 @@
       }
     },
     "T6": {
-      "status": "running",
+      "status": "ready",
       "round": 4,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN48): More of a block world: the theme and the look are redone as the block-world sandbox, built of cubes and rendered; the mechanic stands",
       "work": [
         "several",
         "job"
       ],
-      "run": "wf_51da7084-0b8",
+      "run": null,
       "started": "2026-12-10T07:44:46.753Z",
-      "progress": "2026-12-10T07:44:46.753Z",
+      "progress": "2026-12-10T09:57:17.609Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
