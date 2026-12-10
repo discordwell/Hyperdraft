@@ -67,3 +67,19 @@ Set aside:
   before the merge; the copies removed. A run whose commit is missing or built dirty is said so with what its record says.
 - Tests: balance.test.ts "a run this build cannot replay" records on the committed head, reads it with another pack, and
   reads it on the head's copy; a made-up commit is refused with the record's words.
+
+## Item 3: checks built and rows closed
+
+- engine.promise-examples (L26; gate T4 A1 A3; plant engine.promise-unshown): delve pass (27 promises after the trunk's
+  T4 r3), first game / stub / stub-map / beast blind (no plan). Its `needs` first said "promise 7": the brief suite's
+  "restates no number" caught it; reworded.
+- engine.text-from-data (L52; gate A1 A3; plant engine.card-text-authored): every game passes.
+- L42 to the core's default (encounter.ts: a lost fight ends the run). Its carry entry dropped: intake's apply.test
+  holds that only brief- or check-held rows are carried.
+- Left: one line each in harness-HP-c.md, ordered by the next live stage (T4 L114 first).
+- The trunk at 507ba8764 fails typecheck in games/delve/client (op "follow" removed by delve T4 r3): the delve graphics
+  lane's; reported, not touched.
+
+## Item 4
+
+- The SKILL.md row for "He says he played" is in harness-HP-c.md for the checker (the file is not this unit's).
