@@ -6,10 +6,8 @@
 // on the second game's hall at 1024, Pick and Drive Home read 0% shown where about 80% showed. A fan in overlapping
 // wrappers must read shown, and a real veil laid over the same fan must still read hidden.
 
-import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { Lifted, Pixels } from "../cover.ts";
-import { liftOver, putBack, shownOf } from "../cover.ts";
+import { coverReading } from "../plants.ts";
 
 /** The floor `screen.hand-veiled` holds a card to (harness/targets.ts `screen.cover-floor`). */
 const FLOOR = 0.3;
@@ -27,35 +25,8 @@ function fanPage(): string {
   return `<!doctype html><html><body style="margin:0;width:1000px;height:300px;background:repeating-linear-gradient(90deg,#1d2a33 0 9px,#2e4250 9px 18px)"><div data-region="app" style="position:absolute;inset:0">${wraps}</div></body></html>`;
 }
 
-/** A photograph of the page decoded in the page: a canvas reads the PNG's pixels back. */
-async function photo(page: Page): Promise<Pixels> {
-  const png = (await page.screenshot()).toString("base64");
-  const raw = await page.evaluate(async (b64) => {
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
-    const c = new OffscreenCanvas(bmp.width, bmp.height);
-    const g = c.getContext("2d")!;
-    g.drawImage(bmp, 0, 0);
-    const d = g.getImageData(0, 0, bmp.width, bmp.height).data;
-    let s = "";
-    for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000));
-    return { width: bmp.width, height: bmp.height, rgba: btoa(s) };
-  }, png);
-  return { width: raw.width, height: raw.height, rgba: new Uint8Array(Buffer.from(raw.rgba, "base64")) };
-}
-
 /** Each card's `shown`, read as the facts step reads it (loops/facts.ts `coverOf`). */
-async function cover(page: Page): Promise<readonly { readonly uid: number; readonly shown: number | null; readonly layers: Lifted["layers"] }[]> {
-  const drawn = await photo(page);
-  const lifted = await page.evaluate(liftOver);
-  let bare: Pixels;
-  try {
-    bare = await photo(page);
-  } finally {
-    await page.evaluate(putBack);
-  }
-  return shownOf(drawn, bare, lifted).map((c) => ({ uid: c.uid, shown: c.shown, layers: c.layers }));
-}
+const cover = coverReading;
 
 test("a fan of cards in overlapping wrappers reads shown, and a veil laid over it reads hidden", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 300 });

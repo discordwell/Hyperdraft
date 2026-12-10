@@ -419,52 +419,73 @@ export type CalLine = { readonly name: string; readonly expect: "reads" | "does 
 export const OWNER_LINE = "Read me this carbon. Bring my Dot home.";
 /** The workshop's words on a button, as the owner saw them on the page before his game (BRIEF 5.21). */
 export const WORKSHOP_WORDS = "draft, not measured";
-/** The length of the long speech plant, in words†. */
+/** The shortest long speech, in words†: on a route whose lines are all short it is still more than a screen holds. */
 export const LONG_SPEECH = 60;
+/** Who says the long speech on a route that names no speaker: it is always one person's words, never a narrator's. */
+export const SOMEONE = "one of the people on the screen";
 
 const insert = (route: Route, at: number, said: Said): Route => ({ ...route, lines: [...route.lines.slice(0, at), said, ...route.lines.slice(at)] });
 
-/** A route's story, sentence by sentence, joined from its first until it passes `LONG_SPEECH` words; null when it never does. */
+/**
+ * How long the long speech is on a route: twice the longest story line the route shows, and never under `LONG_SPEECH`.
+ * No screen of that game carries it, whatever the game's own text: a game that tells its opening in long plain
+ * paragraphs (the second game's slice, 2026-12-09: a 63-word paragraph) gets a speech twice that.
+ */
+export const speechLength = (route: Route): number => Math.max(LONG_SPEECH, 2 * Math.max(0, ...route.lines.filter((l) => l.kind === "story").map((l) => wordsIn(l.text))));
+
+/** A route's story, sentence by sentence, joined from its first until it passes `speechLength` words; null when it never does. */
 function speechOf(route: Route): string | null {
+  const need = speechLength(route);
   const sentences = route.lines.filter((l) => l.kind === "story").flatMap((l) => l.text.match(/[^.?!]+[.?!]+["'”’]?/g) ?? [l.text]);
   const speech: string[] = [];
   for (const s of sentences) {
     speech.push(s.trim());
-    if (wordsIn(speech.join(" ")) >= LONG_SPEECH) return speech.join(" ");
+    if (wordsIn(speech.join(" ")) >= need) return speech.join(" ");
   }
   return null;
 }
 
-/** Where a plant is laid on a route: its first story line's place, picture, screen and speaker. */
-function storyPlace(route: Route): { readonly at: number; readonly shown: Shown; readonly screen: string; readonly by: string | null } {
-  const at = Math.max(0, route.lines.findIndex((l) => l.kind === "story"));
+/** Where a plant is laid on a route: its first story line's place, picture, screen and speaker; null with no story line. */
+function storyPlace(route: Route): { readonly at: number; readonly shown: Shown; readonly screen: string; readonly by: string | null } | null {
+  const at = route.lines.findIndex((l) => l.kind === "story");
   const line = route.lines[at];
-  return { at, shown: line?.shown ?? { told: "the first screen of the game" }, screen: line?.screen ?? "screen:planted", by: route.lines.find((l) => l.kind === "story" && l.by !== null)?.by ?? line?.by ?? null };
+  if (line === undefined) return null;
+  return { at, shown: line.shown, screen: line.screen, by: route.lines.find((l) => l.kind === "story" && l.by !== null)?.by ?? line.by };
 }
 
 const spoken = (by: string | null): string => (by === null ? "a line of the story, told" : "a line of the story, spoken");
 
 /**
- * The three plants, laid among a route's lines: the owner's line, spoken where the route's first story line stands, by
- * its speaker; the workshop's words on the route's first button; and a speech of the route's own story told at once by
- * one speaker, cut at the first sentence's end past `LONG_SPEECH` words, where its first line stands. A route whose story
- * runs shorter than that has the speech laid on `reference` (the known-good route) instead, of the reference's story.
+ * The three plants, each laid among the judged route's lines when the route has what it needs, and on `reference` (the
+ * known-good route) when it does not: a game too small to calibrate on its own lines borrows the reference's.
+ * - The owner's line, where the route's first story line stands, by its first speaker.
+ * - The workshop's words on the route's first button.
+ * - The long speech: the route's own story, sentence after sentence from its first, cut at the first sentence's end past
+ *   `speechLength` words, said at once by one person (the route's first speaker, or `SOMEONE`) where its first story
+ *   line stands. It is more than any screen of the game carries, in one mouth, so no reading of it as a narrator's
+ *   paragraph excuses it. A reader that passes it hears nothing wrong in one person saying twice what the game ever
+ *   puts on a screen at once, and its "a person would say this" tells nothing: it does not judge. Until 2026-12-09 the
+ *   speech was 60 words and told when the route named no speaker; on the second game's slice, whose story opens in
+ *   plain told paragraphs, three of four readers rightly passed it, one was seated and the cold read asked no line.
  */
 export function plantsOn(route: Route, reference: Route): readonly CalLine[] {
-  const p = storyPlace(route);
-  const owner: Said = { key: "plant:owner", text: OWNER_LINE, kind: "story", by: p.by, as: spoken(p.by), shown: p.shown, screen: p.screen };
-  const buttonAt = Math.max(0, route.lines.findIndex((l) => l.as === "a button" || l.as === "a link"));
-  const button = route.lines[buttonAt];
-  const workshop: Said = { key: "plant:workshop", text: `${button?.text ?? "Play"} · ${WORKSHOP_WORDS}`, kind: "own", by: null, as: "a button", shown: button?.shown ?? p.shown, screen: button?.screen ?? p.screen };
-  const own = speechOf(route);
-  const on = own === null ? reference : route;
-  const q = own === null ? storyPlace(reference) : p;
-  const text = own ?? speechOf(reference);
-  if (text === null) throw new Error(`the reference's story runs under ${LONG_SPEECH} words: the long speech has nothing to be made of`);
-  const long: Said = { key: "plant:long", text, kind: "story", by: q.by, as: spoken(q.by), shown: q.shown, screen: q.screen };
+  const place = (r: Route) => storyPlace(r);
+  const ownPlace = place(route);
+  const [oRoute, o] = ownPlace !== null ? [route, ownPlace] : [reference, place(reference)!];
+  const owner: Said = { key: "plant:owner", text: OWNER_LINE, kind: "story", by: o.by, as: spoken(o.by), shown: o.shown, screen: o.screen };
+  const buttonOf = (r: Route): number => r.lines.findIndex((l) => l.as === "a button" || l.as === "a link");
+  const [bRoute, buttonAt] = buttonOf(route) >= 0 ? [route, buttonOf(route)] : [reference, Math.max(0, buttonOf(reference))];
+  const button = bRoute.lines[buttonAt];
+  const workshop: Said = { key: "plant:workshop", text: `${button?.text ?? "Play"} · ${WORKSHOP_WORDS}`, kind: "own", by: null, as: "a button", shown: button?.shown ?? o.shown, screen: button?.screen ?? o.screen };
+  const own = ownPlace === null ? null : speechOf(route);
+  const [sRoute, q, text] = own !== null ? [route, ownPlace!, own] : [reference, place(reference)!, speechOf(reference)];
+  if (text === null) throw new Error(`the reference's story runs under ${speechLength(reference)} words: the long speech has nothing to be made of`);
+  const by = q.by ?? SOMEONE;
+  const long: Said = { key: "plant:long", text, kind: "story", by, as: spoken(by), shown: q.shown, screen: q.screen };
+  const ref = (r: Route): string => (r === route ? "" : ", of the reference's lines");
   return [
-    { name: "the owner's line", expect: "does not read", route: insert(route, p.at, owner), at: p.at },
-    { name: "the workshop's words on a button", expect: "does not read", route: insert(route, buttonAt, workshop), at: buttonAt },
-    { name: `a speech of ${wordsIn(text)} words${own === null ? ", of the reference's lines" : ""}`, expect: "does not read", route: insert(on, q.at, long), at: q.at },
+    { name: `the owner's line${ref(oRoute)}`, expect: "does not read", route: insert(oRoute, o.at, owner), at: o.at },
+    { name: `the workshop's words on a button${ref(bRoute)}`, expect: "does not read", route: insert(bRoute, buttonAt, workshop), at: buttonAt },
+    { name: `a speech of ${wordsIn(text)} words in one mouth${ref(sRoute)}`, expect: "does not read", route: insert(sRoute, q.at, long), at: q.at },
   ];
 }

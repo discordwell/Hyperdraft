@@ -33,8 +33,11 @@ export const seams: StoryRule = {
         const closing = seam.steps.find((x) => x.kind === "closing");
         const opening = seam.steps.find((x) => x.kind === "opening");
         const heal = seam.steps.find((x) => x.kind === "heal");
-        const ended = bossOf(from);
-        const next = bossOf(to);
+        // Whether a cutscene names a boss is read against the spine's boss, a person; a story that carries no spine (a built
+        // game's content, whose boss is its case) cannot say what a cutscene names, and is not judged on it.
+        const named = story.carries.has("spine");
+        const ended = named ? bossOf(from) : undefined;
+        const next = named ? bossOf(to) : undefined;
         const closeScene = closing?.kind === "closing" ? scene(closing.scene) : undefined;
         const openScene = opening?.kind === "opening" ? scene(opening.scene) : undefined;
         if (closeScene === undefined) found.push({ code: "story.no-closing", path: at, message: `no closing cutscene caps act ${from}` });
