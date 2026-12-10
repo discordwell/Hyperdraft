@@ -81,8 +81,18 @@ railroad police and loan sharks.
 - fella
 ```
 
+The list holds the period's and the trades' words that the game's people and
+names use, and leaves off every word the game puts on a control: a button's or
+a link's own words. A word on a control is the game's own word to its players
+(a mining game's SEAM button makes "seam" its own), and listed, every control
+that says it fails by rule. Where the word is the period's talk on a control,
+the control says it plainly instead, and the word stays listed.
+
 The cold read tells every reader that sentence and those words. It holds the
-game's own words to the list (rule 9). The story stage writes the page.
+game's own words to the list (rule 9). It refuses a list that names a word the
+game puts on a control: it says which word stands on which control, asks no
+reader, and holds the game to no list until the page or the control changes.
+The story stage writes the page.
 
 ## How a line is judged
 

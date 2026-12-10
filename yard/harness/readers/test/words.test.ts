@@ -12,7 +12,7 @@ import type { TestRoot } from "../../checks/screen/test/ctx.ts";
 import { NO_GAME, onPlant, testRoot } from "../../checks/screen/test/ctx.ts";
 import type { WordsCtx } from "../../checks/words/verdict.ts";
 import { baseFrameV2, plantRoot } from "../../plants/screen/base.ts";
-import { plantedRoute, readBy, told } from "../../plants/words/base.ts";
+import { PERIOD_VOICE, plantedRoute, readBy, told } from "../../plants/words/base.ts";
 import ownerLine from "../../plants/words/cold-read-owner-line.plant.ts";
 import periodButton from "../../plants/words/cold-read-period-button.plant.ts";
 import unread from "../../plants/words/cold-read-unread.plant.ts";
@@ -20,7 +20,7 @@ import type { Answer } from "../types.ts";
 import { KNOWN_GOOD, SCRIPTED_WORDS, SCRIPTED_WORDS_POOL, calLinesOf, knownGood, referenceRoute, sampleOf, wordsStage } from "../words-stage.ts";
 import type { Route, Said } from "../words.ts";
 import { AS_NAME, LONG_SPEECH, OWNER_LINE, SOMEONE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeLine, gradeWords, lineKey, namesOf, pagesRoute, plantsOn, ruleFault, screensRoute, shownBefore, speechLength, unknownTerms } from "../words.ts";
-import { readVoice } from "../voice.ts";
+import { readVoice, refuseOnControls } from "../voice.ts";
 
 let t: TestRoot;
 beforeEach(() => void (t = testRoot()));
@@ -382,5 +382,34 @@ describe("the game's own way of talking", () => {
     const v = await onPlant(coldRead, periodButton, t.ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => f.message)).toEqual([expect.stringMatching(/^"Yard Bull" \(a button\) fails by rule: a word of the game's period or trade in its own words/)]);
+  });
+});
+
+// The HH check's finding 5 (2026-12-09): a voice page that lists a word the game's own controls say fails those
+// controls by rule: a mining game that lists "seam" as a trade word fails its SEAM button. WORDS.md "A game's voice":
+// a word the game puts on a control is its own and stays off the list. The cold read refuses a list that names one.
+describe("a voice page's list held to the game's controls", () => {
+  const MINE = readVoice(`## Period and trade\n\nA tin mine in 1870: miners, tributers and a mine captain.\n\n- seam\n- tributer\n- cap'n\n`, "docs/yard/mine/words/VOICE.md");
+  const control = (text: string, screen = "fight @1440x900") => ({ text, screen });
+
+  it("refuses a list that names a word the game puts on a control, saying which word on which control", () => {
+    const v = refuseOnControls(MINE, [control("END TURN"), control("SEAM"), control("Work the seam", "map @1440x900")]);
+    expect(v.words).toEqual([]);
+    expect(v.told).toBe(MINE.told);
+    expect(v.refused).toBe(`docs/yard/mine/words/VOICE.md lists words the game puts on its controls: "seam" on the control "SEAM" (fight @1440x900); "seam" on the control "Work the seam" (map @1440x900). A word on a control is the game's own and stays off the list; if it is the period's talk, the control says it plainly instead (docs/yard/harness/WORDS.md, "A game's voice")`);
+  });
+
+  it("keeps a list no control says, and a control that quotes one of the game's names", () => {
+    expect(refuseOnControls(MINE, [control("END TURN"), control("SHOP")])).toBe(MINE);
+    expect(refuseOnControls(MINE, [control("Go to The Seam Road Inn")], ["The Seam Road Inn"])).toBe(MINE);
+  });
+
+  it("asks no reader on a refused list, and says why", async () => {
+    const { ctx, g } = await plantedRoute(t.ctx, "refused", [told("a", "Two fellas went up an hour ago. Said they were her cousins.")]);
+    const refused = refuseOnControls(PERIOD_VOICE, [control("YARD BULL")]);
+    const logged: string[] = [];
+    const r = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS_POOL, route: { ...g, route: { ...g.route, voice: refused } }, log: (l) => logged.push(l) });
+    expect([r.code, r.asked, r.trusted]).toEqual([1, 0, []]);
+    expect(logged).toEqual([`FAIL: ${refused.refused}`]);
   });
 });
