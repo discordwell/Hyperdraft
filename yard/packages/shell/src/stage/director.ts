@@ -1576,12 +1576,13 @@ export class Director {
     r.knock.set(t0, r.knock.at(t0));
     if (r.walk !== null && t0 >= r.walk.t0) r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
+    // Held in colour on the floor (or, a boss, in its pose), then gone, its going running on past the beat (it holds no
+    // press, but a cut waits for it: `goingMs`).
     const fall = fallTimes(falls, boss);
     const at = t0 + fall.at;
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
       this.fallInto(r, t0);
-      // Held in colour on the floor, then gone, its going running on past the beat (it holds no press).
     } else {
       // A boss holds its defeat pose (or its hit pose) before it crumples.
       r.pose.cut(t0, falls ? "defeat" : "hit");
