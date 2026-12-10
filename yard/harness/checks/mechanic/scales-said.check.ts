@@ -55,6 +55,7 @@ const check: Check = {
   cls: "gate",
   stages: ["T4"],
   plants: ["mechanic.scales-missed", "mechanic.scales-other-count", "mechanic.scales-stray"],
+  needs: "the plan's `scalesSaid` in `yard/games/<game>/bible/plan.ts`: for each count the defining module's `scales` names, the words a card's text says the card grows with it, a phrase or a pattern",
   async run(game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { defining } = game.rules.mechanics;
