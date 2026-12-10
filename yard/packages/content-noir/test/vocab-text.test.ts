@@ -370,7 +370,9 @@ describe("the interface's own words say \"mark\" only in the title", () => {
   // The maintainer's ruling (2026-12-09, Her Mark stage 4, wave a): the card Marked Bill and the relic Marked Deck keep
   // their names, since a marked bill and a marked deck are idioms (a bill or a deck marked for a cheat), not the story's
   // mark. This test reads no card or relic name yet; a later widening to names keeps these two.
-  const KEPT = /\b(Her Mark|Marked Bill|Marked Deck)\b/g;
+  // The words table (2026-12-09, BUILD-WORDS W11): the 1921 note's foot, «Ida Pruitt, her mark» around her X, is the
+  // mark the title names, set on its painting (intro panel 4), not the interface's word.
+  const KEPT = /\b(Her Mark|Marked Bill|Marked Deck)\b|Ida Pruitt, her mark/g;
   const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
   // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
   // an expression that holds a string keeps it); a style sheet is no words at all.
@@ -389,7 +391,8 @@ describe("the interface's own words say \"mark\" only in the title", () => {
 
   it("finds the uses the look found, and passes the title, a class name and the two idioms' names", () => {
     expect(["Uncommon (the marks)", "and a red pencil mark if its case holds an elite", "Its marks show before you act", "This turn's draw marked it to miss."].filter(said)).toHaveLength(4);
-    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck"].filter(said)).toEqual([]);
+    expect(["Her Mark", "Her Mark is a roguelike deckbuilder", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
+    expect(["her mark", "Tuesday's mark on the door"].filter(said)).toHaveLength(2);
     expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
   });
 
