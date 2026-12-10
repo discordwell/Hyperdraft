@@ -1,0 +1,194 @@
+# HP, the check and the merge (2026-12-10)
+
+The independent check of the three builders of harness unit HP and their merge, on branch `yard-hp-a`. HP-A built
+the run on a map (a scene by row, a prize stop, fights dealt on entry, `content.map-made`, `content.route-gain`) and
+read the routes measure's filler hand by hand; HP-B the shell's frame (`screen.dress`) and the art check's scenes;
+HP-C the balance read of the owner's runs, the speakers on the stop page, `engine.promise-examples` and
+`engine.text-from-data`. The progress log is `hp-check.notes.md`; scratch, outside every checkout, is
+`yard-hp-scratch/check/`. The unit's report for the owner and the maintainer is `harness-HP.md`.
+
+## The merge
+
+`origin/yard-hp-b` (4d88949e1, merge ccfd10df9) and `origin/yard-hp-c` (a93bef76f, merge 8510778e2) into `yard-hp-a`.
+`origin/yard-trunk` was d1fa4c423 at every fetch, already in all three. One file was changed by two builders: the
+ledger. Both sides only appended rows (A: `B5.27-map-made`, `B5.27-route-matters`; B: `L61-dress`) and C rebound four
+(`L26`, `L42`, `L52`, `B5.23-balance-read`); the merged ledger holds the trunk's 261 rows as the trunk left them, the
+three new rows and C's four bindings, read row by row against both sides. `pnpm yard ledger check`: ok.
+
+What each builder left for the merger, done in bbe32f7fa:
+
+| From | Line | Where |
+|---|---|---|
+| A | the prize's leave control reads LEAVE and moves on | `harness/scaffold/client/views.tsx` |
+| A | LN21's line names the scenes by row, the Stores room as a prize, dealing on entry, each piece's row and follow-ups, and the plan's worked example | `harness/ledger/rows.json`, by `yard note --bind` from a scratch copy of the runs |
+| B | T6 records a kept style's scenes and carries the accepted scenes' line (391 words) | `harness/stages/T6.synthesis.md` |
+| C | "He says he played": run `pnpm yard balance` at once and give him what it says | `.claude/skills/yard/SKILL.md` |
+| C | `replayShellRun`'s `visit` | in C's merge; no other builder touched the shell's node side |
+
+Not mine to make, so in `harness-HP.md` for the lanes or the session: the template drawing a row scene (A asked the
+shell and the template to draw `observation.run.map.scenes`; nothing draws it yet, below), delve's `about` on the
+course's fires (C), and the optional `LN24-controls` binding (B).
+
+## Defects found and fixed here
+
+Each with a test, red before and green after:
+
+1. **Rules no run can meet passed `content.map-made` where no map shows them** (a5b6e6b6d). A scene on a row past the
+   last fight or in an act the game has not, a follow-up whose first piece no stop deals or that stands in no kind
+   dealt on entry, and a piece whose own row is past the last row each passed with 500 maps examined: none ever plays
+   or stands. They fail now (`content.map-unmet`; `harness/test/map-made.test.ts`).
+2. **The text game's map key said "Fight, 15 gold and a card" three times** (8406f9784). The settled plan words its
+   spine rooms "Fight" as kinds of their own, and the key listed a kind, not a word. And a prize of one relic said
+   "Take a relic, or leave them" and named the action "leave them". It names each thing once now, and a single relic
+   is "Take it, or leave it" (`games/stub-map/test/map-words.test.ts`).
+3. **The plant `content.map-kind-never-met` planted nothing on the map's fixture** (bc1298d8f). Its rest of weight 0
+   stood before the last fight on 58% of runs: the default row before it takes every rest, and the generator falls
+   back to it after a rest. The plant is a study of weight 0 now, and fails the check on both fixtures.
+4. **A late note with no row, written again, was appended again** (a3160e985). HO made a row filed twice one row; a
+   plain late note (a one-time step for a stage) filed twice was read twice by every running stage and carried twice by
+   every pending brief, so the merge's note commands were not safe to run twice. Written again to the same stage in the
+   same words, it is the note already there (`harness/intake/test/filed-twice.test.ts`).
+5. **`yard balance` printed the maintainer's text, and the session gives the owner what it prints** (fd105f1ef). Each
+   run's id and build, the targets' ids, the folders read, and the ledger's dagger on a target's line were in the
+   owner's text. They print only with `--ids` now (`harness/stop/test/balance.test.ts`).
+
+## 1. The map
+
+My own reading of the third game's settled plan (synthesis section 6, with section 7.1's rows for each piece), written
+as rules on the map fixture's pack apart from A's `plan.ts` (`check/map/beast-plan.ts`): rows 0 to 12 as the story
+counts them, the cold open, midpoint and late rooms as kinds of their own on rows every path runs through, no Hard
+fight, Rest or Shop on rows 2 and 3, a Rest row before the stair, Fight and Unknown dealt on entry, each pool piece's
+own row, The Third Chair after Two Chairs, the hard rooms' flags held by the last fight, a Stores room (`prize`, one
+relic), and the call, home and Shut Out scenes at the rows the bible plays them. Walked by my own code
+(`check/map/walk.ts`), never by `mapFaults`:
+
+- **As the bible says it, the plan cannot be met.** Section 6.3 keeps hard fights off rows 2 and 3 only, and section
+  7.1 puts the hard pieces at rows 6 and 7. A hard room on row 4 or 5 then holds no piece: 26 of 500 maps break after
+  the generator's forty tries, and a run walking into one stops with "4b is a fight with no case". `content.map-made`
+  fails it, as it should; the beast's T3 and A1 must stand the hard rooms from row 7 or give rows 4 and 5 hard pieces
+  (a note for its T3 is in `harness-HP.md`).
+- **With the hard rooms from row 7**, seeds 10001 to 10500: no fault; 110,487 routes walked; every route meets at
+  least 4 forks, never more than 4 rows without one; one stop on rows 1, 6 and 10, rests on row 11, the boss on 12; no
+  hard fight, rest or shop on rows 2 and 3; no Fight or Unknown holds a case before entry; no piece below its row.
+- **Played**: each of the 500 seeds' runs to its end (the expert's fights, a route of my own drawing): 337 won, 163
+  lost, every one reaching the boss. Each scene showed once, at its row, on every run that reached it, and on no other
+  step; a Stores room was entered in 418 runs, its relic offered with no fight and no health spent; The Third Chair was
+  dealt 10 times, each after Two Chairs closed; the flags were exactly the hard rooms walked past. One alarm of mine
+  was false (a rest on a one-way stop taken on the way into a Stores room).
+- **Every route of ten maps**, each played to its end: 2,030 routes, 0 missed a scene.
+- **A save on a scene**: 120 states with a scene showing (seeds 20001 to 20040), through JSON and `migrateSave`: 120
+  reopened on the same screen with the scene on it and reached the same end.
+- **The text game read by hand on five maps** (`check/map/text-5maps.txt`): the map reads as a plan, each stop's place,
+  kind and ways on, the scene's line above the screen it lands on (the fight it starts, the board, a prize). Two
+  defects, fixed (2 above). What it shows that the plan wants and cannot say: how many hard rooms a floor marks. Over
+  the 500 maps a floor held 0 to 4, median 1, and 454 held fewer than the bible's three; the count is not declarable.
+- **Every shipped player finishes**: expert, mid, newcomer, careless, greedy and random each finished four runs.
+- **Rules that cannot be met fail the check**; stub-map and A's plan pass it (500 maps each). One stop a row fails on
+  every map; a midpoint whose piece never fits its row fails; and, after defect 1, a scene no run reaches, a scene in an
+  act the game has not and a follow-up whose first piece no stop deals.
+
+## 2. The routes measure
+
+- **One verdict over twenty seeds, on a model lab of my own** (`check/routes/model.ts`, twelve commons): `some`
+  (either of two commons starts it, about four hands in ten), `one` (one common starts it, a quarter of hands),
+  `needs` (both of two named commons) and `self` (grows alone). Seeds 1 to 20: some pool-fed 20, one pool-fed 20,
+  needs arranged 20, self self-starting 20. `bold.spike-proved` on each result: fail 20 of 20, on `self` and the two
+  pool-fed; with `needs` alone it passes.
+- Found, older than HP: the partner search names a third partner that adds nothing at 10 of 20 seeds (k4 twice, k2,
+  k9, k3), each candidate tried at 95% with about twelve tried. It does not move a verdict; it pads a route's partners.
+- **The second game's lane**, its pack and module as the trunk holds them (the same as A read, 507ba8764), read at
+  seeds 7, 9 and 12 (A read 1 to 6), output to scratch: Drive Home pool-fed at each, alone 2.07, 2.01, 2.02; the hands
+  pooled 3.25, 2.44, 2.28; 15 of 24 (63%), 15 of 48 (31%) and 23 of 96 (24%) hands start it.
+- **Against the referee's table** (`runs/delve/results/T3/r4/p0/referee.md` finding 1): it agrees. Alone, the referee
+  read 2.01 to 2.12 at every seed and so does this; among one draw of four hands the referee read 1.56 to 3.61 and four
+  of twelve seeds self-starting; the hands pooled read 2.28 to 3.25 now, round the mean of the referee's twelve (2.33),
+  and the verdict is the same at every seed: its partners are the pool's own cards. That is the referee's "Why" (the
+  pool's filler holds Drive Home's partners) and the first of its two remedies (pooled over more draws).
+- Not held: the share's spread over seeds is wider than its own interval says (seed 7: 63%, 46% to 77%; seed 12: 24%).
+  The interval counts the hands' draw and not the quick fights' draw. Drive Home sits far from the fifth either way; a
+  scaler whose share sits near a fifth could still read by the seed.
+
+## 3. The route band
+
+My own runs (`check/routegain/gain.ts`, the sim's measure, 100 Hard seeds, the t2 player, paired by seed) on my plan:
+
+| Map | Won, planned / random | Health at the last fight | `content.route-gain` |
+|---|---|---|---|
+| Flat (two kinds that do the same; a rest row), fights as they are | 100% / 100% | 60.0 / 60.0, gain 0.0 [0.0, 0.0] | fail |
+| Flat, fights that hit twice as hard | 2% / 2% | 59.0 / 59.0, gain 0.0 [-0.5, 0.5] | fail |
+| The plan, fights that hit twice as hard | 0% / 0% | 56.9 / 47.7, gain 9.3 [6.2, 12.3] | pass |
+| The plan, fights as they are | 48% / 72%, gain -24.0 [-33.3, -14.7] | 60.0 / 60.0 | fail |
+
+A flat map fails, and a map whose fights hurt passes. But the line reads the reference player's plan as much as the
+map: on the plan as it is, the route matters a great deal (24 points of runs won), and the planned route is the worse
+one. The planner (`packages/sim/src/policy.ts` `routeFeatures`) scores the stops a route takes and nothing it walks
+past, so it routes round the hard rooms, and on this plan each hard room walked past is one more enemy at the boss. On
+the third game, whose hard rooms climb to the gate, `content.route-gain` at A6 fails a map whose choices matter most,
+and its fix text sends the fixer to the map. Not fixed here: the planner needs a stop walked past scored, with a
+weight the run policy has not been fitted for. So the line is one a real game can meet, and a flat one cannot, only
+where every cost of a route lands on the route itself.
+
+## 4. The frame
+
+PENDING-FRAME
+
+## 5. Scenes
+
+Painted my own (`check/scenes/paint.py`): a calm scene of eight hues, a busy one (the calm one under thousands of small
+marks), a grey one (two greys and a brown), each at 1024 by 768 and 1440 by 900, and a `screens` folder with a
+`scenes` folder beside it. Against the first game's references (accepted scenes 22.2% at 1024, 26.7% at 1440; the
+style's least hues 1.76):
+
+- a `screens` folder brings the `scenes` beside it: both scenes read on the scenes part (5.43 and 5.40 hues, 0.4% and
+  0.8% figure band), so a scene moved out of the screens is read;
+- the busy scene fails at both sizes (50.2% and 41.7%); a lighter one failed at 1024 alone (22.9%);
+- the grey scene fails at both sizes on its hues (1.00 under 1.76);
+- the calm scene passes;
+- the calm scene against references with no reading for scenes fails ("a scene read against no line"), and so does the
+  screens folder that brings it.
+
+On the third game's kept Act 1 close (the graphics lane's art, read only), with scene readings recorded into a scratch
+copy of its references: 24.6% at 1024 against 22.2%, a fail; at 2560 it passes. Against its live references, which
+record no reading for scenes, both sizes fail. B's numbers, exactly.
+
+## 6. The balance read
+
+`pnpm yard balance --game delve`, reading the owner's five runs (copied out of the checkout that holds them) and two
+records I made from one of them: one built with uncommitted changes, one whose commit is in no repository. Each
+of the five was read on the build that played it (2e351b61, 3842eef2); the two old records are each said not to be
+read, "its record says it was lost after 109 actions", with the reason in the maintainer's text. 16 s.
+
+Three sentences checked by hand, on the runs' own builds' run-log reader (scratch copies of 2e351b61 and 3842eef2,
+which predate the balance read and share none of its code):
+
+1. "Run 1, 2026-12-10 00:00, Hard: lost in Act 1 at The Great Tor, after five fights won." True: five "Fight won."
+   lines, then "You go down" in The Great Tor.
+2. "Cards you took most: Set a Prop (in four of five runs), Read the Grain (in four of five runs), Struck Lode (in four
+   of five runs)." True, but not whole: Pail of Daylight, a card, was taken in four of five runs too, and the list cuts
+   ties at three.
+3. "Drive Home dealt 48% of all your damage, and 63% in run 1." True as health taken off foes: in run 1 Drive Home took
+   292 of 464 (Pick 57, Chisel 32 and Pail of Daylight 10 match the log's hits exactly; Mattock 73 of its 78). By the
+   size of each hit, its overkill counted, Drive Home's share of run 1 is 74%. "Damage" read as health taken is the
+   plainer reading; the sentence does not say which.
+
+Plain and short: plain but not short. The owner's text is 606 words. Three phrases a person would stop on: "the
+first-turn check lists a fight where 25% of its opening hands lose that much", "(the order of play)", and "too few
+starts to measure and read as a sign". Before defect 5 the printed text also carried every run's id and build, each
+target's id in brackets, the folders and a dagger. Listed for the next unit, not changed: the words are C's and are
+read by no check.
+
+## 7. The new checks
+
+PENDING-CHECKS
+
+## 8. The first game
+
+PENDING-FIRST
+
+## 9. The live games (read only)
+
+PENDING-LIVE
+
+## Runs at the end
+
+PENDING-RUNS
