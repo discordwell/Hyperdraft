@@ -234,7 +234,7 @@
   "why": "cold read r2 (worst line 3): a privacy policy's voice, with the browser's random number and the screen's size; under the RECORD RUNS switch it says what is recorded, for what, and what off means. The full list of what a record holds is for the wiki if the owner wants it (chrome.pictures.md)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Prologue.tsx:47",
+  "key": "yard/packages/client/src/run/hub/Prologue.tsx:58",
   "old": "Go on",
   "new": "Go on",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"

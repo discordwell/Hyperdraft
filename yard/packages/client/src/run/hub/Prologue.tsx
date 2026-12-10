@@ -6,6 +6,8 @@
 // opens every run; the words build (W3, 2026-12-09) took its line, a voice from a man the player never sees.
 
 import { noirStory } from "@yard/content-noir";
+import { useEffect } from "react";
+import { resolveAsset } from "../../shared/assets/resolve.ts";
 import type { Passage } from "@yard/content-noir";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
@@ -43,6 +45,15 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const panel = p.phase === "panel" ? noirStory.intro[p.panel] : undefined;
   // Act 1's card, as the cards between acts stand (ActCard: the act's number alone).
   const act1 = p.phase === "act" ? store.game.content.acts[0] : undefined;
+  // The panels' paintings are fetched during the freeze and black, so the first panel opens painted: the words build's
+  // screen look (2026-12-09) saw an empty bordered frame before panel 1 painted.
+  useEffect(() => {
+    if (p.phase !== "freeze" && p.phase !== "black") return;
+    for (const x of noirStory.intro) {
+      const url = resolveAsset(x.panel, 1)?.url ?? null;
+      if (url !== null) new Image().src = url;
+    }
+  }, [p.phase]);
   return (
     <div className="prologue" data-region="prologue" data-phase={p.phase} data-panel={p.phase === "panel" ? p.panel : undefined} role="button" tabIndex={0} aria-label="Go on" onClick={() => store.advancePrologue()}>
       {p.phase === "freeze" && caption !== null && (

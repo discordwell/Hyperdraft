@@ -46,7 +46,7 @@
   {"key":"yard/packages/client/src/run/Title.tsx:183:2","kind":"tooltip","act":null,"status":"built","words":3,"stretch":"Before the run","met":null,"firstRunNew":null,"text":"The last run"},
   {"key":"yard/packages/client/src/run/Title.tsx:183:3","kind":"tooltip","act":null,"status":"built","words":7,"stretch":"Before the run","met":null,"firstRunNew":null,"text":"{over === \"won\" ? \"Won\" : \"Lost\"} on day {run.day} of Act {run.act}."},
   {"key":"yard/packages/protocol/src/runlog/words.ts:14","kind":"notice","act":null,"status":"built","words":20,"stretch":"Before the run","met":null,"firstRunNew":null,"text":"We record your runs without your name, to balance the game. When this is off, nothing is recorded or sent."},
-  {"key":"yard/packages/client/src/run/hub/Prologue.tsx:47","kind":"screen reader","act":null,"status":"built","words":2,"stretch":"The run's opening","met":null,"firstRunNew":null,"text":"Go on"},
+  {"key":"yard/packages/client/src/run/hub/Prologue.tsx:58","kind":"screen reader","act":null,"status":"built","words":2,"stretch":"The run's opening","met":null,"firstRunNew":null,"text":"Go on"},
   {"key":"content.cards[jab].name","kind":"card name","act":null,"status":"built","words":1,"stretch":"Act 1, day 1","met":11,"firstRunNew":11,"text":"Jab"},
   {"key":"content.cards[rough_up].name","kind":"card name","act":null,"status":"built","words":2,"stretch":"Act 1, day 1","met":11,"firstRunNew":11,"text":"Rough Up"},
   {"key":"content.cards[case_file].name","kind":"card name","act":null,"status":"built","words":2,"stretch":"Act 1, day 1","met":11,"firstRunNew":11,"text":"Case File"},

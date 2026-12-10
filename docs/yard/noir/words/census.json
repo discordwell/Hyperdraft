@@ -446,7 +446,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Prologue.tsx:47",
+   "key": "yard/packages/client/src/run/hub/Prologue.tsx:58",
    "text": "Go on",
    "words": 2,
    "kind": "screen reader",

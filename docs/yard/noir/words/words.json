@@ -269,7 +269,7 @@
    "section": "seams"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Prologue.tsx:47",
+   "key": "yard/packages/client/src/run/hub/Prologue.tsx:58",
    "old": "Go on",
    "new": "Go on",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
