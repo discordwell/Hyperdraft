@@ -106,7 +106,7 @@ export type StopData = {
    * The balance read of the owner's recorded runs since the stop before (balance.ts); a sentence in its place for a game
    * the shell does not draw or with no manifest.
    */
-  readonly yourPlay: BalanceRead | { readonly missing: string };
+  readonly yourPlay: BalanceRead | { readonly missing: string; readonly maintainer?: string };
   /** The maintainer's part, folded shut: what the owner's parts leave out (ids, files, a speaker's workshop id). */
   readonly maintainer: readonly { readonly title: string; readonly lines: readonly string[] }[];
   /** What could not be read, in words: the page says so instead of guessing. */
@@ -393,7 +393,7 @@ async function yourPlayOf(m: Manifest | null, since: string | null, folders: rea
   try {
     const { gitCommit } = await import("../../packages/sim/src/index.ts");
     const read = await readBalance({ manifest: m, folders: folders ?? (await balanceFolders(yard)), shown: (f) => shown(yard, f), since, commit: gitCommit() });
-    return read ?? { missing: `This game is not drawn by the shell: its people's runs are read by pnpm yard owner-runs --game ${m.id}.` };
+    return read ?? { missing: "Your runs of this game are read apart from this page.", maintainer: `This game is not drawn by the shell: pnpm yard owner-runs --game ${m.id} reads its people's runs.` };
   } catch (e) {
     unread.push(`your recorded runs (${e instanceof Error ? e.message.split("\n")[0] : String(e)})`);
     return { missing: "Your recorded runs could not be read: the page's footer says why." };
@@ -408,7 +408,7 @@ function speakersOf(t: StoryHead["told"]): StopData["maintainer"] {
 
 /** The maintainer's part: the run ids, files, builds and target ids the owner's parts leave out. */
 function maintainerOf(play: StopData["yourPlay"]): StopData["maintainer"] {
-  if ("missing" in play) return [];
+  if ("missing" in play) return play.maintainer === undefined ? [] : [{ title: "Your play", lines: [play.maintainer] }];
   const lines = [
     ...play.runs.map((r) => `${r.run}: ${r.file}, build ${r.build ?? "unknown"}${r.readOn === null ? "" : ", read on that build (this one cannot replay it)"}, seed ${r.seed}${r.variant === null ? "" : `, variant ${r.variant}`}.`),
     ...play.refused.map((r) => `${r.run} not replayed: ${r.file}, build ${r.build ?? "unknown"}: ${r.reason}.`),
