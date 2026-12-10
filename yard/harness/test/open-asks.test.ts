@@ -125,6 +125,36 @@ describe("an item that is a band's own fault", () => {
 describe("the slice's own rounds", () => {
   const ALL_OPEN = (ids: readonly string[]): Filed => ids.map((id) => ({ id, status: "open" }));
 
+  it("round 1's look-fix items (r1/p1): the band and five items on asks leave the look round to the lane's own three", async () => {
+    const asks = ALL_OPEN(["T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-title-pages", "T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first", "T7-drag-resize", "T7-settings-tip"]);
+    const r1 = [
+      { what: "art.screens (band) is out on 11 of 20 composed screens (10 before). Salt is too busy at 1024, 1280, 1440 and 1920, and the Hall at 6 blocks at 1024 and 1280. The Hall at 8 blocks holds 3.56 to 3.73 hues, under 3.83. The marks and the face's chips now stand in the figure band. This is the band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "A glyph and its number can still split across a line on a card face. Browsers break around an inline svg whatever character touches it. Waiting on ask T7-glyph-break.", worst: 2, ask: ["T7-glyph-break"], band: "" },
+      { what: "Card numbers are the smallest text on the fight screen, and the bottom third of each card is blank. Waiting on ask T7-card-text-fill.", worst: 2, ask: ["T7-card-text-fill"], band: "" },
+      { what: "A dark keyline double shows behind a walking figure (T7-keyline-walk). Continue after a lost run is a dead control (T7-title-pages). Both are the shell's.", worst: 2, ask: ["T7-keyline-walk", "T7-title-pages"], band: "" },
+      { what: "pnpm gfx is red on 10 plants that need a pending choice (T7-plants-no-choice). gfx:input play.spec fails at the OFF step (T7-play-off-still), then on T7-play-loses-first. Both as before.", worst: 2, ask: ["T7-plants-no-choice", "T7-play-off-still", "T7-play-loses-first"], band: "" },
+      { what: "Three foes overlap tail to head by up to 15% of a place (the integrator's spread).", worst: 1, ask: [], band: "" },
+      { what: "The Hall's lantern stands behind a foe's intent. On the Fell, tall foes' heads cross the horizon.", worst: 1, ask: [], band: "" },
+      { what: "With four foes at 1024x768 and an after tag, a status line can wrap to a third line below its plate. This happens only when an arrival joins a pack of three.", worst: 1, ask: [], band: "" },
+      { what: "The drag ghost leaves the pointer on a resize (T7-drag-resize). The settings button has no tooltip (T7-settings-tip).", worst: 1, ask: ["T7-drag-resize", "T7-settings-tip"], band: "" },
+    ];
+    const { s } = await gate(r1, { filed: asks, band: 11 });
+    const st = s.stages[ID]!;
+    expect([st.role, st.why]).toEqual(["look-fix", `3 defects still open: ${r1[5]!.what}; ${r1[6]!.what}; ${r1[7]!.what}`]);
+    expect(st.listed.defects).toHaveLength(5);
+  });
+
+  it("round 3's items: an item on asks answered since goes round, as stage work the lane can do now", async () => {
+    const asks: Filed = [{ id: "T7-plants-no-choice", status: "closed" }, { id: "T7-play-off-still", status: "closed" }];
+    const r3 = [
+      { what: "art.screens (band): 13 of 20 composed screens out, round 2's 11 plus the Fell at 1024 (12.6% edges over 12.1%, from the wave's waiting figure now drawn at the rim) and the Salt at 2560 (10.8% over 10.7%); the band round's work.", worst: 2, ask: [], band: "art.screens" },
+      { what: "pnpm gfx red on 10 plants that need a pending choice, and gfx:input's play.spec at the OFF step: both answered on the trunk by HG (T7-plants-no-choice, T7-play-off-still), which this lane has not taken.", worst: 2, ask: ["T7-plants-no-choice", "T7-play-off-still"], band: "" },
+      { what: "The lost ending is one line with one button (first-timer F10).", worst: 1, ask: [], band: "" },
+    ];
+    const { s } = await gate(r3, { filed: asks, band: 13 });
+    expect(s.stages[ID]!.why).toBe(`2 defects still open: ${r3[1]!.what}; ${r3[2]!.what}`);
+  });
+
   it("round 2's gate: art.screens and the asks no longer open the look round; the lane's own two do", async () => {
     const asks = ALL_OPEN(["T7-plants-no-choice", "T7-play-off-still", "T7-play-flash-seed", "T7-tip-nested", "T7-glyph-break", "T7-card-text-fill", "T7-keyline-walk", "T7-drag-resize", "T7-settings-tip", "T7-title-pages", "T7-off-pace", "T7-shell-words"]);
     const r2 = [
