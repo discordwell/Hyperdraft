@@ -4014,5 +4014,20 @@
       "proxy": "a judge, no check: round 5's referee and the session at the gate"
     },
     "proposed": []
+  },
+  {
+    "id": "LN32",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 3 keeps the pen, its door, the cage as the only way out of a fight, the hundred days as given, the dares and the map of section 10.6, tries more than one answer in the simulation before it picks, and settles in the rules what keeps quiet scarce for a deck that has grown and what a route gives that plain cards do not, proved in fights beside a plain deck of each route deck's own size at Act 2's and Act 3's sizes (run/results/T3/r2/p0/referee.md, findings 1 to 5): the player who plays every card loses with any deck, each route deck beats the plain deck of its size, no one card lifts the starter far more than the next, a held room earns nothing by waiting, and a card that draws is worth more than a card that does nothing.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's third mechanic round from its second round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 3's referee and the session at the gate"
+    },
+    "proposed": []
   }
 ]

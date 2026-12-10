@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-10T19:08:32.349Z",
+  "at": "2026-12-10T22:15:12.275Z",
   "machine": {
-    "mechanicsHash": "f8e1078e7a51778f",
+    "mechanicsHash": "88a92a2ad975c32e",
     "contentHash": "1d26f8d31dd0692f",
-    "commit": "0783a8250e2f",
-    "load": 17.88
+    "commit": "38902da5abc7",
+    "load": 16.85
   },
   "plan": {
     "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
@@ -24,38 +24,8 @@
       "starterDeck": 10
     }
   },
-  "classes": {
-    "session.judged": "gate"
-  },
-  "verdicts": [
-    {
-      "check": "session.judged",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "the session",
-        "difficulty": "-",
-        "acts": "-",
-        "seeds": "-",
-        "mechanicsHash": "f8e1078e7a51778f",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "0783a8250e2f",
-        "load": 17.88
-      },
-      "evidence": "judged by the session, by hand: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.",
-      "faults": [
-        {
-          "code": "session.judged",
-          "path": "judged/T3.r1.json",
-          "message": "the session judged the gate failed: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.",
-          "row": null,
-          "fix": null
-        }
-      ]
-    }
-  ],
+  "classes": {},
+  "verdicts": [],
   "refused": [],
-  "blocking": [
-    "session.judged"
-  ]
+  "blocking": []
 }
