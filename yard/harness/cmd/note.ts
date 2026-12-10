@@ -43,7 +43,7 @@ import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
 import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
-import { bindRow, carryOf, holderRefusal, toldWhileWaiting } from "../intake/apply.ts";
+import { bindRow, carryOf, filedAs, holderRefusal, ledgerRows, toldWhileWaiting } from "../intake/apply.ts";
 import { bindingOf } from "../intake/rules.ts";
 
 export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
@@ -177,6 +177,12 @@ export async function main(argv: readonly string[]): Promise<number> {
       if (refused !== null) {
         console.error(`yard note: ${refused}; nothing was written`);
         return 2;
+      }
+      // A note written again is the row it wrote: a second row told every later game's seats the rule twice.
+      const filed = filedAs(ledgerRows(places.ledger), row);
+      if (filed !== null) {
+        console.log(`yard note: ${filed.id} holds this already, in the same words and rule; nothing was written`);
+        return 0;
       }
       // A line told while the row waits is carried to the stages it bears on; with none named it is refused here, before
       // the note is written (BRIEF 5.27).

@@ -97,7 +97,31 @@ function nextIds(n: number, taken: Iterable<string>): string[] {
   return Array.from({ length: n }, (_, i) => `LN${top + 1 + i}`);
 }
 
-export type Applied = { readonly rows: readonly LedgerRow[]; readonly fixes: readonly string[]; readonly carry: Carry };
+export type Applied = {
+  readonly rows: readonly LedgerRow[];
+  readonly fixes: readonly string[];
+  readonly carry: Carry;
+  /** The remarks written, in the order of `rows`. */
+  readonly bound: IntakeResult["bound"];
+  /** The remarks a row holds already, in the same words: not written again. */
+  readonly already: readonly { readonly id: string; readonly rule: string }[];
+};
+
+const said = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * The row that holds a remark already: the same words, the same rule, for the same game or every game; or null. A
+ * remark filed twice (a message given to intake again, a note written again) was a second row, and every seat of every
+ * later game read the rule twice in its brief.
+ */
+export function filedAs(rows: readonly LedgerRow[], r: Pick<LedgerRow, "quote" | "rule" | "scope">): LedgerRow | null {
+  return rows.find((x) => x.scope === r.scope && said(x.quote) === said(r.quote) && said(x.rule) === said(r.rule)) ?? null;
+}
+
+/** The rows of a ledger file. */
+export function ledgerRows(file: string): readonly LedgerRow[] {
+  return readLedger(file).rows;
+}
 
 /** Step 5: writes the rows, their stage binding, the late notes, the record, and a decision for each conflict. */
 export function applyIntake(result: IntakeResult, m: Message, p: Places): Applied {
@@ -107,24 +131,30 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
     // A line carried to no stage is told to nobody (judge.ts refuses such a reading; this holds whoever bound it).
     if (briefHeld({ id: "", ...b.row }) && (b.carry === null || b.carry.length === 0)) throw new Error(`refused "${b.row.rule}": it names no stage whose briefs carry it`);
   }
-  const { raw } = readLedger(p.ledger);
+  const { raw, rows: held } = readLedger(p.ledger);
+  const already = result.bound.flatMap((b) => {
+    const x = filedAs(held, b.row);
+    return x === null ? [] : [{ id: x.id, rule: b.row.rule }];
+  });
+  const bound = result.bound.filter((b) => filedAs(held, b.row) === null);
+  if (bound.length === 0 && already.length > 0) return { rows: [], fixes: [], carry: {}, bound, already };
   const late = readLateNotes(p.dir);
-  const ids = nextIds(result.bound.length + result.bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id)]);
-  const rows: LedgerRow[] = result.bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
+  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id)]);
+  const rows: LedgerRow[] = bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
   const check = parseRows([...raw, ...rows]);
   if (check.faults.length > 0) throw new Error(`the new rows do not read: ${check.faults.join("; ")}`);
   writeLedger(p.ledger, [...raw, ...rows]);
 
   const carry: Record<string, readonly string[] | "every"> = {};
-  result.bound.forEach((b, i) => {
+  bound.forEach((b, i) => {
     if (b.carry !== null && briefHeld(rows[i]!)) carry[rows[i]!.id] = b.carry;
   });
   if (Object.keys(carry).length) writeCarry(carry, p.carry);
 
   const game = m.game;
   const fixes: string[] = [];
-  let next = result.bound.length;
-  result.bound.forEach((b, i) => {
+  let next = bound.length;
+  bound.forEach((b, i) => {
     const row = rows[i]!;
     const place = b.remark.stages[0] ?? (row.holder.kind === "pending" ? row.holder.unit : null);
     appendLateNote(p.dir, game, { id: row.id, at: m.at, by: "owner", rule: row.rule, quote: row.quote, mark: row.mark, binding: row.binding, placed: place });
@@ -152,7 +182,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
   const entry: IntakeEntry = { at: m.at, kind: "message", judge: result.judge, restate: result.restate, rows: rows.map((r) => r.id), fixes, conflicts: result.conflicts };
   appendFileSync(intakeLog(p.dir), `${JSON.stringify(entry)}\n`);
   appendJournal(p.dir, [{ at: m.at, key: `intake|${m.at}`, event: "note", what: "intake", rows: entry.rows, fixes }]);
-  return { rows, fixes, carry };
+  return { rows, fixes, carry, bound, already };
 }
 
 // ---- one word changes a reading (1.3) ------------------------------------------------------------------------------
