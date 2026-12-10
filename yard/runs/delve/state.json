@@ -157,7 +157,7 @@
       }
     },
     "T3": {
-      "status": "running",
+      "status": "gating",
       "round": 4,
       "part": 0,
       "role": "revise",
@@ -167,13 +167,13 @@
       ],
       "run": "wf_c50f3a7e-dda",
       "started": "2026-12-10T12:27:09.047Z",
-      "progress": "2026-12-10T12:27:09.047Z",
+      "progress": "2026-12-10T17:00:43.719Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -1276,5 +1276,84 @@
   "halt": null,
   "messages": [],
   "outbox": [],
-  "finished": null
+  "finished": null,
+  "sentBack": [
+    {
+      "id": "T2",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T3",
+      "how": "following",
+      "kept": true,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T4",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T5",
+      "how": "following",
+      "kept": false,
+      "from": 5,
+      "round": 6,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T7",
+      "how": "following",
+      "kept": false,
+      "from": 7,
+      "round": 8,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    },
+    {
+      "id": "T8",
+      "how": "following",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:T3|LN48"
+      ]
+    }
+  ]
 }
