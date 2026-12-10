@@ -1,12 +1,12 @@
 {
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
-  "kept": 1377,
+  "kept": 1379,
   "rewritten": 669,
   "cut": 355,
   "added": 64,
-  "before": 15279,
-  "after": 10598
+  "before": 15286,
+  "after": 10605
  },
  "entries": [
   {
@@ -3430,6 +3430,20 @@
    "old": "Case file",
    "new": "Today's leads",
    "why": "cold read r1 could not tell the case file from the Casebook and the notebook, and Case File is also a card; the folder is named for what it holds (a screen reader's name)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:371",
+   "old": "A card in the door",
+   "new": "A card in the door",
+   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)",
+   "section": "chrome"
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:372",
+   "old": "A handbill",
+   "new": "A handbill",
+   "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)",
    "section": "chrome"
   },
   {

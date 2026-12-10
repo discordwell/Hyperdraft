@@ -7410,6 +7410,18 @@
   "why": "Words build W4 (2026-12-09): the glove's name for a screen reader, as its tooltip names it"
  },
  {
+  "key": "yard/packages/client/src/run/hub/Office.tsx:371",
+  "old": "A card in the door",
+  "new": "A card in the door",
+  "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for Big Sal's card stuck in the door frame, which opens large under the pointer to its printed and pencilled words (set in code, W11); plain, and it names no one before the card does (VOICE terms: Big Sal is first shown by his card)"
+ },
+ {
+  "key": "yard/packages/client/src/run/hub/Office.tsx:372",
+  "old": "A handbill",
+  "new": "A handbill",
+  "why": "Words build W4 (2026-12-09), a string the screen adds: a screen reader's name for the union's handbill under the door, which opens large under the pointer to its words (set in code, W11)"
+ },
+ {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:413",
   "old": "Hot tip",
   "new": "Hot tip",

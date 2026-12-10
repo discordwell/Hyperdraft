@@ -5834,6 +5834,30 @@
    "act": null
   },
   {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:371",
+   "text": "A card in the door",
+   "words": 5,
+   "kind": "screen reader",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:372",
+   "text": "A handbill",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
    "key": "yard/packages/client/src/run/hub/Office.tsx:382",
    "text": "Put the calendar back",
    "words": 4,

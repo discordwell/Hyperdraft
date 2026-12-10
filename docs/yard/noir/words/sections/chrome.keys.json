@@ -2,11 +2,11 @@
  "about": "Section chrome of the census (../census.json): the rows one writer holds, in the order a player meets them. Made by yard/tools/words/census.ts sections; do not edit. \"met\" is the walk's screen that first shows the row (route.ts; screens 1 to 115 are first-run.new.md's), \"firstRunNew\" the first-run.new.md screen that already decides it, \"breaks\" why a name is here.",
  "section": "chrome",
  "brief": "The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, pencil notes and the tutorial, tooltips, settings, the map, log lines, screen-reader labels, the record notice, the page's title and the wiki; the names of cards and relics; the enemies, intents and people of no one act; and every name one writer settles for the whole game (sections/README.md).",
- "rows": 1211,
- "words": 5657,
+ "rows": 1213,
+ "words": 5664,
  "built": {
-  "rows": 1211,
-  "words": 5657
+  "rows": 1213,
+  "words": 5664
  },
  "planned": {
   "rows": 0,
@@ -610,6 +610,8 @@
   {"key":"yard/packages/client/src/run/hub/Office.tsx:367:2","kind":"screen reader","act":null,"status":"built","words":1,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Notebook"},
   {"key":"yard/packages/client/src/run/hub/Office.tsx:368","kind":"label","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"TODAY'S LEADS"},
   {"key":"yard/packages/client/src/run/hub/Office.tsx:368:2","kind":"screen reader","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Today's leads"},
+  {"key":"yard/packages/client/src/run/hub/Office.tsx:371","kind":"screen reader","act":null,"status":"built","words":5,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"A card in the door"},
+  {"key":"yard/packages/client/src/run/hub/Office.tsx:372","kind":"screen reader","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"A handbill"},
   {"key":"yard/packages/client/src/run/hub/Office.tsx:382","kind":"screen reader","act":null,"status":"built","words":4,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Put the calendar back"},
   {"key":"yard/packages/client/src/run/hub/Office.tsx:383","kind":"screen reader","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"The calendar"},
   {"key":"yard/packages/client/src/run/hub/Office.tsx:494","kind":"tooltip","act":null,"status":"built","words":2,"stretch":"Anywhere, not on the walk","met":null,"firstRunNew":null,"text":"Ida's paper"},

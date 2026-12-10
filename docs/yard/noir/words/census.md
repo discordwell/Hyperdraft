@@ -1,6 +1,6 @@
 # Her Mark: every word a player reads
 
-Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3133 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
+Made by `yard/tools/words/census.ts` (run `node tools/words/census.ts` from `yard/`; `--check` says whether these files are current). The list itself is `census.json` beside this file: 3135 rows, one for every string a player can read, in the order a run meets them. Each row has its key (the content's own path to the string, a client file and line, or the plan's section and slot), the text, its word count, the kind of screen, who speaks, when it shows, the picture under it, and whether it is built, planned or rules text.
 
 Where the rows come from: the game's own tables, walked (the content's cases, leads, enemies, cards, relics, people, flags and acts; the story between cases; the board's hooks; the city; the words and statuses; the wiki's data); the client's source, read with a parser (titles, buttons, notices, tooltips, the new-run screen, the recording notice, Settings, the summary and Room 9), with the log's sentences and the rules' labels; and the story's plan (`docs/yard/noir/story-v3/STORY.md`) for the lines it holds that the game does not show yet, marked planned. A plan line the game already shows is listed once, as built. A word is a run of characters between spaces holding a letter or a digit; a client template's code in braces counts as one word.
 
@@ -15,7 +15,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | tooltip | 500 / 2649 | 8 / 86 |  |
 | heading | 9 / 18 |  |  |
 | notice | 123 / 961 |  |  |
-| screen reader | 33 / 84 |  |  |
+| screen reader | 35 / 91 |  |  |
 | button | 58 / 134 |  |  |
 | title screen | 3 / 6 |  |  |
 | act card | 4 / 9 | 2 / 9 |  |
@@ -49,7 +49,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | map | 16 / 53 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2302 / 14094** | **101 / 1192** | **730 / 10661** |
+| **All** | **2304 / 14101** | **101 / 1192** | **730 / 10661** |
 
 The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **223 strings, 2259 words.** Planned and not built: **101 strings, 1192 words.**
 

@@ -368,8 +368,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
         {act !== 3 && <IdasPaper pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
-        {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} />}
-        {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} />}
+        {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" />}
+        {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" />}
         {today.rings.has("telephone") && (
           <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
             <RingArcs />
@@ -507,7 +507,7 @@ function Glove(props: { readonly pic: Rect }) {
  * A prop that opens large when pointed at, so the words on it read, with no title (BUILD-WORDS W4, W11): Sal's card in
  * the door, the union's handbill. Its words are set on its picture in code (set-words.ts, W11's), each in its blank.
  */
-function PropOpens(props: { readonly id: OfficeProp; readonly pic: Rect; readonly act: number }) {
+function PropOpens(props: { readonly id: OfficeProp; readonly pic: Rect; readonly act: number; readonly aria: string }) {
   const r = propRect(officeNow(), props.pic, props.id);
   const key = `office/prop/${props.id}`;
   const aspect = PROP_ASPECT[props.id];
@@ -528,5 +528,5 @@ function PropOpens(props: { readonly id: OfficeProp; readonly pic: Rect; readonl
     },
   });
   if (r === null) return null;
-  return <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.id === "sal_card" ? "A card in the door" : "A handbill"} style={pos(r)} />;
+  return <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria} style={pos(r)} />;
 }

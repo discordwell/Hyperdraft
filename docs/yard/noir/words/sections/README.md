@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 301 / 2220 | 35 / 406 | 336 / 2626 | 85 | 0 |
 | [act3](act3.keys.json) | 308 / 2344 | 44 / 450 | 352 / 2794 | 87 | 0 |
 | [seams](seams.keys.json) | 45 / 233 | 7 / 115 | 52 / 348 | 14 | 10 |
-| [chrome](chrome.keys.json) | 1211 / 5657 | 0 / 0 | 1211 / 5657 | 146 | 97 |
-| **All five** | **2302 / 14094** | **99 / 1185** | **2401 / 15279** | **422** | **197** |
+| [chrome](chrome.keys.json) | 1213 / 5664 | 0 / 0 | 1213 / 5664 | 146 | 97 |
+| **All five** | **2304 / 14101** | **99 / 1185** | **2403 / 15286** | **422** | **197** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -370,9 +370,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 309–312 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
 | After the run | 317 | the summary of a won run | 3 | 11 | 41 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 1008 | 5039 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 1010 | 5046 |
 
-Not met on the walk, by what each row is part of (1065 rows):
+Not met on the walk, by what each row is part of (1067 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -430,7 +430,7 @@ Not met on the walk, by what each row is part of (1065 rows):
 | client/src/run/hub/Close.tsx | Anywhere, not on the walk | 3 | 8 |
 | client/src/run/hub/District.tsx | Anywhere, not on the walk | 12 | 47 |
 | client/src/run/hub/Margin.tsx | Anywhere, not on the walk | 3 | 27 |
-| client/src/run/hub/Office.tsx | Anywhere, not on the walk | 28 | 70 |
+| client/src/run/hub/Office.tsx | Anywhere, not on the walk | 30 | 77 |
 | client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 25 | 125 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 2 | 11 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
