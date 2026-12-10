@@ -80,16 +80,16 @@
     },
     "T2": {
       "status": "running",
-      "round": 2,
+      "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3))",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (18.2 s): Test Files 1 failed | 5 passed (6); Tests 1 failed | 73 passed (74) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T2.pnpm-game.log))",
       "work": [
         "several"
       ],
-      "run": "wf_f3ee6409-a84",
-      "started": "2026-12-10T09:08:23.626Z",
-      "progress": "2026-12-10T09:08:23.626Z",
+      "run": "wf_a26f57f4-51a",
+      "started": "2026-12-10T09:39:22.474Z",
+      "progress": "2026-12-10T09:39:22.474Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -97,7 +97,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,

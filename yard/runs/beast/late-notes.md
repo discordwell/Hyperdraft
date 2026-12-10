@@ -81,3 +81,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: The mechanic module states what each card it fires grows with (the contract's scales member, docs/yard/harness/X4-contract.md 'What HJ added'), written with the module; mechanic.scales gates it.
 - mark: instruction, kept
 - placed: T4
+
+## LN15
+
+- at: 2026-12-10T09:39:13.960Z
+- by: maintainer
+- rule: T2 round 2's gate failed on a harness test alone (the briefs test asked the first game's briefs for this game's LN12 rows); it is fixed on the trunk at b10507d21 and is not the story's to answer. Round 3's work is the five findings of round 2's referee (run/results/T2/r2/p0/referee.md, 'Findings for the fixer'), and nothing else changes.
+- mark: instruction, kept
+- placed: T2
