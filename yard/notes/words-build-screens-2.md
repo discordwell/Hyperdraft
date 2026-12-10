@@ -125,6 +125,46 @@ lines had no face; the map's card squeezed its picture to a strip under a lead-i
 Not this unit's, seen on the way: the run bar's act name and HARD (W10), the day-off close shows the office dimmed with
 no picture yet (W4), the walk home's OFFICE sign (W4), and struck-through news lines over the map (W8).
 
-## Checks
+## Checks at the head
 
-(filled in below)
+The machine was loaded (load average about 31), so every step ran on 2 workers and one browser, on port 4862. The
+graphics loops' steps were run one by one with `--workers 2`, as `pnpm gfx --dry-run` and `pnpm gfx:input --dry-run`
+list them, because their own commands start four pages or four Playwright workers.
+
+- **The words.** `census.ts --check`, `census.ts sections --check`, `join.ts --check` and `apply.ts --check` pass.
+  `apply.ts` writes nothing. W5 and W6 have 0 entries waiting. The words tools' tests pass (71).
+- **`pnpm typecheck`**: 27 projects clean.
+- **The fast gameplay tests** (`vitest run --project 'game*' --tags-filter '!sweep'`): 232 files, 4,076 tests pass.
+  New: `content-noir/test/card-close.test.ts` (every lead card reached by the office and by every close that can hand
+  it on, its face and one speech, the lead-ins only on their sayers' cards, the found things by way and flag, the
+  school's two speeches, every Act 1 elite and boss's receipt head).
+- **The frames, recorded again** (`pnpm game:frames`, 2,611 s on 2 workers), because the content hash moved. Every
+  needed item has a frame.
+- **The trace gate, recorded again** (`node packages/sim/bin/trace.ts --write --workers 2`, 625 s). 100 of the 101
+  digests move with the content hash. With the digests set aside, the lines are equal: every item's outcome, act, day
+  and action count is unchanged.
+- **The text digest's sample, recorded again.** Its three behaviour lines are byte for byte the same; only the text
+  hashes and lengths moved (the lead texts are gone).
+- **`pnpm gfx`, step by step.**
+  - The client's typecheck passes, and its unit tests pass (88 files, 643 tests).
+  - New client tests in `telling.test.ts`: the found thing by way, a close with no words, the school, the handed lead's
+    and the follow-up's pins, the cards' lead-ins, the found box at every size. In `read-by-eye.test.ts`: the case
+    file card's face, speech and marks, and the take's receipt head.
+  - The build passed. The frames pass drew 361 frames in 760 pictures; 43 fail, and none of them is a close, a reward
+    or a map card. Most are the fight's staging (faces, rows, marks, contrast). The others are the freeze line and Act
+    2's opening (W3's), the Flats' district page at 81 words over 80 (W8's), and the office's case file with five leads
+    at 132 words over 108. That last one fails at the base too: its lines are the table's, 128 words without this
+    unit's 4-word «Old Tuesday sent me.», and about 17 of the words are the office's plaques, which W4 moves under the
+    pointer. The case file's budget (`words.ts`, set when a hook had at most 12 words) is the case file owner's call.
+  - Facts: 361 frames at 5 sizes, 0 mismatches, 22 of 22 plants caught.
+  - The drawn suite: 20 pass, including the lead gallery at 221 x 548, 238 x 496 and the map's 264 x 456. One fails at
+    the base too: the ending's ledger spec still expects «MAYOR HALE DEAD AT 71».
+- **`pnpm gfx:input`, step by step.**
+  - The resize sweep fails on the scry panel only: two card labels move 1 to 2 px more than the window does. It is the
+    same when run again alone, and it is not this unit's screen. The other 13 pass, among them the map, the office and
+    the reward (the sweep has no close screen).
+  - The input specs: 213 pass and 14 fail. All but one quote a line the words build changed (W1) in another unit's
+    screen: the scry and top-deck prompts, a chip's tooltip, the optional step's words, the blotter's «Ida's carbon», Room
+    9's statement, the notebook's day 9 passage, the PASSED stamp, the cutscene's lines, the wiki (not built here). The
+    one on this unit's screen, the hot tip's lead card tooltip, quoted the old line; it now quotes the table's and passes.
+    The lead card, case file, close and walk specs pass.

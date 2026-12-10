@@ -31,3 +31,9 @@ Goal: the owner plays Act 1 of Her Mark in the new words. This builder's units a
 - Client tests: telling.test.ts "the close in the new words" (7), read-by-eye (case file card words and marks, the take's
   receipt head), gfx specs (faces gallery sizes, run-screens no back, hub close handed). typecheck 27 clean.
 - frames recording started (content hash moved); trace and text digest wait for it (2 workers at a time).
+- Follow-ups shown on the close as pins too (read-through: the follow-up's card "drawn as the close ends").
+- Checks at the head: words checks pass; typecheck 27; game tests 232 files pass; frames recorded (2,611 s); trace
+  recorded (100 of 101 digests moved, lines otherwise equal); text digest sample recorded (behaviour lines equal); gfx
+  steps on 2 workers: client tests 643 pass, frames pass 43 failing pictures (none mine; case file words over budget
+  fails at base too), facts ok, drawn 20/21 (ending ledger quote, base); gfx:input: resize fails scry only (not mine,
+  twice), input 213 pass / 14 fail (13 stale quotes of other units' screens; the hot tip card quote fixed).
