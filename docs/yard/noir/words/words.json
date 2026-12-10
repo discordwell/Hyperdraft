@@ -2551,21 +2551,21 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:63",
+   "key": "yard/packages/client/src/run/Seam.tsx:68",
    "old": "Go on",
    "new": "Go on",
    "why": "Words build (2026-12-09), a string stage 4a added: names the cutscene's control plainly for a screen reader, as the intro's (Prologue.tsx:36); nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:86",
+   "key": "yard/packages/client/src/run/Seam.tsx:91",
    "old": "Go on",
    "new": "Go on",
    "why": "Words build (2026-12-09), a string stage 4a added: names the cutscene's control plainly for a screen reader, as the intro's (Prologue.tsx:36); nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:95",
+   "key": "yard/packages/client/src/run/Seam.tsx:100",
    "old": "Go on",
    "new": "Go on",
    "why": "Words build (2026-12-09), a string stage 4a added: names the cutscene's control plainly for a screen reader, as the intro's (Prologue.tsx:36); nobody sees it",

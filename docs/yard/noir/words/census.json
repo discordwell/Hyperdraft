@@ -4358,7 +4358,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:63",
+   "key": "yard/packages/client/src/run/Seam.tsx:68",
    "text": "Go on",
    "words": 2,
    "kind": "screen reader",
@@ -4370,7 +4370,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:86",
+   "key": "yard/packages/client/src/run/Seam.tsx:91",
    "text": "Go on",
    "words": 2,
    "kind": "screen reader",
@@ -4382,7 +4382,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/Seam.tsx:95",
+   "key": "yard/packages/client/src/run/Seam.tsx:100",
    "text": "Go on",
    "words": 2,
    "kind": "screen reader",
