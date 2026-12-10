@@ -683,3 +683,12 @@
 {"at":"2026-12-10T10:28:27.957Z","key":"merge|T6|r5","event":"merge","stage":"T6","round":5,"commit":"bd59cf722a8642f2517b29b97af697b7ce1c2814","outcome":"passed"}
 {"at":"2026-12-10T10:28:27.957Z","key":"note-taken|LN61","event":"note","row":"LN61","state":"taken","by":["T6 r5 p0"]}
 {"at":"2026-12-10T10:30:32.094Z","key":"started|T3|r3|p0|wf_a16351cd-52c","event":"started","stage":"T3","round":3,"part":0,"work":"several","run":"wf_a16351cd-52c"}
+{"at":"2026-12-10T12:26:27.665Z","key":"result|T3|r3|p0","event":"result","stage":"T3","round":3,"part":0,"work":"several","result":"results/T3/r3/p0.json"}
+{"at":"2026-12-10T12:26:27.665Z","key":"hours|T3|r3|p0","event":"agent-hours","stage":"T3","round":3,"hours":1.932006388888889,"from":"the workflow's wall time"}
+{"at":"2026-12-10T12:26:27.665Z","key":"trunk|T3|r3|gate","event":"trunk","stage":"T3","round":3,"when":"gate","from":"d444dcb921697fc964227f69fd14f9e7fb67c97e","to":"67f3f5eb065bf527ec7a423c35f8df9ae694bd67"}
+{"at":"2026-12-10T12:26:27.665Z","key":"judge|T3|r3","event":"gate","stage":"T3","round":3,"waits":"the session's judgment","gate":"the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them"}
+{"at":"2026-12-10T12:26:27.665Z","key":"note-taken|LN44","event":"note","row":"LN44","state":"taken","by":["T3 r3 p0"]}
+{"at":"2026-12-10T12:26:27.665Z","key":"note-taken|LN51","event":"note","row":"LN51","state":"taken","by":["T3 r3 p0"]}
+{"at":"2026-12-10T12:26:27.665Z","key":"note-taken|LN52","event":"note","row":"LN52","state":"taken","by":["T3 r3 p0"]}
+{"at":"2026-12-10T12:26:27.665Z","key":"note-taken|LN57","event":"note","row":"LN57","state":"taken","by":["T3 r3 p0"]}
+{"at":"2026-12-10T12:26:27.665Z","key":"note-taken|LN58","event":"note","row":"LN58","state":"taken","by":["T3 r3 p0"]}
