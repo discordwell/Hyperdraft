@@ -42,7 +42,7 @@ test("the title says Her Mark, and the new run has no heading and no quotation",
 
 // K9 (story v3 7.1): every run opens on the freeze, then black, Esc included; the panels play once a profile. The words
 // build (W3): black has no words, the act card its number alone, and the fight follows with the case's name over it.
-test("a run opens frozen, then on black every run with no words, then the fight with its name", async ({ page }) => {
+test("a run opens frozen, then on black every run with no words, then Act 1's card, then the fight with its name", async ({ page }) => {
   const errors = await open(page);
   await hooks(page, (y) => y.clock.freeze());
   for (const run of [1, 2]) {
@@ -65,7 +65,13 @@ test("a run opens frozen, then on black every run with no words, then the fight 
       await expect(page.locator("[data-region=act-card] h1")).toHaveText("ACT ONE");
       await shot(page, "her-mark-act-card");
       await opening.click();
-    } else await opening.click(); // the intro seen: black goes on to the fight, no panel
+    } else {
+      // The intro seen: black goes on to Act 1's card, no panel, every run (the words build's lookers, 2026-12-09: a
+      // second run had no act card), then the fight.
+      await opening.click();
+      await expect(opening).toHaveAttribute("data-phase", "act");
+      await opening.click();
+    }
     await expect(opening).toHaveCount(0);
     await expect(page.locator("[data-region=case-name]")).toBeVisible();
     await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");

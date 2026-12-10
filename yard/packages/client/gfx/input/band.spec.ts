@@ -114,11 +114,12 @@ test("a tile's words open on hover, on keyboard focus and on a long-press; the b
   const errors = await open(page, { reference: "v2-first-turn" }, SIZES[0]);
   const e = enc(await hooks(page, (y) => y.observation()));
   const [who, floor] = e.beats[0]!.steps;
-  // Hover: the step's name, what it asks and who it is open with.
+  // Hover: the step's name and what it asks; the tray draws who it is open with, so the words no longer say it (the
+  // words build's cold look, 2026-12-09).
   await page.locator(`[data-step-key="${who!.key}"]`).hover();
   await expect(tip(page)).toHaveAttribute("data-tip-open", who!.name);
   await expect(tip(page)).toContainText(`${who!.text}.`);
-  await expect(tip(page)).toContainText(`Open together with “${floor!.name}”, in any order.`);
+  await expect(tip(page)).not.toContainText(`Open together with “${floor!.name}”`);
   await page.mouse.move(700, 450);
   await expect(tip(page)).toHaveCount(0);
   // Keyboard: Tab from the band's panel reaches its first tile; focus opens the tooltip at once.
@@ -136,7 +137,7 @@ test("a tile's words open on hover, on keyboard focus and on a long-press; the b
   await page.waitForTimeout(450);
   await locked.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveAttribute("data-pinned", "true");
-  await expect(tip(page)).toContainText(`Opens when ${who!.name} and ${floor!.name} are done.`);
+  await expect(tip(page)).toContainText(`${e.beats[1]!.steps[0]!.text}.`);
   await page.locator("[data-region=player-plate]").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await expect(tip(page)).toHaveCount(0);
   // A click opens the step's panel, as a plate's does.

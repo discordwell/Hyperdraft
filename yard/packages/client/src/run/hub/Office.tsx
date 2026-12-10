@@ -314,7 +314,11 @@ function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonl
 function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect | null {
   if (show.ring === "telephone") return thingRect(pic, "telephone");
   if (show.ring === "window") return inPic(pic, layout.window);
-  if (show.glass !== undefined) return inPic(pic, layout.doorGlass);
+  // The face at the glass: the glass's upper half, so the door's own middle stays GO OUT's at every size (move-on.spec).
+  if (show.glass !== undefined) {
+    const g = inPic(pic, layout.doorGlass);
+    return { ...g, h: g.h / 2 };
+  }
   return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
