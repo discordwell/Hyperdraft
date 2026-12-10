@@ -36,7 +36,13 @@ Four asks filed at T7 r6's gate, after the builders started, are open to the nex
 - `T7-wide-card-words`: a wide card's picture window grows with the face's width (`ui/card/Card.tsx`).
 - `T7-names-card-size`: with Names on, a card's glyph names are 6.82 px, and `screen.text-size` reads Names off.
 
-Also not built: the one-line end screen (`T5-chassis-text`), which waits on a game's ending panels.
+Also not built:
+
+- The owner's line as a plant on a game other than the first. On delve's route, every reader fails it only because
+  "carbon" and "Dot" are not yet known there, and each says a person would say it. Laid where its words are known, three
+  of the four readers pass it. So on delve the plant tells nothing about a reader. The fix is a design for the next
+  unit: by the probe, a plant that is right would seat no panel (`harness-HI-check.md`, finding 6).
+- The one-line end screen (`T5-chassis-text`), which waits on a game's ending panels.
 
 ## Built without an ask
 
@@ -74,7 +80,20 @@ Also not built: the one-line end screen (`T5-chassis-text`), which waits on a ga
   button or a link, or the cold read refuses it.
 - **Gameplay.** Nothing.
 
+## T7's next gate on the live lane
+
+That is r7's gate; r7 is a band round. The lane takes the trunk, and the gate makes the facts and the resize sweep
+again once, because the build id changed. Every gate passes on 260 pages. `art.screens` is out on 15 of 20 composed
+screens, so the band loop opens r8. At the band's ceiling the band is listed and the stage ends. Shown on a copy of
+the lane: `harness-HI-check.md`, "For the maintainer".
+
 ## The first game
 
-It reads and plays as before: its text digest (all 101 items, "run expert regular 1063010" among them: it no longer
-stalls), its trace gate, `pnpm game` at two workers and its wiki byte for byte. See `harness-HI-check.md` part 6.
+It reads and plays as before:
+
+- its text digest: all 101 items the same, "run expert regular 1063010" among them, which no longer stalls;
+- its trace gate: 101 played, 0 differ;
+- `pnpm game` at two workers: ok, 38 of 38;
+- its wiki, byte for byte.
+
+See `harness-HI-check.md` part 6.
