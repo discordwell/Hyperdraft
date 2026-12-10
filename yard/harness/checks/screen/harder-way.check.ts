@@ -8,8 +8,8 @@
 // - **What a way draws** is its control and everything drawn in its column beside it (its card: the lead's face, its
 //   facts, the text over it), each thing given to the nearest way it stands over or under (`drawnBy`).
 // - **Marked**: the harder way draws the game's own word for an elite on the board (core text/words.ts `eliteLead`) or
-//   "elite", "hard" or "harder", as words or an attribute, and no plain way does. A mark drawn only as a picture, with
-//   no word in its label, its tooltip's title or its attributes, is not seen (the second game's elite glyph).
+//   "elite", as words or an attribute, and no plain way does. A mark drawn only as a picture, with no word in its label,
+//   its tooltip's title or its attributes, is not seen (the second game's elite glyph).
 // - **Its pay drawn**: the way's words hold one of the words of what the harder way pays beyond a plain one
 //   (packages/sim/src/fight-pay.ts `payWords`: its spendable gold, a named thing it gives, the game's word for a power
 //   where it gives a take). A harder way that pays nothing more has nothing to draw, and fails.
@@ -95,11 +95,12 @@ function wordsOf(game: Game, w: Way, drawn: readonly Drawn[]): Set<string> {
 }
 
 /**
- * The words that mark a way harder: the game's own word for an elite on the board (core text/words.ts `eliteLead`),
- * and the plain words "elite", "hard" and "harder"; as a word drawn, or an attribute's name or value.
+ * The words that mark a way harder: the game's own word for an elite on the board (core text/words.ts `eliteLead`) and
+ * the plain word "elite", as words drawn or an attribute's name or value. Not "hard": the first game's soured leads say
+ * a case grew harder, and a plain way would read as marked.
  */
 function markWords(game: Game): string[][] {
-  return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite", "hard", "harder"])].map((m) => m.toLowerCase().split(/\s+/));
+  return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite"])].map((m) => m.toLowerCase().split(/\s+/));
 }
 
 function marked(game: Game, words: Set<string>, drawn: readonly Drawn[]): boolean {
