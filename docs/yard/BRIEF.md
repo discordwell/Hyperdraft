@@ -1534,6 +1534,45 @@ The maintainer's reading:
   asked step (voxel figures on the present world) and one beyond (the whole
   screen voxel-built: ground, course, cards' pictures), both shown.
 
+### 5.26 The owner asks for a third game: the Beast (2026-12-10)
+
+> okay you know what? Here's a new design for the next roguelike. The premise
+> is that you are the Beast, a reference to Mr. Beast. You are an SCP. You
+> live to put things into cages Because like half of his videos are about
+> "you know what happens if I lock this guy in a cage for 100 days.". SCPs
+> are breaching. You're breaching too but you know what's more important than
+> escaping? Locking up all the other SCPs and the Foundation. Just lock
+> everything into containment. That's your goal.  It is basically just
+> MrBeast meets SCP and I want you to make a roguelike based on that. All of
+> your abilities should be like YouTube MrBeast references shit. Maybe not
+> all of them but you can definitely do that.
+
+And a minute later:
+
+> Obviously this is going to be a lighter note tonally. This one is going to
+> be comedic. It's like comedy meets horror so play with the sort of tonal
+> dissonance of it.
+
+The maintainer's reading:
+
+- **A third game, started through the harness** (id `beast`; its run is
+  `yard/runs/beast/`, and intake holds his words as rows). The second game is
+  not dropped: its rework (5.24, 5.25) goes on beside it.
+- **The premise, the goal and the tone are instructions**; "all of your
+  abilities" is a guideline he loosened himself.
+- **A send-up, not a likeness.** The Beast is a parody of a kind of video and
+  its best-known maker: the game does not use the real man's name, face,
+  voice, logo, channel art or brands, and puts no words in his mouth as his.
+  The jokes are about the formats (last to leave wins; a hundred days in a
+  box; a prize nobody asked for; counting very high), which are anyone's.
+- **SCP material is used under its licence** (the SCP Wiki's Creative Commons
+  Attribution-ShareAlike 3.0): what the game takes from it is credited to its
+  authors and what the game derives from it is shared alike; an entry whose
+  picture or likeness is not under that licence is not used. The research
+  stage settles which entries.
+- **The goal is to cage, not to kill**, which the mechanic stage should take
+  as its starting point.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
