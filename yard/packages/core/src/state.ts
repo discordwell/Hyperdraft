@@ -300,8 +300,12 @@ export type HeldSymbols = { symbols: Sym[]; wilds: number };
 export type StageState = {
   /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened after that. */
   augie: StepKey;
-  /** The line on screen until your next action: rule 175's opening, or the line of the beat that opened (its index); null when none shows. */
-  line: "opening" | number | null;
+  /**
+   * The line on screen until your next action: rule 175's opening, the line of the beat that opened (its index), or the
+   * line of the step that filled (CaseStepDef.line); null when none shows. A save from before step lines holds one of
+   * the first three, so it reads as it did (no schema change).
+   */
+  line: "opening" | number | { readonly step: StepKey } | null;
 };
 
 export type WaveState = {

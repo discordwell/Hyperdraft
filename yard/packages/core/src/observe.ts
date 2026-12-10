@@ -14,8 +14,8 @@ import { wordsOf } from "./text/words.ts";
 import type { ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, GameState, Pending, RunState } from "./state.ts";
-import type { CardDef, PatternDef } from "./content.ts";
+import type { CardOffer, EffectCtx, EffectSource, EncounterState, GameState, Pending, RunState } from "./state.ts";
+import type { CardDef, CaseDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay, settle } from "./engine/encounter.ts";
@@ -33,7 +33,7 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { openBeatIndex, opsIn } from "./query.ts";
+import { openBeatIndex, opsIn, progressSteps } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap, spendLimit } from "./engine/turn.ts";
@@ -52,7 +52,7 @@ import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
-import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
+import { beatLine, peopleIn, placeAt, stepLine, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
 /** A card as printed: what an offer shows. */
@@ -702,6 +702,7 @@ function stageView(es: EncSim): StageView {
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
   const told = toldWave(enc);
+  const filled = new Set(progressSteps(enc.progress).filter((s) => s.filled).map((s) => s.key));
   // Rule 179 (ruling 24): a told wave's figures are those fixed as its tell showed.
   const waiting: WaitingView[] = waitingSlots(
     kase,
@@ -711,10 +712,17 @@ function stageView(es: EncSim): StageView {
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
-    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
+    people: peopleIn(kase, open, (s) => filled.has(s)).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at, ...(p.figure === undefined ? {} : { figure: p.figure }) })),
     waiting,
-    line: lineView(game, enc.stage.line === null ? null : enc.stage.line === "opening" ? kase.opening : beatLine(kase, enc.stage.line)),
+    line: lineView(game, stageLine(kase, enc.stage.line)),
   };
+}
+
+/** Rule 175: the line the stage holds: the case's opening, a beat's or a step's. */
+function stageLine(kase: CaseDef, line: EncounterState["stage"]["line"]): Line | null {
+  if (line === null) return null;
+  if (line === "opening") return kase.opening;
+  return typeof line === "number" ? beatLine(kase, line) : stepLine(kase, line.step);
 }
 
 function lineView(game: Game, line: Line | null): StageView["line"] {
@@ -909,7 +917,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
+    // Rule 188: its kind's traits, from turn 1, with no count.
+    const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits };
     return intentHidden(es, e.uid) ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

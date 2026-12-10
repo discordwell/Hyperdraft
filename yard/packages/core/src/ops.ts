@@ -167,7 +167,10 @@ export type DelayOp = { readonly op: "delay"; readonly effect: Effect };
 export type TopdeckOp = { readonly op: "topdeck"; readonly n: number };
 /** V13: you choose up to n cards from your hand, one at a time, and each is Exhausted (rule 6). Pauses. */
 export type ExhaustFromHandOp = { readonly op: "exhaustFromHand"; readonly n: number };
-/** V14: takes n boxes off the rival's meter, never below 0; nothing with no meter or a full one (rule 61). */
+/**
+ * V14: takes n boxes off the rival's meter, never below 0; nothing with no meter. A full meter goes down too, and its
+ * result never happens again (rule 61; Her Mark 4b ruling 9). A card's, or a Scene's drain (rule 60, OPS_ALLOWED_IN.scene).
+ */
 export type MeterOp = { readonly op: "meter"; readonly n: number };
 /** V16: the next card you play this turn has Both (rule 7) for that play. */
 export type GiveBothOp = { readonly op: "giveBoth" };
