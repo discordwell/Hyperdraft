@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, utimesSync, writeFileSync } from
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ensureLane } from "../../run/game-lanes.ts";
 import { makeLanes } from "../../run/lanes.ts";
 import { SESSION, records, reapLeft, reapStage, scanStage } from "../../run/reap.ts";
 import { startStage } from "../../run/stage.ts";
@@ -113,13 +114,14 @@ describe("`yard reap stage` on real lanes", () => {
     s.write("repo/yard/packages/core/src/engine.ts", "export {};\n");
     git("add", "-A");
     git("commit", "-qm", "base");
-    const c = makeLanes(repo, s.dir("lanes4"), { trunk: "main", remote: null });
-    const lane = c.worktrees.gameplay;
+    makeLanes(repo, s.dir("lanes4"), { trunk: "main", remote: null });
+    const lane = ensureLane(repo, "toy", "gameplay").record!.worktree;
+    const other = ensureLane(repo, "toy", "graphics").record!.worktree;
     const before = s.start(process.execPath, ["-e", SLEEPER], { cwd: lane });
     await sleep(3000);
     expect(startStage({ repo, game: "toy", stage: "A3" }).ok).toBe(true);
     const during = s.start(process.execPath, ["-e", SLEEPER], { cwd: lane });
-    const otherLane = s.start(process.execPath, ["-e", SLEEPER], { cwd: c.worktrees.graphics });
+    const otherLane = s.start(process.execPath, ["-e", SLEEPER], { cwd: other });
     await sleep(300);
     const bin = (...a: string[]) => spawnSync(process.execPath, [join(YARD, "harness", "bin", "yard.ts"), "reap", "stage", "A3", "--game", "toy", "--repo", repo, ...a], { encoding: "utf8" });
     const dry = bin("--dry-run");
@@ -132,7 +134,7 @@ describe("`yard reap stage` on real lanes", () => {
     expect(alive(before.pid!)).toBe(true); // in the lane, but from before the stage started
     expect(alive(otherLane.pid!)).toBe(true); // another lane's
     for (const p of [before, otherLane]) p.kill("SIGKILL");
-    for (const w of Object.values(c.worktrees)) git("worktree", "remove", "--force", w);
+    for (const w of [lane, other]) git("worktree", "remove", "--force", w);
   });
 });
 

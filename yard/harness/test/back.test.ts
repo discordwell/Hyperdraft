@@ -3,7 +3,7 @@
 // the stop page's section, and the command run twice or after a kill. The whole flow through real lanes and the real
 // shapes is harness/test/lanes-run/back.test.ts.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ import { appendLateNote } from "../brief/late-notes.ts";
 import { back, backHint, launchOrder } from "../cmd/back.ts";
 import { STAGES } from "../graph.ts";
 import { appendJournal, readJournal } from "../run/journal.ts";
-import { type RunState, Tx, backPlan, initRun, readState, readyStages, sendBack, stepBack, writeState } from "../run/state.ts";
+import { type RunState, Tx, backPlan, endStage, initRun, readRun, readState, readyStages, sendBack, stepBack, writeState } from "../run/state.ts";
 import { renderStopPage } from "../stop/page.ts";
 import { readStop } from "../stop/read.ts";
 
@@ -188,6 +188,7 @@ describe("the briefs of a round the owner's send-back opened", () => {
     const t5 = new Tx("2026-12-10T05:00:00.000Z");
     sendBack(s, t5, backPlan(s, ["T6"], []), { notes: ["LN4"], stands: [], why: "x" });
     appendJournal(dir, t5.rows);
+    writeState(dir, s); // the send-back is the run's state (`yard back` writes both)
     expect(backSection({ dir, id: "T6", round: s.stages["T6"]!.round }).join("\n")).toContain('- `LN4`: "It\'s like a decent roguelike." How they were read is the row\'s rule, in `run/late-notes.md`.');
     // A round no send-back opened carries no section.
     expect(backSection({ dir, id: "T3", round: 1 })).toEqual([]);
@@ -253,6 +254,65 @@ describe("the briefs of a round the owner's send-back opened", () => {
     expect(seatsOf("several", castOf("T2", "several", "again")).filter((x) => x.role === "draft")).toHaveLength(5);
     // The judgment stages' critics and revise seat sit on the strongest model, as their judges and synthesis do.
     expect(seatsOf("several", castOf("T3", "several", "following")).every((x) => x.model === "fable")).toBe(true);
+  });
+});
+
+describe("the runner's own step back while a send-back follows (HM, 2026-12-10)", () => {
+  // Regression (HK check, open): the owner kept the mechanic and sent the run back to the story and the style; T4, in
+  // following, failed past its fix rounds and the runner stepped back to the mechanic. The mechanic's new round, and the
+  // rounds after it, lost the "Sent back" section (it was found by the round the send-back opened), and the mechanic's
+  // panel drew full drafts over a result his words keep.
+  it("every round of the stages it moved carries his words until every one of them is done; a following panel keeps following", () => {
+    const s = atStop();
+    sendIt(s, ["T2", "T6"], ["T3"]);
+    const ran = (id: string, round: number) => {
+      mkdirSync(join(dir, "results", id, `r${round}`), { recursive: true });
+      Object.assign(s.stages[id]!, { round, status: "done", started: LATER });
+    };
+    ran("T2", 3);
+    ran("T6", 2);
+    ran("T3", 2);
+    // T4 went round following, and failed: the runner steps back to the mechanic.
+    mkdirSync(join(dir, "results", "T4", "r2"), { recursive: true });
+    Object.assign(s.stages["T4"]!, { status: "failed", started: LATER });
+    const t = new Tx("2026-12-10T05:00:00.000Z");
+    expect(stepBack(s, t, "T4", "T3", "the plan does not build", "step-back", "verdicts/T4.json")).toBe(true);
+    appendJournal(dir, t.rows);
+    writeState(dir, s);
+    expect([s.stages["T3"]!.round, s.stages["T3"]!.role]).toEqual([3, "following"]);
+    expect(seatsOf("several", castOf("T3", "several", s.stages["T3"]!.role)).some((x) => x.role === "draft")).toBe(false);
+    expect([s.stages["T4"]!.role, s.stages["T5"]!.role]).toEqual(["following", "following"]);
+    const t3 = backSection({ dir, id: "T3", round: 3 }).join("\n");
+    expect(t3).toContain("## Sent back: this stage goes round again on the owner's words");
+    expect(t3).toContain('- `LN1`: "I expected more of a block world.');
+    expect(t3).toContain("This stage went round on his words in `run/results/T3/r2/`. This round goes on from the last of them: stepped back from T4: the plan does not build.");
+    expect(t3).toContain("The owner's words keep this stage's result: it stands.");
+    expect(t3).toContain("- `T2` (story, cast and world), done again: its last result was `run/results/T2/r2/`; its new one is `run/results/T2/r3/`.");
+    const t4 = backSection({ dir, id: "T4", round: s.stages["T4"]!.round }).join("\n");
+    expect(t4).toContain("This stage went round on his words in `run/results/T4/r2/`.");
+    // T5's following round never launched: it opens as the first round on his words, from its base before them.
+    const t5 = backSection({ dir, id: "T5", round: s.stages["T5"]!.round }).join("\n");
+    expect(t5).toContain("## Sent back: this stage follows");
+    expect(t5).toContain("Your last result stands as your base: `run/results/T5/r1/`");
+    for (const text of [t3, t4, t5]) expect(numbersIn(text)).toEqual([]);
+    // A state written before the send-back was held in it reads it from the journal.
+    const file = join(dir, "state.json");
+    const raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    const held = raw["sentBack"];
+    delete raw["sentBack"];
+    writeFileSync(file, JSON.stringify(raw));
+    expect(readState(dir).sentBack).toEqual(held);
+    writeState(dir, s);
+    // Every stage it moved done: the send-back is finished, and a later round of one of them carries nothing.
+    for (const id of ["T3", "T4", "T5", "T7"]) Object.assign(s.stages[id]!, { status: "done" });
+    const end = new Tx("2026-12-10T06:00:00.000Z");
+    endStage(s, end, readRun(dir), "T8", "passed", "abc123");
+    expect(s.sentBack).toBeNull();
+    expect(end.rows.some((r) => r.event === "listed" && String(r["what"]).startsWith("every stage the owner's send-back moved is done"))).toBe(true);
+    appendJournal(dir, end.rows);
+    writeState(dir, s);
+    expect(backSection({ dir, id: "T3", round: 4 })).toEqual([]);
+    expect(readState(dir).sentBack).toBeNull();
   });
 });
 

@@ -3,26 +3,76 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-09T02:25:15.009Z",
+  "at": "2026-12-10T12:26:57.811Z",
   "machine": {
-    "mechanicsHash": "39c0000b1b1ab638",
-    "contentHash": "1d26f8d31dd0692f",
-    "commit": "f9e5e76e3774",
-    "load": 26.26
+    "mechanicsHash": "ca8154b4af322a2c",
+    "contentHash": "bcb6d3d98d2a7de2",
+    "commit": "67f3f5eb065b",
+    "load": 9.81
   },
   "plan": {
-    "source": "counts derived from the content (games/delve/bible/plan.ts does not exist)",
+    "source": "yard/games/delve/bible/plan.ts",
     "counts": {
-      "cards": 6,
-      "relics": 0,
-      "enemies": 1,
-      "cases": 3,
-      "people": 0,
-      "leads": 3,
-      "flags": 0,
-      "acts": 1,
-      "starterDeck": 10
-    }
+      "acts": 3,
+      "places": 3,
+      "people": 7,
+      "bosses": 3,
+      "archetypes": 4,
+      "spikes": 4,
+      "seamsPerFight": 1,
+      "promises": 26
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier, and a hit that grows with every fire to its left",
+      "what stands: walls, hones and spikes firing at every Work",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "the counter",
+      "the thing raised on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so, as it does for a word for every block to the right with nothing there.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; on the Fell a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands, fires at every Work with no further act, adds one to a number with no top, and rings.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each piece of the morning takes one thing off Stowe's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things, in the shuffle's order.",
+      "On the Fell a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits for its size once, and once more for each fire before it this Work: a card fired twice counts twice, and so does a thing standing to its left.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile."
+    ]
   },
   "classes": {
     "session.judged": "gate"
@@ -30,21 +80,32 @@
   "verdicts": [
     {
       "check": "session.judged",
-      "state": "pass",
+      "state": "fail",
       "examined": 1,
       "stamp": {
         "player": "the session",
         "difficulty": "-",
         "acts": "-",
         "seeds": "-",
-        "mechanicsHash": "39c0000b1b1ab638",
-        "contentHash": "1d26f8d31dd0692f",
-        "commit": "f9e5e76e3774",
-        "load": 26.26
+        "mechanicsHash": "ca8154b4af322a2c",
+        "contentHash": "bcb6d3d98d2a7de2",
+        "commit": "67f3f5eb065b",
+        "load": 9.81
       },
-      "evidence": "judged by the session, by hand: Round 2 by hand against the gate's three parts. Growth systems: five, the course's length now grows by place and is measured, the forge ladder is played inside an act (met). The risk module writes none of the defining module's state: met by structure in the simulation, and the contract as built runs every risk hook under a comparison of the defining state. The contract fits: the eight gaps are written as signatures and the harness built them on its own branch; the registered check that holds a module to it runs at T4. The referee: no owner row contradicted; five findings, none against the base. Findings 1 to 3 (the Fell's turn, light on the Fell, a spike's bill) are fork-shaped and go to T4 and T5 with measures named before measuring (LN23); findings 4 and 5 are T4's reading against the contract as built. A third revise on a throwaway simulation would settle less than the real module will."
+      "evidence": "judged by the session, by hand: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.",
+      "faults": [
+        {
+          "code": "session.judged",
+          "path": "judged/T3.r3.json",
+          "message": "the session judged the gate failed: The gate's three parts are met (the contract fits; five growth systems; the risk module writes none of the course's state), but the referee's finding 1 (worst 7) stands against the owner's row LN44: by the harness's own routes measure the starter's scaler still reads self-starting with no arranged route, and section 8 claims the test as passed. Findings 2, 3 and 5 are a line held inside its noise, a table read with the leaf the round calls wrong, and words. A fix round on the five findings.",
+          "row": null,
+          "fix": null
+        }
+      ]
     }
   ],
   "refused": [],
-  "blocking": []
+  "blocking": [
+    "session.judged"
+  ]
 }

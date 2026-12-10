@@ -23,7 +23,7 @@
 //
 // Nothing here stashes, resets, cleans or rebases: lanes.ts refuses those for every git call.
 
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -34,6 +34,7 @@ import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Reading, bench } from "./bench.ts";
 import { type Fault, declaredPaths, gameLanesIn, guard, matchesAny } from "./guard.ts";
+import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
@@ -47,11 +48,32 @@ export type Out = { readonly ok: boolean; readonly faults: readonly Fault[]; rea
 
 const GAME = /^[a-z0-9][a-z0-9-]*$/;
 
-function checked(a: StageArgs): { readonly c: L.LaneConfig; readonly lanes: readonly Lane[]; readonly now: string } {
+/**
+ * The config as one game's stage reads it: the machine's settings, and `worktrees`, the game's own lanes by kind. A
+ * lane's worktree is read from its record when asked, so a lane `stage start` has just made is there; one the game has
+ * not made yet throws, naming the start that makes it.
+ */
+type GameConfig = L.LaneConfig & { readonly worktrees: Readonly<Record<Lane, string>> };
+
+function gameConfig(repo: string, game: string, stage: string): GameConfig {
+  const worktrees = {} as Record<Lane, string>;
+  for (const l of L.LANES)
+    Object.defineProperty(worktrees, l, {
+      enumerable: true,
+      get: () => {
+        const w = L.laneWorktree(repo, game, l);
+        if (w === null) throw new Error(`${game} has no ${l} lane yet; \`yard stage start ${stage} --game ${game}\` makes it`);
+        return w;
+      },
+    });
+  return { ...L.readConfig(repo), worktrees };
+}
+
+function checked(a: StageArgs): { readonly c: GameConfig; readonly lanes: readonly Lane[]; readonly now: string } {
   if (!GAME.test(a.game)) throw new Error(`'${a.game}' is not a game id`);
   const lanes = L.lanesOf(a.stage);
   if (lanes.length === 0) throw new Error(`${a.stage} is the session's own work and holds no lane; the session commits it to the trunk`);
-  return { c: L.readConfig(a.repo), lanes, now: a.now ?? new Date().toISOString() };
+  return { c: gameConfig(a.repo, a.game, a.stage), lanes, now: a.now ?? new Date().toISOString() };
 }
 
 const currentBranch = (wt: string): string | null => {
@@ -61,7 +83,7 @@ const currentBranch = (wt: string): string | null => {
 
 const mergeBase = (repo: string, a: string, b: string): string => L.git(repo, ["merge-base", a, b]).trim();
 
-const holds = (r: L.LaneRecord, a: StageArgs): r is L.Held => r.state === "held" && r.stage === a.stage && r.game === a.game;
+const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null && r.state === "held" && r.stage === a.stage && r.game === a.game;
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
 
@@ -163,47 +185,22 @@ async function reap(procs: readonly Proc[]): Promise<void> {
 
 // ---- the trunk's lock ----------------------------------------------------------------------------------------------------
 
-const alive = (pid: number): boolean => {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-};
+const alive = L.alive;
 
-/** Runs `fn` holding the local lock the trunk moves under. A lock whose process is gone is taken over. */
+/** Runs `fn` holding the local lock the trunk moves under (lanes.ts `tryLock`). A lock whose process is gone is taken over. */
 export async function underTrunkLock<T>(repo: string, fn: () => Promise<T>, waitMs = 15 * 60_000): Promise<T> {
   const file = join(L.yardDir(repo), "trunk.lock");
   mkdirSync(dirname(file), { recursive: true });
+  const text = L.lockText();
   const until = Date.now() + waitMs;
-  for (;;) {
-    try {
-      const fd = openSync(file, "wx");
-      writeSync(fd, `${process.pid}\n`);
-      closeSync(fd);
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      let pid = 0;
-      try {
-        pid = Number(readFileSync(file, "utf8").trim());
-      } catch {
-        continue;
-      }
-      if (!alive(pid)) {
-        rmSync(file, { force: true });
-        continue;
-      }
-      if (Date.now() > until) throw new Error(`the trunk's lock is held by process ${pid}`);
-      await sleep(250);
-    }
+  for (let held = L.tryLock(file, text); held !== true; held = L.tryLock(file, text)) {
+    if (Date.now() > until) throw new Error(`the trunk's lock is held by process ${held}`);
+    if (held !== 0) await sleep(250);
   }
   try {
     return await fn();
   } finally {
-    rmSync(file, { force: true });
+    L.unlock(file, text);
   }
 }
 
@@ -230,14 +227,23 @@ export type StartOut = Out & { readonly worktree: string | null; readonly branch
 export function startStage(a: StageArgs): StartOut {
   const { c, lanes, now } = checked(a);
   const primary = L.primaryOf(lanes);
-  const wt = c.worktrees[primary];
   const branch = L.branchOf(a.game, a.stage);
-  const recs = lanes.map((l) => L.readRecord(a.repo, l));
-  if (recs.every((r) => holds(r, a)) && existsSync(wt) && currentBranch(wt) === branch)
-    return { ok: true, faults: [], lines: [`${a.stage} already holds the ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}; it works on ${branch}`], worktree: wt, branch };
-
+  // The game's own lanes: one it lacks is taken from the spares or made now, and installed (game-lanes.ts).
+  const made: string[] = [];
   const faults: Fault[] = [];
-  for (const r of recs) if (r.state === "held" && (r.stage !== a.stage || r.game !== a.game)) faults.push({ code: "lane.held", path: r.lane, message: `the ${r.lane} lane is held by ${r.game} ${r.stage}; a lane runs one stage at a time` });
+  for (const l of lanes) {
+    const e = ensureLane(a.repo, a.game, l);
+    made.push(...e.lines);
+    const f = e.fault ?? (e.record === null ? null : holdCones(e.record.worktree, a.game, l));
+    if (f !== null) faults.push(f);
+  }
+  if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} does not start: ${a.game} lacks a lane it needs`, ...made], worktree: null, branch: null };
+  const wt = c.worktrees[primary];
+  const recs = lanes.map((l) => L.readRecord(a.repo, a.game, l)!);
+  if (recs.every((r) => holds(r, a)) && existsSync(wt) && currentBranch(wt) === branch)
+    return { ok: true, faults: [], lines: [`${a.stage} already holds ${a.game}'s ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}; it works on ${branch}`], worktree: wt, branch };
+
+  for (const r of recs) if (r.state === "held" && (r.stage !== a.stage || r.game !== a.game)) faults.push({ code: "lane.held", path: r.lane, message: `${a.game}'s ${r.lane} lane is held by its stage ${r.stage}; a lane runs one stage at a time` });
   for (const l of lanes) {
     const w = c.worktrees[l];
     if (!existsSync(w)) {
@@ -256,7 +262,7 @@ export function startStage(a: StageArgs): StartOut {
     const elsewhere = L.worktrees(a.repo).find((w) => w.branch === branch);
     if (elsewhere !== undefined) faults.push({ code: "branch.checked-out", path: branch, message: "holds the stage's earlier work and is checked out in another worktree; it is resumed only in its lane" });
   }
-  if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} does not start`], worktree: null, branch: null };
+  if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} does not start`, ...made], worktree: null, branch: null };
 
   if (resumes) L.git(wt, ["switch", branch]);
   else if (!onBranch) {
@@ -272,23 +278,23 @@ export function startStage(a: StageArgs): StartOut {
   // ended (T1-lane-deps, 2026-12-10). A failed install holds the stage back; the next start tries again.
   const installed: string[] = [];
   for (const l of lanes) {
-    const r = L.installIfStale(c, c.worktrees[l], l);
-    if (r.fault !== null) return { ok: false, faults: [r.fault], lines: [`${a.stage} does not start: its lane's packages did not install`], worktree: null, branch: null };
+    const r = L.installIfStale(c, c.worktrees[l], `${a.game} ${l}`);
+    if (r.fault !== null) return { ok: false, faults: [r.fault], lines: [`${a.stage} does not start: its lane's packages did not install`, ...made], worktree: null, branch: null };
     if (r.line !== null) installed.push(r.line);
   }
-  for (const l of lanes) L.writeRecord(a.repo, { state: "held", lane: l, stage: a.stage, game: a.game, primary, branch, base, started: now, since: Date.now() });
+  for (const l of lanes) L.writeRecord(a.repo, { state: "held", lane: l, game: a.game, worktree: c.worktrees[l], stage: a.stage, primary, branch, base, started: now, since: Date.now() });
   L.clearEnded(a.repo, a.game, a.stage);
   return {
     ok: true,
     faults: [],
-    lines: [`${a.stage} holds the ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}: it works in the ${primary} lane on ${branch}, ${resumes ? `resuming its earlier work (it met the trunk at ${base.slice(0, 12)})` : `from the trunk at ${trunk.slice(0, 12)}`}`, ...installed, `worktree: ${wt}`],
+    lines: [...made, `${a.stage} holds ${a.game}'s ${lanes.join(", ")} lane${lanes.length > 1 ? "s" : ""}: it works in the ${primary} lane on ${branch}, ${resumes ? `resuming its earlier work (it met the trunk at ${base.slice(0, 12)})` : `from the trunk at ${trunk.slice(0, 12)}`}`, ...installed, `worktree: ${wt}`],
     worktree: wt,
     branch,
   };
 }
 
 function heldBy(a: StageArgs, lanes: readonly Lane[]): L.Held {
-  const r = L.readRecord(a.repo, lanes[0]!);
+  const r = L.readRecord(a.repo, a.game, lanes[0]!);
   if (!holds(r, a)) throw new Error(`${a.game} ${a.stage} holds no lane; \`yard stage start ${a.stage} --game ${a.game}\` first`);
   return r;
 }
@@ -320,6 +326,9 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   for (const [p] of a.shrinks ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a shrink's reason names a file outside this unit's paths" });
   if (faults.length > 0) return { ok: false, faults, lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
 
+  // A lane adopted where it stood may lack the cones its game's stage writes in (its art run).
+  const cones = holdCones(wt, a.game, held.primary);
+  if (cones !== null) return { ok: false, faults: [cones], lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
   const gone = paths.filter((p) => !existsSync(join(wt, p)));
   const tracked = gone.length === 0 ? [] : L.git(wt, ["ls-files", "--", ...gone]).split("\n").filter(Boolean);
   const present = paths.filter((p) => existsSync(join(wt, p)) || tracked.some((f) => f === p || f.startsWith(`${p}/`)));
@@ -447,7 +456,7 @@ export function whereStage(a: StageArgs): string {
  */
 export function laneStateOf(a: StageArgs): "held" | "ended" | "parked" | "none" {
   const { lanes } = checked(a);
-  if (holds(L.readRecord(a.repo, lanes[0]!), a)) return "held";
+  if (holds(L.readRecord(a.repo, a.game, lanes[0]!), a)) return "held";
   if (L.readEnded(a.repo, a.game, a.stage) !== null) return "ended";
   return L.sha(a.repo, `refs/heads/${L.branchOf(a.game, a.stage)}`) === null ? "none" : "parked";
 }
@@ -497,7 +506,7 @@ export function parkStage(a: StageArgs): Out {
   if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} is not parked, so its lane cannot start another stage`] };
   const trunk = L.sha(a.repo, c.trunk)!;
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
-  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, last: null });
+  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: null });
   return { ok: true, faults: [], lines: [`${a.stage} is parked: its work stays on ${held.branch}, and its next start resumes it`] };
 }
 
@@ -537,7 +546,7 @@ export function loopSaid(r: { readonly out: string; readonly err: string }, log?
 }
 
 /** Step 1: what refuses the merge. Writes nothing. */
-function refusals(a: StageArgs, c: L.LaneConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
+function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
   const faults: Fault[] = [];
   const wt = c.worktrees[held.primary];
   const on = currentBranch(wt);
@@ -575,7 +584,7 @@ function loopsOf(c: L.LaneConfig, lanes: readonly Lane[]): readonly L.LoopSpec[]
  */
 function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promise<Reading> {
   const recorded = [join(L.yardDir(a.repo), "started"), ...(runs === null ? [] : [runs])].flatMap((d) => records(d)).map((r) => r.pid);
-  return bench({ roots: Object.values(c.worktrees), pids: recorded, ...(c.bench ?? {}) });
+  return bench({ roots: L.everyWorktree(a.repo), pids: recorded, ...(c.bench ?? {}) });
 }
 
 const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 60_000)} min`);
@@ -621,7 +630,7 @@ export function onlyRunFolders(cwd: string, from: string, to: string): boolean {
  * merged head holds it, and a file it wrote that git does not ignore is removed (the first game's client build rewrote
  * its audio credits and manifest with the day's date in a fresh lane, 2026-12-08). Each is named in the end's lines.
  */
-async function afterLoop(c: L.LaneConfig, lanes: readonly Lane[], wt: string, began: number, what: string, lines: string[]): Promise<void> {
+async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, began: number, what: string, lines: string[]): Promise<void> {
   const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
   if (left.length > 0) {
     await reapGroups(left.map((p) => p.pid));
@@ -648,7 +657,7 @@ async function afterLoop(c: L.LaneConfig, lanes: readonly Lane[], wt: string, be
 }
 
 /** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
-async function runLoops(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
+async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
   const cwd = join(wt, "yard");
   for (const loop of loopsOf(c, lanes)) {
     const reading = await benchBefore(a, c, runs);
@@ -707,7 +716,7 @@ type Step =
  * Returns null, or the conflict as a fault with the merge undone and the lane as it was. `skipRunFolders`: a trunk
  * that holds nothing the lane lacks but run folders is not merged (`trunkIntoHeld`); a stage's end merges it all.
  */
-async function trunkIntoLane(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
+async function trunkIntoLane(a: StageArgs, c: GameConfig, wt: string, limit: number, lines: string[], skipRunFolders = false): Promise<Fault | null> {
   const before = L.sha(wt, "HEAD");
   const fault = await mergeTrunkInto(a, c, wt, limit, lines, skipRunFolders);
   if (fault !== null) return fault;
@@ -739,7 +748,7 @@ async function installAfterMerge(c: L.LaneConfig, wt: string, before: string | n
   return null;
 }
 
-async function mergeTrunkInto(a: StageArgs, c: L.LaneConfig, wt: string, limit: number, lines: string[], skipRunFolders: boolean): Promise<Fault | null> {
+async function mergeTrunkInto(a: StageArgs, c: GameConfig, wt: string, limit: number, lines: string[], skipRunFolders: boolean): Promise<Fault | null> {
   if (c.remote !== null) {
     const f = await fetchTrunk(wt, c.remote, c.trunk, limit);
     if (!f.ok) lines.push(`${f.code}: ${f.message}; merging what is here`);
@@ -814,7 +823,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   const lines: string[] = [];
   const out = (state: EndOut["state"], merged: string | null, pushed: boolean | null, faults: readonly Fault[], checkFiles: readonly string[] = []): EndOut => ({ stage: a.stage, game: a.game, state, merged, pushed, faults, lines, checkFiles });
 
-  const rec = L.readRecord(a.repo, lanes[0]!);
+  const rec = L.readRecord(a.repo, a.game, lanes[0]!);
   if (!holds(rec, a)) {
     const ended = L.readEnded(a.repo, a.game, a.stage);
     if (ended === null) return out("refused", null, null, [{ code: "stage.not-started", path: a.stage, message: `${a.game} ${a.stage} holds no lane and has not ended; \`yard stage start\` first` }]);
@@ -844,8 +853,8 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
     const merged = await trunkIntoLane(a, c, wt, limit, lines);
     if (merged !== null) return out("failed", null, null, [merged]);
     const head = L.sha(wt, "HEAD")!;
-    const now1 = L.readRecord(a.repo, lanes[0]!);
-    const looped = now1.state === "held" ? now1.looped : undefined;
+    const now1 = L.readRecord(a.repo, a.game, lanes[0]!);
+    const looped = now1?.state === "held" ? now1.looped : undefined;
     if (looped === head) lines.push(`the loop passed at ${head.slice(0, 12)} already`);
     else if (looped !== undefined && onlyRunFolders(wt, looped, head))
       lines.push(`the loop passed at ${looped.slice(0, 12)}; the trunk merged since changed only run folders (${L.RUNS_DIR}), which no loop reads`);
@@ -889,7 +898,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   await afterMerge(a, c, lanes, merged, lines, began);
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", merged]);
   L.git(wt, ["branch", "-d", held.branch]);
-  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, last: { stage: a.stage, game: a.game, merged, ended: now } });
+  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: { stage: a.stage, game: a.game, merged, ended: now } });
   return out("merged", merged, pushed, fault ? [fault] : [], r1.checkFiles);
 }
 
@@ -907,7 +916,7 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
 /** Step 4. `began`: when the end started; what it left in the lane is reaped (its loop and the play copy run in groups
  * of their own, which end with them, so this finds only what escaped them). The rebuild records its process id while
  * it runs (reap.ts), so an end killed during it leaves a record the next end of the stage stops it by. */
-async function afterMerge(a: StageArgs, c: L.LaneConfig, lanes: readonly Lane[], merged: string, lines: string[], began: number): Promise<void> {
+async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, lines: string[], began: number): Promise<void> {
   if (c.play && c.play.length > 0) {
     const r = await runTracked(startedDir(L.yardDir(a.repo), a.game, a.stage), "play", c.play[0]!, [...c.play.slice(1), merged], a.repo, 30 * 60_000);
     lines.push(r.code === 0 ? `the play copy is rebuilt at ${merged.slice(0, 12)}` : `the play copy did not rebuild (${r.hung ? "past 30 min" : `exit ${r.code}`}): ${tail(r.err || r.out)}`);
@@ -954,7 +963,7 @@ export function dropStage(a: StageArgs): Out {
   const kept = `yard/${a.game}/dropped/${a.stage.replace(":", "-")}-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", trunk]);
   if (L.sha(a.repo, `refs/heads/${held.branch}`) !== null) L.git(a.repo, ["branch", "-m", held.branch, kept]);
-  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, last: null });
+  for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: null });
   return { ok: true, faults: [], lines: [`${a.stage} is dropped: its lanes follow the trunk at ${trunk.slice(0, 12)}, and its work is kept on ${kept}`] };
 }
 
@@ -971,16 +980,26 @@ export function stagePaths(a: StageArgs): readonly string[] {
     .filter((p) => !/[*?]/.test(p));
 }
 
-/** Every lane, its worktree, and what holds it. */
+/** Every game's lanes, each with its worktree and what holds it; then the spares, where new lanes are made, and the
+ * renewal. A game's lane it has not made yet is not listed: its first stage that needs one makes it. */
 export function laneLines(repo: string): readonly string[] {
   const c = L.readConfig(repo);
-  return L.LANES.map((l) => {
-    const r = L.readRecord(repo, l);
-    const w = c.worktrees[l];
+  const state = (w: string): string => {
     const dirty = existsSync(w) ? L.dirtyFiles(w).length : -1;
-    const what = r.state === "held" ? `held by ${r.game} ${r.stage}${r.primary !== l ? ` (works in ${r.primary})` : ` on ${r.branch}`}` : r.last ? `free; last ${r.last.game} ${r.last.stage}, merged ${r.last.merged.slice(0, 12)}` : "free";
-    return `${l.padEnd(9)} ${what}${dirty > 0 ? `; ${dirty} uncommitted` : dirty < 0 ? "; its worktree is missing" : ""}  ${w}`;
-  }).concat([renewLine(repo, c)]);
+    return dirty > 0 ? `; ${dirty} uncommitted` : dirty < 0 ? "; its worktree is missing" : "";
+  };
+  const all = L.everyLane(repo);
+  const width = Math.max(5, ...all.map((r) => r.game.length));
+  const lanes = all.map((r) => {
+    const what = r.state === "held" ? `held by ${r.stage}${r.primary !== r.lane ? ` (works in ${r.primary})` : ` on ${r.branch}`}` : r.last ? `free; last ${r.last.stage}, merged ${r.last.merged.slice(0, 12)}` : "free";
+    return `${r.game.padEnd(width)} ${r.lane.padEnd(9)} ${what}${state(r.worktree)}  ${r.worktree}`;
+  });
+  const spare = L.spares(repo).map((x) => `${"spare".padEnd(width)} ${x.lane.padEnd(9)} free; no game holds it, the first game that needs a lane takes it${state(x.worktree)}  ${x.worktree}`);
+  return [
+    ...(lanes.length + spare.length === 0 ? ["no game has a lane yet: a game's first stage that needs one makes it"] : [...lanes, ...spare]),
+    `made in   ${join(c.folder, "<game>", "<lane>")}${L.isShared(repo) ? " (the shared four are not adopted yet: `pnpm yard stage lanes --adopt`)" : ""}`,
+    renewLine(repo, c),
+  ];
 }
 
 /** Which command renews the art store's write token before a push that carries pictures, and where it comes from. */

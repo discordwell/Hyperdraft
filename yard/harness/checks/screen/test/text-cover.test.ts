@@ -7,6 +7,12 @@ import { GRID_NAMES } from "../facts.ts";
 import textSize, { floorAt, smallest } from "../text-size.check.ts";
 import handVeiled, { veiled } from "../hand-veiled.check.ts";
 import textTiny from "../../../plants/screen/text-tiny.plant.ts";
+import namesTiny, { namedChoice } from "../../../plants/screen/names-tiny.plant.ts";
+import wordsFight from "../words-at-rest-fight.check.ts";
+import { plantRoot } from "../../../plants/screen/base.ts";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { factsSubdir } from "../facts.ts";
 import textContrast, { faintest } from "../text-contrast.check.ts";
 import textFaint from "../../../plants/screen/text-faint.plant.ts";
 import { baseFrame } from "../../../plants/screen/base.ts";
@@ -36,6 +42,37 @@ describe("screen.text-size", () => {
     expect(v.state).toBe("fail");
     expect(faultsOf(v)).toEqual([expect.stringMatching(/^screen\.text-small .* @1024x768$/)]);
     expect(v.faults![0]!.message).toMatch(/the smallest words drawn are 5 px .* under the floor of [\d.]+ px at 1024x768/);
+  });
+
+  // Regression (the rest of ask T7-names-card-size, the second game's slice, 2026-12-10): a name on a card face drawn
+  // under the floor with Names on, which no recorded frame showed, so the gate read only pages with Names off.
+  it("fails a name drawn under the floor with Names on, and passes the same page with Names off and a name at the floor", async () => {
+    const v = await onPlant(textSize, namesTiny, t.ctx);
+    expect(v.state).toBe("fail");
+    expect(faultsOf(v)).toEqual(["screen.text-small contract/choice+names @1024x768"]);
+    expect(v.faults![0]!.message).toMatch(/the smallest words drawn with Names on are 6 px \("Guard"\), under the floor of 8 px at 1024x768/);
+    expect(v.evidence).toMatch(/with Names on \(5 pages\): 1024x768 6 px/);
+    expect(faultsOf(await onFrames(textSize, t.ctx, [baseFrameV2("choice")]))).toEqual([]);
+    const atFloor = await textSize.run(NO_GAME, plantRoot(t.ctx, "names-at-floor", [baseFrameV2("choice")], [namedChoice(8)]));
+    expect(faultsOf(atFloor)).toEqual([]);
+  });
+
+  it("fails a shell game's facts that hold no frame drawn with Names on, as written before the facts step recorded them", async () => {
+    const ctx = plantRoot(t.ctx, "names-unrecorded", [baseFrameV2("choice")]);
+    const file = join(ctx.root, factsSubdir(ctx.gameId), "index.json");
+    const { names: _gone, ...index } = JSON.parse(readFileSync(file, "utf8")) as { names?: unknown };
+    writeFileSync(file, JSON.stringify(index));
+    expect(faultsOf(await textSize.run(NO_GAME, ctx))).toEqual([expect.stringMatching(/^facts\.no-names /)]);
+  });
+
+  it("leaves the pages drawn with Names on out of the words-at-rest budgets", async () => {
+    const wordy = namedChoice(11);
+    for (const p of Object.values(wordy.pages) as FrameFactsV2[]) {
+      const run = p.text.find((x) => x.text === "Guard")!;
+      (p as { text: FrameFactsV2["text"] }).text = [...p.text, ...Array.from({ length: 60 }, (_, k) => ({ ...run, text: `Name${k}`, tokens: [`Name${k}`] }))];
+    }
+    expect((await wordsFight.run(NO_GAME, plantRoot(t.ctx, "names-wordy", [baseFrameV2("choice")], [wordy]))).state).toBe("pass");
+    expect((await wordsFight.run(NO_GAME, plantRoot(t.ctx, "names-wordy-as-a-frame", [baseFrameV2("choice"), wordy]))).state).toBe("fail");
   });
 
   it("reads only drawn words with a letter or a digit", () => {

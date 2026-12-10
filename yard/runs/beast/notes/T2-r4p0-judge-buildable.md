@@ -1,0 +1,22 @@
+# T2 r4 p0 judge-buildable: notes
+
+- Started. Lane: the folder `pnpm yard stage where T2 --game beast` prints (branch `yard/beast/T2`). Scratch: the folder `pnpm yard stage scratch ...` prints.
+- Late notes read at start: LN6 to LN24 (19 rows).
+- Lens: can it be built in this engine and proved by its checks.
+- Engine facts read (lane head): run layer is days + lead board + off-duty + fence + flags (`packages/core/src/run`); no map. A boss variant reads flags only (`runCondition`). Research engine-costs.md section 5: a changed run layer is L. Ask `T2-site-plan` (open, to harness) asks for the map layer.
+- Story lint (`packages/lint/src/story`): spine = slots intro, call, cold-open, office, midpoint, late, boss, cutscene, ending; pool = pool, follow-up, elite, street. `dealRun` deals pool onto days; `follows` is the only link; no "unless seen" link. Line.by is a cast id or narrator. Pay kinds: gold, heal, card, tip, piece. Seams: closing, heal, act-card, opening, safe, case.
+- Draft-1 read to line 552 (sections 1 to 7.2). Camera: the Site's, turns to him. Narrator kept ("you"). Map: guard post plan, six kinds, two landmarks, on-the-way scene at a row, Keter left goes to gate.
+- Late notes re-read at this append: LN6 to LN24, no new row.
+- Draft-1 read whole for the lens. Risks: "a tip" pays kept (9 steps) though the plan shows all, and core's `tip` op is the lead board's; a forced fight "on the way" in Act 3 (First One Out) with no room; freehand chalk; cameras turned in every picture (art, by eye). Good: narrator kept so r3's lines carry; days 1/6/10/12 fit the lint; Keter count by flags (`EnemySlot.ifFlag` is in core).
+- Draft-2 read (5.3 to 9, 12). No narrator: all lines re-voiced, one-scene voices (tenant, mirror, wrong copy, a guard) need cast entries since Line.by has no narrator to tell them. Nobody's camera: no prop, "no picture shows a camera" (cheapest art). Checkpoints are rooms, row = bible day, said so. Cites `ifFlag`. Keeps "a tip" (undefined on a lit board). Changes Ruth's kept refrain (adds "and no filming"). Says T2-intro-pictures is open; it is closed.
+- Late notes re-read at this append: LN6 to LN24, no new row.
+- Draft-3 read (5.3, 5.4, 6, spines, 8, 9, plan hand-off). No narrator; his camera, a prop Ruth holds; 15 rows; every room walked past flagged, queue and gate both built from flags, Act 3 plan draws the crowd; key in the Site's words (Cell, Do not enter, Redacted, Vacant cell, Cell One); tip dropped (clean); pay "a card raised" is no lint Pay kind.
+- Draft-4 read (3, 7, spines, 9, 10, hand-off). Narrator kept as captions; his camera by his page's rule; rows 0 to 12, spine rooms at 6 and 10; Keter only, drawn as marks; key plain (T7 sets words); tip = which thing waits ahead; home scene before the act card (shell plays it after the opening); a second table 10.2 with no parity source.
+- Codex read (5 to 9, 13). Ways in and out are shots, not lines; Home and Shop spurs; marked parties, sealed wings, generator caps; asks a graph sampler of the lint; named site and shelter audience; Ruth at a camera desk marks the map.
+- Measured (scratch carry.py): of round 3's 226 bible lines, carried word for word: d1 193, d2 96, d3 93, d4 200, codex 24. Quoted lines not in the bible: d1 90, d2 172, d3 182, d4 69, codex 71.
+- Names tools run on all five (belongs.py check, entries.py check): exit 0, nothing printed. Italic and bold names against draft-1's fetched titles (10,235 keys): no piece or cast name hits; "The Site" (entry 2423's title) is in all five as the place's word.
+- One-scene speakers with no cast id: d2 about 16 lines over 10 voices, d3 about 13 over 10. Line.by takes a cast id or narrator only.
+- Core holds `EnemySlot.ifFlag` and `ColdOutcome.consequence` (content.ts 372, 448): a flag-built gate fight is in core. `ops/tip.ts` is the lead board's hot tip.
+- Late notes re-read before finishing: LN6 to LN24, 19 rows, none added.
+- Order: draft-4, draft-1, draft-2, draft-3, draft-codex. Report written: run/results/T2/r4/p0/judge-buildable.md.
+- DONE. Open: the plan's run layer (T2-site-plan); no check for LN19, LN21 to LN23 (the four holder asks); no titles list (T2-titles-list); no cold read of new lines until T7. Gate not run: it reads round 3's bible.

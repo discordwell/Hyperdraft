@@ -1,0 +1,29 @@
+# T6 r2 p0 referee: notes
+
+- start: read worker.md, the brief, late-notes (LN6-LN25; LN25 added after launch, placed T6: the style may joke in its own dress, controls still plain).
+- lane: yard-trunk-lanes/graphics. scratch: yard-trunk-lanes/beast/scratch/T6/r2/p0/referee.
+- Read: synthesis report, packet-gloss.md, story 5.1-5.5, 6, 8, 9, 12, T2 r4 referee (the format; its finding 1: rows 1, 6, 10 have no kind). No T6 r1 referee report and no run/verdicts/T6.json exist.
+- Gate run in the lane with --runs to my scratch: art.hue-spread pass (32), art.vibrancy-and-busyness pass (37).
+- Names: belongs.py and entries.py on 65 files (packet, tables, jobs, sheets, manifest, compose scripts, poses, screens.json, raw and rejected sidecars): only references.json hits (reference titles and the first game's plate file names, by design). Each tool catches a planted file. No job prompt names a work.
+- Screens opened at 2560: 1, 2, 3, 4, 5, 6, 8; 7 at 1024. First deltas:
+  - plan: DAY ROOM (row 6) and GUARD POST (row 10) carry no kind mark (LN22; T2 r4 finding 1). Row 1 has a cross.
+  - plan: Stores mark (box with a cross) inside a room box reads like Fight (cross in a room box).
+  - plan: title block covers the right end of row 0's GUARD POST.
+  - Act 1 ground is as bright as Act 2; story 5.2 has emergency strips along the floor, stuttering tubes, deep dark between. No strips drawn.
+  - Yard: sky is violet across, not night blue; no rain; no floodlight poles; fence is a wide grid, not chain-link.
+  - a drop chip sits under both old things (fright as a status? synthesis says dropped).
+  - the Thing has no intent on screen 2 (packet 5 says each carries one).
+  - home: Nan sits in front of Cell One's bars; story 6.4: she never leaves Cell One.
+  - cover: "Like & shut the door" is in a clean rounded sans, not chalk.
+- Late notes re-read: 20 rows, LN6 to LN25, unchanged.
+- Checks run (outputs in scratch): test_style.py ok; refs.mts --check: the file is what the script writes; art check on final/gloss PASS (cast 32, red plus orange 0.0%, chroma 17.6, strong colour 36.4%); art check on 16 screens PASS (hues 4.44 to 5.49; fights 9.8 to 10.5 at 2560, 9.2 to 11.8 at 1024; weakest outline 17.7). All as the synthesis reports.
+- Prompt blocks: 8 of 9 word for word round 1's; the ninth is renamed (keepsakes to trophies), same text. Five colour lines of round 1 unchanged; three new (Counting Man, Thing, Ruth).
+- Confirmed in code: plan.py gives rows 6 ("middle") and 10 ("post") no kind in KINDS, so no mark. The trunk's gate screen.map-shows-ahead asks a kind and a word for every stop ahead. The story (T2 r4, finding 1 never fixed) gives them none; each holds a fight (7.1: "Gus, after the fight").
+- screens.py: a "fright" chip (a sweat drop and a number) stands under the Counting Man and the Thing; the kennel dog's intent is "fright"; The Prize card pays "fright 3". The synthesis says fright as a status chip was dropped. The Thing has a plate and no intent.
+- test_style.py's red test reads screens 1 and 7 only; screens 2 and 3 carry the red-ringed count in the bar. The packet says "no red anywhere on a fight's frame".
+- Pictures: card.the_prize: a slate many-armed thing with its hands over its face (the gesture the packet holds the Counting Man off), a grey box camera at his belt. card.back_to_your_cells: a crowd of generic cartoon monsters, none of story 12's Yard kinds, the foremost green, shaggy and one-eyed. panel.intro_3: the Counting Man without ink-blue hands; emergency strips along the floor (the plate has none).
+- Story against plates: Porter's "brass buttons" (story 3) are silver (packet 15.10). Yard plate: no rain, sky violet (hue 240 to 257), fence a wide grid; tables.ts says a painted place came back busy with mesh and rain. Deep Cells plate mean luma 158, Offices 179: Act 2 is the brighter, as the story says; no floor strips in Act 1.
+- Home: Nan sits in front of Cell One's bars. Cover: "Like & shut the door" typed in a rounded face, not chalked. Plan: title block covers row 0's right end; route line crosses the GUARD POST label.
+- Late notes re-read: 20 rows, unchanged.
+- Report written: run/results/T6/r2/p0/referee.md. No row contradicted; LN22 partly; 13 readings; 7 findings (worst 3: rows 6 and 10 show no kind on the plan).
+- Late notes re-read before finishing: 20 rows, LN6 to LN25, unchanged.

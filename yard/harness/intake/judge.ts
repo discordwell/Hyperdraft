@@ -42,6 +42,11 @@ export function parseReading(raw: unknown, ctx: Pick<JudgeContext, "stages">): R
     const stages = strings(x["stages"], `${at}.stages`);
     const unknown = stages.filter((s) => !known.has(s));
     if (unknown.length) throw new Error(`${at}.stages names ${unknown.join(", ")}, which are no stages of the graph`);
+    // Asked for every remark, so a judge that leaves it out has not decided: a remark is every game's lesson unless the
+    // reading says why it is this game's alone (BRIEF 5.27).
+    const alone = x["alone"];
+    if (!("alone" in x) || !(alone === null || (typeof alone === "string" && alone.trim() !== "")))
+      throw new Error(`${at}.alone is missing: null for a lesson for every game, or why the remark is this game's alone`);
     return {
       quote: text("quote"),
       rule: text("rule"),
@@ -49,7 +54,7 @@ export function parseReading(raw: unknown, ctx: Pick<JudgeContext, "stages">): R
       why: text("why"),
       name: text("name"),
       gate: gate === null ? null : (Number(gate) as GateKind),
-      everyGame: x["everyGame"] === true,
+      alone: alone === null ? null : (alone as string).trim(),
       instances: strings(x["instances"], `${at}.instances`),
       stages,
       conflicts: strings(x["conflicts"], `${at}.conflicts`),
@@ -124,7 +129,8 @@ export function promptFor(m: Message, ctx: JudgeContext): string {
     "- A loosening is local: \"the rules are guidelines\", said of one thing, loosens that thing only.",
     "- `gate`: for an instruction, a complaint or an owner number, which of these the property is, when it can be decided yes or no with no fair exception; else null.",
     ...Object.entries(GATE_KINDS).map(([k, v]) => `  ${k}. ${v}`),
-    "- `everyGame`: true only when the owner's words reach past this game.",
+    "- `alone`: null when the remark is a lesson for every game, which is the default: what the owner says while one game is built is carried to every later game. Give a reason in a line only when the remark is this game's alone: its theme, its world, its own content or numbers, a verdict on its build. An example is usually this game's own illustration.",
+    "- A remark that holds a lesson beside this game's fact is two remarks: the fact, with its reason in `alone`, and the lesson in words that fit any game, with `alone` null. \"The end-turn button as a play button\" is this game's; \"the controls touched most are drawn in the game's own character\" is every game's.",
     // With each stage's title: a judge given bare ids guessed the art stages were A1 to A7 (the yard skill's fresh session).
     "- `stages`: the stages whose work the remark bears on, by id, from this list: " + ctx.stages.map((s) => `${s} ${stageOf(s).title}`).join(", ") + ".",
     "- `conflicts`: ids of the every-game rows below the remark contradicts. A conflict is kept as two variants, never settled silently.",
@@ -133,7 +139,7 @@ export function promptFor(m: Message, ctx: JudgeContext): string {
     "The every-game rows:",
     ...ctx.everyGame.map((r) => `- ${r.id} (${r.mark}, ${r.binding}): ${r.rule}`),
     "",
-    'The object: {"restate": ["two or three lines of what you understood; dictation garbles names"], "remarks": [{"quote": "the owner\'s words, copied", "rule": "one sentence", "mark": "...", "why": "...", "name": "short-hyphenated-name", "gate": null, "everyGame": false, "instances": [], "stages": [], "conflicts": []}]}',
+    'The object: {"restate": ["two or three lines of what you understood; dictation garbles names"], "remarks": [{"quote": "the owner\'s words, copied", "rule": "one sentence", "mark": "...", "why": "...", "name": "short-hyphenated-name", "gate": null, "alone": null, "instances": [], "stages": [], "conflicts": []}]}',
     "",
     "The message:",
     "<<<",

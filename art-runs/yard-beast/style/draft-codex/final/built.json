@@ -1,0 +1,263 @@
+{
+ "style": "draft-codex",
+ "models": "yard/games/beast/art/built/draft-codex",
+ "hero": "player",
+ "px": 17.4005,
+ "renderer": "59596648024d",
+ "pictures": {
+  "bg.cells.hall": {
+   "from": "scenes/bg.cells.hall.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.enormous_tip": {
+   "from": "scenes/card.enormous_tip.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.hundred_days": {
+   "from": "scenes/card.hundred_days.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "card.last_to_leave": {
+   "from": "scenes/card.last_to_leave.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "char.fence_walker.attack": {
+   "from": "figures/fence_walker.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.fence_walker.contact": {
+   "from": "figures/fence_walker.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.fence_walker.defeat": {
+   "from": "figures/fence_walker.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.fence_walker.hit": {
+   "from": "figures/fence_walker.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.fence_walker.idle": {
+   "from": "figures/fence_walker.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.fence_walker.recover": {
+   "from": "figures/fence_walker.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.attack": {
+   "from": "figures/hall_moth.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.contact": {
+   "from": "figures/hall_moth.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.defeat": {
+   "from": "figures/hall_moth.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.hit": {
+   "from": "figures/hall_moth.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.idle": {
+   "from": "figures/hall_moth.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.hall_moth.recover": {
+   "from": "figures/hall_moth.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.attack": {
+   "from": "figures/office_guard.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.contact": {
+   "from": "figures/office_guard.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.defeat": {
+   "from": "figures/office_guard.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.hit": {
+   "from": "figures/office_guard.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.idle": {
+   "from": "figures/office_guard.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.office_guard.recover": {
+   "from": "figures/office_guard.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "char.player.attack": {
+   "from": "figures/player.vox",
+   "pose": "attack",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.contact": {
+   "from": "figures/player.vox",
+   "pose": "contact",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.defeat": {
+   "from": "figures/player.vox",
+   "pose": "defeat",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.hit": {
+   "from": "figures/player.vox",
+   "pose": "hit",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.idle": {
+   "from": "figures/player.vox",
+   "pose": "idle",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.intro": {
+   "from": "figures/player.vox",
+   "pose": "intro",
+   "facing": "right",
+   "below": 0
+  },
+  "char.player.recover": {
+   "from": "figures/player.vox",
+   "pose": "recover",
+   "facing": "right",
+   "below": 0
+  },
+  "char.trader.idle": {
+   "from": "figures/trader.vox",
+   "pose": "idle",
+   "facing": "right",
+   "below": 0
+  },
+  "char.villain.attack": {
+   "from": "figures/villain.vox",
+   "pose": "attack",
+   "facing": "left",
+   "below": 0
+  },
+  "char.villain.contact": {
+   "from": "figures/villain.vox",
+   "pose": "contact",
+   "facing": "left",
+   "below": 0
+  },
+  "char.villain.defeat": {
+   "from": "figures/villain.vox",
+   "pose": "defeat",
+   "facing": "left",
+   "below": 0
+  },
+  "char.villain.hit": {
+   "from": "figures/villain.vox",
+   "pose": "hit",
+   "facing": "left",
+   "below": 0
+  },
+  "char.villain.idle": {
+   "from": "figures/villain.vox",
+   "pose": "idle",
+   "facing": "left",
+   "below": 0
+  },
+  "char.villain.recover": {
+   "from": "figures/villain.vox",
+   "pose": "recover",
+   "facing": "left",
+   "below": 0
+  },
+  "panel.intro_1": {
+   "from": "scenes/panel.intro_1.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "panel.stair": {
+   "from": "scenes/panel.stair.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "panel.stair_figures": {
+   "from": "scenes/panel.stair_figures.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.keys_to_nothing": {
+   "from": "scenes/relic.keys_to_nothing.scene",
+   "pose": null,
+   "facing": "right"
+  },
+  "relic.runner_up_cup": {
+   "from": "scenes/relic.runner_up_cup.scene",
+   "pose": null,
+   "facing": "right"
+  }
+ },
+ "sources": {
+  "figures/fence_walker.vox": "1cd6e265fd9fb25b",
+  "figures/hall_moth.vox": "08e1d18c0f4ab179",
+  "figures/office_guard.vox": "7e9ec77dc5abc3ca",
+  "figures/player.vox": "7acd9874e2ce64f4",
+  "figures/trader.vox": "249d044c22cc7267",
+  "figures/villain.vox": "4406d2d4820f4db1",
+  "scenes/bg.cells.hall.scene": "9cdc2ceae1bd7339",
+  "scenes/card.enormous_tip.scene": "b9de8d474d0983fc",
+  "scenes/card.hundred_days.scene": "3f8f072cecce0367",
+  "scenes/card.last_to_leave.scene": "84be3b356c61e915",
+  "scenes/panel.intro_1.scene": "e302895b72b66a5f",
+  "scenes/panel.stair.scene": "7c35055684042d54",
+  "scenes/panel.stair_figures.scene": "15dc7495514f53b3",
+  "scenes/relic.keys_to_nothing.scene": "b938fee9abce0496",
+  "scenes/relic.runner_up_cup.scene": "ed9724a798a3ed04"
+ }
+}

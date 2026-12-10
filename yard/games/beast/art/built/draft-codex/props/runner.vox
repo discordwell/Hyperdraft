@@ -1,0 +1,25 @@
+model ThingFromTheBottom
+use palette
+part heap
+ball -4 13 0 23 15 18 hide
+ball 13 7 -3 18 8 15 grey
+ball 4 17 8 11 11 10 hide
+ball -14 6 9 21 6 11 steel
+ball -21 3 13 17 4 7 grey
+ball 18 3 8 17 4 9 hide
+ball 11 18 12 5 4 4 cream
+ball 12 18 15 2 2 2 ink
+ball -5 19 16 5 3 3 cream
+ball -4 19 18 2 2 2 ink
+ball -12 11 15 4 3 3 cream
+ball -12 11 17 2 2 2 ink
+ball 6 10 15 4 3 3 cream
+ball 6 10 17 2 2 2 ink
+ball 22 9 7 4 3 3 cream
+ball 22 9 9 2 2 2 ink
+ball -13 23 8 4 3 3 cream
+ball -13 23 10 2 2 2 ink
+ball 0 27 2 4 3 3 cream
+ball 0 27 4 2 2 2 ink
+pose jammed
+  heap rz 14

@@ -4,7 +4,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Title and character select",
       "mark": "changed",
-      "why": "One hero, the Beast, so no character select. New run, continue, Regular or Hard (L50, B5.19-one-tuning) and the run's seed. The title picture is his cell wall with ninety-nine chalk marks. No ascension ladder: Hard is the only step up."
+      "why": "One hero, the Beast, so no character select. The title screen is his video's cover picture, the game's own: his cell wall with ninety-nine chalk marks and the camera on its bracket. New run, continue, Regular or Hard (L50, B5.19-one-tuning) and the run's seed. No ascension ladder: Hard is the only step up."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -16,61 +16,61 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Map",
       "mark": "changed",
-      "why": "The floor's fire plan (synthesis 6.1): the doors in reach, each showing what is behind it before it is chosen; a red lamp over a worse door, which says what it pays; a chalk mark on every door he has shut; an empty doorway where he walked past. Never shown whole, because the choice is how many doors to leave open and not a route. No legend of room icons and no drawing on it: his chalk marks are the record. It opens from any screen."
+      "why": "The plan of the floor, off the wall of its guard post (synthesis 6.1; LN21, LN22, LN23): the Site's own drawing seen from above, marked in grease pencil by the guards who were on duty, with his route chalked on it. Every affordance of the reference's map is kept: the whole floor shown and scrolled; every room's kind before choosing, by a mark and a key of plain words (Fight, Hard fight, Unknown, Stores, Rest, Shop, Boss); the boss's page pinned by the stair at the top; drawing on it, in his chalk; opened from any screen. Changed: every path runs through the middle room (row 6) and the last guard post (row 10), where the act's story plays; a row of Rest rooms lies under the stair; a Hard fight left behind gets a chalk arrow up the sheet, and its thing is at the gate in the last fight (6.2). The player picks one room at a time, and only entering a room commits the path."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Top bar (every screen)",
-      "mark": "ours",
-      "why": "Health, prize money, keepsakes, the act and how far up the floor he is, the deck and the plan. Numbers and icons only, with text on hover. Whether it counts what is loose ahead is A1's. No potion belt unless the mechanic makes one; no keys and no ascension number. No screen is drawn through a camera: no viewfinder frame, recording mark or camera feed on any of them (research fork 8.19; synthesis 13). The Site's security camera is a thing in a picture."
+      "mark": "changed",
+      "why": "The video's own bar, the game's own design (2026-12-10, LN18, the owner's example, built first as given: the screen is framed as a video being watched, and the Beast is its host; LN24). Health, prize money, trophies, the deck and the plan, as numbers and icons with text on hover, and a count of the hard fights loose ahead. A bar labelled Route shows how far up the night he is, in three parts for the acts: it moves when a room is entered or a seam is crossed, has no time scale, cannot be dragged and fires nothing (L75). A thumbs-up, a bell and a view count may sit on the frame as dress; none is a resource, none is fed by danger, and none is a control. No real video site's name, mark, layout or type; no viewfinder, recording mark or camera feed. The frame sits round the fight and never on an intent, a number or a card. No potion belt unless the mechanic makes one; no keys and no ascension number."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat",
       "mark": "ours",
-      "why": "The turn is the mechanic's (T3). Intents as a symbol and a number, statuses as chips under each body, text on hover (L74). The piles open; end turn. No timer (L75): the hundred days are T3's, built both ways. A cage is drawn as a frame and a few thick bars, never mesh across a figure. Comic shots far, dread close."
+      "why": "The turn is the mechanic's (T3). Intents as a symbol and a number, statuses as chips under each body, text on hover (L74). The piles open. The end-turn control is the video's play triangle, and it says End turn in its label, its tooltip and its accessible name (2026-12-10, LN17, the owner's example, built first as given; LN24). No timer (L75): the hundred days are T3's, built both ways. A cage is drawn as a frame and a few thick bars, never mesh across a figure. Comic shots far, dread close: his camera is set down across the room while he works."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Card reward",
       "mark": "ours",
-      "why": "Pick one of three or skip; the raised face shows wherever a card is inspected (L118); rarity by the frame; a boss offers only rares, and the chance of a rare rises until one is seen. A red-lamp door's fight offers better, as its lamp said. The reference's named bonus has no counterpart."
+      "why": "Pick one of three or skip; the raised face shows wherever a card is inspected (L118); rarity by the frame; a boss offers only rares, and the chance of a rare rises until one is seen. A Hard fight offers better, as the plan's key said. The reference's named bonus has no counterpart."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Combat rewards",
       "mark": "ours",
-      "why": "Prize money, a keepsake and a card reward, each taken or left. What he beat goes down to his block on its own: it is never a choice on this screen. No keys."
+      "why": "Prize money, a trophy and a card reward, each taken or left. What he beat goes down to his block on its own: it is never a choice on this screen. No keys."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Rest site",
       "mark": "changed",
-      "why": "His own block, down the stair, in every act: never a place on the plan. Rest is his bunk with the door shut. Raising a card is Ruth reading him a page, shown beside the card before it is taken and cancellable (L118); while she is held in Act 2 he reads it himself, with the book upside down. The reference makes rest scarce by place and by choice: a rest site is a room on the route, and at one the player rests or raises a card, never both. Here the block is one stair away, so doors make it scarce: one service a visit, taken in place of a door in reach, and what was behind a door left too long is at the gate (synthesis 6.1, 6.4). How many visits an act allows is A1's. No dig, lift or recall."
+      "why": "A Rest room on the plan: the floor's bunk room. He shuts the door and sleeps, or Ruth reads him a page and a card gets its better face, shown beside the card before it is taken and cancellable (L118): one or the other, as at the reference's rest site. While she is held in Act 2 he reads it himself, with the book upside down. Every path passes one Rest room under the stair, as the reference puts one before its boss; no Rest room stands below row 4 in Act 1, before Ruth is back. No dig, lift or recall."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Merchant",
       "mark": "changed",
-      "why": "Nan, through the bars of Cell One. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. A visit to her is an outing, taken in place of a door, as a rest is, whether or not he buys."
+      "why": "A Shop room on the plan: the hatch of the tray lift that runs down to the cells. Nan is at the bottom of the shaft in Cell One and sends up what he buys on a tray. She charges nothing for looking, she takes a card off his hands for a price, and her stock and prices change by act. The room is taken in place of another, whether or not he buys."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Event (? room)",
       "mark": "changed",
-      "why": "A door on the plan with nobody to fight behind it: a person, a find, or a thing that wants to be shut in. A picture, a line or two, and an optional step that says what it pays and pays at once."
+      "why": "An Unknown room on the plan, with nobody to fight in it: a person, a find, or a thing that wants to be shut in. A picture, a line or two from him, and an optional step that says what it pays and pays at once."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Treasure",
       "mark": "changed",
-      "why": "A cupboard, a locker or a drain behind a door, taken or left. No chest and no page of its own."
+      "why": "A Stores room on the plan: a cupboard, a shed or a locker nobody got into. One trophy, taken or left. No chest and no scene of its own."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Boss relic choice",
       "mark": "ours",
-      "why": "After each boss, one of three keepsakes from the boss's own room, or none."
+      "why": "After each boss, one of three trophies from the boss's own room, or none."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -82,13 +82,13 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Death and victory",
       "mark": "changed",
-      "why": "The loss is one picture, his cell with a lock on it, with the Site's report and one line from him. The win is Day One. Under either, the run's own block: only what this run caged, each behind its door with its chalk mark, and what it walked past shown as caught at the gate. No score and no unlocks."
+      "why": "The loss is one picture, his cell with a lock on it and the camera on its bracket with its light off, with the Site's report and one line from him; the video stops. The win is Day One, and then the video's end card, which offers the next one: the same cell with one mark on the wall. Under either, the run's own block: only what this run caged, each behind its door with its chalk mark, and the hard rooms it left behind shown as caught at the gate. No score and no unlocks."
     },
     {
       "table": "yard/harness/reference/parity.json",
       "screen": "Run history and compendium",
       "mark": "changed",
-      "why": "Past runs replay act by act, as each floor's plan with the doors that run shut. The compendium is the Site's book: a page a thing, in the file's flat voice, for every kind this player has caged."
+      "why": "Past runs are his past videos. Each replays as its three plans, with his chalk route and a mark on every door that run shut. The compendium is the Site's book: a page a thing, in the file's flat voice, for every kind this player has caged."
     }
   ]
 }

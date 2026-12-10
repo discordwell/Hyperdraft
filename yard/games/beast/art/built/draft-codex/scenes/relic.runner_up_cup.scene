@@ -1,0 +1,4 @@
+size square
+camera px 21 turn 16 pitch 16 ss 2
+origin 0.50 0.71
+object ../props/cup.vox keyline

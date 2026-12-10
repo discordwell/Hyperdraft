@@ -25,7 +25,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { measuredInputs, parseAge, planFits, planFor, planLines, pruneBuilds, pruneByAge, pruneRounds, sweepTemp, volumeAt } from "../run/disk.ts";
-import { readConfig, readRecord, topOf, yardDir } from "../run/lanes.ts";
+import { laneWorktree, readConfig, readRecord, topOf, yardDir } from "../run/lanes.ts";
 import { lanesOf } from "../run/lanes.ts";
 import { reapLeft, reapStage, startedDir } from "../run/reap.ts";
 
@@ -87,12 +87,12 @@ export async function main(argv: readonly string[]): Promise<number> {
       const g = needGame();
       const c = readConfig(repo);
       const lanes = lanesOf(stage);
-      const rec = readRecord(repo, lanes[0]!);
-      const held = rec.state === "held" && rec.stage === stage && rec.game === g ? rec : null;
+      const rec = readRecord(repo, g, lanes[0]!);
+      const held = rec !== null && rec.state === "held" && rec.stage === stage ? rec : null;
       const out = await reapStage({
         // A stage that no longer holds its lanes has no start time to read: only what it recorded is its own, unless
-        // --any-age says every process in its lanes is a leftover.
-        roots: held !== null || values["any-age"] === true ? lanes.map((l) => c.worktrees[l]) : [],
+        // --any-age says every process in the game's lanes is a leftover.
+        roots: held !== null || values["any-age"] === true ? lanes.flatMap((l) => laneWorktree(repo, g, l) ?? []) : [],
         ...(held?.since !== undefined ? { since: held.since } : {}),
         // Its stage end's and jobs' records, and the gate's and the loop's (stage.ts writes one file each).
         recorded: [startedDir(yardDir(repo), g, stage), ...["ending", "gating"].map((w) => join(yardDir(repo), w, g, `${stage.replace(":", "-")}.pid`))],

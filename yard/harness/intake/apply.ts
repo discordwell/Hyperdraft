@@ -2,7 +2,8 @@
 // ledger, their stage binding to carry.json, and each row (and each fix item) to the run's late-notes file, placed at
 // the stage that owns it; `intake.jsonl` in the run folder records what was read, for the stop page's "Read as".
 //
-// And the one-word change (1.3): "L19 example", "L126 kept", "L53 Four Dollars", "L80 every game".
+// And the one-word change (1.3): "L19 example", "L126 kept", "L53 Four Dollars because <why it is that game's alone>",
+// "L80 every game".
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -15,7 +16,7 @@ import { HARNESS_UNIT, type Holder, MARKS, type LedgerRow, type Mark, parseRows,
 import { asksFile, readAsks } from "../run/asks.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal } from "../run/journal.ts";
-import { type Carry, briefHeld, writeCarry } from "./carry.ts";
+import { type Carry, briefHeld, readCarry, writeCarry } from "./carry.ts";
 import { EXAMPLE_LINE, bindingOf, forbidden, isGate } from "./rules.ts";
 import type { IntakeResult, Message } from "./types.ts";
 
@@ -141,7 +142,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
       what: `Read "${c.remark}" against the every-game row ${c.row}: both variants are kept`,
       alternative: `let ${c.row} stand, or let the new remark replace it`,
       evidence: relative(p.dir, intakeLog(p.dir)),
-      overrule: `name the row and the word, as in "${c.row} Four Dollars"`,
+      overrule: `name the row and the word, as in "${c.row} ${title(game)} because <why it is this game's alone>"`,
       key: `intake-conflict|${m.at}|${i}`,
     })),
   );
@@ -167,11 +168,17 @@ export function readWord(word: string, games: readonly string[]): { mark: Mark }
   return g ? { scope: `game:${g}` } : null;
 }
 
-/** Applies "<row id> <word>" to the ledger and records it. A word that would break 1.5 is refused with the reason. */
+/**
+ * Applies "<row id> <word>" to the ledger and records it. A word that would break 1.5 is refused with the reason. A
+ * game's name scopes a row to that game only with the reason it is that game's alone: "L53 Four Dollars because <why>"
+ * (BRIEF 5.27); "every game" drops the reason.
+ */
 export function applyWord(line: string, p: Places, at: string, games: readonly string[]): { readonly row: LedgerRow; readonly before: string } {
   const m = /^\s*(\S+)\s+(.+?)\s*$/.exec(line);
   if (!m) throw new Error('say the row and the word, as in "L19 example"');
-  const [, id, word] = m as unknown as [string, string, string];
+  const [, id, said] = m as unknown as [string, string, string];
+  const cut = /\s+because\s+/i.exec(said);
+  const [word, because] = cut === null ? [said, undefined] : [said.slice(0, cut.index), said.slice(cut.index + cut[0].length)];
   const { raw, rows } = readLedger(p.ledger);
   const i = rows.findIndex((r) => r.id === id);
   if (i < 0) throw new Error(`no row ${id} in the ledger`);
@@ -185,7 +192,10 @@ export function applyWord(line: string, p: Places, at: string, games: readonly s
     // A row read again as loose loses a gate it would have had; an example is built first as given.
     if (change.mark === "example") row = { ...row, holder: { kind: "brief", line: EXAMPLE_LINE, observation: "changes.tsv rows on its paths, which head the change list" } };
     else if (row.binding === "loose" && isGate(row.holder) && row.holder.kind === "pending") row = { ...row, holder: { ...row.holder, then: row.holder.then.replace(/^check:gate:(.+)$/, "check:advisory:$1-census") } };
-    if (change.mark === "philosophy") row = { ...row, scope: "every-game" };
+    if (change.mark === "philosophy") {
+      const { alone: _was, ...every } = row;
+      row = { ...every, scope: "every-game" };
+    }
   } else if ("binding" in change) {
     const fixed = bindingOf(row.mark);
     if (row.mark !== "complaint" && row.mark !== "verdict" && fixed !== change.binding) throw new Error(`${markName(row.mark)} is ${fixed}; give the mark instead (an instruction is kept, a guideline loose)`);
@@ -193,8 +203,15 @@ export function applyWord(line: string, p: Places, at: string, games: readonly s
     if (row.binding === "loose" && isGate(row.holder) && row.holder.kind === "pending") row = { ...row, holder: { ...row.holder, then: row.holder.then.replace(/^check:gate:(.+)$/, "check:advisory:$1-census") } };
   } else {
     if (row.mark === "philosophy" && change.scope !== "every-game") throw new Error("design philosophy belongs to every game; give the mark instead");
-    row = { ...row, scope: change.scope };
+    if (change.scope === "every-game") {
+      const { alone: _was, ...every } = row;
+      row = { ...every, scope: "every-game" };
+    } else {
+      if (because === undefined || because.trim() === "") throw new Error(`${id} ${word}: say why it is that game's alone, as in "${id} ${word} because <its theme, its own content, a verdict on its build>"; else it is every game's lesson`);
+      row = { ...row, scope: change.scope, alone: because.trim().replace(/\.$/, "") };
+    }
   }
+  if (because !== undefined && !("scope" in change)) throw new Error(`"because" gives the reason a row is one game's alone; ${word} is not a game's name`);
   const { otherReading: _drop, ...rest } = row;
   const after: LedgerRow = rest;
   const wrong = forbidden(after);
@@ -249,6 +266,11 @@ export type BindInput = {
   readonly rule?: string;
   /** The stages whose briefs carry a row held by a brief line; by default the stage its note is placed at, else every. */
   readonly carry?: readonly string[];
+  /**
+   * Why the row is this game's alone. Given, the row is scoped to the game with it; not given, a new row is every game's
+   * lesson and a row rebound keeps its scope and reason (BRIEF 5.27).
+   */
+  readonly alone?: string;
 };
 
 export type BindOut = { readonly row: LedgerRow; readonly before: LedgerRow | null; readonly carry: readonly string[] | "every" | null };
@@ -290,7 +312,11 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
   const i = rows.findIndex((r) => r.id === input.id);
   const before = i < 0 ? null : rows[i]!;
   if (note === undefined && before === null) throw new Error(`no late note ${noteOf(input.id).at(-1)} in ${p.dir}/late-notes.md and no row ${input.id} in the ledger`);
-  if (before !== null && before.scope !== `game:${input.game}`) throw new Error(`${input.id} is a row of ${before.scope}, not of game:${input.game}`);
+  if (before !== null && before.scope !== `game:${input.game}` && before.scope !== "every-game") throw new Error(`${input.id} is a row of ${before.scope}, not of game:${input.game}`);
+  const alone = input.alone?.trim();
+  // Every game's unless a reason is given now or the row already has one.
+  const scope: Pick<LedgerRow, "scope" | "alone"> =
+    alone !== undefined && alone !== "" ? { scope: `game:${input.game}`, alone } : before !== null && before.scope !== "every-game" ? { scope: before.scope, ...(before.alone === undefined ? {} : { alone: before.alone }) } : { scope: "every-game" };
   const mark = input.mark ?? before?.mark ?? (MARKS.find((m) => m === note?.mark) as Mark | undefined);
   if (mark === undefined) throw new Error(`${input.id} has no mark: give --mark (${MARKS.join(", ")})`);
   const rule = input.rule ?? before?.rule ?? (note !== undefined && note.id === input.id ? note.rule : undefined);
@@ -302,9 +328,11 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
     rule,
     mark,
     binding: mark === before?.mark ? before.binding : bindingOf(mark),
-    scope: `game:${input.game}`,
+    ...scope,
     holder: input.held,
     proposed: before?.proposed ?? [],
+    // A new holder settles what holds the row, not how it is read: only the owner's one-word change settles a reading.
+    ...(before?.otherReading === undefined ? {} : { otherReading: before.otherReading }),
   };
   const next = i < 0 ? [...raw, row] : raw.map((r, k) => (k === i ? (row as unknown as Record<string, unknown>) : r));
   const parsed = parseRows(next);
@@ -313,7 +341,8 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
   const same = before !== null && JSON.stringify(before) === JSON.stringify(row);
   let carry: readonly string[] | "every" | null = null;
   if (row.holder.kind === "brief") {
-    carry = input.carry !== undefined && input.carry.length > 0 ? input.carry : note?.placed && STAGES.some((s) => s.id === note.placed) ? [note.placed] : "every";
+    // A row rebound with no stages named keeps the stages it is carried to (an every-game row has no note to place it).
+    carry = input.carry !== undefined && input.carry.length > 0 ? input.carry : (readCarry(p.carry)[row.id] ?? (note?.placed && STAGES.some((s) => s.id === note.placed) ? [note.placed] : "every"));
     writeCarry({ [row.id]: carry }, p.carry);
   }
   if (!same) {

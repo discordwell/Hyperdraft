@@ -1,0 +1,55 @@
+{
+  "job": {
+    "stage": "T6",
+    "round": 2,
+    "game": "beast",
+    "what": "beast's kept style (art-runs/yard-beast/final/gloss) measured against its references: hue, vibrancy, busyness",
+    "complete": true,
+    "chunks": 1,
+    "bill": {
+      "arms": 1,
+      "fixed": 51,
+      "of": "pictures of the kept style",
+      "estimateThreadHours": 0.028333333333333332,
+      "measuredThreadHours": 0.00006694444444444444,
+      "wallHours": 0.00006694444444444444
+    }
+  },
+  "chunks": [
+    {
+      "id": "style",
+      "file": "../../../jobs/T6/r2/p1/style.json"
+    }
+  ],
+  "measured": [
+    {
+      "batch": "gloss",
+      "verdict": "pass",
+      "pictures": 51,
+      "refs": "references: docs/yard/beast/style/references.json (the game's, named by its manifest's art)",
+      "unnamed": [],
+      "parts": {
+        "hue": {
+          "state": "pass",
+          "examined": 32,
+          "value": 0.00003125,
+          "line": "hue spread: red plus orange 0.0% of the cast's pixels, against the references' 12.5% (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table)): pass"
+        },
+        "vibrancy": {
+          "state": "pass",
+          "examined": 32,
+          "value": 17.647499999999997,
+          "line": "vibrancy: chroma 17.6 (references 8.7 to 26.5), strong colour 36.4% (floor 27.4%, style gloss): pass"
+        },
+        "busyness": {
+          "state": "pass",
+          "examined": 5,
+          "value": 0.0376,
+          "line": "busyness: the busiest plate's band 3.8% (bg.block.home), against the accepted screens' 6.6%; 0 of 5 over: pass"
+        }
+      }
+    }
+  ],
+  "decisions": [],
+  "sig": "f20c5d98834dbb9dd2525b3883a8f7f4fcdf5fe30805025402fe2ca85bf51bb8"
+}

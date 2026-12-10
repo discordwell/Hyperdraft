@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.fence_walker.hit.png",
+ "prompt": "Flat gouache illustration with crisp, simple, chunky shapes that read at a small size. Every figure and object has one thick, even outline in deep green-teal, the colour of deep pool water, never black. Each colour is a flat fill with one darker shade step and one small highlight; no soft gradients, no airbrush, no photographic texture, only a faint dry-brush grain. The light is flat and even, like strong overhead tube light: shadows are small and sit straight under things. The palette is cool and clean: pool-tile cyan, aqua-green, mint, cream, warm white and pale grey-green, with deep green-teal for every dark (deep blue only for a night sky). There is no black, no orange, no brown and no red anywhere. Nothing is written anywhere: no letters, no numbers, no logos. A FENCE WALKER: a stilt-legged creature that walks along the top wire of chain-link fences. Four very long, thin, many-jointed legs like a wading bird's, in wet slate-teal; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat, pale-cyan face-plate with two small dark-teal eye dots and no mouth. It is a creature, read by its silhouette: four stilts, a hunched small body, a round flat face on a long neck. Pose: hit. Rocked back, stilts splayed and buckling, the face-plate tipped up. Keep the same creature as in the reference picture. Side three-quarter view, the figure facing left. One full figure, whole from head to feet, nothing cut off by the frame, centred with clear space all round, on a plain transparent background. No ground, no floor, no cast shadow, no scenery, no text.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/char.fence_walker.idle.png",
+   "sha256": "6b6a10d1fc50202dd6c1c13407ed493b601accebec3e74e23bfb59b6b89a7a10"
+  }
+ ],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "aceb19d34d2c54802262074ca03af02f9a61ff4c57f5329b1b21a8cabe5eb08b",
+ "generation_id": "bb12f22e-b5cf-482d-8e35-11d27128c60a",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-48-50-01a25f91-f437-7ca2-b79d-ae5c1d0abe27.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f91-f437-7ca2-b79d-ae5c1d0abe27/exec-ced741fb-ffea-405e-9ac2-9449d7c82eaa.png",
+ "wall_seconds": 50.7,
+ "tool_seconds": 29.4
+}

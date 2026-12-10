@@ -1,5 +1,7 @@
-// The briefs of a round the owner's send-back opened (`yard back`, DESIGN 1.4). The send-back is one journal row
-// (`step-back`, by the owner); a brief finds its round there and says why the round runs:
+// The briefs of the rounds the owner's send-back moves (`yard back`, DESIGN 1.4). The send-back is one journal row
+// (`step-back`, by the owner), and the run's state holds it while it is not finished (`RunState.sentBack`): every round
+// of a stage it moved, from the round it opened, says why the stage goes round, a fix round and a round the runner's
+// own step back opens among them:
 //
 //   again      a stage his words bear on is done again: his words, the last result as what is being replaced, and
 //              what in it he did not fault
@@ -47,41 +49,6 @@ export function ownerBacks(journal: readonly JournalRow[]): OwnerBack[] {
     }));
 }
 
-/**
- * The send-back that opened this round of this stage, if one did. When the owner sent the run back again before a round
- * an earlier send-back opened had launched, that round never ran, so its words are this one's too: each such send-back
- * is folded in, oldest first (their rows, what they named, kept and did not fault, and the stages they moved, each from
- * the result this stage last saw to its newest round). Folded in also when the earlier one opened this round's stage
- * "again" (HK check, 2026-12-09: a second send-back lost the first's words, its kept stage and its story stage).
- */
-export function backOfRound(journal: readonly JournalRow[], id: StageId, round: number): { readonly back: OwnerBack; readonly stage: BackStage } | null {
-  const all = ownerBacks(journal);
-  const last = all.findLastIndex((b) => b.stages.some((x) => x.id === id && x.round === round));
-  if (last < 0) return null;
-  const stage = all[last]!.stages.find((x) => x.id === id && x.round === round)!;
-  const backs = all.slice(0, last + 1).filter((b) => b.stages.some((x) => x.id === id && x.round > stage.from && x.round <= round));
-  if (backs.length === 1) return { back: backs[0]!, stage };
-  const union = (f: (b: OwnerBack) => readonly string[]): string[] => [...new Set(backs.flatMap(f))];
-  const to = union((b) => b.to) as StageId[];
-  const moved = new Map<StageId, BackStage>();
-  for (const b of backs)
-    for (const x of b.stages) {
-      const was = moved.get(x.id);
-      const how = was?.how === "again" ? "again" : x.how;
-      moved.set(x.id, was === undefined ? x : { ...x, from: was.from, how, kept: how !== "again" && (was.kept || x.kept) });
-    }
-  const merged: OwnerBack = {
-    ...backs.at(-1)!,
-    to,
-    keep: union((b) => b.keep).filter((k) => !to.includes(k as StageId)) as StageId[],
-    notes: union((b) => b.notes),
-    stands: union((b) => b.stands),
-    stages: STAGES.flatMap((g) => moved.get(g.id) ?? []),
-    notYet: union((b) => b.notYet) as StageId[],
-  };
-  return { back: merged, stage: moved.get(id)! };
-}
-
 const code = (s: string): string => `\`${s}\``;
 const one = (s: string): string => s.replace(/\s+/g, " ").trim();
 const results = (id: StageId, round: number): string => code(`run/results/${id}/r${round}/`);
@@ -101,21 +68,56 @@ function words(dir: string, notes: readonly string[]): string[] {
 }
 
 /** Where an earlier stage of the same send-back stands: its old result, and its new one once that exists. */
-function earlier(s: RunState | null, b: BackStage): string {
-  const st = s?.stages[b.id];
+function earlier(s: RunState, b: BackStage): string {
+  const st = s.stages[b.id];
   const now = st !== undefined && st.status === "done" && st.round >= b.round ? `its new one is ${results(b.id, st.round)}` : "its new one is not written yet: this stage launches after it";
   return `- ${named(b.id)}, ${b.how === "again" ? "done again" : b.kept ? "following, kept (his words keep its result: it stands)" : "following"}: its last result was ${results(b.id, b.from)}; ${now}.`;
 }
 
-/** The section a brief carries when an owner's send-back opened its round; nothing otherwise. */
+/** The owner's words a stage's rounds carry: every send-back in `keys`, folded, oldest first. */
+function wordsOf(dir: string, keys: readonly string[]): OwnerBack | null {
+  const backs = ownerBacks(readJournal(dir)).filter((b) => keys.includes(b.key));
+  if (backs.length === 0) return null;
+  const union = (f: (b: OwnerBack) => readonly string[]): string[] => [...new Set(backs.flatMap(f))];
+  const to = union((b) => b.to) as StageId[];
+  return { ...backs.at(-1)!, to, keep: union((b) => b.keep).filter((k) => !to.includes(k as StageId)) as StageId[], notes: union((b) => b.notes), stands: union((b) => b.stands), notYet: union((b) => b.notYet) as StageId[] };
+}
+
+/**
+ * The section a brief carries while the owner's send-back that moved its stage is not finished, from the round it
+ * opened on; nothing otherwise. A later round (a fix, the runner's own step back) says the stage went round on his
+ * words already, and its base is the last of those rounds.
+ */
 export function backSection(input: { readonly dir: string; readonly id: StageId; readonly round: number }): string[] {
-  const found = backOfRound(readJournal(input.dir), input.id, input.round);
-  if (found === null) return [];
-  const { back, stage } = found;
-  const s = existsSync(join(input.dir, "state.json")) ? readState(input.dir) : null;
+  if (!existsSync(join(input.dir, "state.json"))) return [];
+  const s = readState(input.dir);
+  const stage = s.sentBack?.find((b) => b.id === input.id);
+  if (stage === undefined || input.round < stage.round) return [];
+  const back = wordsOf(input.dir, stage.keys);
+  if (back === null) return [];
   const to = back.to.map(code).join(" and ");
   const kept = back.keep.filter((k) => k !== input.id);
   const panel = stageOf(input.id).work.includes("several");
+  // The rounds this stage ran on his words before this one: the last is this round's base.
+  const since = Array.from({ length: input.round - stage.round }, (_, i) => stage.round + i).filter((r) => existsSync(join(input.dir, "results", input.id, `r${r}`)));
+  if (since.length > 0) {
+    const last = since.at(-1)!;
+    const st = s.stages[input.id]!;
+    const before = (s.sentBack ?? []).filter((b) => b.id !== input.id && needsOf(input.id).has(b.id));
+    return [
+      `## Sent back: this stage goes round again on the owner's words`,
+      "",
+      `The owner sent the run back to ${to} with these words, and this stage ${stage.how === "again" ? "is done again from them" : "follows"}. They still outrank its last result where the two differ:`,
+      "",
+      ...words(input.dir, back.notes),
+      "",
+      ...(before.length ? ["What changed before it:", ...before.map((b) => earlier(s, b)), ""] : []),
+      `This stage went round on his words in ${since.map((r) => results(input.id, r)).join(", ")}. This round goes on from the last of them${st.round === input.round && numbersIn(st.why).length === 0 ? `: ${one(st.why)}` : ""}. ${stage.how === "again" ? `What his words replace is still the result before them, ${results(input.id, stage.from)}.` : `The result before his words was ${results(input.id, stage.from)}.`}`,
+      ...(stage.how === "again" ? ["", "What he did not fault:", ...back.stands.map((x) => `- ${numbersIn(x).length ? "a line of the session's that names a number: read the send-back's row in `run/journal.jsonl`." : one(x)}`), ...kept.map((k) => `- the result of ${named(k)}: his words keep it, and it only follows.`)] : []),
+      ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it."] : []),
+      "",
+    ];
+  }
   if (stage.how === "again")
     return [
       "## Sent back: this stage is done again",
@@ -134,7 +136,7 @@ export function backSection(input: { readonly dir: string; readonly id: StageId;
       `This is a new round of the whole stage${panel ? ", drafted fresh from his words" : ""}, not a revision of the last one. The stages after it go round once it is done, each from its own last result, on what you change here.`,
       "",
     ];
-  const before = back.stages.filter((b) => b.id !== input.id && needsOf(input.id).has(b.id));
+  const before = (s.sentBack ?? []).filter((b) => b.id !== input.id && needsOf(input.id).has(b.id));
   return [
     "## Sent back: this stage follows",
     "",

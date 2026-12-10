@@ -9,10 +9,18 @@
 // holder `--held` names; `--bind` writes or rebinds the row of a note already in the file, or of a part of one. A
 // note written with no holder says that it has no row and how to give it one.
 //
+// A row is every game's lesson unless `--alone` says why it is this game's alone (BRIEF 5.27, row LN20). And the
+// owner's words a maintainer files have no place but a row: `--by maintainer` with `--quote` must give `--mark` and
+// `--held`, and its row is every game's; a maintainer's note that cites the owner with no `--quote` is refused. The
+// third game's LN13 and LN14 carried the second game's scaling words into it as late notes alone, so no later game
+// had them.
+//
 //   pnpm yard note --game <id> [--by owner|maintainer] [--quote "<the owner's words about the game>"]
 //                  [--mark <mark> [--held "<holder>" [--carry <stage>,<stage>]]] [--binding kept|loose]
-//                  [--placed <stage, check or path>] [--id <row id>] "<the row, one sentence>"
-//   pnpm yard note --game <id> --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stage>,...] ["<the rule>"]
+//                  [--alone "<why it is this game's alone>"] [--placed <stage, check or path>] [--id <row id>]
+//                  "<the row, one sentence>"
+//   pnpm yard note --game <id> --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stage>,...]
+//                  [--alone "<why>"] ["<the rule>"]
 //                  the row of a late note (LN12), or of a part of one (LN12-licence, with its own rule), written to
 //                  the ledger or rebound there
 //   pnpm yard note --game <id> --place <row id>=<stage, check or path>   where intake or the sweep placed a row
@@ -42,6 +50,25 @@ export const about = '--game <id> "<row>" | --place <id>=<where> | --list | appl
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
+/** A note's words that cite the owner: the owner, his words, a section of BRIEF.md's record of them. */
+const CITES_OWNER = /\bthe owner\b|\bowner's\b|\bBRIEF\s+\d|\bhe (said|asked|wants)\b/i;
+
+/**
+ * Why a note may not be written as asked, or null (BRIEF 5.27, row LN20). The owner's words a maintainer files have no
+ * place but an every-game row: a late note alone reaches one game's running stages and no later game, which is how the
+ * second game's scaling words reached the third (LN13, LN14) and no other. The owner's words reach one game alone only
+ * through intake (`pnpm yard note apply`), which reads them with the message they came in and says why.
+ */
+export function maintainerRefusal(n: { readonly by: string; readonly quote: string | undefined; readonly rule: string; readonly mark: string | undefined; readonly held: string | undefined; readonly alone: string | undefined }): string | null {
+  if (n.alone !== undefined && n.held === undefined) return "--alone gives a ledger row's reason: give --mark and --held too";
+  if (n.by !== "maintainer") return null;
+  const quoted = (n.quote ?? "").trim() !== "";
+  if (quoted && (n.mark === undefined || n.held === undefined)) return "a maintainer's note that carries the owner's words is an every-game ledger row: give --mark and --held";
+  if (quoted && n.alone !== undefined) return "the owner's words a maintainer files are every game's lesson; they reach one game alone only through intake (pnpm yard note apply), which reads the message they came in and says why";
+  if (!quoted && CITES_OWNER.test(n.rule)) return "this note cites the owner: name the ledger row that holds his words by its id, or give his words with --quote, a --mark and --held, and it is written as an every-game row";
+  return null;
+}
+
 export async function main(argv: readonly string[]): Promise<number> {
   if (argv[0] === "apply") return ((await import("../intake/cli.ts")) as { main(a: readonly string[]): Promise<number> }).main(argv.slice(1));
   const { values, positionals } = parseArgs({
@@ -59,6 +86,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       bind: { type: "string" },
       held: { type: "string" },
       carry: { type: "string" },
+      alone: { type: "string" },
       ledger: { type: "string" },
       "carry-file": { type: "string" },
       list: { type: "boolean" },
@@ -68,7 +96,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const usage = () => {
-    console.error('usage: pnpm yard note --game <id> [--by owner|maintainer] [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] ["<the rule>"] | --place <id>=<where> | --list');
+    console.error('usage: pnpm yard note --game <id> [--by owner|maintainer] [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--alone "<why>"] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] [--alone "<why>"] ["<the rule>"] | --place <id>=<where> | --list');
     return 2;
   };
   const game = values.game;
@@ -105,12 +133,17 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.error(`yard note: '${mark}' is not a mark; the marks are ${MARKS.join(", ")}`);
       return 2;
     }
+    const alone = values.alone?.trim();
+    if (values.alone !== undefined && !alone) {
+      console.error("yard note: --alone gives the reason the row is this game's alone; it is empty");
+      return 2;
+    }
     const bound = async (id: string, rule: string | undefined) => {
       const held = parseHeld(values.held ?? "");
       const { registry } = await openHarness(harness);
-      const out = bindRow({ id, game, at, held, ...(mark ? { mark } : {}), ...(rule ? { rule } : {}), ...(carry ? { carry } : {}) }, places, registry);
+      const out = bindRow({ id, game, at, held, ...(mark ? { mark } : {}), ...(rule ? { rule } : {}), ...(carry ? { carry } : {}), ...(alone ? { alone } : {}) }, places, registry);
       if (values.json) console.log(JSON.stringify(out));
-      else console.log(`${out.row.id} ${out.before === null ? "written to" : "rebound in"} the ledger: ${out.row.mark}, ${out.row.binding}, ${out.row.scope}; held by ${heldLine(out.row.holder)}${out.before === null ? "" : ` (was ${heldLine(out.before.holder)})`}${out.carry === null ? "" : `; carried by ${out.carry === "every" ? "every stage's brief" : out.carry.join(", ")}`}`);
+      else console.log(`${out.row.id} ${out.before === null ? "written to" : "rebound in"} the ledger: ${out.row.mark}, ${out.row.binding}, ${out.row.scope === "every-game" ? "every game's lesson" : `${out.row.scope} alone (${out.row.alone})`}; held by ${heldLine(out.row.holder)}${out.before === null ? "" : ` (was ${heldLine(out.before.holder)})`}${out.carry === null ? "" : `; carried by ${out.carry === "every" ? "every stage's brief" : out.carry.join(", ")}`}`);
     };
     if (values.bind !== undefined) {
       if (values.held === undefined) {
@@ -128,13 +161,18 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     if (values.by !== "owner" && values.by !== "maintainer") return usage();
     if (values.binding !== undefined && values.binding !== "kept" && values.binding !== "loose") return usage();
+    const refusal = maintainerRefusal({ by: values.by, quote: values.quote, rule, mark, held: values.held, alone });
+    if (refusal !== null) {
+      console.error(`yard note: ${refusal}; nothing was written`);
+      return 2;
+    }
     // A holder that does not read, or that the ledger would not take, is refused before the note is written: a note
     // written and then refused reached running stages with no row, and the corrected command wrote it again.
     if (values.held !== undefined && mark !== undefined) {
       const holder = parseHeld(values.held);
       const id = values.id ?? nextId(readLateNotes(dir));
       const { registry } = await openHarness(harness);
-      const refused = holderRefusal({ id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), scope: `game:${game}`, holder, proposed: [] }, registry);
+      const refused = holderRefusal({ id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), ...(alone ? { scope: `game:${game}`, alone } : { scope: "every-game" }), holder, proposed: [] }, registry);
       if (refused !== null) {
         console.error(`yard note: ${refused}; nothing was written`);
         return 2;

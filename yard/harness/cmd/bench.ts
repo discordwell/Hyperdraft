@@ -12,16 +12,17 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { bench } from "../run/bench.ts";
-import { readConfig, topOf } from "../run/lanes.ts";
+import { everyWorktree, readConfig, topOf } from "../run/lanes.ts";
 
 export const about = "how much outside load would slow a loop now, and the budget scale it earns (at most 2)";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
-/** The lanes' worktrees on this machine, or none when no lanes are made. */
+/** Every game's lanes' worktrees on this machine, and the spares, or none when no lanes are made. */
 export function laneRoots(repo: string): readonly string[] {
   try {
-    return Object.values(readConfig(repo).worktrees);
+    readConfig(repo);
+    return everyWorktree(repo);
   } catch {
     return [];
   }

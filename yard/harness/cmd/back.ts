@@ -28,7 +28,7 @@ import { readLateNotes } from "../brief/late-notes.ts";
 import { STAGES, type StageId, needsOf, stageOf } from "../graph.ts";
 import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal, readJournal } from "../run/journal.ts";
-import { dirtyFiles, readConfig, topOf } from "../run/lanes.ts";
+import { dirtyFiles, laneWorktree, readConfig, topOf } from "../run/lanes.ts";
 import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
 import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
 
@@ -144,9 +144,8 @@ export function back(o: BackOptions): BackOut {
     // What the checkpoint could not take, being outside the stage's paths: no other stage starts in the lane while it
     // is there (the lane's parking refuses it), so it is named now, not at the next advance (HK check, 2026-12-09).
     else {
-      const c = readConfig(o.repo!);
       for (const lane of stageOf(b.id).lanes)
-        for (const f of dirtyFiles(c.worktrees[lane]))
+        for (const f of dirtyFiles(laneWorktree(o.repo!, run.game, lane)!))
           said.push(`  ${b.id}: ${f} is outside its paths and was not committed. Commit it on its branch by hand or remove it (\`pnpm yard stage where ${b.id} --game ${run.game}\`): no other stage starts in the ${lane} lane while it is there.`);
     }
   }

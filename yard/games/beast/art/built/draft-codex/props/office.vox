@@ -1,0 +1,20 @@
+model Office
+use palette
+part shell
+box -50 -4 -25 100 4 70 slate
+box -50 0 -26 100 42 4 cream
+box -50 0 -22 100 14 1 tile
+box -38 37 -20 73 2 2 frost
+box -39 0 -21 19 21 6 grey
+box -37 13 -14 16 1 1 steel
+box -37 6 -14 16 1 1 steel
+box 21 0 -21 19 21 6 grey
+box 23 13 -14 16 1 1 steel
+box 23 6 -14 16 1 1 steel
+box -11 16 -16 19 11 3 slate
+box -9 18 -12 15 7 1 mist
+box -12 10 -9 29 2 13 tile
+box -11 0 -8 2 10 2 grey
+box 14 0 -8 2 10 2 grey
+box -5 0 10 9 1 5 cream
+box 16 0 8 6 1 9 white
