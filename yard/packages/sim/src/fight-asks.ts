@@ -322,6 +322,129 @@ export function answerProbe(game: Game, b: CaseBoard, cards: readonly Dealt[], b
   return cards.map((c) => ({ case: b.caseId, card: c.card, tier: c.tier, with: firstTurn([c]), without, samples }));
 }
 
+// ---- readings -------------------------------------------------------------------------------------------------------
+
+/** Fights a reading needs before its share is a reading. */
+export const MIN_FIGHTS = 4;
+
+/** One boss or elite fight's foe turns, by one player: the share that asked nothing, or null with too few fights. */
+export type FoeReading = { readonly case: string; readonly act: number; readonly tier: CaseTier; readonly fights: number; readonly foeTurns: number; readonly quiet: number | null };
+
+const r3 = (x: number): number => Math.round(x * 1000) / 1000;
+const byCase = (fights: readonly AskFight[]): Map<string, AskFight[]> => {
+  const by = new Map<string, AskFight[]>();
+  for (const f of fights) by.set(f.case, [...(by.get(f.case) ?? []), f]);
+  return by;
+};
+
+/** Quiet shares by fight. */
+export function foeReadings(fights: readonly AskFight[]): FoeReading[] {
+  return [...byCase(fights)].map(([id, fs]) => {
+    const turns = fs.flatMap((f) => f.foe);
+    const quiet = turns.filter((t) => !asks(t)).length;
+    return { case: id, act: fs[0]!.act, tier: fs[0]!.tier, fights: fs.length, foeTurns: turns.length, quiet: fs.length < MIN_FIGHTS || turns.length === 0 ? null : r3(quiet / turns.length) };
+  });
+}
+
+export type Flatness = { readonly fights: number; readonly change: number; readonly spread: number; readonly flat: boolean };
+
+const tvd = (a: readonly string[], b: readonly string[]): number => {
+  const ca = new Map<string, number>();
+  const cb = new Map<string, number>();
+  for (const x of a) ca.set(x, (ca.get(x) ?? 0) + 1);
+  for (const x of b) cb.set(x, (cb.get(x) ?? 0) + 1);
+  let d = 0;
+  for (const k of new Set([...ca.keys(), ...cb.keys()])) d += Math.abs((ca.get(k) ?? 0) / Math.max(1, a.length) - (cb.get(k) ?? 0) / Math.max(1, b.length));
+  return d / 2;
+};
+
+/** A small fixed generator, so the reshuffled spread is the same on every run. */
+function rand(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+/**
+ * The row change of one fight's replays: the cards played in each fight's first third of turns against its last,
+ * pooled, as a total variation distance, less the same with each fight's turns reshuffled (40 times, the mean); and the
+ * reshuffled spread. Flat: the change is within two spreads. Null under MIN_FIGHTS fights of three turns or more.
+ */
+export function flatness(fights: readonly AskFight[]): Flatness | null {
+  const seqs = fights.map((f) => f.plays.map((p) => p.played)).filter((s) => s.length >= 3);
+  if (seqs.length < MIN_FIGHTS) return null;
+  const split = (ss: readonly (readonly (readonly string[])[])[]): number => {
+    const first: string[] = [];
+    const last: string[] = [];
+    for (const s of ss) {
+      const k = Math.max(1, Math.floor(s.length / 3));
+      for (const t of s.slice(0, k)) first.push(...t);
+      for (const t of s.slice(s.length - k)) last.push(...t);
+    }
+    return tvd(first, last);
+  };
+  const change = split(seqs);
+  const r = rand(seqs.length * 7919 + seqs.flat().length);
+  const shuffled: number[] = [];
+  for (let i = 0; i < 40; i++)
+    shuffled.push(
+      split(
+        seqs.map((s) => {
+          const c = [...s];
+          for (let j = c.length - 1; j > 0; j--) {
+            const k = Math.floor(r() * (j + 1));
+            [c[j], c[k]] = [c[k]!, c[j]!];
+          }
+          return c;
+        }),
+      ),
+    );
+  const mean = shuffled.reduce((a, x) => a + x, 0) / shuffled.length;
+  const sd = Math.sqrt(shuffled.reduce((a, x) => a + (x - mean) ** 2, 0) / (shuffled.length - 1));
+  return { fights: seqs.length, change: r3(change - mean), spread: r3(sd), flat: change - mean <= 2 * sd };
+}
+
+/** One fight's first turns: its opening hands, read against the probe's answers. */
+export type FirstTurn = {
+  readonly case: string;
+  readonly act: number;
+  readonly tier: CaseTier;
+  readonly hands: number;
+  /** Hands whose fight's foes aimed a hit at the player in the first enemy turn. */
+  readonly hit: number;
+  /** Hands that hold no answer. */
+  readonly bare: number;
+  /** The first enemy turn's health lost, as a share of the hero's health: with no answer in hand, with one. */
+  readonly costBare: number | null;
+  readonly costAnswered: number | null;
+  /** Hands that hold no answer and lose at least `health` of the hero's health in that turn. */
+  readonly unlucky: number;
+};
+
+const mean = (xs: readonly number[]): number | null => (xs.length === 0 ? null : r3(xs.reduce((a, x) => a + x, 0) / xs.length));
+
+export function firstTurns(first: readonly AskFight[], probes: readonly AnswerProbe[], health: number): FirstTurn[] {
+  const answers = new Set(probes.filter(isAnswer).map((p) => `${p.case}|${p.card}@${p.tier}`));
+  return [...byCase(first)]
+    .map(([id, fs]) => {
+      const answered = (f: AskFight) => f.hand.some((c) => answers.has(`${id}|${c.card}@${c.tier}`));
+      const lost = (f: AskFight) => (f.foe[0]?.hpLost ?? 0) / Math.max(1, f.maxHp);
+      const bare = fs.filter((f) => !answered(f));
+      return {
+        case: id, act: fs[0]!.act, tier: fs[0]!.tier,
+        hands: fs.length,
+        hit: fs.filter((f) => (f.foe[0]?.hit ?? 0) > 0).length,
+        bare: bare.length,
+        costBare: mean(bare.map(lost)),
+        costAnswered: mean(fs.filter(answered).map(lost)),
+        unlucky: bare.filter((f) => lost(f) >= health).length,
+      };
+    })
+    .sort((a, b) => a.act - b.act || a.case.localeCompare(b.case));
+}
+
 // ---- jobs ----------------------------------------------------------------------------------------------------------
 
 export type AskJob = {

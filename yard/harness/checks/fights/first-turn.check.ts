@@ -16,52 +16,10 @@
 // none. It becomes a gate when the probe reads the hand whole (the turn's best play against the turn's best play
 // with every answer taken out) and a third game's fights fall on the same side of the lines.
 
-import type { AnswerProbe, AskFight } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import type { Check, Verdict } from "../types.ts";
 
 const ROW = "B5.24-first-turn";
-
-export type FirstTurn = {
-  readonly case: string;
-  readonly name: string;
-  readonly act: number;
-  readonly tier: string;
-  readonly hands: number;
-  /** Hands whose fight's foes aimed a hit at the player in the first enemy turn. */
-  readonly hit: number;
-  /** Hands that hold no answer. */
-  readonly bare: number;
-  /** The first enemy turn's health lost, as a share of the hero's health: with no answer in hand, with one. */
-  readonly costBare: number | null;
-  readonly costAnswered: number | null;
-  /** Hands that hold no answer and lose at least the health line. */
-  readonly unlucky: number;
-};
-
-const mean = (xs: readonly number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 1000) / 1000);
-
-/** Each fight's first turns, read against the probe's answers. */
-export async function firstTurns(first: readonly AskFight[], probes: readonly AnswerProbe[], names: (id: string) => string, health: number): Promise<FirstTurn[]> {
-  const { isAnswer } = await import("../../../packages/sim/src/index.ts");
-  const answers = new Set(probes.filter(isAnswer).map((p) => `${p.case}|${p.card}@${p.tier}`));
-  const by = new Map<string, AskFight[]>();
-  for (const f of first) by.set(f.case, [...(by.get(f.case) ?? []), f]);
-  return [...by].map(([id, fs]) => {
-    const answered = (f: AskFight) => f.hand.some((c) => answers.has(`${id}|${c.card}@${c.tier}`));
-    const lost = (f: AskFight) => (f.foe[0]?.hpLost ?? 0) / Math.max(1, f.maxHp);
-    const bare = fs.filter((f) => !answered(f));
-    return {
-      case: id, name: names(id), act: fs[0]!.act, tier: fs[0]!.tier,
-      hands: fs.length,
-      hit: fs.filter((f) => (f.foe[0]?.hit ?? 0) > 0).length,
-      bare: bare.length,
-      costBare: mean(bare.map(lost)),
-      costAnswered: mean(fs.filter(answered).map(lost)),
-      unlucky: bare.filter((f) => lost(f) >= health).length,
-    };
-  }).sort((a, b) => a.act - b.act || a.case.localeCompare(b.case));
-}
 
 const pct = (x: number | null): string => (x === null ? "none" : `${Math.round(x * 100)}%`);
 
@@ -79,7 +37,9 @@ const check: Check = {
     const m = await measuresOf(game, ctx);
     const health = LIMITS["fights.first-turn-health"].value as number;
     const share = LIMITS["fights.first-turn-hands"].value as number;
-    const rows = await firstTurns(m.first, m.probes, (id) => game.content.cases[id as never]?.name ?? id, health);
+    const { firstTurns } = await import("../../../packages/sim/src/index.ts");
+    const name = (id: string) => game.content.cases[id as never]?.name ?? id;
+    const rows = firstTurns(m.first, m.probes, health);
     const listed = rows.filter((r) => r.unlucky / r.hands >= share);
     const acts = [...new Set(rows.map((r) => r.act))].map((a) => {
       const rs = rows.filter((r) => r.act === a);
@@ -97,7 +57,7 @@ const check: Check = {
         ...m.said,
         `listed: ${pct(share)} of opening hands or more hold no answer and lose ${pct(health)} of health or more in the first enemy turn (fights.first-turn-hands, fights.first-turn-health)`,
         ...acts,
-        ...rows.map((r) => `${r.name} (act ${r.act}, ${r.tier}): ${r.hands} hands; hit on turn 1 ${pct(r.hit / r.hands)}; no answer ${pct(r.bare / r.hands)}, costing ${pct(r.costBare)} of health against ${pct(r.costAnswered)} with one; listed share ${pct(r.unlucky / r.hands)}${listed.includes(r) ? " (listed)" : ""}`),
+        ...rows.map((r) => `${name(r.case)} (act ${r.act}, ${r.tier}): ${r.hands} hands; hit on turn 1 ${pct(r.hit / r.hands)}; no answer ${pct(r.bare / r.hands)}, costing ${pct(r.costBare)} of health against ${pct(r.costAnswered)} with one; listed share ${pct(r.unlucky / r.hands)}${listed.includes(r) ? " (listed)" : ""}`),
       ].join("\n"),
     };
   },
