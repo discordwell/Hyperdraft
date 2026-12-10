@@ -7,7 +7,8 @@
 // and the last fight. Only a hard fight walked past sets a flag, and the last fight holds an enemy by it: hard fights
 // are dealt as the map is made, and fights and Unknown rooms as the player enters them, so a follow-up stands only
 // after its first piece and a pool piece never below its own row. A scene plays as the run comes to each of five rows,
-// whatever stop it takes. Every key keeps the scaffold's mark, so no check mistakes it for a game's content.
+// whatever stop it takes. A floor holds three hard fights, each reached by more than one way (`counts`). Every key
+// keeps the scaffold's mark, so no check mistakes it for a game's content.
 
 import type { CaseDef, Content, EnemySlot, FlagDef, FlagId, Game, MapRules, RelicDef, RowScene } from "../../../packages/core/src/index.ts";
 import { caseId, flagId, relicId } from "../../../packages/core/src/index.ts";
@@ -80,6 +81,8 @@ export const PLAN: MapRules = {
   // A pool piece's own row (from 0: the map's row 4 and 5), and a follow-up that stands only after its first piece.
   caseRows: { [caseId(id("pool_laundry"))]: 3, [caseId(id("odd_mirror"))]: 4 },
   follows: { [caseId(id("pool_drains"))]: caseId(id("pool_rack")) },
+  // Three hard fights a floor, one for each hard case, each reached by more than one way (the generator places them).
+  counts: { hard: { least: 3, most: 3, ways: 2 } },
 };
 
 const content: Content = {

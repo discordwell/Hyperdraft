@@ -760,7 +760,19 @@ export type MapRules = {
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
    */
   readonly follows?: Readonly<Record<CaseId, CaseId>>;
+  /**
+   * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
+   * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
+   * it stand, and `mapFaults` names a map that does not. Absent: kinds stand by weight alone.
+   */
+  readonly counts?: Readonly<Record<StopKind, KindCount>>;
 };
+
+/**
+ * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
+ * the start by at least `ways` routes (2: never a stop only one way leads to).
+ */
+export type KindCount = { readonly least?: number; readonly most?: number; readonly ways?: number };
 
 /**
  * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
