@@ -1,0 +1,15 @@
+{
+  "//": "The client template's own TypeScript project (a game's T7 copies the folder; the paths reach the same files from games/<id>/client). React and Vite come from the shell's package: pnpm hoists nothing to yard/node_modules.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": [],
+    "typeRoots": ["../../../packages/shell/node_modules/@types"],
+    "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
+  },
+  "include": ["**/*.tsx"],
+  "exclude": ["node_modules", "test"]
+}

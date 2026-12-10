@@ -1,0 +1,28 @@
+# T7 r5 p0 looker-screen notes
+
+- start: read worker.md, the brief, late-notes LN1..LN38 (316 lines). Lane graphics at 2e351b611 (trunk merged into r4 checkpoint 8da5ff084), tree clean.
+- last gate (verdicts/T7.json at 2e351b611626): every screen gate passes on 250 pages; art.screens band 14/20 out; words.cold-read-list examined 0.
+- r4 fixer says fixed: opening card, seam chip under wall, LN37 1-3 (figures in facts), held-hover tooltip, hand of ten side by side. Open: cold read seat, art.screens, last foe walk after rest.
+- scratch: ls5/ in the session scratchpad; r4 tools in ls4/tools reused.
+- pnpm gfx green on ls5 copy at 2e351b611: 50 frames 62 pictures 0 failing; facts 250 files, 24/24 plants (ls5/gfx.log). Seed scan: seed 1 Regular reaches Act 3 (2 Hall encounters) under the expert.
+- gfx:input green: resize 6 screens + 3 plants caught, 14/14 specs, play listed seed 11 (ls5/gfx-input.log). Gate (--runs ls5/runs): every gate + covered + words-at-rest pass on 250; art.screens band 14/20 out; cold-read examined 0 (ls5/gate.log).
+- shoot.ts: 250 photographs (50 frames x 5 sizes), 0 page errors (ls5/shots, sheets ls5/sheets/s00..s12). Read all at 1024/1280/2560: no new layout fault in a scripted frame. fell-face-wall: seam chip at the face's foot at all 5 (ls5/crop-face-wall.png) -> r4 F2 fixed. hall-8 ten cards side by side at 1024, 6 px from piles. screen.truth now 565 figures (r4 F3 fixed).
+- facts scan on build de6133d3eb43 (250 pages; the cache also holds 17 older builds, filtered out): no text over text, no intent over intent or plate, no plate over plate, no intent outside (tools/textlap.py).
+- Openings in seed 1 Regular plan: K=70 Tor, 90 Act 2 (fight 8), 158 Maren (14), 184 Act 3 (15). Acts open on fights 8 and 15 (tall foes), so short foes never stand under an act's card.
+- play 1280x720 seed 1 Regular by mouse under way (ls5/play/1280-seed1); server on 5360 (pid in ls5/serve.pid).
+- live 1280: Tor card [372,214,426,53] and ACT TWO/THE SALT [445,204,279,71] stand under the intents (y<=124) and over the plates (y 355): r4 F1 fixed. Card covers the front eel's head for 3.2 s (fixer's choice, not a number).
+- r4 F5 still there: work-005 at 1280 the last wolf walks 45 px (plate 17 px) ~87 ms after idle.
+- NEW candidate: a foe's status line div (data-marks-of) lies over the lower half of its plate and takes the pointer: hover there shows no tooltip. Facts overlays on build de6133d3eb43: every foe label covered (Starving Wolf 152, Household 40, ...). Live 1280: both wolves' plate centres tip null (fight tooltips 86 targets, 2 none). To quantify with tools/platehover.ts after the play.
+- apart.py is wrong at 1280x720 (canvas to page scale ~5% off in the probe); ignore its numbers at 1280.
+- 1280 seed 1 play done: 222 actions by mouse, 0 page errors, to Act 3 (Noon Hall), lost to Heat-Hungry, ending THE NIGHT GOES ON. Openings at 1280: Tor, ACT TWO/THE SALT, MAREN [489,214,191,53], ACT THREE/THE NOON HALL [372,204,426,71]: all under intents (<=124) and over plates (355).
+- platehover (fight, tor-stood, salt-row, hall-row, enc 18 at 1024/1280/2560): every foe plate 3-6 of 12 points (rows at 60% and 85% of its height) show no tooltip, top element div[data-marks-of]; Wren's plate 0 of 12. -> finding (worst 1, L74).
+- sim:runlog ls5/runlogs: 1 run, 222 decisions, 0 refused. 1280 Works: 51 sampled; after rest only work-005 moved >8 px (r4 F5). Last foe leaves the stage ~470-520 ms before the reward cut (r4 first-timer F3 looks fixed).
+- late-notes reread: LN1..LN38, unchanged. Next: openings at 5 sizes (running), then 1024 Hard seed 39 play, states4, names.
+- openings at 5 sizes (Tor K70, Act 2 K90, Maren K158, Act 3 K184): 20 of 20 cards meet no intent and no plate, gap 72-193 px above and below (ls5/opening). r4 F1 fixed.
+- 1024 Hard seed 39 play done: 151 actions by mouse, 0 errors, through the Ice Cave and the Tor into Act 2, lost to the Sea Serpent. Openings live at 1024: Tor [226,231,454,56], ACT TWO [304,235,298,76], clear. Tooltips fight 82/4 none: all T7-tip-nested (Swing Through's glyphs after its Uncommon corner). Works 42: after rest <=6 px; 0 samples with plate/intent >12 px off.
+- NEW: at 1024, Wren's hit pose (frame 180 px wide) recoils ~41 px left of x=133: frame to x=-17; photographed: her pick and hand pass the window's left edge (ls5/crop-recoil-1024.png, recoil/edge-*.png; tools/recoil.ts K=134 on plan-39-hard). Not at 1280 (no hero edge entries). worst 1.
+- states4 at 1024/1280/2560 (seed 5): held card over a laid card shows "BLOCK 1 / Swing Through is already on block 1" on hover at all three (r4 F4 fixed); refusal on press inside window; piles not controls; deck drawer scrolls.
+- names.ts 11 frames x 5 sizes: 0 names out, 0 over, 0 past plate. BUT with Names on the shell's unread stamp ("?") prints no name, while every other chip does (names/hall-row@1280x720.png; shell IntentChips.tsx UnreadStamp has no label). LN37(3) moved delve to that stamp. worst 1, shell's: an ask to harness for the fixer.
+- sweep-all on 7 frames (fell-face-wall, hall-8, tor-stood, salt-row, fell-told, example-2, fight-aim): all clean. Opening while resizing (K90, 1024/2560/1280/1920): clear at each. saved.ts at 1024/1280/2560: CONTINUE, warning, continue -> fight, no errors.
+- sim:runlog: 2 runs, 373 decisions, 0 refused. Play server stopped. Lane tree clean at 2e351b611. late-notes LN1..LN38 unchanged. Writing report.
+- report written: results/T7/r5/p0/looker-screen.md. Final late-notes read: LN1..LN38, unchanged.

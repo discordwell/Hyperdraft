@@ -104,7 +104,7 @@
       "then": "check:advisory:balance.healthy-run-death"
     },
     "proposed": [
-      "1%\u2020"
+      "1%†"
     ]
   },
   {
@@ -301,8 +301,8 @@
       "then": "check:advisory:content.encounter-shapes"
     },
     "proposed": [
-      "5\u2020",
-      "40%\u2020"
+      "5†",
+      "40%†"
     ],
     "otherReading": "An example, built first as given, or an instruction for this game. Nothing built changes between this reading and the first."
   },
@@ -366,7 +366,7 @@
       "then": "check:advisory:balance.lopsided-route"
     },
     "proposed": [
-      "wins more often than the same deck on the default route\u2020"
+      "wins more often than the same deck on the default route†"
     ],
     "otherReading": "A guideline, the mark that holds a census; or an instruction for this game, with a census and the departure rule in place of a list."
   },
@@ -478,7 +478,7 @@
       "then": "check:advisory:players.first-timer-surprises"
     },
     "proposed": [
-      "3\u2020"
+      "3†"
     ],
     "otherReading": "A guideline. Nothing built changes: the list of first-timer surprises holds it either way."
   },
@@ -542,7 +542,7 @@
       "then": "check:advisory:balance.always-picks"
     },
     "proposed": [
-      "3\u2020"
+      "3†"
     ]
   },
   {
@@ -559,7 +559,7 @@
       "then": "check:advisory:content.sameness"
     },
     "proposed": [
-      "4\u2020"
+      "4†"
     ]
   },
   {
@@ -768,7 +768,7 @@
       "then": "check:band:balance.skill-pays"
     },
     "proposed": [
-      "40 points\u2020"
+      "40 points†"
     ]
   },
   {
@@ -904,7 +904,7 @@
       "id": "art.hue-spread"
     },
     "proposed": [
-      "5 points\u2020"
+      "5 points†"
     ]
   },
   {
@@ -1054,7 +1054,7 @@
       "then": "check:advisory:balance.pace"
     },
     "proposed": [
-      "5%\u2020"
+      "5%†"
     ]
   },
   {
@@ -1101,7 +1101,7 @@
       "then": "check:advisory:balance.greed"
     },
     "proposed": [
-      "5 points\u2020"
+      "5 points†"
     ]
   },
   {
@@ -1643,8 +1643,8 @@
       "then": "check:advisory:players.front-page-surprises"
     },
     "proposed": [
-      "800 words\u2020",
-      "2\u2020"
+      "800 words†",
+      "2†"
     ]
   },
   {
@@ -1779,8 +1779,8 @@
       "then": "check:band:bold.goes-off"
     },
     "proposed": [
-      "3 times turn 2\u2020",
-      "half an elite's health\u2020"
+      "3 times turn 2†",
+      "half an elite's health†"
     ]
   },
   {
@@ -1888,7 +1888,7 @@
       "then": "check:band:balance.hard-centre"
     },
     "proposed": [
-      "10 points\u2020"
+      "10 points†"
     ]
   },
   {
@@ -1905,9 +1905,9 @@
       "then": "check:advisory:bold.systems-multiply"
     },
     "proposed": [
-      "2\u2020"
+      "2†"
     ],
-    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a \u2020 either way."
+    "otherReading": "Part of the design philosophy said two paragraphs later, which is kept too. Its number is a † either way."
   },
   {
     "id": "L123",
@@ -1923,8 +1923,8 @@
       "then": "check:band:balance.enemies-grow-by-act"
     },
     "proposed": [
-      "\u00b1 20%\u2020",
-      "loses by Act 2\u2020"
+      "± 20%†",
+      "loses by Act 2†"
     ]
   },
   {
@@ -1971,7 +1971,7 @@
       "then": "check:advisory:content.summons-census"
     },
     "proposed": [
-      "60%\u2020"
+      "60%†"
     ],
     "otherReading": "Kept, so the summoners seen in play stay changed. The fix that stands is kept either way, in B5.13-summons."
   },
@@ -2033,7 +2033,7 @@
       "then": "check:gate:players.go-line"
     },
     "proposed": [
-      "reports finding it as a discovery\u2020"
+      "reports finding it as a discovery†"
     ]
   },
   {
@@ -2050,7 +2050,7 @@
       "then": "check:band:balance.hard-beatable"
     },
     "proposed": [
-      "25 to 50%\u2020"
+      "25 to 50%†"
     ]
   },
   {
@@ -2067,7 +2067,7 @@
       "then": "check:gate:balance.regular-generated"
     },
     "proposed": [
-      "15%\u2020"
+      "15%†"
     ]
   },
   {
@@ -2100,7 +2100,7 @@
       "then": "check:band:balance.greed-after-luck"
     },
     "proposed": [
-      "half\u2020"
+      "half†"
     ]
   },
   {
@@ -2130,7 +2130,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/ledger/check.ts",
-      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a \u2020 number is a gate or a band"
+      "example": "pnpm game runs yard ledger check, which fails while a row has no holder, a bound check, default or edge does not exist, a check has no plant, a loose row holds a gate, or a † number is a gate or a band"
     },
     "proposed": []
   },
@@ -3114,6 +3114,96 @@
       "kind": "default",
       "path": "harness/cmd/direction.ts",
       "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN6",
+    "date": "2026-12-10",
+    "quote": "The premise is that you are the Beast, a reference to Mr. Beast. You are an SCP. You live to put things into cages",
+    "rule": "The player is the Beast, an SCP who is a reference to MrBeast and who lives to put things into cages.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.the-beast-cages-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN7",
+    "date": "2026-12-10",
+    "quote": "Because like half of his videos are about \"you know what happens if I lock this guy in a cage for 100 days.\"",
+    "rule": "The cage compulsion comes from the videos about locking someone in for a hundred days.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN8",
+    "date": "2026-12-10",
+    "quote": "SCPs are breaching. You're breaching too but you know what's more important than escaping? Locking up all the other SCPs and the Foundation. Just lock everything into containment. That's your goal.",
+    "rule": "The run is a containment breach in which the Beast is loose too, and his goal is to lock every other SCP and the Foundation into containment rather than to escape.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T2",
+      "then": "check:advisory:content.contain-everything-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN9",
+    "date": "2026-12-10",
+    "quote": "It is basically just MrBeast meets SCP and I want you to make a roguelike based on that.",
+    "rule": "The game is a roguelike whose world is MrBeast meets SCP.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.mrbeast-meets-scp-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN10",
+    "date": "2026-12-10",
+    "quote": "All of your abilities should be like YouTube MrBeast references shit. Maybe not all of them but you can definitely do that.",
+    "rule": "The Beast's abilities are references to MrBeast's YouTube videos, most of them if not all.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T1",
+      "then": "check:advisory:words.abilities-are-video-references-census"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN11",
+    "date": "2026-12-10",
+    "quote": "Obviously this is going to be a lighter note tonally. This one is going to be comedic. It's like comedy meets horror so play with the sort of tonal dissonance of it.",
+    "rule": "The tone is comedic: comedy set against horror, and the game plays with the clash between them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "holder": {
+      "kind": "pending",
+      "unit": "T2",
+      "then": "check:advisory:content.comedy-against-horror-census"
     },
     "proposed": []
   }

@@ -1,0 +1,23 @@
+# T7 r6 p0 looker-first-timer notes
+
+- Start. Read worker.md, brief, late-notes LN1..LN41 (41 rows). Lane: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/graphics. No prior notes file.
+- Read r5 first-timer report (F1..F8) as the checklist to re-check.
+- Built lane head ef8e30b5a (r5 checkpoint + trunk HH) with vite into scratch ft6/build; served on a local port; one headless Chromium (another looker's was open; slot has no lock).
+- Hard 1440: title, intro, Wolves at the Fold (won W4, dug 4), forge Drive Home, Ice Cave (won W4, 70->30), Stones Get Up (won W2), forge Wall.
+- Candidate findings so far:
+  - F-lethal: forecast stops at the course; Wren 18 vs Crush 24, no wall: nothing says the hit ends the run (a30-lethal).
+  - F-burst: Burst the Vein shows no count of ore dug, in hand or laid; laid with 0 dug gets no "changes nothing" chip and no tag (a27-burst). Ore dug in a fight is shown nowhere until the reward (top bar stays 0).
+  - F-guard: wall chip "Hits that pass your Guard strike it before you" (client/course.tsx:214); no starter card gives Guard, nothing shows Guard.
+  - heal unsaid on reward page (live line only); Lampstone names "the Fell" on the first hand before the run page shows it (T7-lamp-place open).
+  - Thaw at 0 cut to reward within ~0.3s (T7-fall-cut); Stone's fall shown. Pail of Daylight on one foe = walk + pick swing.
+  - Wide (2-block) Mattock laid: glyph line 11px vs 14-16px on others.
+- Late notes re-read: LN1..LN41, unchanged.
+- Hard run continued: Bread Store (Noonmen; Wren to 5), Woken Bear, the Great Tor (boss, no run page before it; forge chance skipped), Act 2 Salt-Eels at 1024 after an in-place resize (won; wave eel drawn and worded; r5 F1/F2 fixes hold on screen). Replay: 145 acts -> 67af64b2e373bef7 same as save.
+- More candidates: lethal not flagged (Thaw 18v24, bear 17v18, Salt 28v30 two eels: b02-salt-nowall); one-choice run page (Woken Bear only, a52-run4); boss after reward skips the forge; Act 1 boss reward says only "You won the fight."; wide laid cards 11px vs 16px.
+- Late notes re-read: 41 rows, unchanged.
+- Regular 1024: Names on (names 6.82 px on cards at 1024; laid Chisel 6.82 px at 1440; gate frames draw labels false), resize sweep 1280/1920/1440/2560/800/1024 clean, lost by empty Works at Instant: "The night goes on." Replay of lost run: 16 acts -> f68a8e4a58572c63 = end row.
+- Regular 1440: idle diff moves; motion off Work plays in place.
+- Lamp laid: dark foe stays dark with "?" through the Work (a43 frames).
+- Browser holder and play server closed; lane tree clean at ef8e30b5a.
+- Late notes at last read: LN1..LN41. Writing report.
+- Report written: results/T7/r6/p0/looker-first-timer.md. Final late-notes read: LN1..LN41, unchanged.

@@ -1,0 +1,6 @@
+{
+  "//": "Delve's art tools (the composed screens, games/delve/art/screens.ts), as games/four-dollars/art has its own project (T7 integrator, 2026-12-09).",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2023", "dom", "dom.iterable"], "types": ["node"] },
+  "include": ["*.ts"]
+}

@@ -1,0 +1,308 @@
+// Delve's engine as the browser sees it (packages/shell/src/game.ts `Engine`): the chassis with delve's pack, under a
+// row the player lays by hand, the way the bench fixture wraps the chassis (packages/shell/test/bench/engine.tsx). In a
+// fight's turn a card is laid on a block of the course, a laid card is lifted back, and one Work ends the turn: the
+// pack's end of the turn with the row's payload (course/row.ts `payloadOf`). Laying and lifting are the client's staging
+// and never the pack's state (synthesis 6.1). Every other action is the pack's own, by the pack's own key. The session
+// in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
+// `step` are deterministic.
+
+import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import type { RunMark } from "../../../packages/protocol/src/index.ts";
+import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
+import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { oreOf } from "../mechanics/course/forge.ts";
+import { payloadOf, rowOf } from "../mechanics/course/row.ts";
+import { COURSE } from "../mechanics/types.ts";
+import type { Next } from "./shape.tsx";
+import { KEY, ROW_BLOCK } from "./shape.tsx";
+import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, RowEvent, Shape } from "./shape.tsx";
+import { takes, turnOf, waits, withCard } from "./turn.tsx";
+
+const played = (s: GameState) => gameForRun(game, s.run);
+
+/** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
+const STATUSES = statusTableOf(game);
+
+const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
+
+const REFUSED = "That is no longer possible.";
+
+// ---- the log ---------------------------------------------------------------------------------------------------------
+
+const rowBlock = (e: RowEvent): EventBlock => ({ block: ROW_BLOCK, label: "", children: [e as unknown as GameEvent] }) as unknown as EventBlock;
+const blocksOf = (log: Log<DelveEvent>): readonly EventBlock[] => log as unknown as readonly EventBlock[];
+const isRow = (b: EventBlock): boolean => (b.block as string) === ROW_BLOCK;
+/** The pack's blocks of a step's log: every block but the row's. */
+const packBlocks = (log: Log<DelveEvent>): EventBlock[] => blocksOf(log).filter((b) => !isRow(b));
+
+function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean {
+  for (const x of entries) if ("block" in x ? walk(x.children, test) : test(x)) return true;
+  return false;
+}
+
+const rowEvents = (log: Log<DelveEvent>): RowEvent[] => blocksOf(log).flatMap((b) => (isRow(b) ? (b.children as unknown as RowEvent[]) : []));
+
+// ---- the legal actions -----------------------------------------------------------------------------------------------
+
+/** The pack's actions as this engine's. While a turn waits on the row, the Work stands for the pack's ends of the turn. */
+const innerLegal = (o: Observation, turn: boolean): Legal<Shape>[] =>
+  o.legal.flatMap((l) => (turn && l.action.t === "endTurn" ? [] : [{ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } as DelveAction }]));
+
+/** In a fight's turn: each lay the course takes, a lift for each laid card, the Work; then any other action of the pack's. */
+function legalOf(o: Observation, row: readonly Laid[], turn: CourseTurn | null): Legal<Shape>[] {
+  if (turn === null) return innerLegal(o, false);
+  const out: Legal<Shape>[] = [];
+  for (const [uid, spots] of Object.entries(turn.spots))
+    spots.forEach((spot, at) => {
+      if ("key" in spot) out.push({ key: spot.key, action: { t: "lay", card: Number(uid), at } });
+    });
+  for (const l of row) out.push({ key: KEY.lift(l.uid), action: { t: "lift", card: l.uid } });
+  out.push({ key: KEY.work, action: { t: "work" } });
+  return [...out, ...innerLegal(o, true)];
+}
+
+/** A lay's key (`KEY.lay`): the card's uid and its block. */
+const LAY = /^lay:([1-9][0-9]*)@(0|[1-9][0-9]*)$/;
+/** A lift's key (`KEY.lift`): the card's uid. */
+const LIFT = /^lift:([1-9][0-9]*)$/;
+
+/** The action a key names in this state, or null. A lay and the Work are read against the pack; an inner key as the template reads one. */
+function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
+  const g = played(s.inner);
+  const turn = waits(s.inner);
+  const lay = LAY.exec(key);
+  if (lay !== null) {
+    const card = Number(lay[1]);
+    const at = Number(lay[2]);
+    const inHand = s.inner.screen.screen === "encounter" && s.inner.screen.enc.piles.hand.some((h) => h.uid === card);
+    return turn && inHand && !s.row.some((l) => l.uid === card) && takes(g, s.inner, withCard(s.row, { uid: card, at })) ? { t: "lay", card, at } : null;
+  }
+  const lift = LIFT.exec(key);
+  if (lift !== null) return turn && s.row.some((l) => l.uid === Number(lift[1])) ? { t: "lift", card: Number(lift[1]) } : null;
+  if (key === KEY.work) return turn && takes(g, s.inner, s.row) ? { t: "work" } : null;
+  if (turn && key.startsWith("endTurn:")) return null;
+  const l = legalAction(g, s.inner, key);
+  return l === null ? null : { t: "inner", action: l.action };
+}
+
+// ---- the steps -------------------------------------------------------------------------------------------------------
+
+function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
+  const g = played(s.inner);
+  const blockOf = (uid: number) => s.row.find((l) => l.uid === uid)?.at ?? 0;
+  switch (a.t) {
+    case "lay": {
+      const row = withCard(s.row, { uid: a.card, at: a.at });
+      return { ok: true, state: { inner: s.inner, row }, action: a, log: [rowBlock({ e: "row", row, card: a.card, from: "hand", to: `block:${a.at}` })] };
+    }
+    case "lift": {
+      const row = s.row.filter((l) => l.uid !== a.card);
+      return { ok: true, state: { inner: s.inner, row }, action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
+    }
+    case "work": {
+      const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
+      if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
+      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
+    }
+    case "inner": {
+      const r = step(g, s.inner, a.action);
+      if (!r.ok) return { ok: false, reason: REFUSED };
+      // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
+      const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
+      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, ...cleared] };
+    }
+  }
+}
+
+// ---- the names and lines -------------------------------------------------------------------------------------------
+
+const handName = (o: DelveObs, uid: number): string =>
+  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.find((h) => h.uid === uid)?.name : undefined) ?? "a card";
+
+/** An action's name, read from its key, so a key no longer offered is still named (a step's, after it). */
+function nameOf(o: DelveObs, key: ActionKey): string {
+  const lay = LAY.exec(key);
+  if (lay !== null) return `Lay ${handName(o, Number(lay[1]))} on block ${Number(lay[2]) + 1}`;
+  const lift = LIFT.exec(key);
+  if (lift !== null) return `Lift ${handName(o, Number(lift[1]))} off block ${(o.row.find((l) => l.uid === Number(lift[1]))?.at ?? 0) + 1}`;
+  if (key === KEY.work) return o.turn?.work.name ?? "Work";
+  return innerName(o.inner, key);
+}
+
+/**
+ * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
+ * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Forge Mattock #3 to bluesilver"); the way
+ * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
+ */
+function innerName(o: Observation, key: ActionKey): string {
+  const named = actionNames(o).find((n) => (n.legal.key as string) === key);
+  if (named === undefined) return key;
+  const a = named.legal.action;
+  const screen = o.screen;
+  switch (a.t) {
+    case "takeCard": {
+      const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
+      return offer === undefined ? "Take the card" : `Take ${offer.name}`;
+    }
+    case "skipCard":
+      return "Skip the card";
+    case "walkBeat":
+      return "Dig on";
+    case "follow": {
+      const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
+      return lead?.title ?? "Dig there";
+    }
+    case "mech": {
+      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
+      return offer === undefined ? plain(named.name) : `${plain(offer.name)}, for ${offer.price}`;
+    }
+    default:
+      return plain(named.name);
+  }
+}
+
+/** A protocol name with its numbers and tier marks taken out: "Forge Pick #2 to bluesilver" is "Forge Pick to bluesilver". */
+const plain = (name: string): string => {
+  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** A lay's or a lift's line for the log; the Work's own row event says nothing, the pack's lines say the Work. */
+function rowLine(e: RowEvent, o: DelveObs): string | null {
+  if (e.card === null) return null;
+  const block = (z: string | null) => Number((z ?? "").slice("block:".length)) + 1;
+  return e.from === "hand" ? `You lay ${handName(o, e.card)} on block ${block(e.to)}.` : `You lift ${handName(o, e.card)} off block ${block(e.from)}.`;
+}
+
+/**
+ * The pack's blocks as a player may see them (judged together: `playerEvents` reads the whole step), then the row's. A
+ * step of this engine logs the row after the pack's blocks or alone, so the order is the log's.
+ */
+const shownOf = (log: Log<DelveEvent>, before: DelveObs, after: DelveObs): Log<DelveEvent> =>
+  [...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isRow)] as unknown as Log<DelveEvent>;
+
+/**
+ * The marks of a step for the reader of people's runs (LN25): the pack's own (each fight, its end, the hero's health), and
+ * each card of the row a Work fires, as plays, before the fight's end. The pack's turn end plays no card the chassis
+ * sees, so its marks name none.
+ */
+function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
+  const pack = packBlocks(log);
+  const out = coreMarks(game, pack, before.inner);
+  if (before.row.length === 0 || !pack.some((b) => b.block === "endTurn")) return out;
+  const hand = before.inner.screen.view === "encounter" ? before.inner.screen.hand : [];
+  const plays = before.row.flatMap((l): RunMark[] => {
+    const h = hand.find((x) => x.uid === l.uid);
+    return h === undefined ? [] : [{ t: "play", card: h.card, name: game.content.cards[h.card]?.name ?? h.name }];
+  });
+  const end = out.findIndex((m) => m.t === "fought");
+  out.splice(end < 0 ? out.length : end, 0, ...plays);
+  return out;
+}
+
+/**
+ * On the reward, the fight its choice opens at once, by name: the pack's step for the skip (or a take) lands on a fight
+ * with no run page between (T7 r6 fixer, 2026-12-09, looker-first-timer F2: before the Great Tor a card taken began the
+ * boss at once, and the forge's raise was lost). Null anywhere else, and when the run page comes next.
+ */
+function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observation): Next | null {
+  if (o.screen.view !== "reward") return null;
+  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
+  if (choice === undefined) return null;
+  const r = step(g, state, choice.action);
+  if (!r.ok || r.state.screen.screen !== "encounter") return null;
+  const next = observe(g, r.state).screen;
+  if (next.view !== "encounter") return null;
+  // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
+  const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+  return { name: next.case.name, boss, act: r.state.run.act === state.run.act ? null : r.state.run.act };
+}
+
+// ---- the engine ------------------------------------------------------------------------------------------------------
+
+/** The player's own steps: a press during their replay ends it; any other replay a press skips. */
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+
+export const engine: Engine<Shape> = {
+  // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
+  schema: SCHEMA * 100 + 2,
+  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  variants: VARIANTS,
+  newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
+  variantOf: (s) => s.inner.run.tuning ?? null,
+  observe: (s) => {
+    const g = played(s.inner);
+    const inner = observe(g, s.inner);
+    const turn = turnOf(g, s.inner, s.row);
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner) };
+  },
+  legal: (o) => o.legal,
+  step: (s, key) => {
+    const a = actionOf(s, key);
+    return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
+  },
+  present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0 }),
+  // A Work's fires count up as its replay folds them, and its last event, the row cleared, ends the count: the shell keeps
+  // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
+  // fixer, 2026-12-09: the lookers' worst finding).
+  fold: (v, e) => {
+    if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
+    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
+    return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
+  },
+  // Every field of the view: the replay keeps the folded view when this finds nothing.
+  differ: (a, b) => {
+    const keys: string[] = (Object.keys(a.inner) as (keyof typeof a.inner)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
+    if (JSON.stringify(a.row) !== JSON.stringify(b.row)) keys.push("row");
+    if (a.fired !== b.fired) keys.push("fired");
+    return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
+  },
+  shown: shownOf,
+  name: nameOf,
+  // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
+  narrate: (log, before, after) => [
+    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+    ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
+  ],
+  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
+  // A lay and a lift show nothing hidden; the Work deals the next hand, so it is never taken back.
+  undoable: (a) => a.t === "lay" || a.t === "lift",
+  ended: (log) => {
+    let out: "won" | "lost" | null = null;
+    walk(blocksOf(log), (e) => {
+      if (e.e === "runEnded") out = e.result;
+      return out !== null;
+    });
+    return out;
+  },
+  closesChunk: (log) => walk(blocksOf(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
+  marks: (log, before) => marksOf(log, before),
+  // A run that opens on a fight (every run of delve opens on Wolves at the Fold): no step opens it, so the first
+  // observation says it.
+  opening: (first) => coreOpening(first.inner),
+  seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
+  profiles: {
+    fresh: NEW_PROFILE,
+    parse: (raw) => {
+      const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+    },
+    // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
+    started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
+    afterRun: (p, s) => profileAfterRun(p, s.inner),
+  },
+  // A player of the pack reads `inner`. A turn it plays in a fight is its end of the turn with a row: here, the cards
+  // laid now lifted, each card of its row laid left to right, then the Work. Every other key is the pack's own.
+  pack: {
+    state: (s) => s.inner,
+    route: (s, keys) =>
+      keys.flatMap((k): ActionKey[] => {
+        const row = waits(s.inner) && k.startsWith("endTurn:") ? rowOf(k.slice("endTurn:".length)) : null;
+        if (row === null) return [k as ActionKey];
+        return [...s.row.map((l) => KEY.lift(l.uid)), ...row.map((l) => KEY.lay(l.uid, l.at)), KEY.work];
+      }),
+  },
+};
+
