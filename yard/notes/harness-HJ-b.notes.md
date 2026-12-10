@@ -35,3 +35,11 @@ Three checks from the owner's play (BRIEF 5.24): a boss that does nothing, the f
   the elite (fail, screen.harder-unseen); its cells would fail anyway (glyph only, tip title = name).
 - Fixed: `asks` now counts `moved` (a module event naming no card: rime). Delve's first readings (Ice Cave 20%) were
   without it; rerun after four-dollars.
+- 21:45-23:35 four-dollars read (24 runs, 2 workers, load 15-20): boss-acts 77 min, first-turn 38 min (the first
+  boss-acts run crashed at first-turn after the refactor moved firstTurns mid-run; read again alone). Boss-acts now
+  fails on random play's quiet share (the strongest player's quiet is often its own answer: the first game's act 3
+  elites read 49-58% there, 1-9% under random). Lines set: quiet 0.45; first turn a tenth of health, a quarter of
+  hands, 12 hands at least. Plants caught on the fixture, delve and four-dollars (idle-boss on four-dollars not run:
+  its bill).
+- pnpm game four-dollars --workers 2: 37/38 green; art check tests red on LFS pointers (environment, untouched).
+  Live-games lint: the harness test no longer reads delve. Report written: yard/notes/harness-HJ-b.md.

@@ -189,8 +189,13 @@ it passes.
 - **The first game reads and plays as before.** This unit changes nothing under `packages/core`, `content-noir`,
   `client`, `shell` or any game (`git diff origin/yard-trunk` is empty there); the sim gains two modules, two job kinds
   and a command and changes no existing path. Shown by `pnpm game --game four-dollars --workers 2` green (its behaviour
-  digest and trace tests among it) at this branch's head after merging the trunk: PNPMGAME
-- **Suites at the head:** SUITES
+  digest and trace tests among it) at this branch's head after merging the trunk: 37 of 38 steps green in 254 s at load
+  about 20. The one red step, the art check tests, reads the first game's review pictures, which this sparse worktree
+  holds as Git LFS pointers ("cannot identify image file"); this unit touches neither `tools/art` nor `art-runs`.
+- **Suites at the head** (in that run): tsc clean for `packages/sim`, `harness`, `loops` and `tsconfig.test.json`
+  (`packages/core` untouched, clean); the fast tests 4,071 pass (the sim's among them); the harness tests 271 pass
+  (`harness/test/fights.test.ts`: 7); the screen check tests 183 pass (`harder-way.test.ts`: 4); the briefs suite 74
+  pass; `yard ledger check` ok. No text digest or trace gate was run apart: this unit does not touch `packages/core`.
 
 ## Open
 
