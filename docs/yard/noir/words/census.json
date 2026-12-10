@@ -4598,7 +4598,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61",
    "text": "Hot tip, today only",
    "words": 4,
    "kind": "tooltip",
@@ -4610,7 +4610,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61:2",
    "text": "Follow it today, or it is gone for the rest of the act.",
    "words": 13,
    "kind": "tooltip",
@@ -4622,7 +4622,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
    "text": "Hint: {l.hints[0]}",
    "words": 2,
    "kind": "tooltip",
@@ -4634,7 +4634,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
    "text": "The symbol its case asks for most.",
    "words": 7,
    "kind": "tooltip",
@@ -4646,7 +4646,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:77",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
    "text": "{pay.gold} gold",
    "words": 2,
    "kind": "tooltip",
@@ -4658,7 +4658,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
    "text": "A card",
    "words": 2,
    "kind": "tooltip",
@@ -4670,7 +4670,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79:2",
    "text": "Pick a card when the case closes.",
    "words": 7,
    "kind": "tooltip",
@@ -4682,7 +4682,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
    "text": "A relic",
    "words": 2,
    "kind": "tooltip",
@@ -4694,7 +4694,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
    "text": "Goes cold",
    "words": 2,
    "kind": "tooltip",
@@ -4706,7 +4706,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
    "text": "After day {l.lastDay} it comes off the map.",
    "words": 8,
    "kind": "tooltip",
@@ -4718,7 +4718,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
    "text": "Goes sour",
    "words": 2,
    "kind": "tooltip",
@@ -4730,7 +4730,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82:2",
    "text": "Later it comes back harder, with no card.",
    "words": 8,
    "kind": "tooltip",
@@ -4742,7 +4742,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:83",
    "text": "If it goes cold",
    "words": 4,
    "kind": "tooltip",
@@ -4754,7 +4754,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:131",
    "text": "Soured",
    "words": 1,
    "kind": "tooltip",
@@ -4766,7 +4766,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:131:2",
    "text": "A harder case than it was, and it pays no card.",
    "words": 11,
    "kind": "tooltip",
@@ -4778,7 +4778,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:139",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:145",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -4790,7 +4790,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:144",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:150",
    "text": "It {n.line}",
    "words": 2,
    "kind": "tooltip",
@@ -4802,7 +4802,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:169",
    "text": "Day {props.day} of {DAYS_PER_ACT}",
    "words": 4,
    "kind": "tooltip",
@@ -4814,7 +4814,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:169:2",
    "text": "One lead or one day off a day.",
    "words": 8,
    "kind": "tooltip",
@@ -4826,7 +4826,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:298",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:304",
    "text": "The office",
    "words": 2,
    "kind": "screen reader",
@@ -4838,7 +4838,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:300",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:306",
    "text": "OFFICE",
    "words": 1,
    "kind": "button",
@@ -4850,7 +4850,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:329",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:335",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -4862,7 +4862,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:355",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:361",
    "text": "Put the lead back",
    "words": 4,
    "kind": "screen reader",
@@ -4874,7 +4874,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:214",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -4886,7 +4886,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:302",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:303",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -4898,7 +4898,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:320",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:321",
    "text": "The office",
    "words": 2,
    "kind": "tooltip",
@@ -9159,8 +9159,8 @@
   },
   {
    "key": "leadHooks[a1_1_wine_cellar]",
-   "text": "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
-   "words": 24,
+   "text": "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house.",
+   "words": 21,
    "kind": "lead card",
    "screen": "a lead's card, the line under its title",
    "who": "Augie (narration)",
@@ -9975,8 +9975,8 @@
   },
   {
    "key": "leadHooks[a1_6_ninth_street]",
-   "text": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday.",
-   "words": 18,
+   "text": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed.",
+   "words": 16,
    "kind": "lead card",
    "screen": "a lead's card, the line under its title",
    "who": "Augie (narration)",
@@ -10563,8 +10563,8 @@
   },
   {
    "key": "noirStory.cases[the_jungle_under_the_viaduct].cracked[0]",
-   "text": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-   "words": 22,
+   "text": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "words": 18,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -10575,8 +10575,8 @@
   },
   {
    "key": "noirStory.cases[the_jungle_under_the_viaduct].passed[0]",
-   "text": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-   "words": 22,
+   "text": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "words": 18,
    "kind": "case close",
    "screen": "the close scene after the rewards",
    "who": "Augie (narration)",
@@ -11942,6 +11942,18 @@
    "act": 1
   },
   {
+   "key": "content.cases[the_roofs].opening.says",
+   "text": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "words": 16,
+   "kind": "case line",
+   "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
+   "who": "The Ragman",
+   "when": "The Roofs: day 12, with ragman_warned",
+   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
+   "status": "built",
+   "act": 1
+  },
+  {
    "key": "content.cases[the_roofs].scene.name",
    "text": "The Roofs",
    "words": 2,
@@ -12104,6 +12116,18 @@
    "kind": "case card",
    "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
+   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
+   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.cases[sorkins_vault].opening.says",
+   "text": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "words": 16,
+   "kind": "case line",
+   "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
+   "who": "The Ragman",
    "when": "The Ragman's Vault: day 12, with sorkin_tickets",
    "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
    "status": "built",
@@ -12284,6 +12308,18 @@
    "kind": "case card",
    "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
+   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
+   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
+   "status": "built",
+   "act": 1
+  },
+  {
+   "key": "content.cases[the_ledger_cage].opening.says",
+   "text": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "words": 16,
+   "kind": "case line",
+   "screen": "the fight, a speech bubble as it opens (and the freeze before a run's first case)",
+   "who": "The Ragman",
    "when": "The Ragman's Loft: day 12, when no other form's flags hold",
    "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
    "status": "built",

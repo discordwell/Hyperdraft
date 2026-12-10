@@ -526,9 +526,9 @@ Brought up to date by the editor on 2026-12-09 (`notes/editor.md`, F5): where a 
 
 ## 50. The close
 
-*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; Old Tuesday's portrait beside his words. [In front: Dot's bedroll open, a cigarette tin of lockpicks in it.]*
+*the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; Old Tuesday's portrait beside his words. [In front: Dot's bedroll open, a cigarette tin of lockpicks in it, and under the picks a clipping, «SERGEANT SLOANE TESTIFIES AGAINST CAPTAIN», with Augie's photograph.]*
 
-> She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.
+> The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.
 
 ## 51. The walk home
 

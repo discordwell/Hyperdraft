@@ -5,6 +5,7 @@
 import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
+import { DOT } from "../act2/people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
@@ -239,6 +240,13 @@ const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);
 const readTheDebts = (at: number, count = 3): CaseStepDef => step(READ_THE_DEBTS, "Read out their debts", [symbols(count, "lips", "book")], { at, pose: "lips", onFill: [fleeAll(DEBTOR)] });
 const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at, pose: "boot" });
 
+/**
+ * The Ragman's line as every form of the boss opens (STORY.md 5.1 [Arrival], the words table; owner-lines.md, day 12:
+ * "from the ladder as the fight opens, Dot behind the vault's bars at the back"): "this one" is Dot, staged behind his
+ * bars, wire or loft in each form, and the stove is intro panel 4's.
+ */
+const ragmanArrives = { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." } as const;
+
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
 
@@ -264,13 +272,15 @@ const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: 
 export const sorkinsVault: CaseDef = {
   id: SORKINS_VAULT, name: "The Ragman's Vault", act: 1, tier: "boss", street: false,
   place: vaultRoom,
-  opening: null,
-  people: [],
+  // He speaks from up the ladder in the dark at the back, where he waits until the noise brings him down (his wave's
+  // `waits`), and Dot stands behind her bars left of the vault door (person.dot_vault).
+  opening: ragmanArrives,
+  people: [{ who: DOT, at: { x: 0.36, lift: 0.08 }, figure: "person.dot_vault" }],
   enemies: [debtor, debtor, debtor, slot(SEWER_RAT)],
   // He comes down on turn 4 or 5 if nothing has brought him sooner: the noise of the heist reaches the loft. With no
   // turn of his own a player could keep one guard standing and never read the last ticket (the expert did, for a
   // hundred turns, game2-b3 notes).
-  waves: [wave([slot(RAGMAN)], [4, 5]), hisPickers],
+  waves: [wave([slot(RAGMAN)], [4, 5], undefined, { waits: { x: 0.9, lift: 0.24 } }), hisPickers],
   scene: loft,
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the tickets behind it, and the tickets
@@ -312,8 +322,9 @@ const roofs: Place = { plate: "bg/case/the_roofs", mirror: false, ways: [] };
 export const theRoofs: CaseDef = {
   id: THE_ROOFS, name: "The Roofs", act: 1, tier: "boss", street: false,
   place: roofs,
-  opening: null,
-  people: [],
+  // Dot in the last pigeon loft on its legs at the centre (person.dot_loft).
+  opening: ragmanArrives,
+  people: [{ who: DOT, at: { x: 0.49, lift: 0.4 }, figure: "person.dot_loft" }],
   // tune-fights (2026-12-06): warned, he has both his Debtors on the roof with him and swings from his first turn
   // (boss.ts) (the maintainer's ruling 29: the warned Ragman must not be the easiest of his three forms; measured on the
   // expert's 300 boss boards, 11.5 HP over 7 turns, the cheapest of the three, to 19.3 over 8, the dearest).
@@ -355,8 +366,9 @@ const loftReversed: Place = { plate: "bg/case/the_ledger_cage", mirror: true, wa
 export const theLedgerCage: CaseDef = {
   id: THE_LEDGER_CAGE, name: "The Ragman's Loft", act: 1, tier: "boss", street: false,
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
-  opening: null,
-  people: [],
+  // Dot behind the wire of his cage at the right (person.dot_cage).
+  opening: ragmanArrives,
+  people: [{ who: DOT, at: { x: 0.84, lift: 0.1 }, figure: "person.dot_cage" }],
   enemies: ragmanEnemies,
   waves: [hisPickers],
   scene: loft,
@@ -364,7 +376,8 @@ export const theLedgerCage: CaseDef = {
     together(readTheDebts(0.22)),
     // tune-fights (2026-12-06): the cage 2, Dot's page 5 and the chute 2 (were 3, 3 and 3), so the page is found while
     // he swings and the case keeps section 3.3's 12 symbols.
-    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed },
+    // The camera turned round, the cage and Dot behind its wire are on Augie's side.
+    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [{ who: DOT, at: { x: 0.12, lift: 0.1 }, figure: "person.dot_cage" }] },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
     together(
       // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the

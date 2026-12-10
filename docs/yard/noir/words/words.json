@@ -2,11 +2,11 @@
  "about": "Her Mark's words: every census row that is not rules text (key, old, new, why, section), in the census's order, and the new strings the screens need (keys new:...), each beside the row it stands with. new is null when the string is cut; why says what carries it. Joined from sections/<section>.words.json by yard/tools/words/join.ts; do not edit here: edit the section and run the tool.",
  "counts": {
   "kept": 1379,
-  "rewritten": 694,
+  "rewritten": 697,
   "cut": 104,
   "added": 39,
-  "before": 11553,
-  "after": 10601
+  "before": 11588,
+  "after": 10636
  },
  "entries": [
   {
@@ -2691,182 +2691,182 @@
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61",
    "old": "Hot tip, today only",
    "new": "Hot tip, today only",
    "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:61:2",
    "old": "Followed, it is that elite; let go, that elite is lost for the act.",
    "new": "Follow it today, or it is gone for the rest of the act.",
    "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231:2)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
    "old": "Hint: {l.hints[0]}",
    "new": "Hint: {l.hints[0]}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
    "old": "The symbol its case asks for most.",
    "new": "The symbol its case asks for most.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:77",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
    "old": "{pay.gold} gold",
    "new": "{pay.gold} gold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
    "old": "A card",
    "new": "A card",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:78:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79:2",
    "old": "Pick a card when the case closes.",
    "new": "Pick a card when the case closes.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
    "old": "A relic",
    "new": "A relic",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
    "old": "Goes cold",
    "new": "Goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:80:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
    "old": "After day {l.lastDay} it leaves the board.",
    "new": "After day {l.lastDay} it comes off the map.",
    "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
    "old": "Goes sour",
    "new": "Goes sour",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82:2",
    "old": "Later it comes back harder, with no card.",
    "new": "Later it comes back harder, with no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:83",
    "old": "If it goes cold",
    "new": "If it goes cold",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:131",
    "old": "Soured",
    "new": "Soured",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:125:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:131:2",
    "old": "A harder case than it was, and it pays no card.",
    "new": "A harder case than it was, and it pays no card.",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:139",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:145",
    "old": "It {n.line}",
    "new": "It {n.line}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:144",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:150",
    "old": "It {n.line}",
    "new": "It {n.line}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:169",
    "old": "Day {props.day} of {DAYS_PER_ACT}",
    "new": "Day {props.day} of {DAYS_PER_ACT}",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:163:2",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:169:2",
    "old": "One lead or one day off a day. Day 12 is the act's last case.",
    "new": "One lead or one day off a day.",
    "why": "cold read r1: as Calendar.tsx:83:2; the run bar's day says the rest",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:298",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:304",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:300",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:306",
    "old": "OFFICE",
    "new": "OFFICE",
    "why": "passes: first-run.new.md screen 19",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:329",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:335",
    "old": "THE OFFICE",
    "new": "THE OFFICE",
    "why": "passes: a plain button word that says what it does (rule 7)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/CityMap.tsx:355",
+   "key": "yard/packages/client/src/run/hub/CityMap.tsx:361",
    "old": "Put the lead back",
    "new": "Put the lead back",
    "why": "passes: names the control plainly for a screen reader; nobody sees it",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:214",
    "old": "Go home",
    "new": "To the office",
    "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:302",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:303",
    "old": "Home",
    "new": "To the office",
    "why": "cold read r1: as Close.tsx:132 (a screen reader's name)",
    "section": "chrome"
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:320",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:321",
    "old": "The office",
    "new": "The office",
    "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)",
@@ -5360,8 +5360,8 @@
   {
    "key": "leadHooks[a1_1_wine_cellar]",
    "old": "The Ashworths' maid went down for wine an hour ago.",
-   "new": "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
-   "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth",
+   "new": "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house.",
+   "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth. The fixer (2026-12-09, the words build's cold look): the card stays up for days, and \"an hour ago\" read wrong on every one of them",
    "section": "act1"
   },
   {
@@ -5836,8 +5836,8 @@
   {
    "key": "leadHooks[a1_6_ninth_street]",
    "old": "Two hoods squeeze the Ninth Street newsstand. Today is Friday.",
-   "new": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday.",
-   "why": "plain talk any street bringer can say; first-run.new.md 61 puts it after Sal's boy's \"Want a tip? Costs a dollar.\"",
+   "new": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed.",
+   "why": "plain talk any street bringer can say; first-run.new.md 61 puts it after Sal's boy's \"Want a tip? Costs a dollar.\". The fixer (2026-12-09, the words build's cold look): the card stays up for days, and \"It's Friday.\" read wrong on days 2, 3 and 4",
    "section": "act1"
   },
   {
@@ -6179,15 +6179,15 @@
   {
    "key": "noirStory.cases[the_jungle_under_the_viaduct].cracked[0]",
    "old": "Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.'",
-   "new": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-   "why": "first-run.new.md screen 50, as written; Tuesday speaks the close; the bedroll with the tin of lockpicks in front",
+   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "first-run.new.md screen 50, as written; Tuesday speaks the close; the bedroll with the tin of lockpicks in front. The fixer (2026-12-09, the words build's lookers): Act 1's plan line, as owner-lines.md sent it to the owner: \"that\" is Dot's tin of picks in front, Augie's clipping under them; the ticket west is no longer said",
    "section": "act1"
   },
   {
    "key": "noirStory.cases[the_jungle_under_the_viaduct].passed[0]",
    "old": "The bulls carried their own out. Tuesday found her bedroll himself: lockpicks in a cigarette tin, a train ticket west, never used. He didn't thank me. He poured me coffee.",
-   "new": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-   "why": "Tuesday, closed by fighting: the same close as by steps (first-run.new.md 50); the fight's end is the picture",
+   "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+   "why": "Tuesday, closed by fighting: the same close as by steps (first-run.new.md 50); the fight's end is the picture. The fixer (2026-12-09, the words build's lookers): Act 1's plan line, as owner-lines.md sent it to the owner: \"that\" is Dot's tin of picks in front, Augie's clipping under them; the ticket west is no longer said",
    "section": "act1"
   },
   {
@@ -6982,6 +6982,13 @@
    "section": "act1"
   },
   {
+   "key": "content.cases[the_roofs].opening.says",
+   "old": "Heard you were coming, Mr. Sloane.",
+   "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines.",
+   "section": "act1"
+  },
+  {
    "key": "content.cases[the_roofs].scene.name",
    "old": "The Ragman's Loft",
    "new": "The Roofs",
@@ -7077,6 +7084,13 @@
    "old": "Sorkin's Vault",
    "new": "The Ragman's Vault",
    "why": "first-run.new.md screen 108, as written; the vault is the Ragman's, not Sorkin's (voice-decision.md, faults)",
+   "section": "act1"
+  },
+  {
+   "key": "content.cases[sorkins_vault].opening.says",
+   "old": "Sorkin's tickets said under the loft. There's his vault.",
+   "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: first-run.new.md screen 109, as written; no line as it opens; the Ragman speaks as the next beat turns",
    "section": "act1"
   },
   {
@@ -7182,6 +7196,13 @@
    "old": "The Ledger Cage",
    "new": "The Ragman's Loft",
    "why": "\"ledger cage\" is not a thing a newcomer has heard of (rule 5); shown over the first frame, the plain name matches its room's",
+   "section": "act1"
+  },
+  {
+   "key": "content.cases[the_ledger_cage].opening.says",
+   "old": "Come about a debt, Mr. Sloane?",
+   "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+   "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice.",
    "section": "act1"
   },
   {

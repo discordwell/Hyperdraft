@@ -6,10 +6,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { content, leadHooks } from "../src/index.ts";
-import { cardWords, noirStory, pictureOf, sceneThatTold, tell } from "../src/story/index.ts";
+import { content, leadBringers, leadCorners, leadHooks } from "../src/index.ts";
+import { cardWords, leadFace, noirStory, pictureOf, sceneThatTold, tell } from "../src/story/index.ts";
 import type { Arrival, Passage } from "../src/story/index.ts";
-import { A1_3, A1_4, A1_5, A1_8, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
+import { A1_3, A1_4, A1_5, A1_7B, A1_8, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, GRAY_HOMBURG, WATER_TOWER } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_JUNGLE_UNDER_THE_VIADUCT } from "../src/act1/spine.ts";
 import { LETTER_BURNED, TUESDAY_TAUGHT } from "../src/flags.ts";
@@ -70,13 +70,27 @@ describe("the lead card (BUILD-WORDS W5)", () => {
     const sorkin = cards.find((c) => c.lead === A1_8 && c.how === `${SOMEBODYS_BEEN_IN_HER_ROOM} cracked`)!.words;
     expect(sorkin).toEqual({ corner: "bust/landlady", says: ["Here's one for nothing.", leadHooks[A1_8]] });
     expect(cards.find((c) => c.lead === A1_8 && c.how === "the office")!.words.says).toEqual([leadHooks[A1_8]]);
-    // Big Sal's close hands on through Sal's boy at the door.
+    // Big Sal's close hands on through Sal's boy at the door, on the boy's own lead only.
     const sal = cards.filter((c) => c.how === `${BIG_SAL_OFFICE} cracked`);
     expect(sal.length).toBeGreaterThan(0);
-    for (const c of sal) expect(c.words.corner === "bust/sal_boy" && c.words.says[0] === "Want a tip? Costs a dollar.", c.lead).toBe(true);
+    for (const c of sal) expect(c.words.says[0] === "Want a tip? Costs a dollar.", c.lead).toBe(c.words.corner === "bust/sal_boy");
     // Every other lead-in stays off every other card.
     const said = cards.filter((c) => c.words.says.length === 2);
     expect(new Set(said.map((c) => `${c.words.corner}: ${c.words.says[0]}`))).toEqual(new Set(["bust/landlady: Here's one for nothing.", "bust/sal_boy: Want a tip? Costs a dollar.", "bust/road_kid: Old Tuesday sent me."]));
+  });
+
+  // The words build's lookers (2026-12-09): the Fire Bell's card put the landlady's face and her lead-in before the
+  // neighbor's shout, and the Water Tower's card handed on at Tuesday's fire showed Tuesday saying the boy's line.
+  it("gives a lead one face however it came: its own bringer, with a close's lead-in only on that speaker's own lead", () => {
+    for (const c of cards) {
+      const own = leadBringers[c.lead] ?? leadCorners[c.lead];
+      if (own !== undefined) expect(c.words.corner, `${c.lead} by ${c.how}`).toBe(own);
+      expect(leadFace(story, c.lead, content.leads[c.lead]!.act as ActNo, c.scene), `${c.lead} by ${c.how}`).toBe(c.words.corner);
+    }
+    const fire = cards.find((c) => c.lead === A1_7B && c.how === `${SOMEBODYS_BEEN_IN_HER_ROOM} cracked`)!.words;
+    expect(fire).toEqual({ corner: "bust/neighbor", says: [leadHooks[A1_7B]] });
+    const tower = cards.find((c) => c.lead === A1_3 && c.how === `${THE_JUNGLE_UNDER_THE_VIADUCT} cracked`)!.words;
+    expect(tower).toEqual({ corner: "bust/road_kid", says: ["Old Tuesday sent me.", leadHooks[A1_3]] });
   });
 
   it("opens a chalk lead's card with the road kid's line, and never Tuesday's own", () => {

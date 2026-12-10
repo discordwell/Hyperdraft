@@ -154,10 +154,13 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
 
   const vault = (deck: string[], upgraded = false) => start(noir, { case: "sorkins_vault", deck: deck.map((card) => ({ card, upgraded })) });
 
-  // The words table cuts Augie's line (2026-12-09): the Ragman speaks as the next beat turns (BUILD-WORDS C1).
-  it("a heist: no opening line, three Debtors and a rat at the vault, and no Ragman in the room", () => {
+  // The words table cuts Augie's line (2026-12-09): the plan's arrival opens every form (BUILD-WORDS C1; owner-lines.md,
+  // day 12), the Ragman up the ladder in the dark where he waits, Dot behind her bars (the words build's lookers).
+  it("a heist: the Ragman's line from where he waits, Dot behind her bars, three Debtors and a rat at the vault", () => {
     const s = vault(ducks(10));
-    expect(screen(s).stage.line).toBeNull();
+    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
+    expect(screen(s).stage.waiting.map((w) => w.enemy)).toEqual(["ragman"]);
+    expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_vault" }]);
     expect(onBoard(s).filter((e) => e !== "sewer_rat")).toHaveLength(3);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "debtor", "sewer_rat"]);
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "key" });
@@ -202,10 +205,12 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
 
 describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
   // tune-fights (2026-12-06): both Debtors on the roof with him, and the steps resized (the maintainer's ruling 29).
-  // The words table cuts the Roofs' own opening (2026-12-09): the plan's arrival opens all three forms (BUILD-WORDS C1).
+  // The words table cuts the Roofs' own opening (2026-12-09): the plan's arrival opens all three forms (BUILD-WORDS C1),
+  // Dot in the last pigeon loft.
   it("the warned Ragman on the roofs in the rain, his two Debtors in front of him; the chase comes first, at the pigeon loft", () => {
     const s = start(noir, { case: "the_roofs", deck: ducks(10) });
-    expect(screen(s).stage.line).toBeNull();
+    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
+    expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_loft" }]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_roofs", mirror: false });
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "ragman"]);
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "force" });

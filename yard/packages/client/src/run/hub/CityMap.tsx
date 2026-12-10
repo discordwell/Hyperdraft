@@ -11,17 +11,18 @@
 
 import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
 import type { City, CityDistrict, Poly } from "@yard/content-noir";
-import { DISTRICT_IDS, centroid, inside, leadHooks, noirCity } from "@yard/content-noir";
+import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
+import { catalogRow } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, MustFollowLine } from "../LeadCard.tsx";
+import { LeadCard, MustFollowLine, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
@@ -84,12 +85,17 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number }) {
   );
 }
 
-/** One pin: the contact's face or the case's place in a brass ring, its hook on hover; a click turns up its card. */
+/**
+ * One pin: the face its card's corner shows (who brought the lead, or what did), else the case's place, in a brass ring;
+ * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
+ * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
+ */
 function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
-  const hook = leadHooks[l.lead] ?? l.title;
-  const tip = useTip({ title: l.title, line: hook });
+  const words = useCardWords(l.lead, props.act);
+  const tip = useTip({ title: l.title, line: words.says.join(" ") });
+  const face = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
   return (
     <button
       type="button"
@@ -108,8 +114,8 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       style={{ left: props.at.x, top: props.at.y, ...(props.lift === null ? {} : ({ "--lift-i": props.lift } as React.CSSProperties)) }}
       onClick={props.onOpen}
     >
-      {p.contact !== null ? (
-        <Face art={p.contact} act={props.act} />
+      {face !== null ? (
+        <Face art={face} act={props.act} />
       ) : (
         <span className="face">
           <CaseCrop caseId={p.caseId} act={props.act} />

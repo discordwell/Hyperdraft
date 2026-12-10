@@ -15,28 +15,32 @@ export type CardWords = {
 };
 
 /**
- * A lead card's words. `scene` is the newest close that told the lead, or null when it came to the office:
- * - handed on at a close: the face of who brought it there (the close's speaker, or Sal's boy for Big Sal), their
- *   lead-in first ("Here's one for nothing."), or the lead's own bringer after a close Augie speaks;
- * - a follow-up the close told: the lead's own bringer, else the close's speaker (the brakeman's Packard);
- * - by the office: the lead's own bringer, with the channel's joint first when the bringer is the one at the door with
- *   it (the road kid with Tuesday's chalk: "Old Tuesday sent me.").
+ * A lead card's words. `scene` is the newest close that told the lead, or null when it came to the office. One lead has
+ * one face, however it came (the words build's lookers, 2026-12-09: the Fire Bell's card put the landlady's face and her
+ * "Here's one for nothing." before the neighbor's own shout, and the close's pin showed the neighbor):
+ * - its own bringer, else what brought it (Big Sal's calling card), else the face of the close that told it (the
+ *   brakeman's Packard), never Augie's;
+ * - a close's lead-in ("Here's one for nothing.") goes first only on a card that close's speaker brought: their own lead;
+ * - the channel's joint goes first when the bringer is the one at the door with it (the road kid with Tuesday's chalk:
+ *   "Old Tuesday sent me."), by the office or handed on at Tuesday's fire.
  * Big Sal's card holds his calling card, and no line.
  */
 export function cardWords(story: Story, lead: LeadId, act: ActNo, scene: Passage | null): CardWords {
   const hook = leadHooks[lead];
   const line = hook === undefined ? [] : [hook];
   const own = leadBringers[lead] ?? leadCorners[lead] ?? null;
-  if (scene !== null && scene.leads.includes(lead)) {
-    if (scene.handed?.lead === lead) {
-      const { by, says } = scene.handed;
-      return by === undefined ? { corner: own, says: line } : { corner: by, says: says === undefined ? line : [says, ...line] };
-    }
-    return { corner: own ?? (scene.speaker === "augie" ? null : scene.speaker), says: line };
-  }
+  const told = scene !== null && scene.leads.includes(lead) ? scene : null;
+  const corner = own ?? told?.handed?.by ?? (told === null || told.speaker === "augie" ? null : told.speaker);
+  const handed = told?.handed?.lead === lead ? told.handed : null;
+  if (handed?.says !== undefined && handed.by === corner) return { corner, says: [handed.says, ...line] };
   const channel = story.channels.find((c) => c.id === leadStory(story, lead)?.channel);
-  const joint = channel?.bringer !== undefined && channel.bringer === own ? channel.joint[act] : undefined;
-  return { corner: own, says: joint === undefined ? line : [joint, ...line] };
+  const joint = channel?.bringer !== undefined && channel.bringer === corner ? channel.joint[act] : undefined;
+  return { corner, says: joint === undefined ? line : [joint, ...line] };
+}
+
+/** The one face of a lead (its card's corner), wherever it shows: the card, its pin on the map, its pin on a close. */
+export function leadFace(story: Story, lead: LeadId, act: ActNo, scene: Passage | null): ArtKey | null {
+  return cardWords(story, lead, act, scene).corner;
 }
 
 /** The newest close among `scenes` (oldest first) that told `lead`, or null. */

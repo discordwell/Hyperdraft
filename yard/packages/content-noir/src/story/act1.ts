@@ -55,8 +55,8 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: THE_JUNGLE_UNDER_THE_VIADUCT, speaker: "bust/tuesday", knows: ["jungle", "rail"],
     picture: { cracked: "close/jungle", when: [{ when: [on(TUESDAY_TAUGHT)], then: "close/jungle.tuesday_taught" }] },
-    cracked: ["She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours."],
-    passed: ["She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours."],
+    cracked: ["The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."],
+    passed: ["The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours."],
     hands: {},
   },
 

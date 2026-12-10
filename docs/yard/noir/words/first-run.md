@@ -606,7 +606,7 @@
 
 *the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk, dimmed; in front, Dot's bedroll open, the tin of lockpicks, the unused ticket; Old Tuesday's portrait beside the words.*
 
-> She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.
+> The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.
 
 ## 51. The walk home
 
@@ -1310,6 +1310,8 @@
 
 *a rag dealer's loft in the Flats at night, by an old bank vault door; Augie at the left, the enemies at the right with their moves as symbols and numbers over them; the case's steps across the top, the hand of cards along the bottom, END TURN at the lower right.*
 
+> Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.
+>
 > The vault door
 >
 > Debtor

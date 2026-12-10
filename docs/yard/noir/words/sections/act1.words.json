@@ -290,8 +290,8 @@
  {
   "key": "noirStory.cases[the_jungle_under_the_viaduct].cracked[0]",
   "old": "Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.'",
-  "new": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "first-run.new.md screen 50, as written; Tuesday speaks the close; the bedroll with the tin of lockpicks in front"
+  "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+  "why": "first-run.new.md screen 50, as written; Tuesday speaks the close; the bedroll with the tin of lockpicks in front. The fixer (2026-12-09, the words build's lookers): Act 1's plan line, as owner-lines.md sent it to the owner: \"that\" is Dot's tin of picks in front, Augie's clipping under them; the ticket west is no longer said"
  },
  {
   "key": "noirStory.leads[a1_10_twelve_dollars_and_a_watch].arrives[0]",
@@ -650,8 +650,8 @@
  {
   "key": "content.cases[sorkins_vault].opening.says",
   "old": "Sorkin's tickets said under the loft. There's his vault.",
-  "new": null,
-  "why": "first-run.new.md screen 109, as written; no line as it opens; the Ragman speaks as the next beat turns"
+  "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+  "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: first-run.new.md screen 109, as written; no line as it opens; the Ragman speaks as the next beat turns"
  },
  {
   "key": "content.cases[sorkins_vault].beats[0].steps[the_vault_door].name",
@@ -842,8 +842,8 @@
  {
   "key": "leadHooks[a1_1_wine_cellar]",
   "old": "The Ashworths' maid went down for wine an hour ago.",
-  "new": "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
-  "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth"
+  "new": "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house.",
+  "why": "the lead comes by telephone, so the caller speaks it with her face in the corner (rule 1); she says why she calls a private man (rule 2) and teaches \"the Ashworths\" as Mrs. Daly does on the other lead; the housekeeper is the one who lets Augie into the study. Revision 3: cold read r2 (cold2/act1.r2.md 5 and the machine list): two cards opened \"This is [name], the [role]\"; the housekeeper's no longer does, and \"Mr. Ashworth\" names the house in her mouth. The fixer (2026-12-09, the words build's cold look): the card stays up for days, and \"an hour ago\" read wrong on every one of them"
  },
  {
   "key": "content.leads[a1_1_wine_cellar].text",
@@ -1292,8 +1292,8 @@
  {
   "key": "leadHooks[a1_6_ninth_street]",
   "old": "Two hoods squeeze the Ninth Street newsstand. Today is Friday.",
-  "new": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday.",
-  "why": "plain talk any street bringer can say; first-run.new.md 61 puts it after Sal's boy's \"Want a tip? Costs a dollar.\""
+  "new": "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed.",
+  "why": "plain talk any street bringer can say; first-run.new.md 61 puts it after Sal's boy's \"Want a tip? Costs a dollar.\". The fixer (2026-12-09, the words build's cold look): the card stays up for days, and \"It's Friday.\" read wrong on days 2, 3 and 4"
  },
  {
   "key": "content.leads[a1_6_ninth_street].text",
@@ -1550,8 +1550,8 @@
  {
   "key": "noirStory.cases[the_jungle_under_the_viaduct].passed[0]",
   "old": "The bulls carried their own out. Tuesday found her bedroll himself: lockpicks in a cigarette tin, a train ticket west, never used. He didn't thank me. He poured me coffee.",
-  "new": "She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "Tuesday, closed by fighting: the same close as by steps (first-run.new.md 50); the fight's end is the picture"
+  "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
+  "why": "Tuesday, closed by fighting: the same close as by steps (first-run.new.md 50); the fight's end is the picture. The fixer (2026-12-09, the words build's lookers): Act 1's plan line, as owner-lines.md sent it to the owner: \"that\" is Dot's tin of picks in front, Augie's clipping under them; the ticket west is no longer said"
  },
  {
   "key": "noirStory.cases[the_jungle_under_the_viaduct].add[0].then",
@@ -2444,8 +2444,8 @@
  {
   "key": "content.cases[the_roofs].opening.says",
   "old": "Heard you were coming, Mr. Sloane.",
-  "new": null,
-  "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines."
+  "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+  "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival opens all three forms, so the Roofs would open on two lines."
  },
  {
   "key": "content.cases[the_roofs].scene.name",
@@ -2720,8 +2720,8 @@
  {
   "key": "content.cases[the_ledger_cage].opening.says",
   "old": "Come about a debt, Mr. Sloane?",
-  "new": null,
-  "why": "kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice."
+  "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
+  "why": "the plan's arrival (STORY.md 5.1 [Arrival], BUILD-WORDS C1; owner-lines.md, day 12), built by the fixer (2026-12-09, the words build's lookers: the boss opened with no Ragman, no Dot and no words): it opens every form of the boss, the Ragman where he stands or waits, Dot behind his bars, wire or loft. Was: kept: the Ragman would say it, polite and mocking. Checker (notes/check.md): cut, as BUILD-WORDS.md C1 says: the plan's arrival, \"Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.\", opens all three forms, and with this row kept the Loft opened on the same question twice."
  },
  {
   "key": "content.cases[the_ledger_cage].scene.name",

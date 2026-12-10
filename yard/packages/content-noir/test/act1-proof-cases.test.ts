@@ -250,12 +250,13 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
   const deck = ["index_cards", "cross_reference", "duck", "duck", "duck", ...ducks(10)];
   const cage = () => start(noir, { case: "the_ledger_cage", deck, hp: 999 });
 
-  // The words table cuts the Loft's own question (2026-12-09): the plan's arrival line opens all three forms when the
-  // story build lands it (BUILD-WORDS C1), so the Loft would not ask twice.
+  // The words table cuts the Loft's own question (2026-12-09): the plan's arrival line opens all three forms (BUILD-WORDS
+  // C1), so the Loft does not ask twice; Dot behind the cage's wire.
   it("opens on the Ragman by his cage with a Debtor in front, and Read out their debts open first", () => {
     const s = cage();
     const v = screen(s);
-    expect(v.stage.line).toBeNull();
+    expect(v.stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
+    expect(v.stage.people).toMatchObject([{ who: "dot", figure: "person.dot_cage" }]);
     expect(onBoard(s)).toEqual(["debtor", "ragman"]);
     expect(open(s)).toEqual(["Read out their debts"]);
     expect(augie(s)).toMatchObject({ at: 0.22, pose: "lips" });

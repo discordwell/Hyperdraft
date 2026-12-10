@@ -6,7 +6,7 @@
 // next morning in the office (W4).
 
 import type { ActNo } from "@yard/core";
-import { centroid, noirCity } from "@yard/content-noir";
+import { centroid, leadFace, noirCity, noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -22,7 +22,7 @@ import { Fact } from "../parts.tsx";
 import { toldDayOff } from "../../shared/session/journal.ts";
 import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
-import { contactOf, containIn, italicRuns, onPicture } from "./places.ts";
+import { containIn, italicRuns, onPicture } from "./places.ts";
 
 /** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
@@ -185,7 +185,8 @@ export function Close(props: { readonly frame: Frame }) {
     const def = store.game.content.leads[lead];
     if (def === undefined) return [];
     const at = def.target.kind === "case" ? def.target.case : def.target.routes[0]!.case;
-    return [{ lead, title: def.title, pin: contactOf(noirCity, lead, at) ?? store.game.content.cases[at]?.place.plate ?? null }];
+    // The lead's one face, as its card and its map pin show it (leadFace), else its case's place.
+    return [{ lead, title: def.title, pin: leadFace(noirStory, lead, act as ActNo, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
   const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;

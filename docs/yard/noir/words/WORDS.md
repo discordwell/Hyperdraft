@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 186 | 186 | 546 | 546 | 1073 | 1073 |
+| story (narration and speech) | 186 | 186 | 558 | 558 | 1085 | 1085 |
 | the screen's own words (buttons, headings, labels, notices) | 59 | 47 | 97 | 57 | 177 | 73 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 347 | 343 | 829 | 810 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 74 | 74 | 97 | 97 | 97 | 97 |
 | painted into a picture (a sign, a page, a ledger row) | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Words, each string once** | **549** | **535** | **1523** | **1479** | **3028** | **2905** |
-| Distinct strings | 107 | 103 | 260 | 248 | 522 | 488 |
-| Words as shown, repeats included | 648 | 634 | 1919 | 1875 | 4379 | 4244 |
+| **Words, each string once** | **549** | **535** | **1535** | **1491** | **3040** | **2917** |
+| Distinct strings | 107 | 103 | 261 | 249 | 523 | 489 |
+| Words as shown, repeats included | 648 | 634 | 1931 | 1887 | 4391 | 4256 |
 | Screens | 39 | 36 | 115 | 103 | 317 | 281 |
 | Screens with no words | 9 | 9 | 24 | 22 | 78 | 70 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,073, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,085, and its painted words nearer 200 than 0. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -31,11 +31,11 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
 | seams | 13 | 24 | 10 | 3 | 315 | 226 |
-| act1 | 221 | 145 | 9 | 1 | 2404 | 2263 |
+| act1 | 221 | 148 | 9 | 1 | 2439 | 2298 |
 | act2 | 150 | 125 | 26 | 18 | 1652 | 1397 |
 | act3 | 123 | 119 | 59 | 17 | 1828 | 1350 |
 | chrome | 872 | 281 | 0 | 0 | 5354 | 5365 |
-| **All** | **1379** | **694** | **104** | **39** | **11553** | **10601** |
+| **All** | **1379** | **697** | **104** | **39** | **11588** | **10636** |
 
 ## The story, in play order
 
@@ -205,7 +205,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Learn the marks | Learn the chalk marks |
 | step name | Dot's bedroll | *kept* |
 | case line | Hers is the third roll from the fire. | Hers is the third bedroll from the fire. |
-| case close | Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.' | She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours. |
+| case close | Dot's bedroll held a cigarette tin of lockpicks and a train ticket west, never used. Tuesday walked me out past the bulls. 'She drew a mark on my pillar,' he said. 'One I never taught her.' | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 
 ## Act 1, day 6
 
@@ -340,6 +340,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Sorkin's Vault | The Ragman's Vault |
+| case line | Sorkin's tickets said under the loft. There's his vault. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | step name | The vault door | *kept* |
 
 ### whenever Debtor is in a case (Act 1)
@@ -426,7 +427,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | lead card | Down in the Wine Cellar | *kept* |
-| lead card | The Ashworths' maid went down for wine an hour ago. | Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house. |
+| lead card | The Ashworths' maid went down for wine an hour ago. | Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house. |
 | room name | The Drain | The Wine Cellar |
 | intent name | Rats | *kept* |
 | intent name | Rats | *kept* |
@@ -515,7 +516,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| lead card | Two hoods squeeze the Ninth Street newsstand. Today is Friday. | Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday. |
+| lead card | Two hoods squeeze the Ninth Street newsstand. Today is Friday. | Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. |
 | case card | Ninth Street Shakedown | *kept* |
 | room name | Ninth Street | *kept* |
 | enemy name | their collector | the collector |
@@ -566,7 +567,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | The Jungle Under the Viaduct | *kept* |
 | room name | The Jungle | *kept* |
-| case close | The bulls carried their own out. Tuesday found her bedroll himself: lockpicks in a cigarette tin, a train ticket west, never used. He didn't thank me. He poured me coffee. | She had a ticket west and never used it. And she drew a mark on my pillar that ain't one of ours. |
+| case close | The bulls carried their own out. Tuesday found her bedroll himself: lockpicks in a cigarette tin, a train ticket west, never used. He didn't thank me. He poured me coffee. | The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours. |
 
 ### Big Sal's Back Office
 
@@ -716,6 +717,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Roofs | *kept* |
+| case line | Heard you were coming, Mr. Sloane. | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | room name | The Ragman's Loft | The Roofs |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
@@ -747,6 +749,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Ledger Cage | The Ragman's Loft |
+| case line | Come about a debt, Mr. Sloane? | Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove. |
 | room name | The Ragman's Loft | *kept* |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |

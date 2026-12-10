@@ -14,13 +14,13 @@ const street = (id: string): LeadId => id as LeadId;
 
 export const leadHooks: Readonly<Record<LeadId, string>> = {
   [A1_MIDPOINT]: "That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow.",
-  [A1_1]: "Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house.",
+  [A1_1]: "Our maid went down to the cellar and hasn't come back up. Mr. Ashworth won't have the police in the house.",
   [A1_1B]: "This is Mrs. Daly, the Ashworths' cook. Would you come and get our Bridget out of the cellar?",
   [A1_2]: "I'm to bring it to Fritz at the Anchor at closing time, if the butler don't burn it first.",
   [A1_3]: "Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots.",
   [A1_3B]: "The brakeman at the yards saw something under the water tower. He's been drunk ever since.",
   [A1_5]: "I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat.",
-  [A1_6]: "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday.",
+  [A1_6]: "Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed.",
   [A1_6B]: "Every Friday two hoods clean out the cigar box at the newsstand on Ninth.",
   [A1_7]: "There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go?",
   [A1_7B]: "Mr. Sloane! Fire on Tar Street, and no engine's come! Dot's friend Lottie is still up there!",

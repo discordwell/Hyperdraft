@@ -12,12 +12,12 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 
 | Section | Built: rows / words | Planned: rows / words | All: rows / words | Met on the walk | Decided by first-run.new.md |
 |---|---:|---:|---:|---:|---:|
-| [act1](act1.keys.json) | 362 / 2197 | 13 / 214 | 375 / 2411 | 89 | 89 |
+| [act1](act1.keys.json) | 365 / 2232 | 13 / 214 | 378 / 2446 | 90 | 90 |
 | [act2](act2.keys.json) | 267 / 1262 | 34 / 398 | 301 / 1660 | 80 | 0 |
 | [act3](act3.keys.json) | 258 / 1380 | 44 / 450 | 302 / 1830 | 80 | 0 |
 | [seams](seams.keys.json) | 37 / 202 | 6 / 89 | 43 / 291 | 12 | 10 |
 | [chrome](chrome.keys.json) | 1156 / 5361 | 0 / 0 | 1156 / 5361 | 140 | 92 |
-| **All five** | **2080 / 10402** | **97 / 1151** | **2177 / 11553** | **401** | **191** |
+| **All five** | **2083 / 10437** | **97 / 1151** | **2180 / 11588** | **402** | **192** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -87,16 +87,16 @@ Act 1: every case in its pool on every outcome and flag (lead cards, openings, l
 | Act 1, day 1 | 10–15 | Somebody's Been in Her Room | 8 | 3 | 66 |
 | Act 1, day 2 | 16–26 | a passage; Sorkin Writes Everything Down | 9 | 0 | 72 |
 | Act 1, day 3 | 27–36 | a passage; The Fire Bell | 7 | 0 | 51 |
-| Act 1, day 5 | 42–51 | a passage; The Jungle Under the Viaduct | 8 | 0 | 77 |
+| Act 1, day 5 | 42–51 | a passage; The Jungle Under the Viaduct | 8 | 0 | 73 |
 | Act 1, day 6 | 52–62 | a passage; Big Sal's Back Office | 9 | 0 | 42 |
 | Act 1, day 7 | 63–71 | The Cook Won't Go Down | 9 | 0 | 81 |
 | Act 1, day 8 | 72–82 | a passage; Twelve Dollars and a Watch | 8 | 0 | 76 |
 | Act 1, day 9 | 83–94 | a passage; The School on Cable Street | 12 | 0 | 93 |
 | Act 1, day 11 | 100–108 | Chalk on the Water Tower | 8 | 0 | 69 |
-| Act 1, day 12 | 109–114 | The Ragman's Vault | 10 | 0 | 48 |
-| Act 1, not on the walk |  | not on the walk | 0 | 283 | 1724 |
+| Act 1, day 12 | 109–114 | The Ragman's Vault | 11 | 0 | 64 |
+| Act 1, not on the walk |  | not on the walk | 0 | 285 | 1747 |
 
-Not met on the walk, by what each row is part of (286 rows):
+Not met on the walk, by what each row is part of (288 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -104,7 +104,7 @@ Not met on the walk, by what each row is part of (286 rows):
 | client/src/run/set-words.ts | Act 1, not on the walk | 7 | 54 |
 | Case: Night Court | Act 1, not on the walk | 8 | 71 |
 | Case: Fulton Street at Dawn | Act 1, not on the walk | 8 | 77 |
-| Lead: Down in the Wine Cellar | Act 1, not on the walk | 2 | 29 |
+| Lead: Down in the Wine Cellar | Act 1, not on the walk | 2 | 26 |
 | Case: Down in the Wine Cellar | Act 1, not on the walk | 4 | 31 |
 | Lead: Mr. Ashworth's Letter | Act 1, not on the walk | 5 | 35 |
 | Case: Closing Time at the Anchor | Act 1, not on the walk | 8 | 35 |
@@ -115,14 +115,14 @@ Not met on the walk, by what each row is part of (286 rows):
 | Lead: No Name on the Tag | Act 1, not on the walk | 2 | 34 |
 | Case: No Name on the Tag | Act 1, not on the walk | 6 | 53 |
 | Lead: The Brakeman's Tab | Act 1, not on the walk | 2 | 19 |
-| Lead: Ninth Street Shakedown | Act 1, not on the walk | 1 | 18 |
+| Lead: Ninth Street Shakedown | Act 1, not on the walk | 1 | 16 |
 | Case: Ninth Street Shakedown | Act 1, not on the walk | 7 | 51 |
 | Lead: The Cigar Box | Act 1, not on the walk | 2 | 17 |
 | Lead: Smoke Over Tar Street | Act 1, not on the walk | 3 | 30 |
 | Case: Smoke Over Tar Street | Act 1, not on the walk | 3 | 4 |
 | Case: Sorkin Writes Everything Down | Act 1, not on the walk | 6 | 105 |
 | Lead: A Wedding Band | Act 1, not on the walk | 2 | 15 |
-| Case: The Jungle Under the Viaduct | Act 1, not on the walk | 3 | 29 |
+| Case: The Jungle Under the Viaduct | Act 1, not on the walk | 3 | 25 |
 | Case: Big Sal's Back Office | Act 1, not on the walk | 3 | 12 |
 | Case: Twelve Dollars and a Watch | Act 1, not on the walk | 2 | 8 |
 | Case: The School on Cable Street | Act 1, not on the walk | 2 | 8 |
@@ -143,9 +143,9 @@ Not met on the walk, by what each row is part of (286 rows):
 | Lead: Dips on the Trolley | Act 1, not on the walk | 2 | 19 |
 | Case: Dips on the Trolley | Act 1, not on the walk | 7 | 26 |
 | Act 1's channels, the first line of a passage | Act 1, not on the walk | 1 | 4 |
-| Case: The Roofs | Act 1, not on the walk | 13 | 45 |
+| Case: The Roofs | Act 1, not on the walk | 14 | 61 |
 | Case: The Ragman's Vault | Act 1, not on the walk | 8 | 42 |
-| Case: The Ragman's Loft | Act 1, not on the walk | 14 | 64 |
+| Case: The Ragman's Loft | Act 1, not on the walk | 15 | 80 |
 | STORY.md §5.1, planned | Act 1, not on the walk | 8 | 160 |
 | STORY.md §6.1, planned | Act 1, not on the walk | 3 | 35 |
 | STORY.md §6.5, planned | Act 1, not on the walk | 1 | 10 |

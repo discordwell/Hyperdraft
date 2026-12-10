@@ -330,12 +330,6 @@
   "why": "passes: first-run.new.md screen 13"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:293",
-  "old": "OFFICE",
-  "new": null,
-  "why": "first-run.new.md screen 15: the walk home shows the shoe repair's boot sign and no words; \"The office\" stays under the pointer"
- },
- {
   "key": "yard/packages/client/src/run/CaseCard.tsx:21",
   "old": "Defeat",
   "new": null,
@@ -380,12 +374,6 @@
  {
   "key": "yard/packages/client/src/run/CaseCard.tsx:131",
   "old": "A card",
-  "new": null,
-  "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
- },
- {
-  "key": "yard/packages/client/src/run/CaseCard.tsx:131:2",
-  "old": "Pick a card when the case closes.",
   "new": null,
   "why": "the case card is no longer a screen (VOICE: what each screen carries); the lead card's pay symbols and the fight's band carry this"
  },
@@ -498,7 +486,7 @@
   "why": "under the pointer on first-run.new.md screen 19, a screen before the landlady names Abe Sorkin; a sign a newcomer reads cold (rule 5)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:300",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:306",
   "old": "OFFICE",
   "new": "OFFICE",
   "why": "passes: first-run.new.md screen 19"
@@ -3288,19 +3276,19 @@
   "why": "cold read r1: «has no case left to lead to» was not said; the log's own words (narrate.ts:43)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:70",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:71",
   "old": "Hint: {l.hints[0]}",
   "new": "Hint: {l.hints[0]}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:70:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:71:2",
   "old": "The symbol its case asks for most.",
   "new": "The symbol its case asks for most.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:77",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
   "old": "{pay.gold} gold",
   "new": "{pay.gold} gold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3312,19 +3300,19 @@
   "why": "a lead's pay is plainly paid when its case closes; the title stays"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:78",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
   "old": "A card",
   "new": "A card",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:78:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:79:2",
   "old": "Pick a card when the case closes.",
   "new": "Pick a card when the case closes.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:79",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
   "old": "A relic",
   "new": "A relic",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3336,73 +3324,73 @@
   "why": "the title «A relic», among the pay, says it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:80",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
   "old": "Goes cold",
   "new": "Goes cold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:80:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
   "old": "After day {l.lastDay} it leaves the board.",
   "new": "After day {l.lastDay} it comes off the map.",
   "why": "the leads are pins on the map; \"the board\" is never shown (rule 5)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:81",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
   "old": "Goes sour",
   "new": "Goes sour",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:81:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:82:2",
   "old": "Later it comes back harder, with no card.",
   "new": "Later it comes back harder, with no card.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:82",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:83",
   "old": "If it goes cold",
   "new": "If it goes cold",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:125",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:131",
   "old": "Soured",
   "new": "Soured",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:125:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:131:2",
   "old": "A harder case than it was, and it pays no card.",
   "new": "A harder case than it was, and it pays no card.",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:139",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:145",
   "old": "It {n.line}",
   "new": "It {n.line}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:144",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:150",
   "old": "It {n.line}",
   "new": "It {n.line}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:163",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:169",
   "old": "Day {props.day} of {DAYS_PER_ACT}",
   "new": "Day {props.day} of {DAYS_PER_ACT}",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:163:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:169:2",
   "old": "One lead or one day off a day. Day 12 is the act's last case.",
   "new": "One lead or one day off a day.",
   "why": "cold read r1: as Calendar.tsx:83:2; the run bar's day says the rest"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:298",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:304",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -3414,31 +3402,31 @@
   "why": "cold read r2 would not miss it; the boot sign over the office on the map and the cot in the office show where Augie lives, and the sign's title «The office» names it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:329",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:335",
   "old": "THE OFFICE",
   "new": "THE OFFICE",
   "why": "passes: a plain button word that says what it does (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:355",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:361",
   "old": "Put the lead back",
   "new": "Put the lead back",
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:213",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:214",
   "old": "Go home",
   "new": "To the office",
   "why": "cold read r1: home, the office and Home were three names for one place; the map's sign and the door say office, and the sign's tooltip says it is his home (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:302",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:303",
   "old": "Home",
   "new": "To the office",
   "why": "cold read r1: as Close.tsx:132 (a screen reader's name)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/Close.tsx:320",
+  "key": "yard/packages/client/src/run/hub/Close.tsx:321",
   "old": "The office",
   "new": "The office",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
@@ -7272,13 +7260,13 @@
   "why": "Words build (2026-12-09), a string stage 4a added: what the hot tip means for you, said plainly (rule 7); «elite» is the rules' word, the screens say ringed in red"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:60",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:61",
   "old": "Hot tip, today only",
   "new": "Hot tip, today only",
   "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231)"
  },
  {
-  "key": "yard/packages/client/src/run/hub/CityMap.tsx:60:2",
+  "key": "yard/packages/client/src/run/hub/CityMap.tsx:61:2",
   "old": "Followed, it is that elite; let go, that elite is lost for the act.",
   "new": "Follow it today, or it is gone for the rest of the act.",
   "why": "Words build (2026-12-09), a string stage 4a added: the pin's hot tip, the lead card's own words (LeadCard.tsx:231:2)"
@@ -7340,12 +7328,6 @@
  {
   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
   "old": "Hint: {hint}",
-  "new": null,
-  "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
- },
- {
-  "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
-  "old": "The symbol its case asks for most.",
   "new": null,
   "why": "Words build (2026-12-09), a string stage 4a added: the cold open's card in the office on a later act's day 1. BUILD-WORDS W3: day 1 has no office; the cold open goes straight to the fight, its name over the first frame"
  },
