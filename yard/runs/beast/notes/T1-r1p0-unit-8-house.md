@@ -1,0 +1,22 @@
+# T1 r1 p0, unit-8-house: notes
+
+- 2026-12-10: started. Lane: yard-trunk-lanes/words. Paths: docs/yard/beast/research/{engine-costs.md, what-binds.md, engine/**, belongs/house.json}. No web.
+- Late notes read at start: LN6 to LN12.
+- Read: architect contract (unit 8 house), delve engine-costs.md, what-binds.md, X4-contract.md, X5-shell.md part. Core now has mechanic.ts (X4/X4b/X4c/HG/HH), statuses as data (X3), shell (X5).
+- Probe on delve run (unchanged): engine/probe-search-delve.json, 313 decisions; plays 0/expansions 1/leaves 1 everywhere: the probe counts only the card tree, delve plays all in the end-turn payload. Wide beam 50 better in 116/313 (37%), median gap 12. Game field empty (manifest pack export).
+- Running probe on beast scaffold and four-dollars in background.
+- Late notes re-read: LN6 to LN12, unchanged.
+- Probe on beast scaffold: 287 decisions, plays median 6, expansions 21, leaves 37, 2.27 ms, wide never better. Probe's `game` field = pack export name ("game"), not the manifest id: a small defect in delve's probe; files named by id.
+- Ledger check run at lane head: 211 rows (every-game 119, four-dollars 82, beast 6, delve 4); wrote nothing (git status).
+- BRIEF 5.26 is on main (5cb440f44), not on the lane head; read by git show.
+- Spent cages: Her Mark's Ledger Cage (Dot in the Ragman's wire cage), delve's The Cage and Cage-Tenders (Stowe walls in the sun).
+- First game shows a countdown already: the loft Scene's "Interest due in 3" (teeth, f8dc0d888, 2026-12-07) after L75; L75's gate pending on D1.
+- House SCP game at HEAD: SECURE/CONTAIN/SUBVERT asymmetric (Netrunner-shaped); Total Breach clock 24; anomaly classes as stat lines. One deck is named with an account name: do not write it.
+- Late notes re-read: LN6 to LN12, unchanged.
+- Wrote belongs/house.json (38 rows; lint ok), what-binds.md and engine-costs.md (tags.py: 0 listed on both). Filed ask T1-census-holders.
+- Waiting on the four-dollars probe to fill engine-costs §4's last row.
+- Late notes re-read: LN6 to LN12, unchanged.
+- Probe's own tests: 16/16 pass at this head. Report written at run/results/T1/r1/p0/unit-8-house.md. belongs.py check finds the listed names in what-binds.md (as expected: research lists them).
+- Late notes re-read: LN6 to LN12, unchanged.
+- Four-dollars probe done (68 min): 2,709 decisions, wide better 7.5% (2.1% no chance), steps median 4,575, 60 ms. Filled engine-costs §4 and the report.
+- Late notes re-read before finishing: LN6 to LN12, unchanged.

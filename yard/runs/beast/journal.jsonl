@@ -20,3 +20,14 @@
 {"at":"2026-12-10T03:06:56.387Z","key":"merge|T0|r1","event":"merge","stage":"T0","round":1,"commit":"61ce7382b3f3e858b59ffbfd3bf52d6465182807","outcome":"passed"}
 {"at":"2026-12-10T03:06:56.387Z","key":"ready|T1|r1|p0","event":"ready","stage":"T1","round":1,"part":0,"work":"build","role":"first"}
 {"at":"2026-12-10T03:07:07.143Z","key":"started|T1|r1|p0|wf_95ee5921-00f","event":"started","stage":"T1","round":1,"part":0,"work":"build","run":"wf_95ee5921-00f"}
+{"at":"2026-12-10T05:50:47.834Z","key":"result|T1|r1|p0","event":"result","stage":"T1","round":1,"part":0,"work":"build","result":"results/T1/r1/p0.json"}
+{"at":"2026-12-10T05:50:47.834Z","key":"hours|T1|r1|p0","event":"agent-hours","stage":"T1","round":1,"hours":2.726961388888889,"from":"the workflow's wall time"}
+{"at":"2026-12-10T05:50:47.834Z","key":"trunk|T1|r1|gate","event":"trunk","stage":"T1","round":1,"when":"gate","from":"fd4ffe8faf77328c4a4aa633b9e691fbcea873bf","to":"94d97487cad9557cce8d5ede0f0a38bd13250733"}
+{"at":"2026-12-10T05:50:47.834Z","key":"judge|T1|r1","event":"gate","stage":"T1","round":1,"waits":"the session's judgment","gate":"every claim tagged read, counted, inferred or judged; 40 references with no stops"}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN6","event":"note","row":"LN6","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN7","event":"note","row":"LN7","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN8","event":"note","row":"LN8","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN9","event":"note","row":"LN9","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN10","event":"note","row":"LN10","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN11","event":"note","row":"LN11","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-10T05:50:47.834Z","key":"note-taken|LN12","event":"note","row":"LN12","state":"taken","by":["T1 r1 p0"]}
