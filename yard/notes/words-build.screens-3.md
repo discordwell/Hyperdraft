@@ -46,3 +46,18 @@ Branch yard-wb-3, cut from yard-words-build at 4dace6558. Units: W7 (the board),
   stood over the pawnshop's sign and the boot (KEEP_CLEAR now holds the map's signs and the names it shows).
 - Not mine, seen: the black line "Start with what I signed." still plays before the intro (W3/seams); the red-ringed
   pin of Big Sal's lead has a blank face (bust/big_sal is W5/W6's portrait to wire).
+- Checks: words tools tests 71/71; client unit tests 640/640 (with the recorded frames); pnpm typecheck 27 clean; the
+  census, sections, join and apply checks pass, rekey writes nothing. pnpm game: the fast tests that pinned the cut cast
+  names and the text digest followed (behaviour parts unchanged); story check tests (4, W12's, as at the base) and art
+  check tests (2, the review folder's LFS pointers in this worktree) stay red. Trace gate recorded again: 100 of 101
+  digests move, no outcome, act, day or action count changes.
+- pnpm gfx (2 pages, port 4873): 361 frames, 50 failing pictures. Mine and fixed: bust/big_sal and bust/pour_man unknown
+  on the map and district pages (the catalog now knows every case speaker's painted bust; catalog.test holds the class).
+  Not mine: words over budget on the case file (W4/W5), the prologue (W3) and a cutscene (seams); faces under chips,
+  rows, by-then marks, "IN PLAY" (known class) on fight frames, none in the parts I changed.
+- pnpm gfx:input: the resize sweep's map failed (pins still lifting 1.2 s in, so a fresh page differed): the lift now
+  ends within ~1.1 s; map passes. Its scry jump (labels 1-2 px past the window's change) stays with my chip height and my
+  plate portraits both reverted: not mine. Input specs: mine follow (words-screens 6/6, verify-b's Room 9 seat skips when
+  the scene paintings exist); the board's specs quoting W1's old words (band, chips, choices, scry, table) follow the
+  table. Left red, others': her-mark's office tooltip (W4), hub's notebook passages (W4), run-screens' case file (W5),
+  cutscene's line (seams), seams' wiki link (no wiki built here).

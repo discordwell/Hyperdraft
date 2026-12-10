@@ -231,9 +231,9 @@ test("the panel's own tooltips draw over the panel: its counts, a card's number,
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Escape");
   const anchors: readonly [string, string][] = [
-    ["[data-scry-count=placed]", "2 placed before"],
+    ["[data-scry-count=placed]", "2 already on top"],
     ["[data-scry-count=new]", "3 new"],
-    ["[data-scry-badge='1']", "Drawn 1st, placed before"],
+    ["[data-scry-badge='1']", "Drawn 1st, already on top"],
     ["[data-scry-badge='4']", "Drawn 4th, new"],
     ["[data-control=scry-reset]", "As shown"],
     ["[data-scry-tray] [data-tip]", "Discard"],

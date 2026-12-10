@@ -69,8 +69,9 @@ export const HUB_CSS = `
 .d-name[data-quiet="true"] { pointer-events: none; opacity: 0; }
 .d-name[data-quiet="true"][data-shown="true"], .d-name[data-quiet="true"]:focus-visible { opacity: 1; }
 .d-name[data-quiet="true"][data-hazed="true"][data-shown="true"] { opacity: 0.75; }
-/* The first map: each pin lifts once, in turn (W8). */
-.pin[data-lift="true"] { animation: pin-lift 0.8s ease-out 1 backwards; animation-delay: calc(var(--lift-i, 0) * 140ms + 200ms); }
+/* The first map: each pin lifts once, in turn (W8), all done within the second an entrance has (the resize sweep reads
+   a screen 1.2 s after it opens: a pin still lifting then stood elsewhere on a fresh page than after a resize). */
+.pin[data-lift="true"] { animation: pin-lift 0.6s ease-out 1 backwards; animation-delay: calc(min(var(--lift-i, 0), 4) * 90ms + 80ms); }
 @keyframes pin-lift { 0%, 100% { transform: translate(-50%, -50%); } 40% { transform: translate(-50%, calc(-50% - 16px)); } }
 .pin { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; padding: 0; border: 4px solid var(--spot); background: var(--ink); overflow: visible; cursor: pointer; box-shadow: 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
 .pin > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }

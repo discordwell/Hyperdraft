@@ -68,8 +68,10 @@ test("the map names its districts on a profile's first visit, and after that onl
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:map"], { save: true });
+  const opened = await loadFrame(page, ["screen:map"], { save: true });
+  await hooks(page, (y) => y.place(["screen:map"]));
   await hooks(page, (y) => y.settle());
+  void opened;
   const names = page.locator("[data-district-name]");
   expect(await names.count()).toBeGreaterThan(0);
   // The first visit: every name shows, the pins lift and today's square glows.
@@ -150,5 +152,28 @@ test("the first fight shows how to play once a profile, and then its notes", asy
   await page.locator("[data-control=continue]").click();
   await hooks(page, (y) => y.settle());
   await expect(page.locator("[data-region=demo]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Room 9 shows the scene's painting of the table, Strand's face beside his line, and no heading", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  const real = await page.evaluate(() =>
+    fetch("art/B/status.json")
+      .then((r) => r.json())
+      .then((s: { real: Record<string, string> }) => "panel.room9.last_page" in s.real)
+      .catch(() => false),
+  );
+  test.skip(!real, "Room 9's scene paintings are not on disk");
+  await hooks(page, (y) => y.load({ example: "run-lost", at: "start" }));
+  await hooks(page, (y) => y.setSpeed("instant"));
+  const end = await page.evaluate(() => (window as unknown as { __yard: { legal(): { key: string }[] } }).__yard.legal().find((l) => l.key.startsWith("endTurn"))!.key);
+  await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), end);
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "room9", { timeout: 20_000 });
+  // A fixture's profile has no death, so Strand reads back from the statement's last page.
+  await expect(page.locator('[data-region=room9] [data-asset="panel/room9.last_page"]')).toBeVisible();
+  await expect(page.locator('[data-room9-line="read-back"] [data-face="strand"]')).toBeVisible();
+  await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
