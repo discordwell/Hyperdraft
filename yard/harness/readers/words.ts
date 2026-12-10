@@ -105,7 +105,12 @@ export function pageLines(p: Page, names: ReadonlySet<string> = new Set()): read
   const runs: { y: number; x: number; said: Omit<Said, "key"> }[] = [];
   const shown: Shown = { page: p.at };
   const screen = p.frame.id;
+  // On a page of the run's introduction only its own words are read: the page under it is covered and inert, and its
+  // words are read where the run meets that page (asks T2-intro-pictures: a fight's labels were read before the intro).
+  const intro = p.frame.tags.includes(INTRO_TAG);
+  const underIntro = (h: { readonly region: string | null } | null): boolean => h !== null && (h.region?.startsWith("intro") ?? false);
   for (const t of f.text) {
+    if (intro && underIntro(t.over)) continue;
     const kind = STORY_KINDS.has(t.kind) ? "story" : Object.hasOwn(OWN_KINDS, t.kind) ? "own" : null;
     if (kind === null || !hasWords(t.text)) continue;
     const name = kind === "own" && names.has(normal(t.text));
@@ -119,6 +124,7 @@ export function pageLines(p: Page, names: ReadonlySet<string> = new Set()): read
   const within = (face: string, aria: string | null) => aria !== null && wordsOf(face).every((w) => wordsOf(aria).includes(w));
   for (const c of f.controls) {
     if (!c.shown) continue;
+    if (intro && (c.inert || c.coveredBy.some(underIntro))) continue;
     // A button or a link is the game's own words to the player even when its label is one of the game's names: it says
     // what the player does, and a period word on it fails by rule (the HH check, 2026-12-09: "YARD BULL" on a button
     // was read as the enemy Yard Bull's name and passed the rule).

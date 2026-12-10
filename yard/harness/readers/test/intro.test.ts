@@ -150,16 +150,22 @@ describe("an introduction of screens", () => {
     expect(v.faults!.map((f) => f.message)).toEqual(['screen 3: its line "Nobody passes at night." is not drawn whole', 'screen 3: "The Gatekeeper", who says "Nobody passes at night.", is not drawn over it']);
   });
 
-  it("is met by the cold read's route in its screens' order, whatever order the frames were recorded in", async () => {
-    const [a, b, c] = introScreenFrames();
+  // And the page under the introduction is not read there: a fight's labels under it were met before its first line.
+  it("is met by the cold read's route in its screens' order, whatever order the frames were recorded in, and the page under it is not", async () => {
+    const own = new Set(SCREENS.flatMap((s) => s.lines.flatMap((l) => [l.text, ...(l.by === null ? [] : [l.by])])));
+    const cover = { tag: "div", region: "intro", label: "", control: null, veil: false, overlay: null };
+    const frames = introScreenFrames();
+    for (const f of frames)
+      for (const p of Object.values(f.pages) as FrameFactsV2[]) {
+        (p as { text: FrameFactsV2["text"] }).text = p.text.map((r) => (own.has(r.text) ? r : { ...r, over: cover }));
+        (p as { controls: FrameFactsV2["controls"] }).controls = p.controls.map((c) => ({ ...c, inert: true, coveredBy: [cover] }));
+      }
+    const [a, b, c] = frames;
     const ctx = plantRoot(t.ctx, "intro-route", [c!, a!, b!]);
     const got = await openFacts(ctx);
     if (!("set" in got)) throw new Error(got.why);
-    const lines = pagesRoute("stub", got.set).lines.map((l) => l.text);
-    const at = (s: string) => lines.indexOf(s);
-    const order = ["You are the courier, and the road is long.", "At its end stands the last town.", "Carry the letter through its gate.", "The Gatekeeper", "Nobody passes at night."].map(at);
-    expect(order.every((n) => n >= 0)).toBe(true);
-    expect([...order].sort((x, y) => x - y)).toEqual(order);
+    const said = pagesRoute("stub", got.set).lines.filter((l) => l.screen.startsWith("intro")).map((l) => l.text);
+    expect(said).toEqual(["You are the courier, and the road is long.", "At its end stands the last town.", "Carry the letter through its gate.", "The Gatekeeper", "Nobody passes at night."]);
   });
 });
 
