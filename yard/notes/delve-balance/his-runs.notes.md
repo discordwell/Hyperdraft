@@ -1,0 +1,44 @@
+# his-runs notes (progress log; continue from here)
+
+## 2026-12-09 start
+- Delve runlogs in big-fluffy .../yard/playtests/runlogs (head game=delve):
+  - r-ff54ee30 seed 361977190 runsPlayed0 00:00Z 111 lines (run 1)
+  - r-533aafbe seed 545695726 runsPlayed1 00:21Z 268 lines (run 2)
+  - r-dc17964d seed 2443828041 runsPlayed2 00:47Z 554 lines (run 3)
+  - r-23b58354 seed 2131458393 runsPlayed3 01:20Z 581 lines (run 4)
+  - r-dec59f9b seed 3594782583 runsPlayed0 NEW playerId, build 3842eef2, 02:16Z 53 lines (run 5? in progress)
+- noir runlogs ignored.
+- Built notes/delve-balance/extract.ts (replays via readShellRuns; per-fight/per-Work md+json to scratchpad/ex). HP parse matches obs except the killing blow (HP floors at 0).
+- KEY: run 4 r-23b58354 is WON ("The run is won."), not lost. BRIEF 5.23's "lost ... in Act 3 on the third" covers runs 1-3 only; the 4th won.
+- Run 1 (seed 361977190): lost Great Tor W4 at 5 HP. Fight 1 cost 46 HP (70->24 after heal 12): snaps 18 + wolf bites 40. Boss W1: Mattock on face dug 4 -> noise woke 2 wolves; Slam 26 + snap 6 took him 37->5.
+- account.ts (shared reader), extract.ts (his logs), bot-seeds.ts (bot on his seeds via loops/player.ts enginePlayer; start hash checked).
+- Run 1 fatal: Tor W4 at 5 HP, Tor 35 HP, Hail 13x2. Hand had Drive Home(B); he laid Swing+Pick(s). Swing@3+Drive Home@4 would deal 48 then 60 (Cairn, Wall, Swing fired before) -> Tor dead. VERIFY with whatif.
+- Run 2 fatal: Watch on the Shelf W2 at 32 HP; both Watches Thrust 8x2 reach = 32 exact. He laid Swing@4+Pick(S)@5 (would kill Watch 1: Lode 6 + 24 + 24 vs 44), then LIFTED it for Drystone Wall@4 (reach passes walls). VERIFY.
+- Run 3 fatal: Household 61->23, Heat-Hungry ->15, then chose elite Two Cage-Tenders at 15 HP over Kept Rooms; died in 1 Work.
+- Run 4 WON; carried 31 salt-iron + up to 24 roots-metal unspent late (salt-iron useless once cards are at salt-iron).
+- Run 5 r-dec59f9b (new player id, build 3842eef2) in progress: 2 fights.
+- expert (t2) on his 5 seeds, Hard: lost all 5 (3 at Great Tor, 2 at Watch on the Shelf), ~1 s per run. Comparing wide-beam t2, c3, p4 (cmp-a.log, cmp-b.log).
+- Bot strength on dev[0..40) Hard (2 workers): expert(beam10/120) 0 won, ends act1 20/act2 20, mean fights 8.2, 2 s wall; wide(40/600) 0 won, 3/34/3, 11.45 fights (paired +3.27 CI 2.48..4.07, 34 better 0 worse), 4 s; p4 0 won 2/34/4 11.3, 125 s; p4wide 0 won 4/26/10 11.57, 43 s; t2 120/3000 1 won 2/22/16, 9 s; t2 300/12000 2 won 2/16/22, 15 s; t2 1000/50000 2 won 2/14/24, 28 s. Expert's beam is too narrow for delve's row space; search not saturated until ~300+.
+- Block tips: 1086 in runs 1-4 (not 875); 91% of lays (832/913) end on a block tip: it is the drop target of the lay gesture.
+- whatif.ts confirms run1 (Swing+Drive Home kills Tor, HP stays 5) and run2 (Swing+Pick kills Watch 1, HP 16; two heavy eels then arrive).
+- Run 3 fatal: both tenders Hammer (batter 19) hidden; Fold took 38+6; 16 off HP. Pail of Daylight laid in the Hall does nothing (no night things).
+- Run 4 ended with 31 salt-iron + 35 roots-metal unspent (forge saturated).
+- Damage share (gross, overkill incl.): Drive Home 74% run1, 37% run2, 69% run3, 69% run4, 69% run5. Run 4 Stowe (825 HP) fell in one Work (W3: DH 512+576 at roots+4). Biggest Works: run4 1572 (A Cage-Tender W5), run3 778.
+- Hidden: Fell 41% of foe-turns hidden, Salt 0%, Hall 72%; Hall HP lost 166, all of it to hidden foes. Lampstone laid 4 times in 4 runs (once each). Run 4 Household: one Lampstone lit all 5 Works.
+- Noise in run 4 act 3 climbed to L13; arrivals Household HP 404 rise 22. Spikes (Lode, Temper) ring every Work.
+- orders.ts written (perm test of his rows); waiting for p4full sim (2 workers) to finish before running it.
+- orders.ts (356 s, 1 thread): Works of 2+ cards, his cards in every order on his blocks: R1 14 W, mattered 13, his best 12, best-over-his 6 HP, his-over-worst 106; R2 29/21/18/51/152; R3 52/42/31/148/274; R4 63/48/44/73/261; R5(partial, 15 fights) 54/39/41/54/248. Biggest miss: R4 n94 Three Wolves W1 Lode before the wall: 36 HP of snaps (best order wall first keeps 41 more).
+- Bots on his 5 seeds (Hard): expert lost f6/f11/f6/f11/f6; wide f1/f12/f12/f12/f12; t2full(1000/50000) f1(stall at Wolves: lays nothing that hits, 9 Works)/f12/f12/f16/f12; p4 f13/f10/f12/f12/f10; p4full f1/f14/f13/f12/f14. None won; he won seed 2131458393.
+- Bots never take a card (0% picks on dev40 for every config) and barely forge: run policy is noir's.
+- Hall: 36 of 46 Hall Works had hidden intents; in 21 a light sat in his hand unlaid; 230 HP lost to hidden foes in the Hall, 130 of it with a light in hand (runs 3-5).
+- Run 5 at 15 fights (Two Cage-Tenders won) as of 20:45; keep re-copying.
+- 20:55 local: run 5 (r-dec59f9b, seed 3594782583) ENDED WON at 02:49:21Z (584 actions, 66 Works, 24 min own time). He won runs 4 and 5.
+- brute.ts: R1 last Work 11/37 rows survive (his not one); R2 last Work 1/50 survives (Swing@4 Pick@5, which he laid then lifted); R3 last Work 2383/28961 survive, best HP 11 (Lode, Pail, Swing, Chisel, Fold): none was decided before the last Work. R1 Tor W1: best HP 11 of 37 (no wall in hand; Slam 26 unavoidable). R2 Watch W1: all 3620 rows end at 32 HP (no wall in hand).
+- Bot vs him by act (t2full, shared fight names): bot digs less (act2 0-12 vs 24-36), rings 0 (no spikes), max noise L<=2 vs his up to 13; Watch on the Shelf: bot lost 28/0/0/0, he 60(died)/16/36/32. Maren: he 3/3 won (runs 3-5); bot died at Maren on 3 of 4 seeds it reached her.
+- brute: R4 Heat-Hungry W3 (n495, 44 HP, 2 free blocks): best with Light the Room 16, best without 44 (Swing+Pick fells one); his Mattock dug 8 -> 16. R5 Two Cage-Tenders W1 (n479, 60 HP): all 2474 rows end at 22 (no wall in hand): decided by the draw; a light costs nothing there.
+- dev40 mean fights: expert 8.18, wide 11.45, p4 11.3, p4wide 11.57, 120/3000 12.93 (1 won), 300/12000 13.72 (2 won), 1000/50000 14.1 (2 won); w1000-expert +5.92 CI 4.92..6.93 (39 better 0 worse); w1000-widest +0.38 CI -0.16..0.91 (saturated).
+- Final hidden by place (5 runs): Fell 69/175 foe-turns 39%, 94 of 459 HP lost to hidden; Salt 0%; Hall 99/128 77%, 250 of 250 HP lost to hidden; light in hand unlaid in 24 of 40 hidden Hall Works (130 HP); lights laid in the Hall 2.
+- Writing his-runs.md next.
+- 21:10 local: his-runs.md written and checked against the data (fixes: P4 does take cards; wall-first not kept in runs 4-5; Pail feeds Drive Home; counts corrected). accounts/ holds per-run accounts (his and t2full) and orders.json; his-runs.tables.md generated by summary.ts.
+- Other workers write in this folder (hidden.*, players-*, drive.ts, claims.ts...): commit only my files by path.
+- Done unless the runlog folder gains a new delve run (last checked 21:10 local: 5 delve runs, run 5 ended won 02:49Z).
