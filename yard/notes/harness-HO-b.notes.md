@@ -24,3 +24,21 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
   Read only: stub fail (wiki.none, wiki.no-differ; 22 pages, 12/12 own checks), delve fail (same two; 73 pages,
   12/12), four-dollars pass (360 pages).
 - Red before: pack.test.ts with ownOf returning the first game's lines: 4 of 7 fail; green after.
+
+## Items 2 and 3: the image tool's paths and its stopped sessions (done)
+- tools/art/paths.py: `shown(path)` (from the work tree's root found by a .git entry; a checkout since removed cut at
+  its art-runs/yard/docs folder; else ~ for the home folder) and `paths.py fix FOLDER [--dry-run]` (JSON and JSONL,
+  every path string shown, a home folder inside a longer string as ~; idempotent).
+- codex_image.py writes out, refs, session_rollout and raw_saved_path shown, and its error messages and batch lines
+  too. CODEX_HOME is read from the environment as codex itself reads it.
+- Each session in its own process group (start_new_session), kept in a registry and a record beside the lock
+  (`<lock>.sessions.json`). SIGTERM/SIGINT: stop each group (TERM, then KILL after 5 s), release the lock, print
+  {"stopped_by","sessions_stopped","lock"}, exit 128+sig. A run that starts finds sessions it did not start (the record,
+  and `ps` read only for codex-image-* folders) and leaves them, saying so on stderr.
+- Stand-in: tools/art/test-standin/codex (no model; sleeps FAKE_CODEX_SLEEP; writes the rollout under CODEX_HOME).
+- Red on base (scratch copy of the base tool, b/red-art): 3 of 7 fail (an absolute out; sessions [13807, 13808,
+  13809] left running; no word of a foreign session). Green now. The base run's orphans were my stand-ins; the test
+  kills them by the pids they wrote.
+- harness/checks/art/public-paths.check.ts (gate, T6 G1 G3 F1) + plant art.provenance-home-path. Read only in this
+  checkout: delve 64 of 162 JSON files hold an absolute path, the first game 1319 of 1770, beast none on disk here.
+  `paths.py fix` on a scratch copy of delve's (b/delve-art-copy): 64 changed, again 0 changed.
