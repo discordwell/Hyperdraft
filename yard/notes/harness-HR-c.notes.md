@@ -58,3 +58,5 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
 - End runs so far: harness suite 397 passed (2:57 at 2 workers); briefs 84; story 50 (+1 skipped; a first run under a
   load of 144 failed one file's setup and passed alone); intake+stop 127; typecheck clean but games/delve/client and its
   test. The stop page folds an older build's unread runs too (page.ts). Report drafted: notes/harness-HR-c.md.
+- End runs done: dry run 31 (936 s), trace identical (1,795 s), digest the same, pnpm game ok for four-dollars (446 s),
+  stub (557 s), stub-map (448 s), lanes-run.test 6. The trunk had not moved. Report's runs table filled.

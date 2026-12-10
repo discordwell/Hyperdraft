@@ -55,7 +55,8 @@ tier of every card that carries module data, it fails:
 - `mechanic.scales-stray`: the statement names a count its words never say, or one the plan gives no words for;
 - `mechanic.scales-unsaid`: cards carry module data and a statement, and the plan gives no words at all.
 
-A card stating another count than its words say fails both of the first two. Plants: `mechanic.scales-missed`,
+A card stating another count than its words say fails both of the first two. A brief's gate line says what it reads
+(its `needs`). Plants: `mechanic.scales-missed`,
 `mechanic.scales-other-count`, `mechanic.scales-stray`, each on any game (`plants/mechanic/scales-card.ts`), each
 caught on the first game, the stub and the contract's fixture by its own fault.
 
@@ -216,4 +217,21 @@ From the trunk checkout's `yard/`, each safe to run twice:
 
 ## Runs at the end
 
-RUNS_TABLE
+From `yard/`, at fb194ce2c (the trunk merged: it had not moved since 1ef5f9e4e), at 2 workers, `TMPDIR` in the scratch.
+The machine's load stood between 18 and 200 (other sessions); the times are under it. Logs: `yard-hr-scratch/c/logs/`.
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | clean but `games/delve/client` and its test (`table.tsx` still draws the op `follow`), as at the trunk |
+| `pnpm yard ledger check` | ok: 269 rows, 81 checks, 143 plants; 68 pending, 10 of them told |
+| `vitest --config harness/test/vitest.config.ts` | 397 passed (380 at the base, `job-wait` 6, `mechanic-scales-said` 11) |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped (a first run under a load of 144 failed one file's setup; alone it passed) |
+| `vitest --config harness/intake/test/vitest.config.ts` (with the stop page's) | 127 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed (936 s) |
+| `vitest --config harness/test/lanes-run/vitest.config.ts lanes-run.test` | 6 passed |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (1,795 s) |
+| `pnpm game --workers 2 --game four-dollars` | ok in 446 s (fast tests 4,259 passed, 22 skipped; wiki check 360 pages; harness tests 397) |
+| `pnpm game --workers 2 --game stub` | ok in 557 s |
+| `pnpm game --workers 2 --game stub-map` | ok in 448 s |
