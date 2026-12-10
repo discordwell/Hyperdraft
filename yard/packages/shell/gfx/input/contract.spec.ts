@@ -23,7 +23,7 @@ test("the walker reads every frame of the contract page by the contract's names"
   await page.goto(`${server.url}${FROZEN_PAGE}`);
   await page.evaluate(() => (window as unknown as Hooks).__yard.ready());
   const frames = await pageFrames(page);
-  expect(frames.map((f) => f.id)).toEqual(["contract/title", "contract/fight", "contract/choice", "contract/between"]);
+  expect(frames.map((f) => f.id)).toEqual(["contract/title", "contract/fight", "contract/choice", "contract/between", "contract/map"]);
   const read: Record<string, PageRead> = {};
   for (const f of frames) {
     await page.evaluate((save) => (window as unknown as Hooks).__yard.loadSave(save), f.save);
@@ -50,4 +50,9 @@ test("the walker reads every frame of the contract page by the contract's names"
   expect(choice.controls.find((c) => c.moveOn === "end")?.why).toContain("prompt: Discard a card");
   const between = read["contract/between"]!;
   expect([between.page.kind, between.game?.budget, between.cards.map((c) => c.zone)]).toEqual(["reward", 20, ["reward", "reward", "reward"]]);
+  // The run page of a run on a map: every stop and every path the page declares, drawn and read.
+  const map = read["contract/map"]!;
+  expect(map.page.kind).toBe("run");
+  expect(map.map?.stops.map((s) => s.id).sort()).toEqual(map.game?.map?.stops.map((s) => s.id).sort());
+  expect(map.map?.paths.map((p) => p.id).sort()).toEqual(map.game?.map?.paths.map(([a, b]) => `${a}>${b}`).sort());
 });

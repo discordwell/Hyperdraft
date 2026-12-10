@@ -290,8 +290,11 @@ function nextChoice(sim: Sim, screen: RewardScreen): void {
 function finishRewards(sim: Sim): void {
   const screen = sim.state.screen;
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
-  addFollowUps(sim, screen.followUps);
-  dropClosedLeads(sim);
+  // A run on a map has no board of leads for a follow-up to join (run/map.ts).
+  if (sim.state.run.map === undefined) {
+    addFollowUps(sim, screen.followUps);
+    dropClosedLeads(sim);
+  }
   if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) return winRun(sim);
   endDay(sim);
 }

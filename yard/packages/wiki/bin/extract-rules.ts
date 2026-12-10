@@ -8,15 +8,16 @@ import { extractFromBible, numberingProblems } from "../src/rules.ts";
 import { wikiOf } from "./which-game.ts";
 
 const { manifest, game } = await wikiOf(process.argv.slice(2), "the wiki's rules extraction");
-if (game.bible === null) {
-  console.error(`${manifest.id}'s rules data (${game.rules}) is its own source: there is no bible to extract it from`);
+if (game.bible === null || typeof game.rules !== "string") {
+  console.error(`${manifest.id}'s rules data (${typeof game.rules === "string" ? game.rules : game.rules.source}) is its own source: there is no bible to extract it from`);
   process.exit(1);
 }
+const out = game.rules;
 const book = extractFromBible(game.bible);
 const problems = numberingProblems(book);
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-writeFileSync(game.rules, `${JSON.stringify(book, null, 2)}\n`);
-console.log(`${book.rules.length} rules in ${book.sections.length} sections -> ${game.rules}`);
+writeFileSync(out, `${JSON.stringify(book, null, 2)}\n`);
+console.log(`${book.rules.length} rules in ${book.sections.length} sections -> ${out}`);

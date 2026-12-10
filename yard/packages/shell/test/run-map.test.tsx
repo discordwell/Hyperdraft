@@ -1,20 +1,22 @@
 // The shell's map of branching paths (ui/RunMap.tsx; BRIEF 5.27, the owner's golden rule: the paths and the kind of every
 // stop are seen ahead). It draws every stop with the page contract's attributes and its kind's word as its label and
-// tooltip, every path, and the stops the player may take now as buttons with their actions; it lays the rows out from
-// the act's first stops to its last.
+// tooltip, every path, the stops the player may take now as the page's actions, the one it stands on marked, the ones
+// behind it faded; a stop ahead can be pressed to plot a course; it lays the rows out from the act's first stops to its
+// last.
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import { RunMap, mapLayout } from "../src/ui/RunMap.tsx";
+import { newRun } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const MAP: MapFacts = {
   stops: [
     { id: "a", kind: "fight" },
     { id: "b", kind: "fight" },
-    { id: "c", kind: "elite" },
+    { id: "c", kind: "elite", says: "30 gold and a card" },
     { id: "d", kind: "shop" },
     { id: "boss", kind: "boss" },
   ],
@@ -23,23 +25,54 @@ const MAP: MapFacts = {
   at: null,
 };
 
+/** A store on the shell's fixture game, with two of its legal keys to stand for the stops open now. */
+function opened(): { readonly store: ReturnType<typeof testStore>["store"]; readonly keys: readonly ActionKey[] } {
+  const { store } = testStore();
+  store.loadFixture(newRun({ seed: 1, difficulty: "regular", variant: null }));
+  return { store, keys: store.getSnapshot().legal.map((l) => l.key) };
+}
+
+const tip = (word: string, says?: string) => (says === undefined ? word : `${word}: ${says}`);
+
 describe("the map of branching paths", () => {
-  it("draws every stop with its kind's word, every path, and the stops open now as buttons", () => {
-    const { store } = testStore();
-    const open = { a: "go:a" as ActionKey, b: "go:b" as ActionKey };
-    const html = render(store, createElement(RunMap, { map: MAP, open, take: () => {}, w: 800, h: 600 }));
-    for (const s of MAP.stops) expect(tagsWith(html, { "data-stop": s.id, "data-stop-kind": s.kind, "aria-label": MAP.kinds[s.kind]!, "data-tip": MAP.kinds[s.kind]! }), s.id).toHaveLength(1);
+  it("draws every stop with its kind's word, every path, and the stops open now as the page's actions", () => {
+    const { store, keys } = opened();
+    const open = { a: keys[0]!, b: keys[1]! };
+    const html = render(store, createElement(RunMap, { map: MAP, open, w: 800, h: 600 }));
+    for (const s of MAP.stops) {
+      const tags = tagsWith(html, { "data-stop": s.id, "data-stop-kind": s.kind, "data-tip": tip(MAP.kinds[s.kind]!, s.says) });
+      expect(tags, s.id).toHaveLength(1);
+      // Its kind's word is in its label: the action's name for one open now, the word itself for any other.
+      if (open[s.id as "a"] === undefined) expect(tags[0]).toContain(`aria-label="${MAP.kinds[s.kind]}"`);
+    }
     // The markup escapes the path's ">"; the page's attribute reads "a>c".
     for (const [a, b] of MAP.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}` })).toHaveLength(1);
-    expect(tagsWith(html, { "data-action-key": "go:a" })[0]).toMatch(/^<button/);
-    expect(tagsWith(html, { "data-stop": "c" })[0]).toMatch(/^<div/);
+    expect(tagsWith(html, { "data-stop": "a", "data-action-key": keys[0]! })[0]).toMatch(/^<button/);
+    // A stop ahead that is not open is pressed to plot a course, and sends nothing.
+    expect(tagsWith(html, { "data-stop": "c", "data-control": "plot-c" })[0]).toMatch(/^<button/);
+    expect(tagsWith(html, { "data-stop": "c" })[0]).not.toContain("data-action-key");
+    // The key to the kinds, each glyph with its word.
+    for (const word of Object.values(MAP.kinds)) expect(html).toContain(`<span>${word}</span>`);
   });
 
-  it("lays the act out from its first stops at the foot to its last at the head", () => {
+  it("marks the stop the player stands on, and fades the ones it walked past", () => {
+    const { store, keys } = opened();
+    const map: MapFacts = { ...MAP, at: "a", stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, been: "taken" as const } : s.id === "b" ? { ...s, been: "passed" as const } : s)), next: ["c", "d"] };
+    const html = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600, here: "You" }));
+    expect(tagsWith(html, { "data-stop": "a", "aria-current": "location" })).toHaveLength(1);
+    expect(html).toContain(">You</span>");
+    expect(tagsWith(html, { "data-stop": "b", "data-stop-been": "passed" })[0]).toMatch(/opacity:0.45/);
+    expect(tagsWith(html, { "data-stop": "c", "data-stop-been": "next" })[0]).toMatch(/^<button/);
+  });
+
+  it("lays the act out from its first stops at the foot to its last at the head, by the rows the game gives", () => {
     const at = mapLayout(MAP);
     expect(["a", "b", "c", "d", "boss"].map((id) => at.get(id)!.row)).toEqual([0, 0, 1, 1, 2]);
     expect(at.get("a")!.y).toBe(1);
     expect(at.get("boss")!.y).toBe(0);
     expect(at.get("a")!.x).toBeLessThan(at.get("b")!.x);
+    // A row and a place the game gives win over what the paths would lay out.
+    const given = mapLayout({ ...MAP, stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, row: 0, col: 1 } : s.id === "b" ? { ...s, row: 0, col: 0 } : s)) });
+    expect(given.get("b")!.x).toBeLessThan(given.get("a")!.x);
   });
 });

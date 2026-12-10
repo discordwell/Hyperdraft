@@ -6,7 +6,7 @@
 // fields below are mutable; a returned state is never mutated again.
 
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
-import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
+import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef, StopKind } from "./content.ts";
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
@@ -148,6 +148,42 @@ export type RunState = {
   lastEncounter: EncounterResult | null;
   /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
+  /**
+   * The act's map, for a game whose run is travelled on one (content `map`; run/map.ts): made from the seed as the act
+   * starts, so a save resumes on the same map. Absent on the lead board, so a board save reads the same and the save's
+   * schema stays.
+   */
+  map?: MapState;
+};
+
+/** A stop's id on its act's map: its row from 1 and its place in the row as a letter ("2b"). */
+export type StopId = string;
+
+/** A stop of an act's map: where it stands, its kind, the case behind it (a fight's), and the paths on from it. */
+export type MapStop = {
+  readonly id: StopId;
+  /** From 0, the first row; the last fight's is the map's `rows`. */
+  readonly row: number;
+  /** Its place in its row, from 0, left to right: paths never cross (run/map.ts `makeMap`). */
+  readonly col: number;
+  readonly kind: StopKind;
+  /** The case played there, bound as the map is made: a fight's, null for a rest, a study or a fence. The last fight's is its boss, chosen as it is reached (rule 107). */
+  readonly case: CaseId | null;
+  /** The stops of the next row a path leads to from it, left to right. */
+  readonly to: readonly StopId[];
+};
+
+export type MapState = {
+  /** The act it is the map of. */
+  readonly act: ActNo;
+  /** Every stop, row by row, left to right; the last is the act's last fight. */
+  readonly stops: readonly MapStop[];
+  /** The stop the player stands on: null before the first row is chosen. */
+  at: StopId | null;
+  /** The stops taken, in order. */
+  taken: StopId[];
+  /** The stops walked past: each row left behind, its stops but the one taken, in order. */
+  passed: StopId[];
 };
 
 // ---------------------------------------------------------------------------

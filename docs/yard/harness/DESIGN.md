@@ -230,7 +230,14 @@ and published by the session. Every page opens on the game's title, its hook
 sentence and its villain (the manifest's `title` and `hook`, the bible's
 `spine.villain`), and at the theme on the story's one page and the picked
 style's composed screens, before anything else (BRIEF 5.17: the story is
-decided before anything is built on it; `harness/stop/story.ts`). A part a game
+decided before anything is built on it; `harness/stop/story.ts`). Then, on
+every page, the story as it is told (BRIEF 5.22: "Tell me the story; tell me
+the words you're using so I can iterate on it"): the hook, each act under its
+card's words, every line in the order a run plays it with who says it, and
+each ending, as plain text he writes over, read from the game's bible and the
+lines he worded (`bible/owner-words.json`), in the game's own words and with
+nothing of the workshop; a line whose speaker the cast does not name is said
+under it. A game with no lines yet says so in one sentence. A part a game
 lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |
@@ -275,7 +282,8 @@ strongest model.
    to the ledger and appends them to `yard/runs/<game>/late-notes.md`. A row
    held by a check that is not written yet waits on the harness, the one
    writer of checks, and intake files an ask to it; it never waits on the
-   game's stage it bears on, which writes no check.
+   game's stage it bears on, which writes no check. Meanwhile it is told, in
+   the briefs of the stages its reading names (1.5, "Told while it waits").
 6. **Sweep.** Each new or changed check runs over the whole game at trunk,
    now. Where a gate fails, that is a fix item for the lane that owns the
    place. A census makes a list and nothing else: only the instance the owner
@@ -397,6 +405,58 @@ of a part of one, or rebinds a row. A note with no mark is a note alone, and
 the command says that nothing holds it once its stage has taken it. The third
 game's LN12, a maintainer's note in four parts, had no row (2026-12-10).
 
+**Told while it waits** (BRIEF 5.27; the HN check, 2026-12-10). Every mark but
+an example is held by a check, and most such checks are not written when the
+owner speaks. The game being built hears a new row through its late notes; the
+next game heard it only once a harness unit built the check: the HN check filed
+an every-game remark for one scratch game and found it in none of a second
+scratch game's briefs. So a row that waits on a check (or a default) is told
+meanwhile:
+
+- **The shape.** The pending holder carries `told`, the lesson's sentence:
+  `{ kind: "pending", unit, then, told }`. It is still pending, so the ledger
+  check lists it with what it waits for, its ask to the harness stands, and
+  `ready` names it once its check is registered. `carry.json` names the stages
+  whose briefs carry the line, as for a brief line.
+- **Intake** writes `told` as the remark's rule and carries it to the reading's
+  stages. A reading that names no stage for a remark that tells (every mark
+  but a direction and a question) is refused, with the list of stages to name:
+  inferring stages from the mark was weighed and set aside, since a mark says
+  how strongly a remark binds and not where its work is (an instruction may be
+  about the map, the pool or the wiki).
+- **`yard note`** tells a new row held pending on a check or a default its
+  rule, carried to `--carry`, else the stage `--placed` names; with neither it
+  is refused before the note is written. `--held "pending:<unit> | then:<what>
+  | told:<line>"` gives a line of its own.
+- **The brief** prints the line with what it waits for and the owner's words
+  (or, when his words hold a number, where they are), once: a row the stage's
+  checks print already is not said again. `yard ledger check` fails a told row
+  that `carry.json` carries to no stage.
+- **Bound.** When a check is bound to the row, the check's stages print it as
+  they print every row a check holds, and the line stays at the other stages
+  it was carried to, naming its check: the stage that decides a thing still
+  hears it where the check that holds it does not run.
+
+What was weighed and set aside:
+
+- **A brief holder whose observation names the census to come.** The row
+  leaves the pending list: the ledger check stops listing what is unbuilt, and
+  nothing says the check is ready to bind when it lands.
+- **A pending holder whose `then` is the brief line.** The grammar exists, but
+  it says the line is what the row becomes, and the check it waits for is
+  lost.
+- **A new holder kind.** Every reader of a pending row (the ledger check, its
+  asks, the census of what a new game is not told, the marks page) would learn
+  a second spelling of "waits on a check".
+- **The rule alone, marked told by its `carry.json` entry.** The holder would
+  not say the row is told, and a missing entry means "every stage" for a brief
+  line.
+
+The every-game rows waiting on 2026-12-10 were read against the stage texts
+that decide them (`yard/notes/ho-a/told.ts`). Twelve were said by no text of a
+stage that decides them and are told there now; the rest are said by those
+texts already, and a brief says no rule twice.
+
 **A census of one game's row.** The harness writes no check for one game, so a
 row that only a census of that game would hold is held by the brief line of
 the stages it bears on, with what shows it was followed, or by a judge, said
@@ -506,13 +566,29 @@ and does five things.
 3. **Notes.** Apply pending owner notes (1.4).
 4. **Launch.** Find the ready stages: needs done, lane free, slots free, not
    held by a stop. Write each one's briefs and print one launch line: a shape
-   script with its arguments, or a job command.
+   script with its arguments, or, for a job, `advance --launched <stage>=job`.
 5. **Report.** Write `STATUS.md`. Exit with one of: launches printed, waiting,
    at a stop, halted, finished.
 
 The session launches each printed line and runs `advance` again when anything
 returns. Between stops that and note intake are its whole job. Only a session
 can launch a workflow, so this stays by hand, and it stays one command.
+
+**A job is the runner's** (delve's ask T6-job-launcher, 2026-12-10). The launch
+step writes the job's plan beside its result file: its folder in the lane, its
+command and its log. `advance --launched <stage>=job` starts it there, with no
+shell, in a process group of its own, and records its process id in the plan;
+run again while it runs, it starts nothing. Its result is read only once that
+process has exited, so nothing of the job is in the lane when the stage is
+gated; a job whose process ended with no result is launched again and
+continues from its chunks. A run id given for a job's part is refused, as
+`=job` is for a workflow's. Before, the line was the job's own command for the
+session to run in the background and record at once: the job wrote its result
+while its launcher shell was still open, the stage was gated, and its end
+refused the lane for that shell (L83), a round spent on nothing. A runner that
+blocks until the job ends was set aside: a job runs for hours, and `advance`
+is run any time; so was recording the launcher's process for the end to leave
+alone, which trusts the session to start the job the one right way.
 
 **State on disk**, in `yard/runs/<game>/`, tracked in git:
 
@@ -2142,6 +2218,7 @@ one check that needs a live page, and it runs in `pnpm gfx:input`.
 | Resizing | A sweep through the grid. Three exact tests: no blank frame; the layout after a resize equals the layout loaded fresh at that size; between two neighbouring sizes of the sweep no control's box moves farther than the window's edge moved. | gate | B 5.13 |
 | A pending choice | First, with no reader: no overlay covers the hand, and no control changes state without a visible cause (a disabled control has the pending choice's panel, or the cost it lacks, on screen in the same frame). Then the first-look reader says whose turn it is and what is asked. | gate; reader | L100 |
 | The intro | The first-look reader says who they are and what they are doing | reader | L109 |
+| The intro, pictured | Two or three screens, each a picture and a line or two, never one page of words, from the slice on: the slice is the owner's first play. There a picture not made yet may be its stand-in, and the stop page names each (`stop/read.ts`); from G4 each screen draws the game's own picture (`screen.intro-read`) | gate (`screen.intro-pictured`) | B 5.24 |
 | Staging | A looker says who is where and why in each step's frame, against the step's declared actor, subject and bystanders | reader, advisory | L78 |
 | The words | The cold read of 6.8: each line a player reads, shown with only what a player saw before it | reader: gate at F6, a list before it | B 5.21, B 5.22 |
 | Input | Peek on every card view. Enter, read, back out, the save unchanged, the same offer on return. Staging unchanged by a choice. | gate | L118, L119, L143 |

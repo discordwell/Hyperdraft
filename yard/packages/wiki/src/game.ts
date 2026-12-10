@@ -17,6 +17,8 @@ import { SHADE } from "../../client/src/stage/figure-shade.ts";
 import type { EnemyLook, GameArt } from "./art.ts";
 import type { AnyExample } from "./examples.ts";
 import type { WikiGame } from "./build.ts";
+import type { WikiOwn } from "./own.ts";
+import { noirOwn } from "./noir/own.ts";
 import { BASELINE_PATH } from "./checks.ts";
 import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH } from "./rules.ts";
 import { wikiExamples } from "./examples/index.ts";
@@ -48,6 +50,8 @@ export type Source = {
   readonly game: Game;
   readonly wiki: WikiData;
   readonly art: GameArt;
+  /** What the game's wiki says in its own words: its manual and its pages' lines (own.ts). */
+  readonly own: WikiOwn;
   /** Content's examples first, then the wiki's own. Ids are unique. */
   readonly examples: readonly AnyExample[];
 };
@@ -153,7 +157,7 @@ export function loadSource(): Source {
   const fromContent = contentExamples(noirIndex as unknown as Record<string, unknown>);
   const ids = new Set(fromContent.map((e) => e.id));
   const examples = [...fromContent, ...wikiExamples.filter((e) => !ids.has(e.id))];
-  return { game: noirIndex.noir, wiki: noirIndex.wiki, art: noirArt, examples };
+  return { game: noirIndex.noir, wiki: noirIndex.wiki, art: noirArt, own: noirOwn, examples };
 }
 
 /** Her Mark's wiki as the builder takes a game's (build.ts `WikiGame`): the manifest's `wiki` names this module. */

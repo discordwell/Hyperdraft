@@ -499,8 +499,12 @@ export type StageFigure = {
   readonly feet: Point;
   readonly height: number;
   readonly weight: Weight;
-  /** A fighter; a bystander, in the picture and not in the fight; or a figure still to come. */
-  readonly kind: "fighter" | "bystander" | "waiting";
+  /**
+   * A fighter; a bystander, in the picture and not in the fight; a figure still to come; or one down, out of the fight
+   * and staying where it went down in its defeat pose for the rest of it (a foe caged, not killed: its defeat look is
+   * `stays`). A figure the scene names as `down` from a save is drawn in its defeat pose from the first frame.
+   */
+  readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
 };
@@ -519,8 +523,13 @@ export type StageScene = {
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
 export type HitLook = "flash" | "none";
-/** How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade. */
-export type DefeatLook = "ink" | "split" | "stone" | "fade";
+/**
+ * How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade; or
+ * `stays`, for a game whose defeat is no death (a game that cages its foes): it falls into its defeat pose (with
+ * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
+ * names it from then on as `down`.
+ */
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;

@@ -77,7 +77,11 @@ export const art: ArtTable = {
   standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") ? panel(key) : box),
 };
 
-/** What the stage draws: every figure's poses (its idle first), how it takes a hit and falls, the backdrop, the light. */
+/**
+ * What the stage draws: every figure's poses (its idle first), how it takes a hit and falls, the backdrop, the light. A
+ * game whose defeat is no death (a foe caged or held) gives its foes the defeat look `stays` and names each, once down,
+ * as kind `down` in its scene (packages/shell/src/game.ts DefeatLook, StageFigure): it stays in its defeat pose.
+ */
 export const stage: StageTable = {
   poses: () => ["idle", "play", "attack"],
   looks: () => ({ hit: "flash", defeat: "fade" }),

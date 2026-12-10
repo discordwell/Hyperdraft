@@ -59,7 +59,7 @@ export function holderWords(row: LedgerRow, registry: Registry): string {
         then.kind === "edge" ? `edge ${then.from}>${then.to}` :
         then.kind === "brief" ? `a brief line, seen in: ${then.observation}` :
         `default: ${then.what}`;
-      return `${what} (pending ${h.unit})`;
+      return `${what} (pending ${h.unit}${h.told === undefined ? "" : "; told meanwhile to the stages it bears on"})`;
     }
   }
 }

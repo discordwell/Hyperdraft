@@ -316,9 +316,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.map-shows-ahead"
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -415,7 +414,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.promise-examples"
+      "then": "check:gate:engine.promise-examples",
+      "told": "Using deck manipulation twice is better than using it once."
     },
     "proposed": []
   },
@@ -541,7 +541,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.always-picks"
+      "then": "check:advisory:balance.always-picks",
+      "told": "Imbalance is fine, and cards that are always picked whatever the deck are few."
     },
     "proposed": [
       "3†"
@@ -665,7 +666,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Y1",
-      "then": "default:death restarts the run; the core has no checkpoints"
+      "then": "default:death restarts the run; the core has no checkpoints",
+      "told": "Death restarts the whole run."
     },
     "proposed": []
   },
@@ -680,7 +682,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:advisory:balance.newcomer-on-regular"
+      "then": "check:advisory:balance.newcomer-on-regular",
+      "told": "A competent first-timer wins about one run in four on Regular."
     },
     "proposed": []
   },
@@ -843,9 +846,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1175,7 +1177,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.no-clock"
+      "then": "check:gate:content.no-clock",
+      "told": "The game has no timer: nothing counts down and no rule fires on an announced turn."
     },
     "proposed": []
   },
@@ -1206,7 +1209,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:content.ways-through"
+      "then": "check:gate:content.ways-through",
+      "told": "Lingering in a fight earns nothing, and fighting every enemy is a full way through with no bonus."
     },
     "proposed": []
   },
@@ -1325,7 +1329,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.forms-say-what-selects"
+      "then": "check:advisory:wiki.forms-say-what-selects",
+      "told": "How an encounter works, and what selects each of its forms, is in the wiki before the owner asks."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1607,9 +1612,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "X5",
-      "then": "check:gate:wiki.pages"
+      "kind": "check",
+      "id": "wiki.pages"
     },
     "proposed": []
   },
@@ -1707,7 +1711,7 @@
     "id": "L110",
     "date": "2026-12-06",
     "quote": "you go back to your office between cases and then you see a map of the city ... The town should have some character ... click on specific buildings for the upgrade, rest, and shop options. And then a shop screen obviously.",
-    "rule": "Between fights the player is in a place: a home, a map with character, services as places, and a shop scene.",
+    "rule": "Between fights the player is in a place with character, its services are places in it, and the shop is a scene.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
@@ -1742,7 +1746,8 @@
     "holder": {
       "kind": "pending",
       "unit": "X5",
-      "then": "check:advisory:wiki.starter-deck-page"
+      "then": "check:advisory:wiki.starter-deck-page",
+      "told": "The wiki says what the starting deck is and where its cards stand."
     },
     "proposed": [],
     "otherReading": "An instruction. DESIGN cites it under the wiki gate, which could then list it."
@@ -1805,7 +1810,8 @@
     "holder": {
       "kind": "pending",
       "unit": "Z2",
-      "then": "check:band:balance.no-dead-status"
+      "then": "check:band:balance.no-dead-status",
+      "told": "A status that ends with the turn it is applied in is weak, and a status must be worth using."
     },
     "proposed": [],
     "otherReading": "A complaint about two statuses. Then the two are fixed, the band becomes a list, and the grade loses a deciding band."
@@ -2199,7 +2205,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.one-panel-choice"
+      "then": "check:gate:engine.one-panel-choice",
+      "told": "A choice among several cards shows them all at once."
     },
     "proposed": []
   },
@@ -2214,7 +2221,8 @@
     "holder": {
       "kind": "pending",
       "unit": "D1",
-      "then": "check:gate:engine.scry-property"
+      "then": "check:gate:engine.scry-property",
+      "told": "A second scry shows the cards the first one placed together with the new ones, so scrying twice is better than once."
     },
     "proposed": []
   },
@@ -2229,7 +2237,8 @@
     "holder": {
       "kind": "pending",
       "unit": "S2",
-      "then": "check:gate:screen.input"
+      "then": "check:gate:screen.input",
+      "told": "Opening a choice never moves cards the player has staged."
     },
     "proposed": []
   },
@@ -2820,14 +2829,14 @@
     "id": "B5.14-office",
     "date": "2026-12-06",
     "quote": "both the study and the rest should be in your office because you're going to the office. / We should just have it consistently be there.",
-    "rule": "Between-fight services are scarce actions the player times, at one home that is the same place in every act.",
+    "rule": "Between-fight services are scarce actions the player times, offered the same way in every act.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
       "kind": "pending",
       "unit": "harness",
-      "then": "brief:Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, at one home that is the same place in every act. | observation:content.services-at-home, once written, lists each act's services and where they are"
+      "then": "brief:Between-fight services (upgrade, rest, shop) are scarce actions the player times, each at the cost of an encounter, and offered the same way in every act: at one home, or as stops of the act's map. | observation:content.services-at-home, once written, lists each act's services and where they are"
     },
     "proposed": [],
     "otherReading": "Loose, because the sentence starts \"I think\". Nothing built changes."
@@ -2992,6 +3001,37 @@
       "kind": "pending",
       "unit": "Q6",
       "then": "default:the default model player is an untrained model with the engine's tools; a trained model enters only after its pilot"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.18-harness-gap",
+    "date": "2026-12-08",
+    "quote": "Continue and now that you have the harness I want to see how you do on a Minecraft deck builder roguelike.",
+    "rule": "A stage held up by a gap in the harness is unblocked by fixing the harness, never by doing the stage by hand.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/head.md",
+      "example": "every brief's Asks rule: a gap in the harness that holds up a seat's work is an ask to the harness, named in its report, and never done by hand"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.23-balance-read",
+    "date": "2026-12-10",
+    "quote": "I'm curious to see what you find from the balance.",
+    "rule": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
+      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
     },
     "proposed": []
   },
@@ -3409,8 +3449,8 @@
     "alone": "the third game's place, the Site; the lesson for every game is LN22",
     "holder": {
       "kind": "brief",
-      "line": "The run is travelled on a map of the Site with branching paths.",
-      "observation": "the story's synthesis and the screen list name the map of the Site, and T2's referee marks the row in its owner table"
+      "line": "The run is travelled on a map of the Site with branching paths: T3 settles its kinds, rows and spacing (the spine's places as rows every path runs through, the doors walked past as flags); A1 writes them in the content's `map` (yard/packages/core/src/content.ts `MapRules`; the worked example is yard/games/stub-map/content/index.ts); T4 reads it in the text game; T7 draws it with the template's run page over the Site's floor plan (art key `map/act<n>`).",
+      "observation": "the story's synthesis and the screen list name the map of the Site (T2); the mechanic's run layer (T3), the map in the text game (T4), the content's map and its test (A1), and the run page held by screen.map-shows-ahead (T7)"
     },
     "proposed": []
   },
@@ -3423,9 +3463,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.map-shows-ahead"
+      "kind": "check",
+      "id": "screen.map-shows-ahead"
     },
     "proposed": []
   },
@@ -3632,9 +3671,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/story.ts shows the theme stop the story plainly and every line in play order with its speaker"
+      "kind": "default",
+      "path": "harness/stop/story.ts",
+      "example": "every stop's page tells the story as a run plays it, the hook, each act's way in, every line with who says it and each ending, as plain text he writes over, his worded lines marked his (stop/test/told.test.ts, on a planted bible)"
     },
     "proposed": []
   },

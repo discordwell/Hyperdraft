@@ -10,11 +10,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, relative } from "node:path";
 import { openHarness } from "../checks/registry.ts";
 import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
-import type { LedgerRow } from "../ledger/schema.ts";
+import { type LedgerRow, parseThen } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
 import { backSection } from "./back.ts";
 import { readLateNotes } from "./late-notes.ts";
-import { carries } from "../intake/carry.ts";
+import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
@@ -23,17 +23,21 @@ import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 
-/** What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows. */
+/**
+ * What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows, and the
+ * stages whose briefs carry each row's line (`intake/carry.json`).
+ */
 export type BriefIndex = {
   readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[]; readonly needs?: string | null }[]>>;
   readonly targets: Readonly<Record<string, { readonly source: string; readonly cls: string; readonly what: string }>>;
   readonly rows: readonly LedgerRow[];
+  readonly carry: Carry;
 };
 
 /** The files an index is read from, with their change times: the same signature, the same index. */
 function signature(harness: string): string {
   const stamp = (f: string) => (existsSync(f) ? `${f}@${statSync(f).mtimeMs}` : `${f}@-`);
-  const files = [join(harness, "ledger", "rows.json"), join(harness, "targets.ts")];
+  const files = [join(harness, "ledger", "rows.json"), join(harness, "intake", "carry.json"), join(harness, "targets.ts")];
   for (const kind of ["checks", "plants"]) {
     const top = join(harness, kind);
     if (!existsSync(top)) continue;
@@ -55,7 +59,7 @@ export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows, needs: c.needs ?? null });
   const targets: Record<string, { source: string; cls: string; what: string }> = {};
   for (const [id, t] of Object.entries(h.targets)) targets[id] = { source: t.source, cls: t.cls, what: t.what };
-  const index = { checks, targets, rows: h.rows };
+  const index = { checks, targets, rows: h.rows, carry: readCarry(join(harness, "intake", "carry.json")) };
   INDEXES.set(harness, { signature: sig, index });
   return index;
 }
@@ -144,7 +148,8 @@ function fill(template: string, values: Readonly<Record<string, string>>): strin
   });
 }
 
-function ownerRows(input: BriefInput): string[] {
+/** The rows the stage's checks and edges hold, each with its rule; `ids` collects them, so no rule is said twice. */
+function ownerRows(input: BriefInput, ids: Set<string>): string[] {
   const { index, id, game } = input;
   const checks = index.checks[id] ?? [];
   const byCheck = new Map(checks.map((c) => [c.id, c]));
@@ -157,18 +162,37 @@ function ownerRows(input: BriefInput): string[] {
     if (h.kind === "check" && byCheck.has(h.id)) how = `held by the check ${code(h.id)}`;
     else if (h.kind === "edge" && (h.to === id || h.from === id)) how = `held by the edge ${code(h.from)} to ${code(h.to)}`;
     else if (held.has(r.id)) how = `read by this stage's checks`;
-    if (how) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${how}): ${sayRule(r.rule)}`);
+    if (how) {
+      out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${how}): ${sayRule(r.rule)}`);
+      ids.add(r.id);
+    }
   }
   return out;
 }
 
-function briefLines(input: BriefInput): string[] {
+/** The owner's words beside a told line, unless they hold a number, which stays in rows.json. */
+const hisWords = (r: LedgerRow): string => (r.quote.trim() === "" ? "" : numbersIn(r.quote).length ? " The owner's words hold a number: read them in `yard/harness/ledger/rows.json`." : ` The owner: "${r.quote}"`);
+
+/**
+ * The lines carried to this stage (carry.json): each row held by a brief line, and each row told while it waits for
+ * its check (BRIEF 5.27: a kept remark reaches the next game at once, not once its check is built), in the lesson's
+ * sentence with the owner's words. A row a check holds keeps its line where it was carried and its check does not run,
+ * naming the check. A row the stage's checks print already is not said again.
+ */
+function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
   const out: string[] = [];
+  const stagesOf = (check: string) => Object.entries(input.index.checks).filter(([, cs]) => cs.some((c) => c.id === check)).map(([s]) => s);
   for (const r of input.index.rows) {
-    if (!inScope(r, input.game)) continue;
+    if (!inScope(r, input.game) || said.has(r.id)) continue;
+    if (!carriedAt(input.index.carry, r, input.id)) continue;
     const h = r.holder;
-    const line = h.kind === "brief" ? h.line : h.kind === "pending" && h.then.startsWith("brief:") ? h.then.replace(/^brief:/, "").replace(/ \| observation:.*$/, "") : null;
-    if (line !== null && carries(r.id, input.id)) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    const line = lineOf(r);
+    if (h.kind === "pending" && h.told !== undefined) {
+      const then = parseThen(h.then);
+      const until = then.kind === "check" ? `told until the check ${code(then.id)} is built` : `told while it waits on ${code(h.unit)}`;
+      out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${until}): ${sayRule(line!)}${hisWords(r)}`);
+    } else if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    else if (h.kind === "check") out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; held by the check ${code(h.id)}${stagesOf(h.id).length ? ` at ${stagesOf(h.id).join(", ")}` : ""}): ${sayRule(r.rule)}`);
   }
   return out;
 }
@@ -354,8 +378,9 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     notes: `run/${placeOf(input.id, input.round, input.part).notes(seat.fanned ? "<your name>" : seat.name)}`,
   });
   const late = readLateNotes(input.dir);
-  const rows = ownerRows(input);
-  const lines = briefLines(input);
+  const said = new Set<string>();
+  const rows = ownerRows(input, said);
+  const lines = briefLines(input, said);
   return [
     head.trimEnd(),
     "",

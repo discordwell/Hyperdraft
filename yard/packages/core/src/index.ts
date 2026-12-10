@@ -64,6 +64,7 @@ export * from "./run/look.ts";
 export * from "./run/flags.ts";
 export * from "./run/economy.ts";
 export * from "./run/save.ts";
+export * from "./run/map.ts";
 
 export * from "./observe.ts";
 export * from "./parts.ts";
