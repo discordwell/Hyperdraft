@@ -24,7 +24,7 @@ const HARNESS = join(import.meta.dirname, "..");
 
 /** What a brief needs from the harness: each stage's registered checks, the targets they read, the ledger rows. */
 export type BriefIndex = {
-  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[] }[]>>;
+  readonly checks: Readonly<Record<StageId, readonly { readonly id: string; readonly cls: string; readonly target: string | null; readonly rows: readonly string[]; readonly needs?: string | null }[]>>;
   readonly targets: Readonly<Record<string, { readonly source: string; readonly cls: string; readonly what: string }>>;
   readonly rows: readonly LedgerRow[];
 };
@@ -50,8 +50,8 @@ export async function briefIndex(harness = HARNESS): Promise<BriefIndex> {
   const kept = INDEXES.get(harness);
   if (kept?.signature === sig) return kept.index;
   const h = await openHarness(harness);
-  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[] }[]> = {};
-  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows });
+  const checks: Record<StageId, { id: string; cls: string; target: string | null; rows: readonly string[]; needs: string | null }[]> = {};
+  for (const c of h.registry.checks.values()) for (const s of c.stages) (checks[s] ??= []).push({ id: c.id, cls: c.cls, target: c.target ?? null, rows: c.rows, needs: c.needs ?? null });
   const targets: Record<string, { source: string; cls: string; what: string }> = {};
   for (const [id, t] of Object.entries(h.targets)) targets[id] = { source: t.source, cls: t.cls, what: t.what };
   const index = { checks, targets, rows: h.rows };
@@ -177,8 +177,10 @@ function gate(input: BriefInput): string[] {
     ];
   }
   const targets = [...new Set(checks.flatMap((c) => (c.target ? [c.target] : [])))];
+  const needs = checks.filter((c) => typeof c.needs === "string");
   return [
     `${code(`pnpm yard check --stage ${input.id} --game ${input.game}`)} runs this stage's registered checks: ${checks.map((c) => `${code(c.id)} (${c.cls})`).join(", ")}.`,
+    ...(needs.length ? ["", "What those checks read that the game's work makes:", ...needs.map((c) => `- ${code(c.id)}: ${c.needs!.replaceAll("<game>", input.game)}`)] : []),
     ...(targets.length
       ? ["", "The targets those checks read. Each number is in `yard/harness/targets.ts` and nowhere else:", ...targets.map((t) => {
           const x = input.index.targets[t];

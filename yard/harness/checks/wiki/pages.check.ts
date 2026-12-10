@@ -42,6 +42,8 @@ const check: Check = {
   cls: "gate",
   stages: ["W1", "F5"],
   plants: ["wiki.no-wiki", "wiki.card-unpictured"],
+  needs:
+    "the game's manifest (`yard/games/<game>/game.json`) names its wiki module (`wiki`), which builds the game's wiki from its data; every page of a card, relic, enemy and encounter leads with its picture, and one page shows every card.",
   async run(_game, ctx): Promise<Verdict> {
     const given = (ctx as WikiCtx).wiki;
     let w: BuiltWiki | null;

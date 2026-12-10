@@ -85,6 +85,14 @@ export type Check = {
   /** The fewest things it must examine. Under it the verdict is `fail`, whatever it found. */
   readonly least?: (plan: Plan) => number;
   /**
+   * What a stage it gates writes or declares for it to read, in a sentence a seat can act on: the brief's gate section
+   * prints it (brief/generate.ts). A gate whose input a stage must make (a file, a column, a field) and that does not say
+   * so in the brief fails a round before the seat learns it; one that asks nothing of a game lacking the thing (a map,
+   * a wiki) passes silently on a game that built it its own way. None for a check that reads only what the engine, the
+   * harness or the loops make. It states no number (a brief restates none).
+   */
+  readonly needs?: string;
+  /**
    * The records it reads. When one is not the tree's and cannot be made for it, the check is not run: its verdict is
    * "nothing examined", which is the harness's to mend and never the stage's defect.
    */

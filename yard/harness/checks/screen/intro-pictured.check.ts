@@ -66,6 +66,8 @@ const check: Check = {
   cls: "gate",
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.intro-text-only", "screen.intro-stand-in"],
+  needs:
+    "the client's intro gives two or three pages (`Intro.pages`, `yard/packages/shell/src/game.ts`), each a picture of the game's own wired in its art table, with a line or two; the graphics loop records a frame of each page from the game's frame tagged `intro`.",
   reads: ["facts"],
   least: () => 1,
   async run(_game, ctx): Promise<Verdict> {

@@ -67,6 +67,8 @@ const check: Check = {
   stages: ["A3", "A5", "F1"],
   on: { player: "lab", difficulty: "regular", acts: [1, 3] },
   plants: ["content.card-never-fired"],
+  needs:
+    "the fire census of the game as it stands, run before the gate: `pnpm sim:coverage --game <game> --out runs/<game>/lab/coverage.json`; a card, relic or habit that by design never fires is named, with why, in the plan's `unfired` (`yard/games/<game>/bible/plan.ts`).",
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
     const file = censusPath(runsOf(ctx), ctx.gameId);

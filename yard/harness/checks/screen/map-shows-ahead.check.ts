@@ -92,6 +92,8 @@ const check: Check = {
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.map-next-row-only", "screen.map-kind-unsaid"],
+  needs:
+    "a run travelled on a map of branching paths declares the act's map in its run layer (`RunLayer.map`, `yard/packages/shell/src/game.ts`: every stop with its kind, every path, the kinds' words, where the player stands) and draws it with the shell's `RunMap` (`yard/packages/shell/src/ui/RunMap.tsx`) or with its `data-stop`, `data-stop-kind` and `data-path` attributes; a map drawn without them is not read, and its golden rule goes unchecked.",
   reads: ["facts"],
   async run(_game, ctx): Promise<Verdict> {
     const got = await openFacts(ctx);

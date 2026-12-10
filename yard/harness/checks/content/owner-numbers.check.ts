@@ -121,6 +121,8 @@ const check: Check = {
   cls: "gate",
   stages: ["A1", "A3", "A4", "F3"],
   plants: ["content.owner-number-unmarked"],
+  needs:
+    "each kept owner's number of the game's own is named, by its row's id or the owner's own words, in a dated comment where the value is built and again in a test that holds it.",
   async run(_game, ctx): Promise<Verdict> {
     const { rows } = parseRows(JSON.parse(readFileSync(join(ctx.root, "harness", "ledger", "rows.json"), "utf8")));
     const mine = ownerNumbers(rows, ctx.gameId, check.id);

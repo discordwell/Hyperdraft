@@ -87,6 +87,8 @@ const check: Check = {
   cls: "gate",
   stages: ["A6", "A7", "F3"],
   plants: ["balance.cut-ungrounded"],
+  needs:
+    "every change kept is a line of `run/changes.tsv` (tab-separated, under a header row of its column names): `at`, `stage`, `path`, `before`, `after`, `target` (the check or band it moves toward), `cause`, `probe` (the override on paired dev seeds that tried it first), `rung` (`reference`), `confirm` (the paired-seed difference with its interval, as `<difference> [<low>, <high>]`, the interval excluding zero), `power` (`up`, `down` or `none`), `effect` (`eases` or `hardens`) and `why`; a cut (`power` down) also gives `grounds`: `growth-failed`, `infinite` or `rarity-spread`.",
   async run(_game, ctx): Promise<Verdict> {
     const runs = ctx.runs ?? join(ctx.root, "runs");
     const file = join(runs, ctx.gameId, "changes.tsv");

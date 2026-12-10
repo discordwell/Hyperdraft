@@ -90,6 +90,21 @@ describe("every brief of every stage", () => {
     expect(numbersIn(fight.text)).not.toContain(String(TARGETS["screen.words-at-rest-fight"].value));
   });
 
+  // The HN check (2026-12-10): the proposal gate read eleven columns of `run/changes.tsv` that no brief named, and a game
+  // that drew its map without the shell's attributes left the golden rule of a branching map unchecked. A check says what
+  // it reads of the game's work (`Check.needs`), and every brief of every stage it gates says it.
+  it("says what each of its stage's checks reads that the game's work makes", () => {
+    let said = 0;
+    for (const g of STAGES)
+      for (const c of (index.checks[g.id] ?? []).filter((x) => typeof x.needs === "string"))
+        for (const b of briefs.filter((x) => x.where.startsWith(`${g.id} `))) {
+          expect(b.text.replace(/\s+/g, " "), `${b.where} ${c.id}`).toContain(`\`${c.id}\`: ${c.needs!.replaceAll("<game>", "four-dollars")}`);
+          said++;
+        }
+    for (const id of ["balance.proposal-gate", "screen.map-shows-ahead", "screen.intro-pictured", "content.fire-census"]) expect(Object.values(index.checks).flat().find((c) => c.id === id)?.needs, id).toEqual(expect.any(String));
+    expect(said).toBeGreaterThan(0);
+  });
+
   it("names the ledger rows bound to its stage by a check or an edge", () => {
     // A row of another game is in no brief of this one (the third game's first check-held rows, 2026-12-10: the test
     // asked the first game's briefs for them, and every stage end's loop failed on it).
