@@ -400,6 +400,12 @@ async function yourPlayOf(m: Manifest | null, since: string | null, folders: rea
   }
 }
 
+/** The maintainer's part for the telling: each speaker the cast does not name, by the workshop's id, as the page shows them. */
+function speakersOf(t: StoryHead["told"]): StopData["maintainer"] {
+  if ("missing" in t || t.speakers.length === 0) return [];
+  return [{ title: `The telling: ${t.speakers.length} speakers the cast does not name`, lines: t.speakers.map((x) => `${x.id}: "${x.shown}", ${x.from}, first in ${x.first}.`) }];
+}
+
 /** The maintainer's part: the run ids, files, builds and target ids the owner's parts leave out. */
 function maintainerOf(play: StopData["yourPlay"]): StopData["maintainer"] {
   if ("missing" in play) return [];
@@ -530,7 +536,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     marks: i.marks && registry !== null ? marksOf(rows, registry) : null,
     lateNotes: { total: states.length, red: states.filter((x) => x.state === "red").map((x) => x.row.id) },
     yourPlay,
-    maintainer: maintainerOf(yourPlay),
+    maintainer: [...maintainerOf(yourPlay), ...speakersOf(story.head.told)],
     backs: ownerBacks(readJournal(i.dir))
       .filter((b) => b.at >= since)
       .map((b) => ({ at: b.at, to: b.to, keep: b.keep, notes: b.notes, following: b.stages.filter((x) => x.how === "following").map((x) => x.id) })),

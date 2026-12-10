@@ -275,14 +275,14 @@ function onePage(d: StopData): string {
 }
 
 /**
- * The story as a run tells it, every line with who says it, as plain text the owner writes over (BRIEF 5.22). A line
- * whose speaker the cast does not name is said under it, never inside it.
+ * The story as a run tells it, every line with who says it, as plain text the owner writes over (BRIEF 5.22). A speaker
+ * the game gives no name is shown by where they first speak; their workshop ids are in the maintainer's part.
  */
 function told(d: StopData): string {
   const t = d.story.told;
   if ("missing" in t) return section("told", "The story, as it is told", `<p class="muted">${esc(t.missing)}</p>`);
   const rows = Math.min(40, t.text.split("\n").length + 1);
-  const unnamed = t.unnamed.length ? `<p class="missing">Not shown with a name: ${esc(t.unnamed.join("; "))}.</p>` : "";
+  const unnamed = t.speakers.some((x) => x.from === "where they speak") ? '<p class="muted">A speaker the game gives no name is shown by where they first speak.</p>' : "";
   return section(
     "told",
     "The story, as it is told",

@@ -63,7 +63,7 @@ describe("the story told plainly", () => {
       "  The wick takes.",
       "Act Two: The Tower",
       "The Tower Door",
-      "  Someone: Nobody comes up here.",
+      "  A voice: Nobody comes up here.",
       "How it ends",
       "Lit",
       "  The lamp burns all night.",
@@ -77,8 +77,8 @@ describe("the story told plainly", () => {
     for (const w of [...scenes.flatMap((s) => [s.key, s.slot, s.group ?? "k-"]), ...cast.map((p) => p.id), "narrator", "spine", "pool", "seam", "bible", "act-card", "p-stranger"]) expect(t.text, w).not.toContain(w);
   });
 
-  it("says apart a line whose speaker the cast does not name", () => {
-    expect(t.unnamed).toEqual(['"Nobody comes up here." is said by "p-stranger", whom the cast does not name']);
+  it("shows a speaker the game gives no name by where they first speak, the id kept for the maintainer", () => {
+    expect(t.speakers).toEqual([{ id: "p-stranger", shown: "A voice", from: "where they speak", first: "The Tower Door" }]);
   });
 });
 
@@ -109,7 +109,8 @@ describe("on the stop page", () => {
       expect(told).toMatch(/<textarea class="told"[^>]*>The Lamp\n/);
       expect(told).toContain("  Ida, as it opens: Will you light it? (your words)");
       expect(told).toContain(`Every line in the order a run plays it, ${every.length} in all.`);
-      expect(told).toContain("Not shown with a name: &quot;Nobody comes up here.&quot; is said by &quot;p-stranger&quot;");
+      expect(told).toContain("A speaker the game gives no name is shown by where they first speak.");
+      expect(told).not.toContain("p-stranger");
     }
   });
 

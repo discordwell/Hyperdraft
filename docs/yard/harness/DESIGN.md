@@ -236,8 +236,10 @@ the words you're using so I can iterate on it"): the hook, each act under its
 card's words, every line in the order a run plays it with who says it, and
 each ending, as plain text he writes over, read from the game's bible and the
 lines he worded (`bible/owner-words.json`), in the game's own words and with
-nothing of the workshop; a line whose speaker the cast does not name is said
-under it. A game with no lines yet says so in one sentence. A part a game
+nothing of the workshop; a speaker the cast does not name is shown by the
+words the game gives them (a line's own words for its speaker, the scene's
+words over their picture, the game's name for them), else by where they first
+speak, and their workshop ids are in the maintainer's part. A game with no lines yet says so in one sentence. A part a game
 lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |
