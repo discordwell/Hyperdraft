@@ -28,3 +28,4 @@ Progress log. Continue from the last entry.
 4. RunState.back (live send-back), set by sendBack, cleared when every stage it moved is done; derived from the
    journal for a state written before it. backSection reads it; reopen/stepBack keep a following stage following.
 - 2026-12-10: committed 09941683f (lanes per game, adopt, scratch, check verdicts outside the lane); game-lanes.test.ts 7 pass; briefs 75 pass. Next: lanes-run test texts, item 4, DESIGN, scratch CLI test.
+- merged origin/yard-trunk (b10507d21: the trunk's own scoped-rows briefs test taken over mine). Committed DESIGN (fee9ac4cf).

@@ -40,6 +40,10 @@ export function ensureLane(repo: string, game: string, lane: Lane, o: { readonly
     const free = L.spares(repo).filter((s) => existsSync(s.worktree));
     const spare = free.find((s) => s.lane === lane) ?? free[0];
     if (spare !== undefined) {
+      // A spare holds another lane's cones: it takes this lane's (the graphics lane adds the game's art run) before it
+      // is the game's, so a spare that cannot stays a spare.
+      const fit = setLaneCones(spare.worktree, conesOf(game, lane), o.volume ? { volume: o.volume } : {});
+      if (!fit.ok) return { fault: { code: "lane.disk", path: `${game}:${lane}`, message: `${game}'s ${lane} lane, taken from the spares, cannot check out what it needs: ${fit.lines.join("; ")}` } };
       const record: L.Free = { state: "free", lane, game, worktree: spare.worktree, last: null };
       L.writeJson(L.recordPath(repo, game, lane), record);
       rmSync(L.sparePath(repo, spare.name), { force: true });
@@ -63,9 +67,6 @@ export function ensureLane(repo: string, game: string, lane: Lane, o: { readonly
   const lines: string[] = [];
   const wt = got.record.worktree;
   if (got.how === "spare") {
-    // A spare holds another lane's cones: it takes this lane's (the graphics lane adds the game's art run).
-    const fit = setLaneCones(wt, conesOf(game, lane), o.volume ? { volume: o.volume } : {});
-    if (!fit.ok) return { record: got.record, lines, fault: { code: "lane.disk", path: `${game}:${lane}`, message: `${game}'s ${lane} lane, taken from the spares, cannot check out what it needs: ${fit.lines.join("; ")}` } };
     lines.push(`${game}'s ${lane} lane is the spare that was the shared ${got.was!.lane} lane (${wt})`);
   } else if (got.how !== "had") lines.push(`${game}'s ${lane} lane is made: ${bytesText(duBytes(wt))} checked out, sparse (${conesOf(game, lane).join(", ")}) (${wt})`);
   const installed = L.installIfStale(c, wt, `${game} ${lane}`);
