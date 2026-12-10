@@ -77,3 +77,20 @@ Progress log. Newest at the bottom.
 - Band at A6, F3; target map.route-gain (owner, value 0: shown above nothing, wins or health); LIMITS map.route-seeds
   100; row B5.27-route-matters; plant content.route-idle. sim:route-gain writes runs/<game>/lab/route-gain.json.
 - Test plays the sim's measure in-process: hurt fixture passes, stub-map as it is fails (100% vs 100%, gain 0).
+
+## Item 1, the dealing gaps closed (c17ed3eda)
+
+- StopKindDef.dealt "entered", MapRules.caseRows and follows, MapState.dealt. Still missing: a count of a kind per
+  floor (hard rooms "three an act"): named in the report with what would close it.
+
+## Merge of the trunk (753bfcbe2)
+
+- rows.json conflict: both sides appended; the trunk's rows whole, mine (B5.27-map-made, B5.27-route-matters) after.
+- After it, `pnpm typecheck` fails in games/delve/client (table.tsx names the course op `follow`, which delve's T4 r3
+  removed): the trunk's own, my diff to games/delve against the trunk is empty.
+
+## The lane's reading (seeds 1-6, new measure, after the hand attribution fix)
+
+- Drive Home pool-fed at every seed (alone 2.01-2.12; hands pooled 2.33-2.65; 9 of 24 to 23 of 96 hands); the four
+  spikes self-starting at every seed; Topple dead; Burst rides or dead by its multiplies reading (not filler).
+- Old measure on the same tree: seed 1 2.20 arranged, seed 2 1.56 arranged, seed 3 3.61 self-starting.
