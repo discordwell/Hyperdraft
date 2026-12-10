@@ -51,6 +51,11 @@ Each with a test, red before and green after:
 5. **`yard balance` printed the maintainer's text, and the session gives the owner what it prints** (fd105f1ef). Each
    run's id and build, the targets' ids, the folders read, and the ledger's dagger on a target's line were in the
    owner's text. They print only with `--ids` now (`harness/stop/test/balance.test.ts`).
+6. **END TURN's words in clear ink were read as said** (cbc5fa075). My break 2: the words left in the page with their
+   ink made transparent, the play disc alone seen, passed every screen check: the walker counted any run in a control
+   as its words, and the contrast check reads no ink under full strength. A run in clear ink, or ink nearly clear, is
+   no longer said, and `screen.unsaid-control` stops it (`packages/shell/gfx/input/dress.spec.ts`, in the browser at
+   both sizes, red before).
 
 ## 1. The map
 
@@ -130,7 +135,32 @@ where every cost of a route lands on the route itself.
 
 ## 4. The frame
 
-PENDING-FRAME
+**The fixture in a real browser.** `pnpm gfx --game stub-frame`: green, 33 frames at five sizes, 0 failing, 26 of 26
+plants of the walker shown (75 s). `pnpm gfx:input --game stub-frame`: 41 passed, B's four dress specs among them (at
+1024 by 768 and 1440 by 900, dressed loudly it passes `screen.dress`, one step past it fails on each step). T7's
+checks on its facts: `screen.dress`, clipping, glyphs, contrast, text size, truth, words at rest, intro pictured, each
+pass on 165 pages. I read the photographs: the host's face ringed at the bar's left, "214 watching", "1 liked", "0
+kept" (the engine's relics), the act as the chapter, the Route line of three parts under the bar, every page in a
+rounded window on a pale page, the foe's line at the stage's top clear of its intent, END TURN under a play disc; the
+intro's three screens drawn in the window, picture over its line, SKIP and CONTINUE under them. The one scene drawn in
+the window is the intro's: no client draws a row's scene (`harness-HP.md`, Not built).
+
+**My own breaks**, each a temporary game of its own (`yard/games/zz-check-1` to `-5`, never committed, removed), the
+fixture's dress broken one way, through `pnpm gfx` and T7's checks on the facts:
+
+| Break | Stopped by |
+|---|---|
+| 1. A dress item that is no button but is drawn as one: a hand over it, a control's fill and frame ("Share") | `screen.dress` (`screen.dress-pressable`: the pointer turns to a hand over it), 145 pages |
+| 2. END TURN's words left in the page in clear ink, its play disc alone seen | nothing: every screen check passed. Fixed (defect 6); now `screen.dress` (`screen.unsaid-control`) |
+| 3. The line said over the stage moved onto the hand and END TURN | `screen.dress` (`screen.caption-over`: covers card 3, 6, 10 and their play controls), 90 pages |
+| 4. The window shrunk to 40% of the box, the stage and pages drawn in it | `pnpm gfx` red (the Fence's cards and LEAVE stand off the window), `screen.clipping`, `screen.pending-choice` (the hand covered during a choice), `screen.dress` (the caption over both plates) |
+| 5. END TURN's words in the ink of its own fill | `screen.text-contrast` ("END TURN" at 1:1), 85 pages |
+
+What is not held: a window that shrinks the stage's figures while every word, card and control still fits. No check
+reads a figure's height on the stage (at 40% the figures stood a few pixels tall, and only the rest of the page's
+faults stopped it).
+
+**Every existing game's loops.** PENDING-LOOPS
 
 ## 5. Scenes
 
@@ -179,7 +209,40 @@ read by no check.
 
 ## 7. The new checks
 
-PENDING-CHECKS
+Every plant of the checks HP added or changed, run through the registry against its check, not by the builders'
+tests (`check/plants/plants.ts`):
+
+| Check | Plant | Verdict |
+|---|---|---|
+| `content.map-made` | `content.map-cannot-be-met` | fail (map-fault, no-choice, kind-rare) |
+| `content.map-made` | `content.map-kind-never-met` | passed on the map fixture before defect 3; fail after |
+| `content.route-gain` | `content.route-idle` | fail |
+| `screen.dress` | `screen.dress-pressable`, `dress-uncounted`, `caption-over`, `unsaid-end-turn` | fail, each on its own code |
+| `engine.promise-examples` | `engine.promise-unshown` | fail |
+| `engine.text-from-data` | `engine.card-text-authored` | fail |
+| `bold.spike-proved` | `bold.self-starting-scaler`, `bold.starts-on-some-hands` | fail (self-starting; pool-fed) |
+| `art.screens` | `art.busy-scene`, `art.scene-no-line` | fail, on my own painted scenes (section 5); through the registry on the stub they read nothing, the stub having no art |
+
+Each run on the first game, the fixtures and the live games (`pnpm yard check --check <id> --game <id>`, verdicts to
+scratch):
+
+| | four-dollars | stub | stub-map | stub-frame | delve | beast |
+|---|---|---|---|---|---|---|
+| `content.map-made` | pass, no map | pass, no map | pass, 500 maps | pass, no map | pass, no map | pass, no map yet |
+| `engine.promise-examples` | blind | blind | blind | blind | pass, 27 promises | blind (no plan yet) |
+| `engine.text-from-data` | pass, 208 | pass, 7 | pass, 7 | pass, 7 | pass, 40 | pass, 7 |
+| `content.route-gain` | pass, no map | pass, no map | fail, no result | pass, no map | pass, no map | pass, no map yet |
+| `screen.dress` | PENDING | PENDING | PENDING | pass, 165 pages | PENDING | no client yet |
+
+A blind gate blocks. `engine.promise-examples` reads blind on a game with no plan (`bible/plan.ts`), which the first
+game, the fixtures and the beast (before T4 writes one) are; none of them runs T4, A1 or A3 again.
+
+Would any stop a stage a live game has passed? No. The second game has passed T4, and the one new gate there,
+`engine.promise-examples`, passes it (27 promises, each named by a test); `content.map-made` asks nothing of a run with
+no map. Every other new or changed gate sits at a stage neither game has passed: `screen.dress` (T7 on), `art.screens`
+with scenes (T7, G1, G3, F1), `engine.text-from-data` (A1, A3), `bold.spike-proved` with pool-fed (A3, A6),
+`content.route-gain` (A6, F3). The second game's A3 will fail `bold.spike-proved` on Drive Home (pool-fed), and the
+beast's T7 `art.screens` on its Act 1 close at 1024; both are right, by the owner's words they hold.
 
 ## 8. The first game
 
@@ -187,7 +250,29 @@ PENDING-FIRST
 
 ## 9. The live games (read only)
 
-PENDING-LIVE
+The beast runs T3 round 2 (its gameplay lane); the second game runs T5 round 6. Their next briefs, generated from
+copies of their runs (taken at the check's start) by the trunk's harness (d1fa4c423, a scratch copy) and by this
+merge (`pnpm yard brief <stage> --game <id> --runs <copy>`), compared line by line:
+
+| Stage | The beast gains | The second game gains |
+|---|---|---|
+| T3 (a round after this one) | L26 held by `engine.promise-examples` (no longer told with the owner's quote); L42 no longer told (the core's default); LN21's new line | L26 held; L42 no longer told |
+| T4 | gates `content.map-made` and `engine.promise-examples`, each with what it reads; rows B5.27-map-made and L26; LN21 | the same gates and rows (passed already) |
+| T7 | gate `screen.dress` and row L61-dress; `art.screens` says it reads scenes beside the screens; LN21 | `screen.dress`, L61-dress, the scenes line |
+| A1, A3 | gates `content.map-made`, `engine.promise-examples`, `engine.text-from-data`; rows B5.27-map-made, L26, L52 | the same |
+| A4, F1, F6 | `content.map-made` | the same |
+| A6, F3 | band `content.route-gain`, row B5.27-route-matters | the same |
+| G1 | `art.screens`' scenes line | the same |
+| G2, G4 | `screen.dress`, L61-dress | the same |
+
+The running stages keep their briefs. What the session does by hand at the merge is in `harness-HP.md`'s commands:
+the three answers, two late notes for the beast (its T3: hard rooms from row 7, or the map breaks; its T7: record the
+scenes' readings) and the optional `LN24-controls` binding. Each was run twice on copies of the live runs and the
+ledger: the second run changes nothing (the late notes only after defect 4).
+
+Open to the harness and not answered by HP, all filed while it ran: the beast's T3-caged, T3-zero-say, T3-card-mech
+and T3-routes-shape (committed on the trunk at 28d3a70fa), and the second game's T5-chassis-words-r6,
+T5-moves-first-turn and LN70-holder (in the trunk checkout's working tree, not yet committed).
 
 ## Runs at the end
 
