@@ -31,16 +31,15 @@ export type Scaler = {
 };
 
 /**
- * What a module states of one of its cards (the contract member the scaling measure asks for, `scales`): the counts the
- * card's effect grows with, each in the module's words, or none. The engine has no such member yet; until it does, a
- * statement comes from the game's defining module where it carries one, or from a stand-in handed to the tool.
+ * What a module states of one of its cards (the contract member `Mechanic.scales`): the counts the card's effect grows
+ * with, each in the module's words, or none. It comes from the game's defining module, or from a stand-in handed to the
+ * tool (`--scales`) for a module that states none yet.
  */
-export type ModuleScales = (game: Game, card: CardDef) => readonly string[];
+export type ModuleScales = NonNullable<Mechanic["scales"]>;
 
-/** A module's statement, where the game's defining module carries the member. */
+/** A module's statement, where the game's defining module states one. */
 export function moduleScalesOf(game: Game): ModuleScales | null {
-  const m = game.rules.mechanics.defining as Mechanic & { readonly scales?: unknown };
-  return typeof m.scales === "function" ? (m.scales as ModuleScales) : null;
+  return game.rules.mechanics.defining.scales ?? null;
 }
 
 /** The name of a core count: its kind, and the status, the pile or the filter it narrows to. */
