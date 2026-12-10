@@ -5,7 +5,7 @@ four at its slice's gate and two at its story stage. HL answers them for every g
 folders. HL-A built the research tools, the research checks, late notes as ledger rows, the references record, lanes
 with their packages and asks to the owner (`harness-HL-a.md`). HL-B built the shell's four fixes, the cold read's
 clipped plant and the play server's banner (`harness-HL-b.md`). The checker merged both on `yard-hl-a`, broke each
-item, and fixed three defects, each with a test that fails without its fix (`harness-HL-check.md`).
+item, and fixed four defects, each with a test that fails without its fix (`harness-HL-check.md`).
 
 ## The asks
 
@@ -31,7 +31,7 @@ Each line is the answer the ask will carry, then the commits.
 |---|---|---|
 | `T7-tip-on-open` | A tooltip's wait starts when the mouse moves, so a page that changes under a still mouse opens none; keyboard focus and a long press open one as before. | `f0b8c6605` |
 | `T7-rest-walk` | The page reports rest only once every figure stands in its place with its plate, health and intent shown, at most 2.5 s after the last cue, and a foe coming home from its blow walks straight to its new place. | `c4ce18753`, `1fad491ec` |
-| `T7-wide-card-words` | A face wider than 3 by 4 keeps the picture window a one-block face of its height has, so its words get its width and are drawn no smaller than a one-block face's. | `965f12823` |
+| `T7-wide-card-words` | A face wider than 3 by 4 keeps the picture window a one-block face of its height has, so its words get its width and are drawn no smaller than a one-block face's; on delve's hall-8-row the laid Mattock draws 16 px where it drew 11. | `965f12823`, `9f463d264` |
 | `T7-names-card-size` | With Names on, a glyph's name on a card face is at least 11 design px, and a face where names under the glyphs fit at no size writes each name after its glyph; `screen.text-size` does not read a frame with Names on yet. | `965f12823` |
 | `T2-title-plant` | The no-game test reads the title it plants from the game's manifest, so a game's title changes in one place. | `219b47dc9` |
 | `T2-intro-pictures` | Not built: the shell's Intro still holds lines only. | none |
@@ -47,11 +47,13 @@ Each line is the answer the ask will carry, then the commits.
 - **The play server's banner** (`01d3f5a7b`). A copied shell build is served as the game its `save-format.json`
   names, not as the first game. A build naming a game the checkout lacks is refused.
 - **Asks to the owner** (`e1a7cd0d5`), built for `T1-notice`, for any game.
-- **Three defects the check found** (`harness-HL-check.md`):
+- **Four defects the check found** (`harness-HL-check.md`):
   - `2884fe1b6`: the entries check passed an unsettled entry written "SCP 096" or "SCP–096".
   - `904356402`: `stage lanes --install` said "kept" for a lane whose shell package had lost its `node_modules`.
   - `5e8a0ba92`: `yard note` wrote a note to late-notes.md, then refused its holder, so running stages read a note
     with no row and the corrected command wrote it twice.
+  - `9f463d264`: the wide card spec compared a wide face only with one-block faces of its own height, so on delve,
+    whose laid Mattock is shorter than its one-block faces, it passed with the fix taken out.
 
 ## Not built
 

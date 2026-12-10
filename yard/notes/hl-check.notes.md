@@ -100,3 +100,8 @@ The checker's running notes for harness unit HL (builders A on `yard-hl-a`, B on
   - play server: a copied stub build "opens Stub", a copied delve build "opens The King Below"; a build with no
     save-format.json in a folder that names no game "opens Her Mark" (the first game's build names none, by design); a
     build naming a game the checkout lacks is refused, with a stack trace (a nit).
+- Item 7, model readers (83 calls in all): delve's scratch lane (facts 52 frames, --panel 4): clipped "Night king.
+  Ground sends. Things pull."; seated claude-opus, codex, claude-sonnet, claude-haiku, none replaced. The stub (31
+  frames, --panel 3): "Shell's proof. Scaffold's pack. Drawn hero."; seated claude-opus, codex, claude-sonnet. With
+  the first game's three: ten answers to the plant, every one "nobody says it this way"; none failed it for an
+  unknown word. Reports filled (items 6 and 7).
