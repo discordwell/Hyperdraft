@@ -6,6 +6,8 @@
 //     refused at its gate on an ask to its lane written two stages earlier, which no stage had been told to close.
 //   - The launch. A stage's briefs list the open asks it must close (generate.ts), so its end does not surprise it.
 //   - STATUS.md. An ask addressed to the harness never blocks a game's stage; the open ones are listed there.
+//   - The stop page. An ask addressed to the owner is a choice only the owner makes (the third game's licence notice,
+//     T1-notice, 2026-12-10): it blocks no stage, and the next stop page shows it among its questions, with its default.
 //
 // `yard ask` (harness/cmd/ask.ts) names the stage that must close an ask, and answers or declines one; each act is a
 // journal row. A line is rewritten in place, every other line kept byte for byte.
@@ -18,7 +20,7 @@ export type AskStatus = "open" | "closed" | "declined";
 export type Ask = {
   readonly id: string;
   readonly from: string;
-  /** The lane addressed: gameplay, graphics, words or harness. */
+  /** The lane addressed (gameplay, graphics, words or harness), or the owner (`OWNER`): a choice that is the owner's. */
   readonly to: string;
   readonly what: string;
   /** The file the ask is about, from the repository's root, when one is known: the shell's file a game's stage found
@@ -27,6 +29,8 @@ export type Ask = {
   readonly status: AskStatus;
   /** The stage that must close it, once one is named; until then it blocks no gate. */
   readonly stage?: string;
+  /** For an ask to the owner: what the run does if the owner says nothing, as a stop page's question says it. */
+  readonly default?: string;
   /** Who answered or declined it, how, and when. */
   readonly by?: string;
   readonly how?: string;
@@ -47,7 +51,7 @@ export function parseAsk(line: string): Ask | null {
   // Anything but closed or declined is open, as the gate has always read it (a hand-written "answered" stays open).
   const status: AskStatus = o["status"] === "closed" || o["status"] === "declined" ? o["status"] : "open";
   const str = (k: string) => (typeof o[k] === "string" ? { [k]: o[k] as string } : {});
-  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("path"), ...str("stage"), ...str("by"), ...str("how"), ...str("at") };
+  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("path"), ...str("stage"), ...str("default"), ...str("by"), ...str("how"), ...str("at") };
 }
 
 /** Every ask of a run, in file order. */
@@ -68,8 +72,14 @@ export const blockingAsks = (asks: readonly Ask[], stage: string, lanes: readonl
 /** Open asks to the harness: never a game's stage's to close, so listed on STATUS.md. */
 export const harnessAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter((a) => isOpen(a) && a.to === "harness");
 
+/** Who an ask is addressed to when the choice is the owner's: no lane closes it, and a stop page asks it. */
+export const OWNER = "owner";
+
+/** Open asks to the owner: each is a question on the next stop page (stop/read.ts). */
+export const ownerAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter((a) => isOpen(a) && a.to === OWNER);
+
 /** Open asks to a game's lane that no stage has been named to close: they block nothing until one is. */
-export const unownedAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter((a) => isOpen(a) && a.to !== "harness" && a.stage === undefined);
+export const unownedAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter((a) => isOpen(a) && a.to !== "harness" && a.to !== OWNER && a.stage === undefined);
 
 /** The line a gate, a brief or a page prints for an ask: its id, its lane, and its own words. */
 export const askLine = (a: Ask): string => `${a.id} (to ${a.to}${a.stage ? `, for ${a.stage}` : ""}${a.path ? `, about ${a.path}` : ""}): ${a.what}`;

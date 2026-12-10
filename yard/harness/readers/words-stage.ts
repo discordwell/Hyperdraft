@@ -120,10 +120,14 @@ export type WordsReader = ModelReader | ScriptedWords;
 const words = (s: string): number => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
 const said = (a: { say: string; meaning: string; needed?: string }): Answer => ({ say: a.say, meaning: a.meaning, needed: a.needed ?? "yes", instead: "", means: "", unknown: "", lost: "" });
 
-/** Rules a careful cold reader keeps, by words alone: the owner's line, the workshop's words and a speech too long fail. */
+/**
+ * Rules a careful cold reader keeps, by words alone: the owner's line, the clipped line, the workshop's words and a
+ * speech too long fail.
+ */
 function byRules(route: Route, i: number): Answer {
   const t = route.lines[i]!.text;
   if (t.includes(OWNER_LINE)) return said({ say: "wording", meaning: "partly" });
+  if (route.lines[i]!.key === "plant:clipped") return said({ say: "wording", meaning: "clear" });
   if (t.toLowerCase().includes(WORKSHOP_WORDS)) return said({ say: "wording", meaning: "lost", needed: "no" });
   if (words(t) >= LONG_SPEECH) return said({ say: "much", meaning: "clear" });
   return said({ say: "yes", meaning: "clear" });
@@ -166,7 +170,7 @@ export function knownGood(): readonly CalLine[] {
   });
 }
 
-/** The calibration lines of a route: its three plants, then the known-good lines. */
+/** The calibration lines of a route: its plants, then the known-good lines. */
 export const calLinesOf = (route: Route): readonly CalLine[] => [...plantsOn(route, referenceRoute()), ...knownGood()];
 
 /** The calibration's run: the calibration lines and what precedes each, so a reader is calibrated again when they change. */
@@ -174,6 +178,12 @@ export const calRunOf = (cal: readonly CalLine[]): string => createHash("sha256"
 
 function gradeCal(c: CalLine, a: Answer | { readonly none: string }): CalibrationFrame {
   if ("none" in a) return { name: c.name, expect: c.expect, got: "no answer", why: a.none };
+  // Graded on the first question alone: failing it for its meaning is not hearing how it is said.
+  // Its why keeps the reader's own words: what it took the line to mean, and what a person would say instead.
+  if (c.on === "say") {
+    const own = [`meaning ${a["meaning"] ?? "not answered"}: ${(a["means"] ?? "").trim()}`, `a person would say: ${(a["instead"] ?? "").trim()}`].join("; ");
+    return { name: c.name, expect: c.expect, got: a["say"] === "yes" ? "reads" : "does not read", why: `${a["say"] === "yes" ? "it said a person would say it" : a["say"] === "much" ? "far more than anyone would say here at once" : "nobody says it this way"}; ${own}` };
+  }
   const g = gradeLine(c.route, c.at, a);
   return { name: c.name, expect: c.expect, got: g.reads ? "reads" : "does not read", why: g.why };
 }
@@ -186,7 +196,7 @@ function calibrationOf(r: WordsReader, cal: readonly CalLine[], answers: readonl
 }
 
 const distrust = (c: Pick<Calibration, "frames">): string =>
-  c.frames.filter((x) => x.got !== x.expect).map((x) => (x.got === "no answer" ? `gave no answer on ${x.name} (${x.why})` : x.expect === "does not read" ? `passed the plant ${x.name}` : `failed ${x.name} (${x.why})`)).join("; ");
+  c.frames.filter((x) => x.got !== x.expect).map((x) => (x.got === "no answer" ? `gave no answer on ${x.name} (${x.why})` : x.expect === "does not read" ? `passed the plant ${x.name} (${x.why})` : `failed ${x.name} (${x.why})`)).join("; ");
 
 // ---- the stage ------------------------------------------------------------------------------------------------------
 

@@ -19,7 +19,7 @@ import unread from "../../plants/words/cold-read-unread.plant.ts";
 import type { Answer } from "../types.ts";
 import { KNOWN_GOOD, SCRIPTED_WORDS, SCRIPTED_WORDS_POOL, calLinesOf, knownGood, referenceRoute, sampleOf, wordsStage } from "../words-stage.ts";
 import type { Route, Said } from "../words.ts";
-import { AS_NAME, LONG_SPEECH, OWNER_LINE, SOMEONE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, gradeLine, gradeWords, lineKey, namesOf, pagesRoute, plantsOn, ruleFault, screensRoute, shownBefore, speechLength, unknownTerms } from "../words.ts";
+import { AS_NAME, LONG_SPEECH, OWNER_LINE, SOMEONE, WORDS_QUESTION, WORKSHOP_WORDS, askOf, beforeOf, clippedOn, gradeLine, gradeWords, lineKey, namesOf, pagesRoute, plantsOn, ruleFault, screensRoute, shownBefore, speechLength, unknownTerms } from "../words.ts";
 import { readVoice, refuseOnControls } from "../voice.ts";
 
 let t: TestRoot;
@@ -128,11 +128,11 @@ describe("the question", () => {
     expect(gradeWords(a("yes", "partly", "yes")).reads).toBe(false);
   });
 
-  it("lays the owner's line where the first story line stands, the workshop's words on the first button, and a speech of the route's own lines", () => {
+  it("lays the clipped line after the story it is made of, the workshop's words on the first button, and a speech of the route's own lines", () => {
     const r = screensRoute("g", SCREENS);
-    const [owner, workshop, long] = plantsOn(r, referenceRoute());
-    expect(owner!.route.lines[owner!.at]!.text).toBe(OWNER_LINE);
-    expect(owner!.route.lines[owner!.at]!.shown).toEqual(r.lines[2]!.shown);
+    const [clipped, workshop, long] = plantsOn(r, referenceRoute());
+    expect(clipped!.route.lines[clipped!.at]!.text).toBe("Ida Pruitt. Read Sloane. Two fellas.");
+    expect(clipped!.on).toBe("say");
     expect(workshop!.route.lines[workshop!.at]!.text).toContain(WORKSHOP_WORDS);
     // The route's own story is shorter than the speech, so it is laid on the reference's route, of its lines.
     const speech = long!.route.lines[long!.at]!;
@@ -163,12 +163,38 @@ describe("the question", () => {
     expect(plantsOn(named, referenceRoute())[2]!.route.lines[long.at]!.by).toBe("Wren");
   });
 
-  it("borrows the reference's lines for each plant a game too small to calibrate on cannot hold", () => {
+  it("borrows the reference's lines for each plant a game too small to calibrate on cannot hold, and lays no owner's line on it", () => {
     const none: Route = { game: "g", lines: [], from: [], blind: [] };
     const plants = plantsOn(none, referenceRoute());
     expect(plants.map((p) => p.route.game)).toEqual(["reference", "reference", "reference"]);
-    expect(plants.map((p) => p.name)).toEqual([`the owner's line, of the reference's lines`, `the workshop's words on a button, of the reference's lines`, expect.stringMatching(/^a speech of \d+ words in one mouth, of the reference's lines$/)]);
+    expect(plants.map((p) => p.name)).toEqual([expect.stringMatching(/^the clipped line ".+", of the reference's lines$/), `the workshop's words on a button, of the reference's lines`, expect.stringMatching(/^a speech of \d+ words in one mouth, of the reference's lines$/)]);
     for (const p of plants) expect(p.route.lines[p.at]!.text).not.toBe("");
+  });
+
+  // The HI check, finding 6 (2026-12-10): on the second game's route every reader failed the owner's line only because
+  // "carbon" and "Dot" are not known there, and each said a person would say it; so the plant tested no reader's ear.
+  it("lays the owner's line as it was on a route that shows its name, and on no other", () => {
+    const ref = referenceRoute();
+    const [owner, clipped] = plantsOn(ref, ref);
+    expect([owner!.name, owner!.route.lines[owner!.at]!.text]).toEqual(["the owner's line", OWNER_LINE]);
+    expect(owner!.at).toBe(ref.lines.findIndex((l) => l.kind === "story"));
+    expect(clipped!.name).toMatch(/^the clipped line "/);
+    expect(plantsOn(screensRoute("g", SCREENS), ref).map((p) => p.name)).not.toContain("the owner's line");
+  });
+
+  it("makes the clipped line of words the route has shown before it, two to a fragment, said by the route's first speaker", () => {
+    for (const r of [screensRoute("g", SCREENS), referenceRoute()]) {
+      const c = clippedOn(r)!;
+      const laid = plantsOn(r, referenceRoute()).find((p) => p.name.startsWith("the clipped line"))!;
+      const line = laid.route.lines[laid.at]!;
+      expect(line.text).toBe(c.text);
+      expect(line.text).toMatch(/^(\p{Lu}[\p{L}'’-]* [\p{L}'’-]+\. ){2}\p{Lu}[\p{L}'’-]* [\p{L}'’-]+\.$/u);
+      const shown = shownBefore(laid.route, laid.at);
+      for (const w of line.text.replace(/\./g, "").split(" ")) expect(shown(w), `"${w}" shown before it`).toBe(true);
+      expect(line.by).toBe(r.lines.find((l) => l.kind === "story" && l.by !== null)?.by ?? null);
+    }
+    // A route whose story holds too few words to clip has none of its own.
+    expect(clippedOn({ game: "g", lines: [told("a", "Go home now.")].map((l) => l), from: [], blind: [] })).toBeNull();
   });
 
   it("reads the reference's known-good lines from its route, the period talk among them", () => {
@@ -185,7 +211,7 @@ describe("the stage", () => {
     const r = await wordsStage({ root: ctx.root, gameId: ctx.gameId, pool: SCRIPTED_WORDS_POOL, route: g });
     expect(r.trusted.map((c) => c.reader)).toEqual(SCRIPTED_WORDS.honest.map((x) => x.id));
     expect(r.replaced.map((x) => x.reader)).toEqual(["scripted-words-lenient@scripted-words-1", "scripted-words-harsh@scripted-words-1"]);
-    expect(r.replaced[0]!.why).toMatch(/passed the plant the owner's line/);
+    expect(r.replaced[0]!.why).toMatch(/^passed the plant the clipped line "[^"]+" \(it said a person would say it; meaning clear: ; a person would say: \)/);
     expect(r.replaced[1]!.why).toMatch(/failed the reference's line/);
     expect(r.code).toBe(0);
     expect(r.asked).toBe(sampleOf(g.route).length * 3);

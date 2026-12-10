@@ -181,6 +181,32 @@ describe("the stop page at the theme and at the end", () => {
     expect(part(html, "play")).toContain(`pnpm yard play --game ${f.game}<`);
   });
 
+  // The third game's licence notice (T1-notice, 2026-12-10): research filed "the choice is the owner's: carry it to stop
+  // 1" as an ask to the harness, and the page read no ask, so it reached nobody. An ask readdressed to the owner is a
+  // question, first, with its default; one still addressed to a lane or the harness is not the owner's and is not asked.
+  it("asks the owner each open ask addressed to the owner, first and with its default, and no other ask", async () => {
+    const f = at(1);
+    const asks = [
+      { id: "T1-notice", from: "words", to: "harness", what: "The repository has no licence notice for the SCP-derived text and pictures. Which version, and where does the notice go?", path: "docs/yard/x/research/licence.md", status: "open" },
+      { id: "T1-credits", from: "words", to: "graphics", what: "Credit each entry in the Credits drawer.", status: "open" },
+      { id: "T1-old", from: "words", to: "owner", what: "An old choice, answered.", status: "closed", by: "the owner", how: "said so" },
+    ];
+    writeFileSync(join(f.dir, "asks.jsonl"), `${asks.map((a) => JSON.stringify(a)).join("\n")}\n`);
+    mkdirSync(join(f.dir, "stops", "1"), { recursive: true });
+    writeFileSync(join(f.dir, "stops", "1", "questions.json"), JSON.stringify(Array.from({ length: 5 }, (_, i) => ({ ask: `Question ${i + 1}?`, default: `default ${i + 1}` }))));
+    const before = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
+    expect(before.questions.map((q) => q.ask)).toEqual(["Question 1?", "Question 2?", "Question 3?", "Question 4?", "Question 5?"]);
+    const { toOwner } = await import("../../cmd/ask.ts");
+    toOwner(f.dir, "T1-notice", hoursLater(11), "the notice waits: the game's SCP-derived files keep the licence's line in their own folders until you choose");
+    const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
+    expect(w.questions.map((q) => [q.id, q.ask.slice(0, 40)])).toEqual([["Q1", "The repository has no licence notice for"], ["Q2", "Question 1?"], ["Q3", "Question 2?"], ["Q4", "Question 3?"], ["Q5", "Question 4?"]]);
+    const html = readFileSync(w.file, "utf8");
+    expect(part(html, "questions")).toContain("Default: <b>the notice waits: the game's SCP-derived files keep the licence's line in their own folders until you choose</b>");
+    expect(part(html, "questions")).toContain("Ask T1-notice, from words, about docs/yard/x/research/licence.md.");
+    expect(part(html, "questions")).not.toContain("Credits drawer");
+    expect(part(html, "decided")).toContain("Question 5? Taken: default 5.");
+  });
+
   it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {
     const f = at(3, { stops: [] });
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 3, now: hoursLater(31), harness: HARNESS })).file, "utf8");

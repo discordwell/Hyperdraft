@@ -1,0 +1,2 @@
+# The fixture hero's own word, never a match string.
+the keeper

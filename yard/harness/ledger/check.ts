@@ -16,7 +16,7 @@ import type { Registry } from "../checks/registry.ts";
 import type { CheckClass } from "../checks/types.ts";
 import type { Limit, Target } from "../targets.ts";
 import type { LedgerRow } from "./schema.ts";
-import { baseId, parseRows, parseThen } from "./schema.ts";
+import { HARNESS_UNIT, baseId, parseRows, parseThen } from "./schema.ts";
 
 /** The owner's words and the build plan, as text. */
 export type Sources = { readonly ledger: string; readonly brief: string; readonly build: string };
@@ -54,6 +54,8 @@ export type LedgerReport = {
   readonly proseAlone: readonly LedgerRow[];
   /** Pending rows whose check is registered now, and can be bound. */
   readonly ready: readonly { readonly row: string; readonly check: string }[];
+  /** A game's rows waiting on one of its stages for a check: no stage of a game writes one, so they wait for ever. */
+  readonly stuck: readonly LedgerRow[];
   readonly quotesChecked: number;
   readonly notChecked: readonly string[];
 };
@@ -151,10 +153,13 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
   }
 
   // ---- holders (DESIGN 3.8) --------------------------------------------------------------------------------------
-  const units = input.sources === null ? null : unitsOf(input.sources.build);
-  if (units === null) notChecked.push("the units pending rows wait on (no BUILD.md given)");
-  else if (units.size === 0) fail("BUILD.md", "its waves table (section 1) names no unit");
+  const built = input.sources === null ? null : unitsOf(input.sources.build);
+  if (built === null) notChecked.push("the units pending rows wait on (no BUILD.md given)");
+  else if (built.size === 0) fail("BUILD.md", "its waves table (section 1) names no unit");
+  // Beside BUILD.md's units, a row may wait on the harness: an ask to it, which intake files (T1-census-holders).
+  const units = built === null || built.size === 0 ? built : new Set([...built, HARNESS_UNIT]);
   const ready: { row: string; check: string }[] = [];
+  const stuck: LedgerRow[] = [];
   for (const r of rows) {
     const h = r.holder;
     if (h.kind === "check") {
@@ -172,6 +177,10 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
     } else if (h.kind === "pending") {
       if (units !== null && units.size > 0 && !units.has(h.unit) && !(input.graph?.stages.has(h.unit) ?? false)) fail(r.id, `is pending on '${h.unit}', which is no unit of BUILD.md and no stage of graph.ts`);
       const then = parseThen(h.then);
+      // A game's stage writes no check (2.3: only a harness: stage writes check files), so a row waiting on one for a
+      // check waits for ever (the third game's LN6, LN9 and LN10 on T1, 2026-12-10). Listed, not failed: the live
+      // ledger holds such rows until the maintainer binds each (`yard note --bind`), and intake makes no more.
+      if (then.kind === "check" && r.scope !== "every-game" && (input.graph?.stages.has(h.unit) ?? false)) stuck.push(r);
       if (then.kind === "check" && input.registry.checks.has(then.id)) ready.push({ row: r.id, check: then.id });
     }
   }
@@ -259,6 +268,7 @@ export function ledgerCheck(input: LedgerInput): LedgerReport {
     pending: rows.filter((r) => r.holder.kind === "pending"),
     proseAlone: rows.filter((r) => r.holder.kind === "brief" && r.holder.observation === null),
     ready,
+    stuck,
     quotesChecked,
     notChecked,
   };

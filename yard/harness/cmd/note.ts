@@ -3,23 +3,40 @@
 // stage's brief carries it. The session has done the steps before: recorded the message outside git, restated it,
 // split it into rows and marked each. A note reaches a running stage without a restart.
 //
+// A note that binds is a ledger row too, held by something that outlives the stage it is placed at (T1-ln12-rows,
+// 2026-12-10). Before, `yard note` wrote late-notes.md alone, so a maintainer's note (the third game's LN12) had no row:
+// once the stage it was placed at took it, nothing held it. Now a note given a mark is written to the ledger with the
+// holder `--held` names; `--bind` writes or rebinds the row of a note already in the file, or of a part of one. A
+// note written with no holder says that it has no row and how to give it one.
+//
 //   pnpm yard note --game <id> [--by owner|maintainer] [--quote "<the owner's words about the game>"]
-//                  [--mark <mark>] [--binding kept|loose] [--placed <stage, check or path>] [--id <row id>]
-//                  "<the row, one sentence>"
+//                  [--mark <mark> [--held "<holder>" [--carry <stage>,<stage>]]] [--binding kept|loose]
+//                  [--placed <stage, check or path>] [--id <row id>] "<the row, one sentence>"
+//   pnpm yard note --game <id> --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stage>,...] ["<the rule>"]
+//                  the row of a late note (LN12), or of a part of one (LN12-licence, with its own rule), written to
+//                  the ledger or rebound there
 //   pnpm yard note --game <id> --place <row id>=<stage, check or path>   where intake or the sweep placed a row
 //   pnpm yard note --game <id> --list                                    every row, and where it stands
 //
+// --held: check:<id> | brief:<line> | observation:<what> | judge:<who reads it> | edge:<from>><to> |
+//         default:<path> | example:<what> | stop:<part> | pending:<unit> | then:<what> (harness/ledger/held.ts)
 // --runs <dir>  the runs folder (default yard/runs)    --now <iso>  the clock    --json
+// --ledger <rows.json>  --carry-file <carry.json>  another ledger and carry map (a test's)
 
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { MARKS } from "../ledger/schema.ts";
+import { openHarness } from "../checks/registry.ts";
+import { HELD_GRAMMAR, heldLine, parseHeld } from "../ledger/held.ts";
+import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
-import { appendLateNote, lateNotesFile, noteStates, placeLateNote } from "../brief/late-notes.ts";
+import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
+import { CARRY } from "../intake/carry.ts";
+import { bindRow, holderRefusal } from "../intake/apply.ts";
+import { bindingOf } from "../intake/rules.ts";
 
 export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
 
@@ -39,6 +56,11 @@ export async function main(argv: readonly string[]): Promise<number> {
       placed: { type: "string" },
       id: { type: "string" },
       place: { type: "string" },
+      bind: { type: "string" },
+      held: { type: "string" },
+      carry: { type: "string" },
+      ledger: { type: "string" },
+      "carry-file": { type: "string" },
       list: { type: "boolean" },
       runs: { type: "string" },
       now: { type: "string" },
@@ -46,7 +68,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     },
   });
   const usage = () => {
-    console.error('usage: pnpm yard note --game <id> [--by owner|maintainer] [--quote "<words>"] [--mark <mark>] [--binding kept|loose] [--placed <where>] "<the row>" | --place <id>=<where> | --list');
+    console.error('usage: pnpm yard note --game <id> [--by owner|maintainer] [--quote "<words>"] [--mark <mark> --held "<holder>" [--carry <stages>]] [--binding kept|loose] [--placed <where>] "<the row>" | --bind <row id> --held "<holder>" [--mark <mark>] [--carry <stages>] ["<the rule>"] | --place <id>=<where> | --list');
     return 2;
   };
   const game = values.game;
@@ -75,14 +97,49 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.log(`${row.id} placed at ${row.placed}`);
       return 0;
     }
-    const rule = positionals.join(" ").trim();
-    if (!rule) return usage();
-    if (values.by !== "owner" && values.by !== "maintainer") return usage();
-    if (values.mark !== undefined && !(MARKS as readonly string[]).includes(values.mark)) {
-      console.error(`yard note: '${values.mark}' is not a mark; the marks are ${MARKS.join(", ")}`);
+    const harness = resolve(YARD, "harness");
+    const places = { dir, ledger: resolve(values.ledger ?? join(harness, "ledger", "rows.json")), carry: resolve(values["carry-file"] ?? CARRY) };
+    const carry = values.carry === undefined ? undefined : values.carry.split(",").map((x) => x.trim()).filter(Boolean);
+    const mark = values.mark as Mark | undefined;
+    if (mark !== undefined && !(MARKS as readonly string[]).includes(mark)) {
+      console.error(`yard note: '${mark}' is not a mark; the marks are ${MARKS.join(", ")}`);
       return 2;
     }
+    const bound = async (id: string, rule: string | undefined) => {
+      const held = parseHeld(values.held ?? "");
+      const { registry } = await openHarness(harness);
+      const out = bindRow({ id, game, at, held, ...(mark ? { mark } : {}), ...(rule ? { rule } : {}), ...(carry ? { carry } : {}) }, places, registry);
+      if (values.json) console.log(JSON.stringify(out));
+      else console.log(`${out.row.id} ${out.before === null ? "written to" : "rebound in"} the ledger: ${out.row.mark}, ${out.row.binding}, ${out.row.scope}; held by ${heldLine(out.row.holder)}${out.before === null ? "" : ` (was ${heldLine(out.before.holder)})`}${out.carry === null ? "" : `; carried by ${out.carry === "every" ? "every stage's brief" : out.carry.join(", ")}`}`);
+    };
+    if (values.bind !== undefined) {
+      if (values.held === undefined) {
+        console.error(`yard note: --bind needs --held "<holder>": ${HELD_GRAMMAR}`);
+        return 2;
+      }
+      await bound(values.bind.trim(), positionals.join(" ").trim() || undefined);
+      return 0;
+    }
+    const rule = positionals.join(" ").trim();
+    if (!rule) return usage();
+    if (values.held !== undefined && mark === undefined) {
+      console.error("yard note: --held binds a row, which needs its --mark");
+      return 2;
+    }
+    if (values.by !== "owner" && values.by !== "maintainer") return usage();
     if (values.binding !== undefined && values.binding !== "kept" && values.binding !== "loose") return usage();
+    // A holder that does not read, or that the ledger would not take, is refused before the note is written: a note
+    // written and then refused reached running stages with no row, and the corrected command wrote it again.
+    if (values.held !== undefined && mark !== undefined) {
+      const holder = parseHeld(values.held);
+      const id = values.id ?? nextId(readLateNotes(dir));
+      const { registry } = await openHarness(harness);
+      const refused = holderRefusal({ id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), scope: `game:${game}`, holder, proposed: [] }, registry);
+      if (refused !== null) {
+        console.error(`yard note: ${refused}; nothing was written`);
+        return 2;
+      }
+    }
     const row = appendLateNote(dir, game, {
       ...(values.id ? { id: values.id } : {}),
       at,
@@ -95,11 +152,13 @@ export async function main(argv: readonly string[]): Promise<number> {
     });
     // The owner's kept row or complaint placed on a stage already done reaches nobody there: say so, and how the run goes back.
     const back = row.by === "owner" ? backHint(readState(dir), game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
-    if (values.json) console.log(JSON.stringify({ ...row, back }));
-    else {
+    if (values.json && values.held === undefined) console.log(JSON.stringify({ ...row, back }));
+    else if (!values.json) {
       console.log(`${row.id} appended to ${lateNotesFile(dir)}. Running stages read it before they finish and list it as taken or not mine; pending stages carry it in their briefs.`);
       for (const l of back) console.log(l);
     }
+    if (values.held !== undefined) await bound(row.id, undefined);
+    else if (!values.json) console.log(`${row.id} has no ledger row: nothing holds it once the stage it is placed at takes it. To hold it: pnpm yard note --game ${game} --bind ${row.id}${mark === undefined ? " --mark <mark>" : ""} --held "<holder>" (${HELD_GRAMMAR})`);
     return 0;
   } catch (e) {
     console.error(`yard note: ${e instanceof Error ? e.message : String(e)}`);

@@ -296,6 +296,11 @@ export class StageApp {
     return this.destroyed ? 0 : this.driver.director.reachMs(who, at);
   }
 
+  /** Whether every figure stands where the scene puts it now (director.ts `placed`); a stage taken down holds nothing. */
+  placed(): boolean {
+    return this.destroyed || this.driver.director.placed(this.driver.time.now());
+  }
+
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
   goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
     return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);

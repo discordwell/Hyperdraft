@@ -256,9 +256,64 @@ export const loopOf = (c: LaneConfig, lane: Lane): LoopSpec => c.loops?.[lane] ?
 /** A loop's budget under the bench's scale (2.5, L86): at least the budget, at most loop.bench-scale times it. */
 export const scaledBudget = (budget: number, scale: number): number => budget * Math.min(Math.max(scale, 1), LIMITS["loop.bench-scale"].value);
 
+// ---- a lane's installed packages (T1-lane-deps, 2026-12-10) ---------------------------------------------------------
+
+/** The command that installs a lane's packages, run in its `yard/`: the config's, or pnpm's from the lock; null never. */
+export const installCommand = (c: Pick<LaneConfig, "install"> | null): readonly string[] | null => (c?.install === undefined ? ["pnpm", "install", "--frozen-lockfile"] : c.install);
+
+/**
+ * Whether a lane's installed packages are not its lockfile's: pnpm keeps the lockfile it installed from at
+ * `node_modules/.pnpm/lock.yaml`, and a lane whose copy differs from its `pnpm-lock.yaml` (or has none) lacks what its
+ * tree imports. The third game's words lane was installed before the shell package existed, then moved to the trunk at
+ * a stage's start with nothing installed: 11 of its loop's 35 steps failed on an unchanged tree. A workspace package
+ * the lockfile gives dependencies whose own node_modules is gone is stale too, though the copy is the lockfile's (the
+ * HL check, 2026-12-10: `--install` said "kept" while the shell's types did not resolve). A tree with no lockfile has
+ * nothing to install.
+ */
+export function packagesStale(worktree: string): boolean {
+  const yard = join(worktree, "yard");
+  const lock = join(yard, "pnpm-lock.yaml");
+  if (!existsSync(lock)) return false;
+  const have = join(yard, "node_modules", ".pnpm", "lock.yaml");
+  const text = readFileSync(lock, "utf8");
+  if (!existsSync(have) || readFileSync(have, "utf8") !== text) return true;
+  return importersWithDependencies(text).some((p) => !existsSync(join(yard, p, "node_modules")));
+}
+
+/** The workspace packages a pnpm lockfile installs dependencies for: each key under `importers:` whose value is not `{}`. */
+export function importersWithDependencies(lock: string): readonly string[] {
+  const out: string[] = [];
+  let inside = false;
+  for (const line of lock.split("\n")) {
+    if (/^importers:\s*$/.test(line)) inside = true;
+    else if (inside && /^\S/.test(line)) break;
+    else if (inside) {
+      const m = /^ {2}([^\s'"][^:]*|'[^']*'|"[^"]*"):\s*(\{\})?\s*$/.exec(line);
+      if (m !== null && m[2] === undefined) out.push(m[1]!.replace(/^['"]|['"]$/g, ""));
+    }
+  }
+  return out;
+}
+
+/**
+ * Installs a lane's packages when they are not its lockfile's (`packagesStale`), and says what it did: a line, or a
+ * fault when the install fails or runs past 15 minutes. Nothing when the config says never (install null).
+ */
+export function installIfStale(c: Pick<LaneConfig, "install"> | null, worktree: string, lane: string): { readonly line: string | null; readonly fault: { readonly code: string; readonly path: string; readonly message: string } | null } {
+  const cmd = installCommand(c);
+  if (cmd === null || !packagesStale(worktree)) return { line: null, fault: null };
+  const began = Date.now();
+  const r = spawnSync(cmd[0]!, cmd.slice(1), { cwd: join(worktree, "yard"), encoding: "utf8", timeout: 15 * 60_000, maxBuffer: 1 << 26 });
+  if (r.status !== 0) {
+    const said = `${r.stderr ?? ""}${r.stdout ?? ""}${r.error ? String(r.error) : ""}`.trim().split("\n").slice(-3).join(" ").slice(0, 300);
+    return { line: null, fault: { code: "lane.install", path: cmd.join(" "), message: `the ${lane} lane's packages are not its lockfile's, and ${cmd.join(" ")} ${r.error && /ETIMEDOUT/.test(String(r.error)) ? "ran past 15 min" : `failed (exit ${r.status ?? "none"})`}: ${said}` } };
+  }
+  return { line: `the ${lane} lane's packages were not its lockfile's: ${cmd.join(" ")} ran in ${Math.round((Date.now() - began) / 100) / 10} s`, fault: null };
+}
+
 /**
  * Makes the four standing worktrees under `folder`, each detached at the trunk, and writes the config. Run again,
- * it keeps the worktrees that exist and changes nothing else.
+ * it keeps the worktrees that exist and changes nothing else. A lane it makes gets its packages (`installIfStale`).
  */
 export function makeLanes(repo: string, folder: string, opts: { readonly trunk?: string; readonly remote?: string | null } = {}): LaneConfig {
   const prior = readJson<LaneConfig>(configPath(repo));
@@ -277,9 +332,14 @@ export function makeLanes(repo: string, folder: string, opts: { readonly trunk?:
       continue;
     }
     const path = join(realpathSync(folder), lane);
-    if (!existsSync(path)) git(repo, ["worktree", "add", "--detach", path, trunk]);
+    const made = !existsSync(path);
+    if (made) git(repo, ["worktree", "add", "--detach", path, trunk]);
     if (!known.has(path) && !worktrees(repo).some((w) => w.path === path)) throw new Error(`${path} exists and is not a worktree of this repository`);
     paths[lane] = path;
+    if (made) {
+      const r = installIfStale(prior, path, lane);
+      if (r.fault !== null) throw new Error(r.fault.message);
+    }
   }
   const config: LaneConfig = { ...(prior ?? {}), trunk, remote, worktrees: paths };
   writeJson(configPath(repo), config);
