@@ -21,7 +21,8 @@ to later stages.
 **Tags.** Every claim in sections 1 to 9 carries one. **read**: a reader read it at the source; the citation names
 the reader and that reader's own reference id, as [read: genre R1]. **counted**: a reader counted it (the method and
 population are in that reader's file, at the section named), or I counted it here (the method is given).
-**inferred**: it follows from the named claims. **judged**: an opinion, the reader's or mine. A table or list under a
+**inferred**: it follows from the named claims. **judged**: an opinion, the reader's or mine. A tag covers its own
+sentence and those before it in its block, so a block that holds a tag ends with one. A table or list under a
 tagged caption takes the caption's tag. A bold headline restates the bullets under it and adds no claim of its own.
 Late notes are cited as LN6 to LN12 of this run's `late-notes.md`. A size S, M or L is always inferred.
 
@@ -32,11 +33,12 @@ references with no stops. No check is registered for this stage, so the session 
 has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measured. Part by part:
 
 1. **Every claim tagged read, counted, inferred or judged. Met.** `python3 tools/tags.py` lists every block with no
-   tag and no tagging caption, every citation whose reader row does not exist and every address. It lists nothing on
-   this file and nothing on the eight readers: no untagged claim, no unresolved citation, no address. It reads 208
-   blocks in sections 1 to 9 of this file, with 143 citations, and 1,168 blocks in the readers, with 1,293
-   citations, all resolved against the readers' References tables [counted: the two commands below, exit 0, and
-   `readers.blocks` and `readers.citations` over the same files, at the join's last commit].
+   tag and no tagging caption, every sentence after a block's last tag, every citation whose reader row does not
+   exist and every address. It lists nothing on this file and nothing on the eight readers: no untagged claim, no
+   unresolved citation, no address. It reads 208 blocks in sections 1 to 9 of this file, with 143 citations, and
+   1,170 blocks in the readers, with 1,293 citations, all resolved against the readers' References tables [counted:
+   the two commands below, exit 0, and `readers.blocks` and `readers.citations` over the same files, at the T1
+   fixer's end].
 
    ```
    python3 tools/tags.py research.md
@@ -54,8 +56,8 @@ has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measu
    writes the videos' on-screen grammar instead. The deckbuilders are delve's reading, cited and not repeated, and
    the reference game's card pool is the first game's (L5).
 
-The tools' own tests pass: `tools/test_tools.py` 28, `references/test_measure_refs.py` 28, `entries/test_entries.py`
-22, delve's probe tests 16 (run by `house`). `tools/belongs.py lint` passes over 7 files and 263 rows.
+The tools' own tests pass: `tools/test_tools.py` 29, `references/test_measure_refs.py` 28, `entries/test_entries.py`
+31, delve's probe tests 16 (run by `house`). `tools/belongs.py lint` passes over 7 files and 263 rows.
 
 The asks this research leaves the harness and graphics, in `run/asks.jsonl`: `T1-tools` (promote the tools and
 register the tag check), `T1-refs` (record the measured references), `T1-census-holders` (three census rows no T1
@@ -64,8 +66,8 @@ unit writes), `T1-ln12-rows` (LN12 has no ledger row), `T1-entries-check` (run `
 
 ## 1. Findings that should change what later stages do
 
-Strongest first, by how much each changes a later stage's work [judged: the integrator]. Each headline restates the
-bullets under it.
+Strongest first, by how much each changes a later stage's work; each headline restates the bullets under it
+[judged: the integrator].
 
 **1. The Beast turns the genre's goal around: its games are about escaping, his is about locking up.**
 - Of 9 SCP-named store games, 6 make escape or survival the goal; one announced game, SCP: Contain and Extract, makes
@@ -146,12 +148,14 @@ bullets under it.
 - Slots filled by the payload and fired in order are delve's course renamed (house-20) [judged: engine section 3].
 
 **10. Most of the best-known SCP entries cannot be used today, so invented entries are also the practical road.**
-- 107 entries read: 29 usable, 58 unsettled, 20 not used; of the 15 best-known only one is usable [counted:
-  `entries/entries.json`, built at the join on 2026-12-10].
-- Of the 58 unsettled, 28 wait only on pictures removed long ago with no licence on record, eleven of the
-  best-known among them [counted: licence section 6].
+- 107 entries read: 18 usable, 69 unsettled, 20 not used; none of the 15 best-known is usable [counted:
+  `entries/entries.json`, rebuilt by the T1 fixer on 2026-12-10 with every revision read for a page its picture
+  comments pass].
+- Of the 69 unsettled, 37 wait only on pictures since removed with no licence on record, twelve of the best-known
+  among them; SCP-096, the one the join found usable, showed three pictures in April Fools edits [counted: licence
+  section 6].
 - LN12 (2) prefers invented entries in the wiki's manner, with a small number of well-known ones credited; today
-  the well-known set offers one, so the invented road is the easy one as well [inferred: licence section 6; read:
+  the well-known set offers none, so the invented road is the easy one as well [inferred: licence section 6; read:
   late notes LN12].
 
 **11. All of beast is an adaptation under CC BY-SA, and the repository has no licence.**
@@ -170,8 +174,8 @@ bullets under it.
 them with warm light in black.**
 - The facility games average 66% near-black and chroma 9.8; the set averages 20% near-black and chroma 25.2, five of
   nine led by azure [counted: look, The clash in pictures].
-- Six of eight mascot-horror games are orange-led at 61% near-black: the orange-on-black the owner named as this
-  builder's habit [counted: look, Findings 2] [read: look R46].
+- Six of eight mascot-horror games are orange-led, and the eight average 61% near-black (the six, 67%): the
+  orange-on-black the owner named as this builder's habit [counted: look, Findings 2] [read: look R46].
 - Bright and dark screens in turn, or the show's cool colour on the facility's grey, are the measured ways round it
   [inferred: look, The clash in pictures].
 
@@ -283,11 +287,11 @@ Caption: each nearest work's defining mechanic is a `mechanic` row in `belongs/`
 
 ### 3.3 The entries
 
-Caption: `entries/entries.json`, built at the join on 2026-12-10 from `entries/seed.json` by `entries.py`, 107 pages
-[counted: the file].
+Caption: `entries/entries.json`, built from `entries/seed.json` by `entries.py`, 107 pages, rebuilt by the T1 fixer
+on 2026-12-10 [counted: the file].
 
-- **Usable today**: SCP-096, SCP-169, SCP-2052, SCP-2451, SCP-2776, SCP-2998, SCP-3001, SCP-5000, SCP-5031, SCP-426,
-  SCP-2317, SCP-2000, SCP-294 and SCP-079; the object-classes and clearance-levels guides; 13 group hubs. Each carries
+- **Usable today**: SCP-169, SCP-2052, SCP-2451, SCP-2998, SCP-3001, SCP-5000, SCP-2317 and SCP-2000; the
+  object-classes and clearance-levels guides; 8 group hubs. Each carries
   its credit (id, title, authors, page) into the game's data [inferred: licence section 9].
 - **Not used, and not for the game**: SCP-173 (the sculpture's photograph, non-commercial permission only), SCP-173-J
   (it copies SCP-173's text, so the sculpture's look), SCP-2521 and SCP-3199 (pictures used with permission), SCP-2006
@@ -295,8 +299,9 @@ Caption: `entries/entries.json`, built at the join on 2026-12-10 from `entries/s
   SCP-321 and SCP-590 (the wiki deleted them with their author's works), SCP-231 (the seed's mark: the ritual abuse of
   a child), and eight group hubs (CC BY-SA 4.0 pictures) [read: licence R2, licence R7, licence R8, licence R9, licence
   R21, licence R23].
-- **Unsettled, and not for the game until settled**: 58 pages, among them SCP-682, SCP-106, SCP-049, SCP-999,
-  SCP-914, SCP-087, SCP-500, SCP-131, SCP-529, SCP-1048, SCP-055, SCP-3000, SCP-863, SCP-1190 and SCP-4011. Each
+- **Unsettled, and not for the game until settled**: 69 pages, among them SCP-682, SCP-106, SCP-049, SCP-096,
+  SCP-999, SCP-914, SCP-087, SCP-500, SCP-131, SCP-529, SCP-1048, SCP-055, SCP-3000, SCP-863, SCP-1190, SCP-4011,
+  SCP-079, SCP-294, SCP-426, SCP-2776 and SCP-5031. Each
   waits on a source for an unknown picture's licence, or on the owner's reading of "shows or showed" (licence's
   decision D-L2) [read: licence section 6].
 - **Also not for the game**: Dr. Jack Bright and Dr. Elias Shaw, the Bright List, Protocol 12 jokes and the femur
@@ -482,12 +487,13 @@ Caption: engine's costs, each size inferred from its row in engine section 3 [in
   notice, which a fetch reads as the entry [read: genre R72, genre R32]. `licence` marked it not used in the seed by
   its finish (decision D-L4) [read: licence R23]. The join found the same fault on SCP-321 and SCP-590, which came
   back usable, and fixed it in `entries.py`: a page that holds the notice is not used without a seed line, with a
-  regression test [counted: `entries/entries.json` before and after the fix]. Settled.
+  regression test [counted: `entries/entries.json` before and after the fix]. Settled [judged].
 - **The United States trade mark register.** `format` reports it unreached (the documented search route 404, the
   status route 401); `licence` reached it through the search service's own route and counted 186 records [read:
-  format section Not reached; read: licence R15]. Settled: licence's reading stands.
+  format section Not reached; read: licence R15]. Settled: licence's reading stands [judged].
 - **The bright-voice count.** comedy F17 rests on one reader's judged column; a second reader may differ on a few
-  rows [judged: comedy's report]. Open, and low in weight: no later stage takes the number.
+  rows [judged: comedy's report]. Open, and low in weight: no later stage takes the number [inferred: section 7
+  takes the reading that the Beast is the bright voice, not the count].
 - **The house SCP art direction against the tone.** It forbids a comic mascot tone; beast wants one, so look takes
   its institutional green as a colour and not its direction [read: look R45; judged: look, direction B].
 
@@ -549,7 +555,7 @@ what settles it [judged: the readers', as named in the last column].
 | 8.22 | The notice's scope | beast's folders; every content folder; GPLv3 code with CC BY-SA content | the owner (`T1-notice`) | licence |
 | 8.23 | The marks abroad | they matter only where the game is sold | the owner, when the game goes beyond the web build | licence |
 | 8.24 | The house SCP game's names | none by default; any reuse the owner's choice | the owner | binds |
-| 8.25 | Removed pictures | "shows or showed" counts pictures removed long ago (58 unsettled); count only pictures shown now | the owner's reading of licence's decision D-L2 | licence |
+| 8.25 | Removed pictures | "shows or showed" counts pictures since removed, April Fools edits among them (37 of the 69 unsettled have no other bar); count only pictures shown now | the owner's reading of licence's decision D-L2 | licence |
 
 ## 9. What the readers could not reach
 
@@ -559,8 +565,8 @@ Not reached].
 - **Steam review totals in all languages.** The review API redirected to the store front page with explicit
   parameters, for every app tried; English counts from the store page stand in (genre, comedy).
 - **English Wikipedia's API** answered "too many requests" for a time; plain pages were read instead (genre, format,
-  capture, licence). format's R32 and R34 to R56 were read through a summarising fetch, so their quotes were not
-  checked against the pages' own wording before a later stage quotes them (format).
+  capture, licence). format's R32 and R34 to R56 were read through a summarising fetch; the T1 verifier checked R32
+  and R34 against the pages, and the T1 fixer the quotes of R35 to R56 (one misquote, R56's, corrected) (format).
 - **SCP: Secret Laboratory's official wiki** (403 on page and API; its Fandom wiki read instead) and the SCP Wiki's
   top-rated list page (loaded without its list; ratings read per entry) (genre).
 - **Bulbapedia and BoardGameGeek** answered 403 and 401; the Wayback Machine's copies were read. The full rules of
@@ -573,7 +579,8 @@ Not reached].
 - **Game-show sets, stage lighting and novelty prizes as photographs** (named shows' sets, performers or people as
   subjects); fine detail was looked at on 240 px contact sheets only (look).
 - **The wiki's licensing master list** (404), TMview's API (a bot check; the browser read the same search), WIPO's
-  register (not tried), the Chinese marks' applicant, and pictures hot-linked in an uncommented revision (licence).
+  register (not tried), the Chinese marks' applicant, and the uncommented revisions of entries the rule already
+  stops, which could not make one usable (licence).
 - **Delve's client** (not on this lane), the ledger's Markdown row by row, and the house SCP game's AI and frontend
   (binds, engine).
 

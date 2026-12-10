@@ -20,7 +20,7 @@ yard/runs/beast/results/T1/r1/p0/architect.md, rule 3].
    orange leads five of the eight facility games, whose few strong pixels are emergency red, sodium lamps and rust
    [counted] [read R1 to R8, words mine].
 2. **The genres that already mix comedy and horror do it with warm light in black.** Six of the eight mascot-horror
-   games are led by orange, and they average 61% near-black [counted]: candles, sepia ink, firelight and a pizzeria
+   games are led by orange, and the eight average 61% near-black [counted]: candles, sepia ink, firelight and a pizzeria
    at night [read R18 to R25, words mine]. That is the orange-on-black the owner named as this builder's habit
    [read R46]. They hold the most pictures that are lit and dark at once, 9 of 47 [counted].
 3. **The clash also runs across screens.** Twelve references swing between a dark picture (mean L* under 25) and a
@@ -55,8 +55,8 @@ yard/runs/beast/results/T1/r1/p0/architect.md, rule 3].
   five were taken [counted].
 - **Photographs.** Commons files fetched 1920 px wide, or the original where smaller. Each set was picked from one
   Commons category on contact sheets of 330 px thumbnails: landscape where offered, no identifiable person as the
-  subject, no human or fetal specimen, no prison kept as a memorial of a real atrocity (LN12 (4)) [judged]. Their
-  names and licences are under "The photographs by file name".
+  subject, no human or fetal specimen, no prison kept as a memorial of a real atrocity (LN12 (4)) [judged], and
+  their names and licences are under "The photographs by file name".
 - **Colour and edges.** The art check's `measure.py`, run unchanged as a subprocess: kind `picture` for colour and the
   edge share at 300 px wide; kind `plate` for the edge share of the whole 1920 x 1080 cover-cropped frame and of rows
   430 to 880, where figures stand [read R42]. Near-black is L* under 20; a pixel is saturated at C* 20 or more and L*
@@ -80,10 +80,10 @@ yard/runs/beast/results/T1/r1/p0/architect.md, rule 3].
 
 ## The measures
 
-Printed by `measure_refs.py table` [counted]. Shares are of all measured pixels; "Top three" is the share of the
-saturated pixels. Each row's population is its pictures as `references/sources.json` lists them: for a game, the
-store's first six as listed on 2026-12-10 (five for Poppy Playtime and Luck be a Landlord); for a set, the Commons
-files named under "The photographs by file name".
+Printed by `measure_refs.py table`. Shares are of all measured pixels; "Top three" is the share of the saturated
+pixels. Each row's population is its pictures as `references/sources.json` lists them: for a game, the store's first
+six as listed on 2026-12-10 (five for Poppy Playtime and Luck be a Landlord); for a set, the Commons files named under
+"The photographs by file name" [counted].
 
 | Family | Reference | Pictures | Dominant | Top three of the saturated pixels (%) | Spread | Red + orange | Near-black | Mean L* | Chroma | Edges: picture / plate / band (%) |
 |---|---|---|---|---|---|---|---|---|---|---|

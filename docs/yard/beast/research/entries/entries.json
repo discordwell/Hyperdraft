@@ -25,6 +25,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 21,
+    "read": 21,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-169, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -66,6 +71,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] crabscp-new.png: not listed in the page's licence box; crabscp.jpg: not listed in the page's licence box; 145137179_cefa297c36_b.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 13,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-863, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -85,6 +95,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "revisions": {
+    "with_source": 14,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-1004, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -104,6 +119,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "revisions": {
+    "with_source": 14,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-963, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -131,6 +151,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] hp-3000.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 19,
+    "read": 5,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-1190, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -150,6 +175,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 8,
+    "read": 8,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2052, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -169,6 +199,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 15,
+    "read": 15,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2451, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -191,11 +226,37 @@
      "licence": "CC BY 2.0",
      "from": "Flickr, 3497406509",
      "free": "free"
+    },
+    {
+     "file": "washington.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2015-06-28)",
+     "free": "unknown"
+    },
+    {
+     "file": "washington2.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2015-06-28)",
+     "free": "unknown"
+    },
+    {
+     "file": "washington3.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2015-06-28)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] washington.jpg: not listed in the page's licence box; washington2.jpg: not listed in the page's licence box; washington3.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 26,
+    "read": 26,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2776, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -215,6 +276,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 45,
+    "read": 45,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2998, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -234,6 +300,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 20,
+    "read": 20,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-3001, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -261,6 +332,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] resized.jpg: Copyrighted (Used with permission) (not free)",
+   "revisions": {
+    "with_source": 60,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-3199, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -295,6 +371,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] page_header_normal.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 5,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-4011, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -329,6 +410,11 @@
    "likeness": "the sculpture Untitled 2004 by Izumi Kato, who holds its copyright and allowed only the wiki's non-commercial use; the wiki asks that its likeness not be used commercially [read: licence.md R2, R7]",
    "use": "not used",
    "why": "[read: the page's record] SCP-173.jpg: non-commercial permission only (not free); scp-173-4-1-09.jpg: non-commercial permission only (not free)",
+   "revisions": {
+    "with_source": 38,
+    "read": 3,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-173, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -344,10 +430,37 @@
     "Dr Dan"
    ],
    "text": "CC BY-SA 3.0",
-   "pictures": [],
+   "pictures": [
+    {
+     "file": "096afd.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 13 (2011-04-01)",
+     "free": "unknown"
+    },
+    {
+     "file": "unknown.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 42 (2020-04-01)",
+     "free": "unknown"
+    },
+    {
+     "file": "scp096scribble.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 48 (2021-04-01)",
+     "free": "unknown"
+    }
+   ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "use": "unsettled",
+   "why": "[read: the page's record] 096afd.jpg: not listed in the page's licence box; unknown.png: not listed in the page's licence box; scp096scribble.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 47,
+    "read": 47,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-096, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -418,6 +531,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] monster8editub9.jpg: not listed in the page's licence box; barney.jpg: not listed in the page's licence box; lizardgluetrap.png: not listed in the page's licence box; lizardthumbsup.png: not listed in the page's licence box; anlizard.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 46,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-682, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -517,6 +635,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 049_1_ntsc.png: not listed in the page's licence box; 049_2_ntsc.png: not listed in the page's licence box; Black_Death_by_philly.jpg: not listed in the page's licence box; 049.jpg: not listed in the page's licence box; 049D.jpg: not listed in the page's licence box; SCP-049-Image.png: not listed in the page's licence box; SCP-049D-Image.png: not listed in the page's licence box; SCP-049D-Image-2.png: not listed in the page's licence box; SCP-049-Image-2.png: not listed in the page's licence box; SCP-049.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 91,
+    "read": 9,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-049, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -663,6 +786,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 106emerge.jpg: not listed in the page's licence box; 106victim.png: not listed in the page's licence box; 106emergence.png: not listed in the page's licence box; 106emergev2.jpg: not listed in the page's licence box; 106emergev3.jpg: not listed in the page's licence box; 106emergev4.jpg: not listed in the page's licence box; 106emergev5.jpg: not listed in the page's licence box; 106victimv2.png: not listed in the page's licence box; 106emergeresize.jpg: not listed in the page's licence box; 106CMresize.jpg: not listed in the page's licence box; Brazilian106[1].jpeg: not listed in the page's licence box; that man.jpg: not listed in the page's licence box; 1265955177574.jpg: not listed in the page's licence box; plate-69-tm.jpg: not listed in the page's licence box; 1268599292182.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 85,
+    "read": 11,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-106, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -690,6 +818,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] WoG__All_Dimensions_by_sarahbell.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 30,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-999, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -724,6 +857,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] gears3a.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 40,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-914, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -800,6 +938,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 2.png: not listed in the page's licence box; SCP-087.png: not listed in the page's licence box; 087stairface.png: not listed in the page's licence box; 087.png: not listed in the page's licence box; 087.jpg: not listed in the page's licence box; 087face.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 36,
+    "read": 9,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-087, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -827,6 +970,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] Cj2kR.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 45,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-500, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -861,6 +1009,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 2689941721_73645ede38_m.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 27,
+    "read": 3,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-131, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -895,6 +1048,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] SCP-529.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 22,
+    "read": 7,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-529, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -929,6 +1087,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 1048.jpg: not listed in the page's licence box; 1048-new.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 28,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-1048, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -957,6 +1120,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] (unnamed): not named: the page carried the wiki's _image tag from 2017-08-02",
+   "revisions": {
+    "with_source": 32,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-055, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -976,6 +1144,11 @@
    "likeness": "a real furniture retailer, named in the text as what the store is; a trade mark, not under the licence (LN12 (1): no real company names) [read: licence.md R8]",
    "use": "not used",
    "why": "[read: licence.md] built on a real furniture retailer, named in the text as what the store is; a trade mark, not under the licence (LN12 (1): no real company names)",
+   "revisions": {
+    "with_source": 26,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-3008, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1068,6 +1241,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 28c7cf9fbda56ff3e3faa771c98ea73c.png: not listed in the page's licence box; classified.png: not listed in the page's licence box; andre.jpg: not listed in the page's licence box; big-boi.jpg: not listed in the page's licence box; krishnamoorthy.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 69,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-3000, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1235,6 +1413,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] scp_number.jpg: Copyrighted (Used with permission) (not free)",
+   "revisions": {
+    "with_source": 12,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-2521, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1276,6 +1459,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 3 pictures, all free",
+   "revisions": {
+    "with_source": 18,
+    "read": 18,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-5000, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1304,6 +1492,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] (unnamed): not named: the page carried the wiki's _image tag from 2017-08-02",
+   "revisions": {
+    "with_source": 27,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-093, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1436,6 +1629,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] Mikael-Vejdemo-Johansson-Well_v6.jpg: not listed in the page's licence box; Symbiosis_Historias-Visuales_CCBYNCSA_edited.jpg: not listed in the page's licence box; RabbitEdit.jpg: not listed in the page's licence box; NomenclatureWarning.png: not listed in the page's licence box; NomenclatureWarningMobile.png: not listed in the page's licence box; NomenclatureWarning2.png: not listed in the page's licence box; Taboo800w.jpg: not listed in the page's licence box; Taboo04Iphone.jpg: not listed in the page's licence box; TabooChinese1.png: not listed in the page's licence box; TabooChinese2.png: not listed in the page's licence box; TabooChinese.png: not listed in the page's licence box; TabooWarningDE.png: not listed in the page's licence box; TabooWarningDEMobile.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 32,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page taboo, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1451,10 +1649,23 @@
     "PeppersGhost"
    ],
    "text": "CC BY-SA 3.0",
-   "pictures": [],
+   "pictures": [
+    {
+     "file": "scp_trans.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
+    }
+   ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "use": "unsettled",
+   "why": "[read: the page's record] scp_trans.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 67,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-5031, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1510,6 +1721,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 8A498D0A-7153-4625-BC82-B7FB9C294D92.jpeg: not listed in the page's licence box; 2A644B82-1D40-43EC-8C3B-AEC5F285F1C7.jpeg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 92,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-3999, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1677,6 +1893,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] warehouse-new.jpg: not listed in the page's licence box; location.png: not listed in the page's licence box; power.jpg: not listed in the page's licence box; warehouse.jpg: not listed in the page's licence box; warehouse.png: not listed in the page's licence box; classified2.png: not listed in the page's licence box; warning.png: not listed in the page's licence box; staff.jpg: not listed in the page's licence box; djk.svg: not listed in the page's licence box; header.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 122,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-1730, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1692,10 +1913,37 @@
     "Flah"
    ],
    "text": "CC BY-SA 3.0",
-   "pictures": [],
+   "pictures": [
+    {
+     "file": "toaster.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 13 (2012-07-29)",
+     "free": "unknown"
+    },
+    {
+     "file": "scp426scribble.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 39 (2021-04-01)",
+     "free": "unknown"
+    },
+    {
+     "file": "Toaster1.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 43 (2023-04-01)",
+     "free": "unknown"
+    }
+   ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "use": "unsettled",
+   "why": "[read: the page's record] toaster.jpg: not listed in the page's licence box; scp426scribble.jpg: not listed in the page's licence box; Toaster1.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 42,
+    "read": 42,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-426, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1715,6 +1963,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 66,
+    "read": 66,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2317, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1749,6 +2002,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] spike.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 54,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-4999, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1825,6 +2083,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] logo.png: not listed in the page's licence box; pizzun2.png: not listed in the page's licence box; pizzun3.png: not listed in the page's licence box; pizzun.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 93,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page shaggydredlocks-proposal, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1852,6 +2115,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 46,
+    "read": 46,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-2000, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1900,6 +2168,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[judged] its subject is the ritual abuse of a child; no comic line about it can keep LN11's comedy without laughing at a kind of victim, which LN12 (4) rules out",
+   "revisions": {
+    "with_source": 61,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-231, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -1962,6 +2235,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] fractal-Jan19_1.jpg: not listed in the page's licence box; Angel.jpg: not listed in the page's licence box; GateGuardianRP01-EN-UR-UE.jpg: not listed in the page's licence box; dogma.jpg: not listed in the page's licence box; Angel-new.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 73,
+    "read": 6,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page dr-clef-s-proposal, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -2003,6 +2281,11 @@
    "likeness": "a real person, a former head of state, whose recorded speech the entry is; a real person's likeness and words are not under the licence (LN12 (1), (4)) [read: licence.md R9]",
    "use": "not used",
    "why": "[read: licence.md] built on a real person, a former head of state, whose recorded speech the entry is; a real person's likeness and words are not under the licence (LN12 (1), (4))",
+   "revisions": {
+    "with_source": 51,
+    "read": 7,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-1981, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -2060,11 +2343,23 @@
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2019-01-29)",
      "free": "unknown"
+    },
+    {
+     "file": "SCP_Foundation_(emblem).svg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 55 (2020-08-19)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] bodies.png: not listed in the page's licence box; classified.png: not listed in the page's licence box; location.png: not listed in the page's licence box",
+   "why": "[read: the page's record] bodies.png: not listed in the page's licence box; classified.png: not listed in the page's licence box; location.png: not listed in the page's licence box; SCP_Foundation_(emblem).svg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 55,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-2316, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -2087,11 +2382,37 @@
      "licence": "CC BY-SA 3.0",
      "from": "DeviantArt, SCP-294-298815062",
      "free": "free"
+    },
+    {
+     "file": "elucid.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 2 (2008-08-07)",
+     "free": "unknown"
+    },
+    {
+     "file": "unknown.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 107 (2020-04-01)",
+     "free": "unknown"
+    },
+    {
+     "file": "scp294scribble.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 113 (2021-04-01)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] elucid.png: not listed in the page's licence box; unknown.png: not listed in the page's licence box; scp294scribble.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 107,
+    "read": 107,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-294, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -2154,6 +2475,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] scp-035.jpg: not listed in the page's licence box; scp-035-2.jpg: not listed in the page's licence box; scp--035--001.gif: not listed in the page's licence box; scp-035-209911111.gif: not listed in the page's licence box; scp--035--002.gif: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 47,
+    "read": 8,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-035, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -2996,11 +3322,23 @@
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2026-11-30, uploaded 2026-11-30)",
      "free": "unknown"
+    },
+    {
+     "file": "bg-marble.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 334 (2026-09-12)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] madao-1.png: CC BY-SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 120,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page groups-of-interest, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3133,6 +3471,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] tieman_poster.png: CC BY SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 74,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page the-alcur-hospital-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3218,6 +3561,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] courtyard.jpg: not listed in the page's licence box; header.png: not listed in the page's licence box; mtf_rho_1_the_professors_by_sunnyclockwork.jpg: not listed in the page's licence box; paper.jpg: not listed in the page's licence box; header2.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 38,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page alexylva-university-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3248,11 +3596,30 @@
      "licence": "CC BY-SA 3.0",
      "from": "a site outside the wiki, 3KNuBvH.png",
      "free": "free"
+    },
+    {
+     "file": "Bs0O0C1.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2019-01-21)",
+     "free": "unknown"
+    },
+    {
+     "file": "3KNuBvH.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 7 (2019-01-22)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 2 pictures, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] Bs0O0C1.png: not listed in the page's licence box; 3KNuBvH.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 37,
+    "read": 37,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page ambrose-restaurant-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3343,6 +3710,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] scp-2806.jpg: not listed in the page's licence box; MarkedFlashdrive.jpg: not listed in the page's licence box; anderson-robotics.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 61,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page anderson-robotics-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3602,6 +3974,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] 01.webp: not listed in the page's licence box; 02.webp: not listed in the page's licence box; 03.webp: not listed in the page's licence box; 04.webp: not listed in the page's licence box; 05.webp: not listed in the page's licence box; 06.webp: not listed in the page's licence box; 07.webp: not listed in the page's licence box; arcadia-1.webp: not listed in the page's licence box; arcadia-2.webp: not listed in the page's licence box; icon-2.webp: not listed in the page's licence box; arcadia-3.webp: not listed in the page's licence box; arcadia-3-alt.webp: not listed in the page's licence box; arcadia-4.webp: not listed in the page's licence box; arcadia-5.webp: not listed in the page's licence box; arcadia-6.webp: not listed in the page's licence box; arcadia-u01.webp: not listed in the page's licence box; Manual.png: not listed in the page's licence box; 400px-Computer_Space_(4376980624).jpg: not listed in the page's licence box; vcs_nr_confrontation_1.png: not listed in the page's licence box; vcs_nr_powermodule_1.png: not listed in the page's licence box; vcs_nr_survival_run.png: not listed in the page's licence box; harem_2.gif: not listed in the page's licence box; vcs_nr_scavengerhunt_2.png: not listed in the page's licence box; vcs_nr_gameline.jpg: not listed in the page's licence box; vcs_nr_puffer1.jpg: not listed in the page's licence box; vcs_nr_gato.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 59,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page arcadia-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3629,6 +4006,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] ceci.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 68,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page are-we-cool-yet-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3722,11 +4104,51 @@
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2026-04-10)",
      "free": "unknown"
+    },
+    {
+     "file": "pawn.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 61 (2026-04-10)",
+     "free": "unknown"
+    },
+    {
+     "file": "bishop.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 61 (2026-04-10)",
+     "free": "unknown"
+    },
+    {
+     "file": "rook.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 61 (2026-04-10)",
+     "free": "unknown"
+    },
+    {
+     "file": "knight.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 61 (2026-04-10)",
+     "free": "unknown"
+    },
+    {
+     "file": "8166 paper-BW.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 61 (2026-04-10)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] blackqueen.webp: not listed in the page's licence box; uncle-nemesis-blackqueen2-converted.webp: not listed in the page's licence box; Crown of Flies.png: not listed in the page's licence box; Crown%20of%20Flies.webp: not listed in the page's licence box",
+   "why": "[read: the page's record] blackqueen.webp: not listed in the page's licence box; uncle-nemesis-blackqueen2-converted.webp: not listed in the page's licence box; Crown of Flies.png: not listed in the page's licence box; Crown%20of%20Flies.webp: not listed in the page's licence box; pawn.png: not listed in the page's licence box; bishop.png: not listed in the page's licence box; rook.png: not listed in the page's licence box; knight.png: not listed in the page's licence box; 8166 paper-BW.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 52,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page black-queen-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3827,11 +4249,23 @@
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2025-07-21, deleted 2025-07-21)",
      "free": "unknown"
+    },
+    {
+     "file": "CI_Grid_Red.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 15 (2025-07-21)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] CI Containment Breach.png: CC BY-SA; insurgency.svg: not listed in the page's licence box; CI-Main-without-text.png: not listed in the page's licence box",
+   "why": "[read: the page's record] CI Containment Breach.png: CC BY-SA; insurgency.svg: not listed in the page's licence box; CI-Main-without-text.png: not listed in the page's licence box; CI_Grid_Red.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 34,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page chaos-insurgency-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3916,6 +4350,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] Chappell%281%29.jpg: not listed in the page's licence box; Chappell4.jpg: not listed in the page's licence box; Chappell5.jpg: not listed in the page's licence box; Chappell6.jpg: not listed in the page's licence box; Chappell(1).jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 45,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page chicago-spirit, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -3938,11 +4377,23 @@
      "licence": "CC BY-SA 3.0",
      "from": "the SCP Wiki, sunny-art-goi",
      "free": "free"
+    },
+    {
+     "file": "scp_trans.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] scp_trans.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 26,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page cotsk-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4005,6 +4456,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] maxwell(1).png: not listed in the page's licence box; Church(1).png: not listed in the page's licence box; Orthodox(1).png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 61,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page church-of-the-broken-god-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4116,6 +4572,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] digsite1.jpg: not listed in the page's licence box; tv_static_by_tbh_1138-d3jmbjq.gif: not listed in the page's licence box; 2651-A_pictogram_alt2_v2(1).png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 34,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page second-hytoth-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4157,13 +4618,25 @@
      "file": "paperbackground.webp",
      "by": null,
      "licence": "not listed in the page's licence box",
-     "from": "the page's file history (uploaded 2026-04-10)",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
+     "file": "paperbackground.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 13 (2021-04-16)",
      "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] COUC_logo.png: not listed in the page's licence box; OTrower.webp: not listed in the page's licence box; paperbackground.webp: not listed in the page's licence box",
+   "why": "[read: the page's record] COUC_logo.png: not listed in the page's licence box; OTrower.webp: not listed in the page's licence box; paperbackground.webp: not listed in the page's licence box; paperbackground.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 31,
+    "read": 3,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page unusual-cargo-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4261,6 +4734,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] 72 Goeta sigils: CC BY-SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 73,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page daevite-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4288,6 +4766,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] New恋昏崎店店主.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 6,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page yamizushi-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4322,6 +4805,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] reddeer.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 13,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page deer-college-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4350,6 +4838,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 36,
+    "read": 36,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page dr-wondertainment-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4377,6 +4870,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] GOC-Logo-v4.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 15,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page factory-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4425,6 +4923,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] Febris Pharmaceuticals: CC BY-SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 26,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page febris-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4473,6 +4976,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] fifthist-logo.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 65,
+    "read": 6,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page fifthist-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4502,11 +5010,30 @@
      "licence": "CC BY-SA 3.0",
      "from": "This Page",
      "free": "free"
+    },
+    {
+     "file": "gaw-transparent.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2016-12-30)",
+     "free": "unknown"
+    },
+    {
+     "file": "XjAjV47.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2016-12-30)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 2 pictures, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] gaw-transparent.png: not listed in the page's licence box; XjAjV47.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 82,
+    "read": 82,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page gamers-against-weed-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4604,6 +5131,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] Zakon_Kawalerów_Mieczowych_COA: CC BY-SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 221,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page goc-hub-page, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4785,6 +5317,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] handshake2.jpg: CC-BY-SA 4.0 (not free); ur.jpg: CC-BY-SA 4.0 (not free); america.jpg: CC-BY-SA 4.0 (not free)",
+   "revisions": {
+    "with_source": 23,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page goldbaker-reinz-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4819,6 +5356,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] medium.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 14,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page greazeburger-incorporated-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4869,6 +5411,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] gru1.png: not listed in the page's licence box; gru2.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 20,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page gru-p-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4896,6 +5443,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 9,
+    "read": 9,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page her-majesty-s-foundation-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4918,11 +5470,23 @@
      "licence": "CC BY-SA 3.0",
      "from": "SCP Foundation Wiki",
      "free": "free"
+    },
+    {
+     "file": "Herman-Fuller-background.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 17 (2014-06-26)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] Herman-Fuller-background.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 42,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page herman-fuller-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -4959,11 +5523,23 @@
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2018-11-17)",
      "free": "unknown"
+    },
+    {
+     "file": "oldtimeywhimey.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 35 (2018-11-17)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] image1.png: not listed in the page's licence box",
+   "why": "[read: the page's record] image1.png: not listed in the page's licence box; oldtimeywhimey.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 47,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page horizon-initiative-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5069,6 +5645,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] ensign.jpg: not listed in the page's licence box; Occultists.jpg: not listed in the page's licence box; soldier.jpg: not listed in the page's licence box; shogun.jpg: not listed in the page's licence box; IJAMEA.png: not listed in the page's licence box; Businessman.jpg: not listed in the page's licence box; IJA.jpg: not listed in the page's licence box; JPOW.jpg: not listed in the page's licence box; Cangue.jpg: not listed in the page's licence box; kakure.jpg: not listed in the page's licence box; occultist.jpg: not listed in the page's licence box; jirai.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 22,
+    "read": 2,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page ijamea-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5138,6 +5719,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] KeeLeeProfile2.webp: not listed in the page's licence box; EllaProfile.webp: not listed in the page's licence box; CoraProfile.webp: not listed in the page's licence box; AngelProfile.webp: not listed in the page's licence box; JessProfile.webp: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 57,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page just-girly-things-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5165,6 +5751,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 22,
+    "read": 22,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page magierakademie-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5187,11 +5778,23 @@
      "licence": "not listed in the page's licence box",
      "from": "shown on the page now",
      "free": "unknown"
+    },
+    {
+     "file": "MCF-7.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] MCF-5.png: not listed in the page's licence box",
+   "why": "[read: the page's record] MCF-5.png: not listed in the page's licence box; MCF-7.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 53,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page manna-charitable-foundation-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5211,6 +5814,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 71,
+    "read": 71,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page marshall-carter-and-dark-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5284,14 +5892,14 @@
      "free": "unknown"
     },
     {
-     "file": "vvv.webp",
+     "file": "Background%20%2830%29.webp",
      "by": null,
      "licence": "not listed in the page's licence box",
-     "from": "the page's file history (uploaded 2026-04-10)",
+     "from": "shown on the page now",
      "free": "unknown"
     },
     {
-     "file": "Background%20%2830%29.webp",
+     "file": "vvv.webp",
      "by": null,
      "licence": "not listed in the page's licence box",
      "from": "the page's file history (uploaded 2026-04-10)",
@@ -5300,7 +5908,12 @@
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] N/A: not stated in the box; tutore: not stated in the box; 960px-The_Electress_Anna_Maria_Luisa.webp: not listed in the page's licence box; medium.webp: not listed in the page's licence box; 800px-Athens_Academy_of_the_Arts%2C_Athens%2C_Greece.webp: not listed in the page's licence box; Palacio_de_Abrantes_%28Madrid%29_09.webp: not listed in the page's licence box; 2014_Columbia_University_Casa_Italiana_1161_Amsterdam_Avenue.webp: not listed in the page's licence box; 300px-White_paper.webp: not listed in the page's licence box; vvv.webp: not listed in the page's licence box; Background%20%2830%29.webp: not listed in the page's licence box",
+   "why": "[read: the page's record] N/A: not stated in the box; tutore: not stated in the box; 960px-The_Electress_Anna_Maria_Luisa.webp: not listed in the page's licence box; medium.webp: not listed in the page's licence box; 800px-Athens_Academy_of_the_Arts%2C_Athens%2C_Greece.webp: not listed in the page's licence box; Palacio_de_Abrantes_%28Madrid%29_09.webp: not listed in the page's licence box; 2014_Columbia_University_Casa_Italiana_1161_Amsterdam_Avenue.webp: not listed in the page's licence box; 300px-White_paper.webp: not listed in the page's licence box; Background%20%2830%29.webp: not listed in the page's licence box; vvv.webp: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 26,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page hub-madao, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5328,6 +5941,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] scp-blank.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 48,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page nobody-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5355,6 +5973,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 37,
+    "read": 37,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page oria-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5382,6 +6005,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 1 picture, all free",
+   "revisions": {
+    "with_source": 18,
+    "read": 18,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page oneiroi, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5416,6 +6044,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] rook4.png: not listed in the page's licence box; rook2.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 25,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page parawatch-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5464,6 +6097,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] cooltext1616794631.png: not listed in the page's licence box; redzone3.png: not listed in the page's licence box; image.jpg: not listed in the page's licence box; banner.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 93,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page prometheus-labs-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5537,6 +6175,13 @@
      "free": "free"
     },
     {
+     "file": "gp_logo.svg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
      "file": "Curtain_Fix.jpg",
      "by": null,
      "licence": "not listed in the page's licence box",
@@ -5547,6 +6192,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] Solomon_0.jpg: cc-by-sa 4.0 (not free)",
+   "revisions": {
+    "with_source": 20,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page pseudogenesis-productions-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5756,6 +6406,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] sealsarkic.jpg: not listed in the page's licence box; whLrp6M.jpg: not listed in the page's licence box; heuP6EF.jpg: not listed in the page's licence box; D34Q13f.webp: not listed in the page's licence box; mdPgbad.jpg: not listed in the page's licence box; DZzKK6m.png: not listed in the page's licence box; 0el4OfQ.png: not listed in the page's licence box; SlXiQKv.png: not listed in the page's licence box; NygpVdU.png: not listed in the page's licence box; UxcpH3B.jpg: not listed in the page's licence box; solomonari.jpg: not listed in the page's licence box; harvestwindow.jpg: not listed in the page's licence box; GGAkmCg.jpg: not listed in the page's licence box; eternalmother.jpg: not listed in the page's licence box; VOFvXlB1.jpg: not listed in the page's licence box; eZDkb2b.jpg: not listed in the page's licence box; Vla6TtS.png: not listed in the page's licence box; IenLDEa.png: not listed in the page's licence box; darkwater.jpg: not listed in the page's licence box; skbio.jpg: not listed in the page's licence box; cOGda3r.jpg: not listed in the page's licence box; evcmq4r.jpg: not listed in the page's licence box; c2gp5BF.jpg: not listed in the page's licence box; cf15Pj6.jpg: not listed in the page's licence box; 82dpHUy.jpg: not listed in the page's licence box; VOFvXlB.jpg: not listed in the page's licence box; D34Q13f.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 178,
+    "read": 10,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page sarkicism-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5790,6 +6445,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] shlogo3---Cutout2.png: not listed in the page's licence box; SerpentsHandSymbolT.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 129,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page serpent-s-hand-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5820,6 +6480,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] SPCLogo50.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 77,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page spc-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5862,6 +6527,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] SAPHIRfuel.webp: reproduction permitted if credited; ath%C3%A9e.webp: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 17,
+    "read": 1,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page saphir-centre, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5889,6 +6559,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] threemoonsinitiative.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 50,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page three-moons-initiative-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5908,6 +6583,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 16,
+    "read": 16,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page totleighsoft-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -5998,6 +6678,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] UIU_Logo-NSM.png: not listed in the page's licence box; UIU_Logo-NSMBW.png: not listed in the page's licence box; UIU_Intro.png: not listed in the page's licence box; empty.png: not listed in the page's licence box; FBI_Grid.png: not listed in the page's licence box; FBI_HeaderLogo.png: not listed in the page's licence box; FBI_Plate-M.png: not listed in the page's licence box; FBI_Plate-A.png: not listed in the page's licence box; UIU_Logo-NSL.png: not listed in the page's licence box; UIU_Logo-NSLBW.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 49,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page unusual-incidents-unit-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6060,6 +6745,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] Valravn Corporation Rune Black: Creative Commons Attribution-Share Alike 4.0 International (not free)",
+   "revisions": {
+    "with_source": 191,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page valravn-corporation-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6124,11 +6814,23 @@
      "licence": "CC BY-SA 3.0",
      "from": "LINK",
      "free": "free"
+    },
+    {
+     "file": "vklogotransparent-1.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 0 (2021-03-18)",
+     "free": "unknown"
     }
    ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 7 pictures, all free",
+   "use": "unsettled",
+   "why": "[read: the page's record] vklogotransparent-1.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 139,
+    "read": 139,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page vikander-kneed-technical-media-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6147,6 +6849,13 @@
    "pictures": [
     {
      "file": "Wandsmen_Invert.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
+     "file": "MRSTAR23.webp",
      "by": null,
      "licence": "not listed in the page's licence box",
      "from": "shown on the page now",
@@ -6190,7 +6899,12 @@
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] Wandsmen_Invert.png: not listed in the page's licence box; symbol.png: not listed in the page's licence box; traveling_the_ways.png: not listed in the page's licence box; game_on_logo.png: not listed in the page's licence box; symbol alt.png: not listed in the page's licence box; wandsmen.png: not listed in the page's licence box",
+   "why": "[read: the page's record] Wandsmen_Invert.png: not listed in the page's licence box; MRSTAR23.webp: not listed in the page's licence box; symbol.png: not listed in the page's licence box; traveling_the_ways.png: not listed in the page's licence box; game_on_logo.png: not listed in the page's licence box; symbol alt.png: not listed in the page's licence box; wandsmen.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 127,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page wandsmen-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6210,6 +6924,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 50,
+    "read": 50,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page wilson-s-wildlife-solutions-hub, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6244,6 +6963,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] scp-logo-signature.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 24,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page about-the-scp-foundation, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6264,6 +6988,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 39,
+    "read": 39,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page object-classes, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -6283,6 +7012,11 @@
    "likeness": null,
    "use": "usable",
    "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "revisions": {
+    "with_source": 5,
+    "read": 5,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page security-clearance-levels, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -8855,16 +9589,42 @@
      "free": "unknown"
     },
     {
+     "file": "Site-41-fade.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
+     "file": "default-site-icon.svg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
      "file": "Site-387.svg",
      "by": null,
      "licence": "not listed in the page's licence box",
-     "from": "the page's file history (uploaded 2025-04-14)",
+     "from": "shown on the page now",
+     "free": "unknown"
+    },
+    {
+     "file": "site898sigil.png",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "shown on the page now",
      "free": "unknown"
     }
    ],
    "likeness": null,
    "use": "unsettled",
-   "why": "[read: the page's record] Site-78: CC 3.0; Map-World.png: not listed in the page's licence box; Map-North-America.png: not listed in the page's licence box; site7.svg: not listed in the page's licence box; Site-11.svg: not listed in the page's licence box; Site-13.png: not listed in the page's licence box; Site-14.svg: not listed in the page's licence box; Site-15.svg: not listed in the page's licence box; Site-22.png: not listed in the page's licence box; Site-28.svg: not listed in the page's licence box; Site-37.svg: not listed in the page's licence box; Site-38.svg: not listed in the page's licence box; Site-41.svg: not listed in the page's licence box; Site-42.svg: not listed in the page's licence box; S43.png: not listed in the page's licence box; Site-45-PH.svg: not listed in the page's licence box; Site-55.svg: not listed in the page's licence box; Site-56.svg: not listed in the page's licence box; Site-58.svg: not listed in the page's licence box; Site-59.svg: not listed in the page's licence box; Site-64.svg: not listed in the page's licence box; Site-65.svg: not listed in the page's licence box; Site-73.svg: not listed in the page's licence box; Site-78.svg: not listed in the page's licence box; Site-81.svg: not listed in the page's licence box; Site-83.svg: not listed in the page's licence box; S87.png: not listed in the page's licence box; Site-88.svg: not listed in the page's licence box; Site-98.svg: not listed in the page's licence box; Site-101.svg: not listed in the page's licence box; S106.png: not listed in the page's licence box; Site-118.svg: not listed in the page's licence box; 119logo.png: not listed in the page's licence box; Site-169.svg: not listed in the page's licence box; Site-184.svg: not listed in the page's licence box; Site-201.svg: not listed in the page's licence box; Site-222.svg: not listed in the page's licence box; Site-225.png: not listed in the page's licence box; Site-234.svg: not listed in the page's licence box; S246.png: not listed in the page's licence box; Site-247.svg: not listed in the page's licence box; Site-322.svg: not listed in the page's licence box; Site-333.svg: not listed in the page's licence box; Site-433.png: not listed in the page's licence box; Site-666.svg: not listed in the page's licence box; Site-898.png: not listed in the page's licence box; Site-theta.svg: not listed in the page's licence box; Area-09.svg: not listed in the page's licence box; Area-12.svg: not listed in the page's licence box; Area-14.svg: not listed in the page's licence box; Area-27.svg: not listed in the page's licence box; Area-179.svg: not listed in the page's licence box; Area-314.svg: not listed in the page's licence box; Map-North-America-East.png: not listed in the page's licence box; Map-Europe.png: not listed in the page's licence box; Site-06.svg: not listed in the page's licence box; Site-12.svg: not listed in the page's licence box; Site-44.svg: not listed in the page's licence box; Site-54.svg: not listed in the page's licence box; Site-77.svg: not listed in the page's licence box; Site-80.svg: not listed in the page's licence box; Site-91.svg: not listed in the page's licence box; Site-120.svg: not listed in the page's licence box; Site-138.png: not listed in the page's licence box; Site-228.svg: not listed in the page's licence box; Site-400.svg: not listed in the page's licence box; Area-21.svg: not listed in the page's licence box; Site-119.svg: not listed in the page's licence box; Site-36.svg: not listed in the page's licence box; Site-45.svg: not listed in the page's licence box; Site-50.svg: not listed in the page's licence box; Site-79.svg: not listed in the page's licence box; 512logo-external.png: not listed in the page's licence box; Site-84.svg: not listed in the page's licence box; Site-95.svg: not listed in the page's licence box; Site-107.svg: not listed in the page's licence box; Site-188.svg: not listed in the page's licence box; Site-300.svg: not listed in the page's licence box; template-site.png: not listed in the page's licence box; template-area.png: not listed in the page's licence box; Map-World-INT.png: not listed in the page's licence box; Map-North-America-INT.png: not listed in the page's licence box; Facility-20.svg: not listed in the page's licence box; Map-South-America-INT.png: not listed in the page's licence box; Site-313.svg: not listed in the page's licence box; Facility-9.svg: not listed in the page's licence box; Facility-13.svg: not listed in the page's licence box; Facility-33.svg: not listed in the page's licence box; Facility-57.svg: not listed in the page's licence box; Facility-96.svg: not listed in the page's licence box; Site-PT1.svg: not listed in the page's licence box; Site-PT5.svg: not listed in the page's licence box; Site-PT7.svg: not listed in the page's licence box; Site-PT10.svg: not listed in the page's licence box; Site-PT13.svg: not listed in the page's licence box; Site-PT17.svg: not listed in the page's licence box; Site-PT20.svg: not listed in the page's licence box; Site-PT25.svg: not listed in the page's licence box; Site-PT33.svg: not listed in the page's licence box; Area-PT2.svg: not listed in the page's licence box; Map-Europe-INT.png: not listed in the page's licence box; Site-7.svg: not listed in the page's licence box; site-FR-aleph.svg: not listed in the page's licence box; site-FR-beth.svg: not listed in the page's licence box; site-FR-mayim.svg: not listed in the page's licence box; site-FR-yod.svg: not listed in the page's licence box; site-FR-lamedh.svg: not listed in the page's licence box; area-FR-mem.svg: not listed in the page's licence box; template-site-PL.svg: not listed in the page's licence box; Site-PL-49.png: not listed in the page's licence box; Site-PL-69.png: not listed in the page's licence box; Site-PL-101.svg: not listed in the page's licence box; template-area-PL.svg: not listed in the page's licence box; Area-PL-34.svg: not listed in the page's licence box; Standort-DE1_logo-110.webp: not listed in the page's licence box; Standort-DE2_logo-110.webp: not listed in the page's licence box; Standort-DE3_logo-110.webp: not listed in the page's licence box; Standort-DE4_logo-110.webp: not listed in the page's licence box; Standort-DE5_logo-110.webp: not listed in the page's licence box; Standort-DE6_logo-110.webp: not listed in the page's licence box; Standort-DE7_logo-110.webp: not listed in the page's licence box; Standort-DE8_logo-110.webp: not listed in the page's licence box; Standort-DE9_logo-110.webp: not listed in the page's licence box; Standort-DE10_logo-110.webp: not listed in the page's licence box; Standort-DE12_logo-110.webp: not listed in the page's licence box; Standort-DE13_logo-110.webp: not listed in the page's licence box; Standort-DE14_logo-110.webp: not listed in the page's licence box; Standort-DE15_logo-110.webp: not listed in the page's licence box; Standort-DE16_logo-110.webp: not listed in the page's licence box; Standort-DE17_logo-110.webp: not listed in the page's licence box; Standort-DE18_logo-110.webp: not listed in the page's licence box; Standort-DE19_logo-110.webp: not listed in the page's licence box; Standort-DE20_logo-110.webp: not listed in the page's licence box; Standort-DE21_logo-110.webp: not listed in the page's licence box; Standort-DE22_logo-110.webp: not listed in the page's licence box; Standort-DE23_logo-110.webp: not listed in the page's licence box; Standort-DE24_logo-110.webp: not listed in the page's licence box; Standort-DE25_logo-110.webp: not listed in the page's licence box; Standort-Concordia_logo-110.webp: not listed in the page's licence box; template-site-IT.png: not listed in the page's licence box; template-site-UA.svg: not listed in the page's licence box; Site-PT4.svg: not listed in the page's licence box; template-site-CS.svg: not listed in the page's licence box; Map-Europe-Central-INT.png: not listed in the page's licence box; Standort-DE3-EX_logo-110.webp: not listed in the page's licence box; Oblast-02CS.svg: not listed in the page's licence box; Oblast-03CS.svg: not listed in the page's licence box; Oblast-04CS.svg: not listed in the page's licence box; Oblast-05CS.svg: not listed in the page's licence box; Oblast-06CS.svg: not listed in the page's licence box; Oblast-07CS.svg: not listed in the page's licence box; Oblast-08CS.svg: not listed in the page's licence box; Oblast-10CS.svg: not listed in the page's licence box; Oblast-11CS.svg: not listed in the page's licence box; Oblast-12CS.svg: not listed in the page's licence box; Oblast-13CS.svg: not listed in the page's licence box; Oblast-14CS.svg: not listed in the page's licence box; Oblast-15CS.svg: not listed in the page's licence box; Oblast-16CS.svg: not listed in the page's licence box; Map-Europe-Italy-INT.png: not listed in the page's licence box; Map-East-Asia-INT.png: not listed in the page's licence box; Site-04K-200.webp: not listed in the page's licence box; Site-08K-200.webp: not listed in the page's licence box; Site-09K-200.webp: not listed in the page's licence box; Site-10K.webp: not listed in the page's licence box; Site-13K-200.webp: not listed in the page's licence box; Area-19K-200.webp: not listed in the page's licence box; Site-21K-200.webp: not listed in the page's licence box; Site-37K.webp: not listed in the page's licence box; Site-45K-200.webp: not listed in the page's licence box; Site-64K-200.webp: not listed in the page's licence box; Site-145K-200.webp: not listed in the page's licence box; Site-%EB%A5%98%EA%B2%BD-200.webp: not listed in the page's licence box; Site-CN-02.svg: not listed in the page's licence box; Site-CN-03.svg: not listed in the page's licence box; Site-CN-05.svg: not listed in the page's licence box; Site-CN-06.svg: not listed in the page's licence box; Site-CN-09-LOGO: not listed in the page's licence box; Site-CN-19-LOGO: not listed in the page's licence box; Site-CN-21.svg: not listed in the page's licence box; Site-CN-29.svg: not listed in the page's licence box; Site-CN-36-LOGO-A: not listed in the page's licence box; Site-CN-43-LOGO: not listed in the page's licence box; Site-CN-44-LOGO: not listed in the page's licence box; Site-CN-51.svg: not listed in the page's licence box; template-site-CN.svg: not listed in the page's licence box; Site-CN-64.png: not listed in the page's licence box; Site-CN-65.png: not listed in the page's licence box; Site-CN-71.svg: not listed in the page's licence box; Site-CN-77.svg: not listed in the page's licence box; Site-CN-82.png: not listed in the page's licence box; Site-CN-91.png: not listed in the page's licence box; 96: not listed in the page's licence box; Area-CN-05.svg: not listed in the page's licence box; A07-01-4.webp: not listed in the page's licence box; Site-81JH.png: not listed in the page's licence box; Site-81KA.png: not listed in the page's licence box; template-site-JP.svg: not listed in the page's licence box; Area-PT9.svg: not listed in the page's licence box; template-site-TH.svg: not listed in the page's licence box; template-site-VN.png: not listed in the page's licence box; diem_41.svg: not listed in the page's licence box; site-75-vn.svg: not listed in the page's licence box; Site-ZH-13.svg: not listed in the page's licence box; Site-ZH-16.svg: not listed in the page's licence box; Site-ZH-25.svg: not listed in the page's licence box; Site-ZH-26.svg: not listed in the page's licence box; Site-ZH-44.svg: not listed in the page's licence box; Site-ZH-50.svg: not listed in the page's licence box; Map-East-Asia-Guangdong-INT.png: not listed in the page's licence box; Site-CN-39.svg: not listed in the page's licence box; Map-East-Asia-South-Korea-INT.png: not listed in the page's licence box; Site-01K-200.webp: not listed in the page's licence box; Site-02K-200.webp: not listed in the page's licence box; Site-03K-200.webp: not listed in the page's licence box; Site-05K-200.webp: not listed in the page's licence box; Site-11K.webp: not listed in the page's licence box; Site-12K-200.webp: not listed in the page's licence box; Site-27K-200.webp: not listed in the page's licence box; Site-57K.webp: not listed in the page's licence box; Site-202K-200.webp: not listed in the page's licence box; Site-777K-200.webp: not listed in the page's licence box; Map-East-Asia-Taiwan-INT.png: not listed in the page's licence box; template-site-ZH.png: not listed in the page's licence box; 01K.webp: not listed in the page's licence box; 23logo: not listed in the page's licence box; site-FR-ghimel.svg: not listed in the page's licence box; Facility-17.svg: not listed in the page's licence box; Site-PT19.svg: not listed in the page's licence box; Site-ZH-31.svg: not listed in the page's licence box; template-site-RU.svg: not listed in the page's licence box; template-site-FR.svg: not listed in the page's licence box; template-area-FR.svg: not listed in the page's licence box; template-facility.svg: not listed in the page's licence box; template-site-DE.svg: not listed in the page's licence box; template-site-PT.svg: not listed in the page's licence box; template-area-PT.svg: not listed in the page's licence box; template-site-EL.png: not listed in the page's licence box; template-site-ID.png: not listed in the page's licence box; template-site-ND.png: not listed in the page's licence box; template-site-TR.png: not listed in the page's licence box; Unrealitysite2: not listed in the page's licence box; Site-01.svg: not listed in the page's licence box; Site-17.svg: not listed in the page's licence box; Site-18.svg: not listed in the page's licence box; Site-19.svg: not listed in the page's licence box; logo22latin.png: not listed in the page's licence box; Site-23.svg: not listed in the page's licence box; Site-34.svg: not listed in the page's licence box; LHR2.png: not listed in the page's licence box; Site-62.svg: not listed in the page's licence box; Big64.png: not listed in the page's licence box; Site-66.svg: not listed in the page's licence box; Site-69.svg: not listed in the page's licence box; Site-76.svg: not listed in the page's licence box; Big79.svg: not listed in the page's licence box; Big87.png: not listed in the page's licence box; 101logo.webp: not listed in the page's licence box; Site-103.svg: not listed in the page's licence box; Site-104.svg: not listed in the page's licence box; 120.png: not listed in the page's licence box; 246-logo.png: not listed in the page's licence box; SCP_Foundation_%28emblem%29%20%281%29.svg: not listed in the page's licence box; site_418_logo.png: not listed in the page's licence box; Site-Looped_Square.svg: not listed in the page's licence box; SiteAnvilLogo.png: not listed in the page's licence box; Area-02.svg: not listed in the page's licence box; AREA12.png: not listed in the page's licence box; Area-32.svg: not listed in the page's licence box; Site-387.svg: not listed in the page's licence box",
+   "why": "[read: the page's record] Site-78: CC 3.0; Map-World.png: not listed in the page's licence box; Map-North-America.png: not listed in the page's licence box; site7.svg: not listed in the page's licence box; Site-11.svg: not listed in the page's licence box; Site-13.png: not listed in the page's licence box; Site-14.svg: not listed in the page's licence box; Site-15.svg: not listed in the page's licence box; Site-22.png: not listed in the page's licence box; Site-28.svg: not listed in the page's licence box; Site-37.svg: not listed in the page's licence box; Site-38.svg: not listed in the page's licence box; Site-41.svg: not listed in the page's licence box; Site-42.svg: not listed in the page's licence box; S43.png: not listed in the page's licence box; Site-45-PH.svg: not listed in the page's licence box; Site-55.svg: not listed in the page's licence box; Site-56.svg: not listed in the page's licence box; Site-58.svg: not listed in the page's licence box; Site-59.svg: not listed in the page's licence box; Site-64.svg: not listed in the page's licence box; Site-65.svg: not listed in the page's licence box; Site-73.svg: not listed in the page's licence box; Site-78.svg: not listed in the page's licence box; Site-81.svg: not listed in the page's licence box; Site-83.svg: not listed in the page's licence box; S87.png: not listed in the page's licence box; Site-88.svg: not listed in the page's licence box; Site-98.svg: not listed in the page's licence box; Site-101.svg: not listed in the page's licence box; S106.png: not listed in the page's licence box; Site-118.svg: not listed in the page's licence box; 119logo.png: not listed in the page's licence box; Site-169.svg: not listed in the page's licence box; Site-184.svg: not listed in the page's licence box; Site-201.svg: not listed in the page's licence box; Site-222.svg: not listed in the page's licence box; Site-225.png: not listed in the page's licence box; Site-234.svg: not listed in the page's licence box; S246.png: not listed in the page's licence box; Site-247.svg: not listed in the page's licence box; Site-322.svg: not listed in the page's licence box; Site-333.svg: not listed in the page's licence box; Site-433.png: not listed in the page's licence box; Site-666.svg: not listed in the page's licence box; Site-898.png: not listed in the page's licence box; Site-theta.svg: not listed in the page's licence box; Area-09.svg: not listed in the page's licence box; Area-12.svg: not listed in the page's licence box; Area-14.svg: not listed in the page's licence box; Area-27.svg: not listed in the page's licence box; Area-179.svg: not listed in the page's licence box; Area-314.svg: not listed in the page's licence box; Map-North-America-East.png: not listed in the page's licence box; Map-Europe.png: not listed in the page's licence box; Site-06.svg: not listed in the page's licence box; Site-12.svg: not listed in the page's licence box; Site-44.svg: not listed in the page's licence box; Site-54.svg: not listed in the page's licence box; Site-77.svg: not listed in the page's licence box; Site-80.svg: not listed in the page's licence box; Site-91.svg: not listed in the page's licence box; Site-120.svg: not listed in the page's licence box; Site-138.png: not listed in the page's licence box; Site-228.svg: not listed in the page's licence box; Site-400.svg: not listed in the page's licence box; Area-21.svg: not listed in the page's licence box; Site-119.svg: not listed in the page's licence box; Site-36.svg: not listed in the page's licence box; Site-45.svg: not listed in the page's licence box; Site-50.svg: not listed in the page's licence box; Site-79.svg: not listed in the page's licence box; 512logo-external.png: not listed in the page's licence box; Site-84.svg: not listed in the page's licence box; Site-95.svg: not listed in the page's licence box; Site-107.svg: not listed in the page's licence box; Site-188.svg: not listed in the page's licence box; Site-300.svg: not listed in the page's licence box; template-site.png: not listed in the page's licence box; template-area.png: not listed in the page's licence box; Map-World-INT.png: not listed in the page's licence box; Map-North-America-INT.png: not listed in the page's licence box; Facility-20.svg: not listed in the page's licence box; Map-South-America-INT.png: not listed in the page's licence box; Site-313.svg: not listed in the page's licence box; Facility-9.svg: not listed in the page's licence box; Facility-13.svg: not listed in the page's licence box; Facility-33.svg: not listed in the page's licence box; Facility-57.svg: not listed in the page's licence box; Facility-96.svg: not listed in the page's licence box; Site-PT1.svg: not listed in the page's licence box; Site-PT5.svg: not listed in the page's licence box; Site-PT7.svg: not listed in the page's licence box; Site-PT10.svg: not listed in the page's licence box; Site-PT13.svg: not listed in the page's licence box; Site-PT17.svg: not listed in the page's licence box; Site-PT20.svg: not listed in the page's licence box; Site-PT25.svg: not listed in the page's licence box; Site-PT33.svg: not listed in the page's licence box; Area-PT2.svg: not listed in the page's licence box; Map-Europe-INT.png: not listed in the page's licence box; Site-7.svg: not listed in the page's licence box; site-FR-aleph.svg: not listed in the page's licence box; site-FR-beth.svg: not listed in the page's licence box; site-FR-mayim.svg: not listed in the page's licence box; site-FR-yod.svg: not listed in the page's licence box; site-FR-lamedh.svg: not listed in the page's licence box; area-FR-mem.svg: not listed in the page's licence box; template-site-PL.svg: not listed in the page's licence box; Site-PL-49.png: not listed in the page's licence box; Site-PL-69.png: not listed in the page's licence box; Site-PL-101.svg: not listed in the page's licence box; template-area-PL.svg: not listed in the page's licence box; Area-PL-34.svg: not listed in the page's licence box; Standort-DE1_logo-110.webp: not listed in the page's licence box; Standort-DE2_logo-110.webp: not listed in the page's licence box; Standort-DE3_logo-110.webp: not listed in the page's licence box; Standort-DE4_logo-110.webp: not listed in the page's licence box; Standort-DE5_logo-110.webp: not listed in the page's licence box; Standort-DE6_logo-110.webp: not listed in the page's licence box; Standort-DE7_logo-110.webp: not listed in the page's licence box; Standort-DE8_logo-110.webp: not listed in the page's licence box; Standort-DE9_logo-110.webp: not listed in the page's licence box; Standort-DE10_logo-110.webp: not listed in the page's licence box; Standort-DE12_logo-110.webp: not listed in the page's licence box; Standort-DE13_logo-110.webp: not listed in the page's licence box; Standort-DE14_logo-110.webp: not listed in the page's licence box; Standort-DE15_logo-110.webp: not listed in the page's licence box; Standort-DE16_logo-110.webp: not listed in the page's licence box; Standort-DE17_logo-110.webp: not listed in the page's licence box; Standort-DE18_logo-110.webp: not listed in the page's licence box; Standort-DE19_logo-110.webp: not listed in the page's licence box; Standort-DE20_logo-110.webp: not listed in the page's licence box; Standort-DE21_logo-110.webp: not listed in the page's licence box; Standort-DE22_logo-110.webp: not listed in the page's licence box; Standort-DE23_logo-110.webp: not listed in the page's licence box; Standort-DE24_logo-110.webp: not listed in the page's licence box; Standort-DE25_logo-110.webp: not listed in the page's licence box; Standort-Concordia_logo-110.webp: not listed in the page's licence box; template-site-IT.png: not listed in the page's licence box; template-site-UA.svg: not listed in the page's licence box; Site-PT4.svg: not listed in the page's licence box; template-site-CS.svg: not listed in the page's licence box; Map-Europe-Central-INT.png: not listed in the page's licence box; Standort-DE3-EX_logo-110.webp: not listed in the page's licence box; Oblast-02CS.svg: not listed in the page's licence box; Oblast-03CS.svg: not listed in the page's licence box; Oblast-04CS.svg: not listed in the page's licence box; Oblast-05CS.svg: not listed in the page's licence box; Oblast-06CS.svg: not listed in the page's licence box; Oblast-07CS.svg: not listed in the page's licence box; Oblast-08CS.svg: not listed in the page's licence box; Oblast-10CS.svg: not listed in the page's licence box; Oblast-11CS.svg: not listed in the page's licence box; Oblast-12CS.svg: not listed in the page's licence box; Oblast-13CS.svg: not listed in the page's licence box; Oblast-14CS.svg: not listed in the page's licence box; Oblast-15CS.svg: not listed in the page's licence box; Oblast-16CS.svg: not listed in the page's licence box; Map-Europe-Italy-INT.png: not listed in the page's licence box; Map-East-Asia-INT.png: not listed in the page's licence box; Site-04K-200.webp: not listed in the page's licence box; Site-08K-200.webp: not listed in the page's licence box; Site-09K-200.webp: not listed in the page's licence box; Site-10K.webp: not listed in the page's licence box; Site-13K-200.webp: not listed in the page's licence box; Area-19K-200.webp: not listed in the page's licence box; Site-21K-200.webp: not listed in the page's licence box; Site-37K.webp: not listed in the page's licence box; Site-45K-200.webp: not listed in the page's licence box; Site-64K-200.webp: not listed in the page's licence box; Site-145K-200.webp: not listed in the page's licence box; Site-%EB%A5%98%EA%B2%BD-200.webp: not listed in the page's licence box; Site-CN-02.svg: not listed in the page's licence box; Site-CN-03.svg: not listed in the page's licence box; Site-CN-05.svg: not listed in the page's licence box; Site-CN-06.svg: not listed in the page's licence box; Site-CN-09-LOGO: not listed in the page's licence box; Site-CN-19-LOGO: not listed in the page's licence box; Site-CN-21.svg: not listed in the page's licence box; Site-CN-29.svg: not listed in the page's licence box; Site-CN-36-LOGO-A: not listed in the page's licence box; Site-CN-43-LOGO: not listed in the page's licence box; Site-CN-44-LOGO: not listed in the page's licence box; Site-CN-51.svg: not listed in the page's licence box; template-site-CN.svg: not listed in the page's licence box; Site-CN-64.png: not listed in the page's licence box; Site-CN-65.png: not listed in the page's licence box; Site-CN-71.svg: not listed in the page's licence box; Site-CN-77.svg: not listed in the page's licence box; Site-CN-82.png: not listed in the page's licence box; Site-CN-91.png: not listed in the page's licence box; 96: not listed in the page's licence box; Area-CN-05.svg: not listed in the page's licence box; A07-01-4.webp: not listed in the page's licence box; Site-81JH.png: not listed in the page's licence box; Site-81KA.png: not listed in the page's licence box; template-site-JP.svg: not listed in the page's licence box; Area-PT9.svg: not listed in the page's licence box; template-site-TH.svg: not listed in the page's licence box; template-site-VN.png: not listed in the page's licence box; diem_41.svg: not listed in the page's licence box; site-75-vn.svg: not listed in the page's licence box; Site-ZH-13.svg: not listed in the page's licence box; Site-ZH-16.svg: not listed in the page's licence box; Site-ZH-25.svg: not listed in the page's licence box; Site-ZH-26.svg: not listed in the page's licence box; Site-ZH-44.svg: not listed in the page's licence box; Site-ZH-50.svg: not listed in the page's licence box; Map-East-Asia-Guangdong-INT.png: not listed in the page's licence box; Site-CN-39.svg: not listed in the page's licence box; Map-East-Asia-South-Korea-INT.png: not listed in the page's licence box; Site-01K-200.webp: not listed in the page's licence box; Site-02K-200.webp: not listed in the page's licence box; Site-03K-200.webp: not listed in the page's licence box; Site-05K-200.webp: not listed in the page's licence box; Site-11K.webp: not listed in the page's licence box; Site-12K-200.webp: not listed in the page's licence box; Site-27K-200.webp: not listed in the page's licence box; Site-57K.webp: not listed in the page's licence box; Site-202K-200.webp: not listed in the page's licence box; Site-777K-200.webp: not listed in the page's licence box; Map-East-Asia-Taiwan-INT.png: not listed in the page's licence box; template-site-ZH.png: not listed in the page's licence box; 01K.webp: not listed in the page's licence box; 23logo: not listed in the page's licence box; site-FR-ghimel.svg: not listed in the page's licence box; Facility-17.svg: not listed in the page's licence box; Site-PT19.svg: not listed in the page's licence box; Site-ZH-31.svg: not listed in the page's licence box; template-site-RU.svg: not listed in the page's licence box; template-site-FR.svg: not listed in the page's licence box; template-area-FR.svg: not listed in the page's licence box; template-facility.svg: not listed in the page's licence box; template-site-DE.svg: not listed in the page's licence box; template-site-PT.svg: not listed in the page's licence box; template-area-PT.svg: not listed in the page's licence box; template-site-EL.png: not listed in the page's licence box; template-site-ID.png: not listed in the page's licence box; template-site-ND.png: not listed in the page's licence box; template-site-TR.png: not listed in the page's licence box; Unrealitysite2: not listed in the page's licence box; Site-01.svg: not listed in the page's licence box; Site-17.svg: not listed in the page's licence box; Site-18.svg: not listed in the page's licence box; Site-19.svg: not listed in the page's licence box; logo22latin.png: not listed in the page's licence box; Site-23.svg: not listed in the page's licence box; Site-34.svg: not listed in the page's licence box; LHR2.png: not listed in the page's licence box; Site-62.svg: not listed in the page's licence box; Big64.png: not listed in the page's licence box; Site-66.svg: not listed in the page's licence box; Site-69.svg: not listed in the page's licence box; Site-76.svg: not listed in the page's licence box; Big79.svg: not listed in the page's licence box; Big87.png: not listed in the page's licence box; 101logo.webp: not listed in the page's licence box; Site-103.svg: not listed in the page's licence box; Site-104.svg: not listed in the page's licence box; 120.png: not listed in the page's licence box; 246-logo.png: not listed in the page's licence box; SCP_Foundation_%28emblem%29%20%281%29.svg: not listed in the page's licence box; site_418_logo.png: not listed in the page's licence box; Site-Looped_Square.svg: not listed in the page's licence box; SiteAnvilLogo.png: not listed in the page's licence box; Area-02.svg: not listed in the page's licence box; AREA12.png: not listed in the page's licence box; Area-32.svg: not listed in the page's licence box; Site-41-fade.png: not listed in the page's licence box; default-site-icon.svg: not listed in the page's licence box; Site-387.svg: not listed in the page's licence box; site898sigil.png: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 173,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page secure-facilities-locations, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -9845,6 +10605,11 @@
    "likeness": null,
    "use": "unsettled",
    "why": "[read: the page's record] scorpionmtf.png: not listed in the page's licence box; small.jpg: not listed in the page's licence box; Beta43.jpg: not listed in the page's licence box; Nu3.png: not listed in the page's licence box; Omicron-12.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 191,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page task-forces, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "licence"
@@ -9860,10 +10625,23 @@
     "Unknown author"
    ],
    "text": "CC BY-SA 3.0",
-   "pictures": [],
+   "pictures": [
+    {
+     "file": "Wheatley_model.jpg",
+     "by": null,
+     "licence": "not listed in the page's licence box",
+     "from": "embedded in revision 18 (2012-04-01)",
+     "free": "unknown"
+    }
+   ],
    "likeness": null,
-   "use": "usable",
-   "why": "[read: the page's record] text CC BY-SA 3.0; 0 pictures, none recorded",
+   "use": "unsettled",
+   "why": "[read: the page's record] Wheatley_model.jpg: not listed in the page's licence box",
+   "revisions": {
+    "with_source": 24,
+    "read": 24,
+    "which": "every revision with a source"
+   },
    "read": "the SCP Wiki, page scp-079, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "genre"
@@ -9883,6 +10661,11 @@
    "likeness": "SCP-173's sculpture, Untitled 2004 by Izumi Kato, whose text it copies word for word; the wiki asks that the sculpture's likeness not be used commercially [read: licence.md R2, R7]",
    "use": "not used",
    "why": "[read: licence.md] built on SCP-173's sculpture, Untitled 2004 by Izumi Kato, whose text it copies word for word; the wiki asks that the sculpture's likeness not be used commercially",
+   "revisions": {
+    "with_source": 17,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-173-j, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "genre"
@@ -9910,6 +10693,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: the page's record] SCP Ro-Man.jpg: Copyrighted (Used with permission) (not free)",
+   "revisions": {
+    "with_source": 39,
+    "read": 4,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-2006, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "genre"
@@ -9929,6 +10717,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "revisions": {
+    "with_source": 14,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-321, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "genre"
@@ -9948,6 +10741,11 @@
    "likeness": null,
    "use": "not used",
    "why": "[read: licence R23] the wiki's staff deleted it with the rest of its author's works after banning the author for sexual misconduct, minors among those harmed (2022); its page now holds the staff's notice",
+   "revisions": {
+    "with_source": 14,
+    "read": 0,
+    "which": "the revisions whose comment speaks of a picture, and the one before each"
+   },
    "read": "the SCP Wiki, page scp-590, licensing box, revision history and Crom attributions, 2026-12-10",
    "named_by": [
     "genre"

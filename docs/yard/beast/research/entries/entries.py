@@ -9,15 +9,18 @@
 
 fetch reads each seed page from the SCP Wiki, one request at a time with a pause between: the page, its revision
 history, the source of every revision whose comment speaks of a picture (and the revision before it), its credited
-authors from Crom (the search and attribution service the wiki's own search page uses), and its series index.
-build fetches whatever the cache lacks, then derives each entry. add puts pages into seed.json (or adds the reader
-to a page already there) and builds. check lists every "SCP-<n>" in the files that entries.json lacks or marks other
-than usable, and exits 1 on any. top prints the population behind the seed's top-rated set.
+authors from Crom (the search and attribution service the wiki's own search page uses), and its series index. When
+the rule would pass the page on those revisions, fetch then reads the source of every revision that has one, since a
+picture can come and go under any comment (a joke edit for April Fools, reverted the next day). build fetches
+whatever the cache lacks, then derives each entry. add puts pages into seed.json (or adds the reader to a page
+already there) and builds. check lists every "SCP-<n>" in the files that entries.json lacks or marks other than
+usable, and exits 1 on any. top prints the population behind the seed's top-rated set.
 
 The rule (licence.md, "The rule"). An entry is usable only when its text is under CC BY-SA 3.0 and every picture
 the page shows or showed is free. It is not used when a picture is not free, when its likeness names a work not
-under the licence, or when the seed says so with a reason. It is unsettled when the page was not read or a picture
-is unknown. The seed can mark an entry not used; it can never mark one usable.
+under the licence, or when the seed says so with a reason. It is unsettled when the page was not read, a picture
+is unknown, or, for a page that would otherwise pass, the source of any revision was not read. The seed can mark an
+entry not used; it can never mark one usable.
 
 The cache is $BEAST_ENTRY_CACHE, or <tempdir>/yard-beast-entries.
 """
@@ -102,6 +105,9 @@ REMOVED: dict[str, tuple[str, str]] = {
 PICTURE = re.compile(r"\.(png|jpe?g|gif|webp|svg|bmp|tiff?)$", re.I)
 PICTURE_WORD = re.compile(r"\b(pic|pics|picture|pictures|image|images|img|photo|photos|photograph|illustration)\b", re.I)
 SCP_NUMBER = re.compile(r"\bSCP-(\d{3,4})(?:-(J|EX))?\b", re.I)
+# A picture a page draws as a background: a CSS url() in a style, or a component's bg-image parameter (T1 fixer,
+# 2026-12-10: SCP-5031 and two hubs show one, and neither the page check nor the revision check read it).
+CSS_PICTURE = r"(?:url\(\s*[\"']?|bg-image\s*=\s*)([^)\"'|\]\s]+)"
 
 
 # --- paths and the cache ---------------------------------------------------------------------------------------
@@ -233,7 +239,8 @@ class Fetcher:
         if status == 200:
             f.write_text(body, encoding="utf-8")
 
-    def all_for(self, page: str) -> None:
+    def all_for(self, seed: dict) -> None:
+        page = seed["page"]
         self.page(page)
         raw = read_cached(self.cache, "pages", f"{slug(page)}.html")
         if raw is None:
@@ -241,12 +248,16 @@ class Fetcher:
         pid = page_id(raw)
         if pid:
             self.history(page, pid)
-        for rid in revisions_to_read(history_rows(self.cache, page)):
+        rows = history_rows(self.cache, page)
+        for rid in revisions_to_read(rows):
             self.source(rid)
         self.crom(page)
         s = series_of(page)
         if s:
             self.series(s)
+        if entry(self.cache, seed, "")["revisions"]["which"] == EVERY:
+            for rid in sourced_revisions(rows):
+                self.source(rid)
 
     def top(self, n: int) -> list[dict]:
         body = self._module({
@@ -403,9 +414,10 @@ def file_names(cell: str) -> list[str]:
 
 
 def shown_pictures(article: str) -> list[str]:
-    """The file name of every picture the article shows now."""
+    """The file name of every picture the article shows now: its images and its styles' backgrounds."""
     out = []
-    for src in re.findall(r'<img [^>]*src="([^"]+)"', article):
+    backgrounds = [m.group(1) for m in re.finditer(CSS_PICTURE, html.unescape(article), re.I)]
+    for src in re.findall(r'<img [^>]*src="([^"]+)"', article) + [b for b in backgrounds if PICTURE.search(b.split("?")[0])]:
         if any(x in src for x in ("avatar.php", "userkarma.php", "/common--", "wikidot.com/default--")):
             continue
         name = urllib.parse.unquote(src.split("?")[0].rstrip("/").split("/")[-1])
@@ -434,6 +446,11 @@ def history_rows(cache: Path, page: str) -> list[dict] | None:
     return sorted(rows, key=lambda r: r["n"])
 
 
+def sourced_revisions(rows: list[dict] | None) -> list[str]:
+    """Every revision that holds a source: the page's first and each edit to its text."""
+    return [r["id"] for r in rows or [] if re.search(r"[SN]", r["flags"])]
+
+
 def revisions_to_read(rows: list[dict] | None) -> list[str]:
     """Revision ids whose source shows what a picture comment means: each such revision and the one before it."""
     if not rows:
@@ -449,10 +466,11 @@ def revisions_to_read(rows: list[dict] | None) -> list[str]:
 
 
 def embeds(source: str) -> list[str]:
-    """Pictures a revision's source embeds: image tags, image-block components and gallery lines."""
+    """Pictures a revision's source embeds: image tags, image-block components, gallery lines, HTML images and
+    backgrounds drawn by a style or a component's bg-image."""
     out = []
     pats = [r"\[\[\s*[=<>f]*\s*image\s+([^\s\]|]+)", r"image-(?:block|features-source)[^\]]*?name\s*=\s*([^|\]\n]+)",
-            r"^\s*:\s*(\S+\.(?:png|jpe?g|gif|webp|svg))"]
+            r"^\s*:\s*(\S+\.(?:png|jpe?g|gif|webp|svg))", r"<img\s[^>]*?src\s*=\s*[\"']?([^\"'\s>]+)", CSS_PICTURE]
     for p in pats:
         for m in re.finditer(p, source, re.I | re.M):
             name = urllib.parse.unquote(m.group(1).strip().split("?")[0].rstrip("/").split("/")[-1])
@@ -588,9 +606,10 @@ def pictures_of(page: str, article: str, box: str, rows: list[dict] | None, sour
 
 
 def decide(seed: dict, read: bool, text: str | None, pictures: list[dict], likeness: str | None,
-           likeness_free: bool, removed: tuple[str, str] | None = None) -> tuple[str, str]:
+           likeness_free: bool, removed: tuple[str, str] | None = None, unread: int = 0) -> tuple[str, str]:
     """(use, why) by the rule. The seed can only make an entry not used. `removed` is REMOVED's row when the page
-    read is the staff's notice in place of the entry."""
+    read is the staff's notice in place of the entry. `unread` counts the revisions with a source whose source was not
+    read; it is the last rule, so it decides only a page that every other rule passes."""
     if seed.get("use") not in (None, "not used"):
         raise ValueError(f"{seed['page']}: the seed may mark an entry only 'not used', not {seed['use']!r}")
     if seed.get("use") == "not used":
@@ -609,8 +628,20 @@ def decide(seed: dict, read: bool, text: str | None, pictures: list[dict], liken
     unknown = [p for p in pictures if p["free"] == "unknown"]
     if unknown:
         return "unsettled", "[read: the page's record] " + "; ".join(f"{p['file']}: {p['licence']}" for p in unknown)
+    if unread:
+        return "unsettled", (f"[counted: the page's record] the source of {unread} revision{'s' if unread != 1 else ''} "
+                             "not read, and a picture can come and go in any revision")
     n = len(pictures)
     return "usable", f"[read: the page's record] text CC BY-SA 3.0; {n} picture{'s' if n != 1 else ''}, {'all free' if n else 'none recorded'}"
+
+
+EVERY = "every revision with a source"
+COMMENTED = "the revisions whose comment speaks of a picture, and the one before each"
+
+
+def cached_sources(cache: Path, rids: list[str]) -> dict[str, str]:
+    """The cached source of each revision id that has one; a revision never fetched is absent, not empty."""
+    return {rid: s for rid in rids if (s := read_cached(cache, "sources", f"{rid}.txt")) is not None}
 
 
 def entry(cache: Path, seed: dict, when: str) -> dict:
@@ -625,11 +656,20 @@ def entry(cache: Path, seed: dict, when: str) -> dict:
         authors = crom or ([rows[0]["user"]] if rows else [])
     if text is None and raw:
         text = footer_licence(raw)
-    sources = {rid: read_cached(cache, "sources", f"{rid}.txt") or "" for rid in revisions_to_read(rows)}
-    pictures = pictures_of(page, article, box, rows, sources) if read else []
     like = LIKENESS.get(page)
-    use, why = decide(seed, read, text, pictures, like[0] if like else None, False,
-                      REMOVED.get(page_title(raw)) if raw else None)
+    removed = REMOVED.get(page_title(raw)) if raw else None
+    every = sourced_revisions(rows)
+    sources = cached_sources(cache, revisions_to_read(rows))
+    pictures = pictures_of(page, article, box, rows, sources) if read else []
+    use, why = decide(seed, read, text, pictures, like[0] if like else None, False, removed)
+    which = COMMENTED
+    if use == "usable":
+        # A page the rule passes on its picture comments is read in every revision with a source: SCP-096, SCP-294 and
+        # SCP-426 showed pictures in April Fools edits whose comments named none (T1 verifier finding 1, 2026-12-10).
+        which, sources = EVERY, cached_sources(cache, every)
+        pictures = pictures_of(page, article, box, rows, sources)
+        use, why = decide(seed, read, text, pictures, like[0] if like else None, False, removed,
+                          unread=len(every) - len(sources))
     title = series_title(cache, page) or (page_title(raw) if raw else "")
     tags = page_tags(raw) if raw else []
     rating = page_rating(raw) if raw else crom_rating
@@ -637,6 +677,7 @@ def entry(cache: Path, seed: dict, when: str) -> dict:
         "page": page, "id": page_title(raw) if raw else page.upper(), "title": title, "kind": kind_of(page, tags),
         "authors": authors or ["author unknown"], "text": text or "not read", "pictures": pictures,
         "likeness": f"{like[0]} [read: licence.md {like[1]}]" if like else None, "use": use, "why": why,
+        "revisions": {"with_source": len(every), "read": len(sources), "which": which},
         "read": (f"{SITE}, page {page}, licensing box, revision history and Crom attributions, {when}" if read
                  else f"{SITE}, page {page}: not read ({'404' if (cache / 'pages' / (slug(page) + '.missing')).exists() else 'no response'})"),
         "named_by": seed.get("named_by", []), "rating": rating}
@@ -661,7 +702,7 @@ def build(seed_path: Path, out: Path, cache: Path, fetch: bool = True) -> dict:
     if fetch:
         f = Fetcher(cache)
         for s in seed["pages"]:
-            f.all_for(s["page"])
+            f.all_for(s)
     when = datetime.now(timezone.utc).date().isoformat()
     entries = [entry(cache, s, when) for s in seed["pages"]]
     doc = {"game": "beast", "written": when, "site": SITE,
@@ -715,7 +756,7 @@ def main(argv: list[str]) -> int:
         if a.cmd == "fetch":
             f = Fetcher(cache_dir(a.cache))
             for s in load_seed(Path(a.seed))["pages"]:
-                f.all_for(s["page"])
+                f.all_for(s)
         elif a.cmd == "build":
             doc = build(Path(a.seed), Path(a.out), cache_dir(a.cache))
             counts: dict[str, int] = {}

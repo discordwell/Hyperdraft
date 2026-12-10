@@ -52,11 +52,17 @@ class Cache:
     def __init__(self, root: Path):
         self.root = root
 
-    def put(self, page: str, html: str, hist: str | None = None) -> None:
+    def put(self, page: str, html: str, hist: str | None = None, sources: dict[str, str | None] | None = None) -> None:
+        """A page and its history, with the source of every revision that has one: "text" unless `sources` gives it,
+        and none at all where `sources` gives None (a revision never fetched)."""
         for kind, name, text in (("pages", f"{E.slug(page)}.html", html), ("history", f"{E.slug(page)}.json", hist)):
             if text is not None:
                 (self.root / kind).mkdir(parents=True, exist_ok=True)
                 (self.root / kind / name).write_text(text, encoding="utf-8")
+        for rid in E.sourced_revisions(E.history_rows(self.root, page)):
+            text = (sources or {}).get(rid, "text")
+            if text is not None:
+                self.source(rid, text)
 
     def source(self, rid: str, text: str) -> None:
         (self.root / "sources").mkdir(parents=True, exist_ok=True)
@@ -208,6 +214,55 @@ class Rule(unittest.TestCase):
         self.assertEqual(e["use"], "not used")
         self.assertIn("deleted", e["why"])
 
+    def test_a_picture_under_a_comment_with_no_picture_word_is_found(self) -> None:
+        # Regression (T1 verifier finding 1, 2026-12-10): SCP-096, SCP-294 and SCP-426 showed pictures in April Fools
+        # edits whose comments named no picture; only picture comments were read, so all three came back usable.
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1301616000", "April Fools"),
+                        (2, "S", "1301702400", "reverting")])
+        self.cache.put("scp-9011", page_html("SCP-9011", "", licence_box("SCP-9011", "Alice", [])), hist,
+                       {"1001": "[[image 096afd.jpg]]\ntext"})
+        e = self.build([{"page": "scp-9011", "named_by": ["licence"]}])["scp-9011"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertEqual([p["file"] for p in e["pictures"]], ["096afd.jpg"])
+        self.assertEqual(e["revisions"], {"with_source": 3, "read": 3, "which": E.EVERY})
+
+    def test_a_background_the_page_draws_is_a_picture(self) -> None:
+        # Regression (T1 fixer, 2026-12-10): SCP-5031 draws scp_trans.png as a quote block's background, and the
+        # Herman Fuller hub drew its poster's background in three revisions; neither check read a style's url().
+        style = "<style>blockquote { background: url(&quot;http://x/local--files/y/scp_trans.png&quot;) no-repeat }</style>"
+        self.cache.put("scp-9016", page_html("SCP-9016", style, licence_box("SCP-9016", "Alice", [])), NEW)
+        e = self.build([{"page": "scp-9016", "named_by": ["licence"]}])["scp-9016"]
+        self.assertEqual((e["use"], [p["file"] for p in e["pictures"]]), ("unsettled", ["scp_trans.png"]))
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "poster")])
+        self.cache.put("x-hub", page_html("Hub", "", licence_box("Hub", "Alice", []), ("group-hub",)), hist, {
+            "1001": '[[div style="background-image: url(/local--files/component:p/bg.png)"]]\n'
+                    "[[include :scp-wiki:component:warning-box |bg-image=https://x/a/emblem.svg |text=hi]]\n"
+                    '[[html]]<img src="http://x/local--files/x-hub/stair.png" width="300">[[/html]]'})
+        e = self.build([{"page": "x-hub", "named_by": ["licence"]}])["x-hub"]
+        self.assertEqual((e["use"], sorted(p["file"] for p in e["pictures"])), ("unsettled", ["bg.png", "emblem.svg", "stair.png"]))
+
+    def test_a_passing_page_with_a_revision_not_read_is_unsettled(self) -> None:
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "typo")])
+        self.cache.put("scp-9012", page_html("SCP-9012", "", licence_box("SCP-9012", "Alice", [])), hist, {"1001": None})
+        e = self.build([{"page": "scp-9012", "named_by": ["licence"]}])["scp-9012"]
+        self.assertEqual(e["use"], "unsettled")
+        self.assertIn("1 revision not read", e["why"])
+
+    def test_a_failing_page_keeps_its_picture_comment_read(self) -> None:
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "typo")])
+        box = licence_box("SCP-9013", "Alice", [{"Filename": "nc.png", "License": "CC BY-NC 3.0"}])
+        self.cache.put("scp-9013", page_html("SCP-9013", "", box), hist, {"1000": None, "1001": None})
+        e = self.build([{"page": "scp-9013", "named_by": ["licence"]}])["scp-9013"]
+        self.assertEqual((e["use"], e["revisions"]["which"]), ("not used", E.COMMENTED))
+
+    def test_text_not_under_the_licence_is_unsettled(self) -> None:
+        # Regression (T1 verifier finding 2, 2026-12-10): deleting decide()'s text rule passed every test, so a page
+        # whose licence line was not found (text None) would have come back usable.
+        free = [{"file": "a.png", "licence": "CC BY-SA 3.0", "free": "free"}]
+        for text in (None, "CC BY-NC-SA 3.0", "CC BY-SA 4.0"):
+            self.assertEqual(E.decide({"page": "scp-9014"}, True, text, free, None, False)[0], "unsettled", text)
+        self.assertEqual(E.decide({"page": "scp-9014"}, True, "CC BY-SA 3.0", free, None, False)[0], "usable")
+
     def test_sources_are_named_never_addressed(self) -> None:
         name = E.source_name('<a href="https://commons.wikimedia.org/wiki/File:Wasps_1.svg">Wikimedia Commons</a>')
         self.assertEqual(name, "Wikimedia Commons, File:Wasps 1.svg")
@@ -217,6 +272,38 @@ class Rule(unittest.TestCase):
         self.assertEqual(E.plain("Station 1984 - geograph.org.uk - 292440.jpg"), "Station 1984 - Geograph - 292440.jpg")
         self.assertEqual(E.source_name("commons.wikimedia.org/wiki/File:Car.svg"), "Wikimedia Commons, File:Car.svg")
         self.assertEqual(E.source_name('<a href="/commons.wikipedia.org">commons.wikipedia.org</a>'), "Wikipedia")
+
+
+class Fetch(unittest.TestCase):
+    """What fetch asks the wiki for, with the wiki stubbed: no network."""
+
+    class Stub(E.Fetcher):
+        def __init__(self, cache: Path):
+            super().__init__(cache, pause=0)
+            self.asked: list[str] = []
+
+        def _open(self, url: str, data: bytes | None = None, headers: dict | None = None) -> tuple[int, str]:
+            return 404, ""
+
+        def _module(self, form: dict) -> str | None:
+            self.asked.append(form["revision_id"])
+            return "text"
+
+    def asked(self, box_pictures: list[dict]) -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            cache = Cache(Path(d))
+            hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "typo"), (2, "A", "1300000100", "tags")])
+            cache.put("scp-9015", page_html("SCP-9015", "", licence_box("SCP-9015", "Alice", box_pictures)), hist,
+                      {"1000": None, "1001": None})
+            stub = self.Stub(Path(d))
+            stub.all_for({"page": "scp-9015", "named_by": ["licence"]})
+            return stub.asked
+
+    def test_a_page_the_rule_would_pass_is_fetched_in_every_revision_with_a_source(self) -> None:
+        self.assertEqual(self.asked([]), ["1000", "1001"])
+
+    def test_a_page_the_rule_fails_is_fetched_in_its_picture_comments_only(self) -> None:
+        self.assertEqual(self.asked([{"Filename": "nc.png", "License": "CC BY-NC 3.0"}]), [])
 
 
 class Check(unittest.TestCase):
@@ -258,9 +345,23 @@ class Data(unittest.TestCase):
         for e in self.doc["entries"]:
             read = "not read" not in e["read"]
             like = E.LIKENESS.get(e["page"])
+            unread = e["revisions"]["with_source"] - e["revisions"]["read"]
             use, _ = E.decide(self.seed[e["page"]], read, e["text"], e["pictures"], like[0] if like else None, False,
-                              E.REMOVED.get(e["id"]))
+                              E.REMOVED.get(e["id"]), unread)
             self.assertEqual(use, e["use"], e["page"])
+
+    def test_a_usable_entry_was_read_in_every_revision(self) -> None:
+        for e in self.doc["entries"]:
+            if e["use"] == "usable":
+                self.assertEqual((e["revisions"]["which"], e["revisions"]["read"]),
+                                 (E.EVERY, e["revisions"]["with_source"]), e["page"])
+
+    def test_each_picture_mark_follows_its_licence(self) -> None:
+        # Regression (T1 verifier finding 3, 2026-12-10): the rule test fed decide() the stored marks, so a licence
+        # edited by hand to "All Rights Reserved" under a mark left "free" passed.
+        for e in self.doc["entries"]:
+            for p in e["pictures"]:
+                self.assertEqual(E.classify(p["licence"])[0], p["free"], f"{e['page']}: {p['file']}")
 
     def test_no_address(self) -> None:
         for bad in ("://", "www.", "wikidot.com", "wdfiles.com", "scpwiki.com"):

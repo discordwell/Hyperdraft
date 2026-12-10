@@ -298,15 +298,15 @@ from the row's own facts.
 | Big Brother (John de Mol, Netherlands, 1999; owned by Banijay) | reality house | housemates locked in a house under cameras, no outside contact; the Diary Room; weekly evictions | confinement under watch is a show | its name and Diary Room (format-32) | R44 |
 | The Truman Show (Peter Weir, Paramount, 1998) | reality house | a man raised inside a set, unaware his life is broadcast | the captive who does not know | its title and town (format-40) | R49 |
 | Deal or No Deal (John de Mol; first as Miljoenenjacht; owned by Banijay) | offer show | sealed cases; the Banker's offers to buy the contestant out | an offer kept below the value to build suspense | its name and Banker (format-30) | R54 |
-| Who Wants to Be a Millionaire? (UK, 1998; owned by Sony Pictures) | offer show | a ladder of rising prizes; walk away with the winnings or answer on; safe havens; three lifelines | a ladder with a walk-away | its title and lifelines (format-31) | R51 |
+| Who Wants to Be a Millionaire? (UK, 1998; owned by Sony Pictures) | offer show | a ladder of rising prizes; walk away with the winnings or answer on; two safety nets; three lifelines | a ladder with a walk-away | its title and lifelines (format-31) | R51 |
 | Golden Balls (ITV, 2007 to 2009) | offer show | the finalists each choose "Split" or "Steal"; a prisoner's dilemma; players split about 53% of the time | the two-way choice that ends the hundred days | "Split or Steal" and its title (format-29) | R53 |
 
 ### 5.2 The format is anyone's
 
 - Every beat of the hundred-day video is older than the channel [inferred: from the rows below].
   - Confinement under cameras, no outside contact: Big Brother, 1999 [read R44].
-  - Endurance for prize money while the public pays to watch: dance marathons of the 1920s and 1930s, which ran
-    for weeks or months and were "often exploitative" [read R56].
+  - Endurance for prize money while the public pays to watch: dance marathons of the 1920s and 1930s, which "often
+    lasted for weeks or months" and became "exploitative entertainment events during the Great Depression" [read R56].
   - Whoever endures longest at the prize wins it: a 1995 contest in Longview, Texas, 24 people, 77 hours, for a
     pickup truck [read R55].
   - Buyout offers kept below the value: Deal or No Deal, from 2000 [read R54].

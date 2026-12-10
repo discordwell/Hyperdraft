@@ -30,7 +30,7 @@ trunk `90876505` on 2026-12-08, and this file cites it for every row that holds 
    counts down and no rule fires on an announced turn", is a Four Dollars instruction and a chassis default elsewhere,
    and DESIGN names this exact conflict: "a logged reading with both variants kept, never a silent win for the old row"
    [read R6 §1.5, §6.3]. The first game already shows a countdown on its Act 1 boss's loft ("Interest due in 3"), added
-   on 2026-12-07 after L75, and L75's gate still waits on unit D1 [read R21, R4]. The fork is in section 6.
+   on 2026-12-07 after L75, and L75's gate still waits on unit D1 [read R21, R4], and section 6 holds the fork.
 5. **Cage, not kill, meets the chassis's way a fight ends.** A fight ends when no enemy stands and no wave is left, and
    the contract says "a module still cannot win a fight by itself" [read R10]. LN12 (3) asks the mechanic stage to start
    from caging [read R3]. So T3 either takes a caged thing off the board or asks for a new member of the contract
@@ -112,7 +112,7 @@ it" [judged].
 
 DESIGN gives a Four Dollars instruction to later games as a chassis default a theme may change in its bible with a
 reason, which switches the default's example off and is listed under "Decided in your seat" [read R6 §1.5, §6.3].
-Delve's section 2a lists the 61 carried rows [read R8 §2a]. These are the ones beast's theme presses on.
+Delve's section 2a lists the 61 carried rows [read R8 §2a]. These are the ones beast's theme presses on [judged].
 
 Caption: ruling, scope, holder [read R4]; "the press" [judged] unless a cell carries its own tag.
 
@@ -130,7 +130,7 @@ Caption: ruling, scope, holder [read R4]; "the press" [judged] unless a cell car
 ## 4. The yard's spent stories and turns
 
 T2 and T3 are judged against every earlier game, and a second game that is the first renamed goes back to T3
-(tripwire 18) [read R8 §3, T3]. This table is the copy check for beast's story and turn.
+(tripwire 18) [read R8 §3, T3], and this table is the copy check for beast's story and turn.
 
 Caption: the Her Mark column [read R11, R12]; the Buried Sun column [read R13, R14, R15, R16]; the last column [judged].
 
@@ -203,19 +203,19 @@ Each item gives the conflict and the reading I would take. The readings are [jud
    change to L75 is logged with its reason, and the owner picks at stop 1 [read R6 §1.5].
 2. **Cage against the cleared room.** A fight ends when no enemy stands [read R10]. Reading: T3's drafts say which of
    two shapes each takes, a caged thing off the board or a contract member that ends the fight with caged things still
-   standing, and `engine-costs.md` §3 gives each its size.
+   standing, and `engine-costs.md` §3 gives each its size [judged].
 3. **The Foundation as a target.** LN8 puts the Foundation in the cages [read R4]. Its people are fiction, not a real
    group, so LN12 (4) is met while the joke stays on the format [read R3]. Reading: the Foundation's staff can be caged;
-   no line mocks a real profession for being what it is.
+   no line mocks a real profession for being what it is [judged].
 4. **References to videos against no likeness.** LN10 asks for video references; LN12 (1) bars the real man's marks and
    words [read R4, R3]. Reading: an ability references a format (a last-to-leave, a box, a prize nobody asked for),
-   named in the game's own words, and every name passes `belongs/*.json`.
+   named in the game's own words, and every name passes `belongs/*.json` [judged].
 5. **The hero is himself an entry.** LN6 makes the Beast an SCP [read R4]. Reading: his entry is invented in the wiki's
    manner and is the game's own; it takes from the wiki only what the licence reader marks usable [read R3 LN12 (2)].
 6. **A villain while the hero breaks out.** One villain and a recurring cast bind any YARD game in delve's reading [read
-   R8 §5 item 1]. Reading: a fork for T2 (below), not a drop.
+   R8 §5 item 1]. Reading: a fork for T2 (below), not a drop [judged].
 7. **Three census rows wait on a stage that writes no checks.** LN6, LN9, LN10 [read R4, R22]. Reading: carry them to
-   the harness as delve's LN4 was carried: asked of the harness as `T1-census-holders`.
+   the harness as delve's LN4 was carried: asked of the harness as `T1-census-holders` [judged].
 
 Forks, and what settles each [judged]:
 

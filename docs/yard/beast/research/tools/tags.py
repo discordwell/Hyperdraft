@@ -7,7 +7,8 @@ research.md is read in its numbered sections (## 1. to ## 9.). Any other file is
 Not reached and "Belongs to one work" sections and fenced code. A block (a bullet, a paragraph, a table row or a
 bold headline) is tagged when it holds "[read", "[counted", "[inferred" or "[judged"; when it is a row or bullet of
 a table or list right below a caption (a paragraph that carries a tag); or, as a bold headline, when a block under
-it is tagged. Headings are never listed.
+it is tagged. Headings are never listed. Under beast's map a block that holds a tag must also end with one: a
+sentence after its last tag is an untagged tail, since the tag covers the claims before it and not one after.
 
 A citation is an R<n> id in a tag bracket or a bare id bracket ("[R13]"). It resolves when the first table under
 "## References" in the file it names holds that id: the reader's file for a reader's name ("format R3"), the file
@@ -20,6 +21,7 @@ line is searched, References rows, code spans and fenced code included.
 GAME picks the reader map (readers.py MAPS): beast, the default, or delve, whose files kept addresses by its rules.
 
 Prints   <file>:<line>: untagged: <the block's first 80 characters>
+         <file>:<line>: untagged tail: <the sentence after the block's last tag, its first 80 characters>
          <file>:<line>: unresolved: <the citation>
          <file>:<line>: address: <the address>
 Exits 0 when nothing is listed, 1 otherwise, 2 on a bad argument.
@@ -30,7 +32,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from readers import MAPS, RESEARCH, Folder, Map, addresses, blocks, citations, scope_reader, scope_research
+from readers import MAPS, RESEARCH, Folder, Map, addresses, blocks, citations, scope_reader, scope_research, untagged_tail
 
 
 def findings(path: Path, m: Map) -> list[tuple[int, str, str]]:
@@ -42,6 +44,8 @@ def findings(path: Path, m: Map) -> list[tuple[int, str, str]]:
     for b in blocks(lines, scope):
         if not b.tagged:
             out.append((b.line, "untagged", b.first()))
+        elif m.tails and (tail := untagged_tail(b)):
+            out.append((tail[0], "untagged tail", tail[1][:80]))
         for c in citations(b, m, m.cites_by_default.get(path.name)):
             if not folder.resolves(c, path):
                 out.append((c.line, "unresolved", c.label))

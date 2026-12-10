@@ -6,7 +6,8 @@ R3"), or names neither and cites the citing file's own References table ("R32").
 the first table under the cited file's "## References" heading. Section marks, finding numbers and the ledger's row
 codes are not ids.
 
-Copied from delve's research tools (docs/yard/delve/research/tools/readers.py) with its block rules unchanged.
+Copied from delve's research tools (docs/yard/delve/research/tools/readers.py) with its block rules unchanged. One
+rule is beast's own, by its map: a block that holds a tag ends with one (untagged_tail).
 """
 from __future__ import annotations
 
@@ -25,6 +26,9 @@ class Map:
     sections: int  # research.md is read in its sections 1 to this
     addresses: bool  # list every address: beast's sources are named, never addressed (the architect's rule 4)
     cites_by_default: dict[str, str] = field(default_factory=dict)  # a file whose bare ids cite another reader
+    # list a sentence after a block's last tag: the block's tag covers the claims before it, not one after (the T1
+    # verifier's finding 4, 2026-12-10: six claims sat after their block's last tag, where a block rule cannot see them)
+    tails: bool = False
 
 
 MAPS = {
@@ -41,6 +45,7 @@ MAPS = {
         },
         sections=9,
         addresses=True,
+        tails=True,
     ),
     # delve's folder, read by its own rules: its References tables hold addresses, research.md has sections 1 to 8,
     # and parity.md cites genre.md's table.
@@ -241,6 +246,34 @@ def blocks(lines: list[str], in_scope) -> list[Block]:
     close()
     _cover(out)
     return out
+
+
+_TAIL_LEAD = re.compile(r"[\s.;:,)\]*_'\"’”]*")
+
+
+def untagged_tail(b: Block) -> tuple[int, str] | None:
+    """(its line, its text) when a sentence follows the block's own last tag: the tag covers what comes before it, so
+    a claim after it has none. A clause that runs on after the tag ("[read R1], and ...") is the tagged sentence's.
+    Rows, whose tags sit in their cells, and headlines are not read."""
+    if b.kind in ("row", "headline"):
+        return None
+    prose = b.prose
+    last = None
+    for last in TAG.finditer(prose):
+        pass
+    if last is None:
+        return None
+    depth, end = 0, len(prose)
+    for i in range(last.start(), len(prose)):
+        depth += {"[": 1, "]": -1}.get(prose[i], 0)
+        if depth == 0:
+            end = i + 1
+            break
+    start = end + _TAIL_LEAD.match(prose, end).end() - end
+    rest = prose[start:]
+    if not re.match(r"[A-Z0-9]", rest):
+        return None
+    return b.line + prose[:start].count("\n"), " ".join(rest.split())
 
 
 def _cover(bs: list[Block]) -> None:

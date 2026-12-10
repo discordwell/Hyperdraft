@@ -29,7 +29,7 @@ Not scanned: the preamble.
 Strongest first [judged].
 
 **1. A headline that restates its bullets.**
-- The reader read it [read: genre R1]. A wrapped line can start with a number (rule
+- The reader read it [read: genre R1], and a wrapped line can start with a number (rule
   113) and is still the bullet's.
 - Two readers and a range [read: genre R1 to R2; look R1].
 - A reading outside the folder [read: docs/yard/delve/research/deckbuilders.md R3].
@@ -252,7 +252,7 @@ class Tags(unittest.TestCase):
         self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: Shares are of all pixels.", "untagged: | One | 4% |"])
 
     def test_a_headline_with_no_tagged_block_under_it_is_listed(self) -> None:
-        self.f.edit("research.md", "[read: genre R1]. A wrapped", "A wrapped")
+        self.f.edit("research.md", "[read: genre R1], and a wrapped", ", and a wrapped")
         self.f.edit("research.md", "[read: genre R1 to R2; look R1]", "")
         self.f.edit("research.md", "[read: docs/yard/delve/research/deckbuilders.md R3]", "")
         self.assertEqual([k[10:18] for k in kinds(self.f.tags("research.md"))], ["**1. A h", "- The re", "- Two re", "- A read"])
@@ -260,6 +260,20 @@ class Tags(unittest.TestCase):
     def test_an_ordered_item_after_a_nested_child_is_its_own_block(self) -> None:
         self.f.edit("genre.md", "after the child [judged]", "after the child")
         self.assertEqual(kinds(self.f.tags("genre.md")), ["untagged: 2. Its second item, after the child."])
+
+    def test_a_sentence_after_a_block_s_last_tag_is_an_untagged_tail(self) -> None:
+        # Regression (T1 verifier finding 4, 2026-12-10): a claim after a bullet's last tag passed, since the bullet
+        # holds a tag; what-binds.md's five "Reading:" lines and research.md's "no later stage takes the number".
+        self.f.edit("genre.md", "is genre's [counted, every story quoted in R2].",
+                    "is genre's [counted, every story quoted in R2]. Reading: no later stage takes it.")
+        self.f.edit("genre.md", "  2. Its second item, after the child [judged].",
+                    "  2. Its second item, after the child [judged]; a clause that runs on is the item's.")
+        self.f.edit("genre.md", "A reader file is scanned from its first line [judged].",
+                    "A reader file is scanned from its first line [judged]. So is this [inferred: from the rule].")
+        r = self.f.tags("genre.md")
+        self.assertEqual(kinds(r), ["untagged tail: Reading: no later stage takes it."])
+        self.assertEqual(r.stdout.split(": ")[0].rsplit(":", 1)[1], str(self.f.line_of("genre.md", "Reading:")))
+        self.assertEqual(self.f.tags("genre.md", game="delve").stdout, "")  # delve's files keep their block rule
 
     def test_a_citation_to_a_missing_row_is_unresolved(self) -> None:
         # The reader's own R8, another reader's R9, and R3, which sits in a second table under References.

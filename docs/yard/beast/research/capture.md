@@ -293,8 +293,8 @@ chance 7 and 8, meet a condition 6 and 10, hold for a time 4 and 8, pay to hold 
 
 ## 6. Copy checks
 
-Each nearest work's defining capture mechanic is a `mechanic` row in `belongs/capture.json`, with the generic idea
-to use instead [judged]. In one line each:
+Each nearest work's defining capture mechanic, in one line each below, is a `mechanic` row in
+`belongs/capture.json`, with the generic idea to use instead [judged]:
 
 - **Pokémon.** Weaken a wild creature, throw a ball, watch it shake; a party of six [read R1, R2].
 - **Palworld.** Throw a sphere at a creature in an open world; caught ones work at a base [read R3].
