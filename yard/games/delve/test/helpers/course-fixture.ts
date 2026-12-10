@@ -1,7 +1,8 @@
 // The course's fixture game (T4 unit course): the twenty kinds of `mechanics/course/kinds.ts`, an economy with no
 // energy, and a few foes and fights of its own, each fight in its place, with the course as the defining module and no
-// risk module. It does not import the pack, so the course's examples hold whatever the pack's numbers become. Names
-// are the simulation's (docs/yard/delve/mechanic/synthesis/sim.ts `FOES`).
+// risk module. It does not import the pack, so the course's examples hold whatever the pack's numbers become. Keys are
+// the simulation's (docs/yard/delve/mechanic/synthesis/sim.ts `FOES`); names are this world's (the story's section 12;
+// T4 round 3), as the pack's are.
 
 import type { ActionDef, CardUid, CaseDef, Content, Economy, EncSim, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LeadDef, LogEntry, Mechanic, StatusTable } from "../../../../packages/core/src/index.ts";
 import { CLASSIC_STATUSES, actionId, caseId, cardId, cloneState, createLog, encSim, enemyId, flagId, indexById, leadId, legalAction, ownStatus, step, toExhausted } from "../../../../packages/core/src/index.ts";
@@ -43,12 +44,12 @@ function foe(key: string, name: string, hp: number, night: boolean, moves: [Acti
 /** Each foe's key and its one move's numbers. */
 export const FOE = {
   wolf: { name: "Starving Wolf", hp: 30, hit: 7 },
-  noonman: { name: "Noonman", hp: 30, hit: 8 },
+  noonman: { name: "Digger", hp: 30, hit: 8 },
   bear: { name: "Woken Bear", hp: 40, hit: 6 },
-  tender: { name: "Cage-Tender", hp: 40, hit: 8 },
+  tender: { name: "Mender", hp: 40, hit: 8 },
   watch: { name: "Stair Watch", hp: 40, hit: 6 },
-  thaw: { name: "Ice-Cave Thing", hp: 60, hit: 5 },
-  eel: { name: "Salt-Eel", hp: 40, hit: 6 },
+  thaw: { name: "The Thaw", hp: 60, hit: 5 },
+  eel: { name: "Lake Eel", hp: 40, hit: 6 },
   tor: { name: "The Great Tor", hp: 999, hit: 1 },
 } as const;
 
@@ -149,7 +150,7 @@ const content: Content = {
   people: {},
   leads: indexById([lead("midpoint", "midpoint", "pack"), lead("elite", "elite", "noon"), lead("street", "street", "wolf")]),
   flags: indexById([{ id: COLOUR, meaning: "the kit's colour: every foe is lit" }]),
-  acts: [{ act: 1, name: "The Fell", coldOpens: [caseId(id("wolf"))], boss: { variants: [], fallback: caseId(id("tor")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [], street: [leadId(id("street"))] }],
+  acts: [{ act: 1, name: "The Long Meadow", coldOpens: [caseId(id("wolf"))], boss: { variants: [], fallback: caseId(id("tor")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [], street: [leadId(id("street"))] }],
   starterDeck: ["pick", "pick", "mattock", "chisel", "swing", "grain", "brace", "brace", "wall", "lamp"].map((k) => kindId(k as KindKey)),
   hardJunk: cardId(id("rubble")),
 };
@@ -183,10 +184,10 @@ export function withCard(key: KindKey, mech: Json, cost?: { base: number; upgrad
 
 // ---- states ------------------------------------------------------------------------------------------------------
 
-/** A deck entry: a kind at slate, or a kind at a tier. */
+/** A deck entry: a kind at stone, or a kind at a tier. */
 export type Entry = KindKey | readonly [KindKey, number];
 
-/** A fresh fight of the fixture: the case by key, the deck (slate unless a tier is given), on a seed. */
+/** A fresh fight of the fixture: the case by key, the deck (stone unless a tier is given), on a seed. */
 export function fightOf(key: string, deck: readonly Entry[], opts: { readonly seed?: number; readonly game?: Game; readonly flags?: readonly string[]; readonly log?: ReturnType<typeof createLog> } = {}): GameState {
   const game = opts.game ?? fixture;
   const entries = deck.map((e) => (typeof e === "string" ? ([e, 1] as const) : e));

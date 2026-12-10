@@ -1,21 +1,23 @@
 // The course's words: a card's text at a tier, built from its course data (X4b's `cardText`; DESIGN 6.4), the
 // narration's words for the course's events (X4b's `tell`), and the text game's lines for the course's view. Section 3
-// of docs/yard/delve/mechanic/synthesis.md is the wording these follow. Owned by the T4 unit "course".
+// of docs/yard/delve/mechanic/synthesis.md is the wording these follow, in this world's names (its "What round 3
+// changed"; the story's section 12): the keys keep the old words, a player reads the new. Owned by the T4 unit "course".
 
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseTuning, Place, Size, Who } from "../types.ts";
 import { COURSE, TIER_NAMES } from "../types.ts";
 import { cardData, cardWidth } from "./data.ts";
+import { risingTimes } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { digAt, sizeAt } from "./tiers.ts";
 
-/** A tier's name: bare to roots-metal, then "roots-metal +N" past it. */
+/** A tier's name: wood to roots-metal, then "roots-metal +N" past it. */
 export function tierName(tier: number): string {
   return TIER_NAMES[tier] ?? `${TIER_NAMES[TIER_NAMES.length - 1]} +${tier - (TIER_NAMES.length - 1)}`;
 }
 
-/** The place's name as the screen says it. */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the Fell", salt: "the Salt", hall: "the Noon Hall" };
+/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the Old Country). */
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the Old Country" };
 
 const WHO_WORDS: Readonly<Record<Who, string>> = { front: "", farthest: "the farthest foe ", every: "every foe ", lit: "every lit foe ", night: "every night thing " };
 const whoFor = (who: Who): string => WHO_WORDS[who];
@@ -28,10 +30,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean, edg
   switch (op.op) {
     case "hit":
       return `hit ${whoFor(op.who)}${n(op.size)}`;
-    case "follow":
-      // Each fire counts, not each card (promise 25; T5 r3 looker-rules R6, looker-screen S19), said as a person would
-      // (T5 r4 looker-rules R8, looker-screen S30).
-      return `hit ${whoFor(op.who)}${n(op.size)}, plus ${n(op.size)} for each card or built thing that fired before it this Work (a card that fires twice counts twice)`;
+    case "hitStanding": {
+      // T3 round 4 (promise 25; synthesis 2.4, section 3): its count is the things standing on the course as it fires,
+      // said at the card's tier as the sizes they make (1, 3, 6, 10 times), so the card shows what each thing adds.
+      const at = (k: number) => risingTimes(k) * n(op.size);
+      return `hit ${whoFor(op.who)}${at(1)}, or ${at(2)} with two things standing on the course, ${at(3)} with three, ${at(4)} with four, and so on`;
+    }
     case "hitPer":
       return op.count === "oreDug"
         ? `hit ${whoFor(op.who)}${op.per} for each ore dug this fight`
@@ -50,10 +54,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, spike: boolean, edg
     case "topple":
       return `throw down every drystone wall to the left: hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for their health. They go to the discard pile and their blocks are free`;
     case "stone":
-      return `${whoFor(op.who).trim() || "the front foe"} turns to stone for a turn (it loses its next move) and takes ${n(op.size)}`;
+      // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key.
+      return `${whoFor(op.who).trim() || "the front foe"} stops still, as it would at dawn, for a turn (it loses its next move) and takes ${n(op.size)}`;
     case "light":
-      // The Fell's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18).
-      return t.fellShy ? "every foe is lit. On the Fell, a night thing in the dark loses its next move when this light first reaches it" : "every foe is lit";
+      // The meadow's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18). "The meadow" is a plain
+      // word the intro's first picture shows (story section 8), as section 3's Lampstone says it.
+      return t.fellShy ? "every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it" : "every foe is lit";
     case "edgeTier":
       // The edges by name: no card is called an edge on any screen (T5 r4 looker-screen S31).
       return `every ${edges} to its right fires ${op.per === 1 ? "that many" : `${op.per} times that many`} tiers higher`;
@@ -101,9 +107,9 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   if (spike && data.spike !== undefined) parts.push(cap([`its number goes up by ${data.spike.grows} each time it fires, with no limit`, ...ops.map((o) => say(o, true))].join("; ")));
   if (!spike) for (const o of ops) parts.push(cap(say(o, false)));
   for (const o of steady) parts.push(cap(say(o, spike)));
-  // Fork fell-light's lamp-free (T5 r1): a set-down light that is not a spike leaves its block on the Fell.
-  // Said once with the Fell's shy before it: "On the Fell" twice on one card (T5 r4 looker-screen S30).
-  if (t.lampFree && data.kind === "stands" && data.wall === undefined && steady.some((o) => o.op === "light")) parts.push(`${t.fellShy ? "There" : "On the Fell"}, after this Work, it moves off the course and keeps shining beside it`);
+  // Fork fell-light's lamp-free (T5 r1): a set-down light that is not a spike leaves its block after its Work, in every
+  // place since T3 round 3 (LN53), so this half names no place (synthesis 16.1 item 3; ask T7-lamp-place).
+  if (t.lampFree && data.kind === "stands" && data.wall === undefined && steady.some((o) => o.op === "light")) parts.push("After this Work it moves off the course and keeps shining beside it");
   if (data.digs !== undefined) parts.push(`Laid on the seam's face, it digs ${data.digs * digAt(t, tier)} ore instead`);
   // What a ring is, on the card (T5 r2 looker-first-timer F4: "Rings." named the bill and said nothing of it).
   if (spike && data.spike !== undefined) parts.push(data.spike.ring === "ore" ? "That ore makes 1 noise, as dug ore does" : "It makes 1 noise at every Work");
@@ -114,7 +120,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
 /** Whether a card's numbers change with its tier: its words differ a tier up (forge.ts `raisable` reads the same). */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t) !== courseText(data, 0, t);
 
-/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge, Chisel or Drive Home"). */
+/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge or Chisel"; Drive Home is a move from T3 round 4). */
 function edgeNames(game: Game): string {
   const names = Object.values(game.content.cards)
     .filter((d) => d.type !== "junk" && cardData(game, d.id)?.kind === "edge")
@@ -179,7 +185,7 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "shied":
       return "A night thing shies from the light and loses its next move.";
     case "stoned":
-      return "A foe turns to stone and loses its next move.";
+      return "A foe stops still and loses its next move.";
     case "fired":
       return null;
     case "nothing":
@@ -207,7 +213,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   const at = a.block === undefined ? "" : ` on block ${a.block + 1}`;
   if (foe !== undefined) {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
-    if (ev === "stoned") return `${foe} turns to stone and loses its next move.`;
+    if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
     return null;
   }
@@ -292,7 +298,7 @@ export type CourseView = {
   readonly place: Place;
   readonly len: number;
   readonly blocks: readonly BlockView[];
-  /** Things that stand beside the course and hold no block (a Lampstone on the Fell under `lampFree`). */
+  /** Things that stand beside the course and hold no block (a Lampstone after the Work it is laid, under `lampFree`). */
   readonly beside: readonly { readonly uid: number; readonly name: string }[];
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
@@ -329,8 +335,11 @@ function faceLine(v: CourseView): string {
   return v.diggers === 0 ? "no card in your hand digs" : `no digging card in your hand is a high enough tier for ${tierName(v.seam.metal)}`;
 }
 
-/** Where an unlit foe stands, by place: the Hall's foes stand in its glare, not in a dark (T5 r3 looker-screen S21). */
-const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the glare" };
+/**
+ * Where an unlit foe stands, by place: the Old Country's foes stand in starlight too dim to read a move by (2.11; the
+ * story's 5.3), not in a dark of their own (T5 r3 looker-screen S21 found a place's light called a dark).
+ */
+const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the dim starlight" };
 
 /**
  * A foe as the course sees it: the front one, lit or unlit, a night thing. Named with its number where two share a name,
@@ -348,7 +357,7 @@ function snapLines(foes: CourseView["foes"]): string[] {
   for (const f of foes) {
     if (f.snaps <= 0 || out.some((l) => l.includes(`${f.name} snaps`))) continue;
     const each = foes.filter((g) => g.name === f.name).length > 1 ? "Each " : "";
-    out.push(`${each}${f.name} snaps back ${f.snaps} when a card you lay hits it and no wall stands, unless that hit fells it or turns it to stone.`);
+    out.push(`${each}${f.name} snaps back ${f.snaps} when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.`);
   }
   return out;
 }
@@ -369,8 +378,10 @@ function blockLine(b: BlockView): string {
  */
 const DARK: Readonly<Record<Place, string>> = {
   fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing it first reaches loses its next move.",
-  salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down puts them back to sleep.",
-  hall: "The glare hides what every foe will do, until a light stands.",
+  // A light settles them: it ends Ravenous and nothing more (2.11; ask T7-sleep-words: "back to sleep" read as a foe
+  // that does nothing).
+  salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down settles them, so they are no longer Ravenous.",
+  hall: "The starlight here is too dim to see what any foe will do, until a light stands.",
 };
 
 /** The text game's lines for the course (6.1's `narrate`). */

@@ -1,16 +1,19 @@
 // The probe pack's fights: the simulation's twenty (docs/yard/delve/mechanic/synthesis/sim.ts `FIGHTS`), seven on the
-// Fell, seven in the Salt and six in the Noon Hall, numbered as there (`--trace 7` is the Great Tor here too). Each says
-// its place on `mech.course` and the kind the place's noise sends on `mech.noise` (the Fell a wolf, the Salt an eel,
-// the Hall the household). Every seam is the place's plain one (the course's tuning); no fight asks for a longer one
-// until the run layer's cells exist.
+// meadow (`fell`), seven in the caves (`salt`) and six in the Old Country (`hall`), numbered as there (`--trace 7` is
+// the Great Tor here too). Each says its place on `mech.course` and the kind the place's noise sends on `mech.noise`
+// (the meadow a wolf, the caves a lake eel, the Old Country the King's folk). A fight's name is the story's (section
+// 12: the fights the owner played keep theirs where it fits, the others take the story's; T3 round 3, LN48). Every
+// seam is the place's plain one (the course's tuning); no fight asks for a longer one until the run layer's cells
+// exist.
 //
 // A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
 // (`beats: []`) and the room's clearing passes it at every tier (rule 181). Its fight shows no track.
 //
 // Fight 8 carries a written wave, a third eel that the cleared room brings in (rule 180): promise 10's other half; fight
 // 1 a third wolf, on turn 2 or when the room is cleared (T5 r3). The
-// last fight lights every foe while the kit holds colour (`litWhen`), and four of the Hall's fights give a piece of the
-// kit as they close, the run layer's stand-in (kit.ts).
+// last fight lights every foe while the kit holds the lamp-thief's sack (`litWhen`), and four of the Old Country's
+// fights give a piece of the kit as they close, the run layer's stand-in (kit.ts). Each gives the piece its name says
+// where the story names one (story 7.3): the Menders' Yard the menders' bucket, the Shield-bearer the shield.
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 import { caseId } from "../../../packages/core/src/index.ts";
@@ -36,31 +39,32 @@ export type Fight = {
 };
 
 export const FIGHTS: readonly Fight[] = [
-  // The Fell
+  // The meadow
   // T5 r3 (LN32 (1)): a third wolf comes in on turn 2, or at once when the first two fall, so the first fight is never
   // won on turn 1 and its row is laid again with what stands. Its measures are in the run's results/T5/r3/p0/fixer.md.
-  { n: 1, place: "fell", kind: "normal", name: "Wolves at the Fold", foes: ["wolf", "wolf"], wave: ["wolf"], waveTurn: 2 },
-  { n: 2, place: "fell", kind: "normal", name: "The Stones Get Up", foes: ["stone"] },
-  { n: 3, place: "fell", kind: "normal", name: "The Bread Store", foes: ["noonman", "noonman"] },
-  { n: 4, place: "fell", kind: "normal", name: "The Woken Bear", foes: ["bear"] },
+  { n: 1, place: "fell", kind: "normal", name: "Wolves at the Door", foes: ["wolf", "wolf"], wave: ["wolf"], waveTurn: 2 },
+  { n: 2, place: "fell", kind: "normal", name: "Walking Rocks", foes: ["stone"] },
+  { n: 3, place: "fell", kind: "normal", name: "Under the Floor", foes: ["noonman", "noonman"] },
+  { n: 4, place: "fell", kind: "normal", name: "Bear in the Hill", foes: ["bear"] },
   { n: 5, place: "fell", kind: "normal", name: "Three Wolves", foes: ["wolf", "wolf", "wolf"] },
   { n: 6, place: "fell", kind: "elite", name: "The Ice Cave", foes: ["thaw"] },
   { n: 7, place: "fell", kind: "boss", name: "The Great Tor", foes: ["tor"] },
-  // The Salt
-  { n: 8, place: "salt", kind: "normal", name: "Salt-Eels", foes: ["eel", "eel"], wave: ["eel"] },
+  // The caves
+  { n: 8, place: "salt", kind: "normal", name: "Out of the Lake", foes: ["eel", "eel"], wave: ["eel"] },
   { n: 9, place: "salt", kind: "normal", name: "The Shell-Beast", foes: ["shell"] },
-  { n: 10, place: "salt", kind: "normal", name: "Road-Crawlers", foes: ["crawler", "crawler", "crawler"] },
+  { n: 10, place: "salt", kind: "normal", name: "Crawlers", foes: ["crawler", "crawler", "crawler"] },
   { n: 11, place: "salt", kind: "normal", name: "Watch on the Shelf", foes: ["watch", "watch"] },
   { n: 12, place: "salt", kind: "normal", name: "Shell and Eel", foes: ["shell", "eel"] },
-  { n: 13, place: "salt", kind: "elite", name: "The Sea Serpent", foes: ["serpent"] },
-  { n: 14, place: "salt", kind: "boss", name: "Maren on the Salt Stair", foes: ["maren"] },
-  // The Noon Hall
-  { n: 15, place: "hall", kind: "normal", name: "The Household", foes: ["household", "household", "household"] },
-  { n: 16, place: "hall", kind: "normal", name: "A Cage-Tender", foes: ["tender"], gives: "warmth" },
-  { n: 17, place: "hall", kind: "normal", name: "The Heat-Hungry", foes: ["hungry", "hungry"], gives: "song" },
-  { n: 18, place: "hall", kind: "normal", name: "The Kept Rooms", foes: ["tender", "household", "household"], gives: "colour" },
-  { n: 19, place: "hall", kind: "elite", name: "Two Cage-Tenders", foes: ["tender2", "tender2"], gives: "dew" },
-  { n: 20, place: "hall", kind: "boss", name: "Aldous Stowe", foes: ["stowe"] },
+  { n: 13, place: "salt", kind: "elite", name: "The Thing in the Lake", foes: ["serpent"] },
+  { n: 14, place: "salt", kind: "boss", name: "The Mason", foes: ["maren"] },
+  // The Old Country. 2026-12-10, T4 round 3: each piece moved to the fight whose new name says it (story 7.3), so no
+  // fight called the Shield-bearer gives the menders' bucket. Before: 16 warmth, 17 song, 18 colour, 19 dew.
+  { n: 15, place: "hall", kind: "normal", name: "His Folk", foes: ["household", "household", "household"] },
+  { n: 16, place: "hall", kind: "normal", name: "A Mender at the Wall", foes: ["tender"], gives: "song" },
+  { n: 17, place: "hall", kind: "normal", name: "Lamp-eaters", foes: ["hungry", "hungry"], gives: "colour" },
+  { n: 18, place: "hall", kind: "normal", name: "The Menders' Yard", foes: ["tender", "household", "household"], gives: "dew" },
+  { n: 19, place: "hall", kind: "elite", name: "The Shield-bearer", foes: ["tender2", "tender2"], gives: "warmth" },
+  { n: 20, place: "hall", kind: "boss", name: "The King", foes: ["stowe"] },
 ];
 
 /** A fight's content id, by its number in the simulation: `delve_fight_<n>`. */
@@ -69,8 +73,8 @@ export const fightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
 /** The kind each place's noise sends (6.2). */
 export const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
 
-/** What each place is called on a fight's scene. */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "The Fell", salt: "The Salt", hall: "The Noon Hall" };
+/** What each place is called on a fight's scene and as its act's title: the story's three acts (section 7). */
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "The Long Meadow", salt: "The King's Stair", hall: "The Old Country" };
 
 const ACT = { fell: 1, salt: 2, hall: 3 } as const;
 

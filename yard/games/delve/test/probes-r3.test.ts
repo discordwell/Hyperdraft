@@ -9,6 +9,7 @@ import { forecastText, newSession, stateHash } from "../../../packages/players/s
 import { encounterState, flat, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { forecastWork, game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
+import { KIT, KIT_FLAGS } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { rowView } from "../mechanics/course/data.ts";
@@ -19,7 +20,7 @@ import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, 
 const PICKS = ["pick", "pick", "pick", "pick", "pick", "pick"] as const;
 
 describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leaves a way to clear a block", () => {
-  /** The fixture's one-wolf Fell fight (four blocks) with a thing standing in each of `blocks`, and picks in hand. */
+  /** The fixture's one-wolf meadow fight (four blocks) with a thing standing in each of `blocks`, and picks in hand. */
   const filled = (blocks: readonly number[]): GameState => {
     const built: readonly KindKey[] = ["cairn", "hone", "temper", "wall"];
     const s = fightOf("wolf", [...built, ...PICKS]);
@@ -62,10 +63,10 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
     expect(renderObservation(observe(fixture, s))).not.toMatch(/empty course/);
   });
 
-  // The fight that never ended (T5 r2 S1; T5 r3 looker-rules R1, seeds 1000185 and 1000199): the Salt's first fight with
+  // The fight that never ended (T5 r2 S1; T5 r3 looker-rules R1, seeds 1000185 and 1000199): the caves' first fight with
   // the starter and the twelve other kinds, the reference player. Built things filled the course by turn 4 or 5, four
   // spikes woke an arrival every Work, and the only row left was an empty Work, to turn 120 and past.
-  it("S1: the Salt's first fight with the four spikes and eight more kinds added ends inside the forks' turn cap", () => {
+  it("S1: the caves' first fight with the four spikes and eight more kinds added ends inside the forks' turn cap", () => {
     const extra: readonly KindKey[] = ["temper", "fold", "lode", "lightroom", "sledge", "hone", "prop", "pail", "topple", "dazzle", "muffle", "burst"];
     const deck = [...STARTER, ...extra].map((k) => ({ card: kindId(k), tier: 1 }));
     for (const seed of [1000185, 1000199]) {
@@ -86,7 +87,7 @@ describe("LN32 (2), looker-screen S1, looker-rules R1: a full course always leav
 });
 
 describe("looker-rules R5 and R7: a snap is its number, and it meets Guard", () => {
-  /** Wolves at the Fold with only these cards in the deck. */
+  /** Wolves at the Door with only these cards in the deck. */
   const fold = (keys: readonly KindKey[]): GameState =>
     encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: keys.map((k) => ({ card: kindId(k), upgraded: true })), relics: [], flags: [], hp: 70 }, 3);
   const uid = (s: GameState, k: KindKey): number => inHand(s, k, game)[0]!;
@@ -99,7 +100,7 @@ describe("looker-rules R5 and R7: a snap is its number, and it meets Guard", () 
     return flat([end]).filter((e): e is Extract<typeof e, { e: "hit" }> => e.e === "hit" && e.target.unit === "player");
   };
 
-  // Regression (R5): the snap of a wolf in the Fell's dark passed Guard, as the dark's own hits do; rule course.snaps
+  // Regression (R5): the snap of a wolf in the meadow's dark passed Guard, as the dark's own hits do; rule course.snaps
   // says a snap meets her Guard.
   it("R5: a wolf in the dark, struck while no wall stands, snaps back into Wren's Guard", () => {
     const s = fold(["brace", "chisel", "brace", "chisel", "brace", "chisel"]);
@@ -146,7 +147,7 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
 });
 
 describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: the text game forecasts a row before it is paid for", () => {
-  /** Wolves at the Fold on Regular dev seed 1000290 (looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock). */
+  /** Wolves at the Door on Regular dev seed 1000290 (looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock). */
   const start = () => newSession(game, "delve", 1000290, "regular").state;
   const hand = (s: GameState) => actionNames(observe(game, s)).map((n) => n.name);
 
@@ -155,12 +156,17 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     const before = stateHash(s);
     const open = forecastText(game, s, "Work: Pick+ #1 on 1, Pick+ #2 on 2, Drive Home+ #8 on 3, Drystone Wall+ #9 on 4", forecastWork);
     // The header names each card as the action list does, by its tier's word (X4c, ask T4-tier-word; the X4c check).
-    expect(open[0]).toMatch(/^Forecast: Work: Pick \(slate\) #1 on 1, Pick \(slate\) #2 on 2, Drive Home \(slate\) #8 on 3, Drystone Wall \(slate\) #9 on 4\./);
-    expect(open).toContain("  > Block 3: Drive Home fires at slate.");
-    expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(2);
-    expect(open.at(-1)).toMatch(/After it: HP 58\/70/);
+    expect(open[0]).toMatch(/^Forecast: Work: Pick \(stone\) #1 on 1, Pick \(stone\) #2 on 2, Drive Home \(stone\) #8 on 3, Drystone Wall \(stone\) #9 on 4\./);
+    expect(open).toContain("  > Block 3: Drive Home fires at stone.");
+    // T3 round 4 (promise 25): with nothing standing Drive Home hits its size once, so the front wolf lives through the
+    // three hits and snaps at each (the pack's meadow sizes, T3 round 4).
+    expect(open.filter((l) => /snaps back at you/.test(l))).toHaveLength(3);
+    expect(open.at(-1)).toMatch(/After it: HP 52\/70/);
     const walled = forecastText(game, s, "Work: Cairn+ #7 on 1, Drystone Wall+ #9 on 2, Pick+ #1 on 3, Drive Home+ #8 on 4", forecastWork);
     expect(walled.some((l) => /snaps back/.test(l))).toBe(false);
+    // A Cairn and a wall standing: Drive Home a tier up hits three sizes, 24 at bluesilver, and the forecast says it.
+    expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
+    expect(walled).toContain("  > Starving Wolf 1 takes 24.");
     expect(walled.at(-1)).toMatch(/After it: HP 70\/70/);
     expect(stateHash(s)).toBe(before);
     expect(hand(s).length).toBeGreaterThan(0);
@@ -210,17 +216,20 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
     expect(text).toMatch(/Incoming: \d+, \d+ after your Guard and walls/);
   });
 
-  // Regression (S11): "Flag set: *delve_warmth*: The kit holds warmth: ..." as the Hall's fight closed.
-  it("S11: a piece of the morning is said by its name as it is given, never by its flag id", () => {
+  // Regression (S11): "Flag set: *delve_warmth*: The kit holds warmth: ..." as the Old Country's fight closed.
+  // The keeper's things take this world's names (story 7.4; T4 round 3): the line reads the pack's, whatever its words.
+  it("S11: a keeper's thing is said by its name as it is given, never by its flag id", () => {
     const obs = observe(game, hardStart());
-    const lines = narrate([{ block: "encounterEnd", label: "", children: [{ e: "flag", flag: "delve_warmth" as never }] }] as never, obs, obs);
-    expect(lines).toEqual(["Warmth, a piece of the morning: The kit holds warmth: Stowe's first blow does nothing."]);
+    const lines = narrate([{ block: "encounterEnd", label: "", children: [{ e: "flag", flag: KIT.warmth }] }] as never, obs, obs);
+    const def = KIT_FLAGS.find((f) => f.id === KIT.warmth)!;
+    expect(lines).toEqual([`${def.name}: ${def.meaning}`]);
+    expect(lines.join("\n")).not.toMatch(/delve_|Flag set/);
   });
 
-  it("S21: a foe in the Noon Hall's glare is not said to stand in the dark", () => {
+  it("S21: a foe in the Old Country's dim starlight is not said to stand in the dark", () => {
     const s = fightOf("hall", ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]);
     const text = renderObservation(observe(fixture, s));
-    expect(text).toMatch(/Foes, front first: Noonman \d+ \(front, in the glare\)/);
+    expect(text).toMatch(/Foes, front first: Digger \d+ \(front, in the dim starlight\)/);
     expect(text).not.toMatch(/in the dark/);
   });
 });
