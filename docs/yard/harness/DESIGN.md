@@ -552,7 +552,7 @@ FINISH  F1 Acts 2 and 3 to full → F2 get good again → F3 tune the run on Har
 | T7 the slice | One encounter in the browser, recorded frames | `build`, `look-fix` | `pnpm gfx` on the slice; the screen checks of 7.4; the cold read's list (6.8, advisory) | `look-fix` |
 | A1 rules and engine | `rules.json`, the engine change if any, examples | `build` | The engine and text groups (6.4) | T3, once |
 | A2 the pilot learns it | For each mechanic action a behaviour test; the pilot's weights for this game | A job and `solo`, 6 to 10 hours | The pilot uses each mechanic action when it is plainly right. The "used the wrong way" list is empty. | A1 |
-| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
+| A3 the pool | The cards, relics, statuses, starter deck | `several` (3 set designs; critics for sameness, bold, buildable, true text), an architect who writes typed stubs, then `author` | `checkGame` returns no gating fault. The fire census by random and greedy play. Caps are removed by default (5.5). The bold critic's list is built into `base` once measured. The routes measure is read by the bands `bold.spike-proved` and `bold.routes` (5.5, "Routes"). | Critics and a revision, twice: the `several` shape's critics, a revise seat that writes the revision into the content, and the referee |
 | A4 the acts, rough | Act 1 staged in full. Every enemy and encounter of all three acts at draft numbers. Story joins. | A designer an act ‖, `author` | The encounter and story checks (6.2, 6.5). Whole runs complete for random and greedy on both difficulties. The cold read's list of the telling (6.8, advisory). | A3, once |
 | A5 get good | `strategy.json`, the certificate, the ladder, the card table | Section 4 | The certificate (4.4). The mechanic ablation: the reference plays with the mechanic switched off. If its results do not change, one step back to T3. Where the mechanic declares that it alone can finish an encounter (6.1), the reference also plays with fighting unable to finish, and a run that can then never end is a fault. | 2.7 |
 | A6 tune Act 1 on Hard | Content changes, `changes.tsv` | `tune-round` (5.4) | The Act 1 bands of 5.2 | Open bands listed. Final sizes wait for F3. |
@@ -1378,8 +1378,11 @@ before any check uses the phrase.
 - The big turn: the best single turn against the act's median enemy health.
 
 A run went off when either measure clears its line in at least one such
-fight. A card is a spike when the starter deck plus that one card clears the
-growth line.
+fight. A spike is a scaler whose route clears the growth line with the
+partners it names; one that clears it alone or among filler is
+self-starting, a fault (BRIEF 5.24; "Routes" below). Until 2026-12-10 a card
+was a spike when the starter deck plus that one card cleared the growth line,
+which rewarded exactly the card that needs nothing beside it.
 
 **The lines come from controls, not from a †.**
 
@@ -1397,7 +1400,9 @@ turn 8, so that figure would have failed the owner's own example.
 
 | Rule | How it is held |
 |---|---|
-| **A spike in every deck** (L124) | In data: a lasting effect that fires every turn with no further act by the player (at the turn's start or end, or on any card played) and adds to a scaling stat or a per-turn resource. A condition in the trigger's event counts as a condition. Then by play: the starter deck plus that one card clears the growth line. Each archetype has at least one. Band, control. |
+| **A spike in every deck, proved with its partners** (L124; BRIEF 5.24) | Every scaler that clears the growth line (`routes.line`) clears it only beside the partners the routes measure names; none clears it alone or among filler. `bold.spike-proved`, band, owner. Each archetype's route is named at A3. |
+| **More than one way** (L122; BRIEF 5.24) | Separate arranged routes that clear the line: more than one (`routes.count`; the reference game carries about three a character, `routes.count-reference`). Two routes that need the same partners, or where one feeds the other, are one. `bold.routes`, band, owner. |
+| **Not solved** (BRIEF 5.24) | No route rides every one of the strongest player's winning decks over whole runs (`routes.one-route`), read on at least `routes.least-decks` decks; the reference game's most-held scaling card sits in up to about three quarters of a character's wins (`routes.share-reference`). `bold.one-route`, band, owner. |
 | **Something goes off** (L114, L133) | The share of the reference's wins on Hard that went off. Its line comes from the same controls. Band, control, and a core band of the grade. |
 | **Systems that multiply** (L122) | A system is a damage channel in the damage function: hits scaled by a stat, damage over time, retaliation, the mechanic's own payoff. The lab finds at least two winning builds whose largest channel differs. Pairs are taken from effect tags, a few hundred, at 100 fights or more, on damage dealt a turn where a product shows. |
 | **Enemies grow by act** (L123) | The reference game's ratios set the draft numbers and are reported. The band is the shape for the built deck (5.2). Sizes are set against the reference player's bold build, never a weak bot. |
@@ -1408,6 +1413,57 @@ turn 8, so that figure would have failed the owner's own example.
 | **Engines are named** (L120) | Lasting growth for no energy every time a card is drawn or spent is listed for the designers and the lab. Not a fault. "Two relics reach Grit 17 by turn 12" is filed under spikes found. |
 | **Win-more keeps its edge** (P1) | A list of compounding payoffs, each with the cost it carries. For the designers. Advisory. |
 | **Summons** (B 5.13) | Counts, not stat lines. A census of calls per action and heads in a room. It is a list. |
+
+**Routes** (BRIEF 5.24, the owner: "you want the player to feel like they're
+breaking the game a little bit but you want them to have more than one way of
+doing that. And you don't want something where it's just 'use it by itself' or
+like the card that gets more powerful when you just place it at the end").
+`pnpm discover:routes --game <id>` (packages/discover/src/scalers.ts,
+routes.ts) writes `<runs>/<game>/lab/routes.json`, which the three checks
+above read and judge at the line.
+
+- **A scaler** is read from content as data, never from a list a designer
+  writes: an amount that grows `per` a count core keeps (cards played this
+  turn, a status's stacks, scries made, steps filled), a hit repeated against
+  a status that adds to every hit, a lasting trigger that adds to a kept count
+  each turn (it reads the turns that pass) or on a recurring event (it reads
+  that event's tally). A module's own card is read only when its module states
+  what the card reads, through the contract member `scales` (a function of the
+  game and the card, giving the counts in the module's words); with no
+  statement its cards are listed unread and the checks fail by name.
+- **Three decks a scaler**, on every boss and elite of the game, on Hard, by
+  the lab's pilot: the starter and it (alone; read again at a second and a
+  third copy added while it stays under the line, as the lab reads any card,
+  since another copy is no arrangement); the same with the partners that
+  feed it best, found by search (each a card whose worth beside the scaler,
+  beyond its own, has an interval above zero; at most a few, named); and the
+  same among filler drawn at random from the pool's other cards. Each is read
+  as growth from the start: damage a turn over turns 7 to 9 against the base's
+  (the starter less its scalers) over turns 1 to 3, on fights read to turn 9
+  with every enemy's health and the player's raised so none ends first. A
+  deck's own ratio cannot see a scaler whose count starts again each turn.
+- **Verdicts.** Self-starting: it clears the line alone or among filler, and
+  not with its counts held at nothing (an amount per a count read at its base,
+  a repeated hit as one hit of its total, a lasting trigger gone). Strong: it
+  clears it as well so held: its size carries it, not a count, and it is no
+  route (a module's card cannot be held so, and keeps its reading).
+  Arranged: it clears it only with its partners, and they do not clear it
+  without it. Rides: no route of its own, but beside a self-starting scaler it
+  lifts that one (it joins that route). Dead: none of these. What arranging
+  costs is read on the fights as they stand: the turn from which the route's
+  damage a turn catches a filler deck's, what it gives up before, and what each
+  wins.
+- **Against each other.** Routes merge when one names the other a partner or
+  their partner sets are at least half the same. The strongest player's whole
+  runs (the reference, or a line drafted by the lab's card values when the
+  reference takes no card or wins too few) give each route's share of the
+  read wins, and how alike two winning decks' added cards are.
+- **The line** (`routes.line`) sits between controls, as goes-off's does: the
+  first game's starter and the starter with a one-time gain of a stat (the
+  reference game's Inflame) fail; the starter with the reference game's Demon
+  Form at its published value, planted, and with the first game's own Demon
+  Form shape pass. The fix for a self-starting scaler is a count the player has
+  to arrange, never a cap (L125).
 
 ### 5.6 Tunings as named override sets
 
@@ -1669,8 +1725,10 @@ three things.
 - **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
   every line of the game's route, its names and its labels among them, read by
   model readers that saw only what a player saw before it and are told the
-  game's period and trade (its voice page), seated each run on the owner's
-  line, the workshop's words on a button and a long speech, and on known-good
+  game's period and trade (its voice page), seated each run on the clipped
+  line (the game's own story words with what makes them a sentence left out,
+  graded on whether a person would say it), the workshop's words on a button
+  and a long speech, the owner's line on the first game, and on known-good
   lines with period talk among them. The game's own words are held first, by
   rule, to the voice page's list of period and trade words (WORDS.md rule 9).
   A line fails on whether a person would say it and whether it is understood

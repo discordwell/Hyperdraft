@@ -130,6 +130,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     progress: (): ReplayProgress | null => (playing === null ? null : { replay: playing.n, t: playing.t, factor: playing.factor }),
     setReach() {},
     setGoing() {},
+    setPlaced() {},
     errors,
   };
 }

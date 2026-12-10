@@ -104,6 +104,11 @@ export class Channel {
     return last === undefined || last.t1 <= t;
   }
 
+  /** When its last queued segment ends, or -Infinity with none. */
+  endsAt(): number {
+    return this.segs[this.segs.length - 1]?.t1 ?? Number.NEGATIVE_INFINITY;
+  }
+
   /** Back to rest with nothing queued: a snap. */
   reset(): void {
     this.segs = [];

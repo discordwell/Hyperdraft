@@ -6,14 +6,14 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 3.5 of 250 agent-hours planned; 0 model runs (not planned); most: T1 3.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 7 rows; 7 taken, 0 placed, 0 open, 0 red.
-Lanes: gameplay held by delve T2, graphics free, words free, harness free.
+Late notes: 9 rows; 7 taken, 2 placed, 0 open, 0 red.
+Lanes: gameplay held by T2, graphics held by delve T6, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
-| T2 | ready | 1 | first |  |  |  |
+| T2 | running | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |

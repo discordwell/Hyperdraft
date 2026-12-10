@@ -30,6 +30,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   value?: (es, s) => number;                 // X4b: its fight state's worth at a search's leaf, in HP
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
   tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
+  scales?: (game, card) => readonly string[];   // HJ: what a card it fires grows with ("fires before it this Work", "turns"), or none
   cleared?: { most: number; say: (es, s, heard) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
@@ -286,6 +287,23 @@ Each is optional. Absent, it says what the first game said, so the first game re
 Tests: `packages/protocol/test/chassis-words.test.ts`, `packages/core/test/standing.test.ts`,
 `packages/players/test/story.test.ts`, `packages/shell/test/stage/timeline.test.ts`. The scaffold's pack keeps the
 chassis's words, which the mechanic contract's fixture reads; a new game states the new words in its own pack.
+
+## What HJ added (BRIEF 5.24: how the game scales)
+
+**`Mechanic.scales(game, card)`**: for a card that carries this module's `mech` data, the counts its effect grows with,
+each in the module's words ("fires before it this Work", "ore dug this fight"), or core's "turns" for a thing that grows
+each turn by itself; an empty list for a card that grows with nothing. The scaling measure (`pnpm discover:routes`,
+`packages/discover/src/scalers.ts`) reads core's operations as data and a module's card only through this member, to
+find the game's scalers and the routes that feed them. It states what a card reads, not how much: whether the count
+grows is the measure's.
+
+- Absent on a defining module whose game's cards carry module data: `mechanic.scales` (T4's gate,
+  `yard/harness/checks/mechanic/scales.check.ts`) fails, naming the cards, and at the pool stage the bold checks fail by
+  `bold.unread`. A statement that throws, or gives a card anything but a list of words, fails the same gate.
+- Given and not a function: `mechanic.contract` fails it as a type.
+- The first game's modules state none; its cards carry no module data, so the gate passes it and nothing it plays reads
+  the member. The second game's course states none yet (22 cards unread); the measure's stand-in for it is
+  `yard/notes/harness-HJ-a/delve-scales.ts`, which the gate's test passes.
 
 ## The order of play
 

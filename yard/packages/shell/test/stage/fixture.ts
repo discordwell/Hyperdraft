@@ -166,11 +166,15 @@ export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; re
   return [{ block: "act", label: who, children }];
 }
 
-/** The scene a fixture view draws: the cast minus who is gone. */
-export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number; readonly heroAs?: Cast } = {}): StageScene {
+/**
+ * The scene a fixture view draws: the cast minus who is gone. `closeUp`: those left stand in the first places, as a
+ * row closes up when one of it falls (each cast figure's own `x` is then left out).
+ */
+export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number; readonly heroAs?: Cast; readonly closeUp?: boolean } = {}): StageScene {
+  const left = cast.filter((c) => !v.gone.includes(c.id));
   const s = scene(
-    cast.filter((c) => !v.gone.includes(c.id)),
-    { ...o, acting: v.turn ?? "hero" },
+    o.closeUp === true ? left.map((c, i) => ({ ...c, x: 900 + 160 * i })) : left,
+    { ...(o.width === undefined ? {} : { width: o.width }), ...(o.heroAs === undefined ? {} : { heroAs: o.heroAs }), acting: v.turn ?? "hero" },
   );
   return s;
 }

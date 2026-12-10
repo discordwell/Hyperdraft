@@ -50,3 +50,6 @@
 {"at":"2026-12-10T06:37:24.394Z","key":"gate|T1|r2","event":"gate","stage":"T1","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
 {"at":"2026-12-10T06:37:24.394Z","key":"merge|T1|r2","event":"merge","stage":"T1","round":2,"commit":"e17498e13bc29ec63e72eb287ff26ae9cff65b8d","outcome":"passed"}
 {"at":"2026-12-10T06:37:24.394Z","key":"ready|T2|r1|p0","event":"ready","stage":"T2","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-10T07:34:33.472Z","key":"note|LN13","event":"note","row":"LN13","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-10T07:34:34.146Z","key":"note|LN14","event":"note","row":"LN14","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-10T07:45:01.675Z","key":"started|T2|r1|p0|wf_59c28c52-581","event":"started","stage":"T2","round":1,"part":0,"work":"several","run":"wf_59c28c52-581"}

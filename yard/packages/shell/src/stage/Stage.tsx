@@ -52,6 +52,8 @@ export function Stage(props: StageProps) {
       p.replay.setReach((who, at) => a.reachMs(who, at));
       // How long each figure's going runs, so a cut waits until the felled have gone.
       p.replay.setGoing((who, how, kill) => a.goingMs(who, how, kill));
+      // Whether every figure stands in its place, so the page rests only once the last walk has ended.
+      p.replay.setPlaced(() => a.placed());
       const l = latest.current;
       a.layout(l.scene.rect.w, l.scene.rect.h, sized.current.resolution, l.scene);
       unsubscribe = p.replay.subscribe((d) => a.onCue(d));
@@ -67,6 +69,7 @@ export function Stage(props: StageProps) {
       app.current = null;
       p.replay.setReach(null);
       p.replay.setGoing(null);
+      p.replay.setPlaced(null);
       latest.current.onApi(null);
     };
     // The app lives as long as the stage; sizes and scenes go through layout below.
