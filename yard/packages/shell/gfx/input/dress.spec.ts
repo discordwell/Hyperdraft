@@ -1,5 +1,5 @@
 // The frame's dress in a real browser (ask T6-video-bar; game.ts `Frame`, `BarDress`, `Caption`). On a game that dresses
-// its pages (the frame's fixture, games/stub-frame), the first fight at rest dressed as loudly as the frame lets it be:
+// its pages (the frame's fixture game), the first fight at rest dressed as loudly as the frame lets it be:
 // the walker reads the face, three dress items, the Route line, the window and a line said over the stage, and
 // `screen.dress` finds nothing. The same fight dressed one step past the line (`?dress=over`) fails on each step it
 // takes: a Subscribe item that is a button, END TURN's words hidden behind its disc, the line said over the stage moved

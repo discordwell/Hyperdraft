@@ -40,7 +40,7 @@ export function windowClip(at: WindowAt, box: { readonly w: number; readonly h: 
  * (`children`) under them. `words`: a fight's lines are `line`, a scene's story words `story` (the intro's, which the
  * intro checks read). The picture's region is named for the checks that read it (`intro-picture` for the intro).
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly pictureRegion?: string; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
   return (
     <div
@@ -51,7 +51,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
       </div>
       <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
-        <Captions lines={props.lines} words={props.words} />
+        <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
         {props.children}
       </div>
     </div>

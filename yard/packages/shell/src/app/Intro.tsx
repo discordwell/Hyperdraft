@@ -93,7 +93,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
     return (
       <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
         {props.level !== "off" && <style>{KEYFRAMES}</style>}
-        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} words="story" pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
+        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} words="story" by={{ words: "screen", attrs: { "data-intro-by": "" } }} pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
           <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
             {controls}
           </div>
