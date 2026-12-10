@@ -1,11 +1,17 @@
 // The template's pages (packages/shell/src/game.ts `Views`) on the chassis's screens: the run layer between fights (a
-// grid dug down through, grid.tsx), the fight (fight.tsx, over the stage), the reward, a rest, the two services (the
-// Fence and Study), the ending, and the deck drawer. Plain pages from the shell's parts: a T7 replaces each with the
-// game's own, one at a time. Every legal action has one control on its page.
+// grid dug down through, grid.tsx, or the act's map), the fight (fight.tsx, over the stage), the reward, a rest, the two
+// services (the Fence and Study), the ending, the deck and map drawers, and a scene the run plays over any of them.
+// Plain pages from the shell's parts: a T7 replaces each with the game's own, one at a time. Every legal action has one
+// control on its page.
 
 import type { ReactNode } from "react";
-import type { CardFaceView } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
+import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -15,8 +21,8 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { Fight, endTurnKey, framedOf } from "./fight.tsx";
-import { DigGrid, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
+import { BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -46,6 +52,8 @@ function Bar(props: Dressed) {
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
           <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+          <Held o={o} />
+          <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
@@ -153,15 +161,15 @@ function Layer(props: Dressed) {
   if (layer.map === undefined) return <DigGrid layer={layer} />;
   const act = pageObs(props.model)?.run.act ?? 1;
   const w = windowOf(props);
-  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} backdrop={`map/act${act}`} />;
+  return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${act}`} />;
 }
 
 /** The act's map, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
 function MapDrawer(props: Props) {
-  const map = props.model.obs?.run.map;
+  const map = layerOf(props.model).map;
   if (map === undefined) return null;
   // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the map is drawn to its width.
-  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
+  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
@@ -186,13 +194,23 @@ function Reward(props: Dressed) {
   const o = pageObs(props.model);
   const legal = props.model.legal;
   const take = (card: string) => legal.find((l) => l.action.t === "takeCard" && l.action.card === card)?.key ?? null;
+  const keep = (relic: string) => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
+  const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
   return (
     <>
       <Bar {...props} />
       <Body region="reward" window={windowOf(props)}>
         {choice?.choice === "card" && <Offered zone="reward" cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        <Actions legal={legal} except={(l) => l.action.t === "takeCard"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+        {/* A relic offered (a harder fight's, a boss's, a prize's): its picture, name and what it does, the button that takes it. */}
+        {relics.length > 0 && (
+          <div data-region="options" className="row" style={{ maxWidth: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+            {relics.map((r) => (
+              <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keep(r.relic)} width={offerWidth(relics.length)} take={{ title: `Take ${r.name}`, line: "It works for the rest of the run." }} moveOn="relic" />
+            ))}
+          </div>
+        )}
+        <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
       </Body>
     </>
   );
@@ -273,6 +291,27 @@ function Deck(props: Props) {
   );
 }
 
+/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
+export function scenePictures(o: Observation | null): readonly ScenePicture[] {
+  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })));
+}
+
+/**
+ * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time, in the
+ * frame's window or, with no frame, in the page under the bar; CONTINUE goes on, and after the last the page is the
+ * player's. The core keeps the scene until the player's next action, so a save taken on it opens on it again.
+ */
+function SceneOver(props: Dressed) {
+  const m = props.model;
+  const pictures = scenePictures(pageObs(m));
+  const n = Math.min(m.scene, pictures.length - 1);
+  const picture = pictures[n];
+  if (picture === undefined) return null;
+  const { w, h } = props.box.size;
+  const rect = windowOf(props) ?? { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+}
+
 /** Where the model says the page is: the presented observation's screen. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.screen.view;
@@ -315,6 +354,8 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
+  // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
+  const sceneView = at(SceneOver);
   return {
     run: at(Run),
     layer: layerOf,
@@ -325,7 +366,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     ending: at(Ending),
     drawers: { deck: Deck, map: MapDrawer },
     route,
-    over: () => null,
+    // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
+    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };

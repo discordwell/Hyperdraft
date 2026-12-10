@@ -1,0 +1,36 @@
+# HR-B notes (progress log)
+
+Unit HR-B: the shell and the client template. Branch yard-hr-b, cut from the trunk at 1ef5f9e4e.
+Scratch: yard-hr-scratch/b/ (outside every checkout).
+
+## Progress
+
+- 2026-12-10: started. Read worker.md, HP.md, HP-check.md.
+
+## Decisions
+
+- The map fixture's settled plan (games/stub-map/content/plan.ts: scenes by row, a prize stop, hard fights that leave
+  a flag the last fight reads) is not stub-map's manifest pack, so nothing of items 1 to 3 can be seen on stub-map as it
+  is. stub-map's folder is HR-A's. A new fixture game, `games/stub-plan` (manifest only, plus its own tests), plays the
+  plan's pack with the client template itself as its client, so it tracks the template. Set aside: changing stub-map's
+  manifest (HR-A's folder; its sims and route bands read it).
+- Reproduced at the base on a sparse scratch worktree (yard-hr-scratch/b/base, detached at 1ef5f9e4e): stub-plan built
+  and its facts recorded there; `screen.scene-shown` (written here) fails it: "the game's content declares 5 scenes by
+  row of its map and no recorded page plays one".
+- Item 1 data shape: page.ts `SceneFacts { id, lines }`, `GamePageFacts.scenes`; game.ts `FactsTable.scenes(obs)`;
+  page.ts `SCENE_OVER` ("scene", then `:<n>`). The scene is the template's `Views.over` panel (the shell's
+  `ScenePanel` in ui/Frame.tsx, over SceneWindow), one picture at a time; the slice counts pictures gone on from
+  (`Local.scene`), reset by every step. The page is inert under any over panel now (App.tsx), as under the intro.
+  Scripted frames: `scene-<ids>` with tag `scene:<n>`; every other frame's state is past its scenes (`pastScenes`).
+- Item 2 data shape: page.ts `MapStopFacts.left { says }`, `.waits { n, says }`; `ATTR.stopMark`, `markOf`, `markN`.
+  RunMap draws marks beside the stop (never faded with it), glyphs the game's (`marks` prop). Template: behind.ts
+  (pure: `behindOf(game, obs)`, `mapWithBehind`, `behindCount`), the bar's count `left-behind` (truth). Check:
+  map-shows-ahead reads drawn marks against the declared notes, and the game's content against the declared map
+  (`leftByContent`): a passed stop whose case leaves a flag a fight reads must be declared. Waits only at the act's
+  last fight (the one stop whose case the map shows ahead); set aside: a later fight on another stop that reads a flag.
+- Item 3: the shell's `ThingOffer` / `ThingHeld` (ui/Offer.tsx); the template's reward page draws relic choices with
+  them, LEAVE beside; held relics in both run bars.
+
+## Progress
+
+- items 1-3 built; shell suite 319 passed; screen tests for scene-shown and map-left-behind green.

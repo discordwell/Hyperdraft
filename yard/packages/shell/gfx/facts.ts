@@ -218,6 +218,12 @@ export type MapPartFact = {
   readonly shown: boolean;
   /** A box that clips it scrolls: the player can move the map to it. */
   readonly scrolls: boolean;
+  /**
+   * A stop's marks as drawn (page.ts `ATTR.stopMark`, by `ATTR.markOf`): what each marks (`left`, `waits`), the count it
+   * shows, whether it is seen (shown and inside the window), and its words. Absent on a path, and in a file read before
+   * the walker read them.
+   */
+  readonly marks?: readonly { readonly mark: string; readonly n: number | null; readonly seen: boolean; readonly words: string }[];
 };
 
 /**
@@ -770,8 +776,22 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     // A straight path drawn in SVG has no width or no height: its geometry, not its stroke, is its box.
     return { id, kind, words: cut(words, 120), box: boxOf(r), clip: clipName(c.byWindow, c.byAncestor), shown: shownOf(el) && r.width + r.height > 0, scrolls };
   };
+  // A stop's marks are drawn beside it (a stop walked past fades, its mark does not): read by the stop they name.
+  const marksOf = (id: string) =>
+    [...document.querySelectorAll("[data-stop-mark]")]
+      .filter((el) => el.getAttribute("data-mark-of") === id)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        const c = clipOf(r, el);
+        const n = el.getAttribute("data-mark-n");
+        return { mark: el.getAttribute("data-stop-mark") ?? "", n: n === null ? null : Number(n), seen: shownOf(el) && r.width * r.height > 0 && clipName(c.byWindow, c.byAncestor) === "none", words: cut(squash([el.textContent ?? "", el.getAttribute("aria-label") ?? "", el.getAttribute("data-tip") ?? ""].join(" ")), 120) };
+      });
   const map = {
-    stops: [...document.querySelectorAll("[data-stop]")].map((el) => mapPart(el, el.getAttribute("data-stop")!, el.getAttribute("data-stop-kind"))),
+    stops: [...document.querySelectorAll("[data-stop]")].map((el) => {
+      const id = el.getAttribute("data-stop")!;
+      const marks = marksOf(id);
+      return { ...mapPart(el, id, el.getAttribute("data-stop-kind")), ...(marks.length === 0 ? {} : { marks }) };
+    }),
     paths: [...document.querySelectorAll("[data-path]")].map((el) => mapPart(el, el.getAttribute("data-path")!, null)),
   };
 

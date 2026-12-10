@@ -1,13 +1,14 @@
 // The template's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action:
-// the card picked up and waiting for its target; the rows of the run layer's grid dug so far, which a reload keeps; and
-// a rest just taken, shown on its own page until the next step. The model is what a player may see, the numbers
-// as presented, and those. A step clears the pick; a pick whose card left the hand goes; Escape lets go of it.
+// the card picked up and waiting for its target; the rows of the run layer's grid dug so far, which a reload keeps; a
+// rest just taken, shown on its own page until the next step; and how far the player has gone through the scenes the
+// run plays now. The model is what a player may see, the numbers as presented, and those. A step clears the pick and
+// the scenes gone through; a pick whose card left the hand goes; Escape lets go of it. A reload shows a scene again.
 
 import type { Slice } from "../../../packages/shell/src/game.ts";
 import type { Dug, Local, Shape } from "./engine.tsx";
 import { dugOf } from "./grid.tsx";
 
-const NONE: Local = { aim: null, dug: [], rest: null };
+const NONE: Local = { aim: null, dug: [], rest: null, scene: 0 };
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -25,7 +26,7 @@ function readDug(raw: unknown): Local | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -34,6 +35,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: null };
       case "rested":
         return { ...local, rest: { heal: msg.heal } };
+      case "scene":
+        return { ...local, scene: local.scene + 1 };
     }
   },
   // A cell of the run layer picked digs its row; a rest taken opens the rest page with what it healed.
@@ -41,7 +44,8 @@ export const slice: Slice<Shape> = {
     const legal = step.before.legal.map((l) => ({ key: l.key as never, action: l.action }));
     const dug = dugOf(step.before, legal, step.key);
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed } };
+    // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
+    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], rest: healed === null ? null : { heal: healed }, scene: 0 };
   },
   onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
   cancel,
