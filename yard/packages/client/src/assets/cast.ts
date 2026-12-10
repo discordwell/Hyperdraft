@@ -27,7 +27,7 @@ export const PEOPLE = [
  * Everyone else who speaks a line, with a bust of their own (art top-up 2, 2026-12-05: the landlady, the drifter and the
  * five voices), so every line shows its speaker's face; in the order the art paints them (tools/art/people.ts).
  */
-export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow"] as const;
+export const SPEAKERS = ["landlady", "drifter", "desk_sergeant", "brakeman", "motorman", "super", "housekeeper", "chairman", "shift_boss", "ostrow", "dunne"] as const;
 export type PersonId = (typeof PEOPLE)[number];
 export type SpeakerId = (typeof SPEAKERS)[number];
 
@@ -36,10 +36,13 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * picture, and none for a voice that speaks from out of it (encounter v2 §7: the desk sergeant, the housekeeper, the
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
-export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman"] as const;
+// Act 2's (Her Mark 4b, W13): Strand and the company guard at Section Four's gate, Nell at the cage, Dunne on the rally's
+// floor, the strikers waist-deep at the sluice gate, and the strikers' coffee urn on the scabs' wagon, a thing (it stands
+// still: stage/rig.ts STILL).
+export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sorkin", "drifter", "driver", "dot", "rosa", "chairman", "inspector", "men_in_the_forms", "hale", "foreman", "strand", "nell", "dunne", "strikers", "company_guard", "coffee_wagon"] as const;
 // Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight; the county clerk asks the
 // plaintiff's name in Act 3's opening (story v3 7.3), his hand at the barred window, and stands in no fight.
-export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "strand", "shift_boss", "ida", "clerk"] as const;
+export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "shift_boss", "ida", "clerk"] as const;
 
 /**
  * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk
@@ -56,8 +59,11 @@ export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { old_sa
 /** People painted into their plate: placed, never drawn. None since art top-up 4 painted the trapped sandhog (lying pinned, height 0.21). */
 export const PAINTED_IN: readonly string[] = [];
 
-/** Figures a stage person may wear in place of their own (core `StageView.people[].figure`): Dot in the League's coat. */
-export const ALT_FIGURES = ["dot_league", "landlady_word", "dot_vault", "dot_cage", "dot_loft"] as const;
+/**
+ * Figures a stage person may wear in place of their own (core `StageView.people[].figure`): Dot in the League's coat;
+ * Act 2's Gorski in the rally's chair, Dot at its clerk's table and the old miner on the picket line (Her Mark 4b).
+ */
+export const ALT_FIGURES = ["dot_league", "landlady_word", "dot_vault", "dot_cage", "dot_loft", "chairman_seated", "dot_clerk", "old_miner"] as const;
 
 /** A speaker whose bust is painted under another name (art-acts: the inspector's portrait is `bust.ostrow`). */
 export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" };

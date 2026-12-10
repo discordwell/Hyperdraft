@@ -16,6 +16,7 @@ import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { pressEndTurn } from "./endturn.ts";
 import { answerKey, arrangerOf, discard, pick, restore, shift, typedNumber } from "./scry.ts";
 import { playControl } from "./targeting.ts";
+import { plainWhy } from "./why.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
 export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
@@ -132,8 +133,9 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): bo
     if (c.kind === "play" || c.kind === "playOn") store.press(c.key);
     else if (c.kind === "aim") store.aim(snap.selected);
     else {
-      const face = hand.find((h) => h.uid === snap.selected);
-      store.setStatus(face?.why == null ? "You cannot play this now." : `You cannot play this now: ${face.why}.`);
+      const said = hand.find((h) => h.uid === snap.selected)?.why ?? null;
+      const why = said === null ? null : plainWhy(said);
+      store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     }
     return true;
   }

@@ -273,7 +273,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
-    const st = statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers);
+    // Rule 188: its traits beside its statuses, each with what it means, no count.
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
     const who = foeName(e, v.enemies, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).

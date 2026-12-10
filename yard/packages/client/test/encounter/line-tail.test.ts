@@ -38,6 +38,27 @@ describe("a line's tail", () => {
     expect(overlaps(r, tell)).toBe(false);
   });
 
+  // Her Mark 4b (2026-12-10): a voice with no figure in the picture (Dunne's shout from off the rally's reverse shot)
+  // spoke from the left edge under the band, over the IN PLAY rail, and hid its label. It stands clear of the rail now.
+  it("a voice with no figure stands clear of the IN PLAY rail at the left", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(firstTurnSession(noir, "twelve_dollars_and_a_watch"));
+    t.clock.advance(400);
+    const m = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    const voice = { who: { by: "person", person: "nobody_in_the_picture" }, says: "A voice from off the picture." } as unknown as Parameters<typeof bubblePlace>[1];
+    expect(speakerHead(m, voice)).toBeNull();
+    const u = m.layout.u;
+    const [w, h] = [330 * u, 64 * u];
+    const free = bubblePlace(m, voice, w, h, false, []);
+    // The rail's label and a card under it, where the page stands them: under the band at the picture's left edge.
+    const rail: Rect = { x: 16 * u, y: free.y - 4 * u, w: 200 * u, h: 90 * u };
+    const p = bubblePlace(m, voice, w, h, false, [rail]);
+    const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    expect(overlaps({ x: p.x, y: p.y, w, h }, rail)).toBe(false);
+    expect([p.y, p.tail]).toEqual([free.y, null]);
+  });
+
   // The maintainer, 2026-12-05: Big Sal's office, Talk terms staged before any play, the tail of Sal's line ran through
   // his arrival chip's number ("12" read as "1 2"). The tail was priced per sample along its middle, a little against a
   // covered body, and could thread between two digits; now no part of its wedge may meet a chip row while any place

@@ -311,19 +311,22 @@ const act2: Scene[] = [
     key: "a2.section-four", title: "Section Four", act: 2, slot: "cold-open", day: 1, fight: false,
     meets: meet(["strand", "augie"]), states: ["section-four"], names: { people: ["hale"] },
     drawn: [{ what: "Hale came down for the photographers after, in wet shoes.", hint: { cover: null } }],
-    shows: [{ picture: "bust.strand" }, { picture: "person.shift_boss", as: "the shift boss" }],
+    shows: [{ picture: "bust.strand" }, { picture: "person.strand" }, { picture: "person.company_guard", as: "the company guard" }, { picture: "person.shift_boss", as: "the shift boss" }],
   },
   {
     key: "a2.down-nine", title: "Down Number Nine", act: 2, slot: "midpoint", day: 4, fight: true,
     meets: meet(["nell", "augie"], ["walt", "nell"], ["ashworth", "augie"]), states: ["deep-shift", "cil-crates"], names: { people: ["hale"] },
-    drawn: [{ what: "The deep shift worked with their lamps out, humming.", hint: { cover: null } }, { what: "Something blind and white came out of the old workings.", hint: { cover: null } }, { what: "The deep heading wasn't coal. It was black glass, and my face in it moved a little late. The crates going up the shaft were stenciled C.I.L.: Mr. Ashworth's League.", hint: { cover: null } }],
+    // The close is a picture with no words (Her Mark 4b): a lump of black glass with Augie's face in it a little late, and
+    // the crates on the cage stenciled «Consigned to C. Ashworth · Civic Improvement League · Crown Hill».
+    drawn: [{ what: "The deep shift worked with their lamps out, humming.", hint: { cover: null } }, { what: "Something blind and white came out of the old workings.", hint: { cover: null } }, { what: "The deep heading was black glass, not coal, and Augie's face in it moved a little late. The crates going up the shaft were consigned to C. Ashworth, Civic Improvement League.", hint: { cover: null } }],
     optional: { name: "Say Nell's name", pays: [{ kind: "heal", amount: 5 }], sets: ["walt_home"] },
-    shows: [{ picture: "char.deep_shift.idle", kind: "deep_shift" }, { picture: "char.miner.idle", kind: "miner" }, { picture: "char.crawler.idle", kind: "crawler" }],
+    shows: [{ picture: "person.nell" }, { picture: "char.deep_shift.idle", kind: "deep_shift" }, { picture: "char.miner.idle", kind: "miner" }, { picture: "char.crawler.idle", kind: "crawler" }],
   },
   {
     key: "a2.day5", title: "Day 5: Doc's toe tag", act: 2, slot: "office", day: 5,
     meets: meet(["doc", "augie"], ["coyle", "narrator"]), states: ["special-police"],
-    drawn: [{ what: "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie.", hint: { cover: "Harrow's a lake" } }],
+    // Doc's toe tag, opened large, its words set in code (Her Mark 4b, W11; the words table's).
+    drawn: [{ what: "Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow?", hint: { cover: "Harrow's a lake" } }],
   },
   {
     key: "a2.day7", title: "Day 7: the telephone", act: 2, slot: "office", day: 7,
@@ -343,7 +346,7 @@ const act2: Scene[] = [
   {
     key: "a2.gate", title: "Sluice Gate Nine", act: 2, slot: "boss", day: 12, fight: true,
     states: ["hale-floods", "hale-takes-money", "paymaster-book"], objects: ["paymaster-book"], names: { people: ["dunne", "hale", "ashworth"] },
-    shows: [{ picture: "char.hale.idle" }, { picture: "char.diver.idle", kind: "diver" }, { picture: "char.deep_shift.idle", kind: "deep_shift" }],
+    shows: [{ picture: "char.hale.idle" }, { picture: "char.diver.idle", kind: "diver" }, { picture: "char.deep_shift.idle", kind: "deep_shift" }, { picture: "char.torpedo.idle", as: "a special policeman", kind: "torpedo" }, { picture: "person.strikers", as: "the strikers" }],
     drawn: [{ what: "The night before the vote, Dunne opened Sluice Gate Nine on the sit-down. The water took him at the wheel. Hale was standing in it, talking.", hint: { cover: null } }],
   },
   {
@@ -526,7 +529,8 @@ const pictures: Bible["pictures"] = [
   ...own("dunne", "person.dunne"),
   ...own("doc", "person.doc", "bust.doc"),
   ...own("rosa", "person.rosa", "bust.rosa"),
-  ...own("strand", "bust.strand"),
+  // Her Mark 4b: Strand at Section Four's gate on a figure of his own.
+  ...own("strand", "bust.strand", "person.strand"),
   ...own("sorkin", "person.sorkin", "bust.sorkin"),
   ...own("graves", "char.butler.idle"),
   ...own("joe", "person.joe"),
@@ -543,6 +547,9 @@ const pictures: Bible["pictures"] = [
   ...own("ostrow", "person.ostrow", "bust.ostrow"),
   ...own("penhallow", "char.penhallow.idle"),
   { key: "person.shift_boss", members: ["the shift boss"] },
+  // Her Mark 4b: the company guard beside Strand at Section Four's gate; the strikers waist-deep at Sluice Gate Nine.
+  { key: "person.company_guard", members: ["the company guard"] },
+  { key: "person.strikers", members: ["the strikers"] },
   { key: "person.foreman", members: ["the composing-room foreman"] },
   { key: "person.super", members: ["the super"] },
   { key: "person.motorman", members: ["the motorman"] },

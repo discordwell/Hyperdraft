@@ -69,6 +69,25 @@ export const faceBox = (x: number, top: number, h: number): Rect => ({ x: x - 0.
 export type BubblePlace = { readonly x: number; readonly y: number; readonly tail: { readonly from: number; readonly side: "bottom" | "left" | "right"; readonly to: { readonly x: number; readonly y: number } } | null };
 
 /**
+ * A voice with no figure in the picture speaks from its left edge, under the case band, moved right past whatever stands
+ * there: the IN PLAY rail, the guide's panel, a chip row. Regression (Her Mark 4b, 2026-12-10): Dunne's shout from off
+ * the rally's reverse shot stood on the rail and hid its IN PLAY label (contrast 2.8 to 1).
+ */
+export function voicePlace(width: number, u: number, top: number, w: number, h: number, blocks: readonly Rect[]): BubblePlace {
+  let x = 12 * u;
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const b of blocks) {
+      if (overlaps({ x, y: top, w, h }, b) && b.x + b.w + GAP * u > x) {
+        x = b.x + b.w + GAP * u;
+        moved = true;
+      }
+    }
+  }
+  return { x: Math.max(8, Math.min(width - 8 - w, x)), y: top, tail: null };
+}
+
+/**
  * Over the speaker's head where that covers nothing, its tail short and straight down; else beside the face on either
  * side; else over the speaker's own chips, its tail run down beside them to the cheek; else wherever it covers least.
  * Never above the run bar, never on the case band's panel, a tab or a chip row (`blocks`, measured by the page in design pixels).
@@ -79,7 +98,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const head = speakerHead(m, line);
   const ceiling = bottom(l.runBar) + 4 * u;
   const bandFoot = l.band.y + l.band.h + 6 * u;
-  if (head === null) return { x: 12 * u, y: bandFoot, tail: null };
+  if (head === null) return voicePlace(l.backdrop.w, u, bandFoot, w, h, [...(sceneChips ? [l.scene] : []), ...blocks]);
   const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);
   const faces: Rect[] = [
@@ -193,7 +212,8 @@ function measuredBlocks(): Rect[] {
   };
   // The guided cellar's panel too: it stands in the left margin, where the first case's speaker does (screen fix 3: it
   // covered Bridget's opening line).
-  const band = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *")].map((e) => rect([e.getBoundingClientRect()]));
+  // The IN PLAY rail's label and cards too, which stand under the band at the left where a voice speaks (voicePlace).
+  const band = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *")].map((e) => rect([e.getBoundingClientRect()]));
   const rows = [...new Set(document.querySelectorAll(ROWS))].flatMap((e) => {
     const rs = [e, ...e.querySelectorAll("*")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     return rs.length === 0 ? [] : [rect(rs)];

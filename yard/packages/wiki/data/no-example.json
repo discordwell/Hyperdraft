@@ -76,6 +76,10 @@
     "187": {
       "kind": "content",
       "why": "Its two optional steps are in Acts 2 and 3 (Rosa's tip, The night wire), and a worked example plays Act 1. core's tip tests (packages/core/test/run/tip.test.ts) play it: the elite the next day, gone cold at its end, never again on its own day, never Hard's first, 15 gold with none left, and a full board leaving it be."
+    },
+    "188": {
+      "kind": "content",
+      "why": "Its two traits are on Act 2's boss and his Divers at Sluice Gate Nine, and a worked example plays Act 1. core's water tests (packages/core/test/engine/water.test.ts) show each enemy's traits on its view from turn 1, and none on an enemy without."
     }
   }
 }

@@ -8,6 +8,7 @@
 
 import type { Inks, Pt } from "./ink.ts";
 import { at, circle, cut, ellipse, inksFor, limb, line, path, poly, rect, rot, svgDoc } from "./ink.ts";
+import { ART_OF } from "../shared/assets/catalog.ts";
 
 export type Drawn = { readonly w: number; readonly h: number; readonly body: string };
 
@@ -703,6 +704,10 @@ const ACT_BUILDS: Readonly<Record<string, Build>> = {
   vail: { hat: "cloche", prop: "fan", wide: 0.9, coat: true },
   penhallow: { hat: "mortar", prop: "pad", wide: 0.95, coat: true, head: { beard: true } },
   hale: { hat: null, prop: "gavel", wide: 1.15, coat: true, tall: 1.05 },
+  // Act 2's (Her Mark 4b): the deep shift with his pick, the company diver in his dress and helmet. Act 2's Hale and
+  // Pale Crawler are drawn as the kinds whose art they wear (catalog.ts ART_OF), below.
+  deep_shift: { hat: "watch", prop: "shovel", wide: 1.05, coat: false, tall: 1.02, spot: "hat" },
+  diver: { hat: "hood", prop: "fists", wide: 1.45, coat: false, tall: 1.06 },
 };
 
 // ---------------------------------------------------------------------------
@@ -813,6 +818,7 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   ragman,
   chorister,
   ...Object.fromEntries(Object.entries(ACT_BUILDS).map(([id, b]) => [id, townsman(b)])),
+  ...Object.fromEntries(Object.entries(ART_OF).map(([id, art]) => [id, townsman(ACT_BUILDS[art]!)])),
 };
 
 /** Every character id with its own drawing. A test fails when content has an enemy missing here. */

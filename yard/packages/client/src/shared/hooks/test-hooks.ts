@@ -37,7 +37,7 @@ export interface YardHooks {
   loadSave(save: GameState, opts?: { readonly save?: boolean }): Promise<void>;
   /**
    * Opens the place a frame's tags name on the save loaded (office-and-city.md §1.1; loops/frames.ts `placeFrames`):
-   * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:card`,
+   * `screen:map`, `screen:district` with `district:<id>`, `screen:close`, `screen:file`, `screen:calendar`, `screen:card`,
    * `screen:prologue` with `prologue:<phase>`; and between acts (rule 186) `screen:cutscene` with `cutscene:<id>` and
    * `panel:<n>`, and `seam:<phase>` (`heal`, `act`, `office`: the seam's beat on a later act's day 1, with
    * `screen:file` its case file). Any other frame stays where its save opened.
@@ -199,6 +199,12 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       if (screen === "map" || screen === "close" || screen === "file" || screen === "walk") store.goHub({ at: screen });
       else if (screen === "district") store.goHub({ at: "district", district: (v("district") ?? "flats") as CityDistrict });
       else if (screen === "card") store.showCaseName();
+      else if (screen === "calendar") {
+        // The office's calendar opened large (Her Mark 4b, W13): the press a player makes on it.
+        store.goHub({ at: "office" });
+        await untilIdle();
+        document.querySelector<HTMLElement>("[data-region=office] [data-thing=calendar]")?.click();
+      }
       else if (screen === "cutscene") store.showCutscene((v("cutscene") ?? "1-closing") as CutsceneId, Number(v("panel") ?? 0));
       else if (screen === "prologue") {
         const p = v("prologue") ?? "freeze";

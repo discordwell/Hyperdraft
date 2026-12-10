@@ -177,7 +177,23 @@ Act 3 estimated 6 to 8 Chalked Palms by the boss. Counted from its own cases, th
 | **Resets** | Day 1. Four off-duty actions, none before a lead is followed (rule 109). The Fence's visit count. A fresh board. |
 | **The player chooses** | 1 of 3 boss relics, and 1 of 3 rares or skip (rule 101). The 100 gold is spent at the next Fence. |
 
-The engine does this in one step (`days.ts` `endDay`, rule 186): the step that answers the boss's last reward choice logs the leads going cold, `actEnded` with the act's closing chosen by the flags then, the heal (an `hp` event, none when nothing is missing), `actStarted` with the next act's name and opening, then day 1 and the cold open. The client plays them in that order and holds the cold open behind the office (section 4.1).
+The engine does this in one step (`days.ts` `endDay`, rule 186): the step that answers the boss's last reward choice logs the leads going cold, `actEnded` with the act's closing chosen by the flags then, the heal (an `hp` event, none when nothing is missing), `actStarted` with the next act's name and opening, then day 1 and the cold open. The client plays them in that order, then the cold open, with no office on day 1 (section 4.1; BUILD-WORDS W3).
+
+### 3.5 Act 2's late case (R2)
+
+Act 2 has a late case: the Last Rally, on day 11 (rule 107, `ActDef.lateCase`). Day 11 starts it as day 12 starts the boss: the calendar's flags are set, the leads still open go cold, and the case plays with no board. So Act 2 has nine free days, 2 to 10, and the boss comes the day after the rally.
+
+Every last day a lead can be followed is a day earlier in that act (`leads.ts` `lastFreeDay`):
+
+| | An act with no late case | Act 2 |
+|---|---|---|
+| The midpoint must be followed by (rule 120) | day 11 | day 10 |
+| Hard's first elite must be followed by (rule 132) | day 10 | day 9 |
+| A lead's last open day, a follow-up's and a soured lead's, at most | day 11 | day 10 |
+| The last day the hot tip brings an elite (rule 187) | day 10 | day 9 |
+| The days off still usable are counted to (rule 109) | day 11 | day 10 |
+
+A new lead still arrives on each of days 3 to 10 (rule 114), so a lead that arrives on day 10 is open that day only. A lead that would sour on day 11 vanishes instead (rule 158). The midpoint and Hard's first elite are never due on the same day, since the elite's deadline is the day before the midpoint's. What the lost free day costs is the tuning wave's to measure (story v2 BUILD section 5, questions 4 and 5).
 
 ## 4. The acts on screen (R8, R9)
 

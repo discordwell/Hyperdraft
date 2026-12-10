@@ -179,6 +179,13 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
     return { inCase, inScope: (r: Row) => (inCase !== undefined ? caseOfKey(r.key) === inCase : act === null || r.act === act) };
   };
 
+  /** A built string as the table was made from it, as plan.ts reads it (table.ts asMade): its entry's old words where it
+   *  shows the entry's new ones, else its words; null when the census has no row at the entry's key. */
+  const madeAt = (x: Placed): string | null => {
+    const r = rowAt.get(x.key);
+    return r === undefined ? null : x.old !== null && x.new === r.text ? x.old : r.text;
+  };
+
   const elsewhere = (e: Placed): string => {
     const at = written.filter((r) => r.status === "built" && r.key !== e.key && texts(e).includes(r.text) && scopeOf(r.key) !== scopeOf(e.key));
     return at.length === 0 ? "" : `; its text stands outside its ${CLIENT.test(e.key) ? "file" : "object"} at ${keys(at)}`;
@@ -234,6 +241,10 @@ export function planRekey(rows: readonly Row[], entries: readonly Placed[], answ
       settled.delete(e);
     }
     else if (how === "new") newWaiting++;
+    // A cut plan line the census lost because a built string, read as the table was made from it (plan.ts's asMade),
+    // shows its words is done: plan.ts reads the names too since Her Mark 4b, so "Glass Edge", cut as "said by key ...",
+    // is an intent's name, and "Show You Yourself" the old words of one the table rewrote.
+    else if (lost && e.new === null && entries.some((x) => x !== e && !/^(plan|new):/.test(x.key) && madeAt(x) !== null && ts.some((t) => norm(t) === norm(madeAt(x)!)))) gone++;
     else if (lost) {
       const near = open.filter((r) => inScope(r) && ts.some((t) => norm(t) === norm(r.text)));
       const holds = written.filter((r) => r.status === "built" && ts.some((t) => norm(t).split(" ").length >= 4 && norm(r.text).includes(norm(t))));
