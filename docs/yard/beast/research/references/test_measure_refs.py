@@ -51,7 +51,7 @@ def lab_ref(rgb):
 
 class Api(http.server.SimpleHTTPRequestHandler):
     """/steam answers with api/steam-<appids>.json, /commons with api/commons-<sha1 of the title>.json (404 when there
-    is none: no such file); everything else is a file of the folder."""
+    is none: no such file); everything else is a file of the folder. The server keeps each width Commons is asked for."""
 
     def log_message(self, *_):
         pass
@@ -61,6 +61,8 @@ class Api(http.server.SimpleHTTPRequestHandler):
         if u.path not in ("/commons", "/steam"):
             return super().do_GET()
         q = dict(urllib.parse.parse_qsl(u.query))
+        if u.path == "/commons":
+            self.server.widths.append(q.get("iiurlwidth"))
         key = q["appids"] if u.path == "/steam" else hashlib.sha1(q["titles"].encode()).hexdigest()
         f = Path(self.directory) / "api" / f"{u.path[1:]}-{key}.json"
         body = f.read_bytes() if f.exists() else json.dumps({"query": {"pages": {"-1": {"missing": ""}}}}).encode()
@@ -79,6 +81,7 @@ class Served:
         self.folder = folder
         (folder / "api").mkdir(exist_ok=True)
         self.server = http.server.ThreadingHTTPServer(("localhost", 0), functools.partial(Api, directory=str(folder)))
+        self.server.widths = []
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
     def __enter__(self):
@@ -306,15 +309,19 @@ class Fetching(Fixtures):
             with Image.open(p) as im:
                 sizes.append(im.size)
         self.assertEqual(sizes, [(1920, 1080), (1200, 600)])
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): the served API ignored the width asked, so fetching at
+        # 1,280 px passed. Commons is asked for the width of measure.py's plate.
+        self.assertEqual(s.server.widths, [str(mr.measure_module().W)] * 2)
 
     def test_the_upscale_mark(self):
         # 640 x 360 is enlarged 3 times to cover 1920 x 1080; 1847 x 1039 by 4%, under the mark; 1811 x 1019 by 6%, over it.
-        sizes = {"ss_a1": (640, 360), "ss_a2": (1847, 1039), "ss_a3": (1811, 1019)}
+        # 1700 x 1080 is enlarged 13% across (T1 r2 verifier finding 5, 2026-12-10: the plate's width was untested).
+        sizes = {"ss_a1": (640, 360), "ss_a2": (1847, 1039), "ss_a3": (1811, 1019), "ss_a4": (1700, 1080)}
         for k, v in sizes.items():
             self.shot(k, Image.new("RGB", v, (40, 40, 160)))
         with Served(self.www) as s:
             out = self.run_measure(sources(*(ref(k, [src]) for k, src in zip(sizes, s.steam(6, list(sizes))))))
-        self.assertEqual({r["id"]: r["pictures"][0]["upscaled"] for r in out["refs"]}, {"ss_a1": True, "ss_a2": False, "ss_a3": True})
+        self.assertEqual({r["id"]: r["pictures"][0]["upscaled"] for r in out["refs"]}, {"ss_a1": True, "ss_a2": False, "ss_a3": True, "ss_a4": True})
         self.assertEqual({r["id"]: r["pictures"][0]["size"] for r in out["refs"]}, {k: list(v) for k, v in sizes.items()})
 
     def test_orange_split_cuts_at_l_45_and_c_35(self):
@@ -348,12 +355,15 @@ class Refusals(Fixtures):
         self.assertFalse((self.tmp / "out.json").exists())
 
     def test_a_malformed_list_is_refused_with_every_fault(self):
+        # A medium other than photographs is refused too (T1 r2 verifier finding 5, 2026-12-10: no test held it).
         bad = sources({**ref("x", [{"kind": "steam", "appid": 1, "id": 0}]), "family": "the lobby", "cite": "7"},
-                      ref("x", [{"kind": "commons", "title": "Not a file title"}]))
+                      ref("x", [{"kind": "commons", "title": "Not a file title"}]),
+                      {**ref("y", [{"kind": "commons", "title": "File:Fine.jpg"}]), "medium": "film"})
         with self.assertRaises(mr.SourceError) as e:
             mr.check_sources(bad)
         msg = str(e.exception)
-        for part in ("steam source needs file", "family 'the lobby'", "cite must be", "id used twice", "title starting File:"):
+        for part in ("steam source needs file", "family 'the lobby'", "cite must be", "id used twice", "title starting File:",
+                     "refs[2] y: medium is photographs or absent"):
             self.assertIn(part, msg)
 
 

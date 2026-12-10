@@ -263,6 +263,35 @@ class Rule(unittest.TestCase):
             self.assertEqual(E.decide({"page": "scp-9014"}, True, text, free, None, False)[0], "unsettled", text)
         self.assertEqual(E.decide({"page": "scp-9014"}, True, "CC BY-SA 3.0", free, None, False)[0], "usable")
 
+    def test_the_image_tag_with_no_picture_found_is_unsettled(self) -> None:
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): dropping the _image rule passed every test. A page the
+        # wiki's staff tagged as holding a picture, where no picture is found, is not known to be free.
+        hist = history([(0, "N", "1200000000", ""), (1, "A", "1300000000", "Added tags: _image. ")])
+        self.cache.put("scp-9017", page_html("SCP-9017", "", licence_box("SCP-9017", "Alice", [])), hist)
+        e = self.build([{"page": "scp-9017", "named_by": ["licence"]}])["scp-9017"]
+        self.assertEqual((e["use"], [p["file"] for p in e["pictures"]]), ("unsettled", ["(unnamed)"]))
+        self.assertIn("_image tag from 2011-03-13", e["pictures"][0]["licence"])
+
+    def test_a_box_with_no_licence_line_takes_the_footer_s(self) -> None:
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): dropping the footer fallback passed every test; such a
+        # page would read "not read" for its text and come back unsettled.
+        box = licence_box("SCP-9018", "Alice", []).replace("Licensed under ", "Shared as ")
+        self.cache.put("scp-9018", page_html("SCP-9018", "", box), NEW)
+        e = self.build([{"page": "scp-9018", "named_by": ["licence"]}])["scp-9018"]
+        self.assertEqual((e["text"], e["use"]), ("CC BY-SA 3.0", "usable"))
+
+    def test_a_picture_removed_under_a_picture_comment_is_found_in_the_revision_before(self) -> None:
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): reading a picture comment's revision without the one
+        # before it passed every test. The removed picture is only in the revision before; this page fails on its box,
+        # so only the commented revisions are read.
+        hist = history([(0, "N", "1200000000", ""), (1, "S", "1300000000", "typo"), (2, "S", "1400000000", "removed image")])
+        box = licence_box("SCP-9019", "Alice", [{"Filename": "nc.png", "License": "CC BY-NC 3.0"}])
+        self.cache.put("scp-9019", page_html("SCP-9019", "", box), hist, {"1001": "[[image old.jpg]]\ntext"})
+        e = self.build([{"page": "scp-9019", "named_by": ["licence"]}])["scp-9019"]
+        self.assertEqual((e["use"], e["revisions"]["which"]), ("not used", E.COMMENTED))
+        old = next(p for p in e["pictures"] if p["file"] == "old.jpg")
+        self.assertIn("embedded in revision 1", old["from"])
+
     def test_sources_are_named_never_addressed(self) -> None:
         name = E.source_name('<a href="https://commons.wikimedia.org/wiki/File:Wasps_1.svg">Wikimedia Commons</a>')
         self.assertEqual(name, "Wikimedia Commons, File:Wasps 1.svg")
@@ -313,13 +342,22 @@ class Check(unittest.TestCase):
             ents.write_text(json.dumps({"entries": [
                 {"page": "scp-999", "use": "usable", "why": "[read] ok"},
                 {"page": "scp-173", "use": "not used", "why": "[read] the statue"},
-                {"page": "scp-863", "use": "usable", "why": "[read] ok"}]}))
+                {"page": "scp-863", "use": "usable", "why": "[read] ok"},
+                {"page": "scp-682", "use": "unsettled", "why": "[read] a picture of unknown licence"}]}))
             doc = Path(d) / "doc.md"
-            doc.write_text("SCP-999 is fine.\nSCP-173 is not.\nSCP-4242 is new.\nSCP-0863 is written long.\n")
+            doc.write_text("SCP-999 is fine.\nSCP-173 is not.\nSCP-4242 is new.\nSCP-0863 is written long.\n"
+                           "SCP-682 waits.\n")
             hits = E.check([str(doc)], ents)
-            self.assertEqual(len(hits), 2)
+            self.assertEqual(len(hits), 3)
             self.assertTrue(hits[0].endswith("SCP-173: not used: [read] the statue"))
             self.assertIn(":3: SCP-4242: not in entries.json", hits[1])
+            # Regression (T1 r2 verifier finding 1, 2026-12-10): an unsettled entry, 69 of the 107, passed check
+            # under a break that listed only "not used" ones, with every test green.
+            self.assertTrue(hits[2].endswith(":5: SCP-682: unsettled: [read] a picture of unknown licence"), hits[2])
+            waits = Path(d) / "waits.md"
+            waits.write_text("Only SCP-682 here.\n")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(E.main(["check", str(waits), "--entries", str(ents)]), 1)
             ok = Path(d) / "ok.md"
             ok.write_text("Only SCP-999 here.\n")
             with redirect_stdout(io.StringIO()):

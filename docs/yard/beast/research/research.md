@@ -35,10 +35,10 @@ has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measu
 1. **Every claim tagged read, counted, inferred or judged. Met.** `python3 tools/tags.py` lists every block with no
    tag and no tagging caption, every sentence after a block's last tag, every citation whose reader row does not
    exist and every address. It lists nothing on this file and nothing on the eight readers: no untagged claim, no
-   unresolved citation, no address. It reads 208 blocks in sections 1 to 9 of this file, with 143 citations, and
-   1,170 blocks in the readers, with 1,293 citations, all resolved against the readers' References tables [counted:
+   unresolved citation, no address. It reads 208 blocks in sections 1 to 9 of this file, with 144 citations, and
+   1,170 blocks in the readers, with 1,294 citations, all resolved against the readers' References tables [counted:
    the two commands below, exit 0, and `readers.blocks` and `readers.citations` over the same files, at the T1
-   fixer's end].
+   round 2 fixer's end].
 
    ```
    python3 tools/tags.py research.md
@@ -56,8 +56,8 @@ has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measu
    writes the videos' on-screen grammar instead. The deckbuilders are delve's reading, cited and not repeated, and
    the reference game's card pool is the first game's (L5).
 
-The tools' own tests pass: `tools/test_tools.py` 29, `references/test_measure_refs.py` 28, `entries/test_entries.py`
-31, delve's probe tests 16 (run by `house`). `tools/belongs.py lint` passes over 7 files and 263 rows.
+The tools' own tests pass: `tools/test_tools.py` 32, `references/test_measure_refs.py` 28, `entries/test_entries.py`
+34, delve's probe tests 16 (run by `house`). `tools/belongs.py lint` passes over 7 files and 263 rows.
 
 The asks this research leaves the harness and graphics, in `run/asks.jsonl`: `T1-tools` (promote the tools and
 register the tag check), `T1-refs` (record the measured references), `T1-census-holders` (three census rows no T1
@@ -166,7 +166,7 @@ Strongest first, by how much each changes a later stage's work; each headline re
 
 **12. "Beast" plus a common noun is the real man's companies' ground.**
 - His companies use Beast Games, Beast City, Beast Island, Beast Land, Beast Industries, Beast Philanthropy, Beast
-  Reacts and Beast Animations [read: format R1, format R2, format R3, format R4, format R31].
+  Reacts and Beast Animations [read: format R1, format R2, format R3, format R4, format R31, format R57].
 - The bare word is the owner's word for the hero and stays (D5); the hero's things are named some other way [judged:
   format section 6.1].
 
@@ -805,7 +805,7 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | real people: the channel's recurring cast and business people | person | His recurring cast and business people, all real: Chandler Hallow, Karl Jacobs, Nolan Hansen, Tareq Salameh, Mack Hopkins, Ava Kris Tyson, Garrett Ronalds, Jake Franklin, Jeffrey Housenbold, Reed Duchscher, Darren Margolias, Thea Booysen, Mark Rober | `chandler hallow`, `karl jacobs`, `nolan hansen`, `tareq salameh`, `mack hopkins`, `ava kris tyson`, `kris tyson`, `garrett ronalds`, `jake franklin`, `jeffrey housenbold`, `reed duchscher`, `darren margolias`, `thea booysen`, `mark rober` | the game's own crew characters, modeled on no real cast member, and no running gag about a real person | The crew, co-hosts and business people named in [read: format R1, R2, R3, R4]; LN12 (4) bars real people as targets [read: late notes LN12]. | format-18 |
 | Ryan Van Dongen | look | resized.jpg, a picture on the SCP Wiki's page scp-3199 | eye: the picture resized.jpg as the page scp-3199 shows or showed it; checked by eye | a picture the game draws new | [read: licence R21] Copyrighted (Used with permission): not free under the game's licence | licence-22 |
 | SL MacGregor and Alester Crowley | look | 72 Goeta sigils, a picture on the SCP Wiki's page daevite-hub | eye: the picture 72 Goeta sigils as the page daevite-hub shows or showed it; checked by eye | a picture the game draws new | [read: licence R21] CC BY-SA 4.0: not free under the game's licence | licence-26 |
-| the real man's companies (Beast Industries and its ventures) | name | His channels: MrBeast Gaming, Beast Reacts (formerly BeastHacks), MrBeast 2 (formerly MrBeast Shorts), Beast Philanthropy, Beast Animations | `mrbeast gaming`, `beast reacts`, `beasthacks`, `mrbeast 2`, `mrbeast shorts`, `beast philanthropy`, `beast animations` | the Beast's own show, unnamed or named in the game's words; no 'Beast' plus a common noun (decision D5) | Companion channels named in [read: format R1]; Beast Animations listed by the fan wiki [read: format R31]; Beast Philanthropy is managed by Beast Industries [read: format R3]. | format-5 |
+| the real man's companies (Beast Industries and its ventures) | name | His channels: MrBeast Gaming, Beast Reacts (formerly BeastHacks), MrBeast 2 (formerly MrBeast Shorts), Beast Philanthropy, Beast Animations | `mrbeast gaming`, `beast reacts`, `beasthacks`, `mrbeast 2`, `mrbeast shorts`, `beast philanthropy`, `beast animations` | the Beast's own show, unnamed or named in the game's words; no 'Beast' plus a common noun (decision D5) | Companion channels named in [read: format R1]; Beast Animations has its own page on the fan wiki [read: format R57]; Beast Philanthropy is managed by Beast Industries [read: format R3]. | format-5 |
 | the real man's companies (Beast Industries and its ventures) | place | Beast Land, a temporary theme park in Riyadh (2025) | `beast land`, `beastland` | a park or fairground the game names in its own words, not 'Beast' plus a noun (decision D5) | His theme park, with rides drawn from the channel's videos [read: format R1]. | format-11 |
 | the real man's companies (Beast Industries and its ventures) | brand | Beast Industries, his holding company | `beast industries` | nothing | The holding company for his media, snacks, fintech and nonprofit [read: format R3]. | format-6 |
 | the real man's companies (Beast Industries and its ventures) | brand | Feastables and the MrBeast Bar | `feastables`, `mrbeast bar` | a chocolate bar with no brand, or one the game invents | His snack company and its first bar line [read: format R1, R5]. | format-7 |

@@ -360,10 +360,11 @@ India, Russia and the United States only, so no office of the EU network shows s
   mark on the name in a game class (India's class 41; Russia's classes 9, 28 and 41 if it stands) is a risk the
   licence does not answer, in those countries only [inferred: from R22]. If the game is ever sold there, the owner
   takes counsel (fork F3) [judged].
-- **What it means for beast** [judged]: the game may say "SCP" and "the Foundation" and use the wiki's motto, as the
-  setting's own words under the licence. It should not use the four live marks above as names, should not put the
-  whole registered clothing phrase on any goods, and should draw its own emblem rather than the wiki's, so no
-  player reads the game as the wiki's own. Each mark is a row in `belongs/licence.json`.
+- **What it means for beast**: the game may say "SCP" and "the Foundation" and use the wiki's motto, as the
+  setting's own words under the licence [judged]. It should not use the four live marks above as names, should not
+  put the whole registered clothing phrase on any goods, and should draw its own emblem rather than the wiki's, so
+  no player reads the game as the wiki's own [judged]. Each of the four marks is a row in `belongs/licence.json`,
+  licence-8 to licence-11, and the emblem is licence-7 [read: the rows].
 
 ## 9. What later stages do with this
 

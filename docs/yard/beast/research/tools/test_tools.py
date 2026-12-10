@@ -275,6 +275,40 @@ class Tags(unittest.TestCase):
         self.assertEqual(r.stdout.split(": ")[0].rsplit(":", 1)[1], str(self.f.line_of("genre.md", "Reading:")))
         self.assertEqual(self.f.tags("genre.md", game="delve").stdout, "")  # delve's files keep their block rule
 
+    def test_a_tail_is_listed_however_it_opens_and_after_a_clause_that_runs_on(self) -> None:
+        # Regression (T1 r2 verifier finding 2, 2026-12-10): the rule read only the first character after the last
+        # tag, so a clause that ran on, or a sentence opening lower-case, with a code span, a link, "(" or a curly
+        # quote, hid every later sentence; licence.md's "What it means for beast" passed that way.
+        tails = [
+            ("A [read R1], which runs on. The Foundation was founded in 1802.", "The Foundation was founded in 1802."),
+            ("B [judged]: so it goes. Every Keter is loose.", "Every Keter is loose."),
+            ("C [read R1]. the Foundation was founded in 1802.", "the Foundation was founded in 1802."),
+            ("D [read R1]. `SCP-173` escapes weekly.", "`SCP-173` escapes weekly."),
+            ("E [read R1]. [The Foundation](x) was founded.", "[The Foundation](x) was founded."),
+            ("F [read R1]. (The Foundation was founded.)", "(The Foundation was founded.)"),
+            ("G [read R1]. “The Foundation was founded.”", "“The Foundation was founded.”"),
+            ("H [read R1]. 1802 was the year.", "1802 was the year."),
+            ("I [read R1]. **The** Foundation was founded.", "**The** Foundation was founded."),
+            ("J [read R1]. _The_ Foundation was founded.", "_The_ Foundation was founded."),
+            # With no stop between: a capital or a digit, past any lead, opens a sentence.
+            ("O [read R1] 1802 was the year.", "1802 was the year."),
+            ("P [judged]: **The** Foundation was founded.", "**The** Foundation was founded."),
+        ]
+        kept = [
+            "K [judged]; a clause that runs on is the item's.",
+            "L [read R1], e.g. the wiki's page, p. 206 and `tags.py` itself.",
+            "M [read R1] (see section 3).",
+        ]
+        planted = "".join(f"- {t}\n" for t, _ in tails) + "".join(f"- {k}\n" for k in kept)
+        # A tail that starts on a wrapped line is listed at that line, not at the block's first.
+        planted += "- N [read R1], which runs\n  on. The tail starts here.\n"
+        self.f.edit("genre.md", "- An ordered list", planted + "- An ordered list")
+        r = self.f.tags("genre.md")
+        self.assertEqual(kinds(r), [f"untagged tail: {want}" for _, want in tails] + ["untagged tail: The tail starts here."])
+        lines = [int(l.split(": ")[0].rsplit(":", 1)[1]) for l in r.stdout.splitlines()]
+        want = [self.f.line_of("genre.md", f"- {t}") for t, _ in tails] + [self.f.line_of("genre.md", "on. The tail")]
+        self.assertEqual(lines, want)
+
     def test_a_citation_to_a_missing_row_is_unresolved(self) -> None:
         # The reader's own R8, another reader's R9, and R3, which sits in a second table under References.
         self.f.edit("research.md", "[read: genre R1 to R2; look R1]", "[read: genre R1 to R2; look R9]")
@@ -504,6 +538,17 @@ class Belongs(unittest.TestCase):
             ],
         )
 
+    def test_an_empty_owner_or_a_match_listed_twice_fails_lint(self) -> None:
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): either rule could be dropped with every test passing.
+        rows = [
+            {"id": "comedy-1", "name": "A", "kind": "name", "owner": " ", "match": ["a show"], "instead": "", "why": "[read R1]"},
+            {"id": "comedy-2", "name": "B", "kind": "name", "owner": "a show (B)", "match": ["b show", "b-show"], "instead": "", "why": "[read R1]"},
+        ]
+        self.assertEqual(
+            self.lint("comedy", {"unit": "comedy", "written": "2026-12-10", "rows": rows}),
+            ["belongs/comedy.json: comedy-1: owner is empty", "belongs/comedy.json: comedy-2: match 'b-show' is listed twice"],
+        )
+
     def test_a_duplicate_id_fails_lint(self) -> None:
         data = json.loads(json.dumps(CAPTURE))
         data["rows"][1]["id"] = "capture-1"
@@ -522,6 +567,12 @@ class Belongs(unittest.TestCase):
                 f"{self.text}:{n + 1}: capture-1 Snare Orb (a video game (Orb Catchers))",
             ],
         )
+
+    def test_check_finds_whole_words_only(self) -> None:
+        # Regression (T1 r2 verifier finding 5, 2026-12-10): a match found inside a longer word passed every test.
+        self.f.edit("later.md", "- The cage, the show.", "- Snare orbsmith, the wurm gamesmanship, a seekorb catchers.")
+        r = self.f.belongs("check", str(self.text))
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
     def test_check_skips_references_and_belongs_sections(self) -> None:
         r = self.f.belongs("check", str(self.text))

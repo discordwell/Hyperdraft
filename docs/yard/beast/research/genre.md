@@ -343,7 +343,8 @@ page, 2026-12-10 [read: R58-R69].
   Insurgency" [read R46].
 - When a squad arrives it says how many SCPs are still loose: "Awaiting re-containment of: [#] SCP subject(s)"
   [read R46].
-- Each side has respawn tickets, won by escorting captives out or damaging SCPs [read R47].
+- The two armed sides have respawn tickets. Both win them by escorting captives out; only the task force wins
+  them by damaging SCPs [read R47].
 - The dead become spectators, whose only goal is to "enjoy watching everything go wrong" [read R49].
 - So the screen keeps a public count of what is loose and what has been caught, and names who caught it [inferred:
   from R46].

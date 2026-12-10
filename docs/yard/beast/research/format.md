@@ -6,9 +6,10 @@ they hold a viewer, their on-screen grammar, and the game shows and fiction they
 names. The list of what belongs to the real man, his companies and other works is `belongs/format.json` beside
 this file [read: the architect's plan, shape B].
 
-Tags [read: the architect's plan, rule 3]. **read**: a source states it; R1 to R56 are this page's References.
+Tags, as the architect's plan sets them: **read**: a source states it; R1 to R57 are this page's References.
 **counted**: counted here, with the method and population. **inferred**: follows from the named claims.
-**judged**: my opinion. Late-note rows (LN6 to LN12) are cited as `[read: late notes LNn]`.
+**judged**: my opinion. Late-note rows (LN6 to LN12) are cited as `[read: late notes LNn]` [read: the architect's
+plan, rule 3].
 
 Population for every count of titles on this page [read R8]: the MrBeast Wiki on Fandom, category "Videos",
 read through the wiki's own API on 2026-12-10. It holds 774 article pages; 496 name the main channel in their
@@ -338,8 +339,9 @@ from the row's own facts.
   [read: the rows' own citations].
 - **"Beast" compounds (decision D5).** His companies already use "Beast" with a common noun for a show and its
   places, for channels and for a theme park: Beast Games, Beast City, Beast Island, Beast Land, Beast Industries,
-  Beast Philanthropy, Beast Reacts, Beast Animations [read R1, R2, R3, R4, R31]. "Beast" plus a common noun is
-  crowded ground: name the hero's things some other way [judged].
+  Beast Philanthropy, Beast Reacts [read R1, R2, R3, R4, R31] and Beast Animations, an inactive channel once named
+  MrBeast 3 [read R57]. "Beast" plus a common noun is crowded ground: name the hero's things some other way
+  [judged].
 - The bare word "Beast" is not on the list. It is the owner's word for the hero [read: late notes LN6].
 
 ### 6.2 Not a target
@@ -448,3 +450,4 @@ format-51) [read: the rows' citations].
 | R54 | English Wikipedia | Deal or No Deal | 2026-12-10, page | The Banker's offers below expected value; owner |
 | R55 | English Wikipedia | Hands on a Hard Body: The Documentary | 2026-12-10, page | The 1995 truck contest |
 | R56 | English Wikipedia | Dance marathon | 2026-12-10, page | Endurance contests for money; spectators; the novel |
+| R57 | MrBeast Wiki (Fandom) | Beast Animations (revision 23265) | 2026-12-10, API (revisions) | The channel Beast Animations, once MrBeast 3, now inactive |

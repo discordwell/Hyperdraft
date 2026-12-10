@@ -249,15 +249,22 @@ def blocks(lines: list[str], in_scope) -> list[Block]:
 
 
 _TAIL_LEAD = re.compile(r"[\s.;:,)\]*_'\"’”]*")
+# A sentence's end: a stop and the marks that may close around it. It ends a sentence only where a space follows.
+_STOP = re.compile(r"[.!?][)\]*_'\"’”]*")
+# A stop that ends an abbreviation, not a sentence ("e.g. the wiki", "p. 206").
+_ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|cf|vs|p|pp|no|nos|vol|fig|ch|ca|approx|mr|mrs|ms|dr|st|jr|sr)$", re.I)
 
 
 def untagged_tail(b: Block) -> tuple[int, str] | None:
     """(its line, its text) when a sentence follows the block's own last tag: the tag covers what comes before it, so
-    a claim after it has none. A clause that runs on after the tag ("[read R1], and ...") is the tagged sentence's.
-    Rows, whose tags sit in their cells, and headlines are not read."""
+    a claim after it has none. A sentence starts right after the tag when a capital or a digit opens what follows
+    ("[read R1] The ...", "[judged]: **It** ..."), or after any later stop and a space, however it opens: lower-case,
+    a code span, a link, a bracket or a quote, and after a clause that runs on ("[read R1], which runs on. The ...").
+    A clause that runs on to the block's end ("[read R1], and ...") is the tagged sentence's. Rows, whose tags sit in
+    their cells, and headlines are not read."""
     if b.kind in ("row", "headline"):
         return None
-    prose = b.prose
+    prose, text = b.prose, b.text
     last = None
     for last in TAG.finditer(prose):
         pass
@@ -269,11 +276,26 @@ def untagged_tail(b: Block) -> tuple[int, str] | None:
         if depth == 0:
             end = i + 1
             break
-    start = end + _TAIL_LEAD.match(prose, end).end() - end
-    rest = prose[start:]
-    if not re.match(r"[A-Z0-9]", rest):
+    starts = []
+    lead = _TAIL_LEAD.match(prose, end).end()
+    if re.match(r"[A-Z0-9]", prose[lead:]):
+        while lead > end and prose[lead - 1] in "*_'\"“‘":  # the marks that open the sentence are its own
+            lead -= 1
+        starts.append(lead)
+    # Stops are found in the prose, so a stop inside a code span ("`tags.py`") ends nothing; what follows is read in
+    # the text, so a sentence that opens with a code span is still a sentence.
+    stops = (
+        s.end()
+        for s in _STOP.finditer(prose, end)
+        if text[s.end() : s.end() + 1].isspace() and text[s.end() :].strip() and not _ABBREVIATION.search(prose[end : s.start()])
+    )
+    stop = next(stops, None)
+    if stop is not None:
+        starts.append(stop + len(text[stop:]) - len(text[stop:].lstrip()))
+    if not starts:
         return None
-    return b.line + prose[:start].count("\n"), " ".join(rest.split())
+    start = min(starts)
+    return b.line + text[:start].count("\n"), " ".join(text[start:].split())
 
 
 def _cover(bs: list[Block]) -> None:
