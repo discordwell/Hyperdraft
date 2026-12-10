@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -87,9 +87,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "run": "wf_dccb5ccc-c98",
+      "started": "2026-12-10T06:15:29.734Z",
+      "progress": "2026-12-10T06:15:29.734Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
