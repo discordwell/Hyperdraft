@@ -8,7 +8,7 @@
 //
 // It lists the fights where at least `fights.first-turn-hands` of the opening hands hold no answer and lose at least
 // `fights.first-turn-health` of the hero's health in that turn: health lost before the player made a choice that
-// mattered. It is about luck the player cannot answer, never about difficulty: a first run that loses, and an Act 1
+// mattered. A fight dealt fewer hands than four boards' shuffles is printed and not listed. It is about luck the player cannot answer, never about difficulty: a first run that loses, and an Act 1
 // that is easy for one who knows the game, are right (BRIEF 5.23).
 //
 // Advisory, at first: the lines are measured on two games and a fixture, and the answer probe reads one card at a time,
@@ -41,7 +41,10 @@ const check: Check = {
     const { firstTurns } = await import("../../../packages/sim/src/index.ts");
     const name = (id: string) => game.content.cases[id as never]?.name ?? id;
     const rows = firstTurns(m.first, m.probes, health);
-    const listed = rows.filter((r) => r.unlucky / r.hands >= share);
+    // A fight read on fewer boards than a reading needs is printed and never listed: three hands are not a share.
+    const { MIN_FIGHTS } = await import("../../../packages/sim/src/index.ts");
+    const least = MIN_FIGHTS * (LIMITS["fights.read-shuffles"].value as number);
+    const listed = rows.filter((r) => r.hands >= least && r.unlucky / r.hands >= share);
     const acts = [...new Set(rows.map((r) => r.act))].map((a) => {
       const rs = rows.filter((r) => r.act === a);
       const n = rs.reduce((s, r) => s + r.hands, 0);
@@ -56,7 +59,7 @@ const check: Check = {
       entries: listed.map((r) => ({ path: r.case })),
       evidence: [
         ...m.said,
-        `listed: ${pct(share)} of opening hands or more hold no answer and lose ${pct(health)} of health or more in the first enemy turn (fights.first-turn-hands, fights.first-turn-health)`,
+        `listed: ${pct(share)} of opening hands or more hold no answer and lose ${pct(health)} of health or more in the first enemy turn (fights.first-turn-hands, fights.first-turn-health), on ${least} hands or more`,
         ...acts,
         ...rows.map((r) => `${name(r.case)} (act ${r.act}, ${r.tier}): ${r.hands} hands; hit on turn 1 ${pct(r.hit / r.hands)}; no answer ${pct(r.bare / r.hands)}, costing ${pct(r.costBare)} of health against ${pct(r.costAnswered)} with one; listed share ${pct(r.unlucky / r.hands)}${listed.includes(r) ? " (listed)" : ""}`),
       ].join("\n"),
