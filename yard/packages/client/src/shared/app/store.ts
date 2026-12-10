@@ -590,7 +590,7 @@ export class Store {
 
   /**
    * BUILD-WORDS W3: the case on screen's name over its fight's first frame, for a moment as the hand is dealt (the
-   * name's own hold ends it; hub/CaseName.tsx). The fight is live under it: nothing waits for it.
+   * name's own hold ends it; encounter/EncounterScreen.tsx CaseName). The fight is live under it: nothing waits for it.
    */
   private nameTheCase(): void {
     const s = this.session;
