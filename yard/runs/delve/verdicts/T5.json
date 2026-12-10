@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-10T20:13:18.040Z",
+  "at": "2026-12-10T20:13:36.991Z",
   "machine": {
     "mechanicsHash": "712404b6eb3984aa",
     "contentHash": "273ed0528a67da1a",
-    "commit": "28b5307b5b3d",
-    "load": 17.94
+    "commit": "3b2852418199",
+    "load": 19.83
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -75,8 +75,27 @@
       "The dark hides a foe's next move and never the order of its moves."
     ]
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "712404b6eb3984aa",
+        "contentHash": "273ed0528a67da1a",
+        "commit": "3b2852418199",
+        "load": 19.83
+      },
+      "evidence": "judged by the session, by hand: The gate's words are met: nine forks each keep the measure and direction written before anything was measured, eight are closed on their arms with this round's reading in each, and one (spike-bill) stays open as a named variant. The fixer mended F1 to F9 at their causes and sized the Ice Cave on dev seeds and confirmed it on unseen ones (LN65). Not this gate's and not passed over: in play all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost, which goes back to the mechanic by LN71 before the slice is built."
+    }
+  ],
   "refused": [],
   "blocking": []
 }

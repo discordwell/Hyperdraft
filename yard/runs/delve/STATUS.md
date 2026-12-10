@@ -1,4 +1,4 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 48.5 of 250 agent-hours planned; 105 model runs (not planned); most: T7 13.4 of 8.9, T3 11.2 of 8.9, T5 7 of 8.9, T4 6 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 70 rows; 62 taken, 8 placed, 0 open, 0 red.
+Late notes: 71 rows; 62 taken, 9 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics not made yet, words not made yet, harness n
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
 | T3 | done, passed | 4 | revise |  |  |   is stated (13.13 has the reading to match). |
 | T4 | done, passed | 3 | following |  |  | - Report written: run/results/T4/r3/p0/verifier.md. Late notes at last read: LN1..LN69. Lane untouch |
-| T5 | gating | 6 | following | 1.9 h | the session's judgment of its gate (no check is registered) | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
+| T5 | ready | 7 | look-fix |  |  | - Report written. Late notes re-read before finishing: LN1..LN70, none new. Done. |
 | T7 | pending | 8 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 2 | following |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |

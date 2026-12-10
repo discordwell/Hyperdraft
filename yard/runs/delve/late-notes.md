@@ -577,3 +577,11 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - quote: So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?
 - mark: instruction, kept
 - placed: T5
+
+## LN71
+
+- at: 2026-12-10T20:13:32.475Z
+- by: maintainer
+- rule: Round 5 raises the mason's route and Temper's route until each wins whole runs on Hard in the strongest player's hands, and changes Drive Home's count so that a run is won without it and a deck not built round it does not get most of its damage from it, proved in whole runs with each route's share of the damage printed and every other rule left as it stands, because in the sixth play round all five winning runs were Drive Home's at 69 to 91% of the damage and every run on another route lost (run/results/T5/r6/p1/triage.md).
+- mark: instruction, kept
+- placed: T3
