@@ -67,3 +67,11 @@ Rejected:
   core's MapView is a MapFacts as it stands; RunMap rewritten (ActionButton stops, here marked, walked path solid,
   passed faded, a key to the kinds, a plotted course, pays in the tooltip); Button.tsx `attrs`; the template draws
   RunMap when the run has a map, a map drawer and a bar button on every page; frames of every stop of the act.
+- `pnpm full --game stub-map` (real browser, the game's own gestures, in step with a headless copy): Regular and Hard,
+  at 1440x900 and 1024x768, each won (47 and 60 actions, the map's stops taken by click), records replay, 3 plants
+  caught. First run failed: the Node copy (shell node/load.ts) loaded the template's own pack (the board): fixed by
+  node/pack.ts, shared with the build; test games/stub-map/test/client-pack.test.ts red without it, green with it.
+- gfx on stub-map green (33 frames: every stop of the act, the map over a fight); `yard check` on its facts:
+  screen.map-shows-ahead pass (40 pages declare the map, 645 stops ahead read at first count), screen.harder-way pass
+  (35 pages). Plant: run-map-1-2's path 1a>2a hidden at 5 sizes -> map-shows-ahead fails ("the path 1a>2a is ahead
+  and not drawn"). Ports: 4831 was held by another process; ran on YARD_GFX_PORT=4911.
