@@ -32,7 +32,7 @@ const RUBBLE: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}rubble`), name:
 
 const CARDS: readonly CardDef[] = [...(Object.keys(KINDS) as KindKey[]).map(cardDefOf), RUBBLE];
 
-/** Wren's health: the Fell's in the simulation (sim.ts `PLACES`). */
+/** Wren's health: the meadow's in the simulation (sim.ts `PLACES`). */
 const MAX_HP = 70;
 
 const economy: Economy = {
@@ -75,7 +75,7 @@ const economy: Economy = {
 
 /**
  * The chassis's fields at their off values (no spend limit, so no screen shows one: core's `unusedParts`); the top tier
- * is roots-metal (2.7) and the starter is slate (`starterTier`); each module's numbers and switches under `mech.<id>`,
+ * is roots-metal (2.7) and the starter is stone (`starterTier`); each module's numbers and switches under `mech.<id>`,
  * every key stated so an override or a variant file reaches it by path (`--tuning mech.course.firstHand=1`).
  */
 const tuning: DelveTuning = {
