@@ -151,8 +151,9 @@ const onPort = (p: LoopPlan, port: string): LoopPlan => ({ ...p, first: p.first.
  * tree's. `root` is the yard/ folder the checks read; `stage` holds the whole-game record to the stage's acts.
  */
 export async function recordAtGate(o: { readonly root: string; readonly gameId: string; readonly kinds: readonly RecordKind[]; readonly stage: string | null; readonly run?: PlanRunner }): Promise<GateRecords> {
-  const kinds = RECORDS.filter((x) => o.kinds.includes(x));
   const c = clientOfGame(o.gameId);
+  // The composed screens are a record a gate makes only for a game that states its screens tool; else read as they stand.
+  const kinds = RECORDS.filter((x) => o.kinds.includes(x) && (x !== "screens" || ("client" in c && screensOf(o.gameId) !== null)));
   if (kinds.length === 0 || !("client" in c)) return { lines: [], unbuilt: null, unread: new Map() };
   const run = o.run ?? runAtGate;
   const port = process.env["YARD_GFX_PORT"] ?? String(await freePort());

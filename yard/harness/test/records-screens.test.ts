@@ -133,12 +133,11 @@ describe("the composed screens, made at a gate by the game's own tool", () => {
     expect([st.stages["T7"]!.round, st.stages["T7"]!.hold, st.halt?.reason]).toEqual([1, RECORDS_HOLD, "machine"]);
   });
 
-  it("reads them as they stand for a game that states no screens tool, and runs nothing for them", async () => {
+  it("reads them as they stand for a game that states no screens tool, and builds nothing for them", async () => {
     tool = null;
     page("the slice");
     const s = steps("the slice");
     const r = await gate(s);
-    expect(s.ran).toEqual(["build"]);
-    expect(r.lines.slice(1)).toEqual(["records: the composed screens: this tree's, read as they stand"]);
+    expect([s.ran, r.lines, r.unread.size]).toEqual([[], [], 0]);
   });
 });
