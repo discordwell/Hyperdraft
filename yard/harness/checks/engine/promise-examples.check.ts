@@ -47,7 +47,7 @@ const check: Check = {
   cls: "gate",
   stages: ["T4", "A1", "A3"],
   plants: ["engine.promise-unshown"],
-  needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts` (promise N is the Nth), and a test in `yard/games/<game>/test/` that shows each and names it by its number in its title (\"promise 7\"); a promise of stacking is shown used twice",
+  needs: "the plan's promises in order, `promises` in `yard/games/<game>/bible/plan.ts`, and a test in `yard/games/<game>/test/` that shows each and names it in its title by the word promise and its place in that list; a promise of stacking is shown used twice",
   async run(_game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { planPath } = await import("../../cmd/check.ts");
