@@ -3028,10 +3028,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "default:harness/stop/read.ts writes the balance read on the stop page after the owner plays, from his recorded runs (yard owner-runs), the players' ladder, the fire census and the change list",
-      "told": "After the owner plays, the balance is read to him from his runs and the players': what ends runs, where the game is solved and what is never taken, with what would change and why."
+      "kind": "stop",
+      "part": "Your play"
     },
     "proposed": []
   },

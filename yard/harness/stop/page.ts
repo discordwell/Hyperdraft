@@ -3,6 +3,7 @@
 // and dark. No script, style, font or picture is fetched: everything is inside the file.
 
 import type { Decision } from "../run/decisions.ts";
+import { balanceParts } from "./balance.ts";
 import type { StopData } from "./read.ts";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -121,6 +122,23 @@ function play(d: StopData): string {
   // The slice may draw a picture not made yet as its stand-in; the page names each (T7.md, HO 2026-12-10).
   const intro = d.intro === null ? "" : d.intro.standIns.length === 0 ? `<p class="muted">The intro's ${d.intro.screens} screens are drawn with the game's own pictures.</p>` : `<p class="missing">The intro's ${d.intro.screens} screens draw ${d.intro.standIns.length === 1 ? "one picture" : `${d.intro.standIns.length} pictures`} not made yet as ${d.intro.standIns.length === 1 ? "a stand-in" : "stand-ins"}: ${esc(d.intro.standIns.map((x) => `screen ${x.screen}${x.picture ? ` (${x.picture})` : ""}`).join(", "))}.</p>`;
   return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>${intro}`);
+}
+
+/**
+ * The balance read of the owner's recorded runs (BRIEF 5.23, 5.24; balance.ts), in plain words and few numbers: a
+ * reading, never a gate. Its ids and files are in the maintainer's part.
+ */
+function yourPlay(d: StopData): string {
+  const p = d.yourPlay;
+  if ("missing" in p) return section("your-play", "Your play", `<p class="muted">${esc(p.missing)}</p>`);
+  const parts = balanceParts(p, { ids: false });
+  return section("your-play", "Your play", `<p class="muted">Your recorded runs, read. A reading, not a gate.</p>${parts.map((x) => `<h3>${esc(x.title)}</h3>${list(x.lines.map(esc), "")}`).join("")}`);
+}
+
+/** What the owner's parts leave out for the maintainer (ids, files, a speaker's workshop id), folded shut. */
+function maintainer(d: StopData): string {
+  if (d.maintainer.length === 0) return "";
+  return section("maintainer", "For the maintainer", d.maintainer.map((m) => `<details><summary>${esc(m.title)}</summary>${list(m.lines.map(esc), "")}</details>`).join(""));
 }
 
 function grade(d: StopData): string {
@@ -305,6 +323,7 @@ export function renderStopPage(d: StopData): string {
     tiles(d),
     strip(d),
     play(d),
+    yourPlay(d),
     grade(d),
     changes(d),
     readAs(d),
@@ -315,6 +334,7 @@ export function renderStopPage(d: StopData): string {
     questions(d),
     goBack(d),
     spoilers(d),
+    maintainer(d),
   ];
   return [
     "<!doctype html>",

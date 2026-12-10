@@ -24,6 +24,8 @@
 // From the game (story.ts): its manifest's title and hook, its bible's villain; at the theme, its one page and screens.
 // From the game's recorded frames (`loops/.cache/<game>/facts`, `pnpm gfx`): the intro's screens, and each drawn as its
 // stand-in. The slice is the owner's first play, and a picture not made yet may be a stand-in there; the page names it.
+// From the owner's recorded runs of the game (balance.ts: the play server's folder, playtests/runlogs and the folders
+// `yard owner-runs` reads), since the stop before this one was reached: "Your play", the balance read (BRIEF 5.23, 5.24).
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -48,6 +50,7 @@ import type { Manifest } from "../../packages/core/src/manifest.ts";
 import { type StoryHead, storyHeadOf } from "./story.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { INTRO_SIZE, introFactsOf } from "../readers/intro.ts";
+import { type BalanceRead, balanceFolders, readBalance } from "./balance.ts";
 
 export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2: "Act 1", 3: "The finished game" };
 
@@ -99,6 +102,13 @@ export type StopData = {
    * with its picture's key); null when no frames of it are read.
    */
   readonly intro: { readonly screens: number; readonly standIns: readonly { readonly screen: number; readonly picture: string }[] } | null;
+  /**
+   * The balance read of the owner's recorded runs since the stop before (balance.ts); a sentence in its place for a game
+   * the shell does not draw or with no manifest.
+   */
+  readonly yourPlay: BalanceRead | { readonly missing: string };
+  /** The maintainer's part, folded shut: what the owner's parts leave out (ids, files, a speaker's workshop id). */
+  readonly maintainer: readonly { readonly title: string; readonly lines: readonly string[] }[];
   /** What could not be read, in words: the page says so instead of guessing. */
   readonly unread: readonly string[];
 };
@@ -120,6 +130,8 @@ export type StopInput = {
   readonly manifest?: Manifest;
   /** The folder whose `loops/.cache/<game>/facts` holds the recorded frames: the manifest root's `yard/` by default. */
   readonly facts?: string;
+  /** The folders the owner's recorded runs are read from: balance.ts `balanceFolders` of the manifest root's `yard/` by default. */
+  readonly runs?: readonly string[];
 };
 
 const QUESTIONS_AT_THE_THEME = 5;
@@ -373,6 +385,34 @@ async function introOf(root: string, game: string, unread: string[]): Promise<St
   return { screens, standIns: [...standIns].sort((a, b) => a[0] - b[0]).map(([screen, picture]) => ({ screen, picture })) };
 }
 
+/** The balance read of the owner's runs since `since` (null: every run), or why the page has none. */
+async function yourPlayOf(m: Manifest | null, since: string | null, folders: readonly string[] | undefined, unread: string[]): Promise<StopData["yourPlay"]> {
+  if (m === null) return { missing: "No manifest, so no run of yours is read." };
+  const yard = join(m.root, "yard");
+  const { shown } = await import("../cmd/owner-runs.ts");
+  try {
+    const { gitCommit } = await import("../../packages/sim/src/index.ts");
+    const read = await readBalance({ manifest: m, folders: folders ?? (await balanceFolders(yard)), shown: (f) => shown(yard, f), since, commit: gitCommit() });
+    return read ?? { missing: `This game is not drawn by the shell: its people's runs are read by pnpm yard owner-runs --game ${m.id}.` };
+  } catch (e) {
+    unread.push(`your recorded runs (${e instanceof Error ? e.message.split("\n")[0] : String(e)})`);
+    return { missing: "Your recorded runs could not be read: the page's footer says why." };
+  }
+}
+
+/** The maintainer's part: the run ids, files, builds and target ids the owner's parts leave out. */
+function maintainerOf(play: StopData["yourPlay"]): StopData["maintainer"] {
+  if ("missing" in play) return [];
+  const lines = [
+    ...play.runs.map((r) => `${r.run}: ${r.file}, build ${r.build ?? "unknown"}, seed ${r.seed}${r.variant === null ? "" : `, variant ${r.variant}`}.`),
+    ...play.refused.map((r) => `${r.run} not replayed: ${r.file}, build ${r.build ?? "unknown"}: ${r.reason}.`),
+    ...play.departures.map((d) => `${d.target}: ${d.says}`),
+    ...(play.reference === null ? [] : [`The reference player: the ladder's rung ${play.reference}.`]),
+    `Read from: ${play.folders.join(", ") || "no folder on disk"}.`,
+  ];
+  return [{ title: "Your play: the runs, the targets and the folders", lines }];
+}
+
 export async function readStop(i: StopInput): Promise<StopData> {
   const unread: string[] = [];
   const run = readRun(i.dir);
@@ -454,6 +494,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     ...rows.filter((r) => r.holder.kind === "none" && (r.scope === "every-game" || r.scope === `game:${run.game}`)).map((r) => `${r.id}: ${r.holder.kind === "none" ? r.holder.proxy : ""}`),
   ];
   const states = existsSync(join(i.dir, "late-notes.md")) ? noteStates(i.dir, readJournal(i.dir)) : [];
+  const yourPlay = await yourPlayOf(manifest, n === 1 ? null : s.stops[`${(n - 1) as StopNo}`].reached, i.runs, unread);
   if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
   return {
     game: run.game,
@@ -488,6 +529,8 @@ export async function readStop(i: StopInput): Promise<StopData> {
     spoilers: spoilersOf(i.dir, n, unread),
     marks: i.marks && registry !== null ? marksOf(rows, registry) : null,
     lateNotes: { total: states.length, red: states.filter((x) => x.state === "red").map((x) => x.row.id) },
+    yourPlay,
+    maintainer: maintainerOf(yourPlay),
     backs: ownerBacks(readJournal(i.dir))
       .filter((b) => b.at >= since)
       .map((b) => ({ at: b.at, to: b.to, keep: b.keep, notes: b.notes, following: b.stages.filter((x) => x.how === "following").map((x) => x.id) })),

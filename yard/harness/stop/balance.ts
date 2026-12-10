@@ -131,8 +131,8 @@ export type Reader = {
   readonly name: (s: unknown, key: string) => string;
 };
 
-/** A step's log walked for its damage by source, the cards played or fired in it, and its foe turns' loss to the hero. */
-function walkStep(game: Game, before: GameState, log: readonly Entry[], names: readonly string[], onDamage: (source: string, n: number) => void): { readonly sources: ReadonlySet<string>; readonly foeTurns: readonly number[]; readonly endsTurn: boolean; readonly endedOn: number | null; readonly fell: boolean } {
+/** A step's log walked for its damage by source, the cards played or fired in it, and its foe turns' loss to the hero. Exported for its test. */
+export function walkStep(game: Game, before: GameState, log: readonly Entry[], names: readonly string[], onDamage: (source: string, n: number) => void): { readonly sources: ReadonlySet<string>; readonly foeTurns: readonly number[]; readonly endsTurn: boolean; readonly endedOn: number | null; readonly fell: boolean } {
   const cards = game.content.cards as Readonly<Record<string, { readonly name: string } | undefined>>;
   const relics = game.content.relics as Readonly<Record<string, { readonly name: string } | undefined>>;
   const cardName = (uid: unknown): string => cards[before.run.deck[uid as CardUid]?.card ?? ""]?.name ?? "a card";
