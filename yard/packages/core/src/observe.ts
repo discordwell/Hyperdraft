@@ -44,6 +44,8 @@ import { leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
+import type { MapView } from "./run/map.ts";
+import { mapView, onMap } from "./run/map.ts";
 import type { EndingPanel } from "./events.ts";
 import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
 import type { ChassisPart } from "./chassis.ts";
@@ -544,6 +546,11 @@ export type RunView = {
   readonly flagNames?: Readonly<Record<string, string>>;
   /** What the player carries of the modules' run state, beside the gold ("ore: 5 bluesilver"; mechanic.ts carriedOf). Absent when nothing. */
   readonly carried?: readonly string[];
+  /**
+   * The act's map, for a run travelled on one (content `map`; run/map.ts `MapView`): every stop's kind and every path,
+   * where the player stands and may go, on every screen. Absent on the lead board.
+   */
+  readonly map?: MapView;
 };
 
 export type Observation = {
@@ -1099,6 +1106,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "encounter":
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
+      // A run on a map (run/map.ts) goes on along its paths, shown in `run.map`: its board has no leads and no days off.
+      if (onMap(game)) return { view: "board", ...hubView(game, run), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
       return {
         view: "board",
         ...hubView(game, run),
@@ -1195,6 +1204,10 @@ export function observe(game: Game, state: GameState): Observation {
       ...((): { readonly carried?: readonly string[] } => {
         const carried = carriedOf(game, run);
         return carried.length === 0 ? {} : { carried };
+      })(),
+      ...((): { readonly map?: MapView } => {
+        const map = mapView(game, run);
+        return map === null ? {} : { map };
       })(),
     },
     screen: screenView(game, state, legal, wilds),

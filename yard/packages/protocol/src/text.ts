@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -353,6 +353,34 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
   return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
 }
 
+/**
+ * The act's map (core run/map.ts `MapView`) in few lines, so a reader and a model player can plan a route: where you
+ * stand and may go; each row, first to last, each stop by its place ("2b"), its kind and the stops its paths lead to;
+ * then what each kind holds and pays. A stop hidden on purpose says its kind is unknown; one behind you says taken or
+ * passed.
+ */
+export function mapLines(m: MapView): string[] {
+  const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
+  const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
+  const lines = [`Map (${m.rows + 1} rows, the last fight on the last; ${here}${next}):`];
+  for (let r = 0; r <= m.rows; r++) {
+    const row = m.stops.filter((s) => s.row === r).sort((a, b) => a.col - b.col);
+    const stops = row.map((s) => {
+      const to = m.paths.filter(([a]) => a === s.id).map(([, b]) => b);
+      const been = s.been === undefined ? "" : ` (${s.been})`;
+      const name = s.name === undefined ? "" : ` "${s.name}"`;
+      return `${s.id} ${m.kinds[s.kind] ?? s.kind}${name}${been}${to.length === 0 ? "" : ` > ${to.join(" ")}`}`;
+    });
+    lines.push(`  ${stops.join(" | ")}`);
+  }
+  // What each kind holds and pays, once a kind; a kind whose stops differ in pay lists each.
+  const says = new Map<string, Set<string>>();
+  for (const s of m.stops) if (s.says !== "" && s.been === undefined) says.set(s.kind, (says.get(s.kind) ?? new Set()).add(s.says));
+  if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([k, v]) => `${m.kinds[k] ?? k}, ${[...v].join(" or ")}`).join("; ")}.`);
+  if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds["unknown"] ?? "unknown").toLowerCase()} until reached.`);
+  return lines;
+}
+
 function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22): how many of them the act's days still leave room for, when fewer. A game with no days off
   // names none.
@@ -435,7 +463,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));
       break;
     case "board":
-      lines.push(...board(s, w));
+      // A run on a map goes on along its paths: the board is the map (core run/map.ts).
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map), ...hubLines(s.hub, "Before the next stop")]));
       break;
     case "reward":
       lines.push(...reward(s));

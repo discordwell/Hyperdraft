@@ -30,6 +30,9 @@ export type Action =
   | { readonly t: "offDuty"; readonly what: "rest" | "study" | "fence" }
   /** Rule 111: only when no lead is open and no off-duty action is left. */
   | { readonly t: "walkBeat" }
+  // The map (run/map.ts), in place of the board's for a game whose run is travelled on one
+  /** Goes on along a path to a stop of the next row (the first row, before any), and does what is there. */
+  | { readonly t: "travel"; readonly stop: string }
   // Rewards (rules 96, 101)
   | { readonly t: "takeCard"; readonly card: CardId }
   | { readonly t: "skipCard" }

@@ -28,6 +28,8 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
+import { ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { LAST_STOP } from "../content.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -55,6 +57,16 @@ export function startDay(sim: Sim): void {
   sim.log.emit({ e: "day", act: run.act, day: run.day });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
   for (const c of actDef(game, run).calendar ?? []) if (run.day >= c.from) setFlag(sim, c.flag);
+  // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
+  // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss.
+  if (onMap(game)) {
+    const next = nextStops(ensureMap(sim));
+    sim.log.close();
+    state.screen = { screen: "board" };
+    // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.
+    if (next.length === 1 && hubOffers(game, run).length === 0) travel(sim, next[0]!.id);
+    return;
+  }
   if (run.day >= 3) leadsGoCold(sim);
   if (run.day === 2) openingLeads(sim);
   // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
@@ -77,7 +89,9 @@ export function endDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   run.day += 1;
-  if (run.day > game.content.economy.daysPerAct) {
+  // A run on a map: the act ends once its last fight's rewards are done.
+  const actOver = run.map !== undefined && onMap(game) ? stopAt(run.map)?.kind === LAST_STOP : run.day > game.content.economy.daysPerAct;
+  if (actOver) {
     for (const open of [...run.leads]) goCold(sim, open);
     const acts = game.content.acts;
     const ended = actDef(game, run);
@@ -168,7 +182,8 @@ export function offDutyUsable(game: Game, run: RunState): number {
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
-  const out = dayActions(game, state);
+  // A run on a map goes on along its paths (run/map.ts) in place of the day's one action.
+  const out = onMap(game) ? travelActions(game, state) : dayActions(game, state);
   // The modules' acts between fights (mechanic.ts HubActs, X4b), after the day's, on every board day, a forced one
   // included (T5 r1 finding F2: the forge was listed and refused on the day a lead had to be followed): none ends the day.
   for (const h of hubOffers(game, run)) out.push(h.action);
@@ -212,6 +227,8 @@ export function boardAction(sim: Sim, action: Action): void {
       return walkBeat(sim);
     case "mech":
       return applyHub(sim, action.id, action.payload);
+    case "travel":
+      return travel(sim, action.stop);
     default:
       throw new Error(`not a board action: ${action.t}`);
   }

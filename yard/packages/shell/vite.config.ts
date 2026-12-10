@@ -3,7 +3,7 @@
 // `virtual:yard-game` and nothing else names the game. Output: dist/<id>/, every URL relative, so the build serves from
 // any path (`/roguelike/<id>/`).
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -20,6 +20,23 @@ const manifest = readManifest(game.id);
 /** `virtual:yard-game` is the game's client module. */
 function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
+}
+
+/**
+ * The client plays the manifest's pack: a module of the client's folder that imports `../content/index.ts` (the client
+ * template's one way to its game's pack) gets the module the manifest's `pack` names. For a game whose client is its
+ * own copy of the template the two are one file; a fixture game drawn by the template itself (the map's,
+ * games/stub-map) plays its own pack, so the page and the harness's tools, which load the pack by the manifest, play
+ * one game.
+ */
+function yardPack(clientModule: string, packModule: string): Plugin {
+  const dir = dirname(clientModule);
+  const own = resolve(dir, "../content/index.ts");
+  return {
+    name: "yard-pack",
+    enforce: "pre",
+    resolveId: (id, importer) => (importer !== undefined && importer.startsWith(`${dir}/`) && resolve(dirname(importer), id) === own ? packModule : null),
+  };
 }
 
 /**
@@ -59,7 +76,7 @@ delete process.env["VITE_YARD_COMMIT"];
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), react(), buildFile(COMMIT)],
+  plugins: [yardGame(game.module), yardPack(game.module, join(manifest.root, manifest.pack.module)), react(), buildFile(COMMIT)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

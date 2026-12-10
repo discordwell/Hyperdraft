@@ -662,6 +662,80 @@ export type Tuning = {
 };
 
 // ---------------------------------------------------------------------------
+// A run travelled on a map of branching paths (run/map.ts). The owner's golden rule (BRIEF 5.27): "you can see
+// roughly what's ahead ... you can see the paths in advance so you can basically plot your way out through the act."
+
+/** A kind of stop on an act's map, by the game's own id ("fight", "elite", "shop"). The core fixes only `LAST_STOP`. */
+export type StopKind = string;
+
+/** The kind of the act's last fight, its boss (rule 107): the one kind the core fixes. The game words it (`MapRules.last`). */
+export const LAST_STOP: StopKind = "last";
+
+/** The kind a stop hidden on purpose shows on the map until it is reached (`StopKindDef.hidden`). */
+export const UNKNOWN_STOP: StopKind = "unknown";
+
+/**
+ * What happens at a stop of a kind: one of the chassis's acts between fights.
+ * - `fight`: a case of the act of this tier, drawn as the map is made (each case once an act while any of its pool is
+ *   left); `cases`, the kind's own pool instead (a game's scenes), which no other kind then draws.
+ * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent.
+ */
+export type StopDoes =
+  | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
+  | { readonly does: "rest" }
+  | { readonly does: "study" }
+  | { readonly does: "fence" };
+
+export type StopKindDef = {
+  readonly does: StopDoes;
+  /** The player's word for it: the stop's label and tooltip on the map, and its name in the text game ("Elite fight"). */
+  readonly word: string;
+  /** How often it is drawn where the spacing lets it stand, against the other kinds' weights. */
+  readonly weight: number;
+  /** Hidden on purpose: the map shows `UNKNOWN_STOP` there until the stop is reached, and the map's check counts it. */
+  readonly hidden?: true;
+  /** The map names the case behind the stop (what is behind the door) beside its kind. */
+  readonly named?: true;
+};
+
+/**
+ * A game's rules of spacing (`MapRules.spacing`), each one a default the game may override. Rows count from 0, the
+ * first row the player chooses from; the last fight stands alone after the last row.
+ */
+export type MapSpacing = {
+  /** The kinds the first row holds. Default: every plain fight (a `fight` of tier `normal` with no pool of its own). */
+  readonly first: readonly StopKind[];
+  /** The kinds the row before the last fight holds. Default: every `rest` kind (none: any kind). */
+  readonly beforeLast: readonly StopKind[];
+  /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
+  readonly notTwice: readonly StopKind[];
+  /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */
+  readonly from: Readonly<Record<StopKind, number>>;
+  /** Rows of one stop that every path runs through (the spine's places), by row, with its kind. Default: none. */
+  readonly through: Readonly<Record<number, StopKind>>;
+};
+
+/** What the act's map is made of (run/map.ts `makeMap`): the same for every act; each act's own cases fill it. */
+export type MapRules = {
+  /** The game's kinds of stop, by its ids. `LAST_STOP` is the core's and is not listed here. */
+  readonly kinds: Readonly<Record<StopKind, StopKindDef>>;
+  /** The act's last fight in the game's words: its label and tooltip ("The gate"). */
+  readonly last: { readonly word: string };
+  /** The word a stop hidden on purpose says. Absent: "Unknown". */
+  readonly unknown?: string;
+  /** Rows of stops before the last fight. */
+  readonly rows: number;
+  /** How many stops a row holds, fewest and most (a `through` row holds one). */
+  readonly width: readonly [number, number];
+  readonly spacing?: Partial<MapSpacing>;
+  /**
+   * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
+   * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
+   */
+  readonly passed?: Readonly<Record<CaseId, FlagId>>;
+};
+
+// ---------------------------------------------------------------------------
 
 export type Content = {
   readonly name: string;
@@ -680,6 +754,11 @@ export type Content = {
   readonly starterDeck: readonly CardId[];
   /** Rule 135's Hangover. */
   readonly hardJunk: CardId;
+  /**
+   * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
+   * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
+   */
+  readonly map?: MapRules;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */
