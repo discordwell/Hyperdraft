@@ -470,6 +470,23 @@ describe("flags (rules 5 and 6 of section 11.2)", () => {
 });
 
 describe("the speakers", () => {
+  // Her Mark 4b (the split's ruling 16; a plant, 2026-12-10): the picket line's opening was said by "the scab foreman"
+  // while its fighter was cast "the special policeman", and a plant standing him on another kind passed every test. An
+  // enemy who opens a case is in it from its first turn (rule 175: on the board, or waiting to come in), as the kind and
+  // the cast the line names, not only from a later wave a calendar day brings.
+  it("give every case's opening line by an enemy to one in it from the first turn, by kind and cast", () => {
+    // The Ball's opening is Ashworth's, who is in no wave: story v3 C8 (Act 3's wave) stands him on person.ashworth.
+    const later: Readonly<Record<string, string>> = { the_civic_improvement_ball: "story v3 C8" };
+    const bad = Object.values(content.cases).flatMap((c) => {
+      const who = c.opening?.who;
+      if (who === undefined || who.by !== "enemy" || later[c.id] !== undefined) return [];
+      const slots = [...c.enemies, ...c.waves.filter((w) => w.waits !== undefined || w.turn === 1).flatMap((w) => w.enemies)];
+      const there = slots.some((e) => e.enemy === who.enemy && e.ifFlag === undefined && (who.cast === undefined || (e.cast?.cast === "fixed" && e.cast.name === who.cast)));
+      return there ? [] : [`${c.id}: ${who.enemy}${who.cast === undefined ? "" : ` cast "${who.cast}"`}`];
+    });
+    expect(bad).toEqual([]);
+  });
+
   // BUILD-WORDS W2 (2026-12-09): every close, lead line and fight line the words table keeps carries who says it, a
   // face with a portrait (VOICE.md rule 1), and Augie says only his narrated lines (VOICE rule 3).
   const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");

@@ -141,6 +141,20 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(nine.optional?.name).toBe("Say Nell's name");
   });
 
+  // Story v2 C7 (Her Mark 4b): the calendar's flags are named for what they say (the special police, the strike broken),
+  // not for a Coyle who asks or a Dunne who pays; every reader follows, and no flag keeps an old id. A plant of the old
+  // id at the flag's definition passed every other test.
+  it("Act 2's calendar is special_police from day 5 and strike_broken from day 9, and no flag keeps the old ids", () => {
+    const act2 = content.acts.find((a) => a.act === 2)!;
+    expect(act2.calendar.map((c) => [c.from, c.flag])).toEqual([[5, "special_police"], [9, "strike_broken"]]);
+    expect(Object.keys(content.flags)).not.toContain("coyle_asking");
+    expect(Object.keys(content.flags)).not.toContain("dunne_paying");
+    expect(Object.keys(content.flags)).not.toContain("cave_in_unanswered");
+    const read = new Set(leadsOf(2).flatMap((l) => l.reads.map(String)));
+    expect([...read].filter((f) => f === "coyle_asking" || f === "dunne_paying")).toEqual([]);
+    expect(read.has("special_police") && read.has("strike_broken")).toBe(true);
+  });
+
   it("Act 2's late case is the Last Rally, on day 11; Acts 1 and 3 have none", () => {
     expect(content.acts.map((a) => a.lateCase ?? null)).toEqual([null, "union_hall_the_last_rally", null]);
     const day11 = (act: 1 | 2 | 3) => {
