@@ -686,16 +686,22 @@ export const LAST_STOP: StopKind = "last";
 export const UNKNOWN_STOP: StopKind = "unknown";
 
 /**
- * What happens at a stop of a kind: one of the chassis's acts between fights.
+ * What happens at a stop of a kind: one of the chassis's acts between fights. A game makes its kinds from these, with
+ * its own word and its own pay for each, so a new kind needs no change in the core.
  * - `fight`: a case of the act of this tier, drawn as the map is made (each case once an act while any of its pool is
- *   left); `cases`, the kind's own pool instead (a game's scenes), which no other kind then draws.
- * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent.
+ *   left); `cases`, the kind's own pool instead (a game's scenes), which no other kind then draws. It pays what the
+ *   game's economy pays the case's tier (rule 100).
+ * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
+ *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
+ * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
+ *   then a card offer at the odds of a `card` fight. At least one of the three.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
   | { readonly does: "rest" }
   | { readonly does: "study" }
-  | { readonly does: "fence" };
+  | { readonly does: "fence" }
+  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" };
 
 export type StopKindDef = {
   readonly does: StopDoes;
@@ -707,6 +713,12 @@ export type StopKindDef = {
   readonly hidden?: true;
   /** The map names the case behind the stop (what is behind the door) beside its kind. */
   readonly named?: true;
+  /**
+   * When a fight's case is dealt. Absent: as the map is made, so a stop walked past says what was behind it (its
+   * `passed` flag). `entered`: as the player enters the stop, so a follow-up (`MapRules.follows`) can stand only after
+   * its first piece; the map shows the kind and what its tier pays, and a stop of it walked past holds nothing.
+   */
+  readonly dealt?: "entered";
 };
 
 /**
@@ -744,6 +756,31 @@ export type MapRules = {
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
    */
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
+  /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
+  readonly scenes?: readonly RowScene[];
+  /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
+  readonly caseRows?: Readonly<Record<CaseId, number>>;
+  /**
+   * A follow-up and the case it follows, by case: it is dealt only once its first piece has been closed this run, so
+   * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
+   */
+  readonly follows?: Readonly<Record<CaseId, CaseId>>;
+};
+
+/**
+ * A scene played as the run comes to a row of an act's map (run/map.ts): as the row's day starts, after the act's
+ * calendar sets its flags and before the row's stops are chosen, so every route sees it whatever stop it takes. It
+ * shows until the player's next action, so a save taken on it resumes on it. Two at one row play in the order listed.
+ * A scene on a row of one stop plays before that stop, which the run then goes straight on to.
+ */
+export type RowScene = {
+  /** The game's name for it (its story's id for the scene), which the text game and a save carry. */
+  readonly id: string;
+  readonly act: ActNo;
+  /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
+  readonly row: number;
+  /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
+  readonly panels: readonly EndingSlot[];
 };
 
 // ---------------------------------------------------------------------------

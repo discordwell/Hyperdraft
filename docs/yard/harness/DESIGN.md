@@ -236,13 +236,16 @@ the words you're using so I can iterate on it"): the hook, each act under its
 card's words, every line in the order a run plays it with who says it, and
 each ending, as plain text he writes over, read from the game's bible and the
 lines he worded (`bible/owner-words.json`), in the game's own words and with
-nothing of the workshop; a line whose speaker the cast does not name is said
-under it. A game with no lines yet says so in one sentence. A part a game
+nothing of the workshop; a speaker the cast does not name is shown by the
+words the game gives them (a line's own words for its speaker, the scene's
+words over their picture, the game's name for them), else by where they first
+speak, and their workshop ids are in the maintainer's part. A game with no lines yet says so in one sentence. A part a game
 lacks is said in its place. Then, in this order.
 
 | Part | Theme | Act 1 | Finished |
 |---|---|---|---|
 | **Play** | One encounter in the browser in the picked style. Each contested rule as two or three playable variants. The text game on the probe pack. | The whole run on Hard: intro, home, map, Act 1 in full, Acts 2 and 3 rough and marked so. `base` and `bold-1`. | The whole run, `base` and `bold-1`, and the asked step and one beyond where a direction is open. The hosted build proven in a local container, at any grade. |
+| **Your play** | The balance read of the owner's recorded runs of the game since the stop before (BRIEF 5.23, 5.24; `harness/stop/balance.ts`; `pnpm yard balance --game <id>` prints it the moment he says he played): how far each run got and where it ended; the cards and choices he took most and never; the one line of play that did most of his damage, with its share; how often a foe's move was hidden as he ended his turn, and whether a step of his showed one again (as a foe fell, or with a card tied to it); the reference player from each run's own start; what departs from the targets. A reading, never a gate. A record this build cannot replay is said so, with what it says of itself. | The same. | The same. |
 | **The grade** | n/a | The grade so far (2.8), the source of each core band, and every open band ranked by how far out it is. | The final grade, first line, with the sources. |
 | **Changes** | n/a | Every change since the last stop that moved player power or an owner example, cuts first, each with its reason and measurement (L81, L127). Caps removed and caps kept (5.5). The easing ledger (5.3). | The same. |
 | **Read as** | Every row made from an owner sentence since the last stop: the quote, the mark, kept or loose, the holder, this game or every game. One word changes it. | The same. | The same. |
@@ -252,6 +255,7 @@ lacks is said in its place. Then, in this order.
 | **Questions** | At most five, each with the default that stands. | Open points only. | None. |
 | **If something built is wrong** | How "this is wrong, go back" is taken (1.4), and each time since the last stop the owner sent the run back. | The same. | The same. |
 | **Spoilers (folded shut)** | What model players found strong in the probe pack. | The card table, the best builds, the ladder, upgrade values. | The same, whole run. |
+| **For the maintainer (folded shut)** | What the owner's parts leave out: each read run's id, file, build and seed, the targets by id, the folders read, and the workshop's id of a speaker the story names by place. | The same. | The same. |
 
 A run with no stops ends on the third page. It is the only thing the owner
 must read.

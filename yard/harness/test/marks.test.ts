@@ -48,7 +48,9 @@ describe("the marks page", () => {
     const { rows: merged, faults } = parseRows(real.map((r) => (other[r.id] === undefined ? r : { ...r, otherReading: other[r.id] })));
     expect(faults).toEqual([]);
     const p = marksPage(merged, EMPTY);
-    expect(p.sections[0]!.lines.map((l) => l.split(" ")[0]).sort()).toEqual(Object.keys(other).sort());
+    // H2's settled readings, and any reading intake wrote on a row since (the trunk's LN70, 2026-12-10, came with one).
+    expect(p.sections[0]!.lines.map((l) => l.split(" ")[0]).sort()).toEqual(merged.filter((r) => r.otherReading !== undefined).map((r) => r.id).sort());
+    for (const id of Object.keys(other)) expect(p.sections[0]!.lines.some((l) => l.startsWith(`${id} `)), id).toBe(true);
     const ids = p.sections.flatMap((s) => s.lines.map((l) => l.split(" ")[0]));
     expect(ids.sort()).toEqual(real.map((r) => r.id).sort());
   });

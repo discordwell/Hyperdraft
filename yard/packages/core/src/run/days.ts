@@ -29,7 +29,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { applyHub, hubOffers } from "../mechanic.ts";
-import { ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
@@ -56,13 +56,19 @@ export function startDay(sim: Sim): void {
   const run = state.run;
   const lastDay = game.content.economy.daysPerAct;
   sim.log.open("day", `act ${run.act} day ${run.day}`);
-  sim.log.emit({ e: "day", act: run.act, day: run.day });
+  const calendar = (actDef(game, run).calendar ?? []).filter((c) => run.day >= c.from).map((c) => c.flag);
+  // On a map, the scenes of the row the day comes to play with it, their pictures chosen by the day's flags.
+  const scenes = onMap(game) ? dayScenes(game, run, calendar) : [];
+  sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
-  for (const c of actDef(game, run).calendar ?? []) if (run.day >= c.from) setFlag(sim, c.flag);
+  for (const flag of calendar) setFlag(sim, flag);
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
-  // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss.
+  // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
+  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
   if (onMap(game)) {
-    const next = nextStops(ensureMap(sim));
+    const map = ensureMap(sim);
+    if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    const next = nextStops(map);
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.

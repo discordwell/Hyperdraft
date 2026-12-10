@@ -136,7 +136,8 @@ export type GameEvent =
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }
   | { readonly e: "relic"; readonly relic: RelicId }
-  | { readonly e: "day"; readonly act: ActNo; readonly day: number }
+  /** `scenes`: on a map, the scenes of the row the day comes to (run/map.ts `MapRules.scenes`), in order; absent when none. */
+  | { readonly e: "day"; readonly act: ActNo; readonly day: number; readonly scenes?: readonly MapSceneShown[] }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }
   /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
   /** `title`: the lead as the board showed it, for narration after it has left the board. */
@@ -153,6 +154,13 @@ export type GameEvent =
   | { readonly e: "actStarted"; readonly act: ActNo; readonly name: string; readonly panels: readonly EndingPanel[] }
   /** Run-whole.md R9: the run is won, and the last act's ending shows these pictures in order. */
   | { readonly e: "ending"; readonly panels: readonly EndingPanel[] };
+
+/**
+ * A scene of an act's map (content `MapRules.scenes`) as it plays: the run has come to its row, and it plays there
+ * whatever stop is taken, these pictures as the flags chose them. Carried on the row's `day` event, so a client's table
+ * of event kinds needs no new row.
+ */
+export type MapSceneShown = { readonly scene: string; readonly panels: readonly EndingPanel[] };
 
 /**
  * A picture of a cutscene as chosen (ActDef.closing, opening or ending), and its lines in order (none, one or two), each with its speaker

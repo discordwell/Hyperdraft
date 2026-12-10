@@ -528,8 +528,11 @@ export type RewardView = {
      * card choice.
      */
     | { readonly choice: "card"; readonly options: readonly CardFaceView[]; readonly take: string | null }
-    /** Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three. */
-    | { readonly choice: "eliteRelic" | "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
+    /**
+     * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
+     * (content `StopDoes` prize), which may be left (`leaveRelic`).
+     */
+    | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
 export type FenceView = {

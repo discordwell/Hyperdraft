@@ -193,6 +193,15 @@ export async function main(argv: readonly string[]): Promise<number> {
         return 2;
       }
     }
+    // A late note written again to the same stage, in the same words, is the note already there: a second was read twice
+    // by every running stage and carried twice by every pending brief (the HP check).
+    const flat = (s: string | null | undefined): string => (s ?? "").replace(/\s+/g, " ").trim();
+    const again = values.id === undefined ? readLateNotes(dir).find((n) => n.by === values.by && flat(n.rule) === flat(rule) && flat(n.quote) === flat(values.quote) && (n.mark ?? null) === (values.mark ?? null) && (n.placed ?? null) === (values.placed ?? null)) : undefined;
+    if (again !== undefined) {
+      if (!values.json) console.log(`yard note: ${again.id} is this note already, in the same words and placed the same; nothing was written`);
+      if (values.held !== undefined) await bound(again.id, undefined);
+      return 0;
+    }
     const row = appendLateNote(dir, game, {
       ...(values.id ? { id: values.id } : {}),
       at,
