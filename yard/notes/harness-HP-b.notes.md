@@ -47,3 +47,17 @@ Unit: the shell's frame and the art check's scenes. Branch yard-hp-b. Scratch: y
 - Pixel proof: scratch digest/ renders every scripted frame's page at 1024x768, 1280x720, 1440x900 and every intro
   screen at off and light, base 75c425f2b (git archive into scratch, node_modules linked) against head: stub 117,
   stub-map 117 (21 map pages), bench 102, delve 162: 0 differ (art URLs normalised).
+
+## 2026-12-10 scenes (item 3)
+- batch.ts kind scene (folder scenes; a screens folder brings ../scenes unless `only`); rules.ts `scenes`: hues >=
+  picked.scenes.hues, band <= accepted.scenes.edgeBandAt[width]; no reading -> fail (never unread). record.ts
+  --scenes, --style-scenes. four-dollars.json: accepted.scenes and picked.scenes from the first game's 14 readable
+  intro/act panels (6 are LFS pointers in the main checkout): band 22.21% @1024 .. 27.77% @2560; hues >= 1.76.
+- art.screens reads scenes beside its screens (optional part: a game with none is not failed); plants busy-scene,
+  scene-no-line; tools/art/check/scenes.test.ts 8 pass.
+- Read only, on scratch copies of the live references: beast gloss/scenes the-Act-1-close 4.48 hues @1024 (floor 4.48
+  = its own), band 24.6% @1024 over the carried 22.2% (fails), 23.0% @2560 under 27.8%; draft-1 passes; draft-2 fails
+  (2.65 hues, 25.6%). Live references: fail, no reading. Delve: no scenes folder; its two kept panels read as scenes
+  are bare pictures at 1672 wide, which no line holds (a scene is composed at the widths a game ships).
+- Fixed on the way (my own): the no-game lint caught the fixture's id in dress.spec.ts' comment; intro.spec on the
+  fixture failed: a caption's speaker and line must be their own runs (data-intro-by, story words).
