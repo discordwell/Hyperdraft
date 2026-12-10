@@ -105,3 +105,21 @@ builders branch from it). Scratch: $S = the session scratchpad, folder hi/.
   owner's line in its own context (codex here and in the HH check) is seated on delve. A right plant (laid where its
   words are known, graded on its wording) would seat at most opus, which passes the long speech: no panel. Needs a
   design: not a checker's small fix.
+- trace gate (trace-shard.ts, two shards, head archive at e0460c36c; nothing the first game plays changed since):
+  101 played, 0 differ; the record now holds "run expert regular 1063010" (won act 3 day 12, 919 actions).
+- G7 on the scratch lane with this branch at d22e5cea2 merged (all five fixes): built a6550e5b098c; facts 76.8 s,
+  sweep 81.8 s, screens 10.0 s made again; every gate passes on 260 pages, the resize sweep among them; art.screens
+  15 of 20; words.cold-read-list (advisory) examined 181: 12 read by both seated readers, 169 with no answer yet.
+  tools/next.ts (afterGate on the live state now, r7 band round, look 3 of 3, band 1 of 3, with G7's verdicts): band
+  round r8 "bands open: art.screens 15 out" whatever r7 leaves; an art.screens item without `band` (r7's shape) is
+  listed at the look ceiling; with `band` its words join the why. With G6b's verdicts (the race): fix round r8.
+- delve's own client tests at the merged scratch lane: 7 files, 250 pass (the beats tests the HH check saw red were
+  mended by the lane).
+- first game's wiki (packages/wiki/bin/build.ts --game four-dollars) at base and head: 365 files and the report each,
+  diff -r empty. pnpm game --game four-dollars --workers 2 at d22e5cea2: ok, 38 of 38, 341.4 s (fast tests 4068, 22
+  skipped; harness 263; screen 179; briefs 74; story 47 + 1 skipped; intake 69; wiki 360 pages; art check 47, 12
+  skipped: this worktree's b-quiet pictures are pointer files and YARD_ART_RUNS is not set).
+- pnpm gfx --game stub: ok 50 s, facts 26 of 26 plants (the wrapper fan shown at 1440 and 1024). Break W1 (a card's
+  wrapper lifted as a layer, cover.ts): facts 24 of 26, "cards in reach in overlapping wrappers NOT SHOWN" at 1440 and
+  1024, FAILED; put back. pnpm gfx:input --game stub (port 4975): ok 3 min 20 s, sweep 8 screens 3 plants, 22 specs
+  (build-file.spec.ts among them). Machine suite 42.
