@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+"""tags.py and belongs.py run on a planted research folder: a clean one lists nothing, and each planted fault is
+listed.
+
+  python3 tools/test_tools.py
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+
+RESEARCH = """# Research
+
+Not scanned: the preamble.
+
+## The gate
+
+1. **Every claim tagged.** Not scanned either.
+
+## 1. Findings
+
+Strongest first [judged].
+
+**1. A headline that restates its bullets.**
+- The reader read it [read: genre R1]. A wrapped line can start with a number (rule
+  113) and is still the bullet's.
+- Two readers and a range [read: genre R1 to R2; look R1].
+- A reading outside the folder [read: docs/yard/delve/research/deckbuilders.md R3].
+
+Shares are of all pixels [counted: the table].
+
+| Game | Share |
+|---|---|
+| One | 4% |
+
+## 9. What the readers could not reach
+
+- Section 9 is read [judged].
+
+## 10. After the numbered sections
+
+- An untagged line here is not listed.
+
+## Belongs to one work
+
+| Owner | Kind | Name |
+|---|---|---|
+| a video game (Orb Catchers) | name | Snare Orb |
+"""
+
+GENRE = """# Genre
+
+A reader file is scanned from its first line [judged].
+
+## 1. Games
+
+- A game [read, R1]; every story quoted in R2 is genre's [counted, every story quoted in R2].
+- An ordered list inside a bullet [inferred]:
+  1. Its first item [judged].
+     - A child of the first item [judged].
+  2. Its second item, after the child [judged].
+
+| Game | Kind |
+|---|---|
+| Minecraft | founder |
+
+[counted: one row per game]
+
+## 2. Tables in sections
+
+Caption for every table in this section: kinds [read R1].
+
+### 2.1 One
+
+| Game | Kind |
+|---|---|
+| Terraria | side-on |
+
+```
+- fenced code is not read
+```
+
+## Not reached
+
+- An untagged line here is not listed.
+
+## References
+
+| Id | Site | Title | Read | Used for |
+|---|---|---|---|---|
+| R1 | English Wikipedia | Minecraft | 2026-12-10, page | Sales |
+| R2 | the dig wiki | Dig rules | 2026-12-10, API | Rules |
+
+Only the first table is read.
+
+| Id | Site | Title | Read | Used for |
+|---|---|---|---|---|
+| R3 | this repository | The brief | 2026-12-10 | Rulings |
+"""
+
+LOOK = """# Look
+
+Measured [counted: 40 references, 2026-12-10].
+
+## References
+
+| Id | Site | Title | Read | Used for |
+|---|---|---|---|---|
+| R1 | Wikimedia Commons | File:Cage.jpg | 2026-12-10, API | The cage |
+"""
+
+DECKBUILDERS = """# Deckbuilders
+
+## References
+
+| # | Title | Where | Used for |
+|---|---|---|---|
+| R3 | Monster Train | a store page | Clans |
+"""
+
+FORMAT = {
+    "unit": "format",
+    "written": "2026-12-10",
+    "rows": [
+        {"id": "format-1", "name": "Wurm Games", "kind": "name", "owner": "a company (Wurm Inc)", "match": ["wurm games"],
+         "instead": "the challenge show", "why": "[read R1]"},
+        {"id": "format-2", "name": "the gold plaque", "kind": "logo", "owner": "a video platform (Clipstream)", "match": [],
+         "look": "a framed plaque with a triangle", "instead": "a trophy", "why": "[read R2]"},
+    ],
+}
+CAPTURE = {
+    "unit": "capture",
+    "written": "2026-12-10",
+    "rows": [
+        {"id": "capture-1", "name": "Snare Orb", "kind": "name", "owner": "a video game (Orb Catchers)",
+         "match": ["snare orb", "orb catchers"], "instead": "a cage", "why": "[read R4]"},
+        {"id": "capture-2", "name": "weaken, then throw", "kind": "mechanic", "owner": "a video game (Orb Catchers)",
+         "match": [], "instead": "", "why": "[read R4]"},
+    ],
+}
+
+TEXT = """# A later stage's page
+
+## 4. Story
+
+### 4.4 Names
+
+- The cage, the show.
+
+### 4.5 Other names
+
+- Nothing yet.
+
+## References
+
+| Id | Site | Title |
+|---|---|---|
+| R1 | a store | Orb Catchers |
+
+## Belongs to one work
+
+- Snare Orb is listed here.
+"""
+
+
+class Folder:
+    """A planted repository: its root holds `.git`, beast's research folder and one of delve's reader files."""
+
+    def __init__(self, tmp: str):
+        self.top = Path(tmp)
+        (self.top / ".git").mkdir()
+        self.root = self.top / "docs/yard/beast/research"
+        (self.root / "belongs").mkdir(parents=True)
+        delve = self.top / "docs/yard/delve/research"
+        delve.mkdir(parents=True)
+        (delve / "deckbuilders.md").write_text(DECKBUILDERS, encoding="utf-8")
+        files = {"research.md": RESEARCH, "genre.md": GENRE, "look.md": LOOK}
+        for name in ("licence", "format", "comedy", "capture", "engine-costs", "what-binds"):
+            files[f"{name}.md"] = f"# {name}\n\nNothing [judged].\n\n## References\n\n| Id | Site | Title | Read | Used for |\n|---|---|---|---|---|\n"
+        for name, text in files.items():
+            self.write(name, text)
+        self.belongs_file("format", FORMAT)
+        self.belongs_file("capture", CAPTURE)
+
+    def write(self, name: str, text: str) -> Path:
+        p = self.root / name
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def belongs_file(self, unit: str, data) -> None:
+        self.write(f"belongs/{unit}.json", json.dumps(data, indent=2) if not isinstance(data, str) else data)
+
+    def edit(self, name: str, old: str, new: str) -> None:
+        p = self.root / name
+        text = p.read_text(encoding="utf-8")
+        assert old in text, old
+        p.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def line_of(self, name: str, text: str) -> int:
+        return next(k for k, l in enumerate((self.root / name).read_text().splitlines(), 1) if text in l)
+
+    def tags(self, *names: str, game: str | None = None) -> subprocess.CompletedProcess:
+        return run("tags.py", *(["--map", game] if game else []), *(str(self.root / n) for n in names))
+
+    def belongs(self, *args: str) -> subprocess.CompletedProcess:
+        return run("belongs.py", *args, "--dir", str(self.root))
+
+
+def run(tool: str, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(TOOLS / tool), *args], capture_output=True, text=True)
+
+
+def kinds(r: subprocess.CompletedProcess) -> list[str]:
+    """Each listed line without its file and line: "untagged: ...", "unresolved: ..." or "address: ..."."""
+    return [l.split(": ", 1)[1] for l in r.stdout.splitlines()]
+
+
+class Tags(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.f = Folder(self.tmp.name)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_a_clean_folder_lists_nothing(self) -> None:
+        r = self.f.tags("research.md", "genre.md", "look.md")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stdout + r.stderr)
+
+    def test_a_planted_untagged_bullet_is_listed(self) -> None:
+        self.f.edit("genre.md", "[counted, every story quoted in R2].\n", "[counted, every story quoted in R2].\n- Planted in a list.\n")
+        self.f.edit("genre.md", "## 2. Tables", "- Planted below a table's caption.\n\n## 2. Tables")
+        r = self.f.tags("genre.md")
+        self.assertEqual(r.returncode, 1)
+        g = self.f.root / "genre.md"
+        self.assertEqual(
+            r.stdout,
+            f"{g}:{self.f.line_of('genre.md', 'Planted in')}: untagged: - Planted in a list.\n"
+            f"{g}:{self.f.line_of('genre.md', 'Planted below')}: untagged: - Planted below a table's caption.\n",
+        )
+
+    def test_a_table_under_a_tagged_caption_is_not_listed_and_one_without_is(self) -> None:
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "Shares are of all pixels [counted: the table].", "Shares are of all pixels.")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: Shares are of all pixels.", "untagged: | One | 4% |"])
+
+    def test_a_headline_with_no_tagged_block_under_it_is_listed(self) -> None:
+        self.f.edit("research.md", "[read: genre R1]. A wrapped", "A wrapped")
+        self.f.edit("research.md", "[read: genre R1 to R2; look R1]", "")
+        self.f.edit("research.md", "[read: docs/yard/delve/research/deckbuilders.md R3]", "")
+        self.assertEqual([k[10:18] for k in kinds(self.f.tags("research.md"))], ["**1. A h", "- The re", "- Two re", "- A read"])
+
+    def test_an_ordered_item_after_a_nested_child_is_its_own_block(self) -> None:
+        self.f.edit("genre.md", "after the child [judged]", "after the child")
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["untagged: 2. Its second item, after the child."])
+
+    def test_a_citation_to_a_missing_row_is_unresolved(self) -> None:
+        # The reader's own R8, another reader's R9, and R3, which sits in a second table under References.
+        self.f.edit("research.md", "[read: genre R1 to R2; look R1]", "[read: genre R1 to R2; look R9]")
+        self.f.edit("genre.md", "A game [read, R1]", "A game [read, R8]")
+        self.f.edit("genre.md", "kinds [read R1]", "kinds [read R1, R3]")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: look R9"])
+        self.assertIn(f"research.md:{self.f.line_of('research.md', 'look R9')}:", self.f.tags("research.md").stdout)
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["unresolved: R8", "unresolved: R3"])
+
+    def test_a_bare_id_in_research_md_cites_its_own_table_which_it_lacks(self) -> None:
+        self.f.edit("research.md", "Strongest first [judged].", "Strongest first [read R1].")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: R1"])
+
+    def test_a_path_form_citation_resolves_against_its_file(self) -> None:
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        delve = "docs/yard/delve/research/deckbuilders.md"
+        self.f.edit("research.md", f"[read: {delve} R3]", f"[read: {delve} R3, R4; docs/yard/none.md R1]")
+        self.assertEqual(kinds(self.f.tags("research.md")), [f"unresolved: {delve} R4", "unresolved: docs/yard/none.md R1"])
+        # A path in a code span still names the file; a file name alone names a file in the folder.
+        self.f.edit("research.md", f"[read: {delve} R3, R4; docs/yard/none.md R1]", f"[read: `{delve}` R3; look.md R1]")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "look.md R1]", "look.md R2]")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: look.md R2"])
+
+    def test_a_path_form_citation_reads_a_file_a_sparse_worktree_lacks(self) -> None:
+        # HEAD holds the delve file, as a sparse checkout leaves it: committed, then removed from the tree.
+        top = self.f.top
+        (top / ".git").rmdir()
+        git = ["git", "-C", str(top), "-c", "user.name=planted", "-c", "user.email=planted", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+        for args in (["init", "-q"], ["add", "docs/yard/delve"], ["commit", "-q", "-m", "planted"]):
+            subprocess.run(git + args, capture_output=True, check=True)
+        shutil.rmtree(top / "docs/yard/delve")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "deckbuilders.md R3]", "deckbuilders.md R4]")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: docs/yard/delve/research/deckbuilders.md R4"])
+
+    def test_an_address_is_listed_wherever_it_is(self) -> None:
+        # A host in a References row, a "www." in a code span, a "://" in fenced code, a host in prose; file names and
+        # abbreviations are not addresses.
+        self.f.edit("genre.md", "| English Wikipedia | Minecraft |", "| en.wikipedia.org | Minecraft |")
+        self.f.edit("genre.md", "- fenced code is not read", "- fenced code is not read, but https://example.org/x is")
+        self.f.edit(
+            "look.md",
+            "Measured [counted: 40 references, 2026-12-10].",
+            "Measured [counted: 40 references, 2026-12-10], by `tags.py` on research.md, e.g. with Node.js; see\n"
+            "`www.example.net` and store.steampowered.com/app/1 [judged].",
+        )
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["address: https://example.org/x", "address: en.wikipedia.org"])
+        self.assertEqual(kinds(self.f.tags("look.md")), ["address: www.example.net", "address: store.steampowered.com/app/1"])
+        self.assertEqual(self.f.tags("look.md").returncode, 1)
+
+    def test_section_nine_is_read_and_not_reached_is_not(self) -> None:
+        self.f.edit("research.md", "- Section 9 is read [judged].", "- Section 9 is read.")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: - Section 9 is read."])
+        self.f.edit("genre.md", "## Not reached\n", "## 3. Reached\n\n- Planted before Not reached.\n\n## Not reached\n")
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["untagged: - Planted before Not reached."])
+
+    def test_a_table_caption_covers_rows_and_a_list_caption_bullets(self) -> None:
+        self.f.edit("genre.md", "| Terraria | side-on |\n", "| Terraria | side-on |\n\n- Planted under a table caption.\n")
+        self.f.edit(
+            "genre.md",
+            "## Not reached",
+            "## 3. Lists in sections\n\nCaption for every list in this section [judged].\n\n- A bullet the caption covers.\n\n"
+            "  A paragraph inside that list, which it covers too.\n\n"
+            "| Game | Kind |\n|---|---|\n| Planted under a list caption | row |\n\n## Not reached",
+        )
+        g = self.f.root / "genre.md"
+        self.assertEqual(
+            self.f.tags("genre.md").stdout,
+            f"{g}:{self.f.line_of('genre.md', '- Planted under')}: untagged: - Planted under a table caption.\n"
+            f"{g}:{self.f.line_of('genre.md', '| Planted under')}: untagged: | Planted under a list caption | row |\n",
+        )
+
+    def test_a_tag_word_run_on_or_quoted_in_code_is_not_a_tag_and_cites_nothing(self) -> None:
+        self.f.edit(
+            "genre.md",
+            "- An ordered list",
+            "- Planted run on [read-only R9].\n- Planted in code: `[read: genre R9]`.\n- Bare tags still tag [read]; [judged].\n- An ordered list",
+        )
+        self.assertEqual(
+            kinds(self.f.tags("genre.md")),
+            ["untagged: - Planted run on [read-only R9].", "untagged: - Planted in code: `[read: genre R9]`."],
+        )
+
+    def test_a_citation_after_a_code_span_across_lines_keeps_its_line(self) -> None:
+        self.f.edit("genre.md", "- An ordered list", "- A code span that wraps `one\n  two` before [read: R9].\n- An ordered list")
+        g = self.f.root / "genre.md"
+        self.assertEqual(self.f.tags("genre.md").stdout, f"{g}:{self.f.line_of('genre.md', 'two` before')}: unresolved: R9\n")
+
+    def test_a_trailing_caption_reads_its_tag_outside_code(self) -> None:
+        # Under a table, a paragraph whose only tag is in code captions nothing; one that opens with a code span and
+        # then a tag captions the table, as a tag is read with code blanked.
+        self.f.edit("genre.md", "[counted: one row per game]", "`[counted: one row per game]`")
+        self.assertEqual(
+            kinds(self.f.tags("genre.md")), ["untagged: | Minecraft | founder |", "untagged: `[counted: one row per game]`"]
+        )
+        self.f.edit("genre.md", "`[counted: one row per game]`", "`tags.py` [counted: one row per game]")
+        self.assertEqual(self.f.tags("genre.md").stdout, "")
+        # A path in code is kept for citations only: it does not stop the paragraph opening with its tag.
+        self.f.edit("genre.md", "`tags.py` [counted", "`look.md` [counted")
+        self.assertEqual(self.f.tags("genre.md").stdout, "")
+
+    def test_a_reader_named_just_before_an_id_sets_the_reader(self) -> None:
+        # research.md names no reader by default: "look" sets it only because an id follows ("from L75, format R16").
+        self.f.edit("research.md", "- A reading outside", "- A ruling read beside its row [read: the ledger's L75, look R1].\n- A reading outside")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "L75, look R1", "L75, look's R1")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: R1"])
+
+    def test_a_headline_under_a_heading_a_bare_id_and_a_comment(self) -> None:
+        # A headline right under a heading takes its bullets' tags; a bare id bracket cites; a one-line HTML comment
+        # is no block.
+        self.f.edit(
+            "genre.md",
+            "## 2. Tables in sections",
+            "## 1.5 Headlines\n\n**A headline under a heading.**\n- Its bullet [judged].\n\n<!-- a note to the next writer -->\n\n"
+            "- A bare id cites [judged] [R9].\n\n## 2. Tables in sections",
+        )
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["unresolved: R9"])
+
+    def test_a_file_outside_the_map_cites_its_own_table_by_bare_id(self) -> None:
+        self.f.write(
+            "notes.md",
+            "# Notes\n\n- A note [read R1]; another [read R2].\n\n## References\n\n| Id | Site | Title | Read | Used for |\n"
+            "|---|---|---|---|---|\n| R1 | One | One | 2026-12-10 | One |\n",
+        )
+        self.assertEqual(kinds(self.f.tags("notes.md")), ["unresolved: R2"])
+
+    def test_the_delve_map_reads_by_delve_s_rules(self) -> None:
+        # parity.md cites genre.md's table by bare id; addresses are not listed; research.md ends at section 8.
+        self.f.write("parity.md", "# Parity\n\n- A screen [read R2]; another [read R9].\n")
+        self.assertEqual(kinds(self.f.tags("parity.md", game="delve")), ["unresolved: genre R9"])
+        self.assertEqual(kinds(self.f.tags("parity.md")), ["unresolved: R2", "unresolved: R9"])
+        self.f.edit("genre.md", "| English Wikipedia | Minecraft |", "| en.wikipedia.org | Minecraft |")
+        self.assertEqual(self.f.tags("genre.md", game="delve").stdout, "")
+        self.f.edit("research.md", "- Section 9 is read [judged].", "- Section 9 is read.")
+        self.assertEqual(self.f.tags("research.md", game="delve").stdout, "")
+
+
+class Belongs(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.f = Folder(self.tmp.name)
+        self.text = self.f.write("later.md", TEXT)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def lint(self, unit: str, data) -> list[str]:
+        self.f.belongs_file(unit, data)
+        r = self.f.belongs("lint")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        return r.stdout.splitlines()
+
+    def test_a_clean_list_lints_and_its_table_groups_by_owner_then_kind(self) -> None:
+        r = self.f.belongs("lint")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.assertIn("2 files, 4 rows read", r.stderr)
+        r = self.f.belongs("table")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(
+            r.stdout.splitlines(),
+            [
+                "| Owner | Kind | Name | Checked by | Instead | Why | Id |",
+                "|---|---|---|---|---|---|---|",
+                "| a company (Wurm Inc) | name | Wurm Games | `wurm games` | the challenge show | [read R1] | format-1 |",
+                "| a video game (Orb Catchers) | name | Snare Orb | `snare orb`, `orb catchers` | a cage | [read R4] | capture-1 |",
+                "| a video game (Orb Catchers) | mechanic | weaken, then throw | a copy check | nothing | [read R4] | capture-2 |",
+                "| a video platform (Clipstream) | logo | the gold plaque | eye: a framed plaque with a triangle | a trophy | [read R2] | format-2 |",
+            ],
+        )
+
+    def test_an_upper_case_match_fails_lint(self) -> None:
+        FORMAT["rows"][0]["match"] = ["Wurm Games"]
+        try:
+            self.assertEqual(self.lint("format", FORMAT), ["belongs/format.json: format-1: match 'Wurm Games' is not lower-case and trimmed"])
+        finally:
+            FORMAT["rows"][0]["match"] = ["wurm games"]
+
+    def test_two_owners_sharing_a_match_fail_lint_and_one_owner_may_share(self) -> None:
+        # "wurm-games" reads as "wurm games" in check, so it is the same match string.
+        row = {"id": "genre-1", "name": "Wurm Games", "kind": "name", "owner": "a video game (Wurm Games)", "match": ["wurm-games"],
+               "instead": "a show", "why": "[read R1]"}
+        out = self.lint("genre", {"unit": "genre", "written": "2026-12-10", "rows": [row]})
+        self.assertEqual(out, ["belongs: match 'wurm games' is held by 2 owners: a company (wurm inc) (format-1); a video game (wurm games) (genre-1)"])
+        row["owner"] = "a company  (Wurm Inc)"
+        self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-10", "rows": [row]})
+        self.assertEqual(self.f.belongs("lint").stdout, "")
+
+    def test_lint_holds_every_row_to_shape_b(self) -> None:
+        rows = [
+            {"id": "comedy-x", "name": "A", "kind": "name", "owner": "a film (A)", "match": ["a film"], "instead": "", "why": "[judged]"},
+            {"id": "comedy-2", "name": "B", "kind": "monster", "owner": "a film (B)", "match": [], "instead": "", "why": "because"},
+            {"id": "comedy-3", "name": "C", "kind": "mechanic", "owner": "a game (C)", "match": ["c move"], "instead": "", "why": "[read R1]"},
+            {"id": "comedy-4", "name": "D", "kind": "name", "owner": "a show (D)", "match": [" the beast", "The-Beast!"], "instead": "", "why": "[read R1]"},
+            {"id": "comedy-5", "name": "E", "kind": "name", "owner": "a show (E)", "match": ["e show", "e-show"], "instead": "", "why": "[read R1]", "note": "x"},
+            {"id": "comedy-6", "name": "F", "kind": "name", "owner": "a show (F)", "match": "f show", "instead": "", "why": "[read R1]"},
+            {"id": "format-1", "name": "G", "kind": "name", "owner": "a show (G)", "match": [], "why": "[read R1]"},
+        ]
+        out = self.lint("comedy", {"unit": "comedy", "written": "10 December", "rows": rows})
+        self.assertEqual(
+            out,
+            [
+                "belongs/comedy.json: written '10 December' is not an ISO date",
+                "belongs/comedy.json: comedy-x: id is not comedy-<n>",
+                "belongs/comedy.json: comedy-2: kind 'monster' is not one of shape B's",
+                "belongs/comedy.json: comedy-2: why carries no tag",
+                "belongs/comedy.json: comedy-3: a mechanic row has no match strings",
+                "belongs/comedy.json: comedy-4: match ' the beast' is not lower-case and trimmed",
+                "belongs/comedy.json: comedy-4: match ' the beast' is the hero's own word (LN6)",
+                "belongs/comedy.json: comedy-4: match 'The-Beast!' is not lower-case and trimmed",
+                "belongs/comedy.json: comedy-4: match 'The-Beast!' is the hero's own word (LN6)",
+                "belongs/comedy.json: comedy-5: has an unknown key note",
+                "belongs/comedy.json: comedy-6: match is not a list",
+                "belongs/comedy.json: format-1: lacks instead",
+            ],
+        )
+        self.f.belongs_file("comedy", "{not json")
+        self.f.belongs_file("look", {"unit": "looks", "written": "2026-12-10", "rows": [dict(FORMAT["rows"][0])]})
+        r = self.f.belongs("lint")
+        self.assertEqual(
+            [l.split(": ", 2)[1] if l.startswith("belongs/comedy") else l for l in r.stdout.splitlines()],
+            [
+                "not JSON",
+                "belongs/look.json: unit 'looks' is not the file's name",
+                "belongs/look.json: format-1: id is not looks-<n>",
+            ],
+        )
+
+    def test_a_duplicate_id_fails_lint(self) -> None:
+        data = json.loads(json.dumps(CAPTURE))
+        data["rows"][1]["id"] = "capture-1"
+        self.assertEqual(self.lint("capture", data), ["belongs/capture.json: capture-1: the id is also in belongs/capture.json"])
+
+    def test_check_finds_a_match_across_case_punctuation_accents_and_a_wrapped_line(self) -> None:
+        self.f.edit("later.md", "- The cage, the show.", "- The cage: SNARE-ORB! and wúrm\n  Games, then Orb Catchers' Snare Orbs.")
+        r = self.f.belongs("check", str(self.text))
+        n = self.f.line_of("later.md", "SNARE-ORB")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(
+            r.stdout.splitlines(),
+            [
+                f"{self.text}:{n}: capture-1 Snare Orb (a video game (Orb Catchers))",
+                f"{self.text}:{n}: format-1 Wurm Games (a company (Wurm Inc))",
+                f"{self.text}:{n + 1}: capture-1 Snare Orb (a video game (Orb Catchers))",
+            ],
+        )
+
+    def test_check_skips_references_and_belongs_sections(self) -> None:
+        r = self.f.belongs("check", str(self.text))
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.f.edit("later.md", "## References", "Orb Catchers, outside.\n\n## References")
+        self.assertEqual(self.f.belongs("check", str(self.text)).stdout, f"{self.text}:{self.f.line_of('later.md', 'outside')}: capture-1 Snare Orb (a video game (Orb Catchers))\n")
+
+    def test_check_with_a_section_reads_that_section_only(self) -> None:
+        self.f.edit("later.md", "- Nothing yet.", "- Orb Catchers, in 4.5.")
+        self.assertEqual(self.f.belongs("check", str(self.text), "--section", "4.4").stdout, "")
+        self.f.edit("later.md", "- The cage, the show.", "- A snare orb, in 4.4.")
+        r = self.f.belongs("check", str(self.text), "--section", "4.4")
+        self.assertEqual(kinds(r), ["capture-1 Snare Orb (a video game (Orb Catchers))"])
+        self.assertIn(f":{self.f.line_of('later.md', 'in 4.4')}:", r.stdout)
+        self.f.edit("later.md", "### 4.5 Other names", "### 4.45 Other names")
+        self.assertEqual(self.f.belongs("check", str(self.text), "--section", "4.4").stdout, r.stdout)
+        r = self.f.belongs("check", str(self.text), "--section", "4.9")
+        self.assertEqual((r.returncode, r.stdout), (2, ""))
+        self.assertIn("no section headed '4.9'", r.stderr)
+
+    def test_check_and_table_refuse_while_lint_lists_anything(self) -> None:
+        self.f.belongs_file("genre", "{not json")
+        for args in (("check", str(self.text)), ("table",)):
+            r = self.f.belongs(*args)
+            self.assertEqual((r.returncode, r.stdout), (2, ""))
+            self.assertIn("run belongs.py lint first", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
