@@ -150,6 +150,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add(id);
         push(id, s);
         if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
+        // The act's map opened over a fight, as it opens from any page of a run on a map.
+        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
         if (enemies === 2) {
           // Statuses under the figures: the classic four, on the hero and on each enemy.
           push("fight-statuses", withEncounter(s, (enc) => {
@@ -163,6 +165,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         seen.add("fight-played");
         push("fight-played", s);
       }
+    } else if (v === "board" && o.run.map !== undefined) {
+      // A run on a map (core run/map.ts): the act's map from every stop the run stands on, the whole act travelled.
+      push(`run-map-${o.run.act}-${o.run.day}`, s);
     } else if (v === "board") {
       // Each row of the run layer by what its cells hold; from the row of days off, each cell taken.
       const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
