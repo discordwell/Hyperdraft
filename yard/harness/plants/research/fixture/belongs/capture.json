@@ -1,0 +1,8 @@
+{
+  "unit": "capture",
+  "written": "2026-12-10",
+  "rows": [
+    {"id": "capture-1", "name": "Snare Orb", "kind": "name", "owner": "a video game (Orb Catchers)", "match": ["snare orb", "orb catchers"], "instead": "a cage of the game's own", "why": "The game's catching device [read: genre R1]."},
+    {"id": "capture-2", "name": "Wurm Games", "kind": "brand", "owner": "a company (Wurm Inc)", "match": ["wurm games"], "instead": "the hero's own show", "why": "A real company's show [read: genre R1]."}
+  ]
+}

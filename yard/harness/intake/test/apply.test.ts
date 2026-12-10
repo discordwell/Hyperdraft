@@ -127,8 +127,13 @@ describe("`yard note apply` with the session's own reading", () => {
       console.log = log;
     }
     expect(out.join("\n")).toContain("Read as:\n  No timer: nothing counts down.");
-    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · Probe · gate content.no-clock (pending T3)`);
+    // A row waiting on a check waits on the harness, which intake asks; never on the game's stage, which writes none
+    // (T1-census-holders, 2026-12-10).
+    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · Probe · gate content.no-clock (pending harness)`);
     expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
+    const asks = readFileSync(join(f.dir, "asks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string; to: string; what: string });
+    expect(asks.map((a) => [a.id, a.to])).toEqual([[`${LN(1)}-holder`, "harness"], [`${LN(3)}-holder`, "harness"]]);
+    expect(asks[0]!.what).toContain(`pnpm yard note --game <game> --bind ${LN(1)} --held`);
     expect(readFileSync(join(inbox, `${hoursLater(11).replace(/[:.]/g, "-")}.txt`), "utf8")).toContain("I don't want a timer.");
   });
 });
@@ -199,6 +204,10 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     const { p } = places();
     const result = await intake(drinking, recordedJudge("careful", CAREFUL), REAL);
     const ours = new Set(applyIntake(result, drinking, p).rows.map((r) => r.id));
+    // Intake waits on the harness for a check (T1-census-holders); a stage still holds what it writes itself, a default.
+    const rows = JSON.parse(readFileSync(p.ledger, "utf8")) as { id: string; holder: unknown }[];
+    rows.find((r) => r.id === LN(2))!.holder = { kind: "pending", unit: "A1", then: "default:the owner's table, with its example" };
+    writeFileSync(p.ledger, JSON.stringify(rows));
     // The mirror's ledger reads the copy with intake's rows.
     unlinkSync(join(mirror.dir, "ledger", "rows.json"));
     copyFileSync(p.ledger, join(mirror.dir, "ledger", "rows.json"));

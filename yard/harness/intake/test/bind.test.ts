@@ -1,0 +1,168 @@
+// A late note bound in the ledger (T1-ln12-rows and T1-census-holders, 2026-12-10). Before, `yard note` wrote the
+// late-notes file alone: a maintainer's note had no ledger row, so once the stage it was placed at took it nothing held
+// it (the third game's LN12); and intake bound a game's census to the game's stage, which writes no check, so those rows
+// stayed pending for ever (its LN6, LN9 and LN10). On a fixture run (the probe) and copies of the ledger and carry.json.
+
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { appendLateNote, readLateNotes } from "../../brief/late-notes.ts";
+import { type Registry, loadRegistry, openHarness } from "../../checks/registry.ts";
+import { readGraph } from "../../cmd/ledger.ts";
+import { DESIGN_READINGS, ledgerCheck } from "../../ledger/check.ts";
+import { JUDGE, parseHeld } from "../../ledger/held.ts";
+import { type LedgerRow, parseRows } from "../../ledger/schema.ts";
+import { readJournal } from "../../run/journal.ts";
+import { type FixtureRun, hoursLater, runAtStop } from "../../stop/test/fixture.ts";
+import { bindRow, readIntakeLog } from "../apply.ts";
+import { readCarry } from "../carry.ts";
+
+const HARNESS = join(import.meta.dirname, "..", "..");
+let registry: Registry;
+beforeAll(async () => {
+  registry = (await openHarness(HARNESS)).registry;
+});
+const made: FixtureRun[] = [];
+afterEach(() => made.splice(0).forEach((f) => f.remove()));
+
+/** A run at stop 1 with one maintainer's note in four parts, LN90, and copies of the ledger and carry.json. */
+function run() {
+  const f = runAtStop(1);
+  made.push(f);
+  const ledger = join(f.root, "rows.json");
+  const carry = join(f.root, "carry.json");
+  copyFileSync(join(HARNESS, "ledger", "rows.json"), ledger);
+  copyFileSync(join(HARNESS, "intake", "carry.json"), carry);
+  appendLateNote(f.dir, "probe", { id: "LN90", at: hoursLater(2), by: "maintainer", rule: "The lines this game is built within: a send-up, its licence, a cage, and the tone.", quote: null, mark: "instruction", binding: "kept", placed: "T3" });
+  return { f, p: { dir: f.dir, ledger, carry } };
+}
+const rows = (ledger: string): readonly LedgerRow[] => parseRows(JSON.parse(readFileSync(ledger, "utf8"))).rows;
+
+describe("--held, what holds a row", () => {
+  it("reads each kind of holder, and a judge is said plainly", () => {
+    expect(parseHeld("check:research.names")).toEqual({ kind: "check", id: "research.names" });
+    expect(parseHeld("brief:Cage, never kill. | observation:the synthesis's worked encounter")).toEqual({ kind: "brief", line: "Cage, never kill.", observation: "the synthesis's worked encounter" });
+    expect(parseHeld("judge:the story's referee")).toEqual({ kind: "none", proxy: `${JUDGE}the story's referee` });
+    expect(parseHeld("edge:T2>T3")).toEqual({ kind: "edge", from: "T2", to: "T3" });
+    expect(parseHeld("pending:harness | then:check:advisory:content.x-census")).toEqual({ kind: "pending", unit: "harness", then: "check:advisory:content.x-census" });
+    expect(() => parseHeld("brief:a line with no observation")).toThrow(/observation/);
+    expect(() => parseHeld("hunch:maybe")).toThrow(/no kind of holder/);
+  });
+});
+
+describe("a late note bound in the ledger", () => {
+  it("writes each part of a maintainer's note as its own row, held by a check, a brief line or a judge", async () => {
+    const { f, p } = run();
+    const at = hoursLater(3);
+    bindRow({ id: "LN90-names", game: "probe", at, held: parseHeld("check:research.names"), rule: "Its words name nothing the research's list says belongs to another work." }, p, registry);
+    bindRow({ id: "LN90-cage", game: "probe", at, held: parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis"), carry: ["T3", "A3"], rule: "The goal is to cage, not to kill." }, p, registry);
+    bindRow({ id: "LN90-tone", game: "probe", at, held: parseHeld("judge:the story's referee"), rule: "Horror is the place, and comedy is how the hero sees it." }, p, registry);
+    const mine = rows(p.ledger).filter((r) => r.id.startsWith("LN90"));
+    expect(mine.map((r) => [r.id, r.scope, r.mark, r.binding, r.holder.kind, r.date])).toEqual([
+      ["LN90-names", "game:probe", "instruction", "kept", "check", hoursLater(2).slice(0, 10)],
+      ["LN90-cage", "game:probe", "instruction", "kept", "brief", hoursLater(2).slice(0, 10)],
+      ["LN90-tone", "game:probe", "instruction", "kept", "none", hoursLater(2).slice(0, 10)],
+    ]);
+    expect(readCarry(p.carry)["LN90-cage"]).toEqual(["T3", "A3"]);
+    expect(readIntakeLog(f.dir).map((e) => [e.kind, e.rows[0], e.before])).toEqual([["bind", "LN90-names", "no row"], ["bind", "LN90-cage", "no row"], ["bind", "LN90-tone", "no row"]]);
+    expect(readJournal(f.dir).filter((r) => String(r.key).startsWith("bind|")).length).toBe(3);
+    // The ledger reads them, and research.names holds its game's row (Check.gameRows).
+    const h = await openHarness(HARNESS);
+    const withRows = await loadRegistry({ dir: HARNESS, rows: rows(p.ledger), targets: h.targets });
+    expect(withRows.checks.get("research.names")?.rows).toContain("LN90-names");
+    const report = ledgerCheck({ raw: JSON.parse(readFileSync(p.ledger, "utf8")), targets: h.targets, limits: h.limits, registry: withRows, exists: () => true, graph: await readGraph(HARNESS), sources: null, readings: DESIGN_READINGS });
+    expect(report.fails.filter((x) => x.startsWith("LN90"))).toEqual([]);
+  });
+
+  it("rebinds a row intake left waiting on a stage for a check, keeping its mark, rule and quote; run twice it changes nothing", () => {
+    const { f, p } = run();
+    const raw = JSON.parse(readFileSync(p.ledger, "utf8")) as Record<string, unknown>[];
+    raw.push({ id: "LN90", date: "2026-12-10", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", mark: "guideline", binding: "loose", scope: "game:probe", holder: { kind: "pending", unit: "T1", then: "check:advisory:words.abilities-census" }, proposed: [] });
+    writeFileSync(p.ledger, JSON.stringify(raw));
+    const held = parseHeld("brief:Most abilities send up a format. | observation:the pool's set designs list each ability's format");
+    const out = bindRow({ id: "LN90", game: "probe", at: hoursLater(3), held }, p, registry);
+    expect(out.before?.holder).toEqual({ kind: "pending", unit: "T1", then: "check:advisory:words.abilities-census" });
+    expect(out.row).toMatchObject({ mark: "guideline", binding: "loose", quote: "abilities from the videos, maybe not all", rule: "The hero's abilities send up the videos, most of them.", holder: held });
+    expect(readCarry(p.carry)["LN90"]).toEqual(["T3"]); // its note is placed at T3
+    const before = readFileSync(p.ledger, "utf8");
+    bindRow({ id: "LN90", game: "probe", at: hoursLater(4), held }, p, registry);
+    expect(readFileSync(p.ledger, "utf8")).toBe(before);
+    expect(readIntakeLog(f.dir).filter((e) => e.kind === "bind").length).toBe(1);
+  });
+
+  it("refuses what the ledger would not read, and writes nothing", () => {
+    const { p } = run();
+    const before = readFileSync(p.ledger, "utf8");
+    const bind = (id: string, held: string, more: { mark?: "guideline"; rule?: string } = {}) => () => bindRow({ id, game: "probe", at: hoursLater(3), held: parseHeld(held), rule: "A rule of one sentence.", ...more }, p, registry);
+    expect(bind("LN91", "judge:x")).toThrow(/no late note LN91/);
+    expect(bind("LN90-a", "check:research.nothing")).toThrow(/no check research.nothing is registered/);
+    expect(bind("LN90-a", "check:research.tags")).toThrow(/holds no game's rows/);
+    expect(bind("LN90-a", "check:research.names", { mark: "guideline" })).toThrow(/a loose row never gets a gate/);
+    expect(bind("LN90-a", "pending:T2 | then:check:advisory:content.x-census")).toThrow(/a stage of a game writes no check/);
+    expect(bind("LN90-a", "stop:Somewhere")).toThrow(/no part of the stop page/);
+    expect(readFileSync(p.ledger, "utf8")).toBe(before);
+  });
+});
+
+describe("`yard note`", () => {
+  const call = async (args: readonly string[]) => {
+    const { main } = await import("../../cmd/note.ts");
+    const out: string[] = [];
+    const { log, error } = console;
+    console.log = (m: string) => void out.push(m);
+    console.error = (m: string) => void out.push(m);
+    try {
+      return { code: await main(args), out: out.join("\n") };
+    } finally {
+      console.log = log;
+      console.error = error;
+    }
+  };
+
+  it("writes a note with a mark to the ledger with its holder, refuses one with no holder, and says when a note has no row", async () => {
+    const { f, p } = run();
+    const common = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry-file", p.carry, "--by", "maintainer", "--now", hoursLater(5)];
+    const refused = await call([...common, "--held", "judge:the referee", "Every cage has a door the hero can open."]);
+    expect([refused.code, refused.out]).toEqual([2, "yard note: --held binds a row, which needs its --mark"]);
+    expect((await call([...common, "--mark", "instruction", "--held", "hunch:x", "A rule."])).code).toBe(2);
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
+    const bound = await call([...common, "--mark", "instruction", "--held", "judge:the mechanic's referee", "Every cage has a door the hero can open."]);
+    expect(bound.code).toBe(0);
+    expect(bound.out).toContain("LN91 written to the ledger: instruction, kept, game:probe; held by a judge, no check: the mechanic's referee");
+    expect(rows(p.ledger).find((r) => r.id === "LN91")?.rule).toBe("Every cage has a door the hero can open.");
+    const bare = await call([...common, "--mark", "instruction", "A note for the next stage alone."]);
+    expect(bare.out).toContain("LN92 has no ledger row: nothing holds it once the stage it is placed at takes it. To hold it: pnpm yard note --game probe --bind LN92 --held");
+    expect(rows(p.ledger).some((r) => r.id === "LN92")).toBe(false);
+    const part = await call([...common, "--bind", "LN90-door", "--held", "judge:the referee", "A cage's door opens from outside only."]);
+    expect([part.code, part.out]).toEqual([0, "LN90-door written to the ledger: instruction, kept, game:probe; held by a judge, no check: the referee"]);
+  });
+
+  // The HL check (2026-12-10): a note whose holder read but which the ledger refused (a check not registered, a gate on
+  // a loose row, a game's stage as the unit a check waits on) was appended to late-notes.md first, then refused with
+  // exit 2. Running stages read a note with no row, and the corrected command appended the same note again.
+  it("refuses a note whose holder the ledger would not take before it writes the note, so the corrected command writes it once", async () => {
+    const { f, p } = run();
+    const common = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry-file", p.carry, "--by", "maintainer", "--now", hoursLater(5)];
+    const ledger = readFileSync(p.ledger, "utf8");
+    const journal = readJournal(f.dir).length;
+    const rule = "Every cage has a door the hero can open.";
+    for (const [mark, held, said] of [
+      ["instruction", "check:research.nothing", /no check research\.nothing is registered/],
+      ["instruction", "pending:T3 | then:check:advisory:content.door-census", /a stage of a game writes no check: LN91 cannot wait on T3/],
+      ["guideline", "check:research.names", /LN91 is loose, and research\.names is a gate/],
+    ] as const) {
+      const r = await call([...common, "--mark", mark, "--held", held, rule]);
+      expect(r.code).toBe(2);
+      expect(r.out).toMatch(said);
+      expect(r.out).toMatch(/nothing was written$/);
+      expect(r.out).not.toContain("appended");
+    }
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
+    expect(readJournal(f.dir).length).toBe(journal);
+    expect(readFileSync(p.ledger, "utf8")).toBe(ledger);
+    const fixed = await call([...common, "--mark", "instruction", "--held", "pending:harness | then:check:advisory:content.door-census", rule]);
+    expect(fixed.code).toBe(0);
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90", "LN91"]);
+    expect(rows(p.ledger).find((r) => r.id === "LN91")?.holder).toMatchObject({ kind: "pending", unit: "harness" });
+  });
+});

@@ -89,8 +89,10 @@ describe("the shell names no game", () => {
     expect(badImport("packages/shell/bin/build.ts", "../../core/node/manifest.ts")).toBeNull();
     expect(badImport("packages/shell/src/app/store.ts", "@yard/protocol")).toBeNull();
     expect(importsOf('import a from "x";\nimport "y";\nconst z = await import("z");\nexport { q } from "./q.ts";')).toEqual(["x", "y", "z", "./q.ts"]);
-    const planted = 'const id = "four-dollars";\n// the Buried Sun\nconst ok = "stub";';
-    expect(namesIn("x.ts", planted, names).map((s) => s.split(": ")[1])).toEqual(["the id four-dollars", "the title The Buried Sun"]);
+    // The second game's title as its manifest has it now (it was "The Buried Sun" until its T2 went back, 2026-12-10).
+    const title = JSON.parse(readFileSync(join(YARD, "games/delve/game.json"), "utf8")).title as string;
+    const planted = `const id = "four-dollars";\n// ${title.replace(/^The /, "the ")}\nconst ok = "stub";`;
+    expect(namesIn("x.ts", planted, names).map((s) => s.split(": ")[1])).toEqual(["the id four-dollars", `the title ${title}`]);
     expect(namesIn("x.ts", "yard.noir.save", names)).toHaveLength(1);
     // A title is matched as words: "other mark" holds no game's title (the first game's is Her Mark since 2026-12-08).
     expect(namesIn("x.ts", "for any other mark.", names)).toEqual([]);

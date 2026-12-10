@@ -11,7 +11,7 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
+import { banner, gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -122,6 +122,21 @@ describe("the play server", () => {
     }
     const two = playPage({ name: "Bench", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] });
     expect([...two.matchAll(/data-variant="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b"]);
+  }, 60_000);
+
+  // Regression (HL, 2026-12-10): a shell build copied to a folder of any other name was served as the first game, and
+  // the banner said "opens Her Mark". The game is the one the build names beside its page (save-format.json).
+  it("serves a copied shell build as the game its build names, and its banner says so", async () => {
+    const copy = mkdtempSync(join(tmpdir(), "yard-play-copy-"));
+    writeFileSync(join(copy, "index.html"), "<!doctype html><title></title>");
+    writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ key: "yard.stub.save", storage: "yard.stub.", v: 2, game: "stub", schema: 1, contentHash: "", variants: {} })}\n`);
+    expect(gameOfDir(copy)).toBe("stub");
+    const stub = await playGameOf(gameOfDir(copy));
+    expect(banner(stub, "http://127.0.0.1:1/", copy, logs)).toMatch(/^play server: http:\/\/127\.0\.0\.1:1\/ (opens Stub|lists Stub: )/);
+    expect(banner(await playGameOf(gameOfDir(site)), "http://127.0.0.1:1/", site, logs)).toMatch(/ opens Her Mark, /);
+    const elsewhere = mkdtempSync(join(tmpdir(), "yard-play-other-"));
+    writeFileSync(join(elsewhere, "save-format.json"), `${JSON.stringify({ game: "no-such-game" })}\n`);
+    expect(() => gameOfDir(elsewhere)).toThrow(/names game 'no-such-game', which is not in this checkout/);
   }, 60_000);
 
   it("records a run with its variant, and the log replays under it", async () => {

@@ -1,0 +1,34 @@
+# T2 r2 p0 revise: notes
+
+- 2026-12-10 start. No prior notes. Lane: yard-trunk-lanes/gameplay, branch yard/beast/T2 at 519e34bef (r1's checkpoint), clean but for the untracked yard/runs/beast/verdicts/T2.json.
+- Late notes read: LN6..LN14, nine rows.
+- Read: worker.md, brief, verdicts/T2.json (14 story and parity checks pass; only run.stage-end fails: lane.dirty on the lane's untracked verdicts/T2.json, which `pnpm yard check` writes there), gate.log, stage-end.log, referee (10 findings, 9 readings), synthesis report and notes.
+- Plan: the ten findings in the bible, the synthesis, the voice page and screens.json together; the lane's stray verdict file moved to scratch after my last gate run (delve T7 r2's fixer did the same) and an ask to the harness for the cause.
+- Late notes re-read: nine rows, LN6..LN14, unchanged.
+- Read the bible, synthesis, VOICE.md, screens.json, story.test.ts, WORDS.md, the lint's runs.ts and pieces.ts, core's off-duty.ts, days.ts, fence.ts (finding 1), belongs/*.json (105 of 263 rows have no match words: the eye rows), entries.json's record of entry 096 (unsettled).
+- DECIDED, finding by finding:
+  - F1 home's cost: a rest, a raised card or a trade is the outing, as on the board as built (each is the day's one action); paid with a door in reach. 6.1, 6.2, 6.4, section 9 and screens.json (Rest site, Merchant) say so; how many an act is A1's. 6.4 gains the reference's reason for scarce rest (a rest site is a room on the route, and rest or smith, never both: read from parity.json's Rest site line, no figure from memory).
+  - F2 the Counting Man's look: big and stooped, face to the wall, forehead on its arm, as a child counts; it goes after whoever hides, and looking at it does nothing. Three lines reworded (the call, the boss's way in and out), section 3, intro picture 3, section 10 says how it differs from entry 096 (my own knowledge of that entry, not the research's).
+  - F3 a1-close: "The Porter has been through it already."
+  - F4 a2-call: "I'll hold the gate for them myself, Director. The shutters I leave to you." Act 2's opening picture gains a steel shutter down over the lift, so the word is seen before it is said. Fact boss-2.tie reworded (no key: the key is the late scene's).
+  - F5 Act 1's opening: Cell One (Nan, the opening choice) is the one home scene between the first fight and the first door; Shut Out (the Director, Ruth's return) moves to day 3, after the first door. Ruth's "That's Nan..." line goes (she is not there yet); Nan is introduced by the narrator. Precedent for a home scene on a later day: the first game's a1.day9 and its like. Stretch between the first two fights: 11 lines to 5.
+  - F6 The Fence renamed Over the Fence (draft-1's; clear of the wiki's titles in the shared scratch titles.tsv: only "Not A Fence", entry 2604). Section 10 says the eye rows were read.
+  - F7 voice page: the Site's own voice never jokes (Director, book, speakers, reports); Nan and Gus are dry; the narrator tells it as the Beast sees it. The one kept line that says what a class word means is named on the page.
+  - F8 5.4: the breach is the premise and the genre's own; no rule frees every cage at once.
+  - F9 "its" for the Counting Man; Two Guards' and The Guard Post's closes reworded off the count-count-turn shape; the rats and the dogs keep theirs (two acts apart).
+  - F10 5.1: the rule is for staff who do not fight; Burned Open is a cage on the office floor, not a cell.
+  - The referee's six readings the synthesis did not list (1, 4, 5, 6, 7 and the villain's already there) go into section 13's choices, each with its path to overrule.
+  - lane.dirty: the lane's untracked yard/runs/beast/verdicts/T2.json is written by `pnpm yard check` run in the lane; moved to scratch after my last gate run; ask to the harness.
+- Tests planned (story.test.ts): the Counting Man is "it"; no line draws hands over a face; one home scene between the first fight and the first door.
+- Late notes re-read: nine rows, LN6..LN14, unchanged.
+- Written in the lane: bible/story.ts (13 lines and one order changed), bible/screens.json (Rest site, Merchant), test/story.test.ts (4 new tests), docs story/synthesis.md, words/VOICE.md. game.json untouched: title and hook stand.
+- Checked: gate 14 of 14 (dated mentions 7 to 6: Ruth's line about Nan is gone); game tests 12 of 12; tsc clean; all 317 bible strings in the synthesis word for word; belongs.py and entries.py exit 0 on the six files and both bite on a planted line.
+- Three of the new tests fail on round 1's bible (its 'his cell', its two 'hands over its face' lines, its two home scenes before the first door); the fourth (no keeper line before her return) fails on a planted keeper line in a day-2 piece. Bible restored byte for byte after each.
+- Counts by my script (first member of each group): Act 1 spine 43 lines, 480 words; the stretch between the first fight and the first door 11 lines/132 words to 5 lines/61 words. Longest cutscene still 42 words.
+- The lane's untracked yard/runs/beast/verdicts/T2.json moved to scratch t2r2-revise/lane-verdict/T2.json after the last gate run. The trunk tracks the same path, so the untracked copy would also have stopped the trunk's merge into the lane. Ask filed: T2-lane-verdict (harness). `yard check` has --runs <dir>.
+- Lane now: five modified files, nothing untracked. No process left.
+- Next: report, final late-notes read, result.
+- Correction to the count above: in the bible nine lines reworded, one cut, one fact reworded, one title changed, one scene moved.
+- Report written: run/results/T2/r2/p0/revise.md.
+- Late notes re-read before finishing: nine rows, LN6..LN14, unchanged.
+- DONE. Open: T2-lane-verdict (harness), T2-intro-pictures, T2-entry-titles, T2-census-holders; the reworded lines unread by cold readers until T7.
