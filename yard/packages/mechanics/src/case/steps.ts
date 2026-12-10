@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect } from "@yard/core";
+import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -40,7 +40,8 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   const beat = openBeatIndex(es.enc.progress.beats);
   s.filled = true;
   es.log.open("caseStep", s.def.name);
-  es.log.emit({ e: "stepFilled", step: key, optional: false });
+  // Rules 175 and 184: its line is said and those it takes out of the picture leave, the moment it fills.
+  es.log.emit({ e: "stepFilled", step: key, optional: false, ...stepFilledStaging(es, key, beat) });
   // Rule 140: only an enemy that stood as the step filled reacts; one its on-fill brought in did not see it (the Ball's
   // Guest from Below, called by Serve the subpoena, would otherwise walk out of the mirror and straight back in).
   const stood = new Set(es.enc.enemies.map((e) => e.uid));

@@ -28,9 +28,22 @@ export function peopleAt(def: CaseDef, beat: number): readonly Person[] {
   return asOf(def, beat < 0 ? def.beats.length - 1 : beat, def.people, (b) => b.people);
 }
 
+/**
+ * Rule 184: the bystanders while beat `beat` is open, but those whose `until` step has filled (`filled`), who have left
+ * the picture (the strikers, once Get the men out fills).
+ */
+export function peopleIn(def: CaseDef, beat: number, filled: (step: StepKey) => boolean): readonly Person[] {
+  return peopleAt(def, beat).filter((p) => p.until === undefined || !filled(p.until));
+}
+
 /** A beat's own line, said as it opens. */
 export function beatLine(def: CaseDef, beat: number): Line | null {
   return def.beats[beat]?.line ?? null;
+}
+
+/** Rule 175: a step's own line, said as it fills, from the case as written (a Rewrite keeps it, as it keeps the key). */
+export function stepLine(def: CaseDef, key: StepKey): Line | null {
+  return caseSteps(def).find((s) => s.key === key)?.line ?? null;
 }
 
 /** A step's spot and pose, from the case as written: a Rewrite changes the step's goals, never where Augie works it. */

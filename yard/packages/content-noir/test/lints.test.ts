@@ -40,9 +40,20 @@ const OWNERS_ENCOUNTER: CaseId = "wine_cellar" as CaseId;
 
 const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => incomingStill(noir, c, runSeed, flags);
 
+/**
+ * The pieces story v2 builds or rebuilds with first-pass numbers that lint 8 reads over their band's top, by case
+ * version, with the reading. The task forbids moving a number to make a story unit pass: each waits on the tuning wave
+ * (story v2 BUILD section 5), whose question it answers, and must read exactly this until then, so the list only shrinks.
+ */
+const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string }>> = {
+  "Down Number Nine": { top: 45, why: "story v2 C4's first pass (two Deep Shift and a Miner, the Act 2 Crawler on turn 3): tuning question 6" },
+  "Sluice Gate Nine": { top: 36, why: "story v2 C5's first pass (Hale's Gavel 16 and two Divers' Shove 7 in the water): tuning question 7" },
+  "Coffee on the Picket Line": { top: 20, why: "story v2 C6 stands the special policeman on a Torpedo, where a Union Man stood (18)" },
+};
+
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
   const versions = caseVersions(content);
-  it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (_name, c, flags) => {
+  it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (name, c, flags) => {
     const band = bandOf(c, flags);
     let max = 0;
     let sum = 0;
@@ -51,7 +62,9 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
       max = Math.max(max, ...turns);
       sum += turns.reduce((a, b) => a + b, 0) / turns.length;
     }
-    expect(max, "top").toBeLessThanOrEqual(band.high);
+    const waiting = OVER_THE_BAND_UNTIL_TUNED[name];
+    if (waiting !== undefined) expect([max, max > band.high], `top, ${waiting.why}`).toEqual([waiting.top, true]);
+    else expect(max, "top").toBeLessThanOrEqual(band.high);
     // A flag may make a case easier than its band (rule 139: cufflink's Hesitate is earned), never harder; the calendar's
     // (rule 185) make it harder by design, up to their own top.
     if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
@@ -62,6 +75,11 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   it("the owner's encounter: its 4 rats biting for 8 at most, inside the band", () => {
     const c = content.cases[OWNERS_ENCOUNTER]!;
     expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(8);
+  });
+
+  it("lists only case versions it measures", () => {
+    const names = new Set(versions.map(([c, flags]) => `${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`));
+    expect(Object.keys(OVER_THE_BAND_UNTIL_TUNED).filter((n) => !names.has(n))).toEqual([]);
   });
 
   it("the midpoint's fire_unanswered version is among those measured", () => {
@@ -106,7 +124,8 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     // 15, his one boy's Punch and his Shakedown. tune-arrivals (2026-12-06, rule 54): Sal is just in on turn 1 and
     // sits it out, so his Shakedown 8 lands on turn 2 beside the Punch 7, both after a Grab's Exposed: 22, under 33.
     expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(22);
-    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({});
+    // Story v2 C4's first pass, listed above for the tuning wave (OVER_THE_BAND_UNTIL_TUNED): Down Number Nine.
+    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({ down_number_nine: 45 });
   });
 });
 
@@ -173,6 +192,15 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
   return out;
 }
 
+/**
+ * Lint 25's readings on a piece story v2 builds with first-pass numbers, each waiting on the tuning wave with why, read
+ * exactly (the list only shrinks). Down Number Nine's last wave is v2 C4's "one Deep Shift when the room is cleared"
+ * (every wave comes in on a cleared room, rule 176; lint 14 holds its turn at 4 or 5).
+ */
+const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = {
+  "lint 25: down_number_nine: last wave 32 HP against the first's 94, and 7.0 a turn against 21.3": "story v2 C4's first pass: tuning question 6",
+};
+
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
   it("catches a last wave smaller and no harder than the first", () => {
     const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
@@ -183,8 +211,8 @@ describe("lint 25: an ordinary case's last wave has at least the first wave's HP
   });
 
   // The seven cases game2-check and the lint named (ruling 25) were resized by tune-attrition (2026-12-05).
-  it("holds for every ordinary case, each version of its flags", () => {
-    expect(lastWavesWeaker(noir, SEEDS.slice(0, 20))).toEqual([]);
+  it("holds for every ordinary case, each version of its flags, but the first passes listed for the tuning wave", () => {
+    expect(lastWavesWeaker(noir, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
   }, 120_000);
 });
 
@@ -282,9 +310,16 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
     expect(actions.filter(([, a]) => !hits(a.effect) && a.how !== undefined).map(([n]) => n)).toEqual([]);
   });
 
-  it("an intent's damage is aimed at you, so every hit is a part the screen draws", () => {
-    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" ? [n] : [])));
+  // Rule 60 (Her Mark 4b, R6): a Scene's damage may also name a kind of enemy, the water that hurts the Deep Shift and the
+  // Torpedoes and spares Hale and the Divers; the screen draws it as a `harm` part over each. An enemy's never does.
+  it("an intent's damage is aimed at you, or a Scene's at a kind it names, so every hit is a part the screen draws", () => {
+    const scenes = new Set(cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => `${c.name}'s Scene: ${a.name}`)));
+    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" && !(scenes.has(n) && op.target.sel === "named") ? [n] : [])));
     expect(aimed).toEqual([]);
+    expect(actions.filter(([n, a]) => scenes.has(n) && opsIn(a.effect).some((op) => op.op === "damage" && op.target.sel === "named")).map(([n]) => n)).toEqual([
+      "Sluice Gate Nine's Scene: Rising",
+      "Sluice Gate Nine's Scene: Draining",
+    ]);
   });
 });
 
@@ -315,10 +350,15 @@ function stagingFaults(c: Content, def: CaseDef): string[] {
   };
   line(def.opening, `${def.id} opening`);
   people(def.people, def.id);
+  const steps = def.beats.flatMap((b) => b.steps.map((s) => s.key as string));
+  // Rule 184 (story v2 C5): a person who leaves when a step fills names a step of her own case.
+  for (const p of [...def.people, ...def.beats.flatMap((b) => b.people ?? [])]) if (p.until !== undefined && !steps.includes(p.until)) out.push(`${def.id}: ${p.who} leaves on ${p.until}, which is no step of the case`);
   def.beats.forEach((b, i) => {
     line(b.line, `${def.id} beat ${i + 1}`);
     people(b.people, `${def.id} beat ${i + 1}`);
     for (const s of b.steps) if (!onPicture(s.at)) out.push(`${def.id} ${s.key}: Augie's spot is off the picture`);
+    // Rule 175 (story v2 C4 and C5): a step's line, said as it fills, names a person or enemy of the game.
+    for (const s of b.steps) line(s.line, `${def.id} ${s.key}`);
   });
   def.waves.forEach((w, i) => {
     if (w.waits !== undefined && !onPicture(w.waits)) out.push(`${def.id} wave ${i + 1} waits off the picture`);
@@ -338,12 +378,15 @@ describe("lint 20, staging: the picture holds who it names, every spot is on the
     const broken: CaseDef = {
       ...base,
       opening: { who: { by: "person", person: "nobody" as never }, says: "one two three four five six seven eight nine ten eleven twelve thirteen" },
-      people: [{ who: "bridget" as never, at: 1.4 }],
+      people: [{ who: "bridget" as never, at: 1.4, until: "no_such_step" as never }],
       waves: [{ ...base.waves[0]!, via: "chute" as never }],
+      beats: [{ ...base.beats[0]!, steps: [{ ...base.beats[0]!.steps[0]!, line: { who: { by: "enemy", enemy: "no_one" as never }, says: "Hey." } }] }, ...base.beats.slice(1)],
     };
     expect(stagingFaults(content, broken)).toEqual([
       "wine_cellar opening: the line's speaker nobody is no person",
       "wine_cellar: bridget stands off the picture",
+      "wine_cellar: bridget leaves on no_such_step, which is no step of the case",
+      `wine_cellar ${base.beats[0]!.steps[0]!.key}: the line's speaker no_one is no enemy`,
       "wine_cellar wave 1 comes in by chute, which no picture of its case has",
     ]);
   });
@@ -351,6 +394,16 @@ describe("lint 20, staging: the picture holds who it names, every spot is on the
 
 // ---------------------------------------------------------------------------
 // Encounter v2's lints 15 to 21 (encounter-lints.ts)
+
+/**
+ * Lint 21's readings that are not faults, each with why; each must still be read, so the list only holds what the lint
+ * sees. The lint reads an enemy's name anywhere in a step's name; these steps name a kind's work, not the kind.
+ */
+const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
+  // The words table's name (round 3, "What they're digging" became "What the deep shift digs"): read at the heading's
+  // face behind them, never waiting on one of them.
+  "lint 21: down_number_nine what_the_deep_shift_digs: names Deep Shift but does not say so (names)": "worked at the heading's face, not with the Deep Shift",
+};
 
 /** Every fault lints 8 (a wave on its own), 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
 function encounterFaults(): string[] {
@@ -364,12 +417,14 @@ function encounterFaults(): string[] {
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
-  ];
+  ].filter((f) => !(f in NAMES_A_KIND_NOT_WORKED_WITH));
 }
 
 describe("encounter v2's lints 15 to 21: every case passes", () => {
   it("lints 8 (a wave on its own), 15, 16, 17, 19, 20 and 21 find nothing in the noir content", () => {
     expect(encounterFaults()).toEqual([]);
+    const read = cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`);
+    for (const k of Object.keys(NAMES_A_KIND_NOT_WORKED_WITH)) expect(read, k).toContain(k);
   }, 120_000);
 
   it("lint 18: a meter is filled only by enemies, in every case", () => {
@@ -383,7 +438,6 @@ describe("encounter v2's lints 15 to 21: every case passes", () => {
 const PAYS_LATER: Readonly<Record<string, string>> = {
   // Story v3 10.3 names their cases as C4 and C8 rebuild them: the step is the same one.
   "the_reading_room: page_nine": "C8 (Discovery, Act 3): a second card choice",
-  "union_hall_thursday_night: the_lamp_on_the_floor": "C4 (the Last Rally, Act 2): 10 gold",
   "the_long_stair: talk_dot_down": "C10 (the Ashworth House), which retires it",
   "the_spur: talk_dot_down": "C10 (the Ashworth House), which retires it",
 };

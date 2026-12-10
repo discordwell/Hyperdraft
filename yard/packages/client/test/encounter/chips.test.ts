@@ -255,3 +255,28 @@ describe("a Rewrite a wave brings as it comes in", () => {
     expect(drawn).toEqual([["arrive", String(tell.arrivals.reduce((n, a) => n + a.count, 0))], ["rewrite", "+1"]]);
   });
 });
+
+// Her Mark 4b (K5; rule 60): the flood's Scene. Rising hurts you, drawn as the water's hit, and each kind it names that
+// stands in the water, drawn as the water's glyph with that kind's face and what lands; a kind with none standing gets no
+// chip (nothing lands on nobody). Draining takes boxes off the red track, drawn as its advance with a minus.
+describe("the water's chips", () => {
+  const harm = (enemy: string, name: string, amount: number) => ({ part: "harm" as const, enemy: enemy as never, name, amount });
+  const rising = (parts: readonly unknown[]) => ({ action: "the_flood" as never, name: "Rising", text: "Rising", hesitate: false, nothing: null, parts: parts as never });
+  const meter = { name: "The water rises", filled: 2, size: 3 } as unknown as EncounterView["meter"];
+  const ctx = { actor: null, you: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, meter, steps: [] };
+
+  it("draws a chip for each kind the water hurts now, its face and number, and none for a kind with nobody standing", () => {
+    const chips = intentChips(rising([{ part: "hit", how: "water", hits: 1, perHit: 7, byThen: [] }, harm("deep_shift", "Deep Shift", 8), harm("torpedo", "Torpedo", 0)]), ctx);
+    expect(chips.map(look)).toEqual([
+      { family: "harm", sym: "water", times: null, n: "7", riders: [], byThen: null, faces: [] },
+      { family: "board", sym: "water", times: null, n: "8", riders: [], byThen: null, faces: ["deep_shift"] },
+    ]);
+    expect(chips[1]!.tip).toEqual({ title: "Rising · Deep Shift 8", line: "Each Deep Shift takes 8." });
+  });
+
+  it("draws the drain as the red track's number going down", () => {
+    const chips = intentChips({ ...rising([harm("deep_shift", "Deep Shift", 4), { part: "drain", n: 1 }]), name: "Draining" }, ctx);
+    expect(chips.map(look).at(-1)).toEqual({ family: "case", sym: "advance", times: null, n: "−1", riders: [], byThen: null, faces: [] });
+    expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now." });
+  });
+});

@@ -321,6 +321,7 @@ export function sceneOf(i: SceneInput): StageScene {
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = catalogRow(place.plate) !== null ? place.plate : plateKeyOf(enc.case.id, act);
   const standers = standersOf(layout, i.stage === null ? standingOf(enc) : { ...i.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
+  const look = lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height });
   return {
     width: layout.backdrop.w,
     height: layout.backdrop.h,
@@ -339,9 +340,23 @@ export function sceneOf(i: SceneInput): StageScene {
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
       return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: layout.enemyFeet[n] ?? { x: 0, y: 0 }, height: layout.enemyHeights[n] ?? layout.augie.height, slotWidth: layout.enemySlots[n]?.w ?? 100 };
     }),
-    people: standers.people,
+    people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,
     reducedMotion: i.reducedMotion,
-    look: lookOf({ layout, enc, act, plateKey, mirror: place.mirror, dark: place.dark === true, ways: place.ways, people: standers.people, augieHeight: layout.augie.height }),
+    look,
   };
+}
+
+/**
+ * The people who stand in the water upstage, drawn down to their own waterline and no further (look.ts `Wading`): the
+ * painted water below it shows where their legs would be. Regression (the Her Mark 4b look, finding 5): Sluice Gate's
+ * strikers stood on the gate's wheel above the drawn water, dry; the plan has them waist-deep by the far wall.
+ */
+export function wadeIn(people: readonly StagePerson[], look: StageLook, pic: Rect): readonly StagePerson[] {
+  const wading = look.level?.wading ?? [];
+  if (wading.length === 0) return people;
+  return people.map((p) => {
+    const w = wading.find((x) => x.who === p.who);
+    return w === undefined ? p : { ...p, clip: [{ x: pic.x, y: pic.y }, { x: pic.x + pic.w, y: pic.y }, { x: pic.x + pic.w, y: w.top }, { x: pic.x, y: w.top }] };
+  });
 }

@@ -419,6 +419,32 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
   });
 });
 
+// Her Mark 4b (W13): Act 2's kinds take the stage's fallbacks for the poses their paintings lack (the Deep Shift has no
+// fall; the Diver no contact and no fall), and Act 2's Mayor Hale, drawn on Hale's art (catalog.ts ART_OF), moves as Hale.
+describe("Act 2's new kinds' paintings", () => {
+  it("strikes the Diver's blow as a man's and lets the Diver and the Deep Shift fall in their hit paintings", async () => {
+    await art();
+    const diver = stage([{ uid: 1, id: "diver", role: "support" }], { painted: true, how: "fist" });
+    const { t } = blow(diver, 1, 7);
+    expect(look(diver, 1, t).pose).toBe("attack");
+    for (const [id, role] of [["diver", "support"], ["deep_shift", "bruiser"]] as const) {
+      const d = stage([{ uid: 1, id, role }], { painted: true });
+      kill(d, 1);
+      expect(look(d, 1, 700).pose, id).toBe("hit");
+    }
+  });
+
+  it("raises Act 2's Mayor Hale into Hale's contact painting and falls him into Hale's defeat painting", async () => {
+    await art();
+    const d = stage([{ uid: 1, id: "mayor_hale", role: "boss" }], { painted: true, how: "club" });
+    const { t } = blow(d, 1, 12);
+    expect(look(d, 1, t).pose).toBe("contact");
+    const k = stage([{ uid: 1, id: "mayor_hale", role: "boss" }], { painted: true });
+    const at = kill(k, 1);
+    expect(look(k, 1, at)).toMatchObject({ pose: "defeat", from: { fall: true } });
+  });
+});
+
 describe("Ashworth's second attack", () => {
   it("takes his two attack paintings by turns from blow to blow, his own and the reciting one", async () => {
     await art();

@@ -131,6 +131,12 @@ export const noirArt: GameArt = {
         return "coin";
       case "flag":
         return "clue";
+      // Rule 60's water, as the screen draws it (client symbols.ts partSymbol): the Scene's harm to a kind as the water's
+      // hit, a drain as the advance glyph.
+      case "harm":
+        return "water";
+      case "drain":
+        return "advance";
       default:
         return p.part;
     }

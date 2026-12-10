@@ -15,7 +15,7 @@ import { ACT_CARD_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import { Face, useHold } from "./hub/parts.tsx";
-import { LEDGER_PAGES, LedgerType } from "./Ledger.tsx";
+import { LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
 
 /** How long a panel holds: the intro's 3 s, or as long as its words take to read at the intro's pace. */
@@ -87,7 +87,7 @@ export function CutscenePlayer(props: { readonly scene: Cutscene; readonly frame
   if (p === undefined) return null;
   const key = p.panel.replace(".", "/");
   const box = panelBox(props.frame);
-  const ledger = p.panel === "panel.ledger" ? (s.id === "2-closing" ? LEDGER_PAGES["2-closing"] : null) : null;
+  const ledger = p.panel === "panel.ledger" && s.id === "2-closing" ? s.id : null;
   return (
     <div className="cutscene" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
       <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel} style={{ position: "relative", width: box.w, height: box.h }}>
