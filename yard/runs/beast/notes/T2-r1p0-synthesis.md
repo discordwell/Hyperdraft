@@ -1,0 +1,39 @@
+# T2 r1 p0 synthesis: notes
+
+- 2026-12-10 start. Lane: yard-trunk-lanes/gameplay. Late notes read: LN6..LN14 (nine rows).
+- Reading order: judges, draft reports, then the drafts in docs/yard/beast/story/.
+- Judges read. Three firsts: rows -> draft-2 (only one run through the rules, data in Appendix B), buildable -> draft-3 (board as built, cold consequence + ifFlag exist), bold -> draft-1 (leftovers at the gate, hero locked in with villain).
+- Agreed by all three: rename "the Doorman" (wiki entry title); drop codex's freight world; draft-3 Act 2 (friend in villain's cell) is spent; draft-3/4 kits deal top-heavy unless only two elites + one Act 2 piece give; companion briefings fail WORDS rule 2; class-word glosses cut to one.
+- Judges disagree: kit (rows/buildable keep draft-2's rule; bold wants none, leftovers are the boss); shut-door (bold drops); ally left out of cells (bold says cage her); whether caught things can get out (rows: leave fork to T3).
+- All five drafts read whole. Lint rules read (pieces, spine, seams, hook, refrains, cast, dates, pictures). Late notes re-read: still LN6..LN14.
+- DESIGN (decided):
+  - Title *Everybody Back In* (d2, d4 both picked it). Hook: d2's sentence.
+  - Villain: a door-opener (d1, d2, d4 converged). Name: the Porter (d2; "Bellhop" is a hotel word and Luigi's Mansion 3 has a bellhop boss). Look: d4's small neat old man who smiles at doors. Rule: d4's "No, no. After you." makes him go first; held at the end as d1's ending: in the Beast's own cell (d3: no lock), holding the door, waiting for the Beast to go first. Hero is the lock.
+  - Why he was loose: d1's fire door fitted to a room with no door, read from his page by Ruth (d3's book). No culprit plot (d2's signed order dropped).
+  - Companion: Ruth with the book (d3). Home: his own block, Nan in Cell One trades (d3), cells fill (d2). Guard: Gus (d3) with Hollis's arc (d4).
+  - Boss 1: the Counting Man (d1), led out by the Porter in a picture. Boss 2: the Director, deal over open mic (d1) with codex's reason (staff in shelters); gate light goes green before the fight (fixes rows judge's "reason false", keeps bold's "key always turns").
+  - Act 2 midpoint: the rule turned on Ruth; the Beast cages her himself (bold judge's fix of d3's spent beat); let out at the close to read the rule to the Director.
+  - No kit (bold; d1). Leftovers at the gate are the last fight (built: cold consequence + ifFlag, per buildable). Default 6 dropped.
+  - Run layer: the board as built, drawn as a floor plan of doors in reach (d3, buildable); cost = passed door's thing goes up ahead, at the gate (d1/d2). No safe shut door (bold).
+  - Hook object: the chalk (d1). Second object: the book (d3), his page's class crossed out at seams (d2's file as picture; one gloss line kept).
+  - Loss: his cell with a lock on it (d3) + "Hey! Who locked this?" (d1).
+- TODO: wiki title check by hand for kept names (ask T2-entry-titles open); belongs.py + entries.py on synthesis.md; write 5 files + test; gate.
+- Wiki titles fetched by hand (series 1 to 10 and the joke list, 10,420 titled entries, 2026-12-10) to my scratchpad; a small tool matches names exact and as whole words. Hits: "The Doorman" SCP-303 (confirmed, dropped), "Nesting Dolls" SCP-707 (d3's piece dropped: name and idea), "Paperwork" SCP-7344 (d1's kind dropped), "The Twins" SCP-284/7075 (not used), "Rats" SCP-862 (piece titled The Drains). Clear: Everybody Back In, the Porter, the Counting Man, Ruth, Nan, Gus, every kept piece title.
+- No kept row of beast holds default 6 or 12 (B5.14-ritual is four-dollars', loose; refrains holds no row), so dropping either departs from no row.
+- Lines settled (see bible). Act 2 midpoint: "Nobody puts Ruth in a cell but me." Fire door moved to a pool piece; Nan names the Porter and gives "Never tell him to go first."
+- Event keys and fact ids must not carry the title's words (everybody, back): fact is hook.want.
+- Next: write game.json, bible/story.ts, test/story.test.ts, screens.json, VOICE.md, synthesis.md; run gate; belongs/entries checks; report.
+- Late notes re-read: nine rows, LN6..LN14, unchanged.
+- Written in the lane: game.json (title, hook), bible/story.ts, bible/screens.json (15 marks), test/story.test.ts (5 tests pass), docs words/VOICE.md.
+- Gate `pnpm yard check --stage T2 --game beast`: 14 of 14 pass (4 gates, 10 advisory), first run. Rules run directly too: 53 cases with ways in and out, 65 scenes over 1,000 sampled runs, 17 facts every run must see, 7 dated mentions. Three plants bite (a day-2 piece naming Gus; the rule stated only in a pool piece; "chalk" where the chalk is not carried).
+- With default 12 taken the refrains rule lists five sentences: Ruth's rules (2), the book's rule, "everybody back in", "one more day" (the white room). All four refrains are meant; reason in the bible says four.
+- The check writes yard/runs/beast/verdicts/T2.json inside the lane (the harness's own file, untracked there).
+- Next: synthesis.md, names checks on the written files, ask T2-intro-pictures for beast, report.
+- synthesis.md written (15 sections). Every one of the bible's 225 strings is in it word for word (scratch check); `belongs.py check` and `entries.py check` exit 0 on synthesis.md, VOICE.md, story.ts, screens.json, game.json and the test (one hit fixed: a sentence that listed delve's words as not used).
+- Asks filed in run/asks.jsonl: T2-intro-pictures (harness: pictured intro screens, as delve's), T2-census-holders (harness: LN8 and LN11 pending on T2 for censuses no seat writes).
+- Late notes re-read: nine rows, unchanged.
+- Next: final gate run, tests, report, result.
+- Two narration lines tightened in the bible and the synthesis together (the tray line; the lockers' way in). Gate again: 14 of 14. Game tests 8 of 8; tsc clean. The stop page's head reads title, hook, villain and 25 lines of the one page.
+- Report written: run/results/T2/r1/p0/synthesis.md.
+- Late notes re-read before finishing: nine rows, LN6..LN14, unchanged.
+- DONE. Open: T2-intro-pictures, T2-entry-titles, T2-census-holders; leftovers at the gate unproved until A4's fights lab.

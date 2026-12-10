@@ -1,0 +1,299 @@
+{
+  "game": "beast",
+  "ran": {
+    "stage": "T2"
+  },
+  "at": "2026-12-10T09:08:10.211Z",
+  "machine": {
+    "mechanicsHash": "de63f24785df5e84",
+    "contentHash": "1d26f8d31dd0692f",
+    "commit": "519e34befa3a",
+    "load": 7.68
+  },
+  "plan": {
+    "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 3,
+      "people": 0,
+      "leads": 3,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {
+    "parity.screen-list": "gate",
+    "story.boss-reason-felt": "advisory",
+    "story.cast-wants": "advisory",
+    "story.collectible": "advisory",
+    "story.dates-agree": "gate",
+    "story.hook-object": "advisory",
+    "story.optional-step-pays": "advisory",
+    "story.pieces-read-as-intended": "gate",
+    "story.refrains": "advisory",
+    "story.seams": "advisory",
+    "story.spine-must": "gate",
+    "story.turn-on-spine": "advisory",
+    "story.turn-teased": "advisory",
+    "story.villain-graph": "advisory",
+    "run.stage-end": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "parity.screen-list",
+      "state": "pass",
+      "examined": 15,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "15 of 15 lines marked, from yard/harness/reference/parity.json (15)"
+    },
+    {
+      "check": "story.boss-reason-felt",
+      "state": "pass",
+      "examined": 3,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 3 (a default of this story's method; advisory: a list, it blocks nothing): Spine lines before each boss's fight name what the boss did to someone the player cares about. A reader judges whether it is felt.\nbible: examined 3, found 0\n  the Counting Man: \"The Counting Man found the whole night shift, Gus's own, and Gus is the only one it missed.\"; \"It finds whoever hides from it, and Ruth has been hiding all night.\"\n  the Director: \"The Director shut the shelters with Ruth outside.\"; \"The Director orders anyone who has been near the Beast held, and that means Ruth.\"; \"The Director puts Ruth off her staff and orders her held, and the Beast shuts her in himself.\"\n  the Porter: \"On his ninety-ninth night the Porter held his door open, and every door in the Site opened.\"\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.cast-wants",
+      "state": "pass",
+      "examined": 7,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 5 (a default of this story's method; advisory: a list, it blocks nothing): Every recurring person has a want and a placed line, every voice line in the cast list plays, and no dead or gone person speaks again.\nbible: examined 7, found 0\n  6 recurring people: player, villain, keeper, trader, guard, boss-2\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no wants\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.collectible",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 6 (a default of this story's method; advisory: a list, it blocks nothing): The dealing rule played over many routes: every run ends inside the promised count with the fixed piece held, no elite's find is sold, and two routes meet two finales.\nbible: examined 0, found 0\n  default 6 is dropped in the bible: what the run walks past goes up ahead of it and is the last fight (7.4): the leavings do the kit's work, with a price on them, and a kit that took the Porter's doors off would pay the same thoroughness twice\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no collectible, spine\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.dates-agree",
+      "state": "pass",
+      "examined": 7,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule 12, the facts (a gate for any story): Every dated line agrees with the chronology; years written without a date's meaning are listed for a reader.\nbible: examined 7, found 0\n  7 dated mentions in 198 lines read against the chronology (60; 4 events)\ncontent: examined 0, found 0\n  0 dated mentions in 9 lines read against the chronology (60; 4 events)\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.hook-object",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 11 (a default of this story's method; advisory: a list, it blocks nothing): Each named object is traced through every seam with no gap, and the hook's words appear only where that object is carried.\nbible: examined 2, found 0\n  2 named objects over 3 seams and the end; the hook named 6 times\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no objects\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.optional-step-pays",
+      "state": "pass",
+      "examined": 27,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 10, the reward (a default of this story's method; advisory: a list, it blocks nothing): Every optional step pays something at once when it fills; the kinds of pay are counted.\nbible: examined 27, found 0\n  27 optional steps; pays by kind: heal 4, card 8, gold 5, tip 10\ncontent: examined 0, found 0\n  0 optional steps; pays by kind: none\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.pieces-read-as-intended",
+      "state": "pass",
+      "examined": 118,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule 1 (a gate for any story): Each scene's people, objects and facts are introduced on the spine or in the scene itself, no sampled run shows a scene before what it names, and every case has a way in and a way out.\nbible: examined 118, found 0\n  ways in and out: 53 cases read\n  names: 65 scenes over 1000 sampled runs\n  act 1: 11 spine, 16 pool (1 linked as follow-ups)\n  act 2: 9 spine, 11 pool (1 linked as follow-ups)\n  act 3: 8 spine, 10 pool (1 linked as follow-ups)\n  who introduces whom (7): narrator > player, narrator > keeper, narrator > villain, narrator > boss-1, boss-2 > boss-2, keeper > trader, player > guard\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no openings\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.refrains",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 12, the tone (a default of this story's method; advisory: a list, it blocks nothing): Every line that repeats a refrain is listed; a refrain is said once a speaker.\nbible: examined 0, found 0\n  default 12 is dropped in the bible: four refrains are kept on purpose: Ruth's rules open and end the run, the book's rule cages Gus and then the Director, the title's words start the run and the last fight, and the thing in the white room says the Beast's own \"one more day\" back to him\ncontent: examined 0, found 0\n  0 sentences of three words or more; 0 refrains said by more than one speaker (allowed once a speaker)\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.seams",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 8 (a default of this story's method; advisory: a list, it blocks nothing): Every seam between acts has a closing that names what ended, a heal, an opening that names the next boss or goal, and no fight before the next safe place.\nbible: examined 2, found 0\n  seam 1-2: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\n  seam 2-3: boss-close > rewards > closing > heal 100%/90% of missing HP > act-card > opening > safe > case\ncontent: examined 0, found 0\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.spine-must",
+      "state": "pass",
+      "examined": 20,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule 2 (a gate for any story): Every fact in spine.must, and each boss with why it must fall, is stated by a scene every run sees.\nbible: examined 20, found 0\n  17 facts every run must see, 3 bosses\n  act 1: 49 spine lines\n  act 2: 33 spine lines\n  act 3: 32 spine lines\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.turn-on-spine",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 2 (a default of this story's method; advisory: a list, it blocks nothing): A genre turn is named on the spine: its fact is in spine.must and every run sees it.\nbible: examined 0, found 0\n  default 2 is dropped in the bible: the clash of comedy and horror is the tone from the first picture (LN11); a turn would be a third tone\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.turn-teased",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 7 (a default of this story's method; advisory: a list, it blocks nothing): Each tagged hint before the turn has an innocent reading in the same scene, the first unexplained one is the turn, and the count of hints rises act by act.\nbible: examined 0, found 0\n  default 7 is dropped in the bible: no turn\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no hints, spine\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "story.villain-graph",
+      "state": "pass",
+      "examined": 3,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "evidence": "story rule default 4 (a default of this story's method; advisory: a list, it blocks nothing): The graph of who pays, stakes or answers to whom, from lines every run sees, has a path from every boss up to the villain.\nbible: examined 3, found 0\n  boss-1 serves villain\n  boss-2 answers to villain\ncontent: not read: beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own) carries no spine, facts\ncontent: read as beast's content (no art run on disk: a key that falls back to another's picture is read as drawing its own)"
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "de63f24785df5e84",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "519e34befa3a",
+        "load": 7.68
+      },
+      "faults": [
+        {
+          "code": "lane.dirty",
+          "path": "gameplay:yard/runs/beast/verdicts/T2.json",
+          "message": "is not in a checkpoint; each unit's result is committed before its stage ends (2.3)",
+          "row": "P12",
+          "fix": null
+        }
+      ],
+      "evidence": "stage end refused: lane.dirty"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "run.stage-end"
+  ]
+}
