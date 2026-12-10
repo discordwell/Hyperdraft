@@ -269,19 +269,19 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 5,
+      "status": "done",
+      "round": 7,
       "part": 0,
-      "role": "look-fix",
-      "why": "2 defects still open: art.screens (band) is out on 14 of 20 composed screens (round 3: 13). The figure band is over at 1024 on the Fell, the Hall and the Salt, and Hall-8 holds too few hues; the shell's dashed unread stamp adds a little. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest (looker-screen 5): the layout centres the foes still standing, so once a felled foe leaves the page the one left walks. Keeping places would strand a lone foe off-centre, and re-centring during the replay drops the falling figure's place mid-going; it needs a measured design.",
+      "role": "band",
+      "why": "bands open: art.screens 15 out",
       "work": [
         "look-fix"
       ],
-      "run": "wf_e91e1748-3af",
-      "started": "2026-12-09T22:47:41.136Z",
-      "progress": "2026-12-09T22:47:41.136Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_0fe43526-6a3",
+      "started": "2026-12-10T01:41:40.105Z",
+      "progress": "2026-12-10T03:07:07.936Z",
+      "merged": "9fb60486ead70811d9324b63fa82e03563405509",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -289,10 +289,10 @@
       "loop": {
         "fix": 2,
         "premise": false,
-        "look": 2,
+        "look": 3,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
@@ -302,14 +302,28 @@
       "listed": {
         "bands": [],
         "defects": [
-          "The cold read asks no line: claude-opus, codex and claude-haiku each pass the long-speech plant made of delve's intro narration, so one reader is seated of the two that must decide, and words.cold-read-list reads examined 0 (twice, the second with --recalibrate). (waits on ask T7-cold-read-seat)"
+          "12 of 65 figures lose their outline on their ground in the composed screens (the art check's outline part, which art.screens does not gate); left because LN48 sends the figures to a new look at the style stage",
+          "The cold read seats no reader: words.cold-read-list examined 0; all four readers pass the 66-word speech plant (waits on ask T7-cold-read-seat)",
+          "A tooltip opens by itself under a still pointer when a fight opens (waits on ask T7-tip-on-open)",
+          "Walked foes show no numbers for 0.15 to 0.22 s after rest (waits on ask T7-rest-walk)",
+          "A laid card two or three blocks wide draws the smallest words on the screen (waits on ask T7-wide-card-words)",
+          "With Names on, card glyph names are 6.82 px (waits on ask T7-names-card-size)",
+          "art.screens can measure screens of another tree, and a build stamp cannot tell the tree (waits on ask T7-screens-build, T7-screens-stamp)",
+          "The forge raises two cards in one visit (waits on ask T7-forge-one-piece)",
+          "With Names on, the unread stamp prints no name (waits on ask T7-unread-name)",
+          "At Lively a hard knock can carry Wren past the edge (waits on ask T7-knock-edge)",
+          "The wall cards' words say they mend at each later Work; they mend at each later fire (waits on ask T7-wall-mend-words)",
+          "The hand card's words say a too-soft Pick digs, and the Lampstone names the Fell (waits on ask T7-dig-words, T7-lamp-place)",
+          "Struck Lode's face is five glyph groups (waits on ask T7-spike-words)"
         ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "words.cold-read-list"
+        ]
       }
     },
     "T8": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -318,14 +332,14 @@
         "page"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-10T03:07:07.936Z",
+      "progress": "2026-12-10T03:07:07.936Z",
+      "merged": "9fb60486ead70811d9324b63fa82e03563405509",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -336,7 +350,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T03:07:07.936Z",
         "cost": null
       },
       "listed": {
@@ -347,7 +361,7 @@
       }
     },
     "A1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -363,7 +377,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -616,7 +630,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -632,7 +646,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1248,10 +1262,10 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-10T03:07:07.936Z",
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,

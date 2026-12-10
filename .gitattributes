@@ -31,3 +31,19 @@ art-runs/yard-delve/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-delve/**/*.webm filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-delve/**/*.gif filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-delve/**/*.m4a filter=lfs diff=lfs merge=lfs -text
+# beast's art run: its pictures go to Git LFS (yard new).
+art-runs/yard-beast/**/*.png filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.webp filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.wav filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.woff2 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.zip filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.webm filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.gif filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-beast/**/*.m4a filter=lfs diff=lfs merge=lfs -text
