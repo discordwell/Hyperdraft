@@ -16,6 +16,7 @@ import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
 import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { skinA } from "../../src/shared/theme/skin-a.ts";
 import { skinB } from "../../src/shared/theme/skin-b.ts";
 import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
@@ -175,6 +176,29 @@ describe("Her Mark on the client", () => {
     expect(plain(markup)).toContain("I swore to what I'd witnessed, and the court threw out every debt in his books.");
     expect(plain(markup)).not.toContain("“I swore");
     expect(plain(markup)).not.toMatch(/AUGIE/);
+  });
+
+  // The words build (BUILD-WORDS W10, 2026-12-09): the summary has no seed, no COPY and no CASE CLOSED stamp; Strand
+  // closes a won run only on a profile that has lost one, beside his portrait squaring the statement, with no name.
+  it("closes a won run with Strand's line only for a profile that has lost, and shows no seed, COPY or stamp", async () => {
+    await assets();
+    const won = gameFrames().find((f) => f.tags.includes("screen:won"));
+    expect(won, "a won frame").toBeDefined();
+    const summary = (deaths: readonly { readonly act: 1 | 2 | 3 }[]): string => {
+      const { store } = testStore();
+      store.load(new Session(noir, structuredClone(won!.save), { mode: "fixture", store: null, profile: { ...NEW_CLIENT_PROFILE, deaths } }));
+      store.timeline.finish();
+      const screen = store.getSnapshot().obs!.screen;
+      store.showEnding(screen.view === "over" ? screen.ending.length : 0);
+      return render(store);
+    };
+    const lost = summary([{ act: 1 }]);
+    expect(tagsWith(lost, { "data-region": "strand" })).toHaveLength(1);
+    expect(lost).toContain('data-portrait="strand_statement"');
+    expect(plain(lost)).toContain("That'll do, Mr. Sloane. We'll keep this one.");
+    const fresh = summary([]);
+    expect(tagsWith(fresh, { "data-region": "strand" })).toHaveLength(0);
+    for (const m of [lost, fresh]) for (const cut of ["LT. ABEL STRAND", "SEED", "COPY", "CASE CLOSED"]) expect(plain(m)).not.toContain(cut);
   });
 
   // The words table (2026-12-09): the blotter's paper is "Ida's paper" in every act it lies there, never a carbon.

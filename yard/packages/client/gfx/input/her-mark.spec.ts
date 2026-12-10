@@ -19,7 +19,7 @@ async function open(page: Page): Promise<string[]> {
   return errors;
 }
 
-test("the title and the new run say Her Mark and its epigraph", async ({ page }) => {
+test("the title says Her Mark, and the new run has no heading and no quotation", async ({ page }) => {
   const errors = await open(page);
   await expect(page).toHaveTitle(/^Her Mark/);
   const title = await page.locator("body").innerText();
@@ -32,7 +32,10 @@ test("the title and the new run say Her Mark and its epigraph", async ({ page })
   await expect(page.getByText("HYPERDRAFT YARD: Her Mark.", { exact: false })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.locator("[data-control=new-run]").click();
-  await expect(page.getByText("her carbon copy smelled like both.", { exact: false })).toBeVisible();
+  // The words build (BUILD-WORDS W10, 2026-12-09): REGULAR and HARD under what the run starts with, nothing over them.
+  await expect(page.locator("[data-control=regular]")).toBeVisible();
+  await expect(page.locator('[data-region="new-run"] h1')).toHaveCount(0);
+  await expect(page.getByText("smelled", { exact: false })).toHaveCount(0);
   await shot(page, "her-mark-new-run");
   expect(errors).toEqual([]);
 });
@@ -131,17 +134,18 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   const over = await hooks(page, (y) => y.observation());
   test.skip(over.screen.view !== "over" || over.screen.result !== "lost" || over.run.act !== 2, "the simple policy did not lose this run in Act 2");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-  await expect(page.locator("[data-region=room9] h2")).toHaveText(/Where It Says Witness/i);
-  await expect(page.getByText("Strand slides a statement across and uncaps his pen. 'Where it says witness, Mr. Sloane.'")).toBeVisible();
+  // The words build (BUILD-WORDS W10): no heading; the statement and the pen on the table, Strand's face beside his line.
+  await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
+  await expect(page.locator('[data-room9-line="strands-pen"]')).toContainText("Sign it where it says witness.");
   await shot(page, "her-mark-room9-witness");
   await page.locator("[data-control=room9-next]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await expect(page.locator("[data-control=again]")).toHaveText("AGAIN, FROM THE TOP");
   await shot(page, "her-mark-over-lost");
-  // Story v3 7.5: the next run opens on the epigraph (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
+  // Story v3 7.5: the next run opens on the new-run screen (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).
   await page.locator("[data-control=again]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "newRun");
-  await expect(page.getByText("her carbon copy smelled like both", { exact: false })).toBeVisible();
+  await expect(page.locator("[data-control=regular]")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

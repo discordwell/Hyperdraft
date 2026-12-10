@@ -58,7 +58,8 @@ const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAW
 
 /**
  * The enemy that wears the cast figures in a fight, one per person it is shown as (the client's catalog draws the
- * Debtor so: cast.ts CAST_FIGURES), and the name each figure shows: a person's from the cast table, or "a yard man".
+ * Debtor so: cast.ts CAST_FIGURES), and the name each figure shows: a person's from the cast table, or "a yard man". Content
+ * casts no Debtor since the words build (BUILD-WORDS W7, 2026-12-09): a Debtor is drawn as one of the yard men, strangers.
  */
 const CAST_FIGURE_ENEMY = "debtor";
 function castFigureLabel(fig: string): string {
