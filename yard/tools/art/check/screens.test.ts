@@ -14,6 +14,7 @@ import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import type { ArtCtx } from "../../../harness/checks/art/run.ts";
 import { runParts } from "../../../harness/checks/art/run.ts";
 import busyScreen from "../../../harness/plants/art/busy-screen.plant.ts";
+import dullScreen from "../../../harness/plants/art/dull-screen.plant.ts";
 import lostOutline from "../../../harness/plants/art/lost-outline.plant.ts";
 import screensCheck from "../../../harness/checks/art/screens.check.ts";
 import outlineCheck from "../../../harness/checks/art/outline.check.ts";
@@ -21,15 +22,17 @@ import { readBatch } from "./batch.ts";
 import { artCheck, defaultParts, readReferences, referencesFor } from "./check.ts";
 import { REPO } from "./game.ts";
 import { measureScreens } from "./pixels.ts";
-import { ACCEPTED_SCREENS, SHIP_WIDTHS, recordOutline, recordScreens, withAccepted } from "./record.ts";
+import { ACCEPTED_SCREENS, SHIP_WIDTHS, recordOutline, recordScreens, recordStyleScreens, withAccepted, withStyleScreens } from "./record.ts";
 import { referencesText } from "./references.ts";
-import type { OutlineLine, References, ScreenAnchors } from "./rules.ts";
-import { NO_MASK, outline, screens } from "./rules.ts";
+import type { OutlineLine, References, ScreenAnchors, StyleScreens } from "./rules.ts";
+import { NO_MASK, NO_STRONG_FLOOR, outline, screens } from "./rules.ts";
 
 const FIRST = referencesFor("four-dollars")!;
 const ANCHORS: ScreenAnchors = FIRST.accepted!.screens!;
 const LINE: OutlineLine = { what: "toy", method: "toy", dE: 10, median: 14.5, under: 0.146, figures: [] };
-const REFS: References = { ...FIRST, accepted: { ...FIRST.accepted!, screens: ANCHORS, outline: LINE } };
+/** A picked style's floor of strong colour for its screens: the first game's accepted three read 39.1% at the least. */
+const STRONG: StyleScreens = { what: "toy", method: "toy", files: [], strong: 0.391 };
+const REFS: References = { ...FIRST, picked: { ...FIRST.picked!, screens: STRONG }, accepted: { ...FIRST.accepted!, screens: ANCHORS, outline: LINE } };
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
 /** References with no composed screens' anchors and no outline line recorded. */
@@ -41,17 +44,34 @@ function withoutScreens(r: References): References {
 
 describe("the rules", () => {
   it("holds each screen to the accepted screens' least hues and their busiest figure band at the screen's own width", () => {
-    const ok = screens([{ file: "a.png", width: 1440, hues: 4.5, edgeBand: 0.1 }, { file: "b.png", width: 1024, hues: 4.0, edgeBand: 0.118 }], REFS);
+    const ok = screens([{ file: "a.png", width: 1440, hues: 4.5, edgeBand: 0.1, strong: 0.5 }, { file: "b.png", width: 1024, hues: 4.0, edgeBand: 0.118, strong: 0.5 }], REFS);
     expect(ok.state).toBe("pass");
     // 11.8% at 1024 wide is under the accepted screens' 12.06% read at 1024; held to the full width's 10.55% it would fail.
     expect(ok.printed.join("\n")).toMatch(/b\.png: 4\.00 hues, figure band 11\.8% at 1024 wide \(line 12\.1%\)/);
-    const bad = screens([{ file: "dull.png", width: 1440, hues: 2.4, edgeBand: 0.05 }, { file: "busy.png", width: 1440, hues: 4.5, edgeBand: 0.13 }, { file: "odd.png", width: 1366, hues: 4.5, edgeBand: 0.05 }], REFS);
+    const bad = screens([{ file: "dull.png", width: 1440, hues: 2.4, edgeBand: 0.05, strong: 0.5 }, { file: "busy.png", width: 1440, hues: 4.5, edgeBand: 0.13, strong: 0.5 }, { file: "odd.png", width: 1366, hues: 4.5, edgeBand: 0.05, strong: 0.5 }], REFS);
     expect(bad.state).toBe("fail");
     expect(bad.faults.map((f) => f.path)).toEqual(["dull.png", "busy.png", "odd.png"]);
     expect(bad.faults[1]!.message).toMatch(/over the accepted screens' 11\.2% at 1440 wide/);
     expect(bad.faults[2]!.message).toMatch(/only at 1024, 1280, 1440, 1920, 2560 wide: record them at 1366/);
-    expect(screens([{ file: "a.png", width: 1440, hues: 4.5, edgeBand: 0.1 }], withoutScreens(FIRST)).state).toBe("undecided");
+    expect(screens([{ file: "a.png", width: 1440, hues: 4.5, edgeBand: 0.1, strong: 0.5 }], withoutScreens(FIRST)).state).toBe("undecided");
     expect(screens([], REFS).state).toBe("not read");
+  });
+
+  // Regression (ask T6-screens-strong): the second game's round-4 draft muted its grounds to hold the hue count, and its
+  // built screens read 20.4% to 63.3% strong colour, its kept style's 71.0% to 90.0%; both passed on hues and the band.
+  it("holds each screen's strong colour to the picked style's own floor, the least of its kept screens", () => {
+    const at = (file: string, strong: number) => ({ file, width: 1024, hues: 4.3, edgeBand: 0.1, strong });
+    const delve: References = { ...REFS, picked: { ...REFS.picked!, style: "voxel", screens: { ...STRONG, strong: 0.71 } } };
+    const r = screens([at("built-4-run.png", 0.204), at("built-1-meadow-fight.png", 0.633), at("kept-run.png", 0.71)], delve);
+    expect(r.state).toBe("fail");
+    expect(r.faults.map((f) => f.path)).toEqual(["built-4-run.png", "built-1-meadow-fight.png"]);
+    expect(r.faults[0]!.message).toBe("strong colour 20.4% of the screen, under 71.0%, the least of the picked style's own kept screens (voxel)");
+    // Held only to the hues and the band, the half-dull screen passed: the defect.
+    const { screens: _floor, ...bare } = REFS.picked!;
+    const noFloor: References = { ...REFS, picked: bare };
+    const before = screens([at("built-1-meadow-fight.png", 0.633)], noFloor);
+    expect(before.state).toBe("undecided");
+    expect(before.line).toContain(NO_STRONG_FLOOR);
   });
 
   it("fails a figure that loses its outline, and a screen whose figures were not read", () => {
@@ -128,7 +148,9 @@ Image.new("RGB", (64, 64), (200, 30, 30)).save(d / "card.jab.png")
 
 // The screens the anchors were read on (the first game's accepted three), where they are on disk.
 const RUNS_NOIR = process.env["YARD_ART_RUNS"] ?? join(REPO, "art-runs/yard-noir");
-const HAVE_ACCEPTED = ACCEPTED_SCREENS.every((f) => existsSync(join(RUNS_NOIR, f)));
+/** A picture on disk, not the pointer Git LFS leaves in a checkout that has not pulled the art. */
+const pictured = (f: string): boolean => existsSync(f) && !readFileSync(f).subarray(0, 40).toString("latin1").startsWith("version https://git-lfs");
+const HAVE_ACCEPTED = ACCEPTED_SCREENS.every((f) => pictured(join(RUNS_NOIR, f)));
 /**
  * The style stage's own measure of the first game's three accepted screens (the second game's T6, round 2: its
  * measure_screens.py --anchors, written to its art run's style/packet/measure/anchors.json): each screen's sha256, the
@@ -213,9 +235,12 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
 `;
     const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, dir], { encoding: "utf8" });
     if (r.status !== 0) throw new Error(r.stderr);
-    // The first game's references with the outline line recorded on the quiet screens' lit figures, by the recorder.
+    // The first game's references with the outline line recorded on the quiet screens' lit figures, and the quiet
+    // screens as the picked style's own kept screens (their least strong colour its floor), by the recorder.
     const file = join(dir, "references.json");
-    writeFileSync(file, referencesText(withAccepted(FIRST, { outline: recordOutline(join(dir, "quiet", "screens"), "the painted lit figures", 1) }, "test")));
+    const quietDir = join(dir, "quiet", "screens");
+    const lined = withAccepted(FIRST, { outline: recordOutline(quietDir, "the painted lit figures", 1) }, "test");
+    writeFileSync(file, referencesText(withStyleScreens(lined, recordStyleScreens([quietDir], "the painted quiet screens", 1), "test")));
     refsAt = { file, shown: "test/references.json", from: "game" };
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -235,6 +260,16 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
     expect(v.faults?.find((f) => f.code === "art.screens")).toMatchObject({ path: "fight.1440x900.png", message: expect.stringMatching(/over the accepted screens' 11\.2% at 1440 wide/) });
   });
 
+  it("fail the quiet screens with their colour drawn down, art.screens' dull plant, on the style's floor of strong colour", async () => {
+    const planted = await dullScreen.make({} as never, ctx(quiet()) as Ctx);
+    const v: Verdict = await screensCheck.run(planted.game, planted.ctx);
+    expect(v.state).toBe("fail");
+    const dull = (v.faults ?? []).filter((f) => f.code === "art.screens" && /^strong colour /.test(f.message));
+    expect(dull.map((f) => f.path).sort()).toEqual(["fight.1024x768.png", "fight.1440x900.png", "fight.1920x1200.png"]);
+    expect(dull[0]!.message).toMatch(/under [0-9.]+%, the least of the picked style's own kept screens \(B\)/);
+    rmSync((planted.ctx as ArtCtx).art!.dir, { recursive: true, force: true });
+  });
+
   it("fail every figure printed in its ground's colour, art.outline's plant, naming each", async () => {
     const planted = await lostOutline.make({} as never, ctx(quiet()) as Ctx);
     const v: Verdict = await outlineCheck.run(planted.game, planted.ctx);
@@ -249,6 +284,12 @@ im.save(d / "busy" / "screens" / "fight.1440x900.png")
     writeFileSync(bare, referencesText(withoutScreens(FIRST)));
     const c = { ...ctx(quiet()), refs: { file: bare, shown: "test/bare.json", from: "game" as const } } as Ctx;
     expect((await screensCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --screens/);
+    // Accepted screens, and no floor of strong colour the picked style states for its own.
+    const noFloor = join(dir, "no-floor.json");
+    const { screens: _floor, ...unfloored } = REFS.picked!;
+    writeFileSync(noFloor, referencesText({ ...REFS, picked: unfloored }));
+    const f = { ...ctx(quiet()), refs: { file: noFloor, shown: "test/no-floor.json", from: "game" as const } } as Ctx;
+    expect((await screensCheck.run({} as never, f)).faults?.find((x) => x.code === "art.no-anchor")?.fix).toMatch(/record\.ts --style-screens/);
     expect((await outlineCheck.run({} as never, c)).faults?.find((f) => f.code === "art.no-anchor")?.fix).toMatch(/record\.ts --outline/);
   });
 

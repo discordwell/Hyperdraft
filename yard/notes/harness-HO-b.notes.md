@@ -51,3 +51,18 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
   reads its own folder with `pnpm yard art check <its folder> --game <id>`; after T6 a fail, fix: name the block.
   plantSource says the same when it has no art to change.
 - harness/test/art-hint.test.ts: red with the early return disabled (3 of 3), green with it.
+
+## Item 5: a composed screen's strong colour (done)
+- rules.ts: ScreenFacts.strong (screen.py's colour.saturated on the whole screen); References.picked.screens
+  (StyleScreens: the picked style's own kept screens, each strong share, their least). screens(): a screen under the
+  floor fails; with no floor recorded the reading is undecided (NO_STRONG_FLOOR), which runParts turns into
+  art.no-anchor with the fix `record.ts --style-screens`.
+- record.ts `--style-screens <screen|folder> ... --into <refs> --what <words>`; the first game's `record()` records
+  B's floor from its three accepted screens. tools/art/check/references/four-dollars.json gains picked.screens
+  (39.1%, read on the accepted three, real files from another checkout, read only).
+- Plant art.dull-screen (harness/plants/art/dull-screen.plant.ts): the game's own screens, colour drawn to 0.25.
+- Read only (copies in b/screens): delve kept voxel screens 71.0% to 90.0% (20 of 20 pass at their own floor
+  71.0%); delve draft-1 built and figure screens 14.5% to 65.2% (20 of 20 fail on strong colour alone; they pass
+  hues and band); the first game's accepted 39.1% to 45.4% (3 of 3 pass at 39.1%).
+- Red without the floor's fault line: 2 tests fail (the rule, the plant); green with it. screens.test.ts skips the
+  first game's own screens when only LFS pointers are on disk (2 tests failed in this checkout before for that).

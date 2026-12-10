@@ -51,8 +51,12 @@ export type References = {
     /** The near-black share, where it was measured: printed beside the hue band, deciding nothing. */
     readonly black?: Spread;
   };
-  /** The picked style's measure on its own cast (the vibrancy floor, L57): "I love the vibrancy of B". Null until a style is picked. */
-  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number } | null;
+  /**
+   * The picked style's measure on its own cast (the vibrancy floor, L57): "I love the vibrancy of B". Null until a style
+   * is picked. `screens`: the style's own floor of strong colour on a composed screen, the least share of its kept
+   * screens (record.ts `--style-screens`).
+   */
+  readonly picked: { readonly style: string; readonly batch: string; readonly n: number; readonly saturated: { readonly mean: number; readonly se: number; readonly floor: number }; readonly chroma: number; readonly redOrange: number; readonly screens?: StyleScreens } | null;
   /**
    * The screens the owner accepted, as the busyness anchor (L57): each plate's edge share in the figure band; the
    * composed screens themselves, measured whole (`screens`); and the outline line of figures on composed screens
@@ -85,6 +89,21 @@ export type ScreenAnchors = {
   readonly hues: number;
   /** The busiest accepted screen's figure band at each width: a composed screen read at that width is at most it. */
   readonly edgeBandAt: Readonly<Record<string, number>>;
+};
+
+/**
+ * The picked style's floor of strong colour on a composed screen (ask T6-screens-strong): each of the style's own kept
+ * composed screens measured whole by screen.py, the share of its area in strong colour (measure.py's `saturated`), and
+ * their least. The owner judges whole screens (L57: "I love the vibrancy"), and a screen whose grounds are muted to hold
+ * the hue count is half dull while its cast passes the cast's floor.
+ */
+export type StyleScreens = {
+  readonly what: string;
+  /** screen.py and measure.py's hash when these were measured (pixels.ts `screenMethod`). */
+  readonly method: string;
+  readonly files: readonly { readonly file: string; readonly sha256: string; readonly strong: number }[];
+  /** The least share of strong colour of the style's kept screens: a composed screen holds at least as much. */
+  readonly strong: number;
 };
 
 /**
@@ -247,15 +266,20 @@ export function busyness(plates: readonly { readonly file: string; readonly edge
   };
 }
 
-/** What the screens part reads of one composed screen. */
-export type ScreenFacts = { readonly file: string; readonly width: number; readonly hues: number; readonly edgeBand: number };
+/** What the screens part reads of one composed screen: its width, its hues, its figure band, its share of strong colour. */
+export type ScreenFacts = { readonly file: string; readonly width: number; readonly hues: number; readonly edgeBand: number; readonly strong: number };
+
+/** The screens line's words when the picked style records no floor of strong colour for its screens. */
+export const NO_STRONG_FLOOR = "records no floor of strong colour for its composed screens";
 
 /**
  * Composed screens (L57, "judged on a composed game screen"; L58; T6-screens, T6-widths): each screen, measured whole,
  * holds at least as many hues as the least of the screens the owner accepted, and its figure band is at most as busy
- * as their busiest, read at the screen's own width. A screen read at a width the references hold no reading for fails:
- * a narrower screen read against the full-width line would read busier than it is, and a wider one would pass easier.
- * Before the references record accepted screens the reading is undecided.
+ * as their busiest, read at the screen's own width, and the share of its area in strong colour is at least the picked
+ * style's own floor for its screens (`picked.screens`, the least of its kept screens: no number of the harness's). A
+ * screen read at a width the references hold no reading for fails: a narrower screen read against the full-width line
+ * would read busier than it is, and a wider one would pass easier. Before the references record accepted screens, or a
+ * picked style's floor of strong colour for its screens, the reading is undecided.
  */
 export function screens(shots: readonly ScreenFacts[], refs: References): Reading {
   if (shots.length === 0) return notRead("screens: no composed screens in the batch");
@@ -268,6 +292,15 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
       printed: [],
       faults: [],
     };
+  const floor = refs.picked?.screens;
+  if (floor === undefined)
+    return {
+      state: "undecided",
+      examined: shots.length,
+      line: `screens: ${shots.length} composed screens, strong colour ${pct(Math.min(...shots.map((s) => s.strong)))} at the least; no line: ${refs.game}'s ${refs.picked === null ? "references record no picked style, so the style " : `picked style (${refs.picked.style}) `}${NO_STRONG_FLOOR} (record.ts --style-screens): undecided`,
+      printed: shots.map((s) => `${s.file}: strong colour ${pct(s.strong)}`),
+      faults: [],
+    };
   const faults: { path: string; message: string }[] = [];
   const printed: string[] = [];
   for (const s of shots) {
@@ -275,7 +308,8 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
     if (s.hues < a.hues) faults.push({ path: s.file, message: `holds ${s.hues.toFixed(2)} hues, under the accepted screens' least ${a.hues.toFixed(2)}` });
     if (at === undefined) faults.push({ path: s.file, message: `is read at ${s.width} wide, and the references hold the accepted screens' figure band only at ${a.widths.join(", ")} wide: record them at ${s.width} (record.ts --screens --widths)` });
     else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide` });
-    printed.push(`${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide${at === undefined ? "" : ` (line ${pct(at)})`}`);
+    if (s.strong < floor.strong) faults.push({ path: s.file, message: `strong colour ${pct(s.strong)} of the screen, under ${pct(floor.strong)}, the least of the picked style's own kept screens (${refs.picked!.style})` });
+    printed.push(`${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide${at === undefined ? "" : ` (line ${pct(at)})`}, strong colour ${pct(s.strong)}`);
   }
   const state: ReadingState = faults.length === 0 ? "pass" : "fail";
   const widths = [...new Set(shots.map((s) => s.width))].sort((x, y) => y - x);
@@ -283,7 +317,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
     state,
     examined: shots.length,
     value: Math.min(...shots.map((s) => s.hues)),
-    line: `screens: ${shots.length} composed screens, hues at least ${a.hues.toFixed(2)} (the least of the accepted screens), figure band at most their busiest at the same width (${widths.map((w) => `${w} wide ${a.edgeBandAt[String(w)] === undefined ? "none recorded" : pct(a.edgeBandAt[String(w)]!)}`).join(", ")}); ${new Set(faults.map((f) => f.path)).size} of ${shots.length} out: ${state}`,
+    line: `screens: ${shots.length} composed screens, hues at least ${a.hues.toFixed(2)} (the least of the accepted screens), figure band at most their busiest at the same width (${widths.map((w) => `${w} wide ${a.edgeBandAt[String(w)] === undefined ? "none recorded" : pct(a.edgeBandAt[String(w)]!)}`).join(", ")}), strong colour at least ${pct(floor.strong)} (the picked style's own kept screens); ${new Set(faults.map((f) => f.path)).size} of ${shots.length} out: ${state}`,
     printed,
     faults,
   };

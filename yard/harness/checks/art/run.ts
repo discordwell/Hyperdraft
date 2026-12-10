@@ -191,15 +191,24 @@ export async function runParts(checkId: string, parts: readonly Part[], rows: Re
   // The same for the composed screens' anchors and the outline line: every stage the screen checks gate (T7, G1, G3,
   // F1) comes after the style stage, which records them (T6-screens, T6-outline). Undecided, the band would be listed
   // and the stage would end with its screens never held to a line.
+  // The screens' floor of strong colour is the picked style's own (ask T6-screens-strong): its kept screens' least.
+  const { NO_STRONG_FLOOR } = await import("../../../tools/art/check/rules.ts");
   const noLine: Fault[] = readings
     .filter(([p, r]) => (p === "screens" || p === "outline") && r.state === "undecided")
-    .map(([p, r]) => ({
-      code: "art.no-anchor",
-      path: at.shown,
-      message: `${r.line}: the references the manifest names record no ${p === "screens" ? "accepted composed screens" : "outline line"}, so the screens were held to nothing (${refsLine(at)})`,
-      row: rows[p] ?? null,
-      fix: p === "screens" ? "record the accepted composed screens into the game's references: node tools/art/check/record.ts --screens <file> ... --into <references> --what <words> (a game with none of its own carries the first game's three)" : "record the outline line from the picked style's composed screens and their masks: node tools/art/check/record.ts --outline <screens folder> --into <references> --what <words>",
-    }));
+    .map(([p, r]) => {
+      const strong = p === "screens" && r.line.includes(NO_STRONG_FLOOR);
+      return {
+        code: "art.no-anchor",
+        path: at.shown,
+        message: strong ? `${r.line}: the screens' strong colour was held to nothing (${refsLine(at)})` : `${r.line}: the references the manifest names record no ${p === "screens" ? "accepted composed screens" : "outline line"}, so the screens were held to nothing (${refsLine(at)})`,
+        row: rows[p] ?? null,
+        fix: strong
+          ? "record the picked style's own floor of strong colour from its kept composed screens: node tools/art/check/record.ts --style-screens <art run>/style/<kept style>/screens --into <references> --what <words>"
+          : p === "screens"
+            ? "record the accepted composed screens into the game's references: node tools/art/check/record.ts --screens <file> ... --into <references> --what <words> (a game with none of its own carries the first game's three)"
+            : "record the outline line from the picked style's composed screens and their masks: node tools/art/check/record.ts --outline <screens folder> --into <references> --what <words>",
+      };
+    });
   // A part held to a line the game's references do not hold yet (no accepted screens) is undecided, never a pass: its
   // line says why.
   const state: VerdictState = unreadable.length + unnamed.length + empty.length + noPick.length + noLine.length > 0 || readings.some(([, r]) => r.state === "fail") ? "fail" : readings.some(([, r]) => r.state === "undecided") || readings.every(([, r]) => r.state === "not read") ? "undecided" : "pass";
