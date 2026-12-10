@@ -9,9 +9,9 @@ const plant: Plant = {
   rows: ["L80"],
   what: "a reader's file cites R9999, a row its References table lacks",
   async make(game, ctx) {
-    const dir = await plantedCopy(ctx, "unresolved");
-    plantAfterTitle(firstReader(dir), "Every such game ends in a cage [read R9999].");
-    const planted: ResearchCtx = { ...ctx, research: { dir } };
+    const research = await plantedCopy(ctx, "unresolved");
+    plantAfterTitle(firstReader(research.dir!), "Every such game ends in a cage [read R9999].");
+    const planted: ResearchCtx = { ...ctx, research };
     return { game, ctx: planted };
   },
 };

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """List every untagged block, every citation that does not resolve and every address in a game's research files.
 
-  python3 yard/tools/research/tags.py --dir docs/yard/<game>/research [FILE.md ...] [--json]
+  python3 yard/tools/research/tags.py --dir docs/yard/<game>/research [FILE.md ...] [--json] [--repo DIR]
 
 With no FILE, it reads research.md and every reader file research.md's table of short names and files names (the
 game's reader map, readers.py `map_of`). A FILE is read by the map of the folder --dir names, or, without --dir, of
-the folder the file is in.
+the folder the file is in. --repo names the repository a path-form citation is read in, for a copy of a research
+folder made outside it (a plant's); by default it is the repository the folder is in.
 
 research.md is read in its numbered sections (## 1. to the last). Any other file is read whole, except its
 References, Not reached and "Belongs to one work" sections and fenced code. A block (a bullet, a paragraph, a table
@@ -41,10 +42,10 @@ from pathlib import Path
 from readers import RESEARCH, Folder, Map, addresses, blocks, citations, map_of, scope_reader, scope_research, untagged_tail
 
 
-def findings(path: Path, m: Map, counts: dict[str, int] | None = None) -> list[tuple[int, str, str]]:
+def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Path | None = None) -> list[tuple[int, str, str]]:
     """(line, kind, what) for one file, in line order. `counts` gathers its blocks and citations."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    folder = Folder(path.parent, m)
+    folder = Folder(path.parent, m, repo)
     scope = scope_research if path.name == RESEARCH else scope_reader
     out = []
     for b in blocks(lines, scope):
@@ -67,6 +68,7 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="tags.py", description=__doc__.split("\n\n")[0])
     p.add_argument("--dir", type=Path)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--repo", type=Path)
     p.add_argument("files", nargs="*", type=Path)
     args = p.parse_args(argv)
     if not args.files and args.dir is None:
@@ -94,7 +96,7 @@ def main(argv: list[str]) -> int:
             print(f"tags.py: no such file: {path}", file=sys.stderr)
             return 2
         m = map_of(args.dir if args.dir is not None else path.parent)
-        for line, kind, what in findings(path, m, counts):
+        for line, kind, what in findings(path, m, counts, args.repo):
             listed.append({"file": str(path), "line": line, "kind": kind, "what": what})
     listed += [{"file": f, "line": 0, "kind": "missing", "what": "a reader file research.md names"} for f in missing]
     if args.json:

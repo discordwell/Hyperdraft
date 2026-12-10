@@ -26,3 +26,10 @@ Branch yard-hl-a, base add76bcef (trunk record commits over 9bd537b63).
 4. T1-refs: record step at T1's gate in the lane, committed with the round.
 5. Lane deps: install where lanes are made and moved; `yard stage lanes --install` repairs.
 6. Stop page: open asks to the owner are questions.
+- Done 1 and 2 (commit 19ccb4082 and the next): yard/tools/research (37+1 tests), research.tags/names/entries checks,
+  plants, fixture. Shown on the words lane read-only (scratchpad demo-tags.ts, demo-lists.ts): research.tags passes
+  beast's research as it stands (9 files, 1378 blocks, 1436 citations, nothing listed; 41 refs, 243 pictures, 0 failed);
+  each plant fails with exactly its one fault. A plant's copy outside the repo lost its path citations: tags.py --repo.
+  The names and entries checks pass beast's words (113 runs, the scaffold pack) and fail planted MrBeast, Beast Games,
+  Feastables, SCP-173 (both lists), SCP-999/096 unsettled, SCP-9999 not in the file; "the Beast" passes.
+- Next: item 3, the ledger (yard note writes a row; intake's census holders; Check.gameRows already in).

@@ -27,7 +27,7 @@ import { LIMITS } from "../../targets.ts";
 import type { Check, Ctx, Fault, Verdict } from "../types.ts";
 
 /** A planted research folder or planted words, given by a plant or a test in place of the game's own. */
-export type ResearchCtx = Ctx & { readonly research?: { readonly dir?: string; readonly words?: readonly Item[] } };
+export type ResearchCtx = Ctx & { readonly research?: { readonly dir?: string; readonly repo?: string; readonly words?: readonly Item[] } };
 
 /** One run of a game's words: where it is (a file and line, from the repository's root) and its text. */
 export type Item = { readonly where: string; readonly text: string };
@@ -87,7 +87,8 @@ export async function tagsVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): 
   if ("none" in at) return failed(check, ctx, "research.no-folder", ctx.gameId, at.none, "name the game's documents folder in its game.json");
   const dir = at.dir;
   if (!existsSync(join(dir, "research.md"))) return failed(check, ctx, "research.no-research", shown(ctx, dir), `${shown(ctx, dir)} holds no research.md`, "join the readers' files into research.md, with its table of short names and files");
-  const t = tool("tags.py", ["--dir", dir, "--json"]);
+  const repo = (ctx as ResearchCtx).research?.repo;
+  const t = tool("tags.py", ["--dir", dir, "--json", ...(repo === undefined ? [] : ["--repo", repo])]);
   if (t.code === 2 || t.out.trim() === "") return failed(check, ctx, "research.tags-did-not-run", "yard/tools/research/tags.py", `tags.py did not run: ${(t.err || t.out).trim().split("\n").slice(-2).join(" ")}`);
   const out = JSON.parse(t.out) as TagsOut;
   const row = check.rows[0] ?? null;
@@ -257,13 +258,16 @@ export async function listVerdict(which: keyof typeof LISTS, check: Pick<Check, 
 /** The clean research folder the plants and tests start from when the game has none of its own. */
 export const FIXTURE = resolve(import.meta.dirname, "../../plants/research/fixture");
 
-/** A copy of the game's research folder (or the fixture, for a game with none), to plant a fault in. */
-export async function plantedCopy(ctx: Ctx, name: string): Promise<string> {
+/**
+ * A copy of the game's research folder (or the fixture, for a game with none), to plant a fault in, as the research
+ * context that reads it: the copy is outside the repository, so its path-form citations are read in the game's.
+ */
+export async function plantedCopy(ctx: Ctx, name: string): Promise<NonNullable<ResearchCtx["research"]>> {
   const at = await researchDir(ctx);
-  const from = "dir" in at && existsSync(join(at.dir, "research.md")) ? at.dir : FIXTURE;
+  const own = "dir" in at && existsSync(join(at.dir, "research.md"));
   const to = join(mkdtempSync(join(tmpdir(), `yard-plant-${name}-`)), "research");
-  cpSync(from, to, { recursive: true, filter: (src) => !src.includes("__pycache__") });
-  return to;
+  cpSync(own ? at.dir : FIXTURE, to, { recursive: true, filter: (src) => !src.includes("__pycache__") });
+  return own ? { dir: to, repo: repoOf(ctx) } : { dir: to };
 }
 
 /** The first reader file research.md's table names, in a planted copy. */

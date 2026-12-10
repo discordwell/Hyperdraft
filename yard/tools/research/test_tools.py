@@ -330,6 +330,17 @@ class Tags(unittest.TestCase):
         self.f.edit("research.md", "deckbuilders.md R3]", "deckbuilders.md R4]")
         self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: docs/yard/other/research/deckbuilders.md R4"])
 
+    def test_a_copy_outside_its_repository_reads_path_citations_in_the_one_named(self) -> None:
+        # A plant copies a game's research folder to a temporary folder: its path-form citations are read in the
+        # game's repository, named by --repo.
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        copy = Path(outside.name) / "research"
+        shutil.copytree(self.f.root, copy)
+        cmd = ["tags.py", "--dir", str(copy), str(copy / "research.md")]
+        self.assertEqual(kinds(run(*cmd)), ["unresolved: docs/yard/other/research/deckbuilders.md R3"])
+        self.assertEqual(run(*cmd, "--repo", str(self.f.top)).stdout, "")
+
     def test_an_address_is_listed_wherever_it_is(self) -> None:
         # A host in a References row, a "www." in a code span, a "://" in fenced code, a host in prose; file names and
         # abbreviations are not addresses.

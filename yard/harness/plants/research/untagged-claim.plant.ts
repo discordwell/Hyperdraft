@@ -9,9 +9,9 @@ const plant: Plant = {
   rows: ["L80"],
   what: "a reader's file holds a claim with no tag: \"Nine of ten such games end in a cage.\"",
   async make(game, ctx) {
-    const dir = await plantedCopy(ctx, "untagged");
-    plantAfterTitle(firstReader(dir), "Nine of ten such games end in a cage.");
-    const planted: ResearchCtx = { ...ctx, research: { dir } };
+    const research = await plantedCopy(ctx, "untagged");
+    plantAfterTitle(firstReader(research.dir!), "Nine of ten such games end in a cage.");
+    const planted: ResearchCtx = { ...ctx, research };
     return { game, ctx: planted };
   },
 };

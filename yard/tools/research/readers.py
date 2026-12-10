@@ -460,10 +460,11 @@ def repository_root(start: Path) -> Path | None:
 class Folder:
     """A research folder, and the References tables its files cite, read once each."""
 
-    def __init__(self, root: Path, m: Map):
+    def __init__(self, root: Path, m: Map, repository: Path | None = None):
         self.root = root
         self.map = m
-        self.repository = repository_root(root)
+        # A copy of a folder outside its repository (a plant's) names the repository its path citations are read in.
+        self.repository = repository if repository is not None else repository_root(root)
 
     @cache
     def ids(self, path: Path) -> frozenset[str]:

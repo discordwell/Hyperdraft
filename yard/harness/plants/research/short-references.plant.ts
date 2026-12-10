@@ -12,12 +12,12 @@ const plant: Plant = {
   rows: ["L32"],
   what: "the measured references are one fewer than the research stage measures",
   async make(game, ctx) {
-    const dir = await plantedCopy(ctx, "short");
-    const file = join(dir, "references", "references.json");
+    const research = await plantedCopy(ctx, "short");
+    const file = join(research.dir!, "references", "references.json");
     const m = JSON.parse(readFileSync(file, "utf8")) as { refs: unknown[]; summary?: Record<string, unknown> };
     const refs = m.refs.slice(0, LIMITS["research.references"].value - 1);
     writeFileSync(file, `${JSON.stringify({ ...m, refs, summary: { ...(m.summary ?? {}), n: refs.length } }, null, 1)}\n`);
-    const planted: ResearchCtx = { ...ctx, research: { dir } };
+    const planted: ResearchCtx = { ...ctx, research };
     return { game, ctx: planted };
   },
 };
