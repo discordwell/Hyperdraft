@@ -48,9 +48,9 @@ export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; r
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
 
 /** A scene at 1440 by 900 (scaled by `width`), the floor at 590, a hero and the cast facing it from the right. */
-export function scene(cast: readonly Cast[], o: { readonly width?: number; readonly hero?: boolean; readonly acting?: FigureId | null; readonly backdrop?: string } = {}): StageScene {
+export function scene(cast: readonly Cast[], o: { readonly width?: number; readonly hero?: boolean; readonly heroAs?: Cast; readonly acting?: FigureId | null; readonly backdrop?: string } = {}): StageScene {
   const k = (o.width ?? 1440) / 1440;
-  const all = o.hero === false ? cast : [HERO, ...cast];
+  const all = o.hero === false ? cast : [o.heroAs ?? HERO, ...cast];
   return {
     rect: { x: 0, y: 0, w: 1440 * k, h: 900 * k },
     backdrop: o.backdrop ?? "blocks",
@@ -80,6 +80,10 @@ export type FxEvent =
   /** A number that changes with the cue before it, which nothing on the stage shows. */
   | { readonly e: "hp"; readonly who: FigureId; readonly hp: number }
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
+  /** A killing blow: the hit and the fall on one cue, so the fall lands on the blow's frame. */
+  | { readonly e: "kill"; readonly who: FigureId; readonly amount: number }
+  /** The fight is won: the picture changes. */
+  | { readonly e: "won" }
   | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
@@ -101,6 +105,7 @@ export function fold(v: FxView, e: FxEvent): FxView {
     case "hp":
       return { ...v, hp: { ...v.hp, [e.who]: e.hp } };
     case "fall":
+    case "kill":
       return { ...v, gone: [...v.gone, e.who] };
     case "enter":
       return { ...v, hp: { ...v.hp, [e.who]: 20 }, gone: v.gone.filter((g) => g !== e.who) };
@@ -130,6 +135,13 @@ export const fixtureCues: CueTable<FxShape> = {
         return [];
       case "fall":
         return [{ beat: "defeat", who: e.who, how: e.how, weight: w(e.who) }];
+      case "kill":
+        return [
+          { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null },
+          { beat: "defeat", who: e.who, how: "fall", weight: w(e.who) },
+        ];
+      case "won":
+        return [{ beat: "cut" }];
       case "enter":
         return [{ beat: "arrive", who: e.who, from: e.from }];
       case "brace":
@@ -155,7 +167,7 @@ export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; re
 }
 
 /** The scene a fixture view draws: the cast minus who is gone. */
-export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number } = {}): StageScene {
+export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number; readonly heroAs?: Cast } = {}): StageScene {
   const s = scene(
     cast.filter((c) => !v.gone.includes(c.id)),
     { ...o, acting: v.turn ?? "hero" },

@@ -95,7 +95,12 @@ const A = args || {}
 if (!A.stage || !A.briefs || !A.worker || !A.agents) throw new Error('a YARD shape needs the launch line\'s args: stage, briefs, worker and agents (pnpm yard advance prints them)')
 const STR = { type: 'string' }
 const STRS = { type: 'array', items: STR }
-const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: { what: STR, worst: { type: 'number' }, ask: STRS } } }
+// An item left open says what else it waits on by two fields, never by its words: `ask`, the ids of filed asks only
+// another lane or the harness can answer; `band`, the id of a band check whose own fault it is. Both empty: the lane's
+// own. Both are required in `open`, so a fixer cannot leave them to be read from the words (harness/run/state.ts).
+const ITEM = { what: STR, worst: { type: 'number' }, ask: STRS, band: STR }
+const ITEMS = { type: 'array', items: { type: 'object', required: ['what', 'worst'], properties: ITEM } }
+const OPEN = { type: 'array', items: { type: 'object', required: ['what', 'worst', 'ask', 'band'], properties: ITEM } }
 const RESULT = {
   type: 'object',
   required: ['report', 'late_notes', 'found', 'open', 'left'],
@@ -103,7 +108,7 @@ const RESULT = {
     report: STR,
     late_notes: { type: 'array', items: { type: 'object', required: ['id', 'status', 'how'], properties: { id: STR, status: { type: 'string', enum: ['taken', 'not mine'] }, how: STR } } },
     found: ITEMS,
-    open: ITEMS,
+    open: OPEN,
     left: STRS,
     units: { type: 'array', items: { type: 'object', required: ['name', 'paths'], properties: { name: STR, paths: STRS } } },
     tests: STRS,

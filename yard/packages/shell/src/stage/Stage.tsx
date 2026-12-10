@@ -50,6 +50,8 @@ export function Stage(props: StageProps) {
       app.current = a;
       // How far each blow must travel from where the figures stand, so the replay times an attack by it.
       p.replay.setReach((who, at) => a.reachMs(who, at));
+      // How long each figure's going runs, so a cut waits until the felled have gone.
+      p.replay.setGoing((who, how, kill) => a.goingMs(who, how, kill));
       const l = latest.current;
       a.layout(l.scene.rect.w, l.scene.rect.h, sized.current.resolution, l.scene);
       unsubscribe = p.replay.subscribe((d) => a.onCue(d));
@@ -64,6 +66,7 @@ export function Stage(props: StageProps) {
       app.current?.destroy();
       app.current = null;
       p.replay.setReach(null);
+      p.replay.setGoing(null);
       latest.current.onApi(null);
     };
     // The app lives as long as the stage; sizes and scenes go through layout below.

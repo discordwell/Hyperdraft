@@ -1,0 +1,441 @@
+// Delve's facts and frames (packages/shell/src/game.ts `FactsTable`, `FrameSource`; the contract is shape.tsx).
+//
+// The facts say what a page shows that the DOM does not: the words at rest each kind of page may hold (the fight's is
+// the owner's, never the game's), every number the screen draws by the field its `data-value-of` names, the card zones
+// in reach, and who the fight's picture shows doing what.
+//
+// The frames are states the graphics loop draws before anyone plays. Each is played through the client's engine by its
+// own keys: a lay, a lift, a Work, a reward taken. A moment starts from a new run, or from a new run put into one of
+// the pack's fights by core's `startEncounter`, as the client template does for every encounter. The run of the
+// mechanic's first worked example (docs/yard/delve/mechanic/synthesis.md 9.1) carries most of them. A moment the script
+// cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
+
+import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
+import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
+import { INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { game } from "../content/index.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
+import { courseTuning } from "../mechanics/course/tuning.ts";
+import { engine } from "./engine.tsx";
+import { figuresOf } from "./table.tsx";
+import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
+import { HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+
+/** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
+export const PRESS_TAG = "press";
+
+// ---- the facts ---------------------------------------------------------------------------------------------------------
+
+/** The metals ore is kept in: each place's seam metal, as a tier (course tuning `seamMetal`). */
+const METALS: readonly number[] = [...new Set(courseTuning(game).seamMetal)];
+
+/** The course's view on a fight's screen (the course module's `observe`), whether or not the fight waits on the row. */
+const courseOn = (o: DelveObs): CourseView | null => (o.turn?.course ?? (o.inner.screen.view === "encounter" ? ((o.inner.screen.mech?.["course"] ?? null) as CourseView | null) : null));
+
+export const facts: FactsTable<Shape> = {
+  // The game has no rest and no service. The title holds the manifest's title and hook (19 words) and its three
+  // controls; the new-run page the shell's words and its notice about recording.
+  budgets: { title: 24, newRun: 30, run: 24, reward: 30, ending: 20 },
+  truth: (o) => {
+    const run = o.inner.run;
+    const t: Record<string, number> = {
+      [valueField.hp(HERO)]: run.hp,
+      [valueField.maxHp(HERO)]: run.maxHp,
+      [VALUE.gold]: run.gold,
+      [VALUE.deck]: run.deck.length,
+    };
+    for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
+    const e = o.inner.screen;
+    if (e.view === "encounter") {
+      Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.unseenCount, [VALUE.discard]: e.discard.length });
+      for (const x of e.enemies) Object.assign(t, { [valueField.hp(foeFigure(x.uid))]: x.hp, [valueField.maxHp(foeFigure(x.uid))]: x.maxHp, [valueField.block(foeFigure(x.uid))]: x.block });
+    }
+    const course = courseOn(o);
+    if (course !== null) {
+      t[VALUE.seam] = course.seam.ore;
+      t[VALUE.dug] = course.dug + course.loose;
+      for (const b of course.blocks) {
+        if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
+        if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;
+      }
+    }
+    const turn = o.turn;
+    if (turn === null) return t;
+    // A block's fires in the Work as laid: the tier of its last, and how many.
+    for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
+    Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
+    for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
+    for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
+    // An arrival told and waiting past the light, by its place in the noise's list (from 0).
+    turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));
+    return t;
+  },
+  reach: ["hand"],
+  // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
+  // `figuresOf`; T7 r4 fixer, 2026-12-09, LN37 (1)).
+  figures: (o) => figuresOf(o.inner),
+  // No card of the game opens a choice from the hand.
+  pending: () => null,
+  // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not
+  // in the fight; it is named as its kind, as the foes are, so it is not listed as standing by.
+  staging: (o) => (o.inner.screen.view !== "encounter" ? null : { actor: o.inner.words?.hero ?? "Wren", on: [...new Set(o.inner.screen.enemies.map((x) => x.name))], by: [] }),
+};
+
+// ---- the frames: how a moment is reached ---------------------------------------------------------------------------
+
+/**
+ * The run of the mechanic's first worked example (synthesis 9.1: Wolves at the Fold with the bare starter, Regular,
+ * this seed). Its first hand is the Drystone Wall, the Cairn, Drive Home, two Picks and the Mattock. Every frame's run
+ * is on it.
+ */
+export const EXAMPLE_SEED = 1000290;
+
+/** A step the script asked for and the engine refused, or a moment the play never reached. */
+class Missed extends Error {}
+
+type S = DelveState;
+
+/** The state after one key; a refusal is a missed moment, with the engine's words. */
+function press(s: S, key: ActionKey): S {
+  const r = engine.step(s, key);
+  if (!r.ok) throw new Missed(`${key} refused: ${r.reason}`);
+  return r.state;
+}
+
+/** The state after one key, and its log. */
+function pressed(s: S, key: ActionKey): { readonly s: S; readonly log: Log<DelveEvent> } {
+  const r = engine.step(s, key);
+  if (!r.ok) throw new Missed(`${key} refused: ${r.reason}`);
+  return { s: r.state, log: r.log };
+}
+
+/** Whether a step's log holds the course's or the noise's event `ev`. */
+function heard(log: Log<DelveEvent>, ev: string): boolean {
+  return log.some((x) => ("children" in x ? heard(x.children, ev) : x.e === "mech" && (x as { readonly ev?: string }).ev === ev));
+}
+
+/** The hand of a fight waiting on its row, cards laid included; empty off a fight. */
+function handOf(s: S) {
+  const e = engine.observe(s).inner.screen;
+  return e.view === "encounter" ? e.hand : [];
+}
+
+/** A card of the hand by its name, not laid yet. */
+function cardNamed(s: S, name: string): number {
+  const laid = new Set(s.row.map((l) => l.uid));
+  const c = handOf(s).find((h) => h.name === name && !laid.has(h.uid));
+  if (c === undefined) throw new Missed(`no ${name} in the hand`);
+  return c.uid;
+}
+
+/** Lays the hand's card of that name on block `at` (from 0). */
+const lay = (s: S, name: string, at: number): S => press(s, KEY.lay(cardNamed(s, name), at));
+
+/** The course's view of a fight waiting on its row, or null. */
+const courseOf = (s: S): CourseView | null => engine.observe(s).turn?.course ?? null;
+
+/**
+ * Lays the hand on the course greedily, block by block from the left: on each block, the first card in the hand (hits
+ * before the rest) the course takes there. A row a player might lay, with the forecast's every part on it.
+ */
+function fill(s: S): S {
+  for (;;) {
+    const turn = engine.observe(s).turn;
+    if (turn === null) return s;
+    const laid = new Set(s.row.map((l) => l.uid));
+    const hand = handOf(s).filter((h) => !laid.has(h.uid));
+    const order = [...hand.filter((h) => h.type === "attack"), ...hand.filter((h) => h.type !== "attack")];
+    let next: ActionKey | null = null;
+    for (let at = 0; at < turn.course.len && next === null; at++)
+      for (const h of order) {
+        const spot = turn.spots[h.uid]?.[at];
+        if (spot !== undefined && "key" in spot) {
+          next = spot.key;
+          break;
+        }
+      }
+    if (next === null) return s;
+    s = press(s, next);
+  }
+}
+
+const inFight = (s: S): boolean => s.inner.screen.screen === "encounter";
+
+/** The key of the first legal action of the pack's of that kind (`takeCard`, the forge's `mech`). */
+function innerKey(s: S, t: string): ActionKey {
+  const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
+  if (l === undefined) throw new Missed(`no ${t} is offered`);
+  return l.key;
+}
+
+/** Works rows laid by `fill` until the fight is over, at most `turns` Works. */
+function fightOut(s: S, turns: number): S {
+  for (let i = 0; i < turns && inFight(s); i++) s = press(fill(s), KEY.work);
+  if (inFight(s)) throw new Missed(`the fight still stands after ${turns} Works`);
+  return s;
+}
+
+/** The game a run plays: the pack, or the pack under the run's variant. */
+const played = (inner: GameState): Game => gameForRun(game, inner.run);
+
+/** A new run's setup: the example's seed, Regular unless asked, under the variant the page plays. */
+type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[] };
+
+/**
+ * A new run put into one of the pack's fights, its first turn: core's `newRun` (the engine's own `newRun` holds the
+ * same state, with an empty row) with the run's act set to the fight's, then core's `startEncounter`, as the run layer
+ * enters a fight. `deck` replaces the starter, each card at the starter's tier (core's `deck` override for examples).
+ */
+function enter(c: CaseDef, setup: Setup): S {
+  const tier = game.content.tuning.starterTier ?? 0;
+  const inner = newRun(game, {
+    seed: seed(EXAMPLE_SEED),
+    difficulty: setup.difficulty ?? "regular",
+    ...(setup.variant === null ? {} : { tuning: setup.variant }),
+    ...(setup.deck === undefined ? {} : { deck: setup.deck.map((card) => ({ card, upgraded: false, tier })) }),
+  });
+  inner.run.act = c.act;
+  startEncounter({ game: played(inner), state: inner, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
+  if (inner.screen.screen !== "encounter" || inner.screen.enc.outcome !== null) throw new Missed(`${c.id} ends as it starts`);
+  return { inner, row: [] };
+}
+
+/** One of the pack's fights by its number in the simulation (`delve_fight_<n>`, content/fights.ts). */
+function fight(n: number): CaseDef {
+  const c = Object.values(game.content.cases).find((x) => x.id === `delve_fight_${n}`);
+  if (c === undefined) throw new Missed(`the pack has no fight ${n}`);
+  return c;
+}
+
+const kinds = (...k: readonly KindKey[]): CardId[] => k.map(kindId);
+
+/** The page kind a state opens on (page.ts PageKind), as a tag. */
+function pageTag(s: S): string {
+  switch (s.inner.screen.screen) {
+    case "encounter":
+      return "page:fight";
+    case "board":
+      return "page:run";
+    case "reward":
+      return "page:reward";
+    case "over":
+      return "page:ending";
+    default:
+      return "page:service";
+  }
+}
+
+/** A fight's encounter and its act (`case:<id>`, `act:<n>`); none off a fight. */
+function caseTags(s: S): readonly string[] {
+  if (s.inner.screen.screen !== "encounter") return [];
+  const id = s.inner.screen.enc.caseId;
+  return [encounterTag(id), `act:${game.content.cases[id]?.act ?? s.inner.run.act}`];
+}
+
+// ---- the frames: what is drawn -------------------------------------------------------------------------------------
+
+/** The scripted frames under a variant, and each moment the script missed, with why. */
+export function script(variant: string | null = null): { readonly frames: readonly FrameRecord[]; readonly missed: readonly string[] } {
+  const out: FrameRecord[] = [
+    { id: "title", tags: [], save: null },
+    { id: "title-settings", tags: ["drawer:settings"], save: null },
+    { id: "new-run", tags: ["page:newRun"], save: null },
+  ];
+  const missed: string[] = [];
+  const push = (id: string, s: S, tags: readonly string[] = []) => out.push({ id, tags: [pageTag(s), ...caseTags(s), ...tags], save: s });
+  /** One moment, or its reason in `missed`: a throw never reaches the page that asks for the frames. */
+  const moment = (name: string, make: () => void) => {
+    try {
+      make();
+    } catch (e) {
+      missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+  const run = (difficulty: "regular" | "hard" = "regular"): S => engine.newRun({ seed: EXAMPLE_SEED, difficulty, variant }, engine.profiles.fresh);
+
+  // The opening: Wolves at the Fold, the front wolf in the splinter's light and the one behind it unread in the dark.
+  // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`): this one,
+  // bare of the intro, for the fight.
+  moment("the opening", () => {
+    const s = run();
+    push("fight", s);
+    push("intro", s, [INTRO_TAG]);
+    // A card picked up by a click, waiting for a block: the Mattock, two blocks wide.
+    push("fight-aim", s, [`aim:${cardNamed(s, "Mattock")}`]);
+    push("fight-deck", s, ["drawer:deck"]);
+    // The draw pile's drawer, opened by a press on the pile (T7 r6 fixer, 2026-12-09, looker-first-timer F10).
+    push("fight-draw", s, ["drawer:draw"]);
+  });
+  // Hard: the first hand that holds Hard's Rubble, where the player first meets it.
+  moment("the opening on Hard", () => {
+    let s = run("hard");
+    const rubble = (x: S) => handOf(x).some((h) => h.card === game.content.hardJunk);
+    for (let i = 0; i < 4 && inFight(s) && !rubble(s); i++) s = press(s, KEY.work);
+    if (!rubble(s)) throw new Missed("Rubble never reached the hand");
+    push("fight-hard", s);
+  });
+
+  // The opening's hand with every block taken: the Pick on the seam's face digs, and the noise tells of an arrival.
+  // Then the Lampstone lights the dark and the third wolf shies; the drystone wall breaks, and the told wolf comes in
+  // under the light and shies, so it loses its first move. The fight is won, and the reward offers the forge for the
+  // ore dug: the first reward drawn, the one the resize sweep drags.
+  moment("the full row", () => {
+    let s = lay(lay(lay(lay(run(), "Cairn", 0), "Drystone Wall", 1), "Drive Home", 2), "Pick", 3);
+    push("fell-row", s, [composeTag("fell")]);
+    s = press(s, KEY.work);
+    if ((engine.observe(s).turn?.noise?.told.length ?? 0) === 0) throw new Missed("the dig told of no arrival");
+    push("fell-told", s);
+    // The discard pile's drawer after the first Work, the pile's cards in it.
+    push("fell-discard", s, ["drawer:discard"]);
+    const lit = pressed(lay(s, "Lampstone", 2), KEY.work);
+    if (!heard(lit.log, "shied")) throw new Missed("no night thing shied from the Lampstone");
+    push("fell-lit", lit.s);
+    s = lit.s;
+    for (let i = 0; i < 6 && inFight(s); i++) {
+      const w = pressed(fill(s), KEY.work);
+      s = w.s;
+      if (heard(w.log, "broke")) {
+        push("fell-broken", s);
+        break;
+      }
+    }
+    if (!out.some((f) => f.id === "fell-broken")) throw new Missed("the drystone wall never broke");
+    s = fightOut(s, 12);
+    if (s.inner.screen.screen !== "reward") throw new Missed(`the fight ended on ${s.inner.screen.screen}, not the reward`);
+    const reward = s;
+    const raise = innerKey(reward, "mech");
+    push("reward", reward);
+    // The raise is pressed on the page as the frame is placed, not saved past: the forge's tile of the card raised is the
+    // page's own (Local.raised), which a save does not carry (T7 r2 fixer, 2026-12-09, looker-screen 8: the frame showed
+    // the reward with its ore spent and no tile, so no photograph or check ever read it).
+    push("reward-raised", reward, [`${PRESS_TAG}:${raise}`]);
+    // A card taken and the ore kept: the run layer, with the forge open on it.
+    const board = press(reward, innerKey(reward, "takeCard"));
+    if (board.inner.screen.screen !== "board") throw new Missed(`the reward led to ${board.inner.screen.screen}, not the run layer`);
+    push("run", board, []);
+  });
+
+  // Synthesis 9.1, turn by turn: the Cairn, the wall and Drive Home; then Swing Through and Drive Home, and the fight
+  // is won on turn 2 with nothing dug.
+  moment("the worked example", () => {
+    let s = lay(lay(lay(run(), "Cairn", 0), "Drystone Wall", 1), "Drive Home", 2);
+    push("example-1", s, ["example:9.1"]);
+    s = press(s, KEY.work);
+    push("example-2-start", s, ["example:9.1"]);
+    s = lay(lay(s, "Swing Through", 2), "Drive Home", 3);
+    push("example-2", s, ["example:9.1"]);
+    s = press(s, KEY.work);
+    if (s.inner.screen.screen !== "reward") throw new Missed("the example's second Work did not win the fight");
+    push("example-reward", s, ["example:9.1"]);
+  });
+
+  // A wall standing on the seam's face with ore under it, and the next Work's mend of it forecast (T7 r4 fixer,
+  // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
+  // chip lay over the wall's after tag).
+  moment("a wall on the face", () => {
+    // The Stones Get Up: the wolves of the opening break a wall in its first Work; the Risen Stones leave it standing.
+    let s = enter(fight(2), { variant });
+    const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
+    if (face === undefined) throw new Missed("the course has no face");
+    s = press(lay(s, "Drystone Wall", face), KEY.work);
+    const c = courseOf(s);
+    if (c?.blocks.find((b) => b.at === face)?.stands?.wall !== true) throw new Missed("no wall stands on the face");
+    if ((c?.seam.ore ?? 0) <= 0) throw new Missed("the seam under the wall is dry");
+    const after = engine.observe(s).turn?.after.walls.find((w) => w.at === face);
+    if (after === undefined) throw new Missed("the next Work leaves the wall nothing to forecast");
+    push("fell-face-wall", s);
+  });
+
+  // Rime: the Risen Stone's Frost Grind freezes the last free block for Wren's next turn.
+  moment("rime", () => {
+    let s = enter(fight(2), { variant });
+    for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(s, KEY.work);
+    if (courseOf(s)?.blocks.some((b) => b.rime) !== true) throw new Missed("no block froze");
+    push("fell-rime", s);
+  });
+
+  // Synthesis 9.2's deck, the starter and Temper, at the Great Tor: its first turn. (Its turns are the simulation's,
+  // under rules since moved, so only the deck and the fight are the example's.)
+  moment("the Great Tor", () => push("tor", enter(fight(7), { variant, deck: [...game.content.starterDeck, kindId("temper")] }), ["example:9.2"]));
+
+  // Two spikes at the Great Tor: Temper and Raise the Fold, the deck's only built things, so the first hand holds both.
+  // The Fold is a wall: the Tor knocks it flat, and at the next Work it stands again.
+  moment("spikes", () => {
+    let s = enter(fight(7), { variant, deck: kinds("temper", "fold", "pick", "pick", "pick", "mattock", "chisel", "swing", "grain", "drive") });
+    s = press(lay(lay(s, "Temper", 0), "Raise the Fold", 1), KEY.work);
+    for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true; i++) s = press(s, KEY.work);
+    if (courseOf(s)?.blocks.some((b) => b.stands?.flat === true) !== true) throw new Missed("Raise the Fold never lay flat");
+    push("tor-flat", s);
+    const w = pressed(s, KEY.work);
+    if (!heard(w.log, "stood")) throw new Missed("the flat Fold did not stand again");
+    push("tor-stood", w.s);
+  });
+
+  // The Salt and the Noon Hall, each first turn with a row laid; and the Hall widened to the course's cap by Set a Prop,
+  // so the next hand is the hand's cap: the most the fight's page holds (T3-course-screen-r2), bare and laid full.
+  moment("the Salt", () => push("salt-row", fill(enter(fight(8), { variant })), [composeTag("salt")]));
+  moment("the Noon Hall", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("hall-6")]));
+  moment("the widest course", () => {
+    let s = enter(fight(16), { variant, deck: kinds("prop", "prop", "prop", "prop", "pick", "pick", "pick", "mattock", "chisel", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp") });
+    const g = played(s.inner);
+    const cap = courseTuning(g).cap;
+    const full = (x: S) => courseOf(x)?.len === cap && handOf(x).length === g.content.economy.handCap;
+    for (let i = 0; i < 4 && inFight(s) && !full(s); i++) {
+      for (let n = cap - (courseOf(s)?.len ?? cap); n > 0; n--) {
+        const prop = handOf(s).find((h) => h.name === "Set a Prop" && !s.row.some((l) => l.uid === h.uid));
+        const at = courseOf(s)?.blocks.find((b) => b.free && !s.row.some((l) => l.at === b.at))?.at;
+        if (prop === undefined || at === undefined) break;
+        s = press(s, KEY.lay(prop.uid, at));
+      }
+      s = press(s, KEY.work);
+    }
+    if (!full(s)) throw new Missed(`the course never reached ${cap} blocks with a full hand`);
+    push("hall-8", s);
+    // The same turn with the course laid full: the most the row holds. It is the composed screen, as every other fight's
+    // is the turn laid: composed bare, the widest course passed the band only because no card lay on it (T7 r7 fixer,
+    // 2026-12-10, looker-screen 1).
+    push("hall-8-row", fill(s), [composeTag("hall-8")]);
+  });
+
+  // The endings. Lost: the opening, worked with nothing laid until Wren falls. Won: Aldous Stowe, the last fight, brought
+  // to his last point of health, so that one Work ends the run.
+  moment("the ending, lost", () => {
+    let s = run();
+    for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
+    if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell");
+    push("ending-lost", s);
+  });
+  moment("the ending, won", () => {
+    const s = enter(fight(20), { variant });
+    if (s.inner.screen.screen !== "encounter") throw new Missed("Aldous Stowe's fight did not open");
+    for (const e of s.inner.screen.enc.enemies) e.hp = 1;
+    const hit = handOf(s).find((h) => h.type === "attack");
+    if (hit === undefined) throw new Missed("no hit in the hand");
+    const done = press(press(s, KEY.lay(hit.uid, 0)), KEY.work);
+    if (done.inner.screen.screen !== "over") throw new Missed("the last Work did not end the run");
+    push("ending-won", done);
+  });
+
+  // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
+  // staging question reads these.
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
+  for (const c of cases) moment(`fight ${c.id}`, () => push(`encounter-${c.id}`, enter(c, { variant }), [STAGING_TAG]));
+  return { frames: out, missed };
+}
+
+export const frames: FrameSource<Shape> = {
+  scripted: (variant) => script(variant ?? null).frames,
+  vocabulary: [],
+  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the intro itself; `aim:<uid>`
+  // picks a hand card up, as a click on it does.
+  place: (tags, send) => {
+    const aim = tags.find((t) => t.startsWith("aim:"));
+    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(4)) } });
+    // `press:<key>` takes a legal action on the page, as a press on its control does.
+    const pressed = tags.find((t) => t.startsWith(`${PRESS_TAG}:`));
+    if (pressed !== undefined) send({ kind: "act", key: pressed.slice(PRESS_TAG.length + 1) as ActionKey });
+  },
+};

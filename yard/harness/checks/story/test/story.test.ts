@@ -94,6 +94,8 @@ const PLANTED: readonly (readonly [string, string, RegExp])[] = [
   ["story.turn-teased", "story.turn-sprung", /cobbler's shadow.*before Closing Act 1.*no plain cover story/],
   ["story.seams", "story.fight-after-boss", /Section Four is a forced fight between act 1's boss and the next safe place/],
   ["story.optional-step-pays", "story.step-pays-nothing", /Learn the marks .* pays nothing when it fills/],
+  ["story.seams", "story.act-ends-bare", /content:seam 1-2: no closing cutscene caps act 1\ncontent:seam 1-2: no opening cutscene sets up act 2/],
+  ["story.optional-step-pays", "story.tip-pays-nothing", /content:rosa_hears_things\/optional: Rosa's tip \(Rosa Hears Things\) pays nothing when it fills/],
   ["story.hook-object", "story.hook-coincidence", /names the hook in Rosa Hears Things, which does not carry Ida's carbon/],
   ["story.refrains", "story.refrain-twice", /ida says "bring my dot home" in 2 scenes/],
 ];
@@ -150,15 +152,19 @@ describe("on the trunk's content, which still holds the story before the rewrite
     expect(v.faults ?? []).toEqual([]);
   });
 
-  it("default 8 lists the forced fight after a boss and the missing cutscenes; default 10 the steps that pay nothing", async () => {
-    const seams = codes(await onContent("story.seams")).join("\n");
-    expect(seams).toMatch(/no closing cutscene caps act 1/);
-    expect(seams).toMatch(/is a forced fight between act 1's boss and the next safe place/);
+  // Her Mark 4a (2026-12-09) built each act's closing and opening cutscenes and a day-1 office in Acts 2 and 3 with the
+  // cold open its one pin, and two tips that pay; the content reader saw none of them and listed 8 seam findings and 2
+  // steps that pay nothing that were not so (HI-A). The plants story.act-ends-bare and story.tip-pays-nothing hold the
+  // rules on this content.
+  it("default 8 reads the cutscenes and the day-1 office, and finds the seams whole; default 10 lists the steps that pay nothing", async () => {
+    const seams = await onContent("story.seams");
+    expect([seams.state, codes(seams)]).toEqual(["pass", []]);
+    expect(seams.evidence).toMatch(/seam 1-2: boss-close > rewards > closing > heal \d+%\/\d+% of missing HP > act-card > opening > safe > case/);
     // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the marks gives a card and sets
     // tuesday_taught, gameplay-client-asks.md), so what is left is Acts 2 and 3's.
     const pays = codes(await onContent("story.optional-step-pays")).join("\n");
     expect(pays).toMatch(/The lamp on the floor .* pays nothing when it fills; it only sets lapel_lamp/);
-    expect(pays).not.toMatch(/Learn the marks/);
+    expect(pays).not.toMatch(/Learn the marks|Rosa's tip|The night wire/);
   });
 
   it("does not judge what the content does not carry", async () => {

@@ -13,6 +13,7 @@
     "references": "docs/yard/delve/style/references.json",
     "table": "content"
   },
+  "client": "yard/games/delve/client/index.tsx",
   "lanes": {
     "gameplay": [
       "yard/games/delve/test/**",

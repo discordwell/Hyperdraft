@@ -1,0 +1,47 @@
+[
+ {
+  "batch": "sprites",
+  "dir": "art-runs/yard-delve/batches/t7-wolf/sprites",
+  "verdict": "pass",
+  "parts": {
+   "hue": {
+    "state": "pass",
+    "examined": 3,
+    "value": 0.0005333333333333334,
+    "line": "hue spread: red plus orange 0.1% of the cast's pixels, against the references' 14.2% (23 pictures of direction B, the print (Monument Valley, Okami HD, Hokusai prints, Hiroshige prints)): pass",
+    "printed": [
+     "dominant hue: violet (56.4%); bands over 1%: blue 26.6%, violet 56.4%",
+     "near-black 2.4% of the cast's pixels (printed, deciding nothing)",
+     "every band against the references' mean plus 5 points† (advisory): blue 26.6% > 8.0%, violet 56.4% > 5.1%",
+     "red plus orange 0.1%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
+    ],
+    "faults": []
+   },
+   "vibrancy": {
+    "state": "pass",
+    "examined": 3,
+    "value": 30.099999999999998,
+    "line": "vibrancy: chroma 30.1 (references 11.7 to 33.7), strong colour 83.2% (floor 65.7%, style print): pass",
+    "printed": [],
+    "faults": []
+   },
+   "consistency": {
+    "state": "pass",
+    "examined": 3,
+    "line": "consistency: 3 figures, no manifest; 0 faults: pass",
+    "printed": [],
+    "faults": []
+   }
+  },
+  "cast": {
+   "n": 3,
+   "redOrange": 0.0005333333333333334,
+   "dominant": "violet"
+  },
+  "pictures": 3,
+  "unreadable": [],
+  "unnamed": [],
+  "refs": "references: docs/yard/delve/style/references.json (the game's, named by its manifest's art)",
+  "stale": null
+ }
+]

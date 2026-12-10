@@ -8,7 +8,7 @@
 
 import type { CSSProperties } from "react";
 import type { FigureId, Intent, IntentChip } from "../../game.ts";
-import { useStore } from "../../app/context.tsx";
+import { useSnap, useStore } from "../../app/context.tsx";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
@@ -43,13 +43,27 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   );
 }
 
+/**
+ * The unread stamp: a dashed square with the game's unread glyph, else a "?". With Names on it writes its name under
+ * it, as every chip does (ChipFace). Regression (ask T7-unread-name, the second game's slice, 2026-12-09): on a hall
+ * where every foe's intent was the stamp, Names on named no intent.
+ */
 function UnreadStamp(props: { readonly u: number }) {
   const tip = useTip(UNREAD_TIP);
-  const own = useStore().game.glyphs[UNREAD_GLYPH] !== undefined;
+  const store = useStore();
+  const labels = useSnap().shell.settings.labels;
+  const glyph = store.game.glyphs[UNREAD_GLYPH];
   const s = 28 * props.u;
   return (
-    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: 20 * props.u, lineHeight: 1 }}>
-      {own ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
+    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+      <span className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: 20 * props.u, lineHeight: 1 }}>
+        {glyph !== undefined ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
+      </span>
+      {labels && (
+        <span className="small" data-label-of={UNREAD_GLYPH} style={{ fontSize: Math.max(11, 11 * props.u), whiteSpace: "nowrap" }}>
+          {glyph?.title ?? UNREAD_TIP.title}
+        </span>
+      )}
     </span>
   );
 }

@@ -22,7 +22,7 @@
 // reads an optional step's gold); a told arrival costs what a dummy hits for while a stack fells it (arrivalCost).
 
 import type { CardDef, CardUid, CaseDef, EncSim, EnemyDef, EnemyUid, Game, IncomingHit, Json, Mechanic, PayloadFire, RunState } from "@yard/core";
-import { actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, topTier } from "@yard/core";
+import { CHASSIS_WORDS, actionId, addEnemy, arrivalOrigin, caseId, cardDef, dealHit, deckCards, defOf, emitMech, enemyId, gainGold, indexById, raiseTier, topTier } from "@yard/core";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 /** Stones a stack holds at most. */
@@ -347,6 +347,8 @@ const TEND_CASE: CaseDef = cleared({ ...base.cases[caseId(id("first"))]!, id: ca
  */
 export const fixture: Game = {
   ...scaffold,
+  // The chassis's own words, which the contract's tests of its text pin; a new game's (the scaffold's) are its own.
+  words: CHASSIS_WORDS,
   content: {
     ...base,
     name: "x4-fixture",

@@ -32,9 +32,9 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { resolve } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIMITS, SIZE_GRID, TARGETS } from "../harness/targets.ts";
 import { FROZEN_PAGE, launch } from "../packages/client/gfx/browser.ts";
@@ -48,6 +48,8 @@ import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
 import type { CoverFacts } from "../packages/shell/gfx/cover.ts";
+import { BUILD_FILE } from "../packages/shell/src/app/build.ts";
+import { WRAPPER_FAN, fanVerdict, layWrapperFan } from "../packages/shell/gfx/plants.ts";
 import { liftOver, putBack, shownOf, wordsUnder } from "../packages/shell/gfx/cover.ts";
 import { gameArg, readManifest, withoutGame } from "../packages/core/node/manifest.ts";
 import { lookOf } from "../harness/readers/look.ts";
@@ -83,14 +85,43 @@ type Frame = { readonly id: string; readonly tags: readonly string[]; readonly s
 /** The frame's hash: its id, tags and save. */
 export const frameHash = (f: Frame): string => sha(JSON.stringify({ id: f.id, tags: f.tags, save: f.save })).slice(0, 16);
 
+/** A script's name as the bundler writes it, the hash of what it holds after its own name: `index-PP6MyO4E.js`. */
+const HASHED_SCRIPT = /^(.+)-[A-Za-z0-9_-]{8}\.js$/;
+/** A file the bundler names by a hash of its own bytes (`card.lampstone-BaaGgNAW.png`): its name says what it holds. */
+const HASHED_ASSET = /-[A-Za-z0-9_-]{8}\.(?:png|jpe?g|webp|gif|avif|svg|woff2?|ttf|otf|mp3|ogg|wav|m4a)$/;
+/** The commit a build names, as the bundler inlines the page's environment: `VITE_YARD_COMMIT:\`2e351b61-dirty\``. */
+const COMMIT = /VITE_YARD_COMMIT:(?:`[^`]*`|"[^"]*"|'[^']*'|null)/g;
+
+function filesUnder(dir: string, at = ""): string[] {
+  return readdirSync(join(dir, at), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(dir, join(at, e.name)) : [join(at, e.name)]));
+}
+
 /**
- * The build's identity: its page (whose script and style names are hashes of their contents) and the art it draws
- * (public/art/<style>/status.json). Art copied in under the same keys is not seen; `--force` reads again.
+ * The build's identity: what its page is built from, read off the built files. Every file the build wrote, by its path,
+ * with three things taken out that change when the page does not (HI-A, 2026-12-09): the commit the bundle names (the
+ * first game's client), the script names that hash it in, and the shell's `build.json` beside the page, which holds
+ * nothing but the commit (packages/shell/src/app/build.ts). Until then the id was the page's index.html, whose script names hash every script's
+ * bytes, the commit among them: every commit made a new id, and every gate after a merge made its records again (2.5
+ * minutes at the second game's slice) though no source of the page had changed. A file named by a hash of its own bytes
+ * is read by its name; a source map is not read (it holds the scripts' positions, which the commit's length shifts); of
+ * the art copied in, its status file alone (public/art/<style>/status.json), as before: art copied in under the same
+ * keys is not seen, and `--force` reads again.
  */
 export function buildId(dist: string): string {
-  const parts = [readFileSync(`${dist}index.html`)];
-  const status = `${dist}art/B/status.json`;
-  if (existsSync(status)) parts.push(readFileSync(status));
+  const files = filesUnder(dist)
+    .filter((f) => f !== BUILD_FILE && !f.endsWith(".map") && !(f.split(sep)[0] === "art" && basename(f) !== "status.json"))
+    .sort();
+  const plain = new Map(files.flatMap((f) => {
+    const m = HASHED_SCRIPT.exec(basename(f));
+    return m === null ? [] : [[basename(f), `${m[1]}.js`] as const];
+  }));
+  const named = (s: string): string => [...plain].reduce((t, [h, p]) => t.split(h).join(p), s);
+  const parts = files.flatMap((f) => {
+    const path = named(f.split(sep).join("/"));
+    if (HASHED_ASSET.test(f)) return [path];
+    if (/\.(?:js|css|html|json|txt)$/.test(f)) return [path, named(readFileSync(join(dist, f), "utf8")).replace(COMMIT, "VITE_YARD_COMMIT:_")];
+    return [path, readFileSync(join(dist, f))];
+  });
   return sha(...parts).slice(0, 12);
 }
 
@@ -624,6 +655,18 @@ const V2_PLANTS: readonly V2Plant[] = [
   { name: "label cut", need: "play", lay: plantLabelCutV2 },
   ...(Object.keys(VEILS) as VeilKind[]).map((k): V2Plant => ({ name: VEILS[k], need: "choice", lay: (page, f, s) => plantVeil(page, f, s, k) })),
   { name: PLAY_VEIL, need: "play", lay: (page, f, s) => plantVeil(page, f, s, "veil", PLAY_VEIL) },
+  // The cards in reach in overlapping wrappers (packages/shell/gfx/plants.ts; ask T7-cover-wrapper): every card in its
+  // wrapper must read about all shown, as gfx/input/fan.spec.ts holds on its own page.
+  {
+    name: WRAPPER_FAN,
+    need: "play",
+    lay: async (page, f, s) => {
+      await loadFrame(page, f, s);
+      const laid = await page.evaluate(layWrapperFan);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      return { plant: WRAPPER_FAN, frame: f.id, size: sizeName(s), ...fanVerdict(laid, await coverOf(page, await photograph(page))), mismatches: [] };
+    },
+  },
   ...(Object.keys(FAINT_PLANTS) as FaintPlace[]).map((place): V2Plant => ({ name: "faint words", need: "play", lay: (page, f, s) => plantFaint(page, f, s, 2, place) })),
 ];
 
