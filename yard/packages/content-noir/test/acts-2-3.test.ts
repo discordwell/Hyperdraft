@@ -146,7 +146,7 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
   // id at the flag's definition passed every other test.
   it("Act 2's calendar is special_police from day 5 and strike_broken from day 9, and no flag keeps the old ids", () => {
     const act2 = content.acts.find((a) => a.act === 2)!;
-    expect(act2.calendar.map((c) => [c.from, c.flag])).toEqual([[5, "special_police"], [9, "strike_broken"]]);
+    expect((act2.calendar ?? []).map((c) => [c.from, c.flag])).toEqual([[5, "special_police"], [9, "strike_broken"]]);
     expect(Object.keys(content.flags)).not.toContain("coyle_asking");
     expect(Object.keys(content.flags)).not.toContain("dunne_paying");
     expect(Object.keys(content.flags)).not.toContain("cave_in_unanswered");
