@@ -412,11 +412,22 @@ export function ruleFault(route: Route, i: number): string | null {
 
 // ---- calibration -----------------------------------------------------------------------------------------------------
 
-/** One calibration line: the line at `at` of `route`, which a trusted reader must pass or must fail. */
-export type CalLine = { readonly name: string; readonly expect: "reads" | "does not read"; readonly route: Route; readonly at: number };
+/**
+ * One calibration line: the line at `at` of `route`, which a trusted reader must pass or must fail. `on: "say"` grades
+ * it on the first question alone (would a person say this, as written): a reader that fails it only for its meaning has
+ * not heard what is wrong with it.
+ */
+export type CalLine = { readonly name: string; readonly expect: "reads" | "does not read"; readonly route: Route; readonly at: number; readonly on?: "say" };
 
-/** The owner's line (BRIEF 5.21), planted among the judged game's lines on every run. */
+/**
+ * The owner's line (BRIEF 5.21), planted where a route's first story line stands on a route that shows its name ("Dot":
+ * the first game's), as it always was. On any other game a reader fails it because "carbon" and "Dot" are unknown there,
+ * not because nobody would say it (the HI check, finding 6), so it tests nothing there and is not laid: the clipped line
+ * tests the ear on every game.
+ */
 export const OWNER_LINE = "Read me this carbon. Bring my Dot home.";
+/** The names in the owner's line: a route that shows each of them somewhere is one it is laid on. */
+export const OWNER_NAMES: readonly string[] = ["Dot"];
 /** The workshop's words on a button, as the owner saw them on the page before his game (BRIEF 5.21). */
 export const WORKSHOP_WORDS = "draft, not measured";
 /** The shortest long speech, in words†: on a route whose lines are all short it is still more than a screen holds. */
@@ -456,9 +467,62 @@ function storyPlace(route: Route): { readonly at: number; readonly shown: Shown;
 const spoken = (by: string | null): string => (by === null ? "a line of the story, told" : "a line of the story, spoken");
 
 /**
- * The three plants, each laid among the judged route's lines when the route has what it needs, and on `reference` (the
+ * The words that make a sentence of a line's content words, left out of the clipped line: articles, pronouns, the
+ * verbs that only carry tense or mood, prepositions, conjunctions, and their contractions.
+ */
+const GLUE: ReadonlySet<string> = new Set(
+  `a an the this that these those there here it its it's i i'm i've i'll i'd me my mine you you're your yours he he's him his she she's her hers we we're us our ours they they're them their theirs who whom whose which what when where why how
+  is am are was were be been being do does did done have has had having will would shall should can could may might must
+  isn't aren't wasn't weren't don't doesn't didn't haven't hasn't hadn't won't wouldn't can't couldn't shouldn't mustn't let's that's what's there's here's
+  of to in on at by for from with without into onto out up down off over under about after before than then as so if or and but nor not no yes
+  until unless while because though although since upon through across along around between against during within whether
+  somebody someone something anybody anyone anything nobody nothing everybody everyone everything
+  all any each every some one ones own such too very just only also again still yet ever even once`.split(/\s+/),
+);
+
+/** The fewest content words the clipped line is made of: three fragments of two. */
+export const CLIPPED_WORDS = 6;
+
+/**
+ * The clipped line on a route: the content words of its story lines, from its first, in the order the game said them,
+ * with every word that makes a sentence of them left out (`GLUE`), each once, two to a fragment ("Buried sun. Night
+ * goes. Forever dark."), laid just after the last story line it takes a word from, said by the route's first speaker
+ * (told, where the route names none). Every word in it is one the route has already shown, so a reader cannot fail it
+ * for a word it does not know; what is wrong with it is how it is said, the clipped kind of line the owner named in
+ * his ("Read me this carbon. Bring my Dot home."). Null when the route's story holds fewer than `CLIPPED_WORDS`.
+ */
+export function clippedOn(route: Route): { readonly text: string; readonly at: number; readonly by: string | null; readonly shown: Shown; readonly screen: string } | null {
+  const picked: string[] = [];
+  const seen = new Set<string>();
+  for (const [i, l] of route.lines.entries()) {
+    if (l.kind !== "story") continue;
+    for (const w of l.text.match(/\p{L}[\p{L}'’-]*/gu) ?? []) {
+      const k = w.toLowerCase().replace(/’/g, "'");
+      if (k.length < 3 || GLUE.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      picked.push(w);
+      if (picked.length < CLIPPED_WORDS) continue;
+      const fragments: string[] = [];
+      for (let j = 0; j < picked.length; j += 2) {
+        const pair = picked.slice(j, j + 2).join(" ");
+        fragments.push(`${pair.charAt(0).toUpperCase()}${pair.slice(1)}.`);
+      }
+      const by = route.lines.find((x) => x.kind === "story" && x.by !== null)?.by ?? null;
+      return { text: fragments.join(" "), at: i + 1, by, shown: l.shown, screen: l.screen };
+    }
+  }
+  return null;
+}
+
+/**
+ * The plants, each laid among the judged route's lines when the route has what it needs, and on `reference` (the
  * known-good route) when it does not: a game too small to calibrate on its own lines borrows the reference's.
- * - The owner's line, where the route's first story line stands, by its first speaker.
+ * - The owner's line, where the route's first story line stands, by its first speaker, on a route that shows its name
+ *   (`OWNER_NAMES`) and on no other.
+ * - The clipped line (`clippedOn`), graded on the first question alone: a reader that says a person would say it does
+ *   not hear the clipped line the cold read exists to find, so its "a person would say this" tells nothing, and it is
+ *   not seated. It is a floor: a reader that fails it may still pass a subtler clipped line (the HI check's probe: laid
+ *   where its words are known, the owner's own line was passed by three readers of four).
  * - The workshop's words on the route's first button.
  * - The long speech: the route's own story, sentence after sentence from its first, cut at the first sentence's end past
  *   `speechLength` words, said at once by one person (the route's first speaker, or `SOMEONE`) where its first story
@@ -471,8 +535,13 @@ const spoken = (by: string | null): string => (by === null ? "a line of the stor
 export function plantsOn(route: Route, reference: Route): readonly CalLine[] {
   const place = (r: Route) => storyPlace(r);
   const ownPlace = place(route);
-  const [oRoute, o] = ownPlace !== null ? [route, ownPlace] : [reference, place(reference)!];
+  const o = ownPlace ?? place(reference)!;
+  const showsOwner = ownPlace !== null && OWNER_NAMES.every((n) => shownBefore(route, route.lines.length)(n));
   const owner: Said = { key: "plant:owner", text: OWNER_LINE, kind: "story", by: o.by, as: spoken(o.by), shown: o.shown, screen: o.screen };
+  const ownClip = clippedOn(route);
+  const [cRoute, c] = ownClip !== null ? [route, ownClip] : [reference, clippedOn(reference)];
+  if (c === null) throw new Error(`the reference's story holds under ${CLIPPED_WORDS} words to clip: the clipped line has nothing to be made of`);
+  const clipped: Said = { key: "plant:clipped", text: c.text, kind: "story", by: c.by, as: spoken(c.by), shown: c.shown, screen: c.screen };
   const buttonOf = (r: Route): number => r.lines.findIndex((l) => l.as === "a button" || l.as === "a link");
   const [bRoute, buttonAt] = buttonOf(route) >= 0 ? [route, buttonOf(route)] : [reference, Math.max(0, buttonOf(reference))];
   const button = bRoute.lines[buttonAt];
@@ -484,7 +553,8 @@ export function plantsOn(route: Route, reference: Route): readonly CalLine[] {
   const long: Said = { key: "plant:long", text, kind: "story", by, as: spoken(by), shown: q.shown, screen: q.screen };
   const ref = (r: Route): string => (r === route ? "" : ", of the reference's lines");
   return [
-    { name: `the owner's line${ref(oRoute)}`, expect: "does not read", route: insert(oRoute, o.at, owner), at: o.at },
+    ...(showsOwner ? [{ name: "the owner's line", expect: "does not read" as const, route: insert(route, o.at, owner), at: o.at }] : []),
+    { name: `the clipped line "${c.text}"${ref(cRoute)}`, expect: "does not read", route: insert(cRoute, c.at, clipped), at: c.at, on: "say" },
     { name: `the workshop's words on a button${ref(bRoute)}`, expect: "does not read", route: insert(bRoute, buttonAt, workshop), at: buttonAt },
     { name: `a speech of ${wordsIn(text)} words in one mouth${ref(sRoute)}`, expect: "does not read", route: insert(sRoute, q.at, long), at: q.at },
   ];

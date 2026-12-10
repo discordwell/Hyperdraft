@@ -1611,8 +1611,10 @@ three things.
 - **The cold read**, in the reader stage (WORDS.md, "How the harness reads"):
   every line of the game's route, its names and its labels among them, read by
   model readers that saw only what a player saw before it and are told the
-  game's period and trade (its voice page), seated each run on the owner's
-  line, the workshop's words on a button and a long speech, and on known-good
+  game's period and trade (its voice page), seated each run on the clipped
+  line (the game's own story words with what makes them a sentence left out,
+  graded on whether a person would say it), the workshop's words on a button
+  and a long speech, the owner's line on the first game, and on known-good
   lines with period talk among them. The game's own words are held first, by
   rule, to the voice page's list of period and trade words (WORDS.md rule 9).
   A line fails on whether a person would say it and whether it is understood

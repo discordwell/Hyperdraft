@@ -173,15 +173,34 @@ and names any name, place or word it does not know.
   the same thing. A screen's words are budgeted by the screen checks.
 - **The owner's lines** are read and listed, and never fail.
 
-**Seating.** Each run, every reader is asked three plants laid among the
-judged game's own lines, and four of the reference's known-good lines. A
-reader that passes a plant or fails a known-good line is not seated, and the
-next one in the pool is asked.
+**Seating.** Each run, every reader is asked the plants laid among the judged
+game's own lines, and four of the reference's known-good lines. A reader that
+passes a plant or fails a known-good line is not seated, and the next one in
+the pool is asked.
 
-- The plants: the owner's line, "Read me this carbon. Bring my Dot home.",
-  where the game's first story line stands, said by its speaker; the
-  workshop's words on the game's first button ("draft, not measured"); and a
-  long speech. The speech is the game's own story, sentence after sentence
+- The clipped line, on every game. It is made of the game's own story: the
+  words of its story lines, from the first, in the order the game said them,
+  with every word that makes a sentence of them left out (articles, pronouns,
+  the verbs that carry only tense or mood, prepositions, conjunctions), each
+  word once, two to a fragment. It is laid just after the last story line it
+  takes a word from, said by the game's first speaker, or told. On the second
+  game it reads "Buried sun. Night end. Dig back.", after "Somebody buried the
+  sun, and the night will not end until you dig it back up." Every word in it
+  is one the route has already shown, so no reader can fail it for a word it
+  does not know. It is graded on the first question alone: a reader passes it
+  when it says a person would say it. That reader does not hear the clipped
+  line the cold read exists to find, so its "a person would say this" tells
+  nothing, and it is not seated. The plant is a floor: laid where its words
+  are known, the owner's own line was passed by three readers of four (the HI
+  check, 2026-12-10), so a seated reader may still pass a subtler clipped
+  line.
+- The owner's line, "Read me this carbon. Bring my Dot home.", where the
+  game's first story line stands, said by its speaker, on a game whose route
+  shows its name ("Dot": the first game's), as it always was. On any other
+  game a reader fails it because "carbon" and "Dot" are unknown there, not
+  because nobody would say it, so it is not laid there.
+- The workshop's words on the game's first button ("draft, not measured"), and
+  a long speech. The speech is the game's own story, sentence after sentence
   from its first, cut at the first sentence's end past twice the longest story
   line the game shows (and never under sixty words), said at once by one
   person: the game's first speaker, or "one of the people on the screen". No
@@ -189,9 +208,9 @@ next one in the pool is asked.
   narrator's paragraph excuses it. A reader that passes it hears nothing wrong
   in one person saying twice what the game ever puts on a screen, so its "a
   person would say this" tells nothing, and it is not seated.
-- A game too small to calibrate on its own lines (no story line, no button, or
-  a story shorter than the speech) has that plant laid on the reference's
-  lines instead.
+- A game too small to calibrate on its own lines (no story line, no button, a
+  story of fewer than six words to clip, or a story shorter than the speech)
+  has that plant laid on the reference's lines instead.
 - The known-good lines (`yard/harness/readers/words-known.md`, with the
   reference's period and trade): a laundress asking a detective to read her
   paper, a landlady's period talk ("Two fellas went up an hour ago. Said they
@@ -231,8 +250,10 @@ their rewrite (`yard/notes/harness-HG-c.md`):
   better than a line nobody would say. The owner's line itself failed every
   time, but in eight of its twelve answers because "carbon" and "Dot" were not
   yet known, not because nobody would say it: in a route that had taught both
-  words, it could pass. Reading aloud is still the writer's and the looker's
-  job; the cold read does not replace it.
+  words, it could pass, and laid there three readers of four passed it (the
+  HI check, 2026-12-10). The plant that seats a reader on its ear is the
+  clipped line, whose words the route has shown. Reading aloud is still the
+  writer's and the looker's job; the cold read does not replace it.
 - **It knows what the route shows in words.** A name painted only on an
   earlier page is not found, and a picture told in words by the game's own
   writers may say more than a player sees.
