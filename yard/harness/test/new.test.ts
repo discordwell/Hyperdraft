@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { newGame, type NewOptions } from "../cmd/new.ts";
 import { readJournal } from "../run/journal.ts";
 import { GiB, testVolume } from "../run/disk.ts";
-import { LANES, readConfig } from "../run/lanes.ts";
+import { everyLane, laneWorktree, readConfig } from "../run/lanes.ts";
+import { startStage } from "../run/stage.ts";
 import { readRun, readState } from "../run/state.ts";
 import { readingJudge, recordedJudge } from "../intake/judge.ts";
 import { castOf, seatsOf } from "../brief/cast.ts";
@@ -92,7 +93,6 @@ function options(t: ReturnType<typeof toyRepo>, over: Partial<NewOptions> = {}):
     workers: 1,
     skipLoop: false,
     volume: testVolume(t.root, 100 * GiB),
-    install: () => ({ ok: true, out: "" }),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },
@@ -177,11 +177,16 @@ describe.skipIf(!LFS)("yard new", () => {
     const tracked = git(t.repo, "ls-files").split("\n").filter(Boolean);
     expect(tracked).toEqual(expect.arrayContaining(["yard/games/lighthouse/game.json", "yard/runs/lighthouse/run.json", "yard/runs/lighthouse/results/T0/r1/p0.json"]));
     for (const f of tracked) expect(readFileSync(join(t.repo, f), "utf8"), f).not.toContain(t.root);
-    // The lanes: four worktrees, sparse, at the trunk with the game in them; the graphics lane holds its art run.
-    const c = readConfig(t.repo);
-    for (const l of LANES) {
-      expect(git(c.worktrees[l], "sparse-checkout", "list").split("\n").filter(Boolean)).toEqual(l === "graphics" ? ["art-runs/yard-lighthouse", "docs/yard", "yard"] : ["docs/yard", "yard"]);
-      expect(existsSync(join(c.worktrees[l], "yard", "games", "lighthouse", "game.json"))).toBe(true);
+    // The lanes: the config names where each game's lanes are made, and none is made yet. A stage start makes the game's
+    // lane it needs: sparse, at the trunk with the game in it; the graphics lane holds the game's art run.
+    expect(readConfig(t.repo).folder).toBe(realpathSync(t.lanes));
+    expect(everyLane(t.repo)).toEqual([]);
+    for (const [stage, l] of [["T1", "words"], ["T2", "gameplay"], ["T6", "graphics"]] as const) {
+      expect(startStage({ repo: t.repo, game: "lighthouse", stage }).ok).toBe(true);
+      const w = laneWorktree(t.repo, "lighthouse", l)!;
+      expect(w).toBe(join(realpathSync(t.lanes), "lighthouse", l));
+      expect(git(w, "sparse-checkout", "list").split("\n").filter(Boolean)).toEqual(l === "graphics" ? ["art-runs/yard-lighthouse", "docs/yard", "yard"] : ["docs/yard", "yard"]);
+      expect(existsSync(join(w, "yard", "games", "lighthouse", "game.json"))).toBe(true);
     }
     expect(o.said.at(-1)).toBe("yard new: lighthouse started. Next: pnpm yard advance --game lighthouse");
   });

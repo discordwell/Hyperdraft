@@ -3,11 +3,10 @@
 // This volume had about 12 GB free on 2026-12-07, and a lane's full checkout carries 2.7 GB of tracked art. So:
 //
 //   - The plan. What a game will write: its pictures (each held twice, in the tree and in the art store), the kept
-//     builds, four lanes' checkouts and modules, sim output. A new game does not start, and a lane is not made, unless
-//     the volume holds what it will write plus the floor (`disk.floor`, 5 GiB†). A job checks the floor before it
-//     starts and before every chunk.
-//   - Sparse lanes. A lane holds `yard/` and `docs/yard/`; the game's art run only while a stage that needs art holds
-//     the lane (a graphics stage, or one that runs an art batch).
+//     builds, its four lanes' checkouts and modules at most, sim output. A new game does not start, and a lane is not
+//     made (run/game-lanes.ts, at the game's first stage that needs it), unless the volume holds what it will write
+//     plus the floor (`disk.floor`, 5 GiB†). A job checks the floor before it starts and before every chunk.
+//   - Sparse lanes. A game's lane holds `yard/` and `docs/yard/`, and its graphics lane the game's own art run.
 //   - Pruning by rule, never by hand: a job's chunks keep the last two rounds of each stage; the play copy keeps three
 //     kinds of build (the last stop's, the latest, any a run in progress started on); a cache keeps what was written
 //     within its age.
@@ -128,8 +127,8 @@ export function planFor(game: string, i: PlanInputs): DiskPlan {
     { what: `the pictures, ${i.pictures} of them, held twice (the tree and the art store)`, bytes: 2 * art, how: i.how.bytesPerPicture ?? `${bytesText(i.bytesPerPicture)} a picture` },
     { what: `the art run in ${i.artLanes} lane${i.artLanes === 1 ? "" : "s"} that hold${i.artLanes === 1 ? "s" : ""} it`, bytes: i.artLanes * art, how: "the same run, checked out" },
     { what: `the kept builds, ${KEPT_BUILDS} of them`, bytes: KEPT_BUILDS * i.buildBytes, how: i.how.buildBytes ?? `${bytesText(i.buildBytes)} a build` },
-    { what: "four lanes' checkouts, sparse", bytes: 4 * i.laneCheckout, how: i.how.laneCheckout ?? `${bytesText(i.laneCheckout)} a lane` },
-    { what: "four lanes' modules", bytes: 4 * i.laneModules, how: i.how.laneModules ?? `${bytesText(i.laneModules)} a lane, at most` },
+    { what: "its four lanes' checkouts at most, sparse, each made when its first stage needs it", bytes: 4 * i.laneCheckout, how: i.how.laneCheckout ?? `${bytesText(i.laneCheckout)} a lane` },
+    { what: "its four lanes' modules at most", bytes: 4 * i.laneModules, how: i.how.laneModules ?? `${bytesText(i.laneModules)} a lane, at most` },
     { what: "sim output, the last two rounds of every job", bytes: i.simOutput, how: i.how.simOutput ?? "estimate" },
   ];
   return { game, items, total: items.reduce((a, x) => a + x.bytes, 0), floor: floorBytes() };

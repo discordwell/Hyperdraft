@@ -2,7 +2,7 @@
 // first line and carries the late-notes lines. Every stage's briefs are generated here from the real ledger, the
 // real targets and the real registry, for every round a stage can run.
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -12,6 +12,8 @@ import { DEFAULT_PLAN } from "../../run/bill.ts";
 import { initState, nextRound, Tx } from "../../run/state.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText, numbersIn, writeBriefs } from "../generate.ts";
+import { homeRelative } from "../worker.ts";
+import { gameScratch, seatScratch } from "../../run/scratch.ts";
 
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 const scratch = mkdtempSync(join(tmpdir(), "yard-n3-briefs-"));
@@ -55,7 +57,8 @@ describe("every brief of every stage", () => {
   });
 
   it("opens with worker.md's first line", () => {
-    for (const b of briefs) expect(b.text.split("\n")[0], b.where).toBe(`Read ${worker}/worker.md before anything else.`);
+    // The brief writes the folder under the home folder as `~` (worker.ts homeRelative), wherever the temp folder is.
+    for (const b of briefs) expect(b.text.split("\n")[0], b.where).toBe(`Read ${homeRelative(worker)}/worker.md before anything else.`);
   });
 
   it("restates no number", () => {
@@ -110,6 +113,22 @@ describe("every brief of every stage", () => {
     expect(others, "a check-held row of another game, so the other half is tested").toBeGreaterThan(0);
     const t3 = briefs.find((b) => b.where.startsWith("T3 first"))!;
     expect(t3.text).toContain("`L13-story` (instruction, kept; held by the edge `T2` to `T3`)");
+  });
+
+  // HM (2026-12-10): two games' outside-model drafts shared the session's scratch folder and read each other's exit
+  // file. Every brief, so every stage text a later unit writes, names the command that prints the seat's own folder.
+  it("names its seat's own scratch folder, by game, stage, round, part and seat, and says every scratch file goes there", () => {
+    for (const g of STAGES)
+      for (const [role, part, shape] of rounds(g)) {
+        const cast = castOf(g.id, shape, role);
+        for (const seat of seatsOf(shape, cast)) {
+          const round = role === "first" ? 1 : 2;
+          const text = briefText({ game: "four-dollars", dir, id: g.id, round, part, role, shape, index, worker }, cast, seat).replace(/\s+/g, " ");
+          const where = `${g.id} ${role} p${part} ${seat.name}`;
+          expect(text, where).toContain(`\`pnpm yard stage scratch ${g.id} --game four-dollars --round r${round} --part p${part} --seat ${seat.fanned ? "<your name>" : seat.name}\` prints it`);
+          expect(text, where).toContain("Every scratch file you write goes there and nowhere else");
+        }
+      }
   });
 
   it("says where a fanned seat finds its name, its paths and its report", () => {
@@ -224,5 +243,20 @@ describe("writing a round's briefs", () => {
     expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
     expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
     expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
+  });
+
+  it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {
+    const game = `hm-scratch-${process.pid}`;
+    const root = gameScratch(null, game);
+    try {
+      writeBriefs({ game, dir, id: "T2", round: 1, part: 0, role: "first", shape: "several", index, worker, repo: null });
+      for (const seat of ["draft-1", "draft-codex", "synthesis", "referee"]) {
+        const folder = seatScratch(null, { game, stage: "T2", round: 1, part: 0, seat });
+        expect(folder.startsWith(`${root}/`)).toBe(true);
+        expect(existsSync(folder), seat).toBe(true);
+      }
+    } finally {
+      rmSync(join(root, ".."), { recursive: true, force: true });
+    }
   });
 });

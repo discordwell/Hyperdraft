@@ -22,6 +22,7 @@ import { laneRepo } from "../../test/lanes-run/repo.ts";
 import { CONFIG_DIR } from "../../test/stage/scratch.ts";
 import { mirrorHarness } from "../integrate.ts";
 import { readLateNotes } from "../late-notes.ts";
+import { homeRelative } from "../worker.ts";
 import { briefOf, type Call, StubClaude } from "./runtime.ts";
 
 const WF_REVIVE = join(homedir(), ".claude", "skills", "revive-workflow-agents", "wf_revive.py");
@@ -114,7 +115,7 @@ describe.skipIf(!existsSync(WF_REVIVE))("a stage through the runner, with stub a
     expect(wf.args["worker"]).toBe(worker);
     expect(Object.keys(wf.args["agents"] as object)).toEqual(["architect", "unit", "integrator", "verifier", "fixer"]);
     const brief = readFileSync(join(String(wf.args["briefs"]), "architect.md"), "utf8");
-    expect(brief.split("\n")[0]).toBe(`Read ${worker}/worker.md before anything else.`);
+    expect(brief.split("\n")[0]).toBe(`Read ${homeRelative(worker)}/worker.md before anything else.`);
     expect(brief).toContain("`dry.t1` (gate)");
   });
 

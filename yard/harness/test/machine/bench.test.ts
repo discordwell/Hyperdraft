@@ -34,7 +34,7 @@ describe("the scale", () => {
     expect(scaleFrom(0.9, { own: 0, outside: 3 }).scale).toBe(1);
   });
   it("scales a lane's loop budget, never below the budget and never above 2 times it", () => {
-    const c = { trunk: "main", remote: null, worktrees: { gameplay: "a", graphics: "b", words: "c", harness: "d" } } as const;
+    const c = { trunk: "main", remote: null, folder: "lanes" } as const;
     const game = loopOf(c, "gameplay").budget;
     expect(game).toBe(LIMITS["loop.game"].value);
     expect(scaledBudget(game, scaleFrom(1.5, { own: 0, outside: 9 }).scale)).toBe(game * 1.5);

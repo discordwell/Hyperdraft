@@ -15,7 +15,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["G1", "G3", "F1"],
-  plants: ["art.built-off-baseline", "art.built-idle-again", "art.built-recolour"],
+  plants: ["art.built-off-baseline", "art.built-idle-again", "art.built-recolour", "art.built-stale"],
   run: async (game, ctx) => {
     const source = (ctx as ArtCtx).art ?? (await gameSource(ctx.gameId));
     if (source !== null && source.dir !== "" && existsSync(source.dir) && !existsSync(join(source.dir, "built.json")))

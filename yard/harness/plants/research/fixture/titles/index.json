@@ -1,0 +1,10 @@
+{
+ "list": "index",
+ "from": "the fixture's wiki, its series index page \"Series I\"",
+ "read": "2026-12-10",
+ "titles": [
+  { "title": "The Doorman", "of": "XQ-303" },
+  { "title": "Ninety-Nine Bottles", "of": "XQ-099" },
+  { "title": "A Shy One", "of": "XQ-096", "from": "the fixture's wiki, its joke list", "read": "2026-12-09" }
+ ]
+}
