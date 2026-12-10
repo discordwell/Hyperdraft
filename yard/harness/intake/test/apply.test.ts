@@ -149,7 +149,9 @@ describe("the stage binding of brief lines", () => {
     const stages = new Set(STAGES.map((s) => s.id));
     const held = REAL.filter(briefHeld).map((r) => r.id);
     expect(held.filter((id) => carry[id] === undefined)).toEqual([]);
-    expect(Object.keys(carry).filter((id) => !held.includes(id))).toEqual([]);
+    // A told row a check came to hold keeps its entry: its line stays where its check does not run (DESIGN 1.5).
+    const checked = new Set(REAL.filter((r) => r.holder.kind === "check").map((r) => r.id));
+    expect(Object.keys(carry).filter((id) => !held.includes(id) && !checked.has(id))).toEqual([]);
     for (const [id, e] of Object.entries(carry)) if (e !== "every") expect(e.filter((s) => !stages.has(s)), id).toEqual([]);
   });
 

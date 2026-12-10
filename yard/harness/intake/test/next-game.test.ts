@@ -119,6 +119,19 @@ describe("an every-game remark filed for one game, in the next game's briefs", (
     for (const stage of ["G2", "T7", "A3"]) for (const b of betaBriefs(stage, c)) expect(b).not.toContain(RULE);
   });
 
+  it("once a check holds it, its stages print it with its rule, and the line stays where it was carried and the check does not run", () => {
+    const told = { id: "LN900", date: "2026-12-10", quote: QUOTE, rule: RULE, mark: "instruction", binding: "kept", scope: "every-game", holder: { kind: "check", id: "screen.owed-census" }, proposed: [] } as const;
+    const index: BriefIndex = { ...base, rows: [...base.rows, told], carry: { ...base.carry, LN900: ["G2", "T7"] }, checks: { ...base.checks, A3: [...(base.checks["A3"] ?? []), { id: "screen.owed-census", cls: "advisory", target: null, rows: ["LN900"] }] } };
+    const at = (stage: string) => workOf(stage, "first").flatMap((w, part) => {
+      if (!AGENT_WORK.has(w)) return [];
+      const cast = castOf(stage, w as Shape, "first");
+      return seatsOf(w as Shape, cast).map((seat) => briefText({ game: "beta", dir: join(runs, "beta"), id: stage, round: 1, part, role: "first", shape: w as Shape, index, worker }, cast, seat));
+    });
+    for (const b of at("G2")) expect(b).toContain(`- \`LN900\` (instruction, kept; held by the check \`screen.owed-census\` at A3): ${RULE}`);
+    for (const b of at("A3")) expect(b).toContain(`- \`LN900\` (instruction, kept; held by the check \`screen.owed-census\`): ${RULE}`);
+    for (const b of at("A4")) expect(b).not.toContain("`LN900`");
+  });
+
   it("a remark that names no stage is refused, with what to give, and nothing is written", async () => {
     const c = copies("no-stages");
     const before = readFileSync(c.ledger, "utf8");
