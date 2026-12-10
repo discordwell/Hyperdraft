@@ -16,6 +16,7 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   out.push(
     `Growth is damage a turn over turns ${m.shape.late[0]} to ${m.shape.late[1]} against the base's over turns ${m.shape.early[0]} to ${m.shape.early[1]}; the base is the starter less its scalers (${names(m.starter.filter((c) => !m.reads.some((r) => r.scaler.id === c)))}).`,
     `Fights: ${m.fights.length} bosses and elites, ${m.shape.fights} fights an arm, each read to turn ${m.shape.late[1]} with enemy health and the player's times ${m.shape.stress}; the pilot ${m.pilot}. The line: ${f2(j.line)}.`,
+    `Filler: hands of ${m.shape.partners} cards drawn at random from the pool's cards that are not scalers, each read on ${m.shape.quick} fights; ${m.shape.hands} hands at first, more while the share that start a scaler is undecided, up to ${m.shape.handsMost}.`,
     `The base: ${f2(m.base.early)} a turn early, ${f2(m.base.late)} late (its own ratio ${f2(m.base.own)}).`,
     "",
   );
@@ -23,18 +24,19 @@ export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly
   out.push(`## In short`, "");
   out.push(`- Separate arranged routes that clear the line: ${j.separate}.`);
   out.push(`- Self-starting: ${names(j.selfStarting)}.`);
+  out.push(`- Started by the pool's own cards (a share of random hands not shown under the share line): ${names(j.poolFed)}.`);
   const near = j.scalers.filter((v) => v.near);
   if (near.length > 0) out.push(`- At the line (under it, but its interval reaches it alone or among filler): ${names(near.map((v) => v.id))}.`);
   if (j.largest !== null) out.push(`- The largest share of ${m.runs?.player ?? "the strongest player"}'s read decks one route holds: ${j.largest.route.split(" + ").map(name).join(" + ")}, ${pct(j.largest.share)}.`);
   if (j.unshared !== null) out.push(`- No share of wins is read: ${j.unshared}.`);
   if (j.sameness !== null) out.push(`- Two read decks' added cards alike (over half the same): ${pct(j.sameness.alike)} of ${j.sameness.pairs} pairs; mean likeness ${f2(j.sameness.mean)}.`);
   out.push("", "## Scalers", "");
-  out.push("| Scaler | Reads | Verdict | Alone | Partners | Without it | Filler | Filler's share of its lift | Partners named | Pays from turn | Gives up before | Won as they stand (route / filler) |");
-  out.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  out.push("| Scaler | Reads | Verdict | Alone | Partners | Without it | Filler, pooled | Hands that start it | Filler's share of its lift | Partners named | Pays from turn | Gives up before | Won as they stand (route / filler) |");
+  out.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const v of j.scalers) {
     const x = m.reads.find((r) => r.scaler.id === v.id)!;
     out.push(
-      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict}${v.near ? " (at the line)" : ""} | ${f2(v.growth.alone)} [${f2(x.alone.lo)}, ${f2(x.alone.hi)}]${(x.copies ?? 1) > 1 ? `, ${x.copies} copies added` : ""} | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} [${f2(x.filler.with.lo)}, ${f2(x.filler.with.hi)}] | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
+      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict}${v.near ? " (at the line)" : ""} | ${f2(v.growth.alone)} [${f2(x.alone.lo)}, ${f2(x.alone.hi)}]${(x.copies ?? 1) > 1 ? `, ${x.copies} copies added` : ""} | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} [${f2(x.filler.with.lo)}, ${f2(x.filler.with.hi)}] | ${v.hands.started} of ${v.hands.read}, ${pct(v.hands.share)} [${pct(v.hands.lo)}, ${pct(v.hands.hi)}] | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
     );
   }
   out.push("", "Each verdict's reason:", "");

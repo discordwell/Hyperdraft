@@ -64,6 +64,7 @@ a restart. Then, by what he said:
 | Anything about the game | Intake, as above. A stage still to run carries it in its brief; a running stage reads it. |
 | "This is wrong, go back" (after playing: the theme, the look or a stage's result is wrong) | Intake first. A done stage reads no new note, so intake prints the done stages his words bear on and one `pnpm yard back` line. Read it with him: `--to` the stages he faults, `--keep` each stage he says stands, `--stands "<what he did not fault>"`. Run it with `--dry`, check it, run it without, then `pnpm yard advance`. Tell him what goes round again and what is kept. |
 | He answers a stop's questions, or says go | `pnpm yard go --game <id>`, with `--answer Q<n>="<his answer>"` for each he answered. |
+| He says he played | Run `pnpm yard balance --game <id>` at once and give him what it says, in its words: how far each run got, what he took and never took, the line of play that did most of his damage and its share, the moves hidden from him, the reference player on his own starts, what departs from the targets. It is a reading, never a gate; the next stop page draws it under "Your play". |
 
 ## Never asked, always confirmed
 

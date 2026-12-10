@@ -44,15 +44,15 @@ describe("the scaling measure's line, by its controls", () => {
   it("calls the planted Demon Form self-starting", async () => {
     const scaler = cardScaler(game, game.content.cards[DEMON as never]!, null)!;
     expect(scaler.reads).toEqual(["turns"]);
-    const shape = { ...ROUTE_SHAPE, partners: 1, shortlist: 2, draws: 2 };
+    const shape = { ...ROUTE_SHAPE, partners: 1, shortlist: 2, hands: 6, handsMost: 12 };
     const quick: Gauntlet = { ...full, fights: fights.slice(0, 4) };
     const plain = new Lab(pool, REF, { fights: fights.map((f) => ({ case: f.case, difficulty: f.difficulty, hp: start.hp })), shuffles: 1, seedBase: 6_501_000, death: 28 }, { bot: { bot: "t2" }, rules: [] });
     const m = await measureScalers({
       game, gameId: "demon", contentHash: contentHash(game.content), difficulty: "hard", stressed: lab, plain, quick, starter, tier: false,
-      census: { scalers: [scaler], unread: [] }, pool: ["jab", "flurry", "duck"], candidates: () => ["flurry"], shape, line: LINE, seed: 1, log: () => {},
+      census: { scalers: [scaler], unread: [] }, pool: ["jab", "flurry", "duck"], candidates: () => ["flurry"], shape, line: LINE, startsShare: TARGETS["bold.spike-proved"].value, seed: 1, log: () => {},
     });
     const read: ScalerRead = m.reads[0]!;
-    const j = judge({ tool: "discover:routes", game: "demon", line: LINE, contentHash: "", difficulty: "hard", shape, pilot: "t2", fights: ids, census: { scalers: [scaler], unread: [] }, starter: [], base: m.base, reads: m.reads, runs: null }, LINE, 1);
+    const j = judge({ tool: "discover:routes", game: "demon", line: LINE, contentHash: "", difficulty: "hard", shape, pilot: "t2", fights: ids, census: { scalers: [scaler], unread: [] }, starter: [], base: m.base, reads: m.reads, runs: null }, LINE, 1, TARGETS["bold.spike-proved"].value);
     console.log(`the planted Demon Form: alone ${read.alone.growth.toFixed(2)}, among filler ${read.filler.with.growth.toFixed(2)}: ${j.scalers[0]!.verdict}`);
     expect(j.scalers[0]!.verdict).toBe("self-starting");
     expect(j.selfStarting).toEqual([DEMON]);
