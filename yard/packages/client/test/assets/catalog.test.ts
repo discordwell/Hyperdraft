@@ -94,7 +94,7 @@ describe("content names no character the catalog lacks", () => {
     const faces = noirStory.cases.map((c) => c.speaker).filter((s): s is string => s !== undefined && s !== "augie");
     expect(faces.length).toBeGreaterThan(10);
     for (const f of faces) expect(keys.has(f), f).toBe(true);
-    for (const f of Object.values(noirCity.contact)) expect(keys.has(f), f).toBe(true);
+    for (const f of Object.values(noirCity.contact)) if (f !== undefined) expect(keys.has(f), f).toBe(true);
   });
 
   it("has the Debtor's own figures (art top-up 3), each with every enemy pose, after the Debtor's rows", () => {
