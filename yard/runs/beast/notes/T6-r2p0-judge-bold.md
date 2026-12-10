@@ -1,0 +1,46 @@
+# T6 r2 p0 judge-bold: notes
+
+- Started 2026-12-10. Read worker.md, the brief, late-notes (LN6 to LN25, 20 rows), the three drafts' reports.
+- Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T6/r2/p0/judge-bold.
+- Next: open every composed screen at both sizes (draft-1: 5 screens + 1 scene; draft-2: 6 + 1; draft-codex: 6), then run the art check on each, then rank.
+- Late notes read again: LN6 to LN25, 20 rows, no change.
+- Opened at 2560: the Deep Cells fight and the run page of all three.
+  - draft-1 fight: host face + furry thumb + "212 watching from the shelters" in the top bar, player frame with a rounded border, play disc + "and subscribe!" chalk aside. Thousand-eyes reads as a bunch of balls. Still gloss's corridor.
+  - draft-2 fight: no player frame; a dress line (214 watching, 1 like, 12 subscribed), caption bar with the Counting Man's line "No. You're meant to hide." Counting Man afraid is big, pale and funny. End turn is a blue plate with a pink triangle (reads as a button, not a play button).
+  - draft-codex fight: voxel, sand floor, night-blue; frame is a page header + footer ("204 views", "Like & shut the door", "Subscribe"). Built Beast is a green lump, no face reading; flat.
+  - draft-1 plan: diamond lattice, chalk zigzag taken, dashed plotted course, tape, title block, boss page pinned, Beast standing by it filming. Reads as a slay-the-spire lattice on paper.
+  - draft-2 plan: orthogonal corridors, grid letters A-G / 0-12, named rooms (GUARD POST, DAY ROOM), chalk route with circle on current room, yellow highlighter for rooms in reach. Reads as a building's plan. Strongest in-universe map.
+  - draft-codex plan: rows of long corridors with rooms at the ends; reads as a table, branching is hard to see.
+- Late notes read again: 20 rows, no change.
+- Opened at 2560: Offices, Yard, home of all three.
+  - draft-1 Offices: thousand-eyes hides its eyes behind its sleeves (teal robe, strong colour, reads afraid). One small wall screen showing his face. Yard: the tall jointed thing recoils from him. Home: Nan + Ruth + his tally wall; trophies have no names; Nan's line in a white speech box, not a caption.
+  - draft-2 Offices: five wall monitors each playing his grin (the Site watches his video: frame joke inside the world). The Thing from the Bottom hides BEHIND the guard, sweating, caption "Don't let him near me." Best single joke of the round. Yard: caption "Please go back to your cells, and don't forget to subscribe." Lamp-headed walker cowers. Home: trophies named, "Leave them", his thumbs-up with the Site's CCTV camera in his fist.
+  - draft-codex: Offices fight has an empty cage in the middle of the stage and two blue guards; Yard has rain and a walker; home has a dialogue box "Is he gone? / No, dear. He lives here." (good line, flat picture). The built Beast is green and purple, no grin reads; fear cannot be seen in voxel faces.
+- Late notes read again: 20 rows, no change.
+- Opened at 2560: draft-2 cover, draft-codex stair, both painted Act 1 closes.
+  - draft-2 cover: title card over his block, play triangle on New run, "214 watching · 1 like · day 99". It is a menu panel on a plate, not a video's cover: no thumbnail joke.
+  - draft-codex stair: Thing from the Bottom is a blue slab with eyes, the Beast and Ruth overlap it, a caged thing at left; the lines are right, the picture does not carry fear.
+  - draft-1 close: Thing far away down the hall, small; the Beast chalks a cell door, Ruth reads. Play disc reused as "Next" (the play button is a system: End turn / Next).
+  - draft-2 close: the Counting Man in the cage centre, sweating; the Thing a pile of eyes in the stair door with sweat drops; Ruth startled. Fear is in the picture three ways. Subtitles in the video's caption style.
+- Next: the 1024 sizes of all 17 screens and 2 scenes.
+- Late notes read again: 20 rows, no change.
+- Opened all 1024x768: draft-1 (5 screens + scene), draft-2 (6 + scene), draft-codex (6). Every composed screen is now seen at both sizes.
+  - draft-1 at 1024: "and subscribe!" moves above the disc and still reads; key grows large and clear; "212 watching" drops "from the shelters" (the joke goes at the small size).
+  - draft-2 at 1024: the caption bar sits over the ceiling lights (untidy, still reads); plan stays legible; dress line stays whole.
+  - draft-codex at 1024: holds up; plan is the same table; footer words small.
+- Next: the art check's measures on each draft's final/ and screens/, into my scratch.
+- Late notes read again: 20 rows, no change.
+- Ran `pnpm yard art check` on each draft's final/ and screens/ (2 workers, one after another); outputs and JSON in my scratch as <draft>.<folder>.txt/.json. All six pass. Readings match the drafts' reports.
+  - draft-1: cast 14, chroma 19.8, strong 41.2%, lead cyan; screens hues 4.44-5.56; fight band up to 10.4% (2560) and 11.6% (1024): closest to the busy line.
+  - draft-2: cast 28, chroma 16.0, strong 31.5%, lead cyan; screens hues 4.30-5.34; band up to 10.1% / 10.7%. Weakest outline exactly at the line's floor (17.7, 6.0% under).
+  - draft-codex: cast 32, chroma 25.9, strong 67.1%, lead blue; screens hues 4.02-5.70; band up to 9.8% / 11.3%. Highest measured colour, yet the flattest by eye: the measure counts saturated voxels, not a face.
+- Next: read the three documents for the lines to cite, then the story's frame section, then rank.
+- Late notes read again: LN6 to LN25, 20 rows, no change.
+- Read the three documents (docs/yard/beast/style/draft-1.md, draft-2.md, draft-codex.md) and story 5.4, 5.5, 9 and "The video" in section 12. Read last round's judge-bold and synthesis (what is replaced).
+- Cropped two details into scratch (crop-d2-plan-top.png, crop-frames.png): draft-2's plotted course is a few short dashes and hardly reads; its chalk ring sits on the Route bar's act names; draft-1's disc reads as a play button, draft-2's plate reads as a button with an arrow.
+- Ranking through the lens: 1 draft-2 (the fear and the exchange on the fight, the building's plan, the monitors; cost: pale old things under the strong-colour floor alone, weakest outline on the line, a timid frame), 2 draft-1 (the frame, the disc, the camera in every pose; cost: the cage shrunk to 0.8, captions kept off fights, old things that read as shapes, a lattice for a plan), 3 draft-codex (drops the look the owner did not fault for a built one; no face, no fear on a screen; footer nearest a real page's layout).
+- Decisions: draft-2 over draft-1 though draft-1 builds LN17/LN18 more fully; draft-1's lattice not marked down as one game's (LN21 asks for a normal map); draft-codex's "Subscribe" under the picture read as a fault under LN24.
+- Next: write run/results/T6/r2/p0/judge-bold.md, read late notes once more, return.
+- Late notes read a last time: LN6 to LN25, 20 rows, no change.
+- Report written: run/results/T6/r2/p0/judge-bold.md. Ranking draft-2, draft-1, draft-codex. Nothing written in the lane; scratch holds the check outputs and two crops; no process left.
+- Done.

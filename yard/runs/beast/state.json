@@ -117,18 +117,18 @@
       }
     },
     "T6": {
-      "status": "running",
+      "status": "ready",
       "round": 2,
-      "part": 0,
+      "part": 1,
       "role": "again",
       "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several",
         "job"
       ],
-      "run": "wf_cc74bcfb-ec2",
+      "run": null,
       "started": "2026-12-10T15:01:43.207Z",
-      "progress": "2026-12-10T15:01:43.207Z",
+      "progress": "2026-12-10T16:31:50.420Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
