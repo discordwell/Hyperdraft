@@ -89,3 +89,19 @@ builders branch from it). Scratch: $S = the session scratchpad, folder hi/.
   answers (Store.nameCommit draws the title again); the hooks' ready() waits for it; the render waits for the fonts
   alone. Spec gfx/input/build-file.spec.ts (build.json 1.5 s late): red on the old code, green after; race probe 3 of
   3 ok, title "Stub · 3e2b293e-dirty". Shell suite 47 files 281.
+- part 2, the cold read on the scratch lane (records of G6b: client build 8e805ae7a966, walker 1b22157e7936):
+  `node harness/readers/stage.ts --game delve --question words --sample 12`: route 181 lines (52 recorded pages and the
+  telling's 20 scenes); calibration 8bda86ab1e3b2cab; seated codex and claude-sonnet; replaced claude-opus and
+  claude-haiku, each "passed the plant a speech of 124 words in one mouth" (HI-A's run seated haiku: the plant is read
+  differently run to run, and two seats is the least that decides); 24 answers asked (12 lines x 2), exit 1 "lines
+  left: run it again" (the 12-line bound). Ten answers read (seed 20261210): each a reader's, naming its control or
+  line and what it does (FAST, Close, Motion OFF, SETTINGS, NEW RUN, NORMAL, Instant, the hook); none boilerplate. The
+  sample's 12 lines are the title page's and the settings drawer's, in route order.
+- FINDING (not fixed; for the next unit): the owner's line fails on delve's route for the wrong reason. Every reader
+  answered "a person would say this" (say yes) and failed it only on "carbon" and "Dot" not yet known; opus and codex
+  gave the line itself as what a person would say. Laid on the reference's route after Ida's "That's my Dot ... Will
+  you bring her home?" (tools/owner-probe.ts, one call each): opus fails it on wording; codex, sonnet and haiku pass it.
+  So on any game but the first, the plant is failed by every reader and tells nothing; a reader that passes the
+  owner's line in its own context (codex here and in the HH check) is seated on delve. A right plant (laid where its
+  words are known, graded on its wording) would seat at most opus, which passes the long speech: no panel. Needs a
+  design: not a checker's small fix.
