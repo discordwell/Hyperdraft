@@ -72,4 +72,21 @@ for (const size of SIZES) {
     mkdirSync(OUT, { recursive: true });
     await page.screenshot({ path: new URL(`over@${size.width}x${size.height}.png`, OUT).pathname });
   });
+
+  // The HP check: END TURN's words left in the page but drawn in clear ink (or ink nearly clear) were read as said, so
+  // a control seen only as its picture passed every screen check.
+  test(`at ${size.width} by ${size.height}, END TURN's words in clear ink are not said`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const loud = await fight(page, "loud");
+    test.skip(loud === null, "the game draws no frame");
+    for (const ink of ["transparent", "rgba(255, 255, 255, 0.1)"]) {
+      await page.evaluate((c) => {
+        for (const el of document.querySelectorAll<HTMLElement>('[data-control="end-turn"] span > span')) el.style.color = c;
+      }, ink);
+      const read = await page.evaluate(collectFacts, { png: null });
+      const f = { ...read, version: 2, frame: { id: "fight", tags: [], hash: "" }, size: { w: size.width, h: size.height }, build: "" } as FrameFacts;
+      expect(f.controls.find((c) => c.moveOn === "end-turn")?.said ?? "", ink).toBe("");
+      expect(dressProblems(f).map((p) => p.code), ink).toContain("screen.unsaid-control");
+    }
+  });
 }

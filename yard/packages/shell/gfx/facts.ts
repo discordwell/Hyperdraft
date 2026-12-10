@@ -775,11 +775,17 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     paths: [...document.querySelectorAll("[data-path]")].map((el) => mapPart(el, el.getAttribute("data-path")!, null)),
   };
 
-  // ---- The words a player reads on each control: its own visible runs (page.ts; `screen.dress` reads a fight's).
+  // ---- The words a player reads on each control: its own visible runs (page.ts; `screen.dress` reads a fight's). A run
+  // in clear ink, or ink nearly clear, is on the page and read by no one (the HP check: END TURN's words made
+  // transparent beside its picture passed as said).
+  const clearInk = (c: string): boolean => {
+    const m = c.match(/[\d.]+/g);
+    return /^rgba/.test(c) && m !== null && m.length >= 4 && Number(m[3]) < 0.25;
+  };
   const saidOf = controls.map((): string[] => []);
   text.forEach((t, j) => {
     const at = controlOf(textEls[j]!);
-    if (at !== null && t.tokens.length > 0) saidOf[at]!.push(t.text);
+    if (at !== null && t.tokens.length > 0 && !clearInk(t.colour)) saidOf[at]!.push(t.text);
   });
   const controlsSaid = controls.map((c, i) => ({ ...c, said: cut(saidOf[i]!.join(" "), 60) }));
 
