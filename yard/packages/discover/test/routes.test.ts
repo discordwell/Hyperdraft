@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Reading, RoutesMeasured, ScalerRead } from "../src/index.ts";
-import { ROUTE_SHAPE, cardScaler, curveOf, gainOf, judge, labJob, lateByFight, likeness, readingOf, rides, routesOf, scalersOf, startOf, verdictOf, windowMean } from "../src/index.ts";
+import { ROUTE_SHAPE, cardScaler, curveOf, gainOf, judge, labJob, lateByFight, likeness, readingOf, rides, routesOf, scalersOf, shaped, startOf, verdictOf, windowMean } from "../src/index.ts";
 
 const cards = noir.content.cards as Readonly<Record<string, CardDef>>;
 const scalerOf = (id: string) => cardScaler(noir, cards[id]!, null);
@@ -41,6 +41,18 @@ describe("scalers, read from content as data", () => {
     const said = cardsOnly(scalersOf(game, [own.id], (_g, c) => (c.id === own.id ? ["its own number"] : [])));
     expect(said.unread).toEqual([]);
     expect(said.scalers).toMatchObject([{ id: own.id, reads: ["its own number"], by: "module" }]);
+  });
+});
+
+describe("a card with its counts held at nothing", () => {
+  it("reads each amount at its base, a repeated hit as one hit of the same total, and drops a lasting trigger", () => {
+    const held = shaped(noir, { masks: ["haymaker", "flurry", "bad_temper", "combination"].map((card) => ({ card, mode: "flat" as const })), stress: 1 });
+    const face = (id: string) => (held.content.cards as Readonly<Record<string, CardDef>>)[id]! as unknown as { base: { effect: unknown[]; passives?: { triggers: unknown[] } } };
+    expect(face("haymaker").base.effect[0]).toMatchObject({ op: "damage", amount: 15 });
+    expect(face("flurry").base.effect[0]).toMatchObject({ op: "damage", amount: 12, times: 1 });
+    expect(face("bad_temper").base.passives?.triggers).toEqual([]);
+    expect(face("combination").base.effect[0]).toMatchObject({ op: "damage", times: 1, amount: 0 });
+    expect(cardScaler(held, (held.content.cards as Readonly<Record<string, CardDef>>)["haymaker"]!, null)).toBeNull();
   });
 });
 
@@ -94,6 +106,10 @@ describe("the judgement", () => {
     // No route of its own, but it lifts a self-starting scaler: it rides that one.
     const v = verdictOf(read("a", [], { alone: 1, filler: 1, partners: 1, without: 1 }, { id: "t", growth: 6, gain: 20, lo: 5 }), LINE);
     expect(v).toMatchObject({ verdict: "rides", rides: "t" });
+    // It clears the line alone, but as well with its counts held at nothing: its size carries it, not a count.
+    const big = read("a", [], { alone: 3, filler: 1, partners: 3, without: 1 });
+    expect(verdictOf({ ...big, flat: { alone: r(2.8), filler: r(1) } }, LINE).verdict).toBe("strong");
+    expect(verdictOf({ ...big, flat: { alone: r(1.2), filler: r(1) } }, LINE).verdict).toBe("self-starting");
     // Under the line by its reading, but its interval reaches it: at the line, read again on more fights.
     const close = read("a", ["p"], { alone: 2.4, filler: 1, partners: 4, without: 1 });
     expect(verdictOf({ ...close, alone: { ...close.alone, hi: 2.6 } }, LINE)).toMatchObject({ verdict: "arranged", near: true });

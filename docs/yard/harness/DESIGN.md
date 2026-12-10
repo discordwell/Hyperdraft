@@ -1384,7 +1384,11 @@ above read and judge at the line.
   (the starter less its scalers) over turns 1 to 3, on fights read to turn 9
   with every enemy's health and the player's raised so none ends first. A
   deck's own ratio cannot see a scaler whose count starts again each turn.
-- **Verdicts.** Self-starting: it clears the line alone or among filler.
+- **Verdicts.** Self-starting: it clears the line alone or among filler, and
+  not with its counts held at nothing (an amount per a count read at its base,
+  a repeated hit as one hit of its total, a lasting trigger gone). Strong: it
+  clears it as well so held: its size carries it, not a count, and it is no
+  route (a module's card cannot be held so, and keeps its reading).
   Arranged: it clears it only with its partners, and they do not clear it
   without it. Rides: no route of its own, but beside a self-starting scaler it
   lifts that one (it joins that route). Dead: none of these. What arranging

@@ -101,9 +101,11 @@ const measured = await measureScalers({
 // Whole runs: the reference, and a line drafted by the lab's card values in the starter, on fresh seeds; the stronger reads.
 let runs: RoutesMeasured["runs"] = null;
 if (runsEach > 0) {
-  const values = await valuesIn(plain, { deck: start.build.deck, relics: [] }, pool);
-  const guide: Guide = { cards: Object.fromEntries(values.map((v) => [v.card, v.est.mean])), relics: {}, upgrades: {}, skipBelow: 0, maxCopies: 3 };
-  log(`routes: the guide's values ${[...values].sort((a, b) => b.est.mean - a.est.mean).slice(0, 8).map((v) => `${v.card} ${v.est.mean.toFixed(1)}`).join(", ")}`);
+  const guideOf = async (): Promise<Guide> => {
+    const values = await valuesIn(plain, { deck: start.build.deck, relics: [] }, pool);
+    log(`routes: the guide's values ${[...values].sort((a, b) => b.est.mean - a.est.mean).slice(0, 8).map((v) => `${v.card} ${v.est.mean.toFixed(1)}`).join(", ")}`);
+    return { cards: Object.fromEntries(values.map((v) => [v.card, v.est.mean])), relics: {}, upgrades: {}, skipBelow: 0, maxCopies: 3 };
+  };
   const seeds = Array.from({ length: runsEach }, (_, i) => 8_200_000 + 1000 * seed + i);
   const harvest = (g: Guide | null): Promise<RunRecord[]> =>
     runPool.all("harvest", seeds.map((s) => ({ game: ref, shape: { masks: [], stress: 1 }, bot: pilot.bot, rules: [], seeds: [s], difficulty, act: game.content.acts.length, force: [], guide: g, uses: false }))).then((p) => p.flat());
@@ -111,7 +113,7 @@ if (runsEach > 0) {
   const reference = await harvest(null);
   const took = reference.some((r) => r.build.deck.length > starterCards.length);
   const players = [{ name: "the reference", records: reference }];
-  if (!took || reference.filter((r) => r.survived).length < LEAST) players.push({ name: "the lab's values drafting", records: await harvest(guide) });
+  if (!took || reference.filter((r) => r.survived).length < LEAST) players.push({ name: "the lab's values drafting", records: await harvest(await guideOf()) });
   const read = runsRead(players, starterCards, LEAST)!;
   runs = read;
   log(`routes: whole runs: ${read.players.map((p) => `${p.name} ${p.wins} of ${p.runs}`).join(", ")}; read ${read.decks.length} decks of ${read.player}`);

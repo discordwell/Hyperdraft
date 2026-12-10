@@ -30,8 +30,10 @@ export type Gauntlet = { readonly fights: readonly Fight[]; readonly shuffles: n
  *   noSpent  its text on being spent is gone;
  *   noMarks  spending it places nothing (its symbols are gone);
  *   inert    all three: a dead card in the same slot.
+ *   flat     the card with every count it reads held at nothing (the scaling measure, routes.ts): an amount per a
+ *            count is its base, a repeated hit one hit of the same total, a lasting trigger gone.
  */
-export type MaskMode = "noPlay" | "noSpent" | "noMarks" | "inert";
+export type MaskMode = "noPlay" | "noSpent" | "noMarks" | "inert" | "flat";
 export type Mask = { readonly card: string; readonly mode: MaskMode };
 
 /**
