@@ -38,11 +38,11 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   synthesis: { does: "Build one result from the drafts and the judges. Say what you took from each draft and what you dropped, and why. Where the judges disagree, decide and say how to overrule you." , fills: ["decisions"] },
   revise: { does: "Revise the result against the faults the stage's verdicts name and the referee's table of the last round. Change only what a fault or a row asks for, and say what changed and why.", fills: ["decisions"] },
   follow: {
-    does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
+    does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and for what a late note asks of this stage, and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
     fills: ["decisions"],
   },
   critic: {
-    does: "There are no drafts this round: the synthesis seat revised the standing result for what changed before this stage. Read that revision through your lens alone, wherever the stage's words above speak of drafts. Each place where the change was not carried through, where it broke something that stood, or where something was changed that the change did not need, is a finding, with the line you mean.",
+    does: "There are no drafts this round: the synthesis seat revised the standing result for what changed before this stage. Read that revision through your lens alone, wherever the stage's words above speak of drafts. Each place where the change was not carried through, where it broke something that stood, or where something was changed that neither the change nor a late note asked for, is a finding, with the line you mean.",
     finds: true,
   },
   referee: {

@@ -649,13 +649,17 @@ export function backPlan(s: RunState, to: readonly StageId[], keep: readonly Sta
   const notYet: StageId[] = [];
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
-    const how: BackHow | null = again.has(g.id) ? "again" : after.has(g.id) || keep.includes(g.id) ? "following" : null;
+    const moved = again.has(g.id) || after.has(g.id) || keep.includes(g.id);
+    // A round an earlier send-back opened "again" that has not launched stays "again": the owner's words that opened it
+    // have reached no agent yet, and following would draw no drafts for them (HK check, 2026-12-09).
+    const stillAgain = st.role === "again" && st.started === null;
+    const how: BackHow | null = !moved ? null : again.has(g.id) || stillAgain ? "again" : "following";
     if (how === null) continue;
     if (how === "following" && !hasRun(st)) {
       notYet.push(g.id);
       continue;
     }
-    stages.push({ id: g.id, how, kept: keep.includes(g.id), from: lastRan(st), round: st.round + 1, was: st.status });
+    stages.push({ id: g.id, how, kept: how === "following" && keep.includes(g.id), from: lastRan(st), round: st.round + 1, was: st.status });
   }
   return { to: [...again], keep: [...keep], stages, notYet };
 }

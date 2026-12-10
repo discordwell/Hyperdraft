@@ -10,6 +10,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { backSection } from "../brief/back.ts";
 import { castOf, seatsOf } from "../brief/cast.ts";
 import { numbersIn } from "../brief/generate.ts";
+import { dutyOf } from "../brief/roles.ts";
 import { appendLateNote } from "../brief/late-notes.ts";
 import { back, backHint, launchOrder } from "../cmd/back.ts";
 import { STAGES } from "../graph.ts";
@@ -190,6 +191,58 @@ describe("the briefs of a round the owner's send-back opened", () => {
     expect(backSection({ dir, id: "T6", round: s.stages["T6"]!.round }).join("\n")).toContain('- `LN4`: "It\'s like a decent roguelike." How they were read is the row\'s rule, in `run/late-notes.md`.');
     // A round no send-back opened carries no section.
     expect(backSection({ dir, id: "T3", round: 1 })).toEqual([]);
+  });
+
+  // Regression (HK check, 2026-12-09, on a copy of the second game's run): the owner sent the run back to the story and
+  // the style keeping the mechanic, then again to the style alone before anything launched. Each round's brief found only
+  // the second send-back: the style's lost the words it was redone for, the mechanic was no longer kept, and the slice
+  // no longer knew the story had changed. A stage a send-back opened "again" that a later one moves as following
+  // stayed following, so a panel would draw no drafts for words no agent had read.
+  it("sent back twice before its rounds run, a round carries both send-backs' words, what they moved, and what they kept", () => {
+    const s = atStop();
+    appendLateNote(dir, "probe", { id: "LN3", at: AT, by: "owner", rule: "The figures are chunkier, like toys.", quote: "chunkier, like toys", mark: "complaint", binding: "kept", placed: "T6" });
+    sendIt(s, ["T2", "T6"], ["T3"]);
+    const t = new Tx("2026-12-10T05:00:00.000Z");
+    sendBack(s, t, backPlan(s, ["T6"], []), { notes: ["LN3"], stands: [], why: "chunkier" });
+    appendJournal(dir, t.rows);
+    writeState(dir, s);
+    const t6 = backSection({ dir, id: "T6", round: s.stages["T6"]!.round }).join("\n");
+    expect(t6).toContain("## Sent back: this stage is done again");
+    expect(t6).toContain("`LN1`: \"I expected more of a block world.");
+    expect(t6).toContain("`LN3`: \"chunkier, like toys\"");
+    expect(t6).toContain("- the result of `T3` (mechanic): his words keep it, and it only follows.");
+    expect(t6).toContain("this stage's last result, `run/results/T6/r1/`");
+    const t3 = backSection({ dir, id: "T3", round: s.stages["T3"]!.round }).join("\n");
+    expect(t3).toContain("The owner's words keep this stage's result: it stands.");
+    expect(t3).toContain("- `T2` (story, cast and world), done again: its last result was `run/results/T2/r2/`");
+    const t7 = backSection({ dir, id: "T7", round: s.stages["T7"]!.round }).join("\n");
+    expect(t7).toContain("- `T2` (story, cast and world), done again");
+    expect(t7).toContain("- `T3` (mechanic), following, kept (his words keep its result: it stands): its last result was `run/results/T3/r1/`");
+    expect(t7).toContain("Your last result stands as your base: `run/results/T7/r7/`");
+    for (const text of [t6, t3, t7]) expect(numbersIn(text)).toEqual([]);
+    // The story stage, opened "again" by the first, stays "again" when a later send-back to the theme moves it.
+    const u = atStop();
+    sendIt(u, ["T6"]);
+    const plan = backPlan(u, ["T2"], []);
+    expect(plan.stages.find((b) => b.id === "T6")).toMatchObject({ how: "again", kept: false, from: 1, round: 3 });
+    // Once a round has launched, a later send-back opens a fresh one from it: nothing is folded in.
+    Object.assign(u.stages["T6"]!, { status: "done", started: LATER });
+    expect(backPlan(u, ["T2"], []).stages.find((b) => b.id === "T6")).toMatchObject({ how: "following", from: 2, round: 3 });
+  });
+
+  // Regression (HK check, 2026-12-09): the second game's owner kept the mechanic's rules and its reading asked the
+  // mechanic stage for new names and a changed starter scaler (a late note), which the change before it does not force:
+  // a kept stage was told to change only what that change forces, and its critics to fault anything else.
+  it("a following or kept stage may take what a late note asks of it, and its critics do not fault that", () => {
+    const s = atStop();
+    sendIt(s, ["T2"], ["T3"]);
+    const t3 = backSection({ dir, id: "T3", round: 2 }).join("\n");
+    expect(t3).toContain("Change only what the change before it forces and what a late note asks of this stage");
+    expect(t3).toContain("Change what follows from the change and what a late note asks of this stage");
+    const duties = seatsOf("several", castOf("T3", "several", "following")).map((x) => x.duty);
+    expect(duties).toContain("follow");
+    expect(dutyOf("follow").does).toContain("what a late note asks of this stage");
+    expect(dutyOf("critic").does).toContain("neither the change nor a late note asked for");
   });
 
   it("a panel that follows draws no drafts: a revise seat, the judges' lenses as critics after it, and the referee", () => {

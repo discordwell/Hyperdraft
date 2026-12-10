@@ -10,7 +10,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { needsOf, stageOf, type StageId } from "../graph.ts";
+import { STAGES, needsOf, stageOf, type StageId } from "../graph.ts";
 import { type JournalRow, readJournal } from "../run/journal.ts";
 import { type BackStage, readState, type RunState } from "../run/state.ts";
 import { numbersIn } from "./generate.ts";
@@ -47,13 +47,39 @@ export function ownerBacks(journal: readonly JournalRow[]): OwnerBack[] {
     }));
 }
 
-/** The send-back that opened this round of this stage, if one did. */
+/**
+ * The send-back that opened this round of this stage, if one did. When the owner sent the run back again before a round
+ * an earlier send-back opened had launched, that round never ran, so its words are this one's too: each such send-back
+ * is folded in, oldest first (their rows, what they named, kept and did not fault, and the stages they moved, each from
+ * the result this stage last saw to its newest round). Folded in also when the earlier one opened this round's stage
+ * "again" (HK check, 2026-12-09: a second send-back lost the first's words, its kept stage and its story stage).
+ */
 export function backOfRound(journal: readonly JournalRow[], id: StageId, round: number): { readonly back: OwnerBack; readonly stage: BackStage } | null {
-  for (const back of ownerBacks(journal).reverse()) {
-    const stage = back.stages.find((b) => b.id === id && b.round === round);
-    if (stage !== undefined) return { back, stage };
-  }
-  return null;
+  const all = ownerBacks(journal);
+  const last = all.findLastIndex((b) => b.stages.some((x) => x.id === id && x.round === round));
+  if (last < 0) return null;
+  const stage = all[last]!.stages.find((x) => x.id === id && x.round === round)!;
+  const backs = all.slice(0, last + 1).filter((b) => b.stages.some((x) => x.id === id && x.round > stage.from && x.round <= round));
+  if (backs.length === 1) return { back: backs[0]!, stage };
+  const union = (f: (b: OwnerBack) => readonly string[]): string[] => [...new Set(backs.flatMap(f))];
+  const to = union((b) => b.to) as StageId[];
+  const moved = new Map<StageId, BackStage>();
+  for (const b of backs)
+    for (const x of b.stages) {
+      const was = moved.get(x.id);
+      const how = was?.how === "again" ? "again" : x.how;
+      moved.set(x.id, was === undefined ? x : { ...x, from: was.from, how, kept: how !== "again" && (was.kept || x.kept) });
+    }
+  const merged: OwnerBack = {
+    ...backs.at(-1)!,
+    to,
+    keep: union((b) => b.keep).filter((k) => !to.includes(k as StageId)) as StageId[],
+    notes: union((b) => b.notes),
+    stands: union((b) => b.stands),
+    stages: STAGES.flatMap((g) => moved.get(g.id) ?? []),
+    notYet: union((b) => b.notYet) as StageId[],
+  };
+  return { back: merged, stage: moved.get(id)! };
 }
 
 const code = (s: string): string => `\`${s}\``;
@@ -78,7 +104,7 @@ function words(dir: string, notes: readonly string[]): string[] {
 function earlier(s: RunState | null, b: BackStage): string {
   const st = s?.stages[b.id];
   const now = st !== undefined && st.status === "done" && st.round >= b.round ? `its new one is ${results(b.id, st.round)}` : "its new one is not written yet: this stage launches after it";
-  return `- ${named(b.id)}, ${b.how === "again" ? "done again" : "following"}: its last result was ${results(b.id, b.from)}; ${now}.`;
+  return `- ${named(b.id)}, ${b.how === "again" ? "done again" : b.kept ? "following, kept (his words keep its result: it stands)" : "following"}: its last result was ${results(b.id, b.from)}; ${now}.`;
 }
 
 /** The section a brief carries when an owner's send-back opened its round; nothing otherwise. */
@@ -119,8 +145,8 @@ export function backSection(input: { readonly dir: string; readonly id: StageId;
     "What changed before it:",
     ...before.map((b) => earlier(s, b)),
     "",
-    `Your last result stands as your base: ${results(input.id, stage.from)}, and what it merged, which the trunk holds. Change what follows from the change, keep everything else, say in your report what you kept and why, and show your gate again: this round is gated as any round is.`,
-    ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces, and name each change and what forced it."] : []),
+    `Your last result stands as your base: ${results(input.id, stage.from)}, and what it merged, which the trunk holds. Change what follows from the change and what a late note asks of this stage, keep everything else, say in your report what you kept and why, and show your gate again: this round is gated as any round is.`,
+    ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it."] : []),
     ...(panel ? ["", "No drafts are drawn: the synthesis seat revises the standing synthesis, and the critics and the referee read the revision."] : []),
     "",
   ];
