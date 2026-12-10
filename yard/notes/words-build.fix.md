@@ -71,3 +71,7 @@ Continue from the log's last line when this file exists.
 - gfx:input: the resize sweep stops on the scry panel's jump (the base's). The input specs alone: 237 passed, 4 skipped,
   3 failed, all mine and fixed (a tile's tooltip, Act 1's card on run 2, the glass arrival over the door's middle at
   930x818); those files and mine again: 55 of 55.
+- The played Act 1 passes (seed 10, 461 actions, 10.3 min). The play build rebuilt at 6e095002c into the main checkout's
+  art-runs/yard-noir/review/play-build-words (content 6635ece7facb87e8). The walker (scratchpad walk/) read the new
+  build: the map's Shop, Tuesday's close and the boss's first frame changed, every other screen the same;
+  first-run.built.md brought current. words-build.md's last section finished. Done.
