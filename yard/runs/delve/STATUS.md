@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 38.7 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T5 5.3 of 8.9, T6 5 of 8.9, T4 4.9 of 8.9, T3 4.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 60 rows; 50 taken, 10 placed, 0 open, 0 red.
+Late notes: 61 rows; 50 taken, 11 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T6, words free, harness free.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -14,7 +14,7 @@ Lanes: gameplay free, graphics held by T6, words free, harness free.
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
-| T6 | ready | 4 | again |  |  | - Report written to results/T6/r4/p0/synthesis.md. |
+| T6 | running | 5 | amend-packet | 0.1 h |  | - Plan: F1 (dark rule on two fights), F2 (deep stratum inks), F3 (seam as a vein), F4 (ink names), F |
 | T3 | pending | 3 | following |  | needs T6 | - DONE. |
 | T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
@@ -44,12 +44,13 @@ Lanes: gameplay free, graphics held by T6, words free, harness free.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 3 to the harness, 8 a stage must close, 1 with no stage named, 0 to the owner
+## Open asks: 4 to the harness, 8 a stage must close, 1 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T2-intro-pictures (to harness, about yard/packages/shell/src/game.ts): The story's introduction is three pictures, each with a sentence or two under it (docs/yard/delve/story/synthesis.md section 8; L
 - T6-built-skip (to harness, about yard/tools/art/built/build.ts): pnpm art:build drops a scene it cannot place without saying so: in tools/art/built/build.ts, a scenes/<file>.scene that the catalog doe
 - T6-screens-strong (to harness, about yard/tools/art/check/rules.ts): The art check holds a style's strong colour on its cast only, and reads a composed screen for its hues and its figure band (tools/a
+- T6-job-launcher (to harness, about yard/harness/run/stage.ts): A stage whose part is a job prints: run the command in the background, then advance --launched <stage>=job. Done in that order at once, t
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
