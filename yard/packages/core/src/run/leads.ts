@@ -146,7 +146,7 @@ export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
   return actDef(game, run).midpoint === lead;
 }
 
-/** Rule 132: on Hard the act's first elite never goes cold and must be followed by day 10. */
+/** Rule 132: on Hard the act's first elite never goes cold and must be followed by day 10 (day 9 in an act with a late case). */
 export function isForcedElite(game: Game, run: RunState, lead: LeadId): boolean {
   return run.difficulty === "hard" && actDef(game, run).elites[0] === lead;
 }
@@ -162,10 +162,11 @@ export const TIP_GOLD = 15;
 /**
  * The hot tip's rule (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived (the soonest by
  * its rolled day, rule 121), other than Hard's first (rule 132), whose case can still be played; null when none is left,
- * or when tomorrow is the boss's day and no lead can be followed then (rule 108), so the tip pays its gold instead.
+ * or when tomorrow is past the act's last free day (the boss's day, or the late case's) and no lead can be followed then
+ * (rules 107, 108), so the tip pays its gold instead.
  */
 export function tipLead(game: Game, run: RunState): LeadId | null {
-  if (run.day + 1 > game.content.economy.daysPerAct - 1) return null;
+  if (run.day + 1 > lastFreeDay(game, run)) return null;
   const days = eliteDays(game, run);
   const left = actElites(game, run)
     .map((lead, i) => ({ lead, day: days[i]! }))
@@ -221,9 +222,10 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
 /**
  * Rule 118: whether a case still to come reads the flag if it is set on
  * `day`, so a consequence setting it then changes something: a playable case
- * of this act if that day is a board day, this act's boss if that day is not
- * past it, or anything in a later act. A boss reads its variants' flags and
- * its cases' flags.
+ * of this act if that day is a board day, this act's late case if that day is
+ * not past it (rule 107), this act's boss if that day is not past it, or
+ * anything in a later act. A boss reads its variants' flags and its cases'
+ * flags.
  */
 export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
   return flagReaders(game, run, flag, day).length > 0;
@@ -233,9 +235,10 @@ export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: numb
 export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
-  const out: CaseDef[] = Object.values(content.cases).filter(
-    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
-  );
+  const late = actDef(game, run).lateCase;
+  // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
+  const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
+  const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
   for (const act of content.acts) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
@@ -262,24 +265,24 @@ function consequenceCold(game: Game, run: RunState, cold: Extract<ColdOutcome, {
 
 /** The last day a lead arriving on `day` is open: its lifespan (rule 131), or the day it must be followed by (rules 120, 132). */
 function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): number {
-  if (isMidpoint(game, run, lead.id)) return game.content.economy.daysPerAct - 1;
+  if (isMidpoint(game, run, lead.id)) return lastFreeDay(game, run);
   if (isForcedElite(game, run, lead.id)) return firstEliteBy(game, run);
   return day + leadLifespan(game, run, lead) - 1;
 }
 
 /**
- * Rules 107, 108 and 112: a lead can be followed on days 2 to 11 only, the
- * act's last day being the boss's, so the last day it is open is never later
- * than the day before it. A lifespan that runs past it ends there, and the
- * lead goes cold as the boss's day starts (rule 115), with its line.
+ * Rules 107, 108 and 112: a lead can be followed on days 2 to the act's last
+ * free day only (11, or 10 in an act with a late case), so the last day it is
+ * open is never later than that. A lifespan that runs past it ends there, and
+ * the lead goes cold as the next day starts (rule 115), with its line.
  */
-function lastOpenDay(game: Game, day: number): number {
-  return Math.min(day, game.content.economy.daysPerAct - 1);
+function lastOpenDay(game: Game, run: RunState, day: number): number {
+  return Math.min(day, lastFreeDay(game, run));
 }
 
 /** Puts a lead on the board, its last day capped by lastOpenDay, the one day the arrival, the board and going cold all read. */
 function addLead(sim: Sim, open: OpenLead): void {
-  const placed = { ...open, lastDay: lastOpenDay(sim.game, open.lastDay) };
+  const placed = { ...open, lastDay: lastOpenDay(sim.game, sim.state.run, open.lastDay) };
   sim.state.run.leads.push(placed);
   sim.log.emit({ e: "leadArrived", lead: placed.lead, lastDay: placed.lastDay, soured: placed.soured });
 }
@@ -295,15 +298,15 @@ type ColdAction = "vanish" | "sour" | "consequence";
 
 /**
  * Rules 118 and 158: a soured lead has no harder version left, and one that
- * would sour on the boss's day or after has no day left to be followed, so
- * each vanishes; a consequence whose flag nothing still to come reads
- * vanishes too.
+ * would sour after the act's last free day (on the boss's day, or the late
+ * case's) has no day left to be followed, so each vanishes; a consequence
+ * whose flag nothing still to come reads vanishes too.
  */
 function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
   // The hot tip: its elite had its one day (story v3 10.3: "let go, that elite is lost for the act").
   if (open.tip === true) return "vanish";
   const cold = leadDef(game.content, open.lead).cold;
-  if (cold.cold === "sour") return !open.soured && coldDay < game.content.economy.daysPerAct ? "sour" : "vanish";
+  if (cold.cold === "sour") return !open.soured && coldDay <= lastFreeDay(game, run) ? "sour" : "vanish";
   if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag, coldDay) ? "consequence" : "vanish";
   return "vanish";
 }
@@ -342,7 +345,7 @@ export function shiftOpenLeads(sim: Sim, change: () => void): void {
   run.leads.forEach((open, i) => {
     // The hot tip's elite is open its one day whatever its lifespan.
     if (neverCold(game, run, open.lead) || open.tip === true) return;
-    open.lastDay = lastOpenDay(game, open.lastDay + openDays(game, run, open) - before[i]!);
+    open.lastDay = lastOpenDay(game, run, open.lastDay + openDays(game, run, open) - before[i]!);
   });
 }
 
