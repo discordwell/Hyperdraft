@@ -215,7 +215,7 @@ describe("each shape with stub agents", () => {
       roleOf(c) === "batch" ? { redo: { batch: 40 } } : nameOf(c) === "looker-faces" ? { redo: { keys: ["enemy.d", "person.f"] } } : nameOf(c) === "looker-size" ? { redo: { keys: ["person.f"] } } : {},
     );
     const { ran } = await runShape("art-batch", "G3", answer);
-    expect(ran.labels.map(nameOf)).toEqual(["pilot", "batch", "looker-faces", "looker-packet", "looker-staging", "looker-size", "finals"]);
+    expect(ran.labels.map(nameOf)).toEqual(["pilot", "batch", "looker-faces", "looker-packet", "looker-staging", "looker-size", "looker-own", "finals"]);
     expect(parseResult(ran.result).redo).toEqual({ keys: ["enemy.d", "person.f"], batch: 40, drawn: [], missing: [] });
     const failed = await runShape("art-batch", "G3", stub((c) => (roleOf(c) === "pilot" ? { found: [{ what: "chroma under the floor", worst: 3 }] } : {})));
     expect(failed.ran.labels.map(nameOf)).toEqual(["pilot"]);

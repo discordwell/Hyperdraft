@@ -580,17 +580,115 @@ function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string): void
   const touched: StageId[] = [];
   for (const id of ids) {
     const st = s.stages[id]!;
-    if (st.round === 1 && st.started === null) {
+    if (!hasRun(st)) {
       if (st.status === "ready") st.status = "pending";
       continue;
     }
-    if (st.status === "running") tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: "it was running; its result will not be read" });
-    nextRound(s, tx, id, "rerun", why, true);
-    const stop = stageOf(id).stop;
-    if (stop !== undefined) s.stops[`${stop}`] = { ...s.stops[`${stop}`], reached: null, left: null };
+    goRound(s, tx, id, "rerun", why);
     touched.push(id);
   }
   if (touched.length > 0) tx.log("stale", `stale|${why}|${touched.join(",")}|${tx.at}`, { stages: touched, why });
+}
+
+/** Whether a stage has run: a round past its first, or its first started. A stage not yet run is left as it is. */
+const hasRun = (st: StageState): boolean => !(st.round === 1 && st.started === null);
+
+/** The last round a stage ran: the round it is on once started, else the one before (a round opened, not launched). */
+const lastRan = (st: StageState): number => (st.started !== null ? st.round : st.round - 1);
+
+/**
+ * A stage that has run goes round again because something before it changed: its next round, its loop counts cleared,
+ * and the stop it writes reached again. A stage caught running is not left without a word: its workflow's result is not
+ * read, and what its round left in its lane stays on its branch (the lane's parking or its next gate commits it, as
+ * `yard back` does at once), so its next round starts from it.
+ */
+function goRound(s: RunState, tx: Tx, id: StageId, role: string, why: string): void {
+  const st = s.stages[id]!;
+  if (["ready", "running", "gating"].includes(st.status) && st.started !== null) {
+    const was = st.status === "ready" ? "between the parts of its round" : st.status;
+    const lane = stageOf(id).lanes.length > 0 ? `; what its round left in its lane stays on its branch as round ${st.round}'s, and round ${st.round + 1} starts from it` : "";
+    tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: `it was ${was}: its result will not be read${lane}` });
+  }
+  nextRound(s, tx, id, role, why, true);
+  const stop = stageOf(id).stop;
+  if (stop === undefined) return;
+  s.stops[`${stop}`] = { ...s.stops[`${stop}`], reached: null, left: null };
+  if (stop === 3) s.finished = null;
+}
+
+// ---- the owner sends the run back (`yard back`, DESIGN 1.4) --------------------------------------------------------
+
+/** How a stage goes round when the owner sends the run back: done again from his words, or following what changed. */
+export type BackHow = "again" | "following";
+
+/** One stage an owner's send-back moves: `from` is the last round it ran, `round` the round it opens. */
+export type BackStage = { readonly id: StageId; readonly how: BackHow; readonly kept: boolean; readonly from: number; readonly round: number; readonly was: Status };
+
+export type BackPlan = {
+  readonly to: readonly StageId[];
+  readonly keep: readonly StageId[];
+  /** In graph order. */
+  readonly stages: readonly BackStage[];
+  /** After a named stage and not yet run: their briefs carry the owner's rows when they launch. */
+  readonly notYet: readonly StageId[];
+};
+
+/**
+ * What an owner's send-back does, read from the state alone: each named stage is done again; every stage after one of
+ * them that has run follows; a kept stage only follows, even when named. The step-back bounds (2.5) are the runner's
+ * and do not bind the owner. Throws on a named stage that never ran and on a kept stage nothing sends round.
+ */
+export function backPlan(s: RunState, to: readonly StageId[], keep: readonly StageId[]): BackPlan {
+  for (const id of [...to, ...keep]) stageOf(id);
+  const again = new Set(to.filter((id) => !keep.includes(id)));
+  if (again.size === 0) throw new Error(`no stage is done again: name at least one stage that is not kept`);
+  for (const id of again) if (!hasRun(s.stages[id]!)) throw new Error(`${id} has not run: its brief carries the owner's rows when it launches, so there is nothing to send back`);
+  const after = new Set([...again].flatMap((id) => dependentsOf(id)));
+  for (const id of keep) if (!after.has(id) && !again.has(id)) throw new Error(`${id} is not after ${[...again].join(" or ")}: nothing sends it round, so keeping it changes nothing`);
+  const stages: BackStage[] = [];
+  const notYet: StageId[] = [];
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    const moved = again.has(g.id) || after.has(g.id) || keep.includes(g.id);
+    // A round an earlier send-back opened "again" that has not launched stays "again": the owner's words that opened it
+    // have reached no agent yet, and following would draw no drafts for them (HK check, 2026-12-09).
+    const stillAgain = st.role === "again" && st.started === null;
+    const how: BackHow | null = !moved ? null : again.has(g.id) || stillAgain ? "again" : "following";
+    if (how === null) continue;
+    if (how === "following" && !hasRun(st)) {
+      notYet.push(g.id);
+      continue;
+    }
+    stages.push({ id: g.id, how, kept: how === "following" && keep.includes(g.id), from: lastRan(st), round: st.round + 1, was: st.status });
+  }
+  return { to: [...again], keep: [...keep], stages, notYet };
+}
+
+/** The journal key of a send-back: its stages and the owner's rows, so the same words sent twice do nothing. */
+export const backKey = (plan: Pick<BackPlan, "to" | "keep">, notes: readonly string[]): string => `back|${[...plan.to].sort().join(",")}|keep:${[...plan.keep].sort().join(",")}|${[...notes].sort().join(",")}`;
+
+export type BackWords = {
+  /** The late-note rows that hold the owner's words. */
+  readonly notes: readonly string[];
+  /** What in the named stages' last results he did not fault, in his words or the session's reading of them. */
+  readonly stands: readonly string[];
+  /** One line: what he said, for the round rows and the decision. */
+  readonly why: string;
+};
+
+/**
+ * Sends the run back as `plan` says (`yard back`): each stage opens its round, the stops between are reached again,
+ * and one journal row (`step-back`, by the owner) and one decision say who sent it back and why. Counts against no
+ * bound. A following stage waits for the stages before it as the graph's needs say (`readyStages`).
+ */
+export function sendBack(s: RunState, tx: Tx, plan: BackPlan, words: BackWords): void {
+  const key = backKey(plan, words.notes);
+  const rows = words.notes.join(", ");
+  for (const b of plan.stages)
+    goRound(s, tx, b.id, b.how, b.how === "again" ? `the owner sent the run back here (${rows}): ${words.why}` : `follows ${plan.to.join(", ")}, which the owner sent back (${rows})${b.kept ? "; his words keep its result" : ""}`);
+  tx.log("step-back", key, { by: "the owner", to: plan.to, keep: plan.keep, notes: words.notes, stands: words.stands, why: words.why, stages: plan.stages, notYet: plan.notYet });
+  const kept = plan.keep.length ? `; ${plan.keep.join(", ")} kept, following only` : "";
+  tx.decide(plan.to.join(", "), "runner", `The owner sent the run back to ${plan.to.join(", ")} on his words (${rows})${kept}: ${words.why}`, "carry on, with his words reaching only stages still to run", "journal.jsonl", "his own to change: say so, and the session sends the run back again or carries on", key);
 }
 
 /** The stage is done. Its stop, if it writes one, is reached. */
