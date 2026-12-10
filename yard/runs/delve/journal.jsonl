@@ -658,3 +658,14 @@
 {"at":"2026-12-10T09:57:17.609Z","key":"hours|T6|r4|p0","event":"agent-hours","stage":"T6","round":4,"hours":2.208353333333333,"from":"the workflow's wall time"}
 {"at":"2026-12-10T09:57:17.609Z","key":"ready|T6|r4|p1","event":"ready","stage":"T6","round":4,"part":1,"work":"job","role":"again"}
 {"at":"2026-12-10T09:57:17.609Z","key":"note-taken|LN60","event":"note","row":"LN60","state":"taken","by":["T6 r4 p0"]}
+{"at":"2026-12-10T09:57:27.054Z","key":"started|T6|r4|p1|job","event":"started","stage":"T6","round":4,"part":1,"work":"job","run":"job"}
+{"at":"2026-12-10T09:57:27.054Z","key":"result|T6|r4|p1","event":"result","stage":"T6","round":4,"part":1,"work":"job","result":"results/T6/r4/p1.json"}
+{"at":"2026-12-10T09:57:27.054Z","key":"hours|T6|r4|p1","event":"agent-hours","stage":"T6","round":4,"hours":0,"from":"no agents"}
+{"at":"2026-12-10T09:57:27.054Z","key":"trunk|T6|r4|gate","event":"trunk","stage":"T6","round":4,"when":"gate","from":"214d6c47c3b8472fb0ba6156a25082b6e8ba5b3c","to":"9d4f57c6ac891d6a080798ae102de0a324769011"}
+{"at":"2026-12-10T09:57:27.054Z","key":"load|T6|r4","event":"load","stage":"T6","round":4,"load":5.98}
+{"at":"2026-12-10T09:57:27.054Z","key":"cell|T6|r4|art.hue-spread","event":"cell","stage":"T6","round":4,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:57:27.054Z","key":"cell|T6|r4|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":4,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T09:57:27.054Z","key":"cell|T6|r4|run.stage-end","event":"cell","stage":"T6","round":4,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-10T09:57:27.054Z","key":"gate|T6|r4","event":"gate","stage":"T6","round":4,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-10T09:57:27.054Z","key":"round|T6|r5","event":"round","stage":"T6","round":5,"role":"amend-packet","why":"the gate failed: run.stage-end (fail: /bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1796249916278-h3sxpy.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83))"}
+{"at":"2026-12-10T09:57:27.054Z","key":"ready|T6|r5|p0","event":"ready","stage":"T6","round":5,"part":0,"work":"several","role":"amend-packet"}

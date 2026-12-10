@@ -14,7 +14,7 @@ Lanes: gameplay free, graphics held by T6, words free, harness free.
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
-| T6 | ready | 4 | again |  |  | - Report written to results/T6/r4/p0/synthesis.md. |
+| T6 | ready | 5 | amend-packet |  |  | - Report written to results/T6/r4/p0/synthesis.md. |
 | T3 | pending | 3 | following |  | needs T6 | - DONE. |
 | T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
