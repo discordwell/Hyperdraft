@@ -15,3 +15,10 @@ Branch yard-hm-b, cut from the trunk at 8fa4e2294. Scratch: /Users/discordwell/.
   renamed or changed model a reported fault (builtFacts returns its error). Tests red before, green after: built.test.ts
   "what the build does not render" (3), check/built.test.ts "renamed after it was built" (plant art.built-stale, which
   needed a line in harness/checks/art/built.check.ts: the plant's id).
+- Item 2 (T2-entry-titles): tools/research/titles.py (lint, check; titles/<list>.json with from and read a file or a
+  title; names compared with case, accents, punctuation and a leading article dropped; belongs/own.txt never listed).
+  run.ts `gameNames` (manifest title, the bible's name/title strings, the pack's, the client's name:/title: props) and
+  listVerdict("names") runs belongs.py on the words and titles.py on the names. Plant research.titled-name ("the
+  Doorman" listed, "the Doorman's Key" passes); fixture titles/index.json. research.test.ts: 2 new, red on the base
+  run.ts. On beast's real bible (gameplay lane copy, scratch, five titles draft-4 dropped): 125 names, no hit; with the
+  Porter renamed back to the Doorman, one hit at bible cast[1].name.
