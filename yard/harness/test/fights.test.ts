@@ -1,0 +1,95 @@
+// The fight checks of BRIEF 5.24 (harness unit HJ-B): each fails or lists its plant, and reads the fixture (the
+// scaffold's pack, `stub`) as it stands. The two games' readings are in yard/notes/harness-HJ-b.md: they cost minutes
+// of play, so they are not run here. The sim's measures run on this thread (no workers).
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Ctx, Game } from "../checks/types.ts";
+import { loadGame } from "../cmd/check.ts";
+import bossActs, { flatness } from "../checks/fights/boss-acts.check.ts";
+import firstTurn from "../checks/fights/first-turn.check.ts";
+import harderPays from "../checks/fights/harder-pays.check.ts";
+import { overridesOf } from "../checks/fights/run.ts";
+import idleBoss from "../plants/fights/idle-boss.plant.ts";
+import firstTurnBare from "../plants/fights/first-turn-bare.plant.ts";
+import elitePaysPlain from "../plants/fights/elite-pays-plain.plant.ts";
+
+const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
+
+let root: string;
+let stub: Game;
+const ctxOf = (gameId: string): Ctx => ({ gameId, plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
+
+beforeAll(async () => {
+  root = mkdtempSync(join(tmpdir(), "yard-hjb-"));
+  stub = await loadGame("stub");
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe("fights.harder-pays", () => {
+  it("passes the fixture, whose elite pays spendable gold a plain fight does not", async () => {
+    const v = await harderPays.run(stub, ctxOf("stub"));
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/Scaffold Pair \(act 1\): spendable gold 30, card choices 1; rares expected 0; out-pays 1 of 1 plain fights/);
+  });
+
+  it("fails its plant: every elite paid as a plain fight", async () => {
+    const made = await elitePaysPlain.make(stub, ctxOf("stub"));
+    const v = await harderPays.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toEqual(["fights.harder-pays-no-more"]);
+  });
+
+  it("reads the first game's elites as paying more and the second game's as not", async () => {
+    const first = await harderPays.run(await loadGame("four-dollars"), ctxOf("four-dollars"));
+    expect(first.state).toBe("pass");
+    expect(first.examined).toBe(9);
+    const second = await harderPays.run(await loadGame("delve"), ctxOf("delve"));
+    expect(second.state).toBe("fail");
+    expect(second.faults!.map((f) => f.path)).toEqual(["delve_fight_6", "delve_fight_13", "delve_fight_19"]);
+  });
+});
+
+describe("the fight checks that play", () => {
+  it("send a plant's change to the sim as overrides of whole table entries, and none for the game itself", async () => {
+    expect(overridesOf(stub, stub)).toEqual([]);
+    const made = await idleBoss.make(stub, ctxOf("stub"));
+    expect(overridesOf(stub, made.game).map((o) => o.path.join("."))).toEqual(["enemies.scaffold_dummy"]);
+  });
+
+  it("fights.boss-acts passes the fixture's boss, whose dummies swing", async () => {
+    const v = await bossActs.run(stub, ctxOf("stub"));
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toMatch(/Scaffold Last \(act 1, boss\): quiet \d+%/);
+  }, 120_000);
+
+  it("fights.boss-acts fails its plant: a boss that mends and waits", async () => {
+    const made = await idleBoss.make(stub, ctxOf("stub"));
+    const v = await bossActs.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toContain("fights.boss-idle scaffold_last");
+    expect(v.faults![0]!.message).toMatch(/100% of its foe turns ask nothing/);
+  }, 120_000);
+
+  it("fights.first-turn lists its plant's cold open and not the fixture's", async () => {
+    const v = await firstTurn.run(stub, ctxOf("stub"));
+    expect(v.entries).toEqual([]);
+    expect(v.evidence).toMatch(/act 1: \d+ hands; foes hit on the first turn in \d+%/);
+    const made = await firstTurnBare.make(stub, ctxOf("stub"));
+    const p = await firstTurn.run(made.game, made.ctx);
+    expect(p.entries).toEqual([{ path: "scaffold_first" }]);
+    expect(p.evidence).toMatch(/Scaffold First \(act 1, normal\): \d+ hands; hit on turn 1 100%; no answer 100%/);
+  }, 120_000);
+});
+
+describe("flatness", () => {
+  const fight = (plays: string[][]) => ({ plays: plays.map((played, i) => ({ turn: i + 1, played })) }) as never;
+  it("reads a fight played the same every turn as flat, and one whose last third asks for other cards as not", () => {
+    const same = Array.from({ length: 8 }, () => fight([["a", "b"], ["a", "b"], ["a", "b"], ["a", "b"], ["a", "b"], ["a", "b"]]));
+    expect(flatness(same)?.flat).toBe(true);
+    const turns = Array.from({ length: 8 }, () => fight([["a", "a"], ["a", "a"], ["a", "b"], ["b", "c"], ["c", "c"], ["c", "c"]]));
+    expect(flatness(turns)?.flat).toBe(false);
+  });
+});

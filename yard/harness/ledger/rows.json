@@ -3116,5 +3116,61 @@
       "example": "the asked step and one beyond, both served"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.24-boss-acts",
+    "date": "2026-12-10",
+    "quote": "The final boss just kind of sits around and does nothing.",
+    "rule": "A boss's or an elite's turns ask something of the player: health, an answer, someone who comes in, a change on the board; a fight is not one puzzle solved once.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.boss-acts"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-first-turn",
+    "date": "2026-12-10",
+    "quote": "if you don't get defense, that's in your first turn and they're attacking the first turn. That's really rough mostly because it can take a couple of turns to get your scaling all set up.",
+    "rule": "A fight whose foes hit on the first turn is measured against the opening hands that hold no answer: how often a hand loses health before the player has made a choice that mattered.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.first-turn"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-pays",
+    "date": "2026-12-10",
+    "quote": "It's cool that you have some fights that are harder than others but does that give you any reward? Because generally if you're fighting tougher enemies, you get something for it.",
+    "rule": "A fight the game marks harder pays more than every plain fight of its act, in what a player sees.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.harder-pays"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-shown",
+    "date": "2026-12-10",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "Where the player chooses among ways on, each harder way is marked and its pay is drawn on the choice before it is taken; a page that offers one way is a page with one choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.harder-way"
+    },
+    "proposed": []
   }
 ]
