@@ -48,9 +48,12 @@ Branch `yard-hj`, merged with `origin/yard-trunk` (HI's merge, 9bd537b63) and pu
   A core count's candidates are the cards whose data feeds it; a module's count searches the whole pool. Filler: the
   same among four draws of three cards at random from the pool's other cards.
 - **Verdicts** (`judge`, pure: the checks read a result the way the tool printed it). Self-starting: clears the line
-  alone or among filler. Arranged: clears it only with its partners, which do not clear it without it. Rides: no route
-  of its own, but it lifts a self-starting scaler and joins its route. Dead. A reading under the line whose interval
-  reaches it is marked "at the line".
+  alone or among filler, and not with its counts held at nothing (a mask in `shape.ts`: an amount per a count at its
+  base, a repeated hit as one hit of its total, a lasting trigger gone). Strong: clears it as well so held, so its size
+  carries it and it is no route (a module's card cannot be held so and keeps its reading). Arranged: clears it only
+  with its partners, which do not clear it without it. Rides: no route of its own, but it lifts a self-starting scaler
+  (an interval above zero) and joins its route. Dead. A reading under the line whose interval reaches it is marked
+  "at the line".
 - **What arranging costs**, for every route, on the fights as they stand: the turn from which its damage a turn
   catches a filler deck of its size, the share it gives up before, and what each deck wins.
 - **Against each other.** The strongest player's whole runs (the reference, and a line drafted by the lab's own card
@@ -127,13 +130,14 @@ a filler deck of its size): Drive Home with its partners 77% against 14%, Temper
 
 Against the owner's words:
 
-- "The drive home ... is really good": one copy doubles the base's damage a turn from turn 1 (0.89 to 1.66), the
-  largest lift of any single card, and it is the same among filler (2.29) as beside the starter (2.34).
+- "The drive home ... is really good": one copy nearly doubles the base's damage a turn from turn 1 (0.89 to 1.66; a
+  Pick in its place reads 0.87).
 - "There are two ways of mega scaling: Temper and that guy": Temper alone 7.9, with the starter's Drive Home 14.5,
   with two 20.0 (`yard/notes/harness-HJ-a.notes.md` has the arms); the measure joins them into one route because
   Drive Home names Temper its partner (36.6 with three).
 - "that guy just kind of scales by itself ... You just put it at the end": self-starting at three copies with nothing
-  beside them, and filler gives it all of its lift; its count is the row, which any cards supply.
+  beside them (2.77). Among filler it reads 2.29 against 2.34 beside the starter alone: the cards around it neither add
+  nor take, because its count is the row, which any cards supply.
 - "This feels a little bit like it's solved": no arranged route; every way to break the game asks nothing. The four
   spikes, Temper among them, were the plan's "one unconditional spike for each archetype" (T3.draft's old words),
   and all four self-start. `bold.spike-proved` fails on five scalers, `bold.routes` on 0 of 2.
@@ -149,14 +153,54 @@ What the measure cannot see here, said plainly:
 
 ## On the first game
 
-NOIR
+`pnpm discover:routes --game four-dollars --fights 15 --quick 3 --shortlist 3 --partners 2 --runs 24`, at the
+trunk's head. The budget is cut from the defaults (48 fights an arm, a quick look of 12, six shortlisted, three
+partners) for time: a first-game fight costs ten to twenty times a second-game one and the machine was loaded, and the run took
+about two hours at 2 workers. Its 41 scalers (38 cards, 3 relics) were read; intervals are wide at 15 fights, and a
+verdict within its interval of the line is noted. Result: `yard/notes/harness-HJ-a/four-dollars/routes.md` and
+`.json`. The base (the starter, which holds no scaler) deals 10.8 a turn early and 9.8 late (0.92).
+
+| Route (as merged) | Kind | Its readings | Share of the reference's 15 wins |
+|---|---|---|---|
+| Grit: Bad Temper, Dead to Rights, Mean Drunk, Needle Beer, Haymaker; riders Flurry, Sucker Punch, Theory, Low Blow, Dig Up Dirt, Swizzle Stick | self-starting | Bad Temper 4.77 [4.05, 5.50] alone, 11.7 with Bar Brawl, its count held at nothing 0.92; Dead to Rights 2.92 [2.55, 3.31]; Mean Drunk 3.46 [2.87, 4.16]; Haymaker 2.60 [2.33, 2.86] and Needle Beer 2.74 [2.21, 3.32] at three copies, near the line. Each feeds Grit or pays it, and they share Bar Brawl as partner | 100% |
+| Bleeding: The Long Con, Twist the Knife, Rub Salt In | self-starting | The Long Con 6.93 [5.82, 7.87], 12.1 with Twist the Knife; Twist the Knife 5.04 at two copies; Rub Salt In 2.82 [2.22, 3.39] at three, near the line | 93% |
+| The case's steps: Airtight Case; riders Closing In, Black Coffee, Clear Your Head, Stakeout | self-starting | Airtight Case 3.23 [2.74, 3.75] alone, 3.71 among filler | 73% |
+| Dutch Courage + Jimmy | self-starting | Dutch Courage 2.56 [2.22, 2.95] at two copies, near the line; Jimmy arranged with Knuckle Up and On the Payroll (3.55, 1.31 without it), joined because Dutch Courage names it | 60% |
+| Paper Trail | arranged | 2.21 alone at three copies; 5.77 with two Coffee Royale (a scry and a draw for no energy), 1.05 without it; pays from turn 1, gives up nothing before, wins 67% of the fights as they stand against a filler deck's 0% | 0% |
+
+Strong, not a route: Bar Brawl (2.60 at two copies added, and 2.68 with its hits made one: an all-enemy hit carries it,
+not Grit). Riding a self-starting route: 10. Dead: 18, among them Combination (1.46 at three copies; 6.42 beside Bad Temper, an interval not above
+zero), On the Payroll, Iron Jaw, Every Angle, Old Partner, Method and Lead Pipe.
+
+What it says, against what a player of the first game knows:
+
+- It finds the game's known lines by data and by play: Grit with multi-hits (the owner's own winning line, BRIEF
+  5.10: "cards that hit multiple times, plus strength gain"), Bleeding, the case's steps, scry, drink feeding Grit,
+  Paired.
+- It finds that the spike every deck was given in BRIEF 5.10 ("a power that spikes, on Demon Form's shape") starts by
+  itself: Bad Temper, The Long Con, Airtight Case, Dead to Rights and Mean Drunk all clear the line alone, and each
+  reads under it with its count held at nothing. That was the rule then; it is the fault now. On the Payroll, the
+  fifth deck's, does not clear the line at all (it draws, and draw is not damage that grows).
+- Grit is one route, not five: Dead to Rights (Grit on a scry) and Mean Drunk (Grit on a drink) feed the same count
+  Bad Temper does, and they share its partner. It rides every one of the reference's 15 wins (holding is enough:
+  Bad Temper in 13, Haymaker in 12), so `bold.one-route` fails. The owner's first word on the anchor was "the only
+  way to scale damage is the grit" (5.10).
+- One arranged route, Paper Trail with Coffee Royale, and the reference never takes it: `bold.routes` fails at 1 of 2.
+  Two winning decks are rarely alike (3% of 105 pairs share over half their added cards): the decks differ in their
+  cards while riding the same routes.
+- `bold.spike-proved` fails on ten scalers. Four of them have intervals that reach under the line at 15 fights
+  (Haymaker, Needle Beer, Rub Salt In, Dutch Courage, each at two or three copies); a full-budget run would settle
+  them. The five spikes' own intervals stay above it.
 
 ## The first game reads and plays as before
 
 No file under `packages/core`, `packages/sim`, `packages/content-noir`, `packages/client` or `games/` changed
 (`git diff --stat origin/yard-trunk HEAD` on them is empty), so its text digest and trace gate are untouched. The
 lab's change is an optional stop on a fight read to a set turn; every fight without `turns` plays to its end as before
-(the discover suite). `pnpm game` at 2 workers: GAME.
+(the discover suite). `pnpm game --workers 2 --game four-dollars`: ok in 265 s (fast tests 4,081 passed, harness
+tests 268, shapes and briefs 74, the wiki check), at a load average near 20. Its first attempt failed one step, the art
+check's screens test, because this worktree held the first game's review pictures as LFS pointers; `git lfs pull`
+of `art-runs/yard-noir/review/b-quiet/img/` (nothing tracked changed) and the step passed.
 
 ## For the checker
 
@@ -185,11 +229,17 @@ lab's change is an optional stop on a fight read to a set turn; every fight with
    checks already). Not this builder's file.
 4. **The brief.** This branch carries the main session's BRIEF 5.23 and 5.24 commits, cherry-picked, because
    `yard ledger check` reads the owner's quotes in `docs/yard/BRIEF.md`; they merge clean with the originals.
-5. **Run** `node_modules/.bin/vitest run packages/discover/test/routes.soak.test.ts` (the line's controls and the
-   planted Demon Form; SOAK).
+5. **The soak.** `node_modules/.bin/vitest run --project lab-soak packages/discover/test/routes.soak.test.ts`: the
+   line's controls and the planted Demon Form called self-starting, passed in 45 s at 2 workers. LABSOAK
 
-## Not built
+## Not built, and open
 
 - The measure does not read relics as partners or filler (a relic scaler is read; its partners are cards).
 - No harness job runs the measure: the A3 integrator runs the command, and the checks read its file.
 - Defensive scaling (block that grows) reads as a scaler from data but a damage measure cannot see its height.
+- At the first game's cut budget the partner search is noisy: two runs of it named Mean Drunk's best partner
+  differently (two Needle Beer, then Bar Brawl), on the same budget and seeds; its verdict did not change. Why the
+  search's pick moved is not found. The defaults
+  (48 fights an arm, a quick look of 12) are what a stage runs.
+- The owner's request that reached this run with it (BRIEF 5.25: the second game's figures in a voxel, block-world
+  look) is not this unit's.
