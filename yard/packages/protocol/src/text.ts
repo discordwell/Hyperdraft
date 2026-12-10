@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { blockWord, cardLabel, healthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -223,6 +223,22 @@ function marks(h: HandCardView, v: EncounterView): string {
   return out.length === 0 ? "" : ` ${out.join(" ")}`;
 }
 
+/**
+ * A foe's moves in order (core observe.ts `MovesView`; ask T3-text-moves), lit or not: "Moves: Swing, then Brace,
+ * Bite over and over; next: Brace". While its intent is unread the order is printed and which is next is not.
+ */
+export function movesLine(m: MovesView): string {
+  const listed = [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])];
+  const mark = (name: string, i: number) => (m.next === i ? `${name} (next)` : name);
+  const opener = m.opener.map(mark);
+  const rest =
+    m.then.kind === "pick"
+      ? `picks at random from ${m.then.options.join(", ")}`
+      : `${m.then.order.map((n, i) => mark(n, m.opener.length + i)).join(", ")}${m.then.order.length === 1 ? " every turn" : " over and over"}`;
+  const tail = m.then.kind === "pick" || listed.length === 0 ? "" : m.next === undefined ? "; which is next is not seen" : "";
+  return `Moves: ${opener.length === 0 ? "" : `${opener.join(", ")} once, then `}${rest}${tail}`;
+}
+
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined, names: Vocabulary): string[] {
   const w = names.words;
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
@@ -264,6 +280,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;

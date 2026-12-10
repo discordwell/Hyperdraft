@@ -191,6 +191,23 @@ export type EnemyView = {
    * end of the coming enemy turn. The screen says so on its Exposed: it lasts through your next turn.
    */
   readonly exposedFresh: boolean;
+  /**
+   * Its moves in order, for a game whose rule makes the order public (content `movesShown`; delve's light.order, ask
+   * T3-text-moves): absent otherwise.
+   */
+  readonly moves?: MovesView;
+};
+
+/**
+ * A foe's moves in order, as its content's pattern lists them, by name: the opener's once, then the cycle's over and
+ * over, or the moves it picks among at random. `next` is the place in `opener` then `then.order` (from 0) of the move it
+ * makes next: absent while its intent is unread (what the dark hides is which one, never the order) and for a foe that
+ * picks. A foe that lost its move (rule 56) is at the move after it, since the order runs on.
+ */
+export type MovesView = {
+  readonly opener: readonly string[];
+  readonly then: { readonly kind: "cycle"; readonly order: readonly string[] } | { readonly kind: "pick"; readonly options: readonly string[] };
+  readonly next?: number;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -896,6 +913,18 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
 // ---------------------------------------------------------------------------
 // Screens
 
+/** A foe's moves in order (`MovesView`), from its pattern and where its cursor stands. */
+function movesOf(pattern: PatternDef, e: { readonly cursor: { readonly taken: number }; readonly intent: { readonly hesitate: boolean } | null }, unread: boolean): MovesView {
+  const name = (id: ActionId) => pattern.actions.find((a) => a.id === id)?.name ?? id;
+  const opener = pattern.opener.map(name);
+  const then = pattern.then.kind === "cycle" ? { kind: "cycle" as const, order: pattern.then.order.map(name) } : { kind: "pick" as const, options: pattern.then.options.map((o) => name(o.action)) };
+  if (unread || e.intent === null || then.kind === "pick") return { opener, then };
+  // The shown intent is the cursor's last move; one lost to rule 56 is past, and the order runs on to the one after.
+  const at = e.cursor.taken - (e.intent.hesitate ? 0 : 1);
+  const next = at < opener.length ? at : opener.length + ((at - opener.length) % then.order.length);
+  return { opener, then, next };
+}
+
 function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
   const { game, enc } = es;
   const cview = (uid: CardUid) => combatCardView(es, uid, "elsewhere");
@@ -911,8 +940,10 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh };
-    return intentHidden(es, e.uid) ? { ...view, intentHidden: true } : view;
+    const hiddenNow = intentHidden(es, e.uid);
+    const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow) } : {};
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...moves };
+    return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
 

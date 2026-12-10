@@ -755,6 +755,12 @@ export type Content = {
   /** Rule 135's Hangover. */
   readonly hardJunk: CardId;
   /**
+   * The order of a foe's moves is public (delve's light.order: "the dark hides a foe's next move and never the order of
+   * its moves"): the observation lists each foe's moves in order (observe.ts `MovesView`) and the text game prints them.
+   * Absent: a foe shows its intent alone.
+   */
+  readonly movesShown?: true;
+  /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */
