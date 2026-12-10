@@ -72,7 +72,7 @@ entries it changed.
 `B5.24-harder-shown`, each the owner's words, every game, held by its check.
 
 **Lines** (`harness/targets.ts` LIMITS, each note saying how it moves): `fights.quiet-line` (measured: 45% of a fight's
-foe turns quiet under random play), `fights.first-turn-health` and `fights.first-turn-hands` (measured: FIRSTLINES), and
+foe turns quiet under random play), `fights.first-turn-health` and `fights.first-turn-hands` (measured: a tenth of the hero's health, a quarter of a fight's opening hands, on 12 hands or more), and
 the bill: `fights.read-runs` (24 runs), `fights.read-shuffles` (3), `fights.probe-shuffles` (3).
 
 **Stage texts.** `A4.md` (the acts) and `G2.md` (the screens, where the run page is built) each say that a boss or
@@ -131,7 +131,10 @@ them against a hand with one, and the share listed: no answer and a tenth of the
 | Aldous Stowe (boss) | 12 | 0% | 100% | 0% / - | 0% |
 
 By act: act 1, 522 hands, hit on turn 1 82%, no answer 20%, listed 17%; act 2, 381 hands, 60%, 58%, 23%; act 3, 129
-hands, 84%, 44%, 31%. FIRSTGAME
+hands, 84%, 44%, 31%. The first game: act 1, 576 hands, hit on turn 1 78%, no answer 22%, listed 2%; act 2, 507, 89%, 37%, 4%; act 3, 444,
+78%, 26%, 4%. A hand with no answer costs its fights 0 to 12% of the hero's health; none is listed (two fights of 3 and
+9 hands read 33% and are not read for a share). The plant (a junk starter, a cold open that opens with a blow of half
+the hero's health) lists the cold open on both games, and the fixture's three cold opens.
 
 **A harder fight pays** (`fights.harder-pays`): the second game's three elites pay one card choice each, as every plain
 fight does (the Two Cage-Tenders' piece of the morning is matched by three plain Hall fights that give one too); their
@@ -169,8 +172,36 @@ it passes.
 
 ## For the checker
 
-CHECKER
+- **Shared files this unit wrote** (merge both builders' lines): `yard/harness/targets.ts` (a LIMITS block "BRIEF 5.24":
+  six rows `fights.*`), `yard/harness/ledger/rows.json` (four rows `B5.24-*` appended last), `yard/package.json`
+  (`sim:asks`), `yard/packages/sim/src/index.ts` and `jobs.ts` (two exports; job kinds `asks`, `answers`),
+  `yard/harness/checks/screen/test/registry.test.ts` (its list gains `screen.harder-way`), and `docs/yard/BRIEF.md`:
+  sections 5.23 and 5.24 taken whole from main (314837423), which the rows quote; the change only adds lines.
+- **The second game's gates go red where the owner asked them to.** `screen.harder-way` is held at T7, the stage the
+  second game's slice is in: its run page never offers the elite. `fights.harder-pays` (A4, F1) fails its three elites,
+  `fights.boss-acts` (A4, F1, F3) fails Stowe. The first game passes all three gates.
+- **Its Act 3 needs the owner's runs.** The second game's sim player takes no card and never reaches Act 3, so the fight
+  checks read Act 3 only on people's recorded runs: name the folder in `YARD_HUMAN_RUNS` (the owner's five are
+  untracked, in the session's worktree under `yard/playtests/runlogs/`). Without it Stowe is listed as not read.
+- **The bill.** On a loaded machine (load 15 to 20) at 2 workers, the first game's boss-acts read took 77 minutes (509
+  boards; 432 elite and boss fights played to their end by the search) and its first-turn read 38 minutes; the second
+  game's whole set takes about 15 seconds. `fights.read-runs` halves both for the first game; its note says so.
+- **The first game reads and plays as before.** This unit changes nothing under `packages/core`, `content-noir`,
+  `client`, `shell` or any game (`git diff origin/yard-trunk` is empty there); the sim gains two modules, two job kinds
+  and a command and changes no existing path. Shown by `pnpm game --game four-dollars --workers 2` green (its behaviour
+  digest and trace tests among it) at this branch's head after merging the trunk: PNPMGAME
+- **Suites at the head:** SUITES
 
 ## Open
 
-OPEN
+- **A careless player that plays like a person.** The careless player is random play: in the second game every search
+  player plays the same turn (a turn is one end payload, so the fallible dial picks among one plan), so the sim's
+  `careless` skill is no different from the strongest there. A careless player for such a game is a search with a weaker
+  leaf, which the players' unit would build.
+- **The second game's drafting.** Its strongest sim player takes no card (no fitted run policy until A2 and A5 fit one),
+  so its decks at each fight are the starter as forged. The lookahead drafter (`--bot p4`) takes cards and reached Stowe
+  once in 100 runs.
+- **The first-turn check becomes a gate** when the probe reads a hand whole (the turn's best play against the same with
+  its answers taken out) and a third game's fights fall on the same side of the lines.
+- **Row change** is printed and flat fights listed; it fails nothing (see what it cannot see).
+- **Scaling** is HJ-A's: this unit wrote no bold check.
