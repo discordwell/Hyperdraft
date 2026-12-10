@@ -1,0 +1,278 @@
+Run 1000108, hard, ring-and-a-half: 84 actions, replayed with every hash checked.
+D1 Wolves at the Door (cold open) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall (stone)(- -) Cairn (stone)(- -) Mattock (stone)(- -) Chisel (stone)(- -) Rubble(- -) Lampstone (stone)(- -)
+   did: endTurn:9@0,7@1,3@2 (8)
+   then: Starving Wolf 1: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+T2 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Tear 4x2; Starving Wolf 16/16 [Ris2] -> hidden; Starving Wolf 16/16 -> hidden | incoming 8/1
+   hand: Drive Home (stone)(- -) Swing Through (stone)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Pick (stone)(- -) Chisel (stone)(- -)
+   did: endTurn:5@2,8@3 (55)
+   then: Starving Wolf 3: you take 8: 0 into Guard, 7 taken by your walls, 1 off your HP.
+T3 HP 69 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8; Starving Wolf 16/16 -> just in, then hidden | incoming 8/8
+   hand: Lampstone (stone)(- -) Rubble(- -) Mattock (stone)(- -) Read the Grain (stone)(- -) Pick (stone)(- -) Drive Home (stone)(- -)
+   did: endTurn:10@0,3@2 (18)
+T4 HP 69 B0 | case: -
+   foes: Starving Wolf 16/16 -> Hesitate | incoming 0/0
+   hand: Chisel (stone)(- -) Drystone Wall (stone)(- -) Pick (stone)(- -) Swing Through (stone)(- -) Drive Home (stone)(- -) Mattock (stone)(- -)
+   did: Work: Mattock (stone) on 3 (18)
+   END: You heal 1, to 70.
+  Forge Mattock #3 to bluesilver (3 bluesilver ore) -> Mattock is raised to bluesilver.
+  take Mattock (stone) -> Mattock (stone) joins your deck. Act 1, day 2.
+D2 Under the Floor (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Digger 23/23 -> Strike 10; Digger 23/23 -> hidden | incoming 10/10
+   hand: Drystone Wall (stone)(- -) Cairn (stone)(- -) Chisel (stone)(- -) Drive Home (stone)(- -) Mattock (bluesilver)(- -) Mattock (stone)(- -)
+   did: endTurn:7@0,3@1,4@3 (34)
+   then: Digger 2: you take 10.
+T2 HP 60 B0 | case: -
+   foes: Digger 15/23 -> Two Blows 6x2 | incoming 12/12
+   hand: Swing Through (stone)(- -) Pick (stone)(- -) Lampstone (stone)(- -) Pick (stone)(- -) Rubble(- -) Read the Grain (stone)(- -)
+   did: endTurn:5@1,2@2 (16)
+   END: You heal 10, to 70.
+  take Drystone Wall (stone) -> Drystone Wall (stone) joins your deck. Act 1, day 3.
+D3 Three Wolves (normal) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: Starving Wolf 16/16 -> Bite 8; Starving Wolf 16/16 -> hidden; Starving Wolf 16/16 -> hidden | incoming 8/8
+   hand: Drystone Wall (stone)(- -) Cairn (stone)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Rubble(- -) Mattock (stone)(- -)
+   did: endTurn:13@0,7@1,6@2,2@3 (10)
+   then: Starving Wolf 1: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP. Starving Wolf 2: you take 8: 0 into Guard, 2 taken by your walls, 6 off your HP.
+T2 HP 64 B0 | case: -
+   foes: Starving Wolf 16/16 -> Tear 4x2; Starving Wolf 16/16 -> hidden; Starving Wolf 16/16 [Ris2] -> hidden | incoming 8/8
+   hand: Drive Home (stone)(- -) Chisel (stone)(- -) Pick (stone)(- -) Lampstone (stone)(- -) Swing Through (stone)(- -) Drystone Wall (stone)(- -)
+   did: endTurn:10@0,5@2,8@3 (48)
+T3 HP 64 B0 | case: -
+   foes: Starving Wolf 16/16 [Ris2] -> Tear 6x2 | incoming 12/12
+   hand: Mattock (bluesilver)(- -) Pick (stone)(- -) Read the Grain (stone)(- -) Chisel (stone)(- -) Drystone Wall (stone)(- -) Drystone Wall (stone)(- -)
+   did: Work: Mattock (bluesilver) on 3 (26)
+   END: You heal 6, to 70.
+  Forge Mattock #12 to bluesilver (3 bluesilver ore) -> Mattock is raised to bluesilver.
+  take Struck Lode (stone) -> Struck Lode (stone) joins your deck. Act 1, day 4.
+D4 The Ice Cave (elite) HP 70, relics none
+T1 HP 70 B0 | case: -
+   foes: The Thaw 86/86 -> Breath of Rime 7 (freezes the 2 rightmost blocks of the course with nothing built on them for your next turn) | incoming 7/7
+   hand: Lampstone (stone)(- -) Struck Lode (stone)(- -) Chisel (stone)(- -) Pick (stone)(- -) Mattock (bluesilver)(- -) Mattock (bluesilver)(- -)
+   did: endTurn:14@0,3@1,1@3 (27)
+   then: The Thaw 1: you take 7.
+T2 HP 63 B0 | case: -
+   foes: The Thaw 59/86 -> Shards 7x3 | incoming 21/21
+   hand: Read the Grain (stone)(- -) Drive Home (stone)(- -) Cairn (stone)(- -) Drystone Wall (stone)(- -) Drystone Wall (stone)(- -) Rubble(- -)
+   did: Work: Drystone Wall (stone) on 2 (16)
+   then: The Thaw 1: you take nothing of 7: 0 into Guard, 7 taken by your walls, 0 off your HP. The Thaw 1: you take 7: 0 into Guard, 3 taken by your walls, 4 off your HP. The Thaw 1: you take 7.
+T3 HP 52 B0 | case: -
+   foes: The Thaw 53/86 -> Breath of Rime 7 (freezes the 2 rightmost blocks of the course with nothing built on them for your next turn) | incoming 7/7
+   hand: Swing Through (stone)(- -) Pick (stone)(- -) Rubble(- -) Drystone Wall (stone)(- -) Drystone Wall (stone)(- -) Lampstone (stone)(- -)
+   did: endTurn:13@1,10@2,2@3 (22)
+   then: The Thaw 1: you take nothing of 7: 0 into Guard, 7 taken by your walls, 0 off your HP.
+T4 HP 52 B0 | case: -
+   foes: The Thaw 38/86 -> Breath of Rime 7 (freezes the 2 rightmost blocks of the course with nothing built on them for your next turn); Starving Wolf 16/16 -> just in, then Hesitate | incoming 7/0
+   hand: Mattock (bluesilver)(- -) Drive Home (stone)(- -) Mattock (bluesilver)(- -) Chisel (stone)(- -) Cairn (stone)(- -) Read the Grain (stone)(- -)
+   did: Work, laying no card (31)
+   then: The Thaw 1: you take nothing of 7: 0 into Guard, 7 taken by your walls, 0 off your HP.
+T5 HP 52 B0 | case: -
+   foes: The Thaw 26/86 -> Crush 23; Starving Wolf 4/16 -> Hesitate | incoming 23/17
+   hand: Pick (stone)(- -) Rubble(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -) Cairn (stone)(- -) Read the Grain (stone)(- -)
+   did: Work, laying no card (36)
+   then: The Thaw 1: you take 23: 0 into Guard, 6 taken by your walls, 17 off your HP.
+T6 HP 35 B0 | case: -
+   foes: The Thaw 11/86 -> Shards 7x3; Starving Wolf 21/21 [Ris2] -> just in, then Hesitate | incoming 0/0
+   hand: Drive Home (stone)(- -) Chisel (stone)(- -) Drystone Wall (stone)(- -) Pick (stone)(- -) Mattock (bluesilver)(- -) Rubble(- -)
+   did: endTurn:9@1,2@2 (41)
+   END: You heal 12, to 47.
+  Forge Pick #1 to bluesilver (3 bluesilver ore) -> Pick is raised to bluesilver.
+  Forge Chisel #4 to bluesilver (3 bluesilver ore) -> Chisel is raised to bluesilver.
+  Forge Drystone Wall #9 to bluesilver (3 bluesilver ore) -> Drystone Wall is raised to bluesilver.
+  take Swing Through (stone) -> Swing Through (stone) joins your deck. Act 1, day 5.
+  Forge Pick #2 to bluesilver (3 bluesilver ore) -> Pick is raised to bluesilver.
+D5 Bear in the Hill (normal) HP 47, relics none
+T1 HP 47 B0 | case: -
+   foes: Woken Bear 47/47 -> Maul 17 | incoming 17/17
+   hand: Lampstone (stone)(- -) Struck Lode (stone)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -) Pick (bluesilver)(- -) Swing Through (stone)(- -)
+   did: endTurn:15@0,14@1,5@2,2@3 (21)
+   then: Woken Bear 1: you take 17.
+T2 HP 30 B0 | case: -
+   foes: Woken Bear 26/47 -> Swipe 9x2; Starving Wolf 16/16 -> just in, then hidden | incoming 18/18
+   hand: Pick (bluesilver)(- -) Drive Home (stone)(- -) Drystone Wall (bluesilver)(- -) Drystone Wall (stone)(- -) Cairn (stone)(- -) Rubble(- -)
+   did: endTurn:7@0,8@2,1@3 (54)
+   END: You heal 12, to 42.
+  Forge Drystone Wall #13 to bluesilver (3 bluesilver ore) -> Drystone Wall is raised to bluesilver.
+D6 The Great Tor (boss) HP 42, relics none
+T1 HP 42 B0 | case: -
+   foes: The Great Tor 136/136 -> Slam 22 | incoming 22/22
+   hand: Drystone Wall (bluesilver)(- -) Lampstone (stone)(- -) Rubble(- -) Mattock (bluesilver)(- -) Temper (stone)(- -) Chisel (bluesilver)(- -)
+   did: endTurn:13@0,16@1,3@2 (16)
+   then: The Great Tor 1: you take 22: 0 into Guard, 16 taken by your walls, 6 off your HP.
+T2 HP 36 B0 | case: -
+   foes: The Great Tor 136/136 -> Gather: gains 10 Guard and 2 Rise | incoming 0/0
+   hand: Cairn (stone)(- -) Swing Through (stone)(- -) Drive Home (stone)(- -) Drystone Wall (bluesilver)(- -) Struck Lode (stone)(- -) Pick (bluesilver)(- -)
+   did: endTurn:9@0,15@2,2@3 (48)
+T3 HP 36 B0 | case: -
+   foes: The Great Tor 88/136 +10b [Ris2] -> Batter 16 (batters your walls twice as hard); Starving Wolf 21/21 [Ris2] -> just in, then hidden; Starving Wolf 26/26 [Ris4] -> just in, then hidden | incoming 16/4
+   hand: Pick (bluesilver)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Mattock (bluesilver)(- -) Struck Lode (stone)(- -) Pick (bluesilver)(- -)
+   did: Work: Mattock (bluesilver) on 3 (94)
+   then: The Great Tor 1: you take 16: 0 into Guard, 12 taken by your walls, 4 off your HP.
+T4 HP 32 B0 | case: -
+   foes: The Great Tor 28/136 [Ris2] -> Hail 13x2; Starving Wolf 21/21 [Ris2] -> hidden; Starving Wolf 26/26 [Ris4] -> hidden | incoming 26/26
+   hand: Lampstone (stone)(- -) Drystone Wall (bluesilver)(- -) Mattock (bluesilver)(- -) Chisel (bluesilver)(- -) Rubble(- -) Cairn (stone)(- -)
+   did: endTurn:10@0,3@2 (90)
+T5 HP 32 B0 | case: -
+   foes: Starving Wolf 21/21 [Ris2] -> Bite 10; Starving Wolf 26/26 [Ris4] -> Howl: gains 2 Rise; Starving Wolf 30/30 [Ris6] -> just in, then Hesitate | incoming 10/10
+   hand: Drive Home (stone)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -) Chisel (bluesilver)(- -) Drystone Wall (bluesilver)(- -) Read the Grain (stone)(- -)
+   did: endTurn:13@0,15@2,4@3 (118)
+   then: Starving Wolf 2: you take nothing of 10: 0 into Guard, 10 taken by your walls, 0 off your HP.
+T6 HP 32 B0 | case: -
+   foes: Starving Wolf 21/21 [Ris2] -> Tear 6x2; Starving Wolf 35/35 [Ris8] -> just in, then Hesitate | incoming 12/0
+   hand: Struck Lode (stone)(- -) Pick (bluesilver)(- -) Drystone Wall (bluesilver)(- -) Swing Through (stone)(- -) Rubble(- -) Pick (bluesilver)(- -)
+   did: endTurn:5@2,1@3 (128)
+   END: You heal 12, to 44.
+  Forge Drive Home #8 to bluesilver (3 bluesilver ore) -> Drive Home is raised to bluesilver.
+D1 Out of the Lake (normal) HP 63, relics none
+T1 HP 63 B0 | case: -
+   foes: Lake Eel 50/50 [Rav3] -> Bite 15; Lake Eel 50/50 [Rav3] -> Lash 9x2 | incoming 33/33
+   hand: Struck Lode (stone)(- -) Cairn (stone)(- -) Chisel (bluesilver)(- -) Pick (bluesilver)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -)
+   did: endTurn:7@0,15@1,12@2,4@4 (64)
+   then: Lake Eel 2: you take 9. Lake Eel 2: you take 9.
+T2 HP 45 B0 | case: -
+   foes: Lake Eel 38/50 [Rav3] -> Lash 9x2 | incoming 18/18
+   hand: Rubble(- -) Drystone Wall (bluesilver)(- -) Read the Grain (stone)(- -) Temper (stone)(- -) Mattock (bluesilver)(- -) Pick (bluesilver)(- -) Drive Home (bluesilver)(- -)
+   did: endTurn:16@1,3@2,2@4 (50)
+T3 HP 45 B0 | case: -
+   foes: Lake Eel 50/50 [Rav3] -> Bite 15 | incoming 15/15
+   hand: Lampstone (stone)(- -) Drystone Wall (bluesilver)(- -) Pick (bluesilver)(- -) Rubble(- -) Drystone Wall (bluesilver)(- -) Read the Grain (stone)(- -) Mattock (bluesilver)(- -)
+   did: Work: Mattock (bluesilver) on 3 (70)
+   END: You heal 12, to 57.
+  Forge Mattock #3 to lake-iron (4 lake-iron ore) -> Mattock is raised to lake-iron.
+  take Sledge (stone) -> Sledge (stone) joins your deck. Act 2, day 2.
+  Forge Sledge #17 to bluesilver (3 bluesilver ore) -> Sledge is raised to bluesilver.
+D2 Crawlers (normal) HP 57, relics none
+T1 HP 57 B0 | case: -
+   foes: Crawler 38/38 [Rav3] -> Bite 13; Crawler 38/38 [Rav3] -> Skitter 8x3; Crawler 38/38 [Rav3] -> Bite 13 | incoming 50/50
+   hand: Lampstone (stone)(- -) Temper (stone)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -) Sledge (bluesilver)(- -) Chisel (bluesilver)(- -) Swing Through (stone)(- -)
+   did: endTurn:16@0,15@1,17@2 (156)
+   END: You heal 12, to 69.
+  skip the card -> Act 2, day 3.
+D3 Shell and Eel (normal) HP 69, relics none
+T1 HP 69 B0 | case: -
+   foes: Coiled Shell-Beast 100/100 [Rav3] -> Close Up: gains 16 Guard; Lake Eel 50/50 [Rav3] -> Bite 15 | incoming 15/15
+   hand: Lampstone (stone)(- -) Drystone Wall (bluesilver)(- -) Pick (bluesilver)(- -) Pick (bluesilver)(- -) Mattock (bluesilver)(- -) Rubble(- -) Sledge (bluesilver)(- -)
+   did: endTurn:13@0,17@1,2@4 (51)
+   then: Lake Eel 2: you take nothing of 15: 0 into Guard, 15 taken by your walls, 0 off your HP.
+T2 HP 69 B0 | case: -
+   foes: Coiled Shell-Beast 82/100 +16b [Rav3] -> Snap 23; Lake Eel 32/50 [Rav3] -> Bite 15 | incoming 38/29
+   hand: Mattock (lake-iron)(- -) Chisel (bluesilver)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -) Struck Lode (stone)(- -)
+   did: endTurn:5@1,3@2,4@4 (69)
+   then: Coiled Shell-Beast 1: you take 23: 0 into Guard, 9 taken by your walls, 14 off your HP. Lake Eel 2: you take 15.
+T3 HP 40 B0 | case: -
+   foes: Coiled Shell-Beast 46/100 [Rav3] -> Spines 10x3; Lake Eel 24/50 [Rav3] -> Coil: gains 10 Guard and 2 Rise | incoming 30/30
+   hand: Temper (stone)(- -) Cairn (stone)(- -) Drystone Wall (bluesilver)(- -) Drive Home (bluesilver)(- -) Mattock (lake-iron)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -)
+   did: endTurn:16@0,7@1,3@2,8@4 (106)
+   END: You heal 12, to 52.
+  Forge Sledge #17 to lake-iron (4 lake-iron ore) -> Sledge is raised to lake-iron.
+  take Swing Through (stone) -> Swing Through (stone) joins your deck. Act 2, day 4.
+D4 The Thing in the Lake (elite) HP 52, relics none
+T1 HP 52 B0 | case: -
+   foes: Lake Serpent 248/248 [Rav3] -> Coil: gains 12 Guard and 3 Rise | incoming 0/0
+   hand: Temper (stone)(- -) Drystone Wall (bluesilver)(- -) Mattock (lake-iron)(- -) Pick (bluesilver)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -) Rubble(- -)
+   did: endTurn:16@0,18@1,3@2,13@4 (100)
+T2 HP 52 B0 | case: -
+   foes: Lake Serpent 148/248 +12b [Ris3 Rav3] -> Strike 35; Lake Eel 50/50 [Rav3] -> just in, then Lash 9x2 | incoming 35/11
+   hand: Struck Lode (stone)(- -) Mattock (bluesilver)(- -) Sledge (lake-iron)(- -) Chisel (bluesilver)(- -) Lampstone (stone)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -)
+   did: Work: Sledge (lake-iron) on 2 (164)
+   then: Lake Serpent 1: you take 35: 0 into Guard, 24 taken by your walls, 11 off your HP.
+T3 HP 41 B0 | case: -
+   foes: Lake Serpent 90/248 [Ris3 Rav3] -> Thrash 18x2 (batters your walls twice as hard) | incoming 36/36
+   hand: Read the Grain (stone)(- -) Drystone Wall (bluesilver)(- -) Pick (bluesilver)(- -) Cairn (stone)(- -) Lampstone (stone)(- -) Swing Through (stone)(- -) Mattock (lake-iron)(- -)
+   did: endTurn:15@1,3@2 (90)
+   END: You heal 12, to 53.
+  take Temper (stone) -> Temper (stone) joins your deck. Act 2, day 5.
+D5 Watch on the Shelf (normal) HP 53, relics none
+T1 HP 53 B0 | case: -
+   foes: Stair Watch 65/65 -> Strike 14; Stair Watch 65/65 -> Strike 14 | incoming 28/28
+   hand: Lampstone (stone)(- -) Temper (stone)(- -) Pick (bluesilver)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -)
+   did: endTurn:18@0,19@1,12@2,10@4 (50)
+   then: Stair Watch 1: you take 14. Stair Watch 2: you take 14.
+T2 HP 25 B0 | case: -
+   foes: Stair Watch 15/65 -> Thrust 8x2 (reaches past your walls); Stair Watch 65/65 -> Thrust 8x2 (reaches past your walls) | incoming 32/32
+   hand: Drive Home (bluesilver)(- -) Sledge (lake-iron)(- -) Rubble(- -) Struck Lode (stone)(- -) Temper (stone)(- -) Pick (bluesilver)(- -) Cairn (stone)(- -)
+   did: Work: Sledge (lake-iron) on 3 (180)
+   END: You heal 12, to 37.
+D6 The Mason (boss) HP 37, relics none
+T1 HP 37 B0 | case: -
+   foes: The Mason 413/413 -> Spear 14x2 (reaches past your walls) | incoming 28/28
+   hand: Drystone Wall (bluesilver)(- -) Temper (stone)(- -) Mattock (bluesilver)(- -) Rubble(- -) Pick (bluesilver)(- -) Chisel (bluesilver)(- -) Sledge (stone)(- -)
+   did: endTurn:19@0,4@1,12@2,13@4 (62)
+   then: The Mason 1: you take 14. The Mason 1: you take 14.
+T2 HP 9 B0 | case: -
+   foes: The Mason 351/413 -> Call the Watch: 1 Stair Watch arrives; Lake Eel 65/65 [Ris2 Rav3] -> just in, then Bite 17 | incoming 0/0
+   hand: Temper (stone)(- -) Pick (bluesilver)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -) Mattock (lake-iron)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -)
+   did: endTurn:15@1,3@2 (140)
+T3 HP 9 B0 | case: -
+   foes: The Mason 211/413 -> Stand: gains 24 Guard and 3 Rise; Lake Eel 65/65 [Ris2 Rav3] -> Bite 17; Stair Watch 65/65 -> Strike 14 | incoming 31/0
+   hand: Drive Home (bluesilver)(- -) Struck Lode (stone)(- -) Sledge (lake-iron)(- -) Lampstone (stone)(- -) Drystone Wall (bluesilver)(- -) Cairn (stone)(- -) Read the Grain (stone)(- -)
+   did: Work: Sledge (lake-iron) on 2 (270)
+T4 HP 9 B0 | case: -
+   foes: The Mason 121/413 +24b [Ris3] -> Break 34 (batters your walls twice as hard) | incoming 34/14
+   hand: Swing Through (stone)(- -) Pick (bluesilver)(- -) Pick (bluesilver)(- -) Mattock (bluesilver)(- -) Mattock (lake-iron)(- -) Rubble(- -) Sledge (stone)(- -)
+   did: endTurn:5@1,3@2 (220)
+   END: You heal 12, to 21.
+D1 His Folk (normal) HP 57, relics none
+T1 HP 57 B0 | case: -
+   foes: King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden; King's Folk 94/94 -> hidden | incoming 0/0
+   hand: Temper (stone)(- -) Struck Lode (stone)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -) Sledge (lake-iron)(- -) Mattock (bluesilver)(- -) Rubble(- -) Swing Through (stone)(- -)
+   did: endTurn:19@0,6@1,5@2,17@3 (420)
+   END: You heal 12, to 69.
+  skip the card -> Act 3, day 2.
+D2 Lamp-eaters (normal) HP 69, relics none
+T1 HP 69 B0 | case: -
+   foes: Lamp-eater 138/138 -> hidden; Lamp-eater 138/138 -> hidden | incoming 0/0
+   hand: Temper (stone)(- -) Light the Room (stone)(- -) Pick (bluesilver)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -) Mattock (lake-iron)(- -) Swing Through (stone)(- -) Drystone Wall (bluesilver)(- -)
+   did: endTurn:19@0,15@1,3@2,21@4,1@5 (110)
+   then: Lamp-eater 1: you take 20. Lamp-eater 2: you take 20.
+T2 HP 29 B0 | case: -
+   foes: Lamp-eater 33/138 -> Grasp 10x2 (reaches past your walls); Lamp-eater 133/138 -> Reach 20 (reaches past your walls) | incoming 40/40
+   hand: Read the Grain (stone)(- -) Drystone Wall (bluesilver)(- -) Lampstone (stone)(- -) Struck Lode (stone)(- -) Swing Through (stone)(- -) Drive Home (bluesilver)(- -) Temper (stone)(- -) Cairn (stone)(- -)
+   did: endTurn:7@1,5@2,8@3,14@5 (157)
+   then: Lamp-eater 2: you take 20.
+T3 HP 9 B0 | case: -
+   foes: Lamp-eater 48/138 -> Grasp 10x2 (reaches past your walls); King's Folk 122/122 [Ris2] -> just in, then Strike 16 | incoming 20/20
+   hand: Rubble(- -) Pick (bluesilver)(- -) Sledge (stone)(- -) Chisel (bluesilver)(- -) Sledge (lake-iron)(- -) Read the Grain (stone)(- -) Drive Home (bluesilver)(- -) Mattock (bluesilver)(- -)
+   did: endTurn:4@2,8@3 (305)
+T4 HP 9 B0 | case: -
+   foes: King's Folk 57/122 [Ris2] -> Strike 16; King's Folk 150/150 [Ris4] -> just in, then Strike 18 | incoming 16/16
+   hand: Swing Through (stone)(- -) Temper (stone)(- -) Pick (bluesilver)(- -) Drystone Wall (bluesilver)(- -) Lampstone (stone)(- -) Drystone Wall (bluesilver)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -)
+   did: endTurn:1@2,13@3 (103)
+T5 HP 9 B0 | case: -
+   foes: King's Folk 121/150 [Ris4] -> Strike 18; King's Folk 207/207 [Ris8] -> just in, then Strike 22 | incoming 18/0
+   hand: Mattock (lake-iron)(- -) Sledge (lake-iron)(- -) Swing Through (stone)(- -) Rubble(- -) Drive Home (bluesilver)(- -) Mattock (bluesilver)(- -) Swing Through (stone)(- -) Swing Through (stone)(- -)
+   did: Work: Drive Home (bluesilver) on 3 (217)
+T6 HP 9 B0 | case: -
+   foes: King's Folk 170/207 [Ris8] -> Strike 22 | incoming 22/0
+   hand: Chisel (bluesilver)(- -) Temper (stone)(- -) Pick (bluesilver)(- -) Read the Grain (stone)(- -) Drystone Wall (bluesilver)(- -) Sledge (stone)(- -) Lampstone (stone)(- -) Pick (bluesilver)(- -)
+   did: Work: Pick (bluesilver) on 3 (141)
+   then: King's Folk 5: you take nothing of 22: 0 into Guard, 22 taken by your walls, 0 off your HP.
+T7 HP 9 B0 | case: -
+   foes: King's Folk 51/207 [Ris8] -> Two Blows 8x2; King's Folk 235/235 [Ris10] -> just in, then Strike 24 | incoming 0/0
+   hand: Sledge (lake-iron)(- -) Mattock (lake-iron)(- -) Chisel (bluesilver)(- -) Pick (bluesilver)(- -) Drive Home (bluesilver)(- -) Rubble(- -) Temper (stone)(- -) Swing Through (stone)(- -)
+   did: Work: Chisel (bluesilver) on 3 (190)
+T8 HP 9 B0 | case: -
+   foes: King's Folk 98/235 [Ris10] -> Strike 24; King's Folk 291/291 [Ris14] -> just in, then Strike 28 | incoming 24/0
+   hand: Sledge (stone)(- -) Mattock (bluesilver)(- -) Drystone Wall (bluesilver)(- -) Pick (bluesilver)(- -) Swing Through (stone)(- -) Read the Grain (stone)(- -) Swing Through (stone)(- -) Lampstone (stone)(- -)
+   did: Work: Pick (bluesilver) on 3 (195)
+T9 HP 9 B0 | case: -
+   foes: King's Folk 230/291 [Ris14] -> Strike 28; King's Folk 320/320 [Ris16] -> just in, then Strike 30; King's Folk 376/376 [Ris20] -> just in, then Strike 34 | incoming 28/0
+   hand: Pick (bluesilver)(- -) Pick (bluesilver)(- -) Temper (stone)(- -) Mattock (lake-iron)(- -) Chisel (bluesilver)(- -) Lampstone (stone)(- -) Mattock (bluesilver)(- -) Read the Grain (stone)(- -)
+   did: Work: Pick (bluesilver) on 3 (339)
+   then: King's Folk 7: you take nothing of 28: 0 into Guard, 28 taken by your walls, 0 off your HP.
+T10 HP 9 B0 | case: -
+   foes: King's Folk 57/291 [Ris14] -> Two Blows 8x2; King's Folk 251/320 [Ris16] -> Strike 30; King's Folk 307/376 [Ris20] -> Strike 34 | incoming 64/6
+   hand: Swing Through (stone)(- -) Sledge (stone)(- -) Drystone Wall (bluesilver)(- -) Drive Home (bluesilver)(- -) Swing Through (stone)(- -) Sledge (lake-iron)(- -) Rubble(- -) Swing Through (stone)(- -)
+   did: Work: Drystone Wall (bluesilver) on 3 (295)
+   then: King's Folk 8: you take nothing of 30: 0 into Guard, 30 taken by your walls, 0 off your HP. King's Folk 9: you take nothing of 34: 0 into Guard, 34 taken by your walls, 0 off your HP.
+T11 HP 9 B0 | case: -
+   foes: King's Folk 174/320 [Ris16] -> Two Blows 24x2; King's Folk 230/376 [Ris20] -> Two Blows 28x2; King's Folk 404/404 [Ris22] -> just in, then Strike 36; King's Folk 461/461 [Ris26] -> just in, then Strike 40 | incoming 104/74
+   hand: Pick (bluesilver)(- -) Swing Through (stone)(- -) Drystone Wall (bluesilver)(- -) Lampstone (stone)(- -) Sledge (stone)(- -) Mattock (lake-iron)(- -) Swing Through (stone)(- -) Mattock (bluesilver)(- -)
+   did: Work: Pick (bluesilver) on 4 (464)
+   then: King's Folk 9: you take nothing of 28: 0 into Guard, 28 taken by your walls, 0 off your HP. King's Folk 9: you take 28: 0 into Guard, 2 taken by your walls, 26 off your HP.
+   END: You go down on turn 11.

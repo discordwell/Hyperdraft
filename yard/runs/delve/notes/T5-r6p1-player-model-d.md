@@ -1,0 +1,67 @@
+# T5 r6 p1 player-model-d: notes
+
+- 18:40Z start. Read worker.md, brief, late-notes (LN1..LN69). Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/T5/r6/p1/player-model-d.
+- Job result: runs/delve/results/T5/r6/p0.json (26 chunks, complete). Read it before play.
+- 18:45Z job numbers (r6 p0, 20 dev seeds) read. fell-turn as-decided(a)49.96% (b)4.52% fb 3.21; five-blocks 58.1/2.3/4.25; first-hand-none 47.8/5.4; first-hand-one 48.4/5.3; flat-wall-keeps 44.7/7.1; flat-wall-open 45.4/6.9. fell-light: no arm meets direction (as-decided -0.03 vs dead, +6.41 vs brace; keeps-block -0.44/+6.0; lit-tier -0.34/+2.76). spike-bill: all bills negative every arm (Pick deck 0.55 acts). walls flat-ish (wall stands 38.0 vs 32.8, mason 5.67 vs 5.84). won-fight 10.4% digs on win turn. seam-pay as-decided part17.7/whole28.5/none53.8 vs pays-whole 11.7/28.75/59.6. course-length as-decided salt budget2.4 order23.8 beam80; hall 0.6/43.3/beam53 vs 445: salt 3.2/17.8/90, hall 2.1/37.4/64.6. draw as-decided binds 64.6/52.5/54.1 vs fixed-five 51.8/27.6/16.4 (handShort 2% at 6). dig-price: as-decided (=forge-cheaper picked) best fell ore-twice 80%, salt ore-twice 54% (+0.025), hall ore-none 4.7%.
+
+## Run 1: seed 6401, Hard, as decided (session dir scratch/run1)
+- L1 Wolves at the Door t1: Wall1 Lamp2 Pick3 DH4. Why: wall left of hits stops snaps; lamp shies dark wolf2; Pick5+DH15(2 standing) = 20 kills wolf1 (16). Forecast confirmed. Wolf3 came in to the standing light and shied too.
+- L2 t2: Cairn2 Chisel3 Pick4(face). Why: Cairn stays (DH count + tier right); Chisel bluesilver 8 on wolf3; Pick at lake-iron digs all 4 ore. Dig on the turn before the planned win = free (tell cancelled).
+- L3 t3: Swing3 DH4: DH bluesilver(Cairn) 24 x2 kills both. Won t3, 70/70, 4 ore. "What stirred in the dark never came."
+- Note: screen says "Exhausted: 2" after t1 for the wall on the course and the lamp beside it (chassis word for built things; LN40 names it for A1).
+- L4 forge DH to bluesilver (3 ore). L5 took False Dawn (meadow foes are night things). Leads still the first game's board (days, open until, Cold: vanishes) - A1's (LN28), left.
+- L6 Three Wolves. L7 t1: Wall1 Cairn2 FalseDawn3 Pick4(face, dug 3). FD stopped all 3 wolves, 10 each (6/6/6). Dig told an arrival.
+- L8 t2: Swing3 DH4: DH lake-iron 36 x2 kills wolves 1,2. Wolf3 howled.
+- L9 t3: Pick3 (kills wolf3) Pick4(face). SURPRISE: "The fight is over, so the card to the right does not fire." The face is the last block, so a dig never comes after the kill in one Work; the last ore was left. Won t3 70/70, 3 ore.
+- L10 forge Wall to bluesilver; L11 took Hone. L12 Ice Cave (elite, The Thaw 86 HP).
+- L13 t1: Cairn1 Grain2 Hone3 DH4 -> DH "3 tiers up, at roots-metal +1" 34 x3 (Cairn, Hone standing) = 102. Elite dead on turn 1. Strong finding: one forge + one drafted Hone kills the elite t1. Reward: 30 gold + same 3-card offer (no more than a plain fight but gold, which has no use).
+- L14 took Cairn#2. L15 Under the Floor (2 Diggers 23). L16 t1 Wall1 Cairn2 Mattock3-4 dug 4; the dark digger opened on Strike as light.order says (screen said "which is next is not seen"); wall 16 broke, took 4.
+- L17 t2 Cairn1 Swing3 DH4: roots 72 x2 kills both. Won t2. L18 forge Chisel, L19 took Hone#2. Day 5: page with one choice ("Today you can only follow Bear in the Hill") - run layer, A1's.
+- L20-23 Bear (47): t1 Cairn1 Grain2 Hone3 Chisel4 = 34 (took Maul 17); t2 FalseDawn2 Pick4 dug 4 (bear lost Swipe); t3 DH2 kill. Won t3, 53->65.
+- L24 forge Mattock; L25 took DH#2 (stone). Great Tor (136) straight after; act count opened it with a tell.
+- L26 t1 Cairn1 Hone2 DH3 FD4 = 46 (snap 6). L27 t2 Mattock3 dug 4 (free: win planned t3). L28 t3 Cairn3 DH4 roots 24 x6 = 144 kills Tor. Fight ran on vs the arrival wolf; L29 Chisel4 kill. Act 1 cleared 70/70. Boss offer: LtR/Fold/Lode. L30-32 forge DH#2, Pick; took Light the Room.
+- Act 2 straight into Out of the Lake (no act-end screen). L33 t1 Lamp1 Hone2 Chisel3 DH4 Pick5(dug 3). L34 t2 Cairn1 FD3 LtR4 DH5: room cleared, written eel came. Told eel STILL coming after the room cleared (rule: cancelled on a won fight, not on a cleared room; synthesis 2.10 says "when the room is cleared").
+- DEFECT: L34 screen: "no digging card in your hand is a high enough tier for lake-iron" while a bluesilver Mattock (one below, digs) was in hand; the real cause: block 4 held Light the Room, so a width-2 card cannot end on the face. words.ts faceLine falls back to the tier reason whenever reach is empty.
+- L35 t3 DH3 kills: the fight ends before LtR on block 4 fires, so no ring. Killing left of a spike skips its ring on the winning turn.
+- L36 took LtR#2. Leads: "Shell and Eel" (two foes) pays the same as "The Shell-Beast" alone (15 gold and a card): LN45(3) not met yet (A4/A1's).
+- L37-40 Crawlers x3 (38, Ravenous 3, incoming 50): t1 Cairn1 LtR2 Chisel3 DH4 Pick5 dug 4 (took 20); t2 FD3 Mattock4 dug 2 (both stopped); t3 Cairn3 DH4: LtR kills crawlers, DH 144 kills the arrival eel. The screen said "Bite 10 does nothing now: it will not live to act" (reads the standing spike; good). Won t3.
+- L41-43 forged DH#8 lake-iron, Wall lake-iron; skipped card. L44 elite Lake Serpent 248 (act count told an eel at t1).
+- L45 t1 Lamp1 Hone2 DH3 Mattock4 dug 6. L46 t2 Cairn1 Wall3 (raised 2 tiers: roots+1, 68 health) LtR4: wall ate Strike 32. L47 t3 DH5 roots 24 x10 = 240 kills the serpent. L48 DH16 120 kills eel2; arrivals now "heavier for all the noise" (80, +4; then 95, +6 told). L49 DH5 240 kills eel3. Won t5 70/70.
+- The 2-tier-raised wall mends 34 a Work (roots+1): walls right of Cairn+Hone are near-unbreakable.
+- L50-51 forged DH#16 lake-iron, skipped. L52 Shell and Eel (100 + 50; act count told an eel). L53 t1 Cairn1 LtR2 FD3 Mattock4 dug 6 (both stopped). L54 t2 Hone3 DH4 DH5: 204 + 144, both dead. Won t2, 70/70: the harder lead was the easier fight, same pay.
+- L55-57 forged Mattock, Chisel to lake-iron; took Set a Prop. Day 5 single-choice page again. L58 Watch on the Shelf (2 x 65): t1 Cairn1 Cairn2 Mattock3 (roots+1, 70, kill) Pick5 dug 6 (took 14). L60 t2 Hone3 DH4 roots+2 44 x6 = 264. Won t2. Act count now tells an arrival at the start of every fight of the act.
+- L61-62 forged Pick, skipped. The Mason (413) straight after. L63 t1 Cairn Cairn Wall Hone Chisel5 = 44; Spear 14x2 reaches: took 28 (68->40). L64 t2 DH5: roots+2 44 x10 (4 standing) = 440. The Mason dead on turn 2 before he ever called the watch. L65 the arrival eel: DH 440. Act 2 cleared at 52/70.
+- L66 took Raise the Fold (boss offer: Temper/Lode/Fold). Act 3 straight into His Folk (3 x 94), all hidden. Screen: "which is next is not seen" on turn 1, though rule light.order makes each open on Strike (they did: 14 each). Nothing a player is shown says a foe opens on its first move: FINDING (delve words could say it).
+- L67 t1 Wall1 Fold2 LtR3 Hone4 DH5 Pick6: DH roots 24 x10 = 240 kills folk1; dug 4 roots ore; walls ate 28.
+- L68 t2 Mattock5 dug 4 (Fold: wall mend 16 hits 16, Fold stands again 13 hits 13; LtR 10). Arrivals grow: 122 (+2), then 179 (+6) told, next mark 207 (+8).
+- L69 t3 Swing5 DH6: 120 x2 kills folk3 and folk4 (LtR finished folk2). Won t3, 65->70. Forge: a stone Fold costs 6 roots-metal ore to raise to bluesilver (payWith uses the lowest metal held at price): a trap, priced on the page.
+- L70-71 forged DH#8 roots-metal; skipped. Elite "The Shield-bearer" holds two Menders (317 each): the lead's name is a kit piece, not a foe on its plate (minor words).
+- L73 t1 Prop1 Wall2 Fold3 LtR4 Lamp5 DH6: roots 24 x10 = 240 on Mender1. Hammers battered: Fold flat, wall broke; took 21 (70->49).
+- L74 t2 Cairn1 Hone2 Swing5 DH6 Pick7: Fold (Hone-raised) stood again and hit 20, LtR 10, DH 240 x2 (kills M1, M2 to 62), Pick dug 7 roots ore.
+- L75 t3 Swing5 DH6: 340 x2 kills Mender2 and the arrival folk. Won t3. Kit: the shield-bearer's shield.
+- L77 board lists "His Folk: Open until day 5" but offers no action for it ("unknown command"): acts.ts says the street lead points at the cold open and cannot be followed once fought (stand-in board, A1's).
+- L78 The Menders' Yard (Mender 250, Folk 94 x2), all hidden, first hand Hone/Lamp/LtR, no wall or Guard in hand. L79 t1 Prop1 LtR2 Lamp3 Hone4 DH5 Pick6: DH 204 + 5 on the Mender (36 left). TOOK 47 ON TURN 1 (Hammer 19, Strike 14 x2): 61 -> 14. The first-hand rule deals 2 of my 9 built things, so a wall is rarely dealt (LN45(2)/LN52 evidence).
+- L80 t2 Cairn1 Cairn3 Fold5 (roots, 48) DH6 (roots+2 44 x15 = 660) Wall7 (roots+1, 68): walls ate all 32. L81 t3 DH6 924. L82 t4 DH6 924. Won t4 at 14 -> 26. Kit: the menders' bucket.
+- L83 "'His Folk' is gone: its case is already closed." (the first game's word "case" reaches the player; board, A1's).
+- L84-87 A Mender at the Wall (250): t1 no wall in hand, Hammer 19 took me 26 -> 7; t2 Cairn1 DH4 (264) Cairn5 Fold6; t3 DH4 660 on the arrival folk. Won at 7 -> 19. Kit: the horn.
+- L88 took Dazzle. Day 5: one lead, one action (forced). L89-90 Lamp-eaters (138 x2, random Reach/Grasp/Feed; reach passes walls; not night things, so False Dawn is dead). No Guard card exists in my deck; any attack (20) >= HP 19. t1 max row (Cairn LtR Dazzle Mattock Pick) dealt 64/14. Lamp-eater 1 Reach 20: LOST on turn 1, Act 3 day 5.
+- RUN 1 RESULT: lost, Act 3 day 5, 90 actions, 18 fights (17 won). Acts 1 and 2 at 70/70 and 52/70; Act 3 attrition: no rest, heal 12 a won fight, three turn-1 hidden bursts (47, 19, 20).
+
+## Run 2: seed 6402, Hard, variant ring-and-a-half (scratch/run2)
+- Run 1 report.json written and checked (14 observations, 3 hardest, 48 picks).
+- Header shows "(hard, ring and a half)": workshop words in the run header (ask T7-variant-titles, open).
+- L1 Wall1 Cairn2 Pick3 Pick4(dug 3): wall 10 broke, took 6. L2 Lamp1 DH3 Chisel4: both dark wolves shied; my Chisel drew a snap (no wall stood): my mistake, -6. L3 Wall1 Swing3 DH4: 24 x2, won t3.
+- L4-5 forge Mattock; took Temper (offered after fight 1). L6 Three Wolves: first hand dealt Wall, Lamp and Temper.
+- L7 Temper1 Wall2 Lamp3 Chisel4: both dark wolves shied. DEFECT (variant words): "Temper on block 1 rings: 1 noise." and the card says "It makes 1 noise at every Work" while the variant's ring is 15 units (1.5 noise); the noise line floors it ("Noise: 1 of 3"). words.ts:115 and :230 hard-code 1.
+- L8 Cairn3 DH4 (48) kills W1. Two rings (3 noise) made a mark and a tell one Work sooner than as decided would. "Temper: nothing is to its right for it to change" printed with Cairn and Drive Home to its right (no edge there): words say "nothing" where they mean "no edge".
+- L9 Pick2 (Temper n3: roots 24) DH4: won t3, 70/70. Took Pick.
+- L11-14 Ice Cave (Temper deck): t1 Temper1 Cairn2 Pick3 Wall4 (12; wall 16 ate 16 of Shards 21); t2 Chisel3 (roots 24) DH4 (36): Thaw 14; Breath of Rime froze both free blocks; t3 the course read "full", I laid a Pick over the Cairn (rule course.full): roots 24 kills. Won t3, 58 -> 70. No ore.
+- L16-18 Walking Rocks (day 4): the act's count already opened it with a tell (Temper's rings at 1.5: in run 1 the first act-count tell came at the boss, day 6). t1 Temper1 Wall2 Mattock3 dug 4 (took 6); a wolf arrived t2; t2 Cairn2 Chisel3 (roots 24 kills the wolf) DH4 (36 kills the stone). Won t2.
+- L19-23 forged wall; took a second wall; Bear (day 5, one choice): t1 Temper1 Mattock2 (26) Wall4; t2 Pick2 Pick3 (lake-iron 12 x2, Temper n2): won t2, 70/70. Every fight of Act 1 now opens with a told wolf.
+- L24-31 Great Tor (ring-and-a-half, Temper): t1 Temper Wall Wall Chisel (walls ate Slam 22); t2 Lamp3 Pick4 dug 4 (arrival wolf shied); t3 Cairn3 DH4 48 (Batter broke the wall, took 9); t4 Wall2 Pick4 44 (took 10, Bite 8); t5 Chisel2 (roots+2 44 kills W3) Pick4 (roots+3 54 kills the Tor); t6-7 two more arrival wolves (30 Rise 6; 35 Rise 8 told): Pick 64, Pick 74. Won t7 at 35 -> 47. Two Works spent on arrivals after the boss fell.
+- Stopped run 2 at the boss reward (unfinished, 31 actions). report.json checked (5 observations, 15 picks).
+- Late notes re-read: still LN1..LN69.
+- Tallies (scratch tally.mjs, dmg.mjs over the session logs): run 1 48 Works, 33 Drive Home lays in 32 Works, every turn 1 built something (17 of 17), 15 digs / 68 ore, 34 rings, 11 arrivals came, 19 told never came; Drive Home 8,709 of 9,897 damage dealt (88%, overkill counted). Run 2 20 Works, Picks 45%, Drive Home 36%, Chisel 16%; 17 rings at 1.5.
+- Ask check: "case" line already asked as T5-chassis-words-r6 (first-timer-b). T3-text-moves closed by HO (moves listed); the opener gap is delve's own words.
+- Writing report now.
+- Report written: run/results/T5/r6/p1/player-model-d.md. Facts checked against the logs (free-dig lines, light lays, act-count tells) and corrected. run1 report.json rechecked valid. Lane tree clean. Late notes at last read: LN1..LN69. Model runs started: 0.

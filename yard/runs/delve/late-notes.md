@@ -568,3 +568,12 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Before any picture is made, the seat runs python3 yard/tools/art/paths.py fix art-runs/yard-delve so that no provenance file holds an absolute path (64 do), as art.public-paths asks.
 - mark: instruction, kept
 - placed: G1
+
+## LN70
+
+- at: 2026-12-10T19:05:52.485Z
+- by: owner
+- rule: A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.
+- quote: So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?
+- mark: instruction, kept
+- placed: T5
