@@ -24,6 +24,8 @@ const check: Check = {
   stages: ["T7", "G1", "G3", "F1"],
   target: "art.busyness",
   plants: ["art.busy-screen", "art.dull-screen", "art.busy-scene", "art.scene-no-line"],
+  needs:
+    "the stage's composed screens in `<art run>/final/<style>/screens/`, and any scene shown whole (an intro's picture, an act's close) composed beside them in `final/<style>/scenes/`; a scene is read against the references' readings for scenes, which the style's lane records: `node yard/tools/art/check/record.ts --style-scenes <the kept style's own scenes> --into <references> --what <words>`, and `--carry-scenes --into <references>` until the owner accepts a scene of the game.",
   // The style stage's three: a fight, the run and the home (LN15).
   least: () => 3,
   // The composed screens are photographs of the client's build: a gate makes them again with the game's own screens
