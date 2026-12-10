@@ -47,6 +47,7 @@
     "discover:plant": "node packages/discover/bin/plant-check.ts",
     "discover:look": "node packages/discover/bin/look.ts",
     "discover:render": "node packages/discover/bin/render.ts",
+    "discover:routes": "node packages/discover/bin/routes.ts",
     "discover:probe": "node packages/discover/bin/probe-check.ts",
     "discover:probe-truth": "node packages/discover/bin/probe-truth.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",

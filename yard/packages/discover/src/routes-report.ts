@@ -1,0 +1,52 @@
+// The scaling measure's page: the judgement at the line, scaler by scaler, then the routes and the strongest player's
+// runs. Names are the content's own.
+
+import type { CardDef } from "@yard/core";
+import type { RoutesJudged, RoutesMeasured } from "./routes.ts";
+
+const f2 = (n: number): string => (Number.isFinite(n) ? n.toFixed(2) : "-");
+const pct = (n: number): string => `${Math.round(n * 100)}%`;
+
+export function renderRoutes(m: RoutesMeasured, j: RoutesJudged, cards: Readonly<Record<string, CardDef>> = {}): string {
+  const name = (id: string): string => cards[id]?.name ?? id;
+  const names = (ids: readonly string[]): string => (ids.length === 0 ? "none" : ids.map(name).join(", "));
+  const out: string[] = [];
+  out.push(`# Routes: ${m.game} on ${m.difficulty}`, "");
+  out.push(
+    `Growth is damage a turn over turns ${m.shape.late[0]} to ${m.shape.late[1]} against the base's over turns ${m.shape.early[0]} to ${m.shape.early[1]}; the base is the starter less its scalers (${names(m.starter.filter((c) => !m.reads.some((r) => r.scaler.id === c)))}).`,
+    `Fights: ${m.fights.length} bosses and elites, ${m.shape.fights} fights an arm, each read to turn ${m.shape.late[1]} with enemy health and the player's times ${m.shape.stress}; the pilot ${m.pilot}. The line: ${f2(j.line)}.`,
+    `The base: ${f2(m.base.early)} a turn early, ${f2(m.base.late)} late (its own ratio ${f2(m.base.own)}).`,
+    "",
+  );
+  if (m.census.unread.length > 0) out.push(`Unread: ${names(m.census.unread)}. Their effects are their module's data and no module statement reaches them.`, "");
+  out.push(`## In short`, "");
+  out.push(`- Separate arranged routes that clear the line: ${j.separate}.`);
+  out.push(`- Self-starting: ${names(j.selfStarting)}.`);
+  if (j.largest !== null) out.push(`- The largest share of ${m.runs?.player ?? "the strongest player"}'s read decks one route holds: ${j.largest.route.split(" + ").map(name).join(" + ")}, ${pct(j.largest.share)}.`);
+  if (j.unshared !== null) out.push(`- No share of wins is read: ${j.unshared}.`);
+  if (j.sameness !== null) out.push(`- Two read decks' added cards alike (over half the same): ${pct(j.sameness.alike)} of ${j.sameness.pairs} pairs; mean likeness ${f2(j.sameness.mean)}.`);
+  out.push("", "## Scalers", "");
+  out.push("| Scaler | Reads | Verdict | Alone | Partners | Without it | Filler | Filler's share of its lift | Partners named | Pays from turn | Gives up before | Won as they stand (route / filler) |");
+  out.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const v of j.scalers) {
+    const x = m.reads.find((r) => r.scaler.id === v.id)!;
+    out.push(
+      `| ${name(v.id)} | ${v.reads.join(", ")} | ${v.verdict} | ${f2(v.growth.alone)} | ${f2(v.growth.partners)} | ${f2(v.growth.without)} | ${f2(v.growth.filler)} | ${pct(v.filler)} | ${names(v.partners)} | ${x.cost === null ? "-" : (x.cost.pays ?? "never")} | ${x.cost === null ? "-" : pct(x.cost.gives)} | ${x.cost === null ? "-" : `${pct(x.cost.won)} / ${pct(x.cost.wonFiller)}`} |`,
+    );
+  }
+  out.push("", "Each verdict's reason:", "");
+  for (const v of j.scalers) {
+    const x = m.reads.find((r) => r.scaler.id === v.id)!;
+    const beside = x.multiplies === null ? "" : ` Beside ${name(x.multiplies.id)}: ${f2(x.multiplies.growth)}.`;
+    out.push(`- ${name(v.id)} (${x.scaler.how}): ${v.why}.${beside}`);
+  }
+  out.push("", "## Routes", "");
+  out.push("| Route | Kind | Partners | Share of read decks |", "|---|---|---|---|");
+  for (const r of j.routes) out.push(`| ${r.scalers.map(name).join(" + ")} | ${r.kind} | ${names(r.partners)} | ${r.share === null ? "-" : pct(r.share)} |`);
+  if (m.runs !== null) {
+    out.push("", "## Whole runs", "");
+    out.push(`${m.runs.players.map((p) => `${p.name}: ${p.wins} of ${p.runs} won`).join("; ")}. Read: ${m.runs.decks.length} decks of ${m.runs.player} (${m.runs.decks.every((d) => d.won) ? "its wins" : "too few wins: its runs that reached the furthest act"}).`);
+  }
+  out.push("");
+  return out.join("\n");
+}
