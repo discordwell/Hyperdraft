@@ -69,28 +69,51 @@ function KeywordPart(props: { readonly text: string; readonly keyword: Keyword; 
 }
 
 /**
+ * The least size a glyph's name is written at on a face (px of the page's design): a chip's name's, the smallest words
+ * the shell draws (`--fs-2xs`), over every grid size's floor once the page is scaled (`screen.text-floor`).
+ */
+export const NAME_PX = 11;
+
+/**
+ * How a face writes its glyphs' names with Names on: under each glyph, as a chip's is, or, on a face where those do not
+ * fit at `NAME_PX`, after each glyph as a word of the text, at the text's own size (ask T7-names-card-size).
+ */
+export type NamesOnFace = "under" | "after";
+
+/**
  * A glyph in rules text, sized in the text's own em so the face's fit measures it at every size it tries; with Names on,
  * its name is written under it, as a chip's is (ask T7-shell-words: the glyphs on a card's face took no name where the
- * intents' and statuses' did).
+ * intents' and statuses' did), never under `NAME_PX`; where that does not fit, after it, as a word of the text.
+ * Regression (ask T7-names-card-size, the second game's slice, 2026-12-10): a name was 0.62 em of the fitted text, 6.82
+ * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
-function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: boolean }) {
+function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
   const title = useGlyphTitle(props.name);
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
-  if (!props.labels) return glyph;
+  if (props.labels === null) return glyph;
+  if (props.labels === "after")
+    return (
+      <>
+        {glyph}
+        <span data-label-of={props.name} style={{ marginLeft: "0.2em", marginRight: "0.25em" }}>
+          {title}
+        </span>
+      </>
+    );
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: "0.62em", whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${NAME_PX}px)`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>
   );
 }
 
-/** Rules text with each keyword in small caps and each glyph drawn. */
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean }) {
+/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
+export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
-  const labels = useSnap().shell.settings.labels;
+  const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
   // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
@@ -125,30 +148,49 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
  */
 export const TEXT_SIZES = [16, 15, 14, 13, 12, 11] as const;
 /** Past 11 px, the picture window gives the text its height, down to this share of its own. */
-const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
+export const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 /** The text's line box, with the picture window whole and once it gives the text its height. */
 const LINE = { whole: 1.22, cut: 1.15 } as const;
 
-type Fit = { readonly name: number; readonly text: number; readonly art: number };
+type Fit = { readonly name: number; readonly text: number; readonly art: number; readonly names: NamesOnFace };
+
+/**
+ * The widest face for its height whose picture window is half the window's width: a hand card is 5 by 7, a one-block
+ * laid card about that. A face wider than 3 by 4 is a card laid over two or three blocks.
+ */
+export const FACE_ASPECT = 3 / 4;
+
+/**
+ * The picture window's height at `ART_STEPS[step]`: half its width `artW`, and never taller than a 3 by 4 face of this
+ * height `h` gives it. So a face two or three blocks wide keeps about a one-block face's window (a few px taller at
+ * most), and its words get the room its width gives: a box about as tall as a one-block face's and two or three times
+ * as wide, where they are drawn at least as large. Regression (ask T7-wide-card-words, the second game's slice, 2026-12-10): the window was half the
+ * face's width, so a two-block face's was twice as tall and its words got a thin strip, the laid Mattock's numbers at
+ * 10.84 px beside 13.9 to 15.9 px on the one-block cards of its course; on the bench, a laid Heavy's words were 11 px
+ * beside a laid Guard's 16.
+ */
+export function windowHeight(artW: number, h: number, pad: number, step: number): number {
+  return Math.round((Math.min(artW, h * FACE_ASPECT - 2 * pad) / 2) * ART_STEPS[step]!);
+}
 
 /**
  * The largest text size that fits the face's text box, with the picture window whole; past the smallest, the smallest
  * with the window cut to each step in turn. Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries.
  */
-function fitText(text: HTMLElement, pic: HTMLElement, artW: number): Pick<Fit, "text" | "art"> {
+function fitText(text: HTMLElement, pic: HTMLElement, window: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height };
   const last = TEXT_SIZES.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
-      pic.style.height = `${Math.round((artW / 2) * ART_STEPS[art]!)}px`;
+      pic.style.height = `${window(art)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
         text.style.fontSize = `${TEXT_SIZES[i]}px`;
-        if (text.scrollHeight <= text.clientHeight + 1) return { text: i, art };
+        if (text.scrollHeight <= text.clientHeight + 1) return { text: i, art, fits: true };
       }
     }
-    return { text: last, art: ART_STEPS.length - 1 };
+    return { text: last, art: ART_STEPS.length - 1, fits: false };
   } finally {
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
@@ -168,7 +210,7 @@ export function Card(props: CardProps) {
   // height. The "+" of an upgraded title stands outside the part that can shrink, so an upgraded card never reads as
   // plain (regression, 2026-12-03, VERIFY-client defect 3: at 120 by 180 nine texts were cut mid-sentence). Before it
   // is measured (markup with no page), a face is drawn at 13 px, 12 narrow, 11 for a long text.
-  const start: Fit = { name: 0, text: TEXT_SIZES.indexOf(f.text.length > 90 ? 11 : narrow ? 12 : 13), art: 0 };
+  const start: Fit = { name: 0, text: TEXT_SIZES.indexOf(f.text.length > 90 ? 11 : narrow ? 12 : 13), art: 0, names: "under" };
   const names = nameSteps(narrow, f.title.trim().includes(" "));
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
@@ -188,8 +230,11 @@ export function Card(props: CardProps) {
     const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
     if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = fitText(text, pic, w - 2 * (narrow ? 5 : 7));
-    if (t.text !== now.text || t.art !== now.art) next = { ...next, ...t };
+    const pad = narrow ? 5 : 7;
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step));
+    // Names under the glyphs that fit at no size: written after them instead, and fitted again.
+    if (!t.fits && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0 };
+    else if (t.text !== now.text || t.art !== now.art) next = { ...next, text: t.text, art: t.art };
     if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
   }, [fitKey, now]);
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
@@ -200,7 +245,7 @@ export function Card(props: CardProps) {
   const nameStep = names[now.name]!;
   const textSize = TEXT_SIZES[now.text]!;
   const artW = w - 2 * pad;
-  const artH = Math.round((artW / 2) * ART_STEPS[now.art]!);
+  const artH = windowHeight(artW, h, pad, now.art);
   const radius = Math.min(10, w / 12);
   const knocked = props.playable === false;
   const rarityMark = slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + stroke / 2} /> : slots.rarity(f);
@@ -219,6 +264,7 @@ export function Card(props: CardProps) {
       data-card-uid={f.uid}
       data-card-zone={props.zone}
       data-card-kind={f.kind}
+      data-names={labels && now.names === "after" ? "after" : undefined}
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-selected={props.selected === true ? "true" : undefined}
@@ -257,7 +303,7 @@ export function Card(props: CardProps) {
             above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
         <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center" }}>
           <div>
-            <RulesText text={f.text} size={textSize} tips={props.tips === true} />
+            <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
           </div>
         </div>
       </div>
