@@ -1,17 +1,18 @@
 // Augie's office (office-and-city.md §2): home between cases and the frame every day starts in. The city map on the
 // wall and the door are the way out; the case file holds today's leads as the board's cards (the two-click path); the
-// cot and the desk lamp are Rest and Study; the deck, the notebook and the calendar open what they hold. The day's
-// passages rise from the notebook one at a time, each by its channel's object (the note under the door, the
-// telephone, Ida's silhouette behind the glass); a click folds each back. On a later act's day 1 (rule 186) the act's
-// call is the first passage and its cold open the case file's one card: the engine has started it, and following it
-// shows its card and the fight; Rest, Study, the map and the door are shut, the cold open first. The case file also
-// lists the cutscenes the run has seen, each played again on a press.
+// cot and the desk lamp are Rest and Study; the deck, the notebook and the calendar open what they hold. Each thing
+// names itself only under the pointer. Since the words build (BUILD-WORDS W4, 2026-12-09) the office tells nothing in
+// words: a lead's arrival is part of the room (the telephone ringing, a card in the door, smoke at the window, a face at
+// the door's glass, a note, a pawn ticket or a toe tag under the door, the paper on the mat, chalk on the frame) and a
+// new pin on the wall map, with no page and nothing waiting for a click; the act's days change the room in pictures
+// (Act 1 day 9's cage in chalk and the road kid at the glass, whose one line is the only one the office speaks; Act 2's
+// gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
+// day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
-import type { ActNo, BoardView, CaseId, Observation } from "@yard/core";
-import { caseHint } from "@yard/core";
-import type { CityThing, Passage } from "@yard/content-noir";
-import { noirCity, noirStory } from "@yard/content-noir";
-import type { CSSProperties, ReactNode } from "react";
+import type { ActNo, BoardView, Observation } from "@yard/core";
+import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
+import { arrivalShow, noirCity, noirStory } from "@yard/content-noir";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { keyOf } from "../../shared/app/legal.ts";
@@ -23,12 +24,13 @@ import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { morning } from "../account.ts";
+import { Sym } from "../../shared/ui/Sym.tsx";
 import { Calendar } from "../Calendar.tsx";
-import { CasePicture, DayPips, LeadCard, MustFollowLine } from "../LeadCard.tsx";
+import { LeadCard, MustFollowLine } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
+import { SetWords } from "../SetWords.tsx";
 import { useDayOff } from "./dayoff.tsx";
-import { Backdrop, CHANNEL_THING, Picture, SpeakerFace, StoryLines, useEscape } from "./parts.tsx";
+import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { containIn, pinsOf } from "./places.ts";
@@ -49,12 +51,27 @@ export function thingRect(pic: Rect, thing: CityThing): Rect {
  */
 const OFFICE_GRADE: Readonly<Record<ActNo, string | undefined>> = { 1: undefined, 2: "brightness(0.86) saturate(0.92)", 3: "brightness(0.82) saturate(0.88)" };
 
+/** Each prop's width over its height, as painted (office/prop/*: 512 px tall). */
+const PROP_ASPECT: Readonly<Record<OfficeProp | "blotter", number>> = {
+  note: 600 / 512,
+  tag: 744 / 512,
+  paper: 793 / 512,
+  chalk: 529 / 512,
+  blotter: 773 / 512,
+  chalk_cage: 300 / 512,
+  sal_card: 975 / 512,
+  pawn_ticket: 739 / 512,
+  glove: 743 / 512,
+  handbill: 477 / 512,
+  landing_lamp: 189 / 512,
+};
+
 /** Where a prop lands in the picture's pixels: its middle at its spot, at its height, its width from its own picture's shape. */
 export function propRect(layout: OfficeLayout, pic: Rect, id: string): Rect | null {
   const at = layout.props[id];
   if (at === undefined) return null;
   const h = at.height * pic.h;
-  const w = h * (PROP_ASPECT[id] ?? 1);
+  const w = h * (PROP_ASPECT[id as OfficeProp] ?? 1);
   return { x: at.at[0] * pic.w - w / 2, y: at.at[1] * pic.h - h / 2, w, h };
 }
 
@@ -73,45 +90,23 @@ export function hotRect(layout: OfficeLayout, pic: Rect, thing: CityThing): Rect
 }
 
 /** A prop where it lands (its middle at its spot), at its height, its width from its own picture's shape. */
-function Prop(props: { readonly id: string; readonly art: string; readonly pic: Rect; readonly act: number; readonly mark?: "cage" }) {
+function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; readonly act: number }) {
   const r = propRect(officeNow(), props.pic, props.id);
   if (r === null) return null;
   return (
-    <span className="hub-pic office-prop" data-prop={props.id} data-mark={props.mark} style={{ ...pos(r), pointerEvents: "none" }}>
-      {props.mark === "cage" ? <ChalkCage /> : <Art assetKey={props.art} act={props.act} fit="contain" />}
+    <span className="hub-pic office-prop" data-prop={props.id} style={{ ...pos(r), pointerEvents: "none" }}>
+      <Art assetKey={`office/prop/${props.id}`} act={props.act} fit="contain" />
     </span>
   );
 }
-
-/**
- * Tuesday's chalk cage on the door frame, the mark Act 1 day 9's passage names ("in Tuesday's hand: a cage"), drawn in
- * code: a stand-in for the art run's `office/prop/chalk_cage` (the painted `office/prop/chalk` is his circle and cross).
- */
-function ChalkCage() {
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ width: "100%", height: "100%" }} data-stand-in="office/prop/chalk_cage">
-      <g fill="none" stroke="var(--paper)" strokeOpacity={0.85} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M50 8 v9 M30 22 Q50 12 70 22" />
-        <path d="M24 24 L76 23 L77 86 L23 87 Z" />
-        <path d="M37 25 L36 86 M50 24 L50 86 M63 24 L64 86" />
-        <path d="M24 55 L76 54" />
-      </g>
-    </svg>
-  );
-}
-
-/** Each arrival prop's width over its height, as painted (office/prop/*: 512 px tall). */
-const PROP_ASPECT: Readonly<Record<string, number>> = { note: 600 / 512, tag: 744 / 512, paper: 793 / 512, chalk: 529 / 512, blotter: 773 / 512 };
-
-/** The prop a channel's arrival lays down (office-and-city.md §11.5), by channel: the note under the door, Doc's toe tag, the paper, Tuesday's chalk on the frame. */
-const PROP_OF: Readonly<Record<string, string>> = { door: "note", tag: "tag", paper: "paper", chalk: "chalk" };
 
 /** The office picture's box in the design box: the whole painting, from the top. */
 export const officeRect = (frame: Frame): Rect => containIn(frame.size, 1440, 900);
 
 /**
- * A clickable thing in the office: its box and its name on a small plaque under it, shown at rest as well as on hover
- * (hub look, defect 1: with the names on hover only, the office was an unmarked painting to a touch player).
+ * A clickable thing in the office: its box, and its name on a small plaque under it that shows only under the pointer
+ * or the keyboard's focus (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer
+ * rests on it").
  */
 function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; readonly children?: ReactNode }) {
   return (
@@ -122,17 +117,25 @@ function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly la
   );
 }
 
+/** A small padlock where a day off is shut today (first-run.new.md 18: "a small padlock on each"). */
+function Padlock() {
+  return (
+    <span className="padlock" data-padlock="true" aria-hidden="true">
+      <Sym name="closed" size={22} />
+    </span>
+  );
+}
+
 /**
- * Act 1's Rest and Study at home (§5): the cot and the desk lamp. A press asks first, with what the day gives (hub look,
- * defect 2); closed with why when the day off is not allowed. The cot at full HP stands dim: resting heals nothing.
+ * Rest and Study at home (§5): the cot and the desk lamp. A press opens the day off's look, with what the day gives;
+ * shut today, a padlock with its reason under the pointer (BUILD-WORDS W4). The cot at full HP stands dim: resting heals
+ * nothing.
  */
-function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: CityThing; readonly pic: Rect; readonly label: string; readonly shut?: string }) {
+function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: CityThing; readonly pic: Rect; readonly label: string }) {
   const store = useStore();
   const d = useDayOff(props.off);
-  // A later act's day 1 (rule 186): shut, with the board's reason, though the observation is the cold open's.
-  const whyNot = props.shut ?? d.whyNot;
-  const open = d.key !== null && props.shut === undefined;
-  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: whyNot });
+  const open = d.key !== null;
+  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
   const r = pos(thingRect(props.pic, props.thing));
   const idle = props.off === "rest" && d.n === "+0";
   return open ? (
@@ -141,48 +144,41 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
         {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line }} />
       </span>
     </button>
-  ) : props.off === "study" && props.shut === undefined ? (
+  ) : props.off === "study" ? (
     // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
     <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
-      <span className="closed-card">CLOSED</span>
+      <Padlock />
     </button>
   ) : (
-    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-shut-why={props.shut} role="img" aria-label={`${d.title}: closed today. ${whyNot}`} style={{ ...r }}>
-      <span className="closed-card">CLOSED</span>
+    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
+      <Padlock />
     </span>
   );
 }
 
-/** Why everything but the cold open's pin is shut on a later act's day 1 (rules 107, 186). */
-export const COLD_OPEN_FIRST = "Day 1 is the act's cold open. Follow it first.";
-
-/** A way out shut on a later act's day 1 (rule 186): its plaque, CLOSED, and why in its tooltip. */
-function ShutHot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: string; readonly title: string; readonly why: string; readonly children?: ReactNode }) {
-  const tip = useTip({ title: `${props.title}: closed today`, line: props.why });
-  return (
-    <span {...tip} className="hot" data-thing={props.thing} data-closed="true" data-shut-why={props.why} role="img" aria-label={`${props.title}: closed today. ${props.why}`} style={pos(thingRect(props.pic, props.thing))}>
-      {props.children}
-      <span className="closed-card">CLOSED</span>
-    </span>
-  );
-}
-
-/** The wall calendar's pad: today's number written on it in ink, as the painted pad is blank (hub look, defect 6). */
+/**
+ * The wall calendar's pad: today's number written on it in ink over a strip of the act's twelve days, today's marked
+ * and the last, the boss's, dark (first-run.new.md 18: the strip in place of the printed "of 12").
+ */
 function CalendarPad(props: { readonly day: number }) {
+  const w = 76 / DAYS_PER_ACT;
   return (
     <svg className="cal-pad" data-pad-day={props.day} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <text x="50" y="66" textAnchor="middle" fontSize="44">
+      <text x="50" y="62" textAnchor="middle" fontSize="44">
         {props.day}
       </text>
-      <text x="50" y="84" textAnchor="middle" fontSize="9" letterSpacing="2">
-        OF {DAYS_PER_ACT}
-      </text>
+      {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
+        <rect key={i} data-pad-square={i + 1} x={12 + i * w + 0.6} y={74} width={w - 1.2} height={8} className={i + 1 === props.day ? "today" : i + 1 < props.day ? "past" : i + 1 === DAYS_PER_ACT ? "boss" : undefined} />
+      ))}
     </svg>
   );
 }
 
-/** The wall map in miniature: today's pins on its paper, so a glance from the office says where the leads are (§2). */
-function WallMap(props: { readonly pins: readonly { readonly spot: readonly [number, number]; readonly lead: { readonly redPencil: boolean } }[]; readonly act: number; readonly pic: Rect }) {
+/**
+ * The wall map in miniature: today's pins on its paper, so a glance from the office says where the leads are (§2). A lead
+ * that came today drops in (BUILD-WORDS W4: "a new pin appears on the wall map").
+ */
+function WallMap(props: { readonly pins: readonly { readonly spot: readonly [number, number]; readonly lead: { readonly lead: string; readonly redPencil: boolean } }[]; readonly fresh: ReadonlySet<string>; readonly act: number; readonly pic: Rect }) {
   const hot = thingRect(props.pic, "wall_map");
   const paper = inPic(props.pic, officeNow().wallMap);
   // The painted office has its own map on the wall; the drawn one shows the city's.
@@ -191,71 +187,9 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
     <span style={{ position: "absolute", left: paper.x - hot.x, top: paper.y - hot.y, width: paper.w, height: paper.h, overflow: "hidden" }}>
       {!painted && <Art assetKey={noirCity.map} act={props.act} fit="fill" />}
       {props.pins.map((p, i) => (
-        <span key={i} className="mini-pin" data-elite={p.lead.redPencil ? "true" : undefined} style={{ left: `${p.spot[0] * 100}%`, top: `${p.spot[1] * 100}%` }} />
+        <span key={i} className="mini-pin" data-elite={p.lead.redPencil ? "true" : undefined} data-new={props.fresh.has(p.lead.lead) ? "true" : undefined} style={{ left: `${p.spot[0] * 100}%`, top: `${p.spot[1] * 100}%` }} />
       ))}
     </span>
-  );
-}
-
-/** One passage on the notebook's page: who or what brought it, its words, and the dots of today's pages. */
-function Page(props: { readonly passage: Passage; readonly at: number; readonly of: number; readonly act: number; readonly rect: Rect; readonly onNext: () => void }) {
-  const p = props.passage;
-  return (
-    <button type="button" className="page" data-region="passage" data-move-on="next-page" data-passage={props.at} data-speaker={p.speaker} style={{ left: props.rect.x, top: props.rect.y, width: props.rect.w, maxHeight: props.rect.h }} onClick={props.onNext} aria-label="Next page">
-      <span className="who">
-        <SpeakerFace speaker={p.speaker} act={props.act} />
-      </span>
-      <p className="says" data-words="story">
-        <StoryLines lines={p.lines} />
-      </p>
-      <span className="more" aria-hidden="true">
-        {Array.from({ length: props.of }, (_, i) => (
-          <span key={i} className="dot" data-on={i === props.at ? "true" : undefined} />
-        ))}
-      </span>
-    </button>
-  );
-}
-
-/**
- * A later act's cold open as the case file's one card (rule 186): its picture and name, and FOLLOW, which shows its card
- * and the fight the engine has already started (no action is sent: day 1's case is the act's to play).
- */
-function ColdOpenCard(props: { readonly caseId: CaseId; readonly act: number; readonly style: CSSProperties }) {
-  const store = useStore();
-  const def = store.game.content.cases[props.caseId];
-  const name = def?.name ?? props.caseId;
-  const hint = def === undefined ? null : caseHint(def);
-  return (
-    <article className="lead" data-cold-open={props.caseId} aria-label={`Case: ${name}`} style={props.style}>
-      <div className="lead-body on-paper">
-        <div className="lead-face" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-          <span className="lead-pics">
-            <span className="lead-pic" data-case={props.caseId}>
-              <CasePicture content={store.game.content} caseId={props.caseId} act={props.act} />
-            </span>
-          </span>
-          <span className="lead-title" role="heading" aria-level={3}>
-            {name}
-          </span>
-          {/* Its facts as a lead card draws them: the hint and its one day. Regression (Her Mark 4a's look, finding 12):
-              the card held its name and FOLLOW alone. */}
-          <div className="lead-facts" data-region="lead-facts">
-            {hint !== null && (
-              <span className="hint-disc">
-                <Fact sym={hint} tip={{ title: `Hint: ${hint}`, line: "The symbol its case asks for most." }} data={{ hint }} />
-              </span>
-            )}
-            <DayPips left={1} tip={{ title: "Today", line: "Day 1 is the act's cold open." }} />
-          </div>
-        </div>
-        <div className="lead-go">
-          <button type="button" data-control="follow-cold-open" data-move-on="follow" onClick={() => store.followColdOpen()}>
-            FOLLOW
-          </button>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -283,12 +217,11 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
 }
 
 /** The case file opened (§6): today's leads as the board's cards in a row, each with FOLLOW. */
-function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly onClose: () => void; readonly coldOpen: CaseId | null }) {
+function CaseFile(props: { readonly obs: Observation; readonly board: BoardView; readonly frame: Frame; readonly arrived: ReadonlySet<string>; readonly onClose: () => void }) {
   const store = useStore();
   const snap = useSnap();
   const [following, setFollowing] = useState<string | null>(null);
-  const { arrived } = morning(snap.lastEvents);
-  const n = Math.max(1, props.coldOpen !== null ? 1 : props.board.leads.length);
+  const n = Math.max(1, props.board.leads.length);
   const W = props.frame.size.w;
   const H = props.frame.size.h;
   const w = Math.min(250, (W - 48 - (n - 1) * 12) / n);
@@ -302,7 +235,6 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
         {must !== null && <MustFollowLine id="file-must-follow" style={{ letterSpacing: "normal", textTransform: "none" }} />}
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top: 96, width: W, height: h }}>
-        {props.coldOpen !== null && <ColdOpenCard caseId={props.coldOpen} act={props.obs.run.act} style={{ position: "absolute", left: x0, top: 0, width: w, height: h }} />}
         {props.board.leads.map((lead, i) => (
           <LeadCard
             key={lead.lead}
@@ -311,7 +243,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
             content={store.game.content}
             must={must === lead.lead}
             {...(must !== null ? { followWhy: "file-must-follow" } : {})}
-            arrived={arrived.has(lead.lead)}
+            arrived={props.arrived.has(lead.lead)}
             lifting={following === lead.lead && snap.busy}
             onFollow={() => setFollowing(lead.lead)}
             style={{ position: "absolute", left: x0 + i * (w + 12), top: 0, width: w, height: h }}
@@ -326,6 +258,40 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   );
 }
 
+/**
+ * What the office shows today, read from the day's telling and the act's days: each lead that arrived today as its
+ * picture (its own, else its channel's), the day's face at the glass and its one line, and the props of the act's days
+ * that stay. Pure: the same telling and day give the same room.
+ */
+export type OfficeToday = {
+  readonly props: readonly OfficeProp[];
+  /** The face behind the door's glass: the day's, else the first arrival's. */
+  readonly glass: string | null;
+  readonly rings: ReadonlySet<"telephone" | "window">;
+  /** The window's view from the newest day that changed it, else the act's. */
+  readonly window: string;
+  /** The day's one spoken line and who says it (Act 1 day 9's road kid). */
+  readonly says: Passage | null;
+  /** The leads that came today: their pins drop onto the wall map. */
+  readonly fresh: ReadonlySet<string>;
+};
+
+export function officeToday(act: ActNo, day: number, office: readonly Passage[], scene: Passage | null): OfficeToday {
+  const days = noirStory.acts.find((a) => a.act === act)?.days ?? {};
+  const shows: ArrivalShow[] = office.flatMap((p) => p.leads.flatMap((l) => arrivalShow(noirStory, l) ?? []));
+  const todays: OfficeDay | undefined = days[day];
+  const kept = Object.entries(days).flatMap(([d, o]) => (o !== undefined && Number(d) < day && o.stays === true && o.prop !== undefined ? [o.prop] : []));
+  const laid = [...new Set([...kept, ...(todays?.prop === undefined ? [] : [todays.prop]), ...shows.flatMap((s) => (s.prop === undefined ? [] : [s.prop]))])];
+  // The cage in chalk stands where Tuesday's sign is, in its place (Her Mark 4a's look, finding 10: both on the door).
+  const props = laid.includes("chalk_cage") ? laid.filter((p) => p !== "chalk") : laid;
+  const glass = todays?.glass ?? shows.find((s) => s.glass !== undefined)?.glass ?? null;
+  const rings = new Set(shows.flatMap((s) => (s.ring === undefined ? [] : [s.ring])));
+  const windowDay = Object.entries(days).filter(([d, o]) => Number(d) <= day && o?.window !== undefined).sort((a, b) => Number(b[0]) - Number(a[0]))[0];
+  const says = office.find((p) => p.leads.length === 0 && p.lines.length > 0) ?? null;
+  const fresh = new Set([...office.flatMap((p) => p.leads), ...(scene?.leads ?? [])]);
+  return { props, glass, rings, window: windowDay?.[1]?.window ?? noirCity.acts[act].office.window, says, fresh };
+}
+
 export function Office(props: { readonly frame: Frame; readonly file: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -336,36 +302,18 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
     if (props.file) setCalendar(false);
   }, [props.file]);
   const obs = snap.shown;
-  // Rule 186: a later act's day 1 is its cold open, held behind the office until its one pin is followed; the office
-  // reads the run as a board would (its days off and their reason), and its one pin is the cold open's.
-  const coldOpen = snap.seam?.phase === "office" && obs !== null && obs.screen.view === "encounter" ? obs.screen.case.id : null;
-  const board = obs === null ? null : obs.screen.view === "board" ? obs.screen : coldOpen !== null ? (store.currentSession()?.boardOf() ?? null) : null;
+  const board = obs === null || obs.screen.view !== "board" ? null : obs.screen;
   if (obs === null || board === null) return null;
   const act = obs.run.act as ActNo;
   const pic = officeRect(props.frame);
   const town = harrow();
-  const pins = coldOpen === null ? pinsOf(board, store.game.content, town) : [{ spot: town.where[coldOpen]?.spot ?? ([0.2, 0.4] as const), lead: { redPencil: false } }];
-  // Rule 107: on a later act's day 1 the cold open is the one thing to follow, so Rest, Study, the map and the door are
-  // shut and say so. Regression (Her Mark 4a's look, finding 7): they gave rule 109's day-off reason, odd on the map and
-  // the door, which are not days off.
-  const shut = coldOpen === null ? undefined : COLD_OPEN_FIRST;
-  const told = snap.told;
-  const passages = told?.office ?? [];
-  const reading = snap.page < passages.length ? passages[snap.page]! : null;
-  const thingNow = reading === null ? null : (CHANNEL_THING[reading.speaker] ?? null);
-  // The day's own chalk passage names the mark on the door (R8): Act 1 day 9's cage.
-  const today = noirStory.acts.find((a) => a.act === act)?.days?.[obs.run.day];
-  const chalk = reading !== null && reading.speaker === "chalk" && today?.channel === "chalk" && reading.lines.join(" ") === today.words.join(" ") ? today.chalk : undefined;
-  const glass = reading === null ? undefined : noirStory.channels.find((c) => c.id === reading.speaker)?.glass;
+  const pins = pinsOf(board, store.game.content, town);
+  const today = officeToday(act, obs.run.day, snap.told?.office ?? [], snap.told?.scene ?? null);
   const layout = officeNow();
   const city = noirCity.acts[act];
   const walk = keyOf(obs, "walkBeat");
   const onlyWalk = walk !== null && obs.legal.length === 1;
-  const caption = obs.run.day === 2 ? (noirStory.acts.find((a) => a.act === act)?.caption ?? null) : null;
-  const pageW = Math.min(620, pic.w * 0.5);
-  // The page opens mid-room, moved left of the telephone or the window when the passage comes by one, so it rings in sight.
-  const rightOf = thingNow === "telephone" || thingNow === "window" ? thingRect(pic, thingNow).x - 12 : Number.POSITIVE_INFINITY;
-  const pageRect: Rect = { x: pic.x + Math.max(12, Math.min((pic.w - pageW) / 2, rightOf - pageW)), y: pic.y + pic.h * 0.36, w: pageW, h: Math.min(250, pic.h * 0.36) };
+  const lamp = today.props.includes("landing_lamp");
   return (
     <div data-region="office" data-hub="office" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.office.picture} act={act} />}
@@ -379,32 +327,27 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         // Under the case file the room is behind a screen: its door and hot spots take no press and no Tab.
         inert={props.file}
         behind={
-          <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act}>
-            <Art assetKey={city.office.window} act={act} fit="cover" />
+          <span className="hub-pic" style={pos(inPic(pic, layout.window))} data-window={act} data-window-view={today.window}>
+            <Art assetKey={today.window} act={act} fit="cover" />
           </span>
         }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
-          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} act={act} />
-          {act !== 3 && <Prop id="blotter" art="office/prop/blotter" pic={pic} act={act} />}
-          {reading !== null && PROP_OF[reading.speaker] !== undefined && (
-            <Prop id={PROP_OF[reading.speaker]!} art={`office/prop/${PROP_OF[reading.speaker]!}`} pic={pic} act={act} {...(chalk === undefined ? {} : { mark: chalk })} />
-          )}
+          <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={today.glass} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} />
+          {act !== 3 && <Prop id="blotter" pic={pic} act={act} />}
+          {today.props
+            .filter((p) => p !== "landing_lamp")
+            .map((p) => (
+              <Prop key={p} id={p} pic={pic} act={act} />
+            ))}
         </span>
         {/* By night the lamp's pool alone: the room falls off into the dark away from it. */}
         {act > 1 && <span className="office-night" aria-hidden="true" />}
-        {shut !== undefined ? (
-          <ShutHot thing="wall_map" pic={pic} label="THE MAP" title="The map" why={shut}>
-            <WallMap pins={pins} act={act} pic={pic} />
-          </ShutHot>
-        ) : (
-          <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
-            <WallMap pins={pins} act={act} pic={pic} />
-          </Hot>
-        )}
-        {shut !== undefined ? (
-          <ShutHot thing="door" pic={pic} label="GO OUT" title="Go out" why={shut} />
-        ) : onlyWalk ? (
+        {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
+        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" onClick={() => store.goHub({ at: "map" })}>
+          <WallMap pins={pins} fresh={today.fresh} act={act} pic={pic} />
+        </Hot>
+        {onlyWalk ? (
           <ActionButton actionKey={walk} className="hot hot-lit" moveOn="walk" style={{ ...pos(thingRect(pic, "door")), position: "absolute" }}>
             <span data-thing="door" data-walk-door="true" />
             <span className="hot-label" style={{ opacity: 1 }}>
@@ -417,21 +360,23 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
         <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           <CalendarPad day={obs.run.day} />
         </Hot>
-        {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" {...(shut === undefined ? {} : { shut })} />}
-        {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" {...(shut === undefined ? {} : { shut })} />}
+        {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
+        {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
         <Hot thing="deck" pic={pic} label="DECK" aria="Deck" onClick={() => store.openDrawer("deck")} />
         {/* The notebook keeps the story told so far, to read again (hub look, defect 4); the action log stays on L. */}
         <Hot thing="notebook" pic={pic} label="NOTEBOOK" aria="Notebook" onClick={() => store.openDrawer("notebook")} />
-        <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" lit={coldOpen !== null} onClick={() => store.goHub({ at: "file" })} />
-        {act !== 3 && <BlotterProp pic={pic} act={act} />}
-        {thingNow === "telephone" && <span className="hot ring-ringing" data-ringing="true" style={{ ...pos(thingRect(pic, "telephone")), borderColor: "var(--spot)" }} />}
+        <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />
+        {act !== 3 && <IdasPaper pic={pic} act={act} />}
+        {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
+        {today.props.includes("sal_card") && <PropOpens id="sal_card" pic={pic} act={act} aria="A card in the door" />}
+        {today.props.includes("handbill") && <PropOpens id="handbill" pic={pic} act={act} aria="A handbill" />}
+        {today.rings.has("telephone") && (
+          <span className="hot ring-ringing" data-ringing="true" aria-hidden="true" style={{ ...pos(thingRect(pic, "telephone")), pointerEvents: "none" }}>
+            <RingArcs />
+          </span>
+        )}
       </Picture>
-      {caption !== null && reading === null && (
-        <div className="caption" data-region="caption" style={{ left: pic.x + 24, top: 48 }}>
-          {caption}
-        </div>
-      )}
-      {reading !== null && !props.file && <Page passage={reading} at={snap.page} of={passages.length} act={act} rect={pageRect} onNext={() => store.readPassage()} />}
+      {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (
         <>
           <button type="button" className="pop-shade" data-control="close-calendar" aria-label="Put the calendar back" onClick={() => setCalendar(false)} />
@@ -440,20 +385,26 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean })
           </div>
         </>
       )}
-      {props.file && <CaseFile obs={obs} board={board} frame={props.frame} coldOpen={coldOpen} onClose={() => store.goHub({ at: "office" })} />}
+      {props.file && <CaseFile obs={obs} board={board} frame={props.frame} arrived={today.fresh} onClose={() => store.goHub({ at: "office" })} />}
     </div>
   );
 }
 
 /**
  * The door's frosted pane: the lettering read from inside, reversed (the painting leaves the glass blank, as an image
- * model letters badly), and a visitor's silhouette behind it while their passage is read.
+ * model letters badly), a visitor's face behind it the morning they come, and from Act 3's day 9 a brass lamp burning on
+ * the landing, nobody near it.
  */
-function DoorGlass(props: { readonly rect: Rect; readonly glass: string | undefined; readonly act: number }) {
+function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; readonly lamp: Rect | null; readonly act: number }) {
   const r = props.rect;
   return (
     <span className="hub-pic door-glass" data-door-glass="true" style={{ ...pos(r), pointerEvents: "none" }}>
-      {props.glass !== undefined && (
+      {props.lamp !== null && (
+        <span className="hub-pic" data-landing-lamp="true" style={{ left: props.lamp.x - r.x, top: props.lamp.y - r.y, width: props.lamp.w, height: props.lamp.h, filter: "blur(1.5px)", opacity: 0.85 }}>
+          <Art assetKey="office/prop/landing_lamp" act={props.act} fit="contain" />
+        </span>
+      )}
+      {props.glass !== null && (
         <span className="hub-pic" data-glass={props.glass} style={{ inset: 0 }}>
           <Art assetKey={props.glass} act={props.act} fit="contain" style={{ objectPosition: "50% 100%" }} />
         </span>
@@ -468,19 +419,114 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | undefi
   );
 }
 
-/**
- * Ida's carbon on the blotter (story v3 10.4), Acts 1 and 2; in Act 3 it is filed with the court and the blotter is bare.
- * The owner, 2026-12-08 (BRIEF 5.14, 5.17): the hook is the carbon Augie witnessed, so its tooltip says what he did with
- * it in each act.
- */
-const BLOTTER_LINE: Readonly<Record<1 | 2, string>> = {
-  1: "I read it to her. Not the last line.",
-  // Speech alone, in the curly quotes the client sets round a spoken line (the ending's, the act card's), not straight
-  // ones (Her Mark stage 1's look, finding 9).
-  2: "“Keep it, Mr. Sloane. I won't have it in the house.”",
-};
+/** A ring drawn as a comic draws one: two arcs each side of the thing (the telephone ringing, a shout up at the window). */
+function RingArcs() {
+  return (
+    <svg className="ring-arcs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M24 30 Q16 40 24 50 M17 24 Q6 40 17 56 M76 30 Q84 40 76 50 M83 24 Q94 40 83 56" />
+    </svg>
+  );
+}
 
-function BlotterProp(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's paper", line: BLOTTER_LINE[props.act] });
-  return <span {...tip} className="hot" data-thing="blotter" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+/** Someone in the street shouting up at the window, and in Act 1 smoke over the roofs (first-run.new.md 27). */
+function WindowCall(props: { readonly pic: Rect; readonly act: number }) {
+  const w = thingRect(props.pic, "window");
+  return (
+    <span className="hot ring-ringing window-call" data-ringing="window" aria-hidden="true" style={{ ...pos(w), pointerEvents: "none" }}>
+      {/* The shout: the ring's arcs at the sill, where the street is. */}
+      <span style={{ position: "absolute", left: "35%", width: "30%", top: "62%", height: "30%" }}>
+        <RingArcs />
+      </span>
+      {props.act === 1 && (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="window-smoke" data-smoke="true" style={{ position: "absolute", inset: "8% 10% 30% 10%", width: "80%", height: "62%" }}>
+          <path d="M60 100 C 40 80, 70 65, 52 48 C 36 33, 62 20, 48 0 L 70 0 C 82 22, 60 34, 74 50 C 88 66, 64 80, 80 100 Z" />
+          <path d="M28 100 C 18 84, 36 72, 26 58 C 18 46, 30 36, 24 24 L 36 24 C 44 38, 32 48, 40 60 C 48 74, 34 86, 42 100 Z" opacity="0.7" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The day's one line, said by the face behind the door's glass beside it (Act 1 day 9: the road kid from Tuesday's fire,
+ * the only line the office speaks; VOICE.md rule 1). It stands while the office does; nothing waits on it.
+ */
+function AtTheGlass(props: { readonly says: Passage; readonly pic: Rect; readonly act: number }) {
+  const glass = inPic(props.pic, officeNow().doorGlass);
+  const w = Math.min(360, props.pic.w * 0.27);
+  return (
+    <div className="at-glass on-paper" data-region="at-glass" data-speaker={props.says.speaker} style={{ position: "absolute", left: props.pic.x + glass.x + glass.w + 14, top: props.pic.y + glass.y + 12, width: w }}>
+      <Face art={props.says.speaker} act={props.act} className="face" />
+      <p className="says" data-words="story">
+        <StoryLines lines={props.says.lines} />
+      </p>
+    </div>
+  );
+}
+
+/** The foot of Ida's paper in intro panel 4's painting (painting px of 1672 by 941): the X and the witness line. */
+const PAPER_FOOT = { x: 480, y: 380, w: 770, h: 380, of: [1672, 941] } as const;
+/** How wide a thing opened large stands, in design px. */
+const OPEN_W = 520;
+
+/**
+ * The witness line of Ida's paper, large: the foot of the 1921 note as intro panel 4 painted it, cropped to the paper,
+ * its words set in code there (set-words.ts, W11's).
+ */
+function PaperFoot() {
+  const f = PAPER_FOOT;
+  return (
+    <span className="paper-foot" data-paper-foot="true" style={{ display: "block", position: "relative", overflow: "hidden", width: OPEN_W, aspectRatio: `${f.w} / ${f.h}` }}>
+      <span style={{ position: "absolute", left: `${(-f.x / f.w) * 100}%`, top: `${(-f.y / f.h) * 100}%`, width: `${(f.of[0] / f.w) * 100}%`, height: `${(f.of[1] / f.h) * 100}%` }}>
+        <Art assetKey="panel/intro/stove" act={1} fit="fill" />
+        <SetWords picture="panel/intro/stove" fit="fill" />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Ida's paper on the blotter (story v3 10.4), Acts 1 and 2; in Act 3 it is filed with the court and the blotter is bare.
+ * Pointed at, it opens large to its witness line, every run, with no caption and no line (seams.pictures.md, Act 1's
+ * office; BUILD-WORDS W4). Its name is the words table's, "Ida's paper" (VOICE.md: never "carbon").
+ */
+function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
+  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
+  return <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+}
+
+/** Act 2 from day 7: a gray kid glove across Ida's paper, over its witness line; pointed at, it names itself alone. */
+function Glove(props: { readonly pic: Rect }) {
+  const r = propRect(officeNow(), props.pic, "glove");
+  const tip = useTip({ title: "A gray glove", line: "" });
+  if (r === null) return null;
+  return <span {...tip} className="hot" data-thing="glove" role="img" aria-label="A gray glove" style={pos(r)} />;
+}
+
+/**
+ * A prop that opens large when pointed at, so the words on it read, with no title (BUILD-WORDS W4, W11): Sal's card in
+ * the door, the union's handbill. Its words are set on its picture in code (set-words.ts, W11's), each in its blank.
+ */
+function PropOpens(props: { readonly id: OfficeProp; readonly pic: Rect; readonly act: number; readonly aria: string }) {
+  const r = propRect(officeNow(), props.pic, props.id);
+  const key = `office/prop/${props.id}`;
+  const aspect = PROP_ASPECT[props.id];
+  // As wide as the paper opens, or for a tall thing (the handbill) as tall as a wide one would stand.
+  const w = aspect >= 1 ? OPEN_W : Math.round(OPEN_W * 0.62 * aspect);
+  const tip = useTip({
+    title: "",
+    line: "",
+    width: w + 24,
+    extra: {
+      key,
+      node: (
+        <span className="prop-large" data-prop-large={props.id} style={{ display: "block", position: "relative", width: w, aspectRatio: `${aspect}` }}>
+          <Art assetKey={key} act={props.act} fit="fill" />
+          <SetWords picture={key} fit="fill" />
+        </span>
+      ),
+    },
+  });
+  if (r === null) return null;
+  return <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria} style={pos(r)} />;
 }

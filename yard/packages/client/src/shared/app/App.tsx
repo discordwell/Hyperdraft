@@ -24,7 +24,6 @@ import { Margin } from "../../run/hub/Margin.tsx";
 import { Close } from "../../run/hub/Close.tsx";
 import { Drawers } from "../../run/drawers/Drawers.tsx";
 import { Fence } from "../../run/Fence.tsx";
-import { CaseCard } from "../../run/CaseCard.tsx";
 import { ActCard, PanelCard } from "../../run/ActCard.tsx";
 import { ActBeat, CutscenePlayer, HealBeat } from "../../run/Seam.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
@@ -62,13 +61,12 @@ export function Screen(props: { readonly frame: Frame }) {
 }
 
 function screenNode(snap: Snapshot, frame: Frame) {
-  if (snap.mode === "guided" && snap.screen !== "encounter" && snap.screen !== "intro") return <GuidedEnd />;
+  if (snap.mode === "guided" && snap.screen !== "encounter") return <GuidedEnd />;
   switch (snap.screen) {
     case "title":
       return <Title />;
     case "newRun":
       return <NewRun />;
-    case "intro":
     case "encounter":
       return <EncounterScreen frame={frame} />;
     case "board":
@@ -213,7 +211,6 @@ export function App() {
           <Close frame={f} />
         </div>
       )}
-      {snap.intro !== null && <CaseCard intro={snap.intro} />}
       {snap.prologue !== null && <Prologue p={snap.prologue} />}
       {snap.actCard !== null && <ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}

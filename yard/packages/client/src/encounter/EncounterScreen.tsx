@@ -1,10 +1,13 @@
 // The encounter screen (SPEC §5): the case band across the top, a full-width
 // stage, then the window column, the hand and the spend clip. Labels come from
 // the newest encounter observation, numbers from the presented View, and
-// every preview from the core run on a public sample.
+// every preview from the core run on a public sample. A case no lead card
+// named (a cold open, a boss, a street case walked to) shows its name over the
+// first frame for a moment as the hand is dealt (BUILD-WORDS W3: no case card).
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import type { StageScene } from "../stage/scene.ts";
@@ -121,6 +124,21 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
       <LabelLayer />
+      {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
+    </div>
+  );
+}
+
+/**
+ * The case's name over the fight's first frame, for a moment as the hand is dealt (BUILD-WORDS W3; first-run.new.md 10:
+ * "the case's name lies over the fight's first frame"). It takes no press and holds nothing: the fight is live under
+ * it, and the store takes it off after its moment (CASE_NAME_MS).
+ */
+function CaseName(props: { readonly named: Named; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }) {
+  const r = props.rect;
+  return (
+    <div className="case-name" data-region="case-name" data-case-name={props.named.name} aria-live="polite" style={{ position: "absolute", left: r.x, top: r.y + r.h * 0.5, width: r.w, pointerEvents: "none" }}>
+      <h1>{props.named.name}</h1>
     </div>
   );
 }

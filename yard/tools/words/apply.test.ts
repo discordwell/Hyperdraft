@@ -175,3 +175,27 @@ describe("a constant two keys read, written apart", () => {
     expect(run(`(() => { ${done.replace(/export /g, "")} return [a.scene.name, b.loft.name, loft.name, a.scene.pattern]; })()`, {})).toEqual(["The Roofs", "The Roofs", "The Ragman's Loft", 1]);
   });
 });
+
+describe("the bible's lines on the game", () => {
+  // Regression (words build screens-1, 2026-12-09): a plan line the table cuts from one screen (the blotter's tooltip,
+  // gone with W4) while another entry keeps the same words on another screen (Ida's "Keep it, Mr. Sloane. I won't have it
+  // in the house." on Act 2's opening panel) made the tool take both bible lines out, the opening's as well.
+  it("never takes out a bible line whose words another entry keeps: it lists it for a person", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "words-apply-test-"));
+    try {
+      const report = join(dir, "report.md");
+      const r = spawnSync(process.execPath, [join(yard, "tools/words/apply.ts"), "--check", "--report", report], { cwd: yard, encoding: "utf8" });
+      expect(r.status, r.stderr).toBe(0);
+      const text = readFileSync(report, "utf8");
+      const keep = text.split("\n").filter((l) => l.includes("Keep it, Mr. Sloane. I won't have it in the house."));
+      expect(keep.length).toBeGreaterThanOrEqual(1);
+      for (const l of keep) expect(l).toContain("another entry keeps them");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+});

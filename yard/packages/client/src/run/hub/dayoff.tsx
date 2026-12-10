@@ -1,7 +1,7 @@
 // A day off as a place (office-and-city.md §1.5, §5): what it gives as a symbol and a number, why it is closed today,
 // and its look, which shows the day off before it is taken (the owner, 2026-12-06). The client keeps no rule of its own
-// about when a day off may be taken: a place is open exactly when its action is legal, and a closed one says the
-// observation's own reason (`offDutyNot`, ruling 22).
+// about when a day off may be taken: a place is open exactly when its action is legal, and a closed one shows a padlock
+// and says the observation's own reason under the pointer (`offDutyNot`, ruling 22), in the words table's sentences.
 
 import { useContext, useMemo } from "react";
 import type { BoardView, Observation } from "@yard/core";
@@ -16,16 +16,27 @@ import { Rest } from "../Rest.tsx";
 import { Study } from "../Study.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { CountPips, Fact } from "../parts.tsx";
+import { Sym } from "../../shared/ui/Sym.tsx";
 import { OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
 
 /**
- * Why no day off may be taken today, from the observation: its own sentence where it gives one, else none left, else the
+ * The padlock's reasons (BUILD-WORDS W4; the words table's `new:office:padlock-no-lead` and `new:office:padlock-yesterday`),
+ * by the core's words for each (core observe.ts offDutyNotText), which the text game prints with its rule. A reason the
+ * core words another way shows as the core gives it, with its stop.
+ */
+export const PADLOCK_WHY: Readonly<Record<string, string>> = {
+  "No day off until you have followed a lead after the cold open": "You can take a day off once you've followed a lead this act.",
+  "No day off two days running": "You can't take a day off two days running.",
+};
+
+/**
+ * Why no day off may be taken today, from the observation: its own reason where it gives one, else none left, else the
  * lead that must be followed. Each a sentence with its stop (the core's has none: the text game cites the rule after it).
  */
 export function offDutyWhyNot(board: BoardView): string {
-  if (board.offDutyNot !== null) return `${board.offDutyNot}.`;
+  if (board.offDutyNot !== null) return PADLOCK_WHY[board.offDutyNot] ?? `${board.offDutyNot}.`;
   if (board.offDutyLeft === 0) return "No days off are left in this act.";
   if (board.mustFollow !== null) return "A lead must be followed today.";
   return "Not today.";
@@ -90,7 +101,7 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
   };
 }
 
-/** A day off's sign: its symbol and number, pressed to look in (the owner, 2026-12-06); CLOSED with why when it is not allowed today. */
+/** A day off's sign: its symbol and number, pressed to look in (the owner, 2026-12-06); a padlock with why under the pointer when it is not allowed today (W4). */
 export function DayOffSign(props: { readonly off: DayOffKind; readonly label: string; readonly className?: string }) {
   const store = useStore();
   const d = useDayOff(props.off);
@@ -112,7 +123,9 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
         <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} onClick={() => store.askDayOff(props.off)}>
           <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
           {props.label}
-          <span className="closed-mark">CLOSED</span>
+          <span className="closed-mark" data-padlock="true" aria-hidden="true">
+            <Sym name="closed" size={16} />
+          </span>
         </button>
       </span>
     );
@@ -122,16 +135,18 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly label: st
       <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
         <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
         {props.label}
-        <span className="closed-mark">CLOSED</span>
+        <span className="closed-mark" data-padlock="true" aria-hidden="true">
+          <Sym name="closed" size={16} />
+        </span>
       </ActionButton>
     </span>
   );
 }
 
 /**
- * Whether the day off on screen is taken: LOOKING while it is only looked at (nothing spent until the first upgrade,
- * purchase or removal), DAY TAKEN after (the owner, 2026-12-06: "I should be able to back out if I want to check the
- * study to see what I can upgrade before forcing a spend").
+ * Whether the day off on screen is taken: its symbol alone while it is only looked at (nothing spent until the first
+ * upgrade, purchase or removal; first-run.new.md 39: no LOOKING label), DAY TAKEN after (the owner, 2026-12-06: "I
+ * should be able to back out if I want to check the study to see what I can upgrade before forcing a spend").
  */
 export function DayMark(props: { readonly off: DayOffKind; readonly taken: boolean }) {
   const first = props.off === "study" ? "your first upgrade" : props.off === "fence" ? "your first purchase or removal" : "resting";
@@ -141,7 +156,6 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
     return (
       <span className="day-mark" data-day-mark="closed">
         <Fact sym="closed" tone="paper" size={22} tip={{ title: "Closed today", line: closed }} />
-        CLOSED
       </span>
     );
   return (
@@ -152,7 +166,7 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         size={22}
         tip={props.taken ? { title: "Day off taken", line: "It took today and one of your days off." } : { title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
       />
-      {props.taken ? "DAY TAKEN" : "LOOKING"}
+      {props.taken && "DAY TAKEN"}
     </span>
   );
 }

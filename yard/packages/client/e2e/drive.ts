@@ -26,17 +26,13 @@ async function visible(page: Page, css: string): Promise<boolean> {
 }
 
 /**
- * Rule 186: between two acts the client plays the seam and holds the next act's cold open behind its office. A player
- * goes on through it (Esc on the close and each cutscene, a key on the heal and the act card), reads the office's call,
- * opens the case file and follows its one card, the cold open, whose case card then plays.
+ * Rule 186: between two acts the client plays the seam and holds the next act's cold open behind it. A player goes on
+ * through it (Esc on the close and each cutscene, a key on the heal and the act card), and the cold open's fight follows
+ * the opening's last picture, its name over the first frame (BUILD-WORDS W3: no office on an act's day 1).
  */
 export async function followSeam(page: Page): Promise<void> {
   for (let i = 0; i < 40 && (await visible(page, "body[data-seam]")); i++) {
-    if (await visible(page, "[data-control=follow-cold-open]")) await page.locator("[data-control=follow-cold-open]").click();
-    else if (await visible(page, "body[data-seam=office]")) {
-      if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
-      else await page.keyboard.press("f");
-    } else await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
     await waitIdle(page);
   }
   await expect(page.locator("body[data-seam]")).toHaveCount(0);
@@ -84,7 +80,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "offDuty":
     case "walkBeat": {
       // Between cases (office-and-city.md §1.1): from wherever the player stands, home to the office (the close scene's
-      // Esc, a passage's), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
+      // Esc), then a lead from the case file, a day off at its place (the office in Act 1, else the map).
       // A day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) asks before the key shows.
       const at = action.t === "offDuty" ? `[data-ask-off="${action.what}"]` : null;
       for (let i = 0; i < 3 && !(await visible(page, `${sel(key)}:not([disabled])`)) && !(at !== null && (await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`))); i++) {
@@ -93,10 +89,7 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         } else await page.keyboard.press("Escape");
       }
       // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
-      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
-        if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
-        await page.locator(at).first().click();
-      }
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) await page.locator(at).first().click();
       await pressKey(page, key);
       return;
     }
@@ -111,11 +104,9 @@ const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g
 export async function openDayOff(page: Page, what: "rest" | "study" | "fence"): Promise<void> {
   const at = `[data-ask-off="${what}"]`;
   for (let i = 0; i < 3 && !(await visible(page, `[data-region=office]:not(:has([data-region=case-file])) ${at}, [data-region=map] ${at}`)); i++) {
-    if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
     if (await visible(page, "[data-region=office]:not(:has([data-region=case-file]))")) await page.locator("[data-thing=wall_map]").click();
     else await page.keyboard.press("Escape");
   }
-  if (await visible(page, "[data-region=passage]")) await page.keyboard.press("Escape");
   await page.locator(at).first().click();
   await expect(page.locator(`[data-region=dayoff-look][data-look=${what}]`)).toBeVisible();
 }

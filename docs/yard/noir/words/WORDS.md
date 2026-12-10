@@ -10,19 +10,19 @@ The run is the census's: the owner's run r-a7cea61f on Hard, its first ten minut
 
 | | First ten minutes: before | after | Act 1: before | after | A whole won run: before | after |
 |---|---:|---:|---:|---:|---:|---:|
-| story (narration and speech) | 447 | 190 | 1067 | 560 | 2751 | 1097 |
-| the screen's own words (buttons, headings, labels, notices) | 91 | 54 | 151 | 63 | 269 | 79 |
+| story (narration and speech) | 204 | 190 | 560 | 556 | 1130 | 1093 |
+| the screen's own words (buttons, headings, labels, notices) | 73 | 47 | 120 | 57 | 238 | 73 |
 | names (cases, leads, steps, enemies, cards, places) | 117 | 115 | 346 | 339 | 854 | 803 |
 | card and relic text | 113 | 113 | 436 | 436 | 852 | 852 |
 | pencil notes (once a profile) | 81 | 74 | 104 | 97 | 104 | 97 |
-| painted into a picture (a sign, a page, a ledger row) | 0 | 13 | 0 | 33 | 0 | 33 |
-| **Words, each string once** | **849** | **559** | **2104** | **1528** | **4830** | **2961** |
-| Distinct strings | 136 | 114 | 304 | 261 | 648 | 501 |
-| Words as shown, repeats included | 991 | 668 | 2703 | 1980 | 6850 | 4462 |
-| Screens | 39 | 36 | 115 | 103 | 319 | 283 |
-| Screens with no words | 0 | 8 | 2 | 19 | 15 | 70 |
+| painted into a picture (a sign, a page, a ledger row) | 0 | 6 | 0 | 23 | 0 | 23 |
+| **Words, each string once** | **588** | **545** | **1566** | **1508** | **3178** | **2941** |
+| Distinct strings | 113 | 106 | 268 | 252 | 556 | 492 |
+| Words as shown, repeats included | 705 | 642 | 2038 | 1902 | 4750 | 4264 |
+| Screens | 39 | 36 | 115 | 103 | 317 | 281 |
+| Screens with no words | 9 | 9 | 24 | 22 | 78 | 71 |
 
-The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,097, and its painted words nearer 200 than 33. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
+The whole run's "after" walks Acts 2 and 3 as built, so it is a floor for the game the plan builds, not its count (`check.md`, step 5). It leaves out the seam panels' spoken lines (51 words), the plan's fight lines in Acts 2 and 3 (about 150) and every word painted after Act 1 (about 165). The plan's story is nearer 1,200 words than 1,093, and its painted words nearer 200 than 23. The first ten minutes and Act 1 are honest: the owner's route, as `first-run.new.md` shows it.
 
 ### Strings and words, by section
 
@@ -30,12 +30,12 @@ Every row of the census that is not rules text is in exactly one section; "new" 
 
 | Section | Kept | Rewritten | Cut | New | Words before | Words after |
 |---|---:|---:|---:|---:|---:|---:|
-| seams | 13 | 19 | 95 | 8 | 1636 | 226 |
-| act1 | 221 | 137 | 158 | 9 | 4996 | 2263 |
-| act2 | 150 | 116 | 93 | 27 | 3030 | 1397 |
-| act3 | 123 | 116 | 133 | 20 | 3190 | 1350 |
-| chrome | 869 | 279 | 90 | 2 | 5726 | 5358 |
-| **All** | **1376** | **667** | **569** | **66** | **18578** | **10594** |
+| seams | 13 | 19 | 24 | 8 | 372 | 226 |
+| act1 | 221 | 137 | 92 | 9 | 3847 | 2263 |
+| act2 | 150 | 116 | 70 | 27 | 2618 | 1397 |
+| act3 | 123 | 116 | 112 | 20 | 2792 | 1350 |
+| chrome | 872 | 281 | 57 | 0 | 5657 | 5369 |
+| **All** | **1379** | **669** | **355** | **64** | **15286** | **10605** |
 
 ## The story, in play order
 
@@ -65,17 +65,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case line | Two of them went up an hour ago. Said they were cousins. | Two fellas went up an hour ago. Said they were her cousins. |
 
-### every run
-
-| | Before | After |
-|---|---|---|
-| black line | Start with what I signed. | *cut* |
-
 ### once a profile (until a run shows the last panel)
 
 | | Before | After |
 |---|---|---|
-| intro panel | Harrow, 1931. Hale's face on every wall. Men in every boxcar. | *cut* |
 | intro panel | Ida Pruitt can't read. She brought me her carbon from '21. | I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me? |
 | intro panel | It put Dot on the Ragman's account at nine. She ran. | That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home? |
 | intro panel | An X isn't a signature without a witness. I was the witness. | I put my X on that paper, and a policeman signed it for me. |
@@ -116,18 +109,11 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, day 1
 
-### every run that reaches Act 1
-
-| | Before | After |
-|---|---|---|
-| act call | Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.' | *cut* |
-
 ### Somebody's Been in Her Room
 
 | | Before | After |
 |---|---|---|
 | case card | Somebody's Been in Her Room | *kept* |
-| case opening | Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no cousins. | *cut* |
 | step name | Who sent you | Ask who sent them |
 | step name | The loose floorboard | *kept* |
 
@@ -145,45 +131,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Down the stairs | *kept* |
 | case close | The cousins were the Ragman's, and they left by the window with nothing. Under the floorboard Dot had kept a train schedule, one line underlined. The landlady watched me read it. 'She paid on time,' she said. 'Mostly.' | Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly. |
 | case close | She had one more thing, for free. | Here's one for nothing. |
-
-### Sorkin Writes Everything Down
-
-| | Before | After |
-|---|---|---|
-| channel passage | Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room. | *cut* |
-
-### Somebody's Been in Her Room
-
-| | Before | After |
-|---|---|---|
 | room name | Dot's Room | *kept* |
 | case close | The cousins left by the window, one of them limping. The landlady swept up the glass and talked while she swept. Dot paid on time, mostly, and kept odd hours. | Out my window, the both of them, and one of them limping. Ragman's men, I'd say. And who pays for the glass? |
 
 ## Act 1, day 2
-
-### Big Sal's Back Office
-
-| | Before | After |
-|---|---|---|
-| office passage | A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys. | *cut* |
-
-### Down in the Wine Cellar
-
-| | Before | After |
-|---|---|---|
-| channel passage | The Ashworths' maid went down for the Alderman's wine an hour ago and hadn't come up. Cook said the rats were bad. | *cut* |
-
-### Act 1
-
-| | Before | After |
-|---|---|---|
-| channel passage | The telephone. A voice that gave no name: | *cut* |
-
-### every run that reaches Act 1
-
-| | Before | After |
-|---|---|---|
-| office caption | Cable Street. Ida's carbon on the blotter, my name on it. | *cut* |
 
 ### Sorkin Writes Everything Down
 
@@ -191,7 +142,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Sorkin Writes Everything Down | *kept* |
 | lead card | Sorkin keeps every pawn ticket. Somebody wants into his back room. | The Ragman's people pawn at Abe Sorkin's, and somebody's been in his back room. |
-| case opening | Sorkin's back room was behind a curtain. He saw me coming in the glass of his counter. | *cut* |
 | case line | Never heard of her. Never heard of him. | The girl? Never heard of her. The Ragman? Never heard of him. |
 | step name | Twenty-eight years of tickets | Sorkin's tickets |
 | step name | The runner reaches the Ragman | *kept* |
@@ -232,18 +182,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back. | *cut* |
-
-### Act 1
-
-| | Before | After |
-|---|---|---|
-| channel passage | Through the window, from Tar Street: | *cut* |
-
-### The Fire Bell
-
-| | Before | After |
-|---|---|---|
 | lead card | The Fire Bell | *kept* |
 | lead card | The fire box rings on Tar Street. No engine comes. | Mr. Sloane! Fire on Tar Street, and no engine's come! Dot's friend Lottie is still up there! |
 
@@ -252,27 +190,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Smoke Over Tar Street | *kept* |
-| case opening | The fire box was still ringing. No engine. Lottie was in the third-floor back. | *cut* |
 | step name | Find her | *kept* |
 | step name | The jammed door | *kept* |
 | step name | Out the window | *kept* |
 | case close | Lottie came out the window coughing and wouldn't let go of the sill. Dot had been scared of a gentleman, she said. Not the Ragman. A gentleman. | You're the one looking for Dot? It wasn't the Ragman she was scared of, mister. It was some gentleman. |
 
-## Act 1, day 4
-
-### The Jungle Under the Viaduct
-
-| | Before | After |
-|---|---|---|
-| office passage | Old Tuesday climbed my stairs, which he never does. A red-haired girl had slept four nights in the jungle under the Viaduct. The jungle wouldn't want me. He'd come anyway. | *cut* |
-
 ## Act 1, day 5
-
-### The Cook Won't Go Down
-
-| | Before | After |
-|---|---|---|
-| channel passage | Mrs. Daly, who cooks for the Ashworths, could hear the maid down in the cellar, and the rats. She wasn't going down after either. | *cut* |
 
 ### The Jungle Under the Viaduct
 
@@ -280,7 +203,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | The Jungle Under the Viaduct | *kept* |
 | lead card | A red-haired girl slept four nights in the hobo jungle. | That redhead you're after slept four nights at my fire, under the Viaduct. The boys won't want a cop in the jungle. Come anyhow. |
-| case opening | Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes. | *cut* |
 | case line | They don't like your smell, Sloane. Precinct. | They can tell a cop by his shoes, Sloane. |
 | enemy name | the road kid | *kept* |
 | step name | Learn the marks | Learn the chalk marks |
@@ -290,18 +212,11 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, day 6
 
-### Twelve Dollars and a Watch
-
-| | Before | After |
-|---|---|---|
-| office passage | The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a peacoat laughed the whole time. | *cut* |
-
 ### Big Sal's Back Office
 
 | | Before | After |
 |---|---|---|
 | lead card | Big Sal's Back Office | *kept* |
-| case opening | Sal sees anybody who owes him. I told his boys at the door I owed him plenty. | *cut* |
 | case line | Sloane. You come to pay, or to borrow? | *kept* |
 | step name | Talk terms | *kept* |
 | step name | The ledger | *kept* |
@@ -313,12 +228,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | enemy name | Big Sal | *kept* |
-
-### Ninth Street Shakedown
-
-| | Before | After |
-|---|---|---|
-| channel passage | Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday. | *cut* |
 
 ### Big Sal's Back Office
 
@@ -343,7 +252,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Down in the Wine Cellar | *kept* |
-| case opening | Mrs. Daly pointed at the cellar door with a ladle and went back to her stove. | *cut* |
 | case line | It locks behind you, mister. | I dropped the bottle in the dark when the rats came, and now the door won't open! |
 | step name | Calm her | *kept* |
 | step name | Find the bottle | *kept* |
@@ -353,19 +261,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, day 8
 
-### The School on Cable Street
-
-| | Before | After |
-|---|---|---|
-| office passage | Mrs. Kowalczyk on my landing in her church hat. Her Stanley, nineteen, a bantamweight, hadn't been home in nine days. She'd seen him at the fish market holding a man's wallet. | *cut* |
-
 ### Twelve Dollars and a Watch
 
 | | Before | After |
 |---|---|---|
 | lead card | Twelve Dollars and a Watch | *kept* |
 | lead card | A man in a peacoat laughed while he split a clerk's head. | Seen the paper? A fellow in a peacoat beat up one of their reporters under the Viaduct, and laughed the whole time. |
-| case opening | Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing. | *cut* |
 | case line | Twelve bucks and a watch, flatfoot. Want the time? | *kept* |
 | step name | Through the payday crowd | *kept* |
 | step name | Who paid him | Ask who paid him |
@@ -391,12 +292,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | office passage | Chalk on my door at dawn, in Tuesday's hand: a cage. By noon the whole Flats said it. The Ragman had her. | Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning. |
 
-### A Truck Off Pier Nine
-
-| | Before | After |
-|---|---|---|
-| channel passage | A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch. | *cut* |
-
 ### The School on Cable Street
 
 | | Before | After |
@@ -404,7 +299,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The School on Cable Street | *kept* |
 | new |  | You won't tell my ma about the wallets, will you? |
 | lead card | The Professor teaches pickpockets in a Cable Street cellar. | My Stanley hasn't been home in nine days, Mr. Sloane. He's a good boy. Then I saw him at the fish market, holding another man's wallet. |
-| case opening | I trailed the class back from the fish market to Cable Street. Stanley was keeping the door. | *cut* |
 | case line | Bantamweight, glass jaw. That's Stanley, keeping the Professor's door. | Ma sent you, didn't she? |
 | enemy name | Stanley Kowalczyk | *kept* |
 | step name | Past the lookouts | *kept* |
@@ -424,20 +318,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case close | Stanley walked out of the school with his hands in his own pockets. I rode the trolley home with him. He didn't say a word until his mother's stop. | He didn't say a word until his mother's stop. |
 
-## Act 1, day 10
-
-### Chalk on the Water Tower
-
-| | Before | After |
-|---|---|---|
-| channel passage | Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind. | *cut* |
-
-### Act 1
-
-| | Before | After |
-|---|---|---|
-| channel passage | Tuesday's chalk on my door frame, and a road kid: | Old Tuesday sent me. |
-
 ## Act 1, day 11
 
 ### Chalk on the Water Tower
@@ -446,7 +326,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Chalk on the Water Tower | *kept* |
 | lead card | Strange chalk on the water tower, and two men gone. | Somebody's chalking the water tower down the yards, and it ain't our marks. Two fellas who slept under it are gone. Left their boots. |
-| case opening | Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another. | *cut* |
 | case line | Didn't see nothing. A gentleman. Buy me another. | Buy me another and maybe I'll remember. |
 | step name | The mark, by matchlight | The chalk mark |
 | step name | Copy it into the notebook | *kept* |
@@ -461,7 +340,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Sorkin's Vault | The Ragman's Vault |
-| case opening | Sorkin's tickets put the Ragman's vault under his loft. I went in under it. | *cut* |
 | enemy name | Stanley Kowalczyk | *cut* |
 | enemy name | a yard man | *cut* |
 | step name | The vault door | *kept* |
@@ -485,19 +363,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 1, not on the walk
 
-### Act 1, on hover
-
-| | Before | After |
-|---|---|---|
-| office caption | I read it to her. Not the last line. | *cut* |
-
 ### Night Court
 
 | | Before | After |
 |---|---|---|
 | case card | Night Court | *kept* |
 | new |  | THE HARROW LEDGER |
-| case opening | June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just. | *cut* |
 | case line | June Lacey's in the dock. Ragman's lawyer's on his way. | Better be quick, Sloane. This girl says she saw Dot Pruitt run, and the Ragman's lawyer is on his way. |
 | room name | Night Court | *kept* |
 | enemy name | the lawyer's man | *kept* |
@@ -512,7 +383,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Fulton Street at Dawn | *kept* |
-| case opening | Dot ran with a crew of dips off Fulton Street. They split the night's take on a stoop at dawn. One of them had something of hers. | *cut* |
 | case line | Dot's old crew. One of them is carrying something of hers. | Dot ain't here, mister, and we don't know nothing. |
 | room name | Fulton Street | *kept* |
 | step name | Which one has it | Which one has her scarf |
@@ -529,7 +399,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Down in the Wine Cellar | *kept* |
 | lead card | The Ashworths' maid went down for wine an hour ago. | Our maid went down to the cellar an hour ago and hasn't come back up. Mr. Ashworth won't have the police in the house. |
 | lead card | The Ashworths' maid, Bridget, went down for a bottle of the '09 an hour ago and hasn't come back up. Cook says the rats have been bad since the river rose, and that the cellar door sticks. | *cut* |
-| case opening | Cook let me in the kitchen door. The maid had been down an hour, and the cellar door sticks. | *cut* |
 | room name | The Drain | The Wine Cellar |
 | intent name | Rats | *kept* |
 | intent name | Rats | *kept* |
@@ -553,7 +422,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Closing Time at the Anchor | *kept* |
-| case opening | Haller drank at the Anchor on Pier Nine until they closed it around him. Bridget's eleven dollars was my excuse. | *cut* |
 | case line | Bridget sent you? She owes me eleven. | Bridget sent you? Then tell her we're square. |
 | room name | The Anchor | *kept* |
 | enemy name | Fritz Haller | *kept* |
@@ -568,7 +436,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Ashworth Study | *kept* |
-| case opening | The Alderman dined at the Athenaeum on Thursdays. His housekeeper let me in by the area door and didn't watch. | *cut* |
 | room name | The Study | *kept* |
 | enemy name | the footman | *kept* |
 | enemy name | the Alderman's driver | the Ashworths' driver |
@@ -592,7 +459,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he knows all those. Two men who bedded down under the tower this month were gone by morning, and they left their boots. The night brakeman saw something and keeps buying rounds to forget it. The railroad bulls have started sleeping in the yard office. | *cut* |
 | case card | Chalk on the Water Tower | *kept* |
-| case opening | I paid the brakeman's tab at the Anchor. He walked me as far as the yard fence. | *cut* |
 | room name | The Yard Office | The Water Tower |
 | case close | The bulls went back to their office with their lanterns broken. At the fence the brakeman said the rest: a Packard at two in the morning, a gray homburg chalking. City plate. It slept on Pier Nine. | Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing. |
 | case close | The mark went into my notebook. | *cut* |
@@ -604,7 +470,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The Gray Homburg | The Packard on Pier Nine |
 | lead card | The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door. | *cut* |
 | case card | The Gray Homburg | The Packard on Pier Nine |
-| case opening | The Packard slept behind a Pier Nine warehouse. New padlock, old door. I brought a hatpin. | *cut* |
 | room name | Under the Pier | *kept* |
 | intent name | Rats | *kept* |
 | enemy name | the Packard's driver | *kept* |
@@ -623,7 +488,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Doc has a nameless floater with chalk ground into both palms. | I've got your man from under the pier, Augie. He's got no name, and there's chalk ground into both his palms. The Ragman's people keep asking for his coat. |
 | lead card | Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cleanest fingernails Doc ever saw on a working man. Doc wants a name before the city buries him under a number, and can't be seen letting you in. The Ragman's people have been by twice, asking after the dead man's coat. | *cut* |
 | case card | A Clean Pair of Hands | No Name on the Tag |
-| case opening | Doc left the coal door open and his back turned. The floater had a number. I meant to get him a name. | *cut* |
 | room name | The Morgue | *kept* |
 | step name | The coat lining | *kept* |
 | step name | Who he was | *kept* |
@@ -635,7 +499,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The night brakeman at the Kessler yards was drinking to a pair of empty boots under the water tower. He'd seen something. | *cut* |
 | lead card | The Brakeman's Tab | *kept* |
 | lead card | The brakeman drinks to empty boots under the water tower. | The brakeman at the yards saw something under the water tower. He's been drunk ever since. |
 | lead card | The night brakeman at the Kessler yards has run up a tab at the Anchor that a brakeman can't pay. He drinks to a pair of boots standing under the water tower with nobody in them. There's chalk on the tower's legs, he says, and it isn't any mark the bums use. The yard bulls won't let anybody close enough to read it. | *cut* |
@@ -648,8 +511,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Two hoods squeeze the Ninth Street newsstand. Today is Friday. | Two fellas lean on the newsstand man on Ninth every Friday, for money he never borrowed. It's Friday. |
 | lead card | Two hoods have been leaning on the newsstand on Ninth for protection the vendor never asked for. He pays them Fridays. Today is Friday, and he'd rather pay you. | *cut* |
 | case card | Ninth Street Shakedown | *kept* |
-| case opening | Friday on Ninth. The vendor saw me coming and put his cigar box under the counter. | *cut* |
-| case opening | I bought a paper I didn't want and stood where the hoods would have to walk around me. | *cut* |
 | room name | Ninth Street | *kept* |
 | enemy name | their collector | the collector |
 | step name | What they took | *kept* |
@@ -662,7 +523,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The newsstand man on Ninth left a leg at the Marne. Two hoods took his week out of a cigar box every Friday. | *cut* |
 | lead card | The Cigar Box | *kept* |
 | lead card | Every Friday two hoods count a one-legged man's week. | Every Friday two hoods clean out the cigar box at the newsstand on Ninth. |
 | lead card | The man who runs the newsstand on Ninth left a leg at the Marne and doesn't run anywhere now. Every Friday two hoods take his week out of the cigar box he keeps it in, and he watches them count it. He'd like it back. Mostly he'd like to watch them go. | *cut* |
@@ -671,12 +531,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Smoke over Tar Street. Number 112, where Lottie Brandt boards, Dot's last friend. The fire company was out front, haggling. | *cut* |
 | lead card | Smoke Over Tar Street | *kept* |
 | lead card | Tar Street is burning, with Dot's last friend inside. | There's a fire on Tar Street, at the house where Dot's friend Lottie boards. Would you go? |
 | lead card | Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them. | *cut* |
 | tooltip | The act's midpoint case gains a Goon. | The Jungle Under the Viaduct gets one more enemy. |
-| case opening | Smoke out of every window of 112. The stairs had gone first. Lottie was still up there. | *cut* |
 | room name | The Fire | *kept* |
 | intent name | Fire | Smoke |
 | intent name | Fire | Flames |
@@ -694,7 +552,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which Sorkin will deny to your face. He denies it slower to men who know what they're talking about. Somebody has been in his back room twice this week, and not to pawn anything. | *cut* |
 | case card | Sorkin Writes Everything Down | *kept* |
-| case opening | I put Ida's pawn ticket on Sorkin's counter. He looked at it like it owed him money. | *cut* |
 | room name | The Back Room | *kept* |
 | case close | The back room was kindling, and Sorkin was under his desk. His tickets put the Ragman's vault under the loft. The noise carried uptown. The Ragman would know I was coming. | Look at my back room, Mr. Sloane! All right, the Ragman keeps a vault under his loft. And you think he didn't hear all that? |
 | case close | Twenty-eight years of tickets, and Sorkin had never heard of anybody. The silver buyer was a charity. 'Melts it down for soup kitchens,' he said. One ticket put the Ragman's vault under his loft. | The silver? A charity buys it, and who am I to ask? You saved my back room, so I'll tell you this much. The Ragman keeps a vault under his loft. |
@@ -706,7 +563,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my mark. Who reads?' | *cut* |
 | lead card | A Wedding Band | *kept* |
 | lead card | Ida pawned her wedding band at Sorkin's. He keeps every ticket. | Ida Pruitt pawned her wedding ring at Sorkin's to pay the Ragman. |
 | lead card | Ida Pruitt pawned her wedding band at Sorkin's to meet the Ragman's interest. Sorkin wrote her a ticket the way he writes everybody one, in a hand like a bank's, and he keeps a copy. If anybody in the Flats wrote down where Dot sold what she took, it was Abe Sorkin. He'll tell you he never heard of her. | *cut* |
@@ -726,8 +582,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Sal heard I was coming and doubled the boys at his door. | *cut* |
-| office passage | Sal had heard a precinct man was asking. | *cut* |
 | lead card | Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and one of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money. | *cut* |
 | case card | Big Sal's Back Office | *kept* |
 | room name | The Back Office | Sal's Office |
@@ -736,8 +590,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | The Peacoat signed on a coal boat, jumped ship, and came back. He'd heard. | *cut* |
-| office passage | The notes were about men like Joe Mercer. | *cut* |
 | lead card | A night clerk from the Harrow Ledger got his head opened under the Kessler Viaduct for twelve dollars, a pocket watch, and his notes for a story about men who go missing from the jungle. The man who did it wears a sailor's peacoat and laughs the whole time. Sergeant Lusk would like it known that he'll be at the other end of his beat until eleven. | *cut* |
 | case card | Twelve Dollars and a Watch | *kept* |
 | room name | Under the Viaduct | *kept* |
@@ -747,7 +599,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | The Professor moved his school one cellar over and doubled the lookouts. | *cut* |
 | lead card | Stanley Kowalczyk is nineteen, a bantamweight with a glass jaw, and he hasn't been home in nine days. His mother has seen him outside the fish market holding a man's wallet. A man called the Professor runs a school in a cellar on Cable Street, and the lessons aren't in reading. | *cut* |
 | case card | The School on Cable Street | *kept* |
 | room name | The Cellar School | *kept* |
@@ -757,12 +608,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A shell game on Cable and Ninth drew a crowd that never won. The shell man's friend carried a pipe. | *cut* |
 | lead card | The Shell Game | *kept* |
 | lead card | A crowd that never wins, and a shell man with fast hands. | Nobody ever wins at that shell game on Cable and Ninth. |
 | lead card | There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks. | *cut* |
 | case card | The Shell Game | *kept* |
-| case opening | Cable and Ninth. I watched three rounds of the shells before I watched the hands. | *cut* |
 | case line | Find the pea, mister. Two bits a look. | *kept* |
 | room name | Cable and Ninth | *kept* |
 | enemy name | the shell man | *kept* |
@@ -776,12 +625,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The super at 40 Tar Street couldn't light the furnace for the rats. The tenants were burning their chairs. | *cut* |
 | lead card | Rats in the Coal Cellar | *kept* |
 | lead card | Rats in the coal cellar, and the tenants burning their chairs. | The furnace has been out all week at 40 Tar Street. |
 | lead card | The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket. | *cut* |
 | case card | Rats in the Coal Cellar | *kept* |
-| case opening | The super held the lantern at the top of the stairs and not one step lower. | *cut* |
 | case line | Dollar's yours if you light it. I ain't going down. | *kept* |
 | room name | The Coal Chute | *kept* |
 | intent name | Rats | *kept* |
@@ -797,7 +644,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | A Truck Off Pier Nine | *kept* |
 | lead card | A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch. | *cut* |
 | case card | A Truck Off Pier Nine | *kept* |
-| case opening | The cab was going down nose first. The harbor police were still at lunch. | *cut* |
 | room name | The Cold Water | The Lake |
 | intent name | Cold water | *kept* |
 | intent name | Cold water | Rising water |
@@ -811,11 +657,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Two stevedores were swinging at each other outside the Anchor, over a woman neither had met. The crowd was betting. | *cut* |
 | lead card | Two Drunks Swinging | *kept* |
 | lead card | Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident. | *cut* |
 | case card | Two Drunks Swinging | *kept* |
-| case opening | Outside the Anchor the crowd made a ring and laid money on it. | *cut* |
 | case line | Nobody talks about Rosie like that. Nobody! | *kept* |
 | room name | The Crowd | *kept* |
 | intent name | A Round | A drink for you |
@@ -831,12 +675,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A yard bull had a drifter against a boxcar at the Kessler yards. The drifter said he knew me from the Fourth. | *cut* |
 | lead card | The Paddy Wagon | *kept* |
 | lead card | A yard bull has a drifter who knew me at the Fourth. | A yard bull's got a drifter against a boxcar at the yards. The drifter says he knew you on the force. |
 | lead card | A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times. | *cut* |
 | case card | The Paddy Wagon | *kept* |
-| case opening | The drifter saw me from the boxcar and called me by my old rank. | *cut* |
 | case line | Sloane! From the Fourth! Tell him I'm all right! | Sloane! Tell him you know me! Tell him I'm all right! |
 | room name | The Wagon | *kept* |
 | enemy name | the wagon cop | *kept* |
@@ -850,12 +692,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A picker lifted a dead man's burial coat off a bench on Pier Nine. His widow wanted it back. | *cut* |
 | lead card | The Ragman's Cart | *kept* |
 | lead card | A picker lifted a dead man's burial coat off a bench. | A widow wants her husband's good coat back. The Ragman's pickers took it off his body on Pier Nine. |
 | lead card | A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he died, before the morgue wagon came. It's the coat he was to be buried in. The picker's cart is two streets over, and the yard bulls don't trouble him. | *cut* |
 | case card | The Ragman's Cart | *kept* |
-| case opening | Two streets from the widow, a cart piled with other men's coats. | *cut* |
 | case line | Finders keepers, mister. Dead man don't need a coat. | Finders keepers. Dead man don't need a coat. |
 | room name | Pier Nine | *kept* |
 | enemy name | June Lacey | *cut* |
@@ -871,12 +711,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A new man in the jungle wouldn't share his fire or his name, and the coffee had gone short. | *cut* |
 | lead card | Coffee in the Jungle | *kept* |
 | lead card | A new man in the jungle is drinking everybody's coffee. | Somebody's been taking the coffee since the new man came. |
 | lead card | There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says the coffee has gone short since he came, and the coffee was most of what they had. Tuesday would like a word said to him, by somebody else. | *cut* |
 | case card | Coffee in the Jungle | *kept* |
-| case opening | Tuesday pointed with his chin at a man alone by his own fire. | *cut* |
 | case line | Won't share his fire. Won't give a name. Coffee's short. | That's him, Sloane. He won't listen to me, but he might listen to you. |
 | room name | The Jungle | *kept* |
 | enemy name | the new man | *kept* |
@@ -890,12 +728,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Two dips worked the Cable Street trolley at the shift change. The motorman got a quarter not to look. | *cut* |
 | lead card | Dips on the Trolley | *kept* |
 | lead card | Two dips work the Cable Street trolley at the shift change. | The motorman on the Cable Street trolley takes a quarter to look the other way. |
 | lead card | Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them. | *cut* |
 | case card | Dips on the Trolley | *kept* |
-| case opening | I rode the Cable Street car to the end of the line, standing. | *cut* |
 | case line | Next stop, the car barn. End of the line. | *kept* |
 | room name | The Trolley | *kept* |
 | enemy name | the jostler | *kept* |
@@ -908,11 +744,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A note under the door, in pencil: | *cut* |
-| channel passage | The evening *Ledger*, thrown up the stairs: | *cut* |
-| channel passage | A toe tag through the slot, in Doc's hand: | *cut* |
-| channel passage | Ida Pruitt on the landing, smelling of lye: | *cut* |
-| channel passage | Feld the cobbler, up the stairs with a message: | *cut* |
+| channel passage | Tuesday's chalk on my door frame, and a road kid: | Old Tuesday sent me. |
 | day off | Wrapping the parcel, Sorkin mentioned something. | *cut* |
 
 ### The Roofs
@@ -920,7 +752,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Roofs | *kept* |
-| case opening | Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain. | *cut* |
 | room name | The Ragman's Loft | The Roofs |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
@@ -975,7 +806,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | The Ledger Cage | The Ragman's Loft |
-| case opening | Every debt in the Flats was written down in the Ragman's loft. I went up to read mine. | *cut* |
 | room name | The Ragman's Loft | *kept* |
 | intent name | Interest due in 5 | *kept* |
 | intent name | Interest due in 4 | *kept* |
@@ -1012,6 +842,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | Lucky ones learn pockets. The rest went up the Hill in a laundry truck. | *cut* |
 | case close | Hill stakes me. Her paper went back up. | *cut* |
 | case line | June Lacey's on the bench. Ragman's lawyer's on his way. | *cut* |
+| tooltip | I read it to her. Not the last line. | *cut* |
 
 ### when Pickpocket shows it
 
@@ -1184,12 +1015,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, day 1
 
-### every run that reaches Act 2
-
-| | Before | After |
-|---|---|---|
-| act call | The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.' | *cut* |
-
 ### Last Call at the Gilded Bell
 
 | | Before | After |
@@ -1197,7 +1022,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case card | Last Call at the Gilded Bell | *kept* |
 | new |  | Last Call at the Gilded Bell |
 | new |  | Sloane? The cops are raiding me at midnight. Come take a briefcase out of my coat room before they do. |
-| case opening | Rosa's redhead checked coats at the Gilded Bell, and the cops were coming tonight. I got there at a quarter to midnight. | *cut* |
 | case line | Raid at midnight, Sloane. Be somewhere else. | Coat room's closed, pal. |
 | step name | Get Dot talking | The coat check |
 
@@ -1218,71 +1042,20 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | Office of the Mayor, City of Harrow · Special police: one week paid in advance |
 | case close | Rosa had heard one more thing. | *cut* |
 
-### The Hill Account
-
-| | Before | After |
-|---|---|---|
-| channel passage | Coyle's money went out every Friday to an account his bookkeepers called the Hill, paid in silver. The Lantern Row Savings Bank cleared it. | *cut* |
-
 ## Act 2, day 2
 
 ### Section Four
 
 | | Before | After |
 |---|---|---|
-| channel passage | Section Four of the Crown Line caved in on four men. The company called it an act of God. Under it, somebody was still tapping. | *cut* |
-
-### Act 2
-
-| | Before | After |
-|---|---|---|
-| channel passage | The evening *Ledger*, wet from the stoop: | *cut* |
-
-### Crates Off the Molly B.
-
-| | Before | After |
-|---|---|---|
-| channel passage | The *Molly B.* tied up at Pier Nine Tuesday nights with Canadian fish that didn't smell like fish. Coyle's boys unloaded her in the dark. | *cut* |
-
-### Act 2
-
-| | Before | After |
-|---|---|---|
-| channel passage | Feld the cobbler, up the stairs with a message: | *cut* |
-
-### every run that reaches Act 2
-
-| | Before | After |
-|---|---|---|
-| office caption | Rain on Cable Street. Coyle's car across the way, motor running. | *cut* |
-
-### Section Four
-
-| | Before | After |
-|---|---|---|
 | lead card | Section Four | *cut* |
-| case opening | Section Four. The company's guard had a rifle and his orders. The men under the fall had a pipe and a hammer. | *cut* |
 | case line | Four men under it. They're still tapping. | This is company business, Mr. Sloane. Go home. |
 | step name | The tapping | *kept* |
 | step name | Dig them out | *kept* |
 | new |  | That's five of them tapping. There's only four men down there. |
 | case close | We brought all four up by their tapping. The shift boss counted them twice and sat down in the mud. 'Company said act of God,' he said. 'God don't shore with green timber.' | That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold. |
 
-## Act 2, day 3
-
-### Benny's Envelope
-
-| | Before | After |
-|---|---|---|
-| office passage | Benny Lusk telephoned, friendly as a bill. A drink at the Gilded Bell tonight, his treat, about my pension. Benny never talked pensions without two men standing behind him. | *cut* |
-
 ## Act 2, day 4
-
-### Down Number Nine
-
-| | Before | After |
-|---|---|---|
-| office passage | A union handbill under the door, in two languages. Local 12 voted Thursday night on walking out. Dunne's men would line the walls, and the men in the seats knew their faces. | *cut* |
 
 ### The Hill Account
 
@@ -1290,7 +1063,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | The Hill Account | *kept* |
 | lead card | Coyle pays an account called the Hill, in silver, every Friday. | Every Friday the company banks its silver at the Lantern Row Savings Bank, for somebody up on Crown Hill. I want to know who. |
-| case opening | The Lantern Row Savings Bank after hours. The night man used to box, and told me so. | *cut* |
 | enemy name | the night man | *kept* |
 | step name | The teller's cage | *kept* |
 | step name | The deposit books | *kept* |
@@ -1311,20 +1083,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, day 5
 
-### Coyle's Furnace
-
-| | Before | After |
-|---|---|---|
-| office passage | The telephone after hours, a Treasury man who wouldn't give his name. Leland Coyle was burning his books tonight at the bottling plant, reading Lamentations to the men who fed the furnace. | *cut* |
-| office passage | Coyle's people had been asking who I worked for. | *cut* |
-
 ### Benny's Envelope
 
 | | Before | After |
 |---|---|---|
 | lead card | Benny's Envelope | *kept* |
 | lead card | Benny Lusk wants to buy me a drink. His treat. | Let me buy you a drink at the Gilded Bell tonight, Augie. My treat. |
-| case opening | Benny had the corner table at the Bell and an envelope half out of his pocket. Two men stood behind him. | *cut* |
 | case line | Sit down, Augie. Let's talk about your pension. | Sit down. Let's talk about your pension. |
 | step name | The envelope | *kept* |
 | step name | Count the men | The men behind him |
@@ -1339,12 +1103,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | enemy name | Benny Lusk | *kept* |
 
-### The Sergeant's Game
-
-| | Before | After |
-|---|---|---|
-| channel passage | A precinct sergeant had lost his pension to Coyle's bookkeeper, one Thursday at a time, in the Bell's back room. Tonight he wasn't playing. | *cut* |
-
 ### Benny's Envelope
 
 | | Before | After |
@@ -1354,18 +1112,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case close | Benny, from the floor, had one more thing. | *cut* |
 
 ## Act 2, day 7
-
-### Act 2
-
-| | Before | After |
-|---|---|---|
-| office passage | The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.' | *cut* |
-
-### The Fish Trucks
-
-| | Before | After |
-|---|---|---|
-| channel passage | Three Coyle Brothers fish trucks drove past the fish market every Tuesday night and into the Crown Line dig. Sandhogs don't eat that much fish. | *cut* |
 
 ### The Sergeant's Game
 
@@ -1379,7 +1125,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Rosa Hears Things | *kept* |
-| case opening | The sergeant gave me his chair and a pension's worth of advice. Rosa kept the bottle moving. | *cut* |
 | enemy name | the sergeant | *kept* |
 | step name | Keep up with him | Drink with him |
 | step name | Rosa's tip | *kept* |
@@ -1405,10 +1150,8 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | A note under the door in a sandhog's block capitals. Gus Vukovich poured footings at ten tonight. Three men on his roster had talked to the Treasury. | *cut* |
 | lead card | Pour Night | *kept* |
 | new |  | GUS VUKOVICH POURS CONCRETE AT TEN TONIGHT. THE THREE WHO TALKED TO THE UNION LAWYER ARE ON HIS CREW. |
-| case opening | Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late. | *cut* |
 | case line | Ten o'clock. I ain't never been late for a pour. | *kept* |
 | enemy name | the inspector Gus paid | Gus's detective |
 | step name | Over the site fence | *kept* |
@@ -1434,12 +1177,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | enemy name | Picket Captain | Union Man |
 
-### The Steward's Report
-
-| | Before | After |
-|---|---|---|
-| channel passage | Walt Pacek, Local 12's steward, filed a safety report on the Crown Line and vanished that week. It said the tunnel ran the wrong way. | *cut* |
-
 ### Pour Night
 
 | | Before | After |
@@ -1449,25 +1186,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, day 10
 
-### Coffee on the Picket Line
-
-| | Before | After |
-|---|---|---|
-| channel passage | Scabs took the strikers' coffee off the picket line at the Cut, while the old sandhog at the burn barrel watched. | *cut* |
-
-### Act 2
-
-| | Before | After |
-|---|---|---|
-| channel passage | A note under the door, damp from the stairs: | *cut* |
-
 ### Coyle's Furnace
 
 | | Before | After |
 |---|---|---|
 | lead card | The Deacon's Furnace | Coyle's Furnace |
 | lead card | Coyle burns his books tonight, a page at a time, reading Lamentations. | Leland Coyle's burning the special police payroll at his bottling plant tonight. The union needs those pages. |
-| case opening | The Coyle Brothers bottling plant, the furnace door open. The Deacon was reading Lamentations, chapter one. | *cut* |
 | case line | How doth the city sit solitary. Feed the fire, boys. | Put every page in the fire, boys. |
 | enemy name | the stoker | *kept* |
 | step name | The loading dock | *kept* |
@@ -1498,7 +1222,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Union Hall, Thursday Night | The Last Rally |
-| case opening | Local 12's hall on a Thursday. Dunne's men stood along the walls with their arms folded. Nobody had the floor. | *cut* |
 | case line | Chair don't recognize you, mister. Sit down. | That's a company man, boys. Throw him out. |
 | new |  | Mayor Hale 1889 · Mayor Hale 1909 · Mayor Hale 1929 |
 | step name | Get the floor | *kept* |
@@ -1516,7 +1239,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case card | Sluice Gate Nine | *kept* |
 | new |  | Diver |
-| case opening | Dunne opened Sluice Gate Nine to drown his books. The water was already moving. | *cut* |
 
 ### whenever Harlan Dunne is in a case (Act 2)
 
@@ -1540,12 +1262,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 2, not on the walk
 
-### Act 2, on hover
-
-| | Before | After |
-|---|---|---|
-| office caption | “Keep it, Mr. Sloane. I won't have it in the house.” | *cut* |
-
 ### Last Call at the Gilded Bell
 
 | | Before | After |
@@ -1566,8 +1282,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The Molly B. unloads Canadian fish that doesn't smell like fish. | Those fish crates off the Molly B. clink when they set them down. |
 | lead card | The Molly B. ties up at Pier Nine on Tuesday nights with a hold full of Canadian fish that doesn't smell like fish. Coyle's boys unload her by hand, fast, with the dock lights off. The trucks take the crates into the Cut, which is a funny place to take fish. | *cut* |
 | case card | Crates Off the Molly B. | *kept* |
-| case opening | Pier Nine on a Tuesday, the dock lights out. The *Molly B.* rode low for a boat full of fish. | *cut* |
-| case opening | I followed the fish trucks back to where they loaded: Pier Nine, lights out, and the *Molly B.* | *cut* |
 | case line | Fish, mister. Canadian fish. Keep walking. | It's fish. Keep walking. |
 | room name | Pier Nine | *kept* |
 | enemy name | the dock boss | *kept* |
@@ -1593,7 +1307,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | A shop steward filed a safety report and vanished that week. | My Walt filed four safety reports on Number Nine. After the fourth one, they put him on the deep shift. |
 | lead card | Walt Pacek was shop steward for Local 12 until he filed a safety report on the Crown Line dig and went missing the same week. His widow says the report called the tunnel "going the wrong way." The site office keeps its own hours. The men he worked with won't say his name above a whisper. | *cut* |
 | case card | The Steward in the Footing | The Steward's Report |
-| case opening | Walt Pacek's widow said the site office kept its own hours. So did I. | *cut* |
 | room name | The Cut | *kept* |
 | new |  | Report No. 4. The heading is past the survey line, out under the lake. It is not safe. W. Pacek, Steward |
 | enemy name | the dig's cop | the company cop |
@@ -1611,7 +1324,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | E. Ostrow, photographer · Six prints from glass plates, Number Nine · Paid, W. Pacek |
 | lead card | Emil Ostrow photographs every heading on the Crown Line for the city, on glass, the old way. He photographed Section Four the week before it caved in, and the week Walt Pacek went missing. Dunne's men have been asking at the camera shop where Ostrow keeps his darkroom. The plates are still wet. | *cut* |
 | case card | Glass Plates | *kept* |
-| case opening | Emil Ostrow photographed every heading for the city, on glass. Dunne's men had found his darkroom before I did. | *cut* |
 | case line | They broke the door. They want my plates. | *kept* |
 | room name | The Darkroom | *kept* |
 | enemy name | the man with the kerosene | *kept* |
@@ -1628,11 +1340,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Coyle's bookkeeper played stud tonight in the Bell's back room against a precinct sergeant. He played worse the more he drank. The house was pouring. | *cut* |
 | lead card | Rosa Hears Things | *kept* |
 | lead card | Coyle's bookkeeper plays stud tonight, and Rosa pours. Keep up. | I've got a bookkeeper in my back room who talks after his fourth drink. Want to hear him? |
 | lead card | Coyle's bookkeeper is playing stud tonight in the back room of the Gilded Bell with a precinct sergeant, and he plays worse the more he drinks. Rosa says she'll pour. You'd have to keep up with him. | *cut* |
-| case opening | Rosa poured me into the back room's empty chair. The bookkeeper dealt me in like I was money. | *cut* |
 | room name | Rosa Pours | Rosa's Back Room |
 | intent name | A Round | *kept* |
 | intent name | Wipes the Bar | *kept* |
@@ -1649,7 +1359,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Ashworth's letter, still in my coat, said silver up the Hill too. | *cut* |
 | lead card | Coyle's money goes out every Friday to an account his bookkeepers call "the Hill," paid in silver, not cash. The Lantern Row Savings Bank clears it and keeps a night man who used to box. | *cut* |
 | case card | The Hill Account | *kept* |
 | room name | The Savings Bank | *kept* |
@@ -1688,7 +1397,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Coyle heard. He doubled his choir and fed the furnace faster. | *cut* |
 | lead card | The Treasury men are coming for Leland Coyle on Friday, and Leland knows it. Tonight his books go into the furnace at the Coyle Brothers bottling plant, a page at a time, while he reads Lamentations aloud to the men feeding it. The Deacon doesn't go anywhere without his choir. | *cut* |
 | case card | The Deacon's Furnace | Coyle's Furnace |
 | room name | The Bottling Plant | *kept* |
@@ -1698,8 +1406,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Gus heard, and moved the pour up an hour. The truck was already turning. | *cut* |
-| office passage | Dunne had put fifty dollars on my head. | *cut* |
 | lead card | Gus Vukovich pours Local 12's footings, and lately he pours them at night, after the inspectors go home. Three men who talked to the Treasury are on tonight's roster. Gus has never once been late for a pour. The concrete truck is due at ten. | *cut* |
 | case card | Pour Night | *kept* |
 | room name | The Cut at Night | *kept* |
@@ -1708,7 +1414,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Benny brought four men instead of two, and a squad car. | *cut* |
 | lead card | Benny Lusk wants to buy you a drink at the Gilded Bell, his treat, tonight only. He says it's about your pension. Benny never talked pensions in his life without two men standing behind him. | *cut* |
 | case card | Benny's Envelope | *kept* |
 | room name | The Bell | The Gilded Bell |
@@ -1717,12 +1422,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A policy writer on Lantern Row paid sixty to one on the number, and nobody on the Row had ever collected. | *cut* |
 | lead card | The Policy Writer | The Numbers Man |
 | new |  | 417 |
 | lead card | A policy writer on Lantern Row pays sixty to one on the number, and nobody on the Row has ever collected. He keeps the day's slips in his hat and a Coyle man at his elbow. The beat cop hasn't decided whose side he's on. | *cut* |
 | case card | The Policy Writer | The Numbers Man |
-| case opening | The policy writer worked the corner by the barbershop, slips in his hat and a Coyle man at his elbow. | *cut* |
 | case line | Play a number, mister. Nickel gets you sixty. | *kept* |
 | room name | Lantern Row | *kept* |
 | enemy name | the policy writer | the numbers man |
@@ -1738,11 +1441,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Crates came up out of the Crown Line dig every night, carried by men who weren't sandhogs. Nobody ever dropped the timber gate. | *cut* |
 | lead card | The Tunnel Mouth | The Pit Mouth |
 | lead card | Crates come up out of the Crown Line dig every night, carried by men who aren't sandhogs. They come up faster than anybody can count them. There's a timber gate on the tunnel mouth that nobody ever drops. | *cut* |
 | case card | The Tunnel Mouth | The Pit Mouth |
-| case opening | The tunnel mouth at night, lamps on wires, crates coming up hand over hand. | *cut* |
 | room name | The Crown Line's Mouth | The Pithead |
 | intent name | Crates Stacked | *kept* |
 | intent name | Up the Tunnel | Up the Shaft |
@@ -1759,12 +1460,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A bakery truck went off Pier Nine before dawn, too heavy for bread, the driver still in the cab. The back of it clinked. | *cut* |
 | lead card | Rye Under the Bread | *kept* |
 | lead card | A bakery truck went off Pier Nine, heavy with rye. | A bakery truck went off Pier Nine with the driver still in the cab, Augie. Hurry. |
 | lead card | A bakery truck went off the end of Pier Nine before dawn, heavy for a load of bread, with the driver still in the cab. The water is cold enough to stop a heart. The cases in the back clink. | *cut* |
 | case card | Rye Under the Bread | *kept* |
-| case opening | The bakery truck was going down nose first and the bread was floating. The rye wasn't. | *cut* |
 | room name | The Cold Water | The Lake |
 | intent name | Cold water | *kept* |
 | intent name | Cold water | Rising water |
@@ -1778,12 +1477,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A sandhog died of bathtub gin, and his wake at the Anchor had found the man who sold it. The whole room was standing rounds. | *cut* |
 | lead card | The Wake at the Anchor | *kept* |
 | lead card | A sandhog died of bathtub gin. His brother found the seller. | A miner died of bathtub gin, and his brother has the man who sold it by the collar. |
 | lead card | A sandhog died of bathtub gin, and his wake at the Anchor has found the man who sold it. The brother has him by the collar, and the whole room is standing rounds. Somebody is going to swing before the toast is done. | *cut* |
 | case card | The Wake at the Anchor | *kept* |
-| case opening | The wake had the bootlegger by the collar. Nobody had the dead man's brother by the arm. | *cut* |
 | case line | He drank your gin, Feeney. Now he's dead. | *kept* |
 | room name | The Wake | *kept* |
 | intent name | A Round for the Dead | *kept* |
@@ -1799,11 +1496,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The dry squad had Rosa Quill against their wagon on Lantern Row, in the rain. She said she only poured the stuff. | *cut* |
 | lead card | The Raid Wagon | *kept* |
 | lead card | The dry squad has Rosa Quill up against the wagon in the rain, and the wagon's men are climbing down. She says she only pours the stuff. They'd like her to say it to a judge. | *cut* |
 | case card | The Raid Wagon | *kept* |
-| case opening | The wagon's doors were open, and Rosa was halfway to them, telling the dry squad about her rights. | *cut* |
 | case line | Sloane! Tell him I only pour the stuff! | *kept* |
 | room name | The Wagon | *kept* |
 | enemy name | the wagon cop | *kept* |
@@ -1815,13 +1510,11 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Coyle's bag man walked Friday's money down Lantern Row, and the Bell's night man waited under the bell sign. Only one bag was money. | *cut* |
 | lead card | The Bag Man | *kept* |
 | new |  | Deposit · Hale-for-Mayor Committee |
 | lead card | Coyle's bag man walks Friday's money down Lantern Row. | A bag man comes down Lantern Row tonight with two bags. Find out where the money goes. |
 | lead card | Coyle's bag man walks Friday's money down Lantern Row with a bootlegger for company, and the Bell's night man waits under the bell sign to take it in. Only one of the bags is the money. | *cut* |
 | case card | The Bag Man | *kept* |
-| case opening | Friday on Lantern Row. Two bags, one man carrying both, and the night man waiting under the bell. | *cut* |
 | room name | Lantern Row | *kept* |
 | enemy name | the bag man | *kept* |
 | enemy name | the night man | *cut* |
@@ -1836,7 +1529,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Coffee on the Picket Line | *kept* |
 | lead card | Scabs took the strikers' coffee off the picket line at the Cut, and the old sandhog at the burn barrel watched them do it. Somebody ought to say something. The scabs came on a wagon, and the wagon has more of them. | *cut* |
 | case card | Coffee on the Picket Line | *kept* |
-| case opening | The old sandhog at the burn barrel didn't look up. The scabs were drinking his coffee. | *cut* |
 | case line | Coffee's for working men. You working, mister? | Coffee's for working men. You working? |
 | room name | The Picket Line | *kept* |
 | enemy name | the scab foreman | the special policeman |
@@ -1849,11 +1541,9 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Two men rode the Cable Street trolley with suitcases that clinked. The dry agents boarded at the car barn, end of the line. | *cut* |
 | lead card | Rye on the Trolley | *kept* |
 | lead card | Two men ride the Cable Street trolley with suitcases that clink. The motorman says the dry agents board at the car barn, end of the line. Whatever is in the suitcases had better be gone by then. | *cut* |
 | case card | Rye on the Trolley | *kept* |
-| case opening | The Cable Street car, two men and four suitcases, and every suitcase clinked on the turns. | *cut* |
 | room name | The Trolley | *kept* |
 | enemy name | the one with the suitcase | *kept* |
 | step name | Which suitcases | Find the rye |
@@ -1864,9 +1554,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The telephone. A voice that gave no name: | *cut* |
-| channel passage | A toe tag through the slot, in Doc's hand: | *cut* |
-| channel passage | The telephone. Rosa, over the band: | *cut* |
 | day off | Rosa poured one more and sold me something. | *cut* |
 
 ### Sluice Gate Nine
@@ -1924,6 +1611,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case line | Spitting image. | *cut* |
 | office passage | Doc's toe tag, by a boy: "Two miners, drowned. Salt in their lungs. Harrow's a lake, Augie." | Two drowned miners came in with salt water in their lungs. Where'd they find salt water in Harrow? |
 | office caption | Rain on Cable Street. Ida's carbon on the blotter, still. | *cut* |
+| tooltip | Keep it, Mr. Sloane. I won't have it in the house. | *cut* |
 
 ### when Bootlegger shows it
 
@@ -2052,12 +1740,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 3, day 1
 
-### every run that reaches Act 3
-
-| | Before | After |
-|---|---|---|
-| act call | The lamp outside my window lit itself at dusk. Nobody climbed the pole. | *cut* |
-
 ### The Civic Improvement Ball
 
 | | Before | After |
@@ -2065,7 +1747,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | case card | The Civic Improvement Ball | *kept* |
 | new |  | Alderman Ashworth |
 | new |  | THE CIVIC IMPROVEMENT LEAGUE |
-| case opening | A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing. | *cut* |
 | case line | His Honor gets served tonight, charity ball or not. | Ambrose Hale gave his whole life to this city. |
 | enemy name | the house usher | *cut* |
 | enemy name | a footman | *kept* |
@@ -2100,43 +1781,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | case close | A guest running the other way had one more. | *cut* |
 
-### The New Lamp
-
-| | Before | After |
-|---|---|---|
-| channel passage | The lamplighters climbed Crown Hill at dusk, forty-one lamps in order since 1849. Tonight they'd added a stop at the Kessler yards. | *cut* |
-
 ## Act 3, day 2
-
-### The Man in the Rain
-
-| | Before | After |
-|---|---|---|
-| channel passage | A man had stood two days in the rain under the Kessler Viaduct, where the jungle used to be. He didn't eat or sit. | *cut* |
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| channel passage | Tuesday's chalk on my door frame, and a road kid: | *cut* |
-
-### Stop the Presses
-
-| | Before | After |
-|---|---|---|
-| channel passage | The *Ledger*'s composing room had set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October. | *cut* |
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| channel passage | The telephone. A voice that gave no name: | *cut* |
-
-### every run that reaches Act 3
-
-| | Before | After |
-|---|---|---|
-| office caption | A gas lamp outside my window. The Flats never had one. | *cut* |
 
 ### Stop the Presses
 
@@ -2144,7 +1789,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Stop Press | Stop the Presses |
 | lead card | Tomorrow's obituaries are set a day early: eleven paupers. | Somebody paid to run eleven death notices tomorrow, all for folks from the Flats who never had a dime. I don't like it. |
-| case opening | The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards. | *cut* |
 | case line | This copy is the League's, sir. Kindly step back. | The League has paid for this page, sir. Kindly step back. |
 | step name | The reversed type | Read the type backwards |
 | step name | The night wire | Read the telegrams |
@@ -2166,22 +1810,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | step name | Pull the column | *kept* |
 | case close | I lifted the column out of the form, eleven names in lead. The foreman let me take the slugs. 'Never set the dead early,' he said. 'Not once in thirty years.' | Take them with you. Nobody in that column is dead yet. |
 
-## Act 3, day 3
-
-### Ashworth's Mirrors
-
-| | Before | After |
-|---|---|---|
-| office passage | A pawn ticket under my door in Abe Sorkin's hand: forty silver hand mirrors, delivered over six years to Alderman Ashworth on Crown Hill. Ashworth had let his staff go Monday. | *cut* |
-| office passage | His papers had burned. He had nothing left to fear. | *cut* |
-
 ## Act 3, day 4
-
-### The Reading Room
-
-| | Before | After |
-|---|---|---|
-| office passage | The Athenaeum's night porter came up my stairs with his cap in his hands. Dot had sent word: the library, after hours, alone. She had something she couldn't read and couldn't burn. | *cut* |
 
 ### The Man in the Rain
 
@@ -2189,7 +1818,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | The Man in the Rain | *kept* |
 | lead card | A man stands in the rain where the jungle used to be. | A man's been standing in the rain under the Viaduct two days now, and it ain't raining anyplace else. |
-| case opening | Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin. | *cut* |
 | case line | Looks like Whistling Joe. I won't go nearer. | That's Whistling Joe. I buried him myself in August. |
 | enemy name | the man in the rain | *kept* |
 | enemy name | the League's usher | *cut* |
@@ -2203,10 +1831,8 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Doc sent a toe tag up with a boy, and a note. The County Recorder wrote the same cause of death on paupers every October, in the same hand. The office closed at six. | *cut* |
 | lead card | Every Death in Harrow | *kept* |
 | lead card | Somebody writes the same cause of death on paupers every October. | Augie, every October the County Recorder puts the same cause of death on my paupers. His office shuts at six. |
-| case opening | The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling. | *cut* |
 | step name | The October ledgers | Find the October books |
 | step name | The office lamps | *kept* |
 
@@ -2227,33 +1853,7 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | C. Ashworth |
 | new |  | A black candle |
 
-## Act 3, day 6
-
-### The New Lamp
-
-| | Before | After |
-|---|---|---|
-| channel passage | The gas company had no account for a new lamp at the Kessler yards. It went up all the same, to be lit at dusk. | *cut* |
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| channel passage | Through the window, from under the new lamp: | *cut* |
-
 ## Act 3, day 7
-
-### The Last Car Up the Hill
-
-| | Before | After |
-|---|---|---|
-| channel passage | The last trolley up Crown Hill ran empty but for whoever two men in black picked at the bottom. That passenger never rode back down. | *cut* |
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| channel passage | Feld the cobbler, up the stairs with a message: | *cut* |
 
 ### The Last Car Up the Hill
 
@@ -2261,20 +1861,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | The Last Car Up the Hill | *kept* |
 | lead card | Two men in black ride the last car, marking a passenger. | Every night two men in black ride my last car up the Hill and take a passenger off with them at the top. Ride up with me tonight. |
-| case opening | The last car up Crown Hill, two men in black, and one passenger who didn't know yet. | *cut* |
 | enemy name | the hymn-singer | *kept* |
 | step name | Spot the marked man | *kept* |
 | enemy name | an usher boarding | *cut* |
 | step name | Before the Hill stop | Keep him on the car |
 
 ## Act 3, day 8
-
-### The Athenaeum Choir
-
-| | Before | After |
-|---|---|---|
-| office passage | The *Ledger*'s society page printed forty names for the League choir. Its photographer counted forty-one voices and hadn't been back to the paper since. The rotunda locked at eight. | *cut* |
-| office passage | The League knew my face by then. | *cut* |
 
 ### The New Lamp
 
@@ -2284,40 +1876,13 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | new |  | LOTTIE BRANDT |
 | new |  | A lamplighter's taper |
 | lead card | A new gas lamp at the Kessler yards, and nobody paid. | Somebody put a gas lamp up at the yards, and the gas company never heard of it. They're lighting it at dusk. |
-| case opening | The new lamp stood where the water tower's shadow used to fall. The lamplighters were early. | *cut* |
 | enemy name | the gentleman | a masked gentleman |
 | step name | Put out the lamp | *kept* |
 | enemy name | the gentleman's man | *cut* |
 | step name | Break up the round | Run off the lamplighters |
 | case close | The new lamp went out and stayed out. The lamplighters climbed back up the Hill in good order, as if they'd meant to. The yard men stood under the dark post a long time. | Last time they lit a new lamp down here, the jungle was empty by spring. |
 
-## Act 3, day 9
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| office passage | Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up. | *cut* |
-
-### A Truck Off Pier Nine
-
-| | Before | After |
-|---|---|---|
-| channel passage | A laundry truck went off Pier Nine before dawn, the driver still in the cab. It was bound up the Hill with no linen aboard. | *cut* |
-
-### Act 3
-
-| | Before | After |
-|---|---|---|
-| channel passage | A toe tag through the slot, in Doc's hand: | *cut* |
-
 ## Act 3, day 10
-
-### The Dead Cart
-
-| | Before | After |
-|---|---|---|
-| channel passage | A widow on Pier Nine said a cart came for her husband before the morgue wagon could. The League paid a dollar a body. | *cut* |
 
 ### Ashworth's Mirrors
 
@@ -2325,7 +1890,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | Ashworth's Mirrors | *kept* |
 | lead card | Alderman Ashworth let his staff go. His lamps burn in every room. | I sold forty silver hand mirrors to Mr. Ashworth's house. Who needs forty mirrors? |
-| case opening | The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg. | *cut* |
 | case line | Forty mirrors, Mr. Sloane. Abe Sorkin never asked why. | Mr. Ashworth is not at home, sir. |
 | enemy name | the Hill's lamplighter | *cut* |
 | enemy name | the League's brother | *cut* |
@@ -2348,19 +1912,12 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 ## Act 3, day 11
 
-### The Athenaeum Choir
-
-| | Before | After |
-|---|---|---|
-| office passage | The choir moved its rehearsal up an hour. The doors were already locked. | *cut* |
-
 ### The Reading Room
 
 | | Before | After |
 |---|---|---|
 | lead card | The Reading Room | *kept* |
 | lead card | Dot sent word: the Athenaeum library, after hours. Come alone. | The judge ordered the Trust to open its books to me. They keep them where they held the ball. Meet me in the reading room at midnight. |
-| case opening | The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were lighting one by one. | *cut* |
 | case line | Can't read it. Can't burn it. You read it, mister. | They've come to burn the books. Don't let them near the table. |
 | enemy name | the night porter | *kept* |
 | step name | A reason to trust | Show the porter the order |
@@ -2378,7 +1935,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Under Crown Hill | The Ashworth House |
-| case opening | Under Crown Hill, at the foot of the League's stair. Hale waited by the mirror, and Dot stood on the dais in a League coat. | *cut* |
 
 ### whenever Mayor Hale is in a case (Act 3)
 
@@ -2412,12 +1968,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 |---|---|---|
 | lead card | A man is standing in the rain under the Kessler Viaduct, where the jungle used to be. He has stood there two days. He doesn't eat and he doesn't sit, and the rain runs off him like he's a lamppost. Old Tuesday won't go within a block of him, but he'll tell you who it looks like. | *cut* |
 | case card | The Man in the Rain | *kept* |
-| case opening | Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved. | *cut* |
 | room name | Under the Viaduct | *kept* |
 | case close | I put him down, and he went the way the rain goes, into the cinders. Tuesday never said the name. He left the tally on his pillar where it was. | You never said his name, Sloane. His mark stays on my pillar. |
 | new |  | Yellow chalk |
 | case close | Tuesday spat in the fire and had one more. | *cut* |
-| channel passage | Old Tuesday had stopped sleeping under the Viaduct. A man he'd buried in August stood by the third pier and wouldn't say his name. | *cut* |
 | lead card | Tuesday's Tally | The Man in the Rain |
 | lead card | Tuesday says a man he buried is standing under the Viaduct. | There's a fellow standing under the Viaduct who won't sit and won't say his name. I ain't sleeping there till he's gone. |
 | lead card | Old Tuesday has stopped sleeping under the Viaduct. He says a man he buried in August is standing by the third pier, and won't sit down, and won't say his name. Tuesday chalked that man's tally himself. He'd like it rubbed out. | *cut* |
@@ -2430,7 +1984,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | Forty-one lamps since 1849. Tonight there are forty-two. | Says here the lamplighters are lighting a new lamp at the rail yards tonight. It's the first new lamp down here in thirty years. |
 | lead card | The lamplighters start their round on Crown Hill at dusk, forty-one lamps in the same order every night since 1849. Tonight they've added a stop at the Kessler yards, where nobody has paid for a gas lamp in thirty years. Somebody ought to be there when they light it. | *cut* |
 | case card | The Lamplighters' Round | The New Lamp |
-| case opening | Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery. | *cut* |
 | room name | The New Lamp | The Lamp Post |
 | intent name | Lamplight | Caught in the Light |
 | intent name | Dark | The Lamp Is Out |
@@ -2441,7 +1994,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | One of the eleven was Lottie Brandt. | *cut* |
 | lead card | The composing room at the Harrow Ledger has set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October. The copy came down from the Hill by hand and isn't to be touched. The type is still in the form, and type reads backwards. | *cut* |
 | case card | Stop Press | Stop the Presses |
 | room name | The Composing Room | *kept* |
@@ -2461,8 +2013,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | Ashworth drew his curtains tighter, and his guests came early. | *cut* |
-| office passage | His letter about the silver was still in my coat. | *cut* |
 | lead card | Alderman Corwin Ashworth wears a gray homburg and keeps a house at the top of Crown Hill with every curtain drawn. Over six years Abe Sorkin delivered forty silver hand mirrors there. Ashworth let his whole staff go on Monday. The lamps are lit in every room. | *cut* |
 | case card | Ashworth's Mirrors | *kept* |
 | room name | Crown Hill | *kept* |
@@ -2476,7 +2026,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The Ledger counted forty voices in the League choir. Then forty-one. | The paper says the League's choir has forty voices, but I count forty-one in the picture. |
 | lead card | The League's choir rehearses Thursdays in the Athenaeum rotunda. Forty voices, says the Ledger's society page, and it printed all forty names. The Ledger's photographer counted forty-one, and he hasn't been back to the paper since. The rotunda doors lock at eight. | *cut* |
 | case card | The Athenaeum Choir | *kept* |
-| case opening | The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back. | *cut* |
 | room name | The Rotunda | *kept* |
 | enemy name | the Forty-First | *kept* |
 | new |  | The choir's hymn |
@@ -2491,7 +2040,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| office passage | The Recorder kept his lamps lit past six now, and his door locked. | *cut* |
 | lead card | The County Recorder keeps every death certificate since Harrow was a fort, and somebody up there writes the same cause of death on paupers every October. The office closes at six. The lamplighters start their round at dusk. | *cut* |
 | case card | Every Death in Harrow | *kept* |
 | room name | The Recorder's Office | *kept* |
@@ -2501,12 +2049,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A gentleman in a white mask ran a shell game on the Athenaeum steps. The swells who lost went home with chalk on their palms. | *cut* |
 | lead card | The Shell Game | *kept* |
 | lead card | A shell game on Crown Hill, and nobody leaves with clean hands. | Some of my swells came in tonight with chalk on their palms. They lost at a shell game on the Athenaeum steps. |
 | lead card | A gentleman in a white mask is running a shell game on the steps by the Athenaeum, and the swells are lining up to lose. Whoever loses goes home with chalk on his palm. Nobody has asked what the pea is made of. | *cut* |
 | case card | The Shell Game | *kept* |
-| case opening | The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose. | *cut* |
 | room name | Crown Hill Steps | *kept* |
 | enemy name | the shell man | *kept* |
 | enemy name | the muscle | *kept* |
@@ -2519,12 +2065,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | The rats at 40 Tar Street poured up out of the coal chute all at once, like the cellar was on fire. It wasn't. | *cut* |
 | lead card | Rats in the Coal Cellar | *kept* |
 | lead card | The rats are fleeing up the coal chute, not coming down. | The rats are all coming up out of my coal chute at once. Will you come down and look? |
 | lead card | The super at 40 Tar Street says the rats are pouring up out of his coal chute, all of them at once, like the cellar's on fire. It isn't. Something long and white was down there this morning, and he isn't going back. | *cut* |
 | case card | Rats in the Coal Cellar | *kept* |
-| case opening | The super held the lantern at the top of the stairs again. This time the rats were coming up. | *cut* |
 | case line | Rats come up the chute like something's behind 'em. | I saw something long and white down there this morning. I ain't going back down. |
 | new |  | A tallow candle |
 | room name | The Coal Chute | *kept* |
@@ -2542,7 +2086,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | A laundry truck went off Pier Nine with the driver inside. | A laundry truck went off Pier Nine before dawn with the driver still in it. He isn't mine yet. |
 | lead card | A laundry truck went off the end of Pier Nine before dawn with the driver still in the cab. It was bound up the Hill with a load of linen and no linen in it. The harbor police are coming after lunch. | *cut* |
 | case card | A Truck Off Pier Nine | *kept* |
-| case opening | Another truck off Pier Nine, nose first. A laundry truck, riding high. | *cut* |
 | room name | The Cold Water | The Lake |
 | intent name | Cold water | *kept* |
 | intent name | Cold water | Rising water |
@@ -2557,12 +2100,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Two League ushers drank a pauper's burial money at the Anchor. Now they were swinging at each other in the street. | *cut* |
 | lead card | Two Drunks Swinging | *kept* |
 | lead card | Two League mourners swinging at each other outside the Anchor. | Two fellows in funeral black are fighting outside the Anchor, and buying the whole street drinks to watch. |
 | lead card | Two of the League's ushers buried a pauper at the potter's field this morning and drank his burial money at the Anchor. Now they're in the street swinging at each other, and they're buying the crowd rounds to watch. | *cut* |
 | case card | Two Drunks Swinging | *kept* |
-| case opening | Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's rounds. | *cut* |
 | case line | Buried a nobody today. Drinks on the League! | *kept* |
 | room name | The Crowd | *kept* |
 | intent name | A Round | A drink for you |
@@ -2578,12 +2119,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A drifter off the morning freight had chalk on his palm, and a black wagon was backing up to him at the Kessler yards. | *cut* |
 | lead card | The Paddy Wagon | *kept* |
 | lead card | A black wagon, and a drifter with a chalked hand. | There's a fellow at the rail yards with chalk on his hand and a black wagon backing up to him. He's yelling for you. |
 | lead card | A drifter off the morning freight is up against a boxcar at the Kessler yards with chalk on his palm, and a black wagon with no markings is backing up to him. He says he knew you at the Fourth. | *cut* |
 | case card | The Paddy Wagon | *kept* |
-| case opening | The drifter saw me and called me by my old rank. The black wagon had no markings at all. | *cut* |
 | case line | Sloane! They chalked my hand! Don't let 'em take me! | *kept* |
 | room name | The Black Wagon | *kept* |
 | enemy name | the hearse man | *kept* |
@@ -2600,7 +2139,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | lead card | The League pays a dollar a body. A widow wants hers back. | The League's cart took a widow's husband off Pier Nine before my wagon got there. She wants him buried under his own name. |
 | lead card | A widow on Pier Nine says a cart came for her husband before the morgue wagon could, with a man in League livery driving and a gentleman walking beside it. They pay a dollar a body. She wants him buried in his own name. | *cut* |
 | case card | The Dead Cart | *kept* |
-| case opening | Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside. | *cut* |
 | case line | League pays a dollar a body. Finders keepers. | *kept* |
 | room name | Pier Nine | *kept* |
 | enemy name | the carter | the cart driver |
@@ -2614,12 +2152,10 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | Something sat at Tuesday's fire under the Viaduct every night now, drinking the coffee. It had no face, just a window. | *cut* |
 | lead card | Coffee in the Jungle | *kept* |
 | lead card | Something with no face is drinking Tuesday's coffee. | Something's been sitting at my fire every night drinking my coffee. I'd like somebody else to have a word with it. |
 | lead card | Old Tuesday came back to the jungle to keep the fire lit, and something has been sitting at it every night since. It drinks the coffee. It has no face, just a window. Tuesday would like a word said to it, by somebody else. | *cut* |
 | case card | Coffee in the Jungle | *kept* |
-| case opening | Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how. | *cut* |
 | room name | The Jungle | *kept* |
 | enemy name | the new man | *kept* |
 | step name | Ask Tuesday about him | *kept* |
@@ -2642,9 +2178,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 
 | | Before | After |
 |---|---|---|
-| channel passage | A note under the door, in pencil: | *cut* |
-| channel passage | The *Ledger*, a story below the fold: | *cut* |
-| channel passage | The telephone. Rosa, over the band: | *cut* |
 | day off | Rosa poured one more and sold me something. | *cut* |
 
 ### Under Crown Hill
@@ -2652,7 +2185,6 @@ The rows of the four story sections (seams, act1, act2, act3), in the order the 
 | | Before | After |
 |---|---|---|
 | case card | Under Crown Hill | *cut* |
-| case opening | Pacek's tunnel ran to no station. I walked it to the end and found the station, and Dot on its dais. | *cut* |
 | room name | The Landlord | *cut* |
 | intent name | Leans Closer | *cut* |
 | intent name | A Tenant Steps Out | *cut* |

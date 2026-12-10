@@ -154,12 +154,6 @@ export class Session {
     const last = this.journal.findLast((e) => e.told !== undefined);
     if (last?.told !== undefined) return { told: last.told, place: last.place ?? null };
     const r = this.state.run;
-    // Rule 186: a later act's day 1 from a save with no journal (a frame): its office tells the act's call, as the
-    // step that began the act told it (story/tell.ts, an act's start).
-    if (this.state.screen.screen === "encounter" && r.day === 1 && r.act !== this.game.content.acts[0].act) {
-      const call = noirStory.acts.find((a) => a.act === r.act)?.call;
-      return call === undefined ? null : { told: { scene: null, office: [{ where: "office", speaker: call.channel, lines: [...call.words], leads: [] }] }, place: null };
-    }
     if (this.state.screen.screen !== "board") return null;
     return toldFromState(noirStory, this.game.content, {
       act: r.act,
@@ -199,8 +193,9 @@ export class Session {
   }
 
   /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): the office comes first, the
-   * cold open behind it. The journal's last action was taken in an earlier act (the boss's reward), or there is none.
+   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
+   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
+   * reward), or there is none.
    */
   onActsFirstDay(): boolean {
     const run = this.state.run;

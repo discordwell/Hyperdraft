@@ -219,13 +219,15 @@ export function hubSvg(key: string): string | null {
   const lights = /^map\/lights\.(\d)$/.exec(key);
   if (lights !== null) return lightsSvg(Number(lights[1]));
   if (key === "office/base") return officeSvg();
-  const win = /^office\/window\.(\d)$/.exec(key);
+  const win = /^office\/window\.(\d)(\.[a-z]+)?$/.exec(key);
   if (win !== null) return windowSvg(Number(win[1]));
   if (key.startsWith("office/prop/")) return propSvg(key.slice("office/prop/".length));
   if (key.startsWith("office/glass/")) return propSvg("glass");
   if (key.startsWith("panel/intro/")) return introPanelSvg(key.slice("panel/intro/".length));
   if (key === "shop/pawnshop" || key === "shop/gilded_bell") return roomSvg(key.slice("shop/".length));
   if (key === "dayoff/library") return roomSvg("library");
+  // A day off's close (W4) as a plain room until its painting is synced.
+  if (key.startsWith("dayoff/")) return roomSvg(key.slice("dayoff/".length));
   return null;
 }
 
@@ -255,4 +257,26 @@ export const HUB_ART: readonly string[] = [
   "shop/pawnshop",
   "shop/gilded_bell",
   "dayoff/library",
+  // The words build (BUILD-WORDS W4, 2026-12-09; painted by W13, yard/notes/words-art-report.md): the office's arrivals
+  // and the act's days as pictures, and each day off's close with no words.
+  "office/window.3.lamps",
+  "office/prop/chalk_cage",
+  "office/prop/sal_card",
+  "office/prop/pawn_ticket",
+  "office/prop/glove",
+  "office/prop/handbill",
+  "office/prop/landing_lamp",
+  "office/glass/road_kid",
+  "office/glass/super",
+  "office/glass/motorman",
+  "dayoff/desk",
+  "dayoff/cot",
+  "dayoff/counter",
+  "dayoff/counter.nailed",
+  "dayoff/study.a2",
+  "dayoff/rest.a2",
+  "dayoff/shop.a2",
+  "dayoff/study.a3",
+  "dayoff/rest.a3",
+  "dayoff/shop.a3",
 ];

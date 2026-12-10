@@ -1,43 +1,35 @@
-// The press path (SPEC §3.4, §6.3, §6.10): a new run plays its intro card then
-// shows the encounter; a press during a replay the player did not start skips
+// The press path (SPEC §3.4, §6.3, §6.10): a new run shows the encounter at once
+// with its case's name over it; a press during a replay the player did not start skips
 // (4 times speed, then the end) and never reaches a control; commit buttons
 // ignore presses for 300 ms after such a replay; staging refuses a card past
 // the spend limit and clears on a new turn; a lost run shows Room 9 first.
 
 import { describe, expect, it } from "vitest";
-import { TITLE_MS } from "../../src/shared/timeline/durations.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { Store, firstCardHold } from "../../src/shared/app/store.ts";
+import { Store } from "../../src/shared/app/store.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
 import { testStore } from "./store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
 
 describe("the store", () => {
-  it("plays the intro card over a new run, then the encounter", () => {
-    const { store, clock } = testStore();
+  // BUILD-WORDS W3: no card before a case. A fixture's fight is on screen at once, its name over the first frame.
+  it("shows a new run's encounter at once, the case's name over it and nothing held", () => {
+    const { store } = testStore();
     store.setSettings({ speed: "normal" });
-    store.newRun("regular", { seed: 1, mode: "fixture" });
-    expect(store.getSnapshot().screen).toBe("intro");
-    expect(store.getSnapshot().intro?.firstOfRun).toBe(true);
-    // The title card holds TITLE_MS (ui-v2 section 9), and the run's first the time Act 1's call takes to read on top.
-    expect(firstCardHold(1, 1)).toBeGreaterThan(TITLE_MS);
-    clock.advance(firstCardHold(1, 1) - 100);
-    expect(store.getSnapshot().screen).toBe("intro");
-    clock.advance(200);
+    store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
     expect(store.getSnapshot().screen).toBe("encounter");
+    expect(store.getSnapshot().caseName?.name).toBe("Somebody's Been in Her Room");
     expect(store.getSnapshot().busy).toBe(false);
+    expect(store.getSnapshot().inert).toBe(false);
   });
 
   it("turns a press during an enemy turn into a skip, then holds commit buttons for 300 ms", () => {
     const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
-    clock.advance(firstCardHold(1, 1) + 100);
-    // The intro card is a replay the player did not start, so commit buttons wait 300 ms after it too.
-    expect(store.getSnapshot().inert).toBe(true);
-    clock.advance(301);
+    clock.advance(400);
     const end = legalOf(store.getSnapshot().obs, "endTurn").find((l) => parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(store.press(end.key)).toBeNull();
     expect(store.getSnapshot().busy).toBe(true);

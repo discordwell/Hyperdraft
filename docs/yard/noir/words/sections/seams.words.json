@@ -150,10 +150,10 @@
     "why": "first-run.new.md screen 18: the office has no caption; Ida's paper lies on the blotter and, pointed at, opens large to its witness line"
   },
   {
-    "key": "yard/packages/client/src/run/hub/Office.tsx:477",
+    "key": "plan:STORY.md §10.4 [Act 1, the blotter's tooltip]",
     "old": "I read it to her. Not the last line.",
     "new": null,
-    "why": "VOICE rule 6, once: Augie says it on intro panel 4 (new:intro-panel-4:augie); on every later run the paper on the blotter opens to its witness line"
+    "why": "VOICE rule 6, once: Augie says it on intro panel 4 (new:intro-panel-4:augie); on every later run the paper on the blotter opens to its witness line. Words build W4 (2026-12-09): the blotter's tooltip that built this plan line is gone, so the cut stands on the plan's row."
   },
   {
     "key": "noirStory.acts[1].beat[0]",
@@ -342,10 +342,10 @@
     "why": "VOICE screens table (office, a lead arriving: no page and no line): a folded note pushed under the door, and a new pin on the wall map; the lead is told once, on its card (act2's content.leads[street_picket_coffee_act2])"
   },
   {
-    "key": "yard/packages/client/src/run/hub/Office.tsx:480",
-    "old": "“Keep it, Mr. Sloane. I won't have it in the house.”",
+    "key": "plan:STORY.md §10.4 [Act 2, the blotter's tooltip]",
+    "old": "Keep it, Mr. Sloane. I won't have it in the house.",
     "new": null,
-    "why": "VOICE rule 6, once: Ida says it on Act 2's opening panel 1, in her doorway; pointed at, the paper on the blotter opens to its witness line as in Act 1"
+    "why": "VOICE rule 6, once: Ida says it on Act 2's opening panel 1, in her doorway; pointed at, the paper on the blotter opens to its witness line as in Act 1. Words build W4 (2026-12-09): the blotter's tooltip that built this plan line is gone, so the cut stands on the plan's row."
   },
   {
     "key": "noirStory.leads[a2_3_rosa_hears_things].what[0]",

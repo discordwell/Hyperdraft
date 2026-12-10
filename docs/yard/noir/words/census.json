@@ -710,30 +710,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.black",
-   "text": "Start with what I signed.",
-   "words": 5,
-   "kind": "black line",
-   "screen": "black, before the run's first case",
-   "who": "Augie",
-   "when": "every run",
-   "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.intro[0].line",
-   "text": "Harrow, 1931. Hale's face on every wall. Men in every boxcar.",
-   "words": 11,
-   "kind": "intro panel",
-   "screen": "the intro, a painted panel with one line under it",
-   "who": "Augie (narration)",
-   "when": "once a profile (until a run shows the last panel)",
-   "picture": "Harrow from the lake at dusk, Hale on the billboard, men riding the boxcars",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "noirStory.intro[1].line",
    "text": "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?",
    "words": 14,
@@ -782,180 +758,12 @@
    "act": 1
   },
   {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:21",
-   "text": "Defeat",
-   "words": 1,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:21:2",
-   "text": "Beat them to fill it.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:27",
-   "text": "{s.charAt(0).toUpperCase()}{s.slice(1)}",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:27:2",
-   "text": "A symbol this step takes.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:42",
-   "text": "Then",
-   "words": 1,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:42:2",
-   "text": "The next beat opens when this one is done.",
-   "words": 9,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:129",
-   "text": "{followed.pays[0].gold} gold",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:129:2",
-   "text": "Paid when the case closes.",
-   "words": 5,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:131",
-   "text": "A card",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:131:2",
-   "text": "Pick a card when the case closes.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:132",
-   "text": "A relic",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/CaseCard.tsx:132:2",
-   "text": "The case pays a relic as well.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "the case card before a case",
-   "who": null,
-   "when": "before every case",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "noirStory.acts[1].call.words[0]",
-   "text": "Ida Pruitt on the landing, smelling of lye: 'They say you stood up to your captain. Read me this carbon. Bring my Dot home.'",
-   "words": 24,
-   "kind": "act call",
-   "screen": "the case card before the run's first case",
-   "who": "Ida Pruitt",
-   "when": "every run that reaches Act 1",
-   "picture": "the cold open's place, framed on the case card",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.cases[somebodys_been_in_her_room].name",
    "text": "Somebody's Been in Her Room",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Somebody's Been in Her Room: day 1 of a profile's first run",
-   "picture": "a small rented room in a Flats tenement at night, searched and turned over, empty",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[somebodys_been_in_her_room].opening[0]",
-   "text": "Ida gave me the key to Dot's room. The landlady said two cousins had gone up an hour before me. Dot has no cousins.",
-   "words": 24,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Somebody's Been in Her Room: day 1 of a profile's first run",
    "picture": "a small rented room in a Flats tenement at night, searched and turned over, empty",
    "status": "built",
@@ -5402,7 +5210,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:134",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:140",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5414,7 +5222,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:188",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:213",
    "text": "To the office",
    "words": 3,
    "kind": "screen reader",
@@ -5426,33 +5234,9 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:206",
-   "text": "OFFICE",
-   "words": 1,
-   "kind": "label",
-   "screen": "the close scene and the walk home",
-   "who": null,
-   "when": "after every case and day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:206:2",
+   "key": "yard/packages/client/src/run/hub/Close.tsx:231",
    "text": "The office",
    "words": 2,
-   "kind": "tooltip",
-   "screen": "the close scene and the walk home",
-   "who": null,
-   "when": "after every case and day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Close.tsx:206:3",
-   "text": "Home, over the shoe repair.",
-   "words": 5,
    "kind": "tooltip",
    "screen": "the close scene and the walk home",
    "who": null,
@@ -5786,7 +5570,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:135",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:138",
    "text": "{d.title}: closed today",
    "words": 3,
    "kind": "tooltip",
@@ -5798,7 +5582,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:146",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:149",
    "text": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
    "words": 8,
    "kind": "button",
@@ -5810,151 +5594,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:147",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "button",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:151",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "label",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:157",
-   "text": "Day 1 is the act's cold open. Follow it first.",
-   "words": 10,
-   "kind": "notice",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:161",
-   "text": "{props.title}: closed today",
-   "words": 3,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:165",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "label",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:177",
-   "text": "OF {DAYS_PER_ACT}",
-   "words": 2,
-   "kind": "notice",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:204",
-   "text": "Next page",
-   "words": 2,
-   "kind": "screen reader",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:246",
-   "text": "Hint: {hint}",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:246:2",
-   "text": "The symbol its case asks for most.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:249",
-   "text": "Today",
-   "words": 1,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:249:2",
-   "text": "Day 1 is the act's cold open.",
-   "words": 7,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:253",
-   "text": "FOLLOW",
-   "words": 1,
-   "kind": "button",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:275",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:209",
    "text": "Scenes",
    "words": 1,
    "kind": "tooltip",
@@ -5966,7 +5606,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:275:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:209:2",
    "text": "Watch the scenes between the acts again.",
    "words": 7,
    "kind": "tooltip",
@@ -5978,7 +5618,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:299",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:232",
    "text": "Today's leads",
    "words": 2,
    "kind": "screen reader",
@@ -5990,7 +5630,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:301",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:234",
    "text": "Today's leads",
    "words": 2,
    "kind": "tooltip",
@@ -6002,7 +5642,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:301:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:234:2",
    "text": "Follow one, or go out to the map.",
    "words": 8,
    "kind": "tooltip",
@@ -6014,7 +5654,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:321",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:253",
    "text": "THE OFFICE",
    "words": 2,
    "kind": "button",
@@ -6026,7 +5666,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:397",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347",
    "text": "THE MAP",
    "words": 2,
    "kind": "label",
@@ -6038,31 +5678,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:397:2",
-   "text": "The map",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:401",
-   "text": "THE MAP",
-   "words": 2,
-   "kind": "label",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:401:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:347:2",
    "text": "The map",
    "words": 2,
    "kind": "screen reader",
@@ -6074,31 +5690,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:406",
-   "text": "GO OUT",
-   "words": 2,
-   "kind": "label",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:406:2",
-   "text": "Go out",
-   "words": 2,
-   "kind": "tooltip",
-   "screen": "the office",
-   "who": null,
-   "when": "every day between cases",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:410",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:353",
    "text": "GO OUT",
    "words": 2,
    "kind": "button",
@@ -6110,7 +5702,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358",
    "text": "GO OUT",
    "words": 2,
    "kind": "label",
@@ -6122,7 +5714,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:415:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:358:2",
    "text": "Go out",
    "words": 2,
    "kind": "screen reader",
@@ -6134,7 +5726,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:417",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:360",
    "text": "CALENDAR",
    "words": 1,
    "kind": "label",
@@ -6146,7 +5738,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:420",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:363",
    "text": "REST",
    "words": 1,
    "kind": "label",
@@ -6158,7 +5750,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:421",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:364",
    "text": "STUDY",
    "words": 1,
    "kind": "label",
@@ -6170,7 +5762,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:422",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365",
    "text": "DECK",
    "words": 1,
    "kind": "label",
@@ -6182,7 +5774,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:422:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:365:2",
    "text": "Deck",
    "words": 1,
    "kind": "screen reader",
@@ -6194,7 +5786,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:424",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "label",
@@ -6206,7 +5798,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:424:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:367:2",
    "text": "Notebook",
    "words": 1,
    "kind": "screen reader",
@@ -6218,7 +5810,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:425",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368",
    "text": "TODAY'S LEADS",
    "words": 2,
    "kind": "label",
@@ -6230,7 +5822,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:425:2",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:368:2",
    "text": "Today's leads",
    "words": 2,
    "kind": "screen reader",
@@ -6242,7 +5834,31 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:437",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:371",
+   "text": "A card in the door",
+   "words": 5,
+   "kind": "screen reader",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:372",
+   "text": "A handbill",
+   "words": 2,
+   "kind": "screen reader",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:382",
    "text": "Put the calendar back",
    "words": 4,
    "kind": "screen reader",
@@ -6254,7 +5870,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:438",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:383",
    "text": "The calendar",
    "words": 2,
    "kind": "screen reader",
@@ -6266,7 +5882,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:463",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:414",
    "text": "A. SLOANE",
    "words": 2,
    "kind": "label",
@@ -6278,7 +5894,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:464",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:415",
    "text": "INQUIRIES",
    "words": 1,
    "kind": "label",
@@ -6290,31 +5906,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:477",
-   "text": "I read it to her. Not the last line.",
-   "words": 9,
-   "kind": "office caption",
-   "screen": "the office, the tooltip on Ida's carbon on the blotter",
-   "who": "Augie",
-   "when": "Act 1, on hover",
-   "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:480",
-   "text": "“Keep it, Mr. Sloane. I won't have it in the house.”",
-   "words": 11,
-   "kind": "office caption",
-   "screen": "the office, the tooltip on Ida's carbon on the blotter",
-   "who": "Ida Pruitt",
-   "when": "Act 2, on hover",
-   "picture": null,
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:484",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:494",
    "text": "Ida's paper",
    "words": 2,
    "kind": "tooltip",
@@ -6326,7 +5918,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/Office.tsx:485",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:495",
    "text": "Ida's paper",
    "words": 2,
    "kind": "screen reader",
@@ -6338,7 +5930,55 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:29",
+   "key": "yard/packages/client/src/run/hub/Office.tsx:501",
+   "text": "A gray glove",
+   "words": 3,
+   "kind": "tooltip",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/Office.tsx:503",
+   "text": "A gray glove",
+   "words": 3,
+   "kind": "screen reader",
+   "screen": "the office",
+   "who": null,
+   "when": "every day between cases",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:30",
+   "text": "You can take a day off once you've followed a lead this act.",
+   "words": 13,
+   "kind": "notice",
+   "screen": "a day off's ask",
+   "who": null,
+   "when": "when the player chooses a day off",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:31",
+   "text": "You can't take a day off two days running.",
+   "words": 9,
+   "kind": "notice",
+   "screen": "a day off's ask",
+   "who": null,
+   "when": "when the player chooses a day off",
+   "picture": null,
+   "status": "built",
+   "act": null
+  },
+  {
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:40",
    "text": "No days off are left in this act.",
    "words": 8,
    "kind": "notice",
@@ -6350,7 +5990,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:30",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:41",
    "text": "A lead must be followed today.",
    "words": 6,
    "kind": "notice",
@@ -6362,7 +6002,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:31",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:42",
    "text": "Not today.",
    "words": 2,
    "kind": "notice",
@@ -6374,7 +6014,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:62",
    "text": "Rest",
    "words": 1,
    "kind": "tooltip",
@@ -6386,7 +6026,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:62:2",
    "text": "Study",
    "words": 1,
    "kind": "tooltip",
@@ -6398,7 +6038,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:51:3",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:62:3",
    "text": "Shop",
    "words": 1,
    "kind": "tooltip",
@@ -6410,7 +6050,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:76",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:87",
    "text": "{place}. You are at full HP.",
    "words": 6,
    "kind": "notice",
@@ -6422,7 +6062,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:77",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:88",
    "text": "{place}. You heal {heal} HP.",
    "words": 5,
    "kind": "notice",
@@ -6434,7 +6074,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:80",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:91",
    "text": "{place}. Buy cards and relics, or get rid of a card. You have {obs.run.gold} gold.",
    "words": 15,
    "kind": "notice",
@@ -6446,7 +6086,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:88",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:99",
    "text": "{line} {off === \"rest\" ? \"It takes\" : off === \"study\" ? \"Looking is free, but your first upgrade takes\" : \"Looking is free, but your first buy takes\"} today and one of your days off.",
    "words": 9,
    "kind": "tooltip",
@@ -6458,7 +6098,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:89",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:100",
    "text": "Not today.",
    "words": 2,
    "kind": "label",
@@ -6470,7 +6110,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:98",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:109",
    "text": "{d.title}: closed today",
    "words": 3,
    "kind": "tooltip",
@@ -6482,7 +6122,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:112",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:123",
    "text": "{d.title}: closed today. {d.whyNot} Press to look anyway.",
    "words": 8,
    "kind": "button",
@@ -6494,43 +6134,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:115",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "button",
-   "screen": "a day off's ask",
-   "who": null,
-   "when": "when the player chooses a day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:125",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "button",
-   "screen": "a day off's ask",
-   "who": null,
-   "when": "when the player chooses a day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:143",
-   "text": "CLOSED",
-   "words": 1,
-   "kind": "label",
-   "screen": "a day off's ask",
-   "who": null,
-   "when": "when the player chooses a day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:143:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:158",
    "text": "Closed today",
    "words": 2,
    "kind": "tooltip",
@@ -6542,7 +6146,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:167",
    "text": "Day off taken",
    "words": 3,
    "kind": "tooltip",
@@ -6554,7 +6158,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:2",
    "text": "It took today and one of your days off.",
    "words": 9,
    "kind": "tooltip",
@@ -6566,7 +6170,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:3",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:3",
    "text": "Just looking",
    "words": 2,
    "kind": "tooltip",
@@ -6578,7 +6182,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:153:4",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:167:4",
    "text": "Looking is free until you {props.off === \"study\" ? \"upgrade a card\" : props.off === \"fence\" ? \"buy or remove something\" : \"rest\"}.",
    "words": 6,
    "kind": "tooltip",
@@ -6590,7 +6194,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:155",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:169",
    "text": "DAY TAKEN",
    "words": 2,
    "kind": "label",
@@ -6602,19 +6206,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:155:2",
-   "text": "LOOKING",
-   "words": 1,
-   "kind": "label",
-   "screen": "a day off's ask",
-   "who": null,
-   "when": "when the player chooses a day off",
-   "picture": null,
-   "status": "built",
-   "act": null
-  },
-  {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:163",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:177",
    "text": "Back",
    "words": 1,
    "kind": "tooltip",
@@ -6626,7 +6218,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:163:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:177:2",
    "text": "Leave without taking the day off.",
    "words": 6,
    "kind": "tooltip",
@@ -6638,7 +6230,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:165",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:179",
    "text": "BACK",
    "words": 1,
    "kind": "button",
@@ -6650,7 +6242,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:179",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:193",
    "text": "REST",
    "words": 1,
    "kind": "button",
@@ -6662,7 +6254,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:234",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:248",
    "text": "{left} {left === 1 ? \"day\" : \"days\"} off left",
    "words": 4,
    "kind": "tooltip",
@@ -6674,7 +6266,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/hub/dayoff.tsx:234:2",
+   "key": "yard/packages/client/src/run/hub/dayoff.tsx:248:2",
    "text": "{usable < left ? `Only ${usable} of them fit in the days left.` : \"\"}",
    "words": 1,
    "kind": "tooltip",
@@ -9894,20 +9486,8 @@
    "text": "Night Court",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Night Court: day 1 of a later run (each cold open in turn, unseen first)",
-   "picture": "the night court at a city precinct in 1931, late at night, empty",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[night_court].opening[0]",
-   "text": "June Lacey saw Dot run, and the Fourth was holding her for vagrancy. I reached night court before the Ragman's lawyer. Just.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Night Court: day 1 of a later run (each cold open in turn, unseen first)",
    "picture": "the night court at a city precinct in 1931, late at night, empty",
    "status": "built",
@@ -10014,20 +9594,8 @@
    "text": "Fulton Street at Dawn",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Fulton Street at Dawn: day 1 of a later run (each cold open in turn, unseen first)",
-   "picture": "Fulton Street in the Flats at dawn, the shop shutters still down",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[fulton_street_at_dawn].opening[0]",
-   "text": "Dot ran with a crew of dips off Fulton Street. They split the night's take on a stoop at dawn. One of them had something of hers.",
-   "words": 27,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Fulton Street at Dawn: day 1 of a later run (each cold open in turn, unseen first)",
    "picture": "Fulton Street in the Flats at dawn, the shop shutters still down",
    "status": "built",
@@ -10130,30 +9698,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.acts[1].caption",
-   "text": "Cable Street. Ida's carbon on the blotter, my name on it.",
-   "words": 11,
-   "kind": "office caption",
-   "screen": "the office on Act 1's day 2, when no passage is being read",
-   "who": "Augie (narration)",
-   "when": "every run that reaches Act 1",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_1_wine_cellar].what[0]",
-   "text": "The Ashworths' maid went down for the Alderman's wine an hour ago and hadn't come up. Cook said the rats were bad.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_1_wine_cellar].title",
    "text": "Down in the Wine Cellar",
    "words": 5,
@@ -10194,33 +9738,9 @@
    "text": "Down in the Wine Cellar",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Down in the Wine Cellar: when Down in the Wine Cellar (pool) is followed",
-   "picture": "the wine cellar of a rich man's house in 1931, damp from the river, at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[wine_cellar].opening[0]",
-   "text": "Cook let me in the kitchen door. The maid had been down an hour, and the cellar door sticks.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Down in the Wine Cellar: when Down in the Wine Cellar (pool) is followed",
-   "picture": "the wine cellar of a rich man's house in 1931, damp from the river, at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[wine_cellar].openingBy[a1_1b_the_cook_wont_go_down][0]",
-   "text": "Mrs. Daly pointed at the cellar door with a ladle and went back to her stove.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Down in the Wine Cellar: when Down in the Wine Cellar (pool) is followed, by The Cook Won't Go Down",
    "picture": "the wine cellar of a rich man's house in 1931, damp from the river, at night",
    "status": "built",
    "act": 1
@@ -10422,20 +9942,8 @@
    "text": "Closing Time at the Anchor",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Closing Time at the Anchor: when Mr. Ashworth's Letter (a follow-up) is followed",
-   "picture": "the Anchor, a dockside bar on Pier Nine, at closing time",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[closing_time_at_the_anchor].opening[0]",
-   "text": "Haller drank at the Anchor on Pier Nine until they closed it around him. Bridget's eleven dollars was my excuse.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Closing Time at the Anchor: when Mr. Ashworth's Letter (a follow-up) is followed",
    "picture": "the Anchor, a dockside bar on Pier Nine, at closing time",
    "status": "built",
@@ -10542,20 +10050,8 @@
    "text": "The Ashworth Study",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Ashworth Study: when Mr. Ashworth's Letter (a follow-up) is followed",
-   "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[ashworth_study].opening[0]",
-   "text": "The Alderman dined at the Athenaeum on Thursdays. His housekeeper let me in by the area door and didn't watch.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Ashworth Study: when Mr. Ashworth's Letter (a follow-up) is followed",
    "picture": "an alderman's study in a mansion on Crown Hill in 1931, at night",
    "status": "built",
@@ -10670,18 +10166,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_1b_the_cook_wont_go_down].what[0]",
-   "text": "Mrs. Daly, who cooks for the Ashworths, could hear the maid down in the cellar, and the rats. She wasn't going down after either.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_1b_the_cook_wont_go_down].title",
    "text": "The Cook Won't Go Down",
    "words": 5,
@@ -10714,18 +10198,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_3_chalk_on_the_water_tower].what[0]",
-   "text": "Somebody was chalking marks on the Kessler yards' water tower. Not hobo marks. Two men who slept under it were gone, boots left behind.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
    "act": 1
   },
@@ -10770,33 +10242,9 @@
    "text": "Chalk on the Water Tower",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Chalk on the Water Tower: when Chalk on the Water Tower (pool) is followed",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[chalk_on_the_water_tower].opening[0]",
-   "text": "Tuesday wouldn't come within a block of the tower. I found the brakeman instead, and bought him another.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Chalk on the Water Tower: when Chalk on the Water Tower (pool) is followed",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[chalk_on_the_water_tower].openingBy[a1_3b_the_brakemans_tab][0]",
-   "text": "I paid the brakeman's tab at the Anchor. He walked me as far as the yard fence.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Chalk on the Water Tower: when Chalk on the Water Tower (pool) is followed, by The Brakeman's Tab",
    "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
    "status": "built",
    "act": 1
@@ -10950,20 +10398,8 @@
    "text": "The Packard on Pier Nine",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Packard on Pier Nine: when The Packard on Pier Nine (a follow-up) is followed",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_gray_homburg].opening[0]",
-   "text": "The Packard slept behind a Pier Nine warehouse. New padlock, old door. I brought a hatpin.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Packard on Pier Nine: when The Packard on Pier Nine (a follow-up) is followed",
    "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
    "status": "built",
@@ -11106,20 +10542,8 @@
    "text": "No Name on the Tag",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "No Name on the Tag: when No Name on the Tag (a follow-up) is followed",
-   "picture": "the county morgue in the Narrows at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[a_clean_pair_of_hands].opening[0]",
-   "text": "Doc left the coal door open and his back turned. The floater had a number. I meant to get him a name.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "No Name on the Tag: when No Name on the Tag (a follow-up) is followed",
    "picture": "the county morgue in the Narrows at night",
    "status": "built",
@@ -11198,18 +10622,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_3b_the_brakemans_tab].what[0]",
-   "text": "The night brakeman at the Kessler yards was drinking to a pair of empty boots under the water tower. He'd seen something.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_3b_the_brakemans_tab].title",
    "text": "The Brakeman's Tab",
    "words": 3,
@@ -11242,18 +10654,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_6_ninth_street].what[0]",
-   "text": "Two hoods leaned on the newsstand on Ninth every Friday, for money the vendor never owed. It was Friday.",
-   "words": 19,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 1
   },
@@ -11298,33 +10698,9 @@
    "text": "Ninth Street Shakedown",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Ninth Street Shakedown: when Ninth Street Shakedown (pool) is followed",
-   "picture": "Ninth Street in the Flats on a Friday evening, by a newsstand",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[ninth_street_shakedown].opening[0]",
-   "text": "Friday on Ninth. The vendor saw me coming and put his cigar box under the counter.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Ninth Street Shakedown: when Ninth Street Shakedown (pool) is followed",
-   "picture": "Ninth Street in the Flats on a Friday evening, by a newsstand",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[ninth_street_shakedown].openingBy[a1_6b_the_cigar_box][0]",
-   "text": "I bought a paper I didn't want and stood where the hoods would have to walk around me.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Ninth Street Shakedown: when Ninth Street Shakedown (pool) is followed, by The Cigar Box",
    "picture": "Ninth Street in the Flats on a Friday evening, by a newsstand",
    "status": "built",
    "act": 1
@@ -11414,18 +10790,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_6b_the_cigar_box].what[0]",
-   "text": "The newsstand man on Ninth left a leg at the Marne. Two hoods took his week out of a cigar box every Friday.",
-   "words": 23,
-   "kind": "channel passage",
-   "screen": "the office, a passage by paper; or under a close scene's rule when the last speaker hands it on",
-   "who": "the paper channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_6b_the_cigar_box].title",
    "text": "The Cigar Box",
    "words": 3,
@@ -11458,18 +10822,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_7_tar_street].what[0]",
-   "text": "Smoke over Tar Street. Number 112, where Lottie Brandt boards, Dot's last friend. The fire company was out front, haggling.",
-   "words": 20,
-   "kind": "channel passage",
-   "screen": "the office, a passage by ida; or under a close scene's rule when the last speaker hands it on",
-   "who": "Ida Pruitt",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
    "act": 1
   },
@@ -11526,33 +10878,9 @@
    "text": "Smoke Over Tar Street",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Smoke Over Tar Street: when Smoke Over Tar Street (pool) is followed",
-   "picture": "inside a burning Flats tenement at night, on an upper landing",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[smoke_over_tar_street].opening[0]",
-   "text": "Smoke out of every window of 112. The stairs had gone first. Lottie was still up there.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Smoke Over Tar Street: when Smoke Over Tar Street (pool) is followed",
-   "picture": "inside a burning Flats tenement at night, on an upper landing",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[smoke_over_tar_street].openingBy[a1_7b_the_fire_bell][0]",
-   "text": "The fire box was still ringing. No engine. Lottie was in the third-floor back.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Smoke Over Tar Street: when Smoke Over Tar Street (pool) is followed, by The Fire Bell",
    "picture": "inside a burning Flats tenement at night, on an upper landing",
    "status": "built",
    "act": 1
@@ -11654,18 +10982,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_7b_the_fire_bell].what[0]",
-   "text": "The fire box on Tar Street had rung ten minutes and no engine came. Lottie Brandt was in the third-floor back.",
-   "words": 21,
-   "kind": "channel passage",
-   "screen": "the office, a passage by window; or under a close scene's rule when the last speaker hands it on",
-   "who": "the window channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_7b_the_fire_bell].title",
    "text": "The Fire Bell",
    "words": 3,
@@ -11698,18 +11014,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_8_sorkin_writes_everything_down].what[0]",
-   "text": "Abe Sorkin had written a pawn ticket for every deal since 1903. The Ragman's people sold through him. Somebody had been in his back room.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 1
   },
@@ -11754,33 +11058,9 @@
    "text": "Sorkin Writes Everything Down",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Sorkin Writes Everything Down: when Sorkin Writes Everything Down (pool) is followed",
-   "picture": "the back room of an old pawnshop in the Flats at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[sorkin_writes_everything_down].opening[0]",
-   "text": "Sorkin's back room was behind a curtain. He saw me coming in the glass of his counter.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Sorkin Writes Everything Down: when Sorkin Writes Everything Down (pool) is followed",
-   "picture": "the back room of an old pawnshop in the Flats at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[sorkin_writes_everything_down].openingBy[a1_8b_a_wedding_band][0]",
-   "text": "I put Ida's pawn ticket on Sorkin's counter. He looked at it like it owed him money.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Sorkin Writes Everything Down: when Sorkin Writes Everything Down (pool) is followed, by A Wedding Band",
    "picture": "the back room of an old pawnshop in the Flats at night",
    "status": "built",
    "act": 1
@@ -11918,18 +11198,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_8b_a_wedding_band].what[0]",
-   "text": "Ida pawned her wedding band at Sorkin's for the Ragman's interest. 'He gave me a paper,' she said. 'I made my mark. Who reads?'",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_8b_a_wedding_band].title",
    "text": "A Wedding Band",
    "words": 3,
@@ -11962,18 +11230,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_midpoint_the_jungle_under_the_viaduct].arrives[0]",
-   "text": "Old Tuesday climbed my stairs, which he never does. A red-haired girl had slept four nights in the jungle under the Viaduct. The jungle wouldn't want me. He'd come anyway.",
-   "words": 30,
-   "kind": "office passage",
-   "screen": "the office, the passage by chalk",
-   "who": "Old Tuesday",
-   "when": "every run, day 4 (the midpoint; it must be followed by day 11): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
    "act": 1
   },
@@ -12018,20 +11274,8 @@
    "text": "The Jungle Under the Viaduct",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Jungle Under the Viaduct: when The Jungle Under the Viaduct (midpoint) is followed",
-   "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_jungle_under_the_viaduct].opening[0]",
-   "text": "Tuesday's fire under the Viaduct. Every man at it could tell a cop by his shoes.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Jungle Under the Viaduct: when The Jungle Under the Viaduct (midpoint) is followed",
    "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
    "status": "built",
@@ -12182,42 +11426,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_9_big_sal].arrives[0]",
-   "text": "A card in my door: SEE SAL. Everybody on Tar Street owed Big Sal. He kept the Ragman's books himself, behind two of his boys.",
-   "words": 25,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (early): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_9_big_sal].soured[0]",
-   "text": "Sal heard I was coming and doubled the boys at his door.",
-   "words": 12,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (early): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_9_big_sal].add[0].then",
-   "text": "Sal had heard a precinct man was asking.",
-   "words": 8,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the door channel",
-   "when": "an elite: every run (early): the day it arrives, with word_out",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_9_big_sal].title",
    "text": "Big Sal's Back Office",
    "words": 4,
@@ -12246,20 +11454,8 @@
    "text": "Big Sal's Back Office",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Big Sal's Back Office: when Big Sal's Back Office (elite) is followed",
-   "picture": "a loan shark's back office on Tar Street in the Flats at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[big_sals_back_office].opening[0]",
-   "text": "Sal sees anybody who owes him. I told his boys at the door I owed him plenty.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Big Sal's Back Office: when Big Sal's Back Office (elite) is followed",
    "picture": "a loan shark's back office on Tar Street in the Flats at night",
    "status": "built",
@@ -12362,42 +11558,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_10_twelve_dollars_and_a_watch].arrives[0]",
-   "text": "The *Ledger*'s night clerk got his head opened under the Viaduct for twelve dollars and his notes. A man in a peacoat laughed the whole time.",
-   "words": 26,
-   "kind": "office passage",
-   "screen": "the office, the passage by paper",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_10_twelve_dollars_and_a_watch].soured[0]",
-   "text": "The Peacoat signed on a coal boat, jumped ship, and came back. He'd heard.",
-   "words": 14,
-   "kind": "office passage",
-   "screen": "the office, the passage by paper",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_10_twelve_dollars_and_a_watch].add[0].then",
-   "text": "The notes were about men like Joe Mercer.",
-   "words": 8,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): the day it arrives, with joe_named",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_10_twelve_dollars_and_a_watch].title",
    "text": "Twelve Dollars and a Watch",
    "words": 5,
@@ -12438,20 +11598,8 @@
    "text": "Twelve Dollars and a Watch",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Twelve Dollars and a Watch: when Twelve Dollars and a Watch (elite) is followed",
-   "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[twelve_dollars_and_a_watch].opening[0]",
-   "text": "Payday under the Viaduct, a crowd to hide in. The Peacoat sat on the steps, laughing.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Twelve Dollars and a Watch: when Twelve Dollars and a Watch (elite) is followed",
    "picture": "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks",
    "status": "built",
@@ -12542,30 +11690,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[a1_11_the_school_on_cable_street].arrives[0]",
-   "text": "Mrs. Kowalczyk on my landing in her church hat. Her Stanley, nineteen, a bantamweight, hadn't been home in nine days. She'd seen him at the fish market holding a man's wallet.",
-   "words": 31,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: Hard only: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.leads[a1_11_the_school_on_cable_street].soured[0]",
-   "text": "The Professor moved his school one cellar over and doubled the lookouts.",
-   "words": 12,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: Hard only: when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[a1_11_the_school_on_cable_street].title",
    "text": "The School on Cable Street",
    "words": 5,
@@ -12606,20 +11730,8 @@
    "text": "The School on Cable Street",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The School on Cable Street: when The School on Cable Street (elite) is followed",
-   "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_school_on_cable_street].opening[0]",
-   "text": "I trailed the class back from the fish market to Cable Street. Stanley was keeping the door.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The School on Cable Street: when The School on Cable Street (elite) is followed",
    "picture": "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
    "status": "built",
@@ -12734,18 +11846,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_shell_game_act1].what[0]",
-   "text": "A shell game on Cable and Ninth drew a crowd that never won. The shell man's friend carried a pipe.",
-   "words": 20,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_shell_game_act1].title",
    "text": "The Shell Game",
    "words": 3,
@@ -12786,20 +11886,8 @@
    "text": "The Shell Game",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Shell Game: when The Shell Game (street) is followed",
-   "picture": "a street corner in the Flats at night, where two streets of shops meet",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[shell_game_act1].opening[0]",
-   "text": "Cable and Ninth. I watched three rounds of the shells before I watched the hands.",
-   "words": 15,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Shell Game: when The Shell Game (street) is followed",
    "picture": "a street corner in the Flats at night, where two streets of shops meet",
    "status": "built",
@@ -12902,18 +11990,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_coal_cellar_act1].what[0]",
-   "text": "The super at 40 Tar Street couldn't light the furnace for the rats. The tenants were burning their chairs.",
-   "words": 19,
-   "kind": "channel passage",
-   "screen": "the office, a passage by window; or under a close scene's rule when the last speaker hands it on",
-   "who": "the window channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_coal_cellar_act1].title",
    "text": "Rats in the Coal Cellar",
    "words": 5,
@@ -12954,20 +12030,8 @@
    "text": "Rats in the Coal Cellar",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Rats in the Coal Cellar: when Rats in the Coal Cellar (street) is followed",
-   "picture": "a tenement coal cellar in the Flats at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act1].opening[0]",
-   "text": "The super held the lantern at the top of the stairs and not one step lower.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Rats in the Coal Cellar: when Rats in the Coal Cellar (street) is followed",
    "picture": "a tenement coal cellar in the Flats at night",
    "status": "built",
@@ -13058,18 +12122,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_truck_off_the_pier_act1].what[0]",
-   "text": "A bakery truck went off Pier Nine before dawn with the driver in the cab. The harbor police were coming after lunch.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_truck_off_the_pier_act1].title",
    "text": "A Truck Off Pier Nine",
    "words": 5,
@@ -13098,20 +12150,8 @@
    "text": "A Truck Off Pier Nine",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "A Truck Off Pier Nine: when A Truck Off Pier Nine (street) is followed",
-   "picture": "the far end of Pier Nine at night, over cold lake water",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[a_truck_off_pier_nine_act1].opening[0]",
-   "text": "The cab was going down nose first. The harbor police were still at lunch.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "A Truck Off Pier Nine: when A Truck Off Pier Nine (street) is followed",
    "picture": "the far end of Pier Nine at night, over cold lake water",
    "status": "built",
@@ -13214,18 +12254,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_two_drunks_act1].what[0]",
-   "text": "Two stevedores were swinging at each other outside the Anchor, over a woman neither had met. The crowd was betting.",
-   "words": 20,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_two_drunks_act1].title",
    "text": "Two Drunks Swinging",
    "words": 3,
@@ -13254,20 +12282,8 @@
    "text": "Two Drunks Swinging",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Two Drunks Swinging: when Two Drunks Swinging (street) is followed",
-   "picture": "the street outside the Anchor, a dockside bar on Pier Nine, at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[two_drunks_swinging_act1].opening[0]",
-   "text": "Outside the Anchor the crowd made a ring and laid money on it.",
-   "words": 13,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Two Drunks Swinging: when Two Drunks Swinging (street) is followed",
    "picture": "the street outside the Anchor, a dockside bar on Pier Nine, at night",
    "status": "built",
@@ -13394,18 +12410,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_paddy_wagon_act1].what[0]",
-   "text": "A yard bull had a drifter against a boxcar at the Kessler yards. The drifter said he knew me from the Fourth.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_paddy_wagon_act1].title",
    "text": "The Paddy Wagon",
    "words": 3,
@@ -13446,20 +12450,8 @@
    "text": "The Paddy Wagon",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Paddy Wagon: when The Paddy Wagon (street) is followed",
-   "picture": "a Flats street at night beside a police paddy wagon",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_paddy_wagon_act1].opening[0]",
-   "text": "The drifter saw me from the boxcar and called me by my old rank.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Paddy Wagon: when The Paddy Wagon (street) is followed",
    "picture": "a Flats street at night beside a police paddy wagon",
    "status": "built",
@@ -13574,18 +12566,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_ragmans_cart_act1].what[0]",
-   "text": "A picker lifted a dead man's burial coat off a bench on Pier Nine. His widow wanted it back.",
-   "words": 19,
-   "kind": "channel passage",
-   "screen": "the office, a passage by tag; or under a close scene's rule when the last speaker hands it on",
-   "who": "Doc Hennessy",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_ragmans_cart_act1].title",
    "text": "The Ragman's Cart",
    "words": 3,
@@ -13626,20 +12606,8 @@
    "text": "The Ragman's Cart",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_ragmans_cart_act1].opening[0]",
-   "text": "Two streets from the widow, a cart piled with other men's coats.",
-   "words": 12,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Ragman's Cart: when The Ragman's Cart (street) is followed",
    "picture": "Pier Nine at night, beside a rag dealer's cart",
    "status": "built",
@@ -13778,18 +12746,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_jungle_coffee_act1].what[0]",
-   "text": "A new man in the jungle wouldn't share his fire or his name, and the coffee had gone short.",
-   "words": 19,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_jungle_coffee_act1].title",
    "text": "Coffee in the Jungle",
    "words": 4,
@@ -13830,20 +12786,8 @@
    "text": "Coffee in the Jungle",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Coffee in the Jungle: when Coffee in the Jungle (street) is followed",
-   "picture": "the hobo jungle beside an iron railway viaduct in the Flats, early on a clear morning",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[coffee_in_the_jungle_act1].opening[0]",
-   "text": "Tuesday pointed with his chin at a man alone by his own fire.",
-   "words": 13,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Coffee in the Jungle: when Coffee in the Jungle (street) is followed",
    "picture": "the hobo jungle beside an iron railway viaduct in the Flats, early on a clear morning",
    "status": "built",
@@ -13958,18 +12902,6 @@
    "act": 1
   },
   {
-   "key": "noirStory.leads[street_trolley_dips_act1].what[0]",
-   "text": "Two dips worked the Cable Street trolley at the shift change. The motorman got a quarter not to look.",
-   "words": 19,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "content.leads[street_trolley_dips_act1].title",
    "text": "Dips on the Trolley",
    "words": 4,
@@ -14010,20 +12942,8 @@
    "text": "Dips on the Trolley",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Dips on the Trolley: when Dips on the Trolley (street) is followed",
-   "picture": "a trolley stop on a Flats street at night",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[dips_on_the_trolley_act1].opening[0]",
-   "text": "I rode the Cable Street car to the end of the line, standing.",
-   "words": 13,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Dips on the Trolley: when Dips on the Trolley (street) is followed",
    "picture": "a trolley stop on a Flats street at night",
    "status": "built",
@@ -14126,96 +13046,12 @@
    "act": 1
   },
   {
-   "key": "noirStory.channels[door].joint[1]",
-   "text": "A note under the door, in pencil:",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[phone].joint[1]",
-   "text": "The telephone. A voice that gave no name:",
-   "words": 8,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[paper].joint[1]",
-   "text": "The evening *Ledger*, thrown up the stairs:",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
    "key": "noirStory.channels[chalk].joint[1]",
    "text": "Old Tuesday sent me.",
    "words": 4,
    "kind": "channel passage",
-   "screen": "the office, a passage's first line",
+   "screen": "a lead card by this channel, before its line",
    "who": "Old Tuesday",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[tag].joint[1]",
-   "text": "A toe tag through the slot, in Doc's hand:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Doc Hennessy",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[ida].joint[1]",
-   "text": "Ida Pruitt on the landing, smelling of lye:",
-   "words": 8,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Ida Pruitt",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[window].joint[1]",
-   "text": "Through the window, from Tar Street:",
-   "words": 6,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 1: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.channels[cobbler].joint[1]",
-   "text": "Feld the cobbler, up the stairs with a message:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
    "when": "Act 1: when a lead arrives by this channel",
    "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
@@ -14226,8 +13062,8 @@
    "text": "Old Tuesday sent me. The Ragman's men grabbed the girl you're after down at the yards this morning.",
    "words": 18,
    "kind": "office passage",
-   "screen": "the office on Act 1's day 9, a page of its own",
-   "who": "Old Tuesday",
+   "screen": "the office on Act 1's day 9, beside the face at the door's glass",
+   "who": "The boy from Tuesday's fire",
    "when": "Act 1: day 9 of every run that reaches it",
    "picture": "a figure's silhouette blurred behind the door's frosted glass",
    "status": "built",
@@ -14250,20 +13086,8 @@
    "text": "The Roofs",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Roofs: day 12, with ragman_warned",
-   "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_roofs].opening[0]",
-   "text": "Somebody had warned the Ragman. He was waiting on the roofs over his loft, in the rain.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Roofs: day 12, with ragman_warned",
    "picture": "the tenement roofs of the Flats at night, among the pigeon lofts",
    "status": "built",
@@ -14550,20 +13374,8 @@
    "text": "The Ragman's Vault",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Ragman's Vault: day 12, with sorkin_tickets",
-   "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[sorkins_vault].opening[0]",
-   "text": "Sorkin's tickets put the Ragman's vault under his loft. I went in under it.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Ragman's Vault: day 12, with sorkin_tickets",
    "picture": "a rag dealer's loft in the Flats at night, by an old bank vault door",
    "status": "built",
@@ -14922,20 +13734,8 @@
    "text": "The Ragman's Loft",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Ragman's Loft: day 12, when no other form's flags hold",
-   "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-   "status": "built",
-   "act": 1
-  },
-  {
-   "key": "noirStory.cases[the_ledger_cage].opening[0]",
-   "text": "Every debt in the Flats was written down in the Ragman's loft. I went up to read mine.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Ragman's Loft: day 12, when no other form's flags hold",
    "picture": "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
    "status": "built",
@@ -15302,6 +14102,18 @@
    "act": 1
   },
   {
+   "key": "plan:STORY.md §10.4 [Act 1, the blotter's tooltip]",
+   "text": "I read it to her. Not the last line.",
+   "words": 9,
+   "kind": "tooltip",
+   "screen": "a tooltip",
+   "who": "Augie",
+   "when": "Act 1, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 1
+  },
+  {
    "key": "yard/packages/client/src/run/set-words.ts:51",
    "text": "A. Sloane",
    "words": 2,
@@ -15410,36 +14222,12 @@
    "act": 2
   },
   {
-   "key": "noirStory.acts[2].call.words[0]",
-   "text": "The telephone, after midnight. Rosa Quill at the Gilded Bell: 'Your redhead checks coats here. The cops come tonight.'",
-   "words": 19,
-   "kind": "act call",
-   "screen": "the office on Act 2's day 1",
-   "who": "the phone channel",
-   "when": "every run that reaches Act 2",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.cases[last_call_at_the_gilded_bell].name",
    "text": "Last Call at the Gilded Bell",
    "words": 6,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Last Call at the Gilded Bell: day 1 of every run that reaches Act 2",
-   "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[last_call_at_the_gilded_bell].opening[0]",
-   "text": "Rosa's redhead checked coats at the Gilded Bell, and the cops were coming tonight. I got there at a quarter to midnight.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Last Call at the Gilded Bell: day 1 of every run that reaches Act 2",
    "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
    "status": "built",
@@ -15554,30 +14342,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.acts[2].caption",
-   "text": "Rain on Cable Street. Coyle's car across the way, motor running.",
-   "words": 11,
-   "kind": "office caption",
-   "screen": "the office on Act 2's day 2, when no passage is being read",
-   "who": "Augie (narration)",
-   "when": "every run that reaches Act 2",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_1_crates_off_the_molly_b].what[0]",
-   "text": "The *Molly B.* tied up at Pier Nine Tuesday nights with Canadian fish that didn't smell like fish. Coyle's boys unloaded her in the dark.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_1_crates_off_the_molly_b].title",
    "text": "Crates Off the Molly B.",
    "words": 5,
@@ -15618,33 +14382,9 @@
    "text": "Crates Off the Molly B.",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Crates Off the Molly B.: when Crates Off the Molly B. (pool) is followed",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[crates_off_the_molly_b].opening[0]",
-   "text": "Pier Nine on a Tuesday, the dock lights out. The *Molly B.* rode low for a boat full of fish.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Crates Off the Molly B.: when Crates Off the Molly B. (pool) is followed",
-   "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[crates_off_the_molly_b].openingBy[a2_1b_the_fish_trucks][0]",
-   "text": "I followed the fish trucks back to where they loaded: Pier Nine, lights out, and the *Molly B.*",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Crates Off the Molly B.: when Crates Off the Molly B. (pool) is followed, by The Fish Trucks",
    "picture": "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
    "status": "built",
    "act": 2
@@ -15770,18 +14510,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_1b_the_fish_trucks].what[0]",
-   "text": "Three Coyle Brothers fish trucks drove past the fish market every Tuesday night and into the Crown Line dig. Sandhogs don't eat that much fish.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by paper; or under a close scene's rule when the last speaker hands it on",
-   "who": "the paper channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_1b_the_fish_trucks].title",
    "text": "The Fish Trucks",
    "words": 3,
@@ -15802,18 +14530,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_2_the_steward_in_the_footing].what[0]",
-   "text": "Walt Pacek, Local 12's steward, filed a safety report on the Crown Line and vanished that week. It said the tunnel ran the wrong way.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 2
   },
@@ -15858,20 +14574,8 @@
    "text": "The Steward's Report",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Steward's Report: when The Steward's Report (pool) is followed",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_steward_in_the_footing].opening[0]",
-   "text": "Walt Pacek's widow said the site office kept its own hours. So did I.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Steward's Report: when The Steward's Report (pool) is followed",
    "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
    "status": "built",
@@ -16002,20 +14706,8 @@
    "text": "Glass Plates",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Glass Plates: when Glass Plates (a follow-up) is followed",
-   "picture": "a photographer's darkroom over a camera shop on Lantern Row in 1931, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[glass_plates].opening[0]",
-   "text": "Emil Ostrow photographed every heading for the city, on glass. Dunne's men had found his darkroom before I did.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Glass Plates: when Glass Plates (a follow-up) is followed",
    "picture": "a photographer's darkroom over a camera shop on Lantern Row in 1931, at night",
    "status": "built",
@@ -16142,18 +14834,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_3_rosa_hears_things].what[0]",
-   "text": "Coyle's bookkeeper played stud tonight in the Bell's back room against a precinct sergeant. He played worse the more he drank. The house was pouring.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by rosa; or under a close scene's rule when the last speaker hands it on",
-   "who": "Rosa Quill",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_3_rosa_hears_things].title",
    "text": "Rosa Hears Things",
    "words": 3,
@@ -16194,33 +14874,9 @@
    "text": "Rosa Hears Things",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed",
-   "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[rosa_hears_things].opening[0]",
-   "text": "Rosa poured me into the back room's empty chair. The bookkeeper dealt me in like I was money.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed",
-   "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[rosa_hears_things].openingBy[a2_3b_the_sergeants_game][0]",
-   "text": "The sergeant gave me his chair and a pension's worth of advice. Rosa kept the bottle moving.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "Rosa Hears Things: when Rosa Hears Things (pool) is followed, by The Sergeant's Game",
    "picture": "the back room of the Gilded Bell, a speakeasy on Lantern Row in 1931, at night, where a card game is played",
    "status": "built",
    "act": 2
@@ -16370,18 +15026,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_3b_the_sergeants_game].what[0]",
-   "text": "A precinct sergeant had lost his pension to Coyle's bookkeeper, one Thursday at a time, in the Bell's back room. Tonight he wasn't playing.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_3b_the_sergeants_game].title",
    "text": "The Sergeant's Game",
    "words": 3,
@@ -16414,30 +15058,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_4_the_hill_account].what[0]",
-   "text": "Coyle's money went out every Friday to an account his bookkeepers called the Hill, paid in silver. The Lantern Row Savings Bank cleared it.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_4_the_hill_account].add[0].then",
-   "text": "Ashworth's letter, still in my coat, said silver up the Hill too.",
-   "words": 12,
-   "kind": "channel passage",
-   "screen": "the office, added to the passage",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives, with letter_found",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 2
   },
@@ -16482,20 +15102,8 @@
    "text": "The Hill Account",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Hill Account: when The Hill Account (pool) is followed",
-   "picture": "a small savings bank on Lantern Row in 1931, after hours, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_hill_account].opening[0]",
-   "text": "The Lantern Row Savings Bank after hours. The night man used to box, and told me so.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Hill Account: when The Hill Account (pool) is followed",
    "picture": "a small savings bank on Lantern Row in 1931, after hours, at night",
    "status": "built",
@@ -16610,18 +15218,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_9_section_four].what[0]",
-   "text": "Section Four of the Crown Line caved in on four men. The company called it an act of God. Under it, somebody was still tapping.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by paper; or under a close scene's rule when the last speaker hands it on",
-   "who": "the paper channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_9_section_four].title",
    "text": "Section Four",
    "words": 2,
@@ -16662,20 +15258,8 @@
    "text": "Section Four",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Section Four: when Section Four (pool) is followed",
-   "picture": "the heading of a subway tunnel under a city in 1931, after a cave-in",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[section_four].opening[0]",
-   "text": "Section Four. The company's guard had a rifle and his orders. The men under the fall had a pipe and a hammer.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Section Four: when Section Four (pool) is followed",
    "picture": "the heading of a subway tunnel under a city in 1931, after a cave-in",
    "status": "built",
@@ -16790,18 +15374,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_midpoint_union_hall_thursday_night].arrives[0]",
-   "text": "A union handbill under the door, in two languages. Local 12 voted Thursday night on walking out. Dunne's men would line the walls, and the men in the seats knew their faces.",
-   "words": 32,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "every run, day 4 (the midpoint; it must be followed by day 11): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_midpoint_union_hall_thursday_night].title",
    "text": "Down Number Nine",
    "words": 3,
@@ -16842,20 +15414,8 @@
    "text": "The Last Rally",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Last Rally: when Down Number Nine (midpoint) is followed",
-   "picture": "the hall of a tunnel diggers' union local in 1931, at night, on the night of a vote",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[union_hall_thursday_night].opening[0]",
-   "text": "Local 12's hall on a Thursday. Dunne's men stood along the walls with their arms folded. Nobody had the floor.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Last Rally: when Down Number Nine (midpoint) is followed",
    "picture": "the hall of a tunnel diggers' union local in 1931, at night, on the night of a vote",
    "status": "built",
@@ -16982,42 +15542,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_5_the_deacons_furnace].arrives[0]",
-   "text": "The telephone after hours, a Treasury man who wouldn't give his name. Leland Coyle was burning his books tonight at the bottling plant, reading Lamentations to the men who fed the furnace.",
-   "words": 32,
-   "kind": "office passage",
-   "screen": "the office, the passage by phone",
-   "who": "the phone channel",
-   "when": "an elite: every run (early): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_5_the_deacons_furnace].soured[0]",
-   "text": "Coyle heard. He doubled his choir and fed the furnace faster.",
-   "words": 11,
-   "kind": "office passage",
-   "screen": "the office, the passage by phone",
-   "who": "the phone channel",
-   "when": "an elite: every run (early): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_5_the_deacons_furnace].add[0].then",
-   "text": "Coyle's people had been asking who I worked for.",
-   "words": 9,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the phone channel",
-   "when": "an elite: every run (early): the day it arrives, with coyle_asking",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_5_the_deacons_furnace].title",
    "text": "Coyle's Furnace",
    "words": 2,
@@ -17058,20 +15582,8 @@
    "text": "Coyle's Furnace",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Coyle's Furnace: when Coyle's Furnace (elite) is followed",
-   "picture": "a bottling plant at night in 1931",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_deacons_furnace].opening[0]",
-   "text": "The Coyle Brothers bottling plant, the furnace door open. The Deacon was reading Lamentations, chapter one.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Coyle's Furnace: when Coyle's Furnace (elite) is followed",
    "picture": "a bottling plant at night in 1931",
    "status": "built",
@@ -17186,42 +15698,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_6_pour_night].arrives[0]",
-   "text": "A note under the door in a sandhog's block capitals. Gus Vukovich poured footings at ten tonight. Three men on his roster had talked to the Treasury.",
-   "words": 27,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (late): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_6_pour_night].soured[0]",
-   "text": "Gus heard, and moved the pour up an hour. The truck was already turning.",
-   "words": 14,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (late): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_6_pour_night].add[0].then",
-   "text": "Dunne had put fifty dollars on my head.",
-   "words": 8,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the door channel",
-   "when": "an elite: every run (late): the day it arrives, with dunne_paying",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_6_pour_night].title",
    "text": "Pour Night",
    "words": 2,
@@ -17250,20 +15726,8 @@
    "text": "Pour Night",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Pour Night: when Pour Night (elite) is followed",
-   "picture": "a subway dig at night in 1931, where concrete is poured into a footing",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[pour_night].opening[0]",
-   "text": "Ten o'clock at the Cut. The concrete truck was backing up to the forms. Gus had never once been late.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Pour Night: when Pour Night (elite) is followed",
    "picture": "a subway dig at night in 1931, where concrete is poured into a footing",
    "status": "built",
@@ -17390,30 +15854,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[a2_7_bennys_envelope].arrives[0]",
-   "text": "Benny Lusk telephoned, friendly as a bill. A drink at the Gilded Bell tonight, his treat, about my pension. Benny never talked pensions without two men standing behind him.",
-   "words": 29,
-   "kind": "office passage",
-   "screen": "the office, the passage by phone",
-   "who": "the phone channel",
-   "when": "an elite: Hard only: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.leads[a2_7_bennys_envelope].soured[0]",
-   "text": "Benny brought four men instead of two, and a squad car.",
-   "words": 11,
-   "kind": "office passage",
-   "screen": "the office, the passage by phone",
-   "who": "the phone channel",
-   "when": "an elite: Hard only: when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[a2_7_bennys_envelope].title",
    "text": "Benny's Envelope",
    "words": 2,
@@ -17454,20 +15894,8 @@
    "text": "Benny's Envelope",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Benny's Envelope: when Benny's Envelope (elite) is followed",
-   "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[bennys_envelope].opening[0]",
-   "text": "Benny had the corner table at the Bell and an envelope half out of his pocket. Two men stood behind him.",
-   "words": 21,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Benny's Envelope: when Benny's Envelope (elite) is followed",
    "picture": "the floor of the Gilded Bell, a speakeasy on Lantern Row in 1931, at last call",
    "status": "built",
@@ -17594,18 +16022,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_policy_writer_act2].what[0]",
-   "text": "A policy writer on Lantern Row paid sixty to one on the number, and nobody on the Row had ever collected.",
-   "words": 21,
-   "kind": "channel passage",
-   "screen": "the office, a passage by paper; or under a close scene's rule when the last speaker hands it on",
-   "who": "the paper channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_policy_writer_act2].title",
    "text": "The Numbers Man",
    "words": 3,
@@ -17634,20 +16050,8 @@
    "text": "The Numbers Man",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Numbers Man: when The Numbers Man (street) is followed",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_policy_writer_act2].opening[0]",
-   "text": "The policy writer worked the corner by the barbershop, slips in his hat and a Coyle man at his elbow.",
-   "words": 20,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Numbers Man: when The Numbers Man (street) is followed",
    "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
    "status": "built",
@@ -17786,18 +16190,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_tunnel_mouth_act2].what[0]",
-   "text": "Crates came up out of the Crown Line dig every night, carried by men who weren't sandhogs. Nobody ever dropped the timber gate.",
-   "words": 23,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_tunnel_mouth_act2].title",
    "text": "The Pit Mouth",
    "words": 3,
@@ -17826,20 +16218,8 @@
    "text": "The Pit Mouth",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Pit Mouth: when The Pit Mouth (street) is followed",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_tunnel_mouth_act2].opening[0]",
-   "text": "The tunnel mouth at night, lamps on wires, crates coming up hand over hand.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Pit Mouth: when The Pit Mouth (street) is followed",
    "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
    "status": "built",
@@ -17978,18 +16358,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_rye_under_the_bread_act2].what[0]",
-   "text": "A bakery truck went off Pier Nine before dawn, too heavy for bread, the driver still in the cab. The back of it clinked.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by tag; or under a close scene's rule when the last speaker hands it on",
-   "who": "Doc Hennessy",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_rye_under_the_bread_act2].title",
    "text": "Rye Under the Bread",
    "words": 4,
@@ -18030,20 +16398,8 @@
    "text": "Rye Under the Bread",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Rye Under the Bread: when Rye Under the Bread (street) is followed",
-   "picture": "the far end of Pier Nine at night, over cold lake water",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[rye_under_the_bread_act2].opening[0]",
-   "text": "The bakery truck was going down nose first and the bread was floating. The rye wasn't.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Rye Under the Bread: when Rye Under the Bread (street) is followed",
    "picture": "the far end of Pier Nine at night, over cold lake water",
    "status": "built",
@@ -18146,18 +16502,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_wake_at_the_anchor_act2].what[0]",
-   "text": "A sandhog died of bathtub gin, and his wake at the Anchor had found the man who sold it. The whole room was standing rounds.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_wake_at_the_anchor_act2].title",
    "text": "The Wake at the Anchor",
    "words": 5,
@@ -18198,20 +16542,8 @@
    "text": "The Wake at the Anchor",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Wake at the Anchor: when The Wake at the Anchor (street) is followed",
-   "picture": "the Anchor, a dockside bar on Pier Nine, at closing time",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_wake_at_the_anchor_act2].opening[0]",
-   "text": "The wake had the bootlegger by the collar. Nobody had the dead man's brother by the arm.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Wake at the Anchor: when The Wake at the Anchor (street) is followed",
    "picture": "the Anchor, a dockside bar on Pier Nine, at closing time",
    "status": "built",
@@ -18338,18 +16670,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_raid_wagon_act2].what[0]",
-   "text": "The dry squad had Rosa Quill against their wagon on Lantern Row, in the rain. She said she only poured the stuff.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_raid_wagon_act2].title",
    "text": "The Raid Wagon",
    "words": 3,
@@ -18378,20 +16698,8 @@
    "text": "The Raid Wagon",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Raid Wagon: when The Raid Wagon (street) is followed",
-   "picture": "a Flats street at night beside a police paddy wagon",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_raid_wagon_act2].opening[0]",
-   "text": "The wagon's doors were open, and Rosa was halfway to them, telling the dry squad about her rights.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Raid Wagon: when The Raid Wagon (street) is followed",
    "picture": "a Flats street at night beside a police paddy wagon",
    "status": "built",
@@ -18482,18 +16790,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_bag_man_act2].what[0]",
-   "text": "Coyle's bag man walked Friday's money down Lantern Row, and the Bell's night man waited under the bell sign. Only one bag was money.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by rosa; or under a close scene's rule when the last speaker hands it on",
-   "who": "Rosa Quill",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_bag_man_act2].title",
    "text": "The Bag Man",
    "words": 3,
@@ -18534,20 +16830,8 @@
    "text": "The Bag Man",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Bag Man: when The Bag Man (street) is followed",
-   "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[the_bag_man_act2].opening[0]",
-   "text": "Friday on Lantern Row. Two bags, one man carrying both, and the night man waiting under the bell.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Bag Man: when The Bag Man (street) is followed",
    "picture": "Lantern Row, the speakeasy street of a 1931 port city, at night",
    "status": "built",
@@ -18626,18 +16910,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_picket_coffee_act2].what[0]",
-   "text": "Scabs took the strikers' coffee off the picket line at the Cut, while the old sandhog at the burn barrel watched.",
-   "words": 21,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_picket_coffee_act2].title",
    "text": "Coffee on the Picket Line",
    "words": 5,
@@ -18666,20 +16938,8 @@
    "text": "Coffee on the Picket Line",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Coffee on the Picket Line: when Coffee on the Picket Line (street) is followed",
-   "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[coffee_on_the_picket_line_act2].opening[0]",
-   "text": "The old sandhog at the burn barrel didn't look up. The scabs were drinking his coffee.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Coffee on the Picket Line: when Coffee on the Picket Line (street) is followed",
    "picture": "the Cut, the open trench of a subway dig in a 1931 port city, at night",
    "status": "built",
@@ -18770,18 +17030,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.leads[street_rye_on_the_trolley_act2].what[0]",
-   "text": "Two men rode the Cable Street trolley with suitcases that clinked. The dry agents boarded at the car barn, end of the line.",
-   "words": 23,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "content.leads[street_rye_on_the_trolley_act2].title",
    "text": "Rye on the Trolley",
    "words": 4,
@@ -18810,20 +17058,8 @@
    "text": "Rye on the Trolley",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Rye on the Trolley: when Rye on the Trolley (street) is followed",
-   "picture": "a trolley stop on a Flats street at night",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[rye_on_the_trolley_act2].opening[0]",
-   "text": "The Cable Street car, two men and four suitcases, and every suitcase clinked on the turns.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Rye on the Trolley: when Rye on the Trolley (street) is followed",
    "picture": "a trolley stop on a Flats street at night",
    "status": "built",
@@ -18902,90 +17138,6 @@
    "act": 2
   },
   {
-   "key": "noirStory.channels[door].joint[2]",
-   "text": "A note under the door, damp from the stairs:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.channels[phone].joint[2]",
-   "text": "The telephone. A voice that gave no name:",
-   "words": 8,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.channels[paper].joint[2]",
-   "text": "The evening *Ledger*, wet from the stoop:",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.channels[tag].joint[2]",
-   "text": "A toe tag through the slot, in Doc's hand:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Doc Hennessy",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.channels[cobbler].joint[2]",
-   "text": "Feld the cobbler, up the stairs with a message:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.channels[rosa].joint[2]",
-   "text": "The telephone. Rosa, over the band:",
-   "words": 6,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Rosa Quill",
-   "when": "Act 2: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.acts[2].days[7].words[0]",
-   "text": "The telephone. A voice that gave no name: 'The Hill remembers its witnesses, Mr. Sloane.'",
-   "words": 15,
-   "kind": "office passage",
-   "screen": "the office on Act 2's day 7, a page of its own",
-   "who": "Augie (narration)",
-   "when": "Act 2: day 7 of every run that reaches it",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 2
-  },
-  {
    "key": "noirStory.daysOff[2/fence].hands",
    "text": "Rosa poured one more and sold me something.",
    "words": 8,
@@ -19002,20 +17154,8 @@
    "text": "Sluice Gate Nine",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Sluice Gate Nine: day 12 of every run that reaches Act 2",
-   "picture": "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",
-   "status": "built",
-   "act": 2
-  },
-  {
-   "key": "noirStory.cases[sluice_gate_nine].opening[0]",
-   "text": "Dunne opened Sluice Gate Nine to drown his books. The water was already moving.",
-   "words": 14,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Sluice Gate Nine: day 12 of every run that reaches Act 2",
    "picture": "a brick vault under a subway dig in 1931, at night, where a sluice gate holds back the river",
    "status": "built",
@@ -19622,6 +17762,18 @@
    "act": 2
   },
   {
+   "key": "plan:STORY.md §10.4 [Act 2, the blotter's tooltip]",
+   "text": "Keep it, Mr. Sloane. I won't have it in the house.",
+   "words": 11,
+   "kind": "tooltip",
+   "screen": "a tooltip",
+   "who": "Ida",
+   "when": "Act 2, as the plan places it",
+   "picture": null,
+   "status": "planned",
+   "act": 2
+  },
+  {
    "key": "content.acts[2].name",
    "text": "The Long Night",
    "words": 3,
@@ -19658,36 +17810,12 @@
    "act": 3
   },
   {
-   "key": "noirStory.acts[3].call.words[0]",
-   "text": "The lamp outside my window lit itself at dusk. Nobody climbed the pole.",
-   "words": 13,
-   "kind": "act call",
-   "screen": "the office on Act 3's day 1",
-   "who": "the window channel",
-   "when": "every run that reaches Act 3",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.cases[the_civic_improvement_ball].name",
    "text": "The Civic Improvement Ball",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
-   "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_civic_improvement_ball].opening[0]",
-   "text": "A Treasury man's subpoena for Mayor Hale, and a charity ball on Crown Hill to serve it at. The band was playing.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Civic Improvement Ball: day 1 of every run that reaches Act 3",
    "picture": "the long ballroom of the Athenaeum, a gentlemen's club on Crown Hill in 1931, on the night of a charity ball",
    "status": "built",
@@ -19826,30 +17954,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.acts[3].caption",
-   "text": "A gas lamp outside my window. The Flats never had one.",
-   "words": 11,
-   "kind": "office caption",
-   "screen": "the office on Act 3's day 2, when no passage is being read",
-   "who": "Augie (narration)",
-   "when": "every run that reaches Act 3",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_1_the_man_in_the_rain].what[0]",
-   "text": "A man had stood two days in the rain under the Kessler Viaduct, where the jungle used to be. He didn't eat or sit.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_1_the_man_in_the_rain].title",
    "text": "The Man in the Rain",
    "words": 5,
@@ -19890,33 +17994,9 @@
    "text": "The Man in the Rain",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "The Man in the Rain: when The Man in the Rain (pool) is followed",
-   "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_man_in_the_rain].opening[0]",
-   "text": "Rain under the Viaduct, and only there. Tuesday kept his fire at the end of the block and pointed with his chin.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "The Man in the Rain: when The Man in the Rain (pool) is followed",
-   "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_man_in_the_rain].openingBy[a3_1b_tuesdays_tally][0]",
-   "text": "Tuesday met me at the end of the block, as near as he'd go. The man by the third pier hadn't moved.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "The Man in the Rain: when The Man in the Rain (pool) is followed, by The Man in the Rain",
    "picture": "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
    "status": "built",
    "act": 3
@@ -20030,18 +18110,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_1b_tuesdays_tally].what[0]",
-   "text": "Old Tuesday had stopped sleeping under the Viaduct. A man he'd buried in August stood by the third pier and wouldn't say his name.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_1b_tuesdays_tally].title",
    "text": "The Man in the Rain",
    "words": 5,
@@ -20074,18 +18142,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_2_the_lamplighters_round].what[0]",
-   "text": "The lamplighters climbed Crown Hill at dusk, forty-one lamps in order since 1849. Tonight they'd added a stop at the Kessler yards.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by paper; or under a close scene's rule when the last speaker hands it on",
-   "who": "the paper channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 3
   },
@@ -20130,33 +18186,9 @@
    "text": "The New Lamp",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
    "when": "The New Lamp: when The New Lamp (pool) is followed",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_lamplighters_round].opening[0]",
-   "text": "Dusk at the Kessler yards. A new lamp on an iron post, and the lamplighters coming down the Hill in their livery.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "The New Lamp: when The New Lamp (pool) is followed",
-   "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_lamplighters_round].openingBy[a3_2b_the_kessler_lamp][0]",
-   "text": "The new lamp stood where the water tower's shadow used to fall. The lamplighters were early.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
-   "when": "The New Lamp: when The New Lamp (pool) is followed, by The New Lamp",
    "picture": "the Kessler rail yards in the Flats at night, by a railway water tower",
    "status": "built",
    "act": 3
@@ -20270,18 +18302,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_2b_the_kessler_lamp].what[0]",
-   "text": "The gas company had no account for a new lamp at the Kessler yards. It went up all the same, to be lit at dusk.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by window; or under a close scene's rule when the last speaker hands it on",
-   "who": "the window channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_2b_the_kessler_lamp].title",
    "text": "The New Lamp",
    "words": 3,
@@ -20314,30 +18334,6 @@
    "who": "Augie (narration)",
    "when": "when the lead is drawn (day 2 onward)",
    "picture": null,
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_3_stop_press].what[0]",
-   "text": "The *Ledger*'s composing room had set tomorrow's obituaries a day early: eleven paupers, all dead of the same thing, all in October.",
-   "words": 22,
-   "kind": "channel passage",
-   "screen": "the office, a passage by phone; or under a close scene's rule when the last speaker hands it on",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_3_stop_press].add[0].then",
-   "text": "One of the eleven was Lottie Brandt.",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, added to the passage",
-   "who": "the phone channel",
-   "when": "when the lead is drawn (day 2 onward): the day it arrives, with fire_unanswered",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
    "status": "built",
    "act": 3
   },
@@ -20382,20 +18378,8 @@
    "text": "Stop the Presses",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Stop the Presses: when Stop the Presses (pool) is followed",
-   "picture": "the composing room of a city newspaper in 1931, at midnight",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[stop_press].opening[0]",
-   "text": "The *Ledger*'s composing room, the forms locked up, the Hill's copy on the stone. Type reads backwards.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Stop the Presses: when Stop the Presses (pool) is followed",
    "picture": "the composing room of a city newspaper in 1931, at midnight",
    "status": "built",
@@ -20510,18 +18494,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_midpoint_the_reading_room].arrives[0]",
-   "text": "The Athenaeum's night porter came up my stairs with his cap in his hands. Dot had sent word: the library, after hours, alone. She had something she couldn't read and couldn't burn.",
-   "words": 32,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "every run, day 4 (the midpoint; it must be followed by day 11): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_midpoint_the_reading_room].title",
    "text": "The Reading Room",
    "words": 3,
@@ -20562,20 +18534,8 @@
    "text": "The Reading Room",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Reading Room: when The Reading Room (midpoint) is followed",
-   "picture": "the library of the Athenaeum, a gentlemen's club on Crown Hill in 1931, after hours at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_reading_room].opening[0]",
-   "text": "The Athenaeum's reading room after hours. Dot at the long table, the book under both hands. The lamps were lighting one by one.",
-   "words": 23,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Reading Room: when The Reading Room (midpoint) is followed",
    "picture": "the library of the Athenaeum, a gentlemen's club on Crown Hill in 1931, after hours at night",
    "status": "built",
@@ -20702,54 +18662,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_4_ashworths_mirrors].arrives[0]",
-   "text": "A pawn ticket under my door in Abe Sorkin's hand: forty silver hand mirrors, delivered over six years to Alderman Ashworth on Crown Hill. Ashworth had let his staff go Monday.",
-   "words": 31,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (early): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_4_ashworths_mirrors].soured[0]",
-   "text": "Ashworth drew his curtains tighter, and his guests came early.",
-   "words": 10,
-   "kind": "office passage",
-   "screen": "the office, the passage by door",
-   "who": "the door channel",
-   "when": "an elite: every run (early): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_4_ashworths_mirrors].add[0].then",
-   "text": "His letter about the silver was still in my coat.",
-   "words": 10,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the door channel",
-   "when": "an elite: every run (early): the day it arrives, with letter_found",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_4_ashworths_mirrors].add[1].then",
-   "text": "His papers had burned. He had nothing left to fear.",
-   "words": 10,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the door channel",
-   "when": "an elite: every run (early): the day it arrives, with letter_burned",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_4_ashworths_mirrors].title",
    "text": "Ashworth's Mirrors",
    "words": 2,
@@ -20790,20 +18702,8 @@
    "text": "Ashworth's Mirrors",
    "words": 2,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Ashworth's Mirrors: when Ashworth's Mirrors (elite) is followed",
-   "picture": "bg/case/ashworths_gate",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[ashworths_mirrors].opening[0]",
-   "text": "The top house on Crown Hill, every curtain drawn and every lamp lit. Ashworth answered his own door, in a gray homburg.",
-   "words": 22,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Ashworth's Mirrors: when Ashworth's Mirrors (elite) is followed",
    "picture": "bg/case/ashworths_gate",
    "status": "built",
@@ -20930,42 +18830,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_5_the_athenaeum_choir].arrives[0]",
-   "text": "The *Ledger*'s society page printed forty names for the League choir. Its photographer counted forty-one voices and hadn't been back to the paper since. The rotunda locked at eight.",
-   "words": 29,
-   "kind": "office passage",
-   "screen": "the office, the passage by paper",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_5_the_athenaeum_choir].soured[0]",
-   "text": "The choir moved its rehearsal up an hour. The doors were already locked.",
-   "words": 13,
-   "kind": "office passage",
-   "screen": "the office, the passage by paper",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_5_the_athenaeum_choir].add[0].then",
-   "text": "The League knew my face by then.",
-   "words": 7,
-   "kind": "office passage",
-   "screen": "the office, added to the passage",
-   "who": "the paper channel",
-   "when": "an elite: every run (late): the day it arrives, with league_knows",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_5_the_athenaeum_choir].title",
    "text": "The Athenaeum Choir",
    "words": 3,
@@ -21006,20 +18870,8 @@
    "text": "The Athenaeum Choir",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Athenaeum Choir: when The Athenaeum Choir (elite) is followed",
-   "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_athenaeum_choir].opening[0]",
-   "text": "The Athenaeum rotunda before eight. Forty robes on the risers, and one more at the back.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Athenaeum Choir: when The Athenaeum Choir (elite) is followed",
    "picture": "the marble rotunda of the Athenaeum, a gentlemen's club on Crown Hill in 1931, at night",
    "status": "built",
@@ -21122,30 +18974,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[a3_6_every_death_in_harrow].arrives[0]",
-   "text": "Doc sent a toe tag up with a boy, and a note. The County Recorder wrote the same cause of death on paupers every October, in the same hand. The office closed at six.",
-   "words": 34,
-   "kind": "office passage",
-   "screen": "the office, the passage by tag",
-   "who": "Doc Hennessy",
-   "when": "an elite: Hard only: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.leads[a3_6_every_death_in_harrow].soured[0]",
-   "text": "The Recorder kept his lamps lit past six now, and his door locked.",
-   "words": 13,
-   "kind": "office passage",
-   "screen": "the office, the passage by tag",
-   "who": "Doc Hennessy",
-   "when": "an elite: Hard only: when it arrives soured",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[a3_6_every_death_in_harrow].title",
    "text": "Every Death in Harrow",
    "words": 4,
@@ -21186,20 +19014,8 @@
    "text": "Every Death in Harrow",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Every Death in Harrow: when Every Death in Harrow (elite) is followed",
-   "picture": "the office of the city's recorder of deaths in City Hall, 1931, after hours at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[every_death_in_harrow].opening[0]",
-   "text": "The County Recorder's office after six. Every death since Harrow was a fort, on shelves to the ceiling.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Every Death in Harrow: when Every Death in Harrow (elite) is followed",
    "picture": "the office of the city's recorder of deaths in City Hall, 1931, after hours at night",
    "status": "built",
@@ -21302,18 +19118,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_shell_game_act3].what[0]",
-   "text": "A gentleman in a white mask ran a shell game on the Athenaeum steps. The swells who lost went home with chalk on their palms.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by door; or under a close scene's rule when the last speaker hands it on",
-   "who": "the door channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_shell_game_act3].title",
    "text": "The Shell Game",
    "words": 3,
@@ -21354,20 +19158,8 @@
    "text": "The Shell Game",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Shell Game: when The Shell Game (street) is followed",
-   "picture": "a street corner in the Flats at night, where two streets of shops meet",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_shell_game_act3].opening[0]",
-   "text": "The Athenaeum steps, a white mask, three shells, and a line of swells waiting to lose.",
-   "words": 16,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Shell Game: when The Shell Game (street) is followed",
    "picture": "a street corner in the Flats at night, where two streets of shops meet",
    "status": "built",
@@ -21458,18 +19250,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_coal_cellar_act3].what[0]",
-   "text": "The rats at 40 Tar Street poured up out of the coal chute all at once, like the cellar was on fire. It wasn't.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by window; or under a close scene's rule when the last speaker hands it on",
-   "who": "the window channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_coal_cellar_act3].title",
    "text": "Rats in the Coal Cellar",
    "words": 5,
@@ -21510,20 +19290,8 @@
    "text": "Rats in the Coal Cellar",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Rats in the Coal Cellar: when Rats in the Coal Cellar (street) is followed",
-   "picture": "a tenement coal cellar in the Flats at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[rats_in_the_coal_cellar_act3].opening[0]",
-   "text": "The super held the lantern at the top of the stairs again. This time the rats were coming up.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Rats in the Coal Cellar: when Rats in the Coal Cellar (street) is followed",
    "picture": "a tenement coal cellar in the Flats at night",
    "status": "built",
@@ -21614,18 +19382,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_truck_off_the_pier_act3].what[0]",
-   "text": "A laundry truck went off Pier Nine before dawn, the driver still in the cab. It was bound up the Hill with no linen aboard.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by tag; or under a close scene's rule when the last speaker hands it on",
-   "who": "Doc Hennessy",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_truck_off_the_pier_act3].title",
    "text": "A Truck Off Pier Nine",
    "words": 5,
@@ -21666,20 +19422,8 @@
    "text": "A Truck Off Pier Nine",
    "words": 5,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "A Truck Off Pier Nine: when A Truck Off Pier Nine (street) is followed",
-   "picture": "the far end of Pier Nine at night, over cold lake water",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[a_truck_off_pier_nine_act3].opening[0]",
-   "text": "Another truck off Pier Nine, nose first. A laundry truck, riding high.",
-   "words": 12,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "A Truck Off Pier Nine: when A Truck Off Pier Nine (street) is followed",
    "picture": "the far end of Pier Nine at night, over cold lake water",
    "status": "built",
@@ -21794,18 +19538,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_two_drunks_act3].what[0]",
-   "text": "Two League ushers drank a pauper's burial money at the Anchor. Now they were swinging at each other in the street.",
-   "words": 21,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_two_drunks_act3].title",
    "text": "Two Drunks Swinging",
    "words": 3,
@@ -21846,20 +19578,8 @@
    "text": "Two Drunks Swinging",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Two Drunks Swinging: when Two Drunks Swinging (street) is followed",
-   "picture": "the street outside the Anchor, a dockside bar on Pier Nine, at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[two_drunks_swinging_act3].opening[0]",
-   "text": "Outside the Anchor, two ushers in mourning black swinging at each other, and the League buying the crowd's rounds.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Two Drunks Swinging: when Two Drunks Swinging (street) is followed",
    "picture": "the street outside the Anchor, a dockside bar on Pier Nine, at night",
    "status": "built",
@@ -21986,18 +19706,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_paddy_wagon_act3].what[0]",
-   "text": "A drifter off the morning freight had chalk on his palm, and a black wagon was backing up to him at the Kessler yards.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_paddy_wagon_act3].title",
    "text": "The Paddy Wagon",
    "words": 3,
@@ -22038,20 +19746,8 @@
    "text": "The Paddy Wagon",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Paddy Wagon: when The Paddy Wagon (street) is followed",
-   "picture": "a Flats street at night beside a police paddy wagon",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_paddy_wagon_act3].opening[0]",
-   "text": "The drifter saw me and called me by my old rank. The black wagon had no markings at all.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Paddy Wagon: when The Paddy Wagon (street) is followed",
    "picture": "a Flats street at night beside a police paddy wagon",
    "status": "built",
@@ -22142,18 +19838,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_dead_cart_act3].what[0]",
-   "text": "A widow on Pier Nine said a cart came for her husband before the morgue wagon could. The League paid a dollar a body.",
-   "words": 24,
-   "kind": "channel passage",
-   "screen": "the office, a passage by tag; or under a close scene's rule when the last speaker hands it on",
-   "who": "Doc Hennessy",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_dead_cart_act3].title",
    "text": "The Dead Cart",
    "words": 3,
@@ -22194,20 +19878,8 @@
    "text": "The Dead Cart",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Dead Cart: when The Dead Cart (street) is followed",
-   "picture": "Pier Nine at night, beside a rag dealer's cart",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_dead_cart_act3].opening[0]",
-   "text": "Two streets from the widow, the League's cart, a man in livery driving and a gentleman walking beside.",
-   "words": 18,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Dead Cart: when The Dead Cart (street) is followed",
    "picture": "Pier Nine at night, beside a rag dealer's cart",
    "status": "built",
@@ -22310,18 +19982,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_jungle_coffee_act3].what[0]",
-   "text": "Something sat at Tuesday's fire under the Viaduct every night now, drinking the coffee. It had no face, just a window.",
-   "words": 21,
-   "kind": "channel passage",
-   "screen": "the office, a passage by chalk; or under a close scene's rule when the last speaker hands it on",
-   "who": "Old Tuesday",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_jungle_coffee_act3].title",
    "text": "Coffee in the Jungle",
    "words": 4,
@@ -22362,20 +20022,8 @@
    "text": "Coffee in the Jungle",
    "words": 4,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Coffee in the Jungle: when Coffee in the Jungle (street) is followed",
-   "picture": "the hobo jungle beside an iron railway viaduct in the Flats, early on a clear morning",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[coffee_in_the_jungle_act3].opening[0]",
-   "text": "Tuesday pointed with his chin at the thing by his fire. It held a cup like it remembered how.",
-   "words": 19,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Coffee in the Jungle: when Coffee in the Jungle (street) is followed",
    "picture": "the hobo jungle beside an iron railway viaduct in the Flats, early on a clear morning",
    "status": "built",
@@ -22466,18 +20114,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.leads[street_last_car_act3].what[0]",
-   "text": "The last trolley up Crown Hill ran empty but for whoever two men in black picked at the bottom. That passenger never rode back down.",
-   "words": 25,
-   "kind": "channel passage",
-   "screen": "the office, a passage by cobbler; or under a close scene's rule when the last speaker hands it on",
-   "who": "the cobbler channel",
-   "when": "a street case: when walking the beat, or when the pool runs dry: the day it arrives",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "content.leads[street_last_car_act3].title",
    "text": "The Last Car Up the Hill",
    "words": 6,
@@ -22518,20 +20154,8 @@
    "text": "The Last Car Up the Hill",
    "words": 6,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Last Car Up the Hill: when The Last Car Up the Hill (street) is followed",
-   "picture": "a trolley stop on a Flats street at night",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_last_car_up_the_hill_act3].opening[0]",
-   "text": "The last car up Crown Hill, two men in black, and one passenger who didn't know yet.",
-   "words": 17,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Last Car Up the Hill: when The Last Car Up the Hill (street) is followed",
    "picture": "a trolley stop on a Flats street at night",
    "status": "built",
@@ -22610,114 +20234,6 @@
    "act": 3
   },
   {
-   "key": "noirStory.channels[door].joint[3]",
-   "text": "A note under the door, in pencil:",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[phone].joint[3]",
-   "text": "The telephone. A voice that gave no name:",
-   "words": 8,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[paper].joint[3]",
-   "text": "The *Ledger*, a story below the fold:",
-   "words": 7,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[chalk].joint[3]",
-   "text": "Tuesday's chalk on my door frame, and a road kid:",
-   "words": 10,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Old Tuesday",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[tag].joint[3]",
-   "text": "A toe tag through the slot, in Doc's hand:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Doc Hennessy",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[window].joint[3]",
-   "text": "Through the window, from under the new lamp:",
-   "words": 8,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[cobbler].joint[3]",
-   "text": "Feld the cobbler, up the stairs with a message:",
-   "words": 9,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Augie (narration)",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.channels[rosa].joint[3]",
-   "text": "The telephone. Rosa, over the band:",
-   "words": 6,
-   "kind": "channel passage",
-   "screen": "the office, a passage's first line",
-   "who": "Rosa Quill",
-   "when": "Act 3: when a lead arrives by this channel",
-   "picture": "Augie's office (door, wall map, calendar, window, cot, desk with lamp, cards, notebook, case file, telephone)",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.acts[3].days[9].words[0]",
-   "text": "Feld the cobbler, up the stairs with a message: a League lamp burned on my landing. Nobody had carried it up.",
-   "words": 21,
-   "kind": "office passage",
-   "screen": "the office on Act 3's day 9, a page of its own",
-   "who": "Augie (narration)",
-   "when": "Act 3: day 9 of every run that reaches it",
-   "picture": "a figure's silhouette blurred behind the door's frosted glass",
-   "status": "built",
-   "act": 3
-  },
-  {
    "key": "noirStory.daysOff[3/fence].hands",
    "text": "Rosa poured one more and sold me something.",
    "words": 8,
@@ -22734,20 +20250,8 @@
    "text": "Under Crown Hill",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "Under Crown Hill: day 12, with survey_read",
-   "picture": "a brick vault older than the city, deep under Crown Hill, at night, its floor worn to a shallow dish",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_spur].opening[0]",
-   "text": "Pacek's tunnel ran to no station. I walked it to the end and found the station, and Dot on its dais.",
-   "words": 21,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "Under Crown Hill: day 12, with survey_read",
    "picture": "a brick vault older than the city, deep under Crown Hill, at night, its floor worn to a shallow dish",
    "status": "built",
@@ -22926,20 +20430,8 @@
    "text": "The Ashworth House",
    "words": 3,
    "kind": "case card",
-   "screen": "the case card's title (under the lead's title when they differ), and the log",
+   "screen": "over the fight's first frame when no lead card brought it, and the log",
    "who": null,
-   "when": "The Ashworth House: day 12, when no other form's flags hold",
-   "picture": "a brick vault older than the city, deep under Crown Hill, at night, its floor worn to a shallow dish",
-   "status": "built",
-   "act": 3
-  },
-  {
-   "key": "noirStory.cases[the_long_stair].opening[0]",
-   "text": "Under Crown Hill, at the foot of the League's stair. Hale waited by the mirror, and Dot stood on the dais in a League coat.",
-   "words": 25,
-   "kind": "case opening",
-   "screen": "the case card, its opening",
-   "who": "Augie (narration)",
    "when": "The Ashworth House: day 12, when no other form's flags hold",
    "picture": "a brick vault older than the city, deep under Crown Hill, at night, its floor worn to a shallow dish",
    "status": "built",
@@ -24818,7 +22310,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:193",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "tooltip",
@@ -24830,7 +22322,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:194",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:195",
    "text": "Nothing written yet.",
    "words": 3,
    "kind": "notice",
@@ -24842,7 +22334,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:197",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:198",
    "text": "ACT {d.act} · DAY {d.day}",
    "words": 4,
    "kind": "notice",
@@ -24854,7 +22346,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:232",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:233",
    "text": "D X K C L",
    "words": 5,
    "kind": "notice",
@@ -24866,7 +22358,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:235",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:236",
    "text": "R S F",
    "words": 3,
    "kind": "notice",
@@ -24878,7 +22370,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:242",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:243",
    "text": "KEYS",
    "words": 1,
    "kind": "tooltip",
@@ -25142,7 +22634,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/App.tsx:184",
+   "key": "yard/packages/client/src/shared/app/App.tsx:182",
    "text": "Turn the device to landscape, or widen the window.",
    "words": 9,
    "kind": "notice",
@@ -25154,7 +22646,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:213",
+   "key": "yard/packages/client/src/shared/app/store.ts:219",
    "text": "{nameIn(enc, uid)} came out of its spend slot: {where}.",
    "words": 8,
    "kind": "notice",
@@ -25166,7 +22658,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:221",
+   "key": "yard/packages/client/src/shared/app/store.ts:227",
    "text": "{nameIn(enc, uid)} came out of its spend slot: it went on top of your draw pile.",
    "words": 15,
    "kind": "notice",
@@ -25178,7 +22670,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:223",
+   "key": "yard/packages/client/src/shared/app/store.ts:229",
    "text": "{nameIn(enc, uid)} came out of its spend slot: it can't be spent now.",
    "words": 12,
    "kind": "notice",
@@ -25190,7 +22682,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:967",
+   "key": "yard/packages/client/src/shared/app/store.ts:974",
    "text": "You're on your own now. The rats will keep coming.",
    "words": 10,
    "kind": "notice",
@@ -25202,7 +22694,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1143",
+   "key": "yard/packages/client/src/shared/app/store.ts:1148",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -25214,7 +22706,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1145",
+   "key": "yard/packages/client/src/shared/app/store.ts:1150",
    "text": "Your spend slots are full.",
    "words": 5,
    "kind": "notice",
@@ -25226,7 +22718,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1231",
+   "key": "yard/packages/client/src/shared/app/store.ts:1236",
    "text": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "words": 10,
    "kind": "notice",

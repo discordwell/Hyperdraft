@@ -1,7 +1,8 @@
 // The close scene and the walk home (office-and-city.md §1.4, §11): after the reward, the case's place dimmed, the
 // speaker's bust, the case's how, and under a thin rule the day's what when the speaker handed one on, its pin
 // dropping beside it. A click finishes the typing, the next goes home: a dotted line across the map from the case to
-// the office, then the office. Esc goes straight to the office.
+// the office's sign, then the office. Esc goes straight to the office. A day off's close is its picture alone, with no
+// words, and no walk home follows it: the day goes to the next morning in the office (BUILD-WORDS W4).
 
 import type { ActNo } from "@yard/core";
 import { centroid, noirCity } from "@yard/content-noir";
@@ -14,10 +15,10 @@ import { useAnim } from "../parts.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
 import { Fact } from "../parts.tsx";
-import { sceneSaid } from "../../shared/session/journal.ts";
+import { toldDayOff } from "../../shared/session/journal.ts";
 import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
-import { contactOf, italicRuns, onPicture } from "./places.ts";
+import { contactOf, containIn, italicRuns, onPicture } from "./places.ts";
 
 /** Characters a second the how and the what type at (§1.4). */
 export const TYPE_CPS = 70;
@@ -107,8 +108,8 @@ export function Close(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const scene = snap.told?.scene ?? null;
   const reduced = !useAnim() || store.clock.frozen();
-  const said = sceneSaid(snap.journal);
-  const how = scene === null || said ? [] : scene.lines;
+  const dayOff = toldDayOff(snap.journal);
+  const how = scene?.lines ?? [];
   const under = scene?.under ?? [];
   const howN = typedLength(how);
   const underAt = how.length === 0 ? 0 : howN + UNDER_PAUSE;
@@ -128,19 +129,37 @@ export function Close(props: { readonly frame: Frame }) {
   const dropCase = handedCase === null || handedCase === undefined ? null : handedCase.target.kind === "case" ? handedCase.target.case : handedCase.target.routes[0]!.case;
   const drop = handed === undefined || dropCase === null ? null : (contactOf(noirCity, handed, dropCase) ?? store.game.content.cases[dropCase]?.place.plate ?? null);
   const underChars = typing.chars - underAt;
+  const place = snap.toldPlace ?? `bg/act/${act}`;
+  // The closes' pictures are painted 1672 by 941.
+  const whole = containIn(props.frame.size, 1672, 941);
   const short = total < 140;
+  // A close with no words (a day off's picture) stands undimmed, with no card.
+  const said = how.length > 0 || under.length > 0;
   return (
     <div
       data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
-      data-typed={done ? "done" : "typing"}
-      onClick={() => (done ? store.goHub({ at: "walk" }) : typing.finish())}
+      data-typed={done ? "done" : "typing"} data-day-off={dayOff ? "true" : undefined}
+      onClick={() => (!done ? typing.finish() : store.goHub({ at: dayOff ? "office" : "walk" }))}
     >
-      <div className="hub-pic" style={{ inset: 0 }}>
-        <Art assetKey={snap.toldPlace ?? `bg/act/${act}`} act={act} fit="cover" />
-      </div>
-      <div className="dim" />
+      {said ? (
+        <>
+          <div className="hub-pic" style={{ inset: 0 }}>
+            <Art assetKey={place} act={act} fit="cover" />
+          </div>
+          <div className="dim" />
+        </>
+      ) : (
+        // A picture with no words is shown whole over its own colours (W4: the cot's sleeper and the desk's clock stood
+        // past a 1024-wide screen's edges under cover), the run bar above it.
+        <>
+          <Backdrop assetKey={place} act={act} />
+          <div className="hub-pic" data-close-picture={place} style={{ left: whole.x, top: whole.y, width: whole.w, height: whole.h }}>
+            <Art assetKey={place} act={act} fit="fill" />
+          </div>
+        </>
+      )}
       <RunBar style={{ height: 36 }} {...(before === null ? {} : { obs: before })} />
-      <div className="close-card" data-region="close-card" data-short={short ? "true" : undefined} style={{ left: (W - cardW) / 2, top: Math.max(70, H * 0.26), width: cardW }}>
+      {said && <div className="close-card" data-region="close-card" data-short={short ? "true" : undefined} style={{ left: (W - cardW) / 2, top: Math.max(70, H * 0.26), width: cardW }}>
         <Face art={speakerArt(scene.speaker)} act={act} className="bust" />
         <div className="words" data-words="story">
           {how.length > 0 && (
@@ -160,15 +179,16 @@ export function Close(props: { readonly frame: Frame }) {
             </>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
 
 /**
- * The walk home (§1.4): the map at its own grade, the closed case's pin, a dotted route in chalk over an ink casing to
- * the office's boot sign, then the office. Regression (hub look, defect 5): the bare painting flashed brighter than the
- * map, the route was red on red brick, and nothing marked either end, so it read as a glitch.
+ * The walk home after a case (§1.4): the map at its own grade, the closed case's pin, a dotted route in chalk over an
+ * ink casing to the office's boot sign, then the office. The sign has no word on it, "The office" under the pointer
+ * (first-run.new.md 15). Regression (hub look, defect 5): the bare painting flashed brighter than the map, the route was
+ * red on red brick, and nothing marked either end, so it read as a glitch.
  */
 export function Walk(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -183,9 +203,14 @@ export function Walk(props: { readonly frame: Frame }) {
   const town = harrow();
   const from = onPicture(pic, (caseId !== null ? town.where[caseId]?.spot : undefined) ?? centroid(town.districts.flats.poly));
   const to = onPicture(pic, centroid(town.buildings.office.poly));
-  const d = `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
+  // Walking the beat is a dotted loop from the office's sign out through the case and home again (seams.pictures.md:
+  // "the map with a dotted loop through the Flats and back to the office's sign"); a followed lead, a line home.
+  const beat = snap.journal.findLast((e) => e.followed !== undefined || e.t === "walkBeat")?.t === "walkBeat";
+  const d = beat
+    ? `M${to.x} ${to.y} Q ${(from.x + to.x) / 2 - 70} ${Math.min(from.y, to.y) - 70} ${from.x} ${from.y} Q ${(from.x + to.x) / 2 + 70} ${Math.max(from.y, to.y) + 70} ${to.x} ${to.y}`
+    : `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
   return (
-    <div data-region="walk" data-hub="walk" className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
+    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />
@@ -203,8 +228,7 @@ export function Walk(props: { readonly frame: Frame }) {
       )}
       <div className="building" data-walk-to="office" style={{ left: to.x, top: to.y }}>
         <span className="sign">
-          <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ title: "The office", line: "Home, over the shoe repair." }} />
-          OFFICE
+          <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ title: "The office", line: "" }} />
         </span>
       </div>
       <RunBar style={{ height: 36 }} />

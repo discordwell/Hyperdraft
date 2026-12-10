@@ -1,7 +1,7 @@
 // The seam between acts on the client (rule 186; story-v3 BUILD 5, K1 and K2): from the boss's last reward choice, the
-// boss's close, the closing cutscene, the heal, the act card, the opening cutscene, then the next act's office on day 1
-// with its call and the cold open as its one pin; no fight shows before the pin is followed. Every picture a cutscene
-// names is in the catalog; the notebook plays them again; a save on a later act's day 1 opens on its office again.
+// boss's close, the closing cutscene, the heal, the act card, the opening cutscene, then the next act's cold open, its
+// name over the fight's first frame (BUILD-WORDS W3: no office on an act's day 1, no call, no case card). Every picture a
+// cutscene names is in the catalog; the notebook plays them again; a save on a later act's day 1 opens on the fight.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -15,8 +15,7 @@ import { scenesOf } from "../../src/shared/app/seam.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
 import { CutscenePlayer, panelBox } from "../../src/run/Seam.tsx";
-import { CaseCard } from "../../src/run/CaseCard.tsx";
-import { COLD_OPEN_FIRST, sceneLabel } from "../../src/run/hub/Office.tsx";
+import { sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -67,7 +66,7 @@ function pressThrough(store: Store): string[] {
   const beats: string[] = [];
   for (let i = 0; i < 30; i++) {
     const s = store.getSnapshot();
-    if (s.seam === null || s.seam.phase === "office") break;
+    if (s.seam === null) break;
     if (s.cutscene !== null) {
       beats.push(`${s.cutscene.id}:${s.cutscene.at}`);
       store.advanceCutscene();
@@ -104,39 +103,47 @@ describe("the seam's pictures", () => {
   });
 });
 
-describe("from Act 1's boss's last reward to Act 2's office (rule 186)", () => {
-  it("plays the close, the closing, the heal, the act card and the opening, then the office: no fight before the pin", () => {
+describe("from Act 1's boss's last reward to Act 2's cold open (rule 186)", () => {
+  // BUILD-WORDS W3: the opening's last picture goes straight to the cold open's fight, its name over the first frame;
+  // there is no office on day 1 (WORDS rule 8: its one choice was the cold open) and no call.
+  it("plays the close, the closing, the heal, the act card and the opening, then the cold open's fight with its name", async () => {
+    await assets();
     const { store } = storeAt(bossReward());
     answerReward(store);
     const s = store.getSnapshot();
     expect(s.obs!.run).toMatchObject({ act: 2, day: 1 });
     expect(s.obs!.screen.view).toBe("encounter");
     expect(s.screen).toBe("board");
-    expect(s.intro).toBeNull();
+    expect(s.caseName).toBeNull();
     const beats = pressThrough(store);
     expect(beats).toEqual(["close", "1-closing:0", "1-closing:1", "1-closing:2", "1-closing:3", "heal", "act", "2-opening:0", "2-opening:1", "2-opening:2"]);
-    const office = store.getSnapshot();
-    expect(office.seam?.phase).toBe("office");
-    expect(office.screen).toBe("board");
-    expect(office.hub).toEqual({ at: "office" });
-    // The act's call is the office's first passage, on its day 1.
-    expect(office.told?.office[0]?.leads).toEqual([]);
+    const fight = store.getSnapshot();
+    expect(fight.seam).toBeNull();
+    expect(fight.screen).toBe("encounter");
+    const coldOpen = (fight.obs!.screen as { case: { name: string } }).case.name;
+    expect(fight.caseName?.name).toBe(coldOpen);
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(0);
+    expect(tagsWith(markup, { "data-case-name": coldOpen.replace(/'/g, "&#x27;") })).toHaveLength(1);
+    // No call in the office's telling on day 1, and nothing on a page.
+    expect(fight.told?.office).toEqual([]);
   });
 
-  it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its name and no line", () => {
+  it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its number and no name", () => {
     const { store } = storeAt(bossReward(30));
     answerReward(store);
     const plan = store.getSnapshot().seam!.plan;
     // 30 + 5 as the case closed (rule 96); all of the 35 missing between the acts (Regular).
     expect(plan.heal).toEqual({ from: 35, to: 70, max: 70 });
-    expect([plan.act, plan.name]).toEqual([2, "Black Water"]);
+    expect(plan.act).toBe(2);
     expect(plan.closing?.panels.map((p) => p.panel)).toEqual(["panel.a1.book", "panel.a1.pages", "panel.a1.lighter", "panel.a1.hill"]);
     expect(plan.opening?.panels.map((p) => p.panel)).toEqual(["panel.a2.home", "panel.a2.office", "panel.a2.pithead"]);
     while (store.getSnapshot().seam!.phase !== "act") {
       if (store.getSnapshot().cutscene !== null) store.advanceCutscene(true);
       else store.advanceSeam();
     }
-    expect(store.getSnapshot().actCard).toEqual({ act: 2, name: "Black Water" });
+    expect(store.getSnapshot().actCard).toEqual({ act: 2 });
   });
 
   it("ends a cutscene on Esc, any picture: the next beat comes", () => {
@@ -150,44 +157,7 @@ describe("from Act 1's boss's last reward to Act 2's office (rule 186)", () => {
     expect(store.getSnapshot().seam?.phase).toBe("heal");
   });
 
-  it("holds the office's map shut on day 1, and following the pin shows the cold open's card with no call on it, then the fight", async () => {
-    await assets();
-    const { store, clock } = storeAt(bossReward());
-    answerReward(store);
-    pressThrough(store);
-    store.goHub({ at: "map" });
-    expect(store.getSnapshot().hub).toEqual({ at: "office" });
-    const markup = render(store);
-    expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
-    // Rule 107: the cold open first, on the cot, the lamp, the map and the door. Regression (Her Mark 4a's look,
-    // finding 7): they gave rule 109's day-off reason, which the map and the door are not.
-    for (const thing of ["cot", "lamp_books", "wall_map", "door"]) {
-      const tags = tagsWith(markup, { "data-thing": thing, "data-closed": "true" });
-      expect(tags, thing).toHaveLength(1);
-      expect(tags[0], thing).toContain(COLD_OPEN_FIRST.replace(/'/g, "&#x27;"));
-      expect(tags[0], thing).not.toContain("No day off");
-    }
-    store.goHub({ at: "file" });
-    const file = render(store);
-    expect(tagsWith(file, { "data-control": "follow-cold-open" })).toHaveLength(1);
-    // Regression (Her Mark 4a's look, finding 12): the card held its name and FOLLOW alone; it shows its facts.
-    const coldCard = file.slice(file.indexOf("data-cold-open="));
-    expect(coldCard.slice(0, coldCard.indexOf("</article>"))).toMatch(/data-hint="(boot|lens|lips|key|book)"[^]*data-lead-days="1"/);
-    expect(tagsWith(file, { "data-cold-open": store.getSnapshot().obs!.screen.view === "encounter" ? (store.getSnapshot().obs!.screen as { case: { id: string } }).case.id : "" })).toHaveLength(1);
-    store.setSettings({ speed: "normal" });
-    store.followColdOpen();
-    const after = store.getSnapshot();
-    expect(after.seam).toBeNull();
-    expect(after.screen).toBe("intro");
-    expect(after.intro).toMatchObject({ day: 1 });
-    const card = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CaseCard, { intro: after.intro! })));
-    expect(tagsWith(card, { "data-call": "true" })).toHaveLength(0);
-    clock.advance(10_000);
-    expect(store.getSnapshot().screen).toBe("encounter");
-  });
-
-  it("follows the pin when an action is sent through the page's hooks during the seam", () => {
+  it("ends the seam on the fight when an action is sent through the page's hooks during it", () => {
     const { store } = storeAt(bossReward());
     answerReward(store);
     const end = store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn");
@@ -197,13 +167,15 @@ describe("from Act 1's boss's last reward to Act 2's office (rule 186)", () => {
   });
 });
 
-describe("from Act 2's boss to Act 3's office", () => {
-  it("plays Act 2's closing with the Ledger, the heal, THE LONG NIGHT and Act 3's opening with the clerk", () => {
+describe("from Act 2's boss to Act 3's cold open", () => {
+  it("plays Act 2's closing with the Ledger, the heal, ACT THREE and Act 3's opening with the clerk, then the Ball", () => {
     const { store } = storeAt(bossReward(40, 3));
     answerReward(store);
     expect(store.getSnapshot().obs!.run).toMatchObject({ act: 3, day: 1 });
+    expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, heal: { from: 45, to: 70 } });
     expect(pressThrough(store)).toEqual(["close", "2-closing:0", "2-closing:1", "2-closing:2", "heal", "act", "3-opening:0", "3-opening:1", "3-opening:2", "3-opening:3"]);
-    expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, name: "The Long Night", heal: { from: 45, to: 70 } });
+    expect(store.getSnapshot().seam).toBeNull();
+    expect(store.getSnapshot().caseName?.name).toBe((store.getSnapshot().obs!.screen as { case: { name: string } }).case.name);
   });
 });
 
@@ -216,7 +188,7 @@ describe("the notebook's Scenes and a save on day 1", () => {
       ["1-closing", 4],
       ["2-opening", 3],
     ]);
-    store.followColdOpen();
+    pressThrough(store);
     store.replayCutscene("1-closing");
     expect(store.getSnapshot().cutscene).toMatchObject({ id: "1-closing", at: 0 });
     for (let i = 0; i < 4; i++) store.advanceCutscene();
@@ -224,7 +196,7 @@ describe("the notebook's Scenes and a save on day 1", () => {
     expect(store.getSnapshot().seam).toBeNull();
   });
 
-  it("opens a run saved on Act 2's day 1 before its first action on Act 2's office, and one saved after it on the fight", () => {
+  it("opens a run saved on Act 2's day 1, before its first action or after it, on the fight; before it, with its name", () => {
     const { store } = storeAt(bossReward());
     answerReward(store);
     const state = actTwo();
@@ -234,8 +206,9 @@ describe("the notebook's Scenes and a save on day 1", () => {
     writeSave(slot, envelopeOf(noir, state, journal, NEW_CLIENT_PROFILE, null));
     const resumed = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
     expect(resumed.continueRun()).toBe(true);
-    expect(resumed.getSnapshot().seam?.phase).toBe("office");
-    expect(resumed.getSnapshot().screen).toBe("board");
+    expect(resumed.getSnapshot().seam).toBeNull();
+    expect(resumed.getSnapshot().screen).toBe("encounter");
+    expect(resumed.getSnapshot().caseName).not.toBeNull();
     // An action taken in Act 2: the save opens on the fight.
     const end = resumed.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn")!;
     resumed.setSettings({ speed: "instant" });
@@ -243,13 +216,13 @@ describe("the notebook's Scenes and a save on day 1", () => {
     const again = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
     expect(again.continueRun()).toBe(true);
     expect(again.getSnapshot().seam).toBeNull();
+    expect(again.getSnapshot().caseName).toBeNull();
   });
 
-  it("tells the act's call in its office from a save of its day 1 with no journal (a frame's)", () => {
+  it("tells nothing for an act's day 1 from a save with no journal (a frame's): no call, no office", () => {
     const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
     store.load(saveSession(noir, actTwo()));
-    store.showSeam({ phase: "office" });
-    expect(store.getSnapshot().told?.office.map((p) => [p.speaker, p.leads])).toEqual([["phone", []]]);
+    expect(store.getSnapshot().told).toBeNull();
   });
 
   // Regression (Her Mark 4a, the integrator): the act card a seam's act beat put up stood over every save loaded after it
@@ -258,7 +231,7 @@ describe("the notebook's Scenes and a save on day 1", () => {
     const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
     store.load(saveSession(noir, actTwo()));
     store.showSeam({ phase: "act" });
-    expect(store.getSnapshot().actCard).toEqual({ act: 2, name: "Black Water" });
+    expect(store.getSnapshot().actCard).toEqual({ act: 2 });
     store.load(saveSession(noir, bossReward()));
     expect(store.getSnapshot().actCard).toBeNull();
     expect(store.getSnapshot().seam).toBeNull();
@@ -273,7 +246,7 @@ describe("the notebook's Scenes and a save on day 1", () => {
     expect(resumed.getSnapshot().actCard).not.toBeNull();
     resumed.toTitle();
     expect(resumed.continueRun()).toBe(true);
-    expect(resumed.getSnapshot().seam?.phase).toBe("office");
+    expect(resumed.getSnapshot().seam).toBeNull();
     expect(resumed.getSnapshot().actCard).toBeNull();
   });
 

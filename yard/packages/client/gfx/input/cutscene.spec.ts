@@ -6,6 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
+import { loadFrame } from "./frames.ts";
 
 type Y = { observation(): { legal: { key: string; action: { t: string } }[] }; act(k: string): Promise<unknown>; contrast(png: string): Promise<readonly string[]>; place(t: readonly string[]): Promise<void>; settled(): Promise<void> };
 
@@ -95,10 +96,12 @@ test("a press goes to the next picture, Esc ends the cutscene, and the notebook 
   await page.keyboard.press("Escape");
   await expect(scene).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-seam", "heal");
-  // Through the act card and the opening to the office.
-  for (let i = 0; i < 10 && (await page.locator("body").getAttribute("data-seam")) !== "office"; i++) await page.keyboard.press("Escape");
-  await expect(page.locator("body")).toHaveAttribute("data-seam", "office");
-  await page.keyboard.press("Escape");
+  // Through the act card and the opening to the cold open's fight: no office on an act's day 1 (BUILD-WORDS W3).
+  for (let i = 0; i < 10 && (await page.locator("body").getAttribute("data-seam")) !== null; i++) await page.keyboard.press("Escape");
+  await expect.poll(() => page.locator("body").getAttribute("data-seam")).toBeNull();
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
+  // The notebook plays a scene again from the office's case file, Act 2's first office on.
+  await loadFrame(page, ["screen:office", "act:2"]);
   await page.keyboard.press("f");
   const scenes = page.locator("[data-region=scenes] [data-scene]");
   await expect(scenes).toHaveCount(2);

@@ -11,7 +11,7 @@
 import type { Action, ActNo, EndingPanel, Game, GameState, LeadId, LogEntry, Observation } from "../../packages/core/src/index.ts";
 import { NEW_PROFILE, cloneState, seed, createLog, encSim, finishEncounter, legalActions, newRun, observe, step } from "../../packages/core/src/index.ts";
 import type { Arrival, Did, Story, Told } from "../../packages/content-noir/src/index.ts";
-import { DISTRICT_IDS, arrivalsOf, leadHooks, noirCity, openingFor, tell } from "../../packages/content-noir/src/index.ts";
+import { DISTRICT_IDS, arrivalsOf, leadHooks, noirCity, tell } from "../../packages/content-noir/src/index.ts";
 import { readFileSync } from "node:fs";
 import type { Pictures } from "./pictures.ts";
 import type { Kind, Row } from "./rows.ts";
@@ -185,8 +185,10 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   if (firstEnc === null) throw new Error("route: the run does not open on its cold open");
   const coldOpen = content.cases[firstEnc.case.id]!;
   push({ title: "The first frame of the first case, frozen", what: `${pics.of(coldOpen.place.plate)}, held still and grey; a speech bubble over the person who speaks.`, words: coldOpen.opening === null ? [] : [story(coldOpen.opening.says, "case line", speakerOfLine(ctx, coldOpen.opening), `content.cases[${coldOpen.id}].opening.says`)] });
-  push({ title: "Black", what: "A black screen with one line in the middle.", words: [story(st.black, "black line", "Augie", "noirStory.black")] });
-  st.intro.forEach((p, i) => push({ title: `A painted panel (${i + 1} of ${st.intro.length})`, what: `${pics.of(p.panel)}; one line under it.`, words: [story(p.line, "intro panel", "Augie (narration)", `noirStory.intro[${i}].line`)] }));
+  // Black has no words since W3; the first panel's painting carries itself (the screens keep their numbers, as
+  // first-run.new.md keeps them).
+  push({ title: "Black", what: "A breath of black, with no words.", words: [] });
+  st.intro.forEach((p, i) => push({ title: `A painted panel (${i + 1} of ${st.intro.length})`, what: `${pics.of(p.panel)}${p.line === undefined ? "" : "; one line under it"}.`, words: p.line === undefined ? [] : [story(p.line, "intro panel", "Augie (narration)", `noirStory.intro[${i}].line`)] }));
   const actCard = (a: ActNo, line: string | null) => {
     const idx = content.acts.findIndex((x) => x.act === a);
     const def = content.acts[idx]!;
@@ -242,7 +244,7 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         push({
           title: "Study",
           what: "The desk under the lamp; the cards that can be upgraded, each with what upgrading changes struck through and highlighted.",
-          words: [ui(ctx, "run/Study.tsx", "STUDY"), ui(ctx, "run/hub/dayoff.tsx", "LOOKING"), ...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
+          words: [ui(ctx, "run/Study.tsx", "STUDY"), ...obs.screen.upgrades.flatMap((c) => cardWords(c)), ui(ctx, "run/hub/dayoff.tsx", "BACK"), ui(ctx, "run/Study.tsx", "DONE")],
         });
       // The owner's clock passed ten minutes on this Study's upgrades (r-a7cea61f: 9.8 minutes at its last).
       if (state.run.act === 1 && state.run.day === TEN_MINUTES_DAY && tenMinutes === -1) tenMinutes = screens.length - 1;
@@ -286,7 +288,6 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
         actCard(started.act, started.line);
         act1End = screens.length - 1;
       } else actCard(started.act, started.line);
-      pendingCall = told?.told.office.find((p) => p.leads.length === 0)?.lines ?? null;
     }
     if (r.state.screen.screen === "board" && told !== null) office(ctx, told.told, observe(game, r.state), push, once);
   }
@@ -299,9 +300,6 @@ export function firstRun(game: Game, st: Story, rows: readonly Row[], pics: Pict
   if (tenMinutes === -1 || act1End === -1) throw new Error("route: the run did not pass its marks");
   return { seed: SEED, difficulty: "hard", choices, screens, tenMinutes, act1: act1End };
 }
-
-/** The act's call, carried from the boss's step to the next act's first case card. */
-let pendingCall: readonly string[] | null = null;
 
 function flat(es: readonly LogEntry[]): { readonly e: string; readonly [k: string]: unknown }[] {
   const out: { readonly e: string; readonly [k: string]: unknown }[] = [];
@@ -376,8 +374,6 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
   const title = leadTitle ?? def.name;
   const under = leadTitle !== null && leadTitle.toLowerCase() !== def.name.toLowerCase() ? def.name : null;
   const boss = enc.enemies.find((e) => content.enemies[e.enemy]?.role === "boss") ?? null;
-  const call = firstOfRun ? (ctx.story.acts.find((a) => a.act === 1)?.call?.words ?? null) : day === 1 && act > 1 ? pendingCall : null;
-  const opening = openingFor(ctx.story, def.id, followed);
   // The census keys of this case's strings: its own first, then the enemy kinds', the story's and the plan's.
   const inCase = [`content.cases[${def.id}].`];
   const named = (text: string, kind: Kind) => name(text, kind, keyOf(ctx, text, [...inCase, "content.enemies["], act));
@@ -389,8 +385,6 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
       name(title, "case card", leadTitle !== null ? `content.leads[${followed}].title` : `content.cases[${def.id}].name`),
       ...(under !== null ? [name(under, "case card", `content.cases[${def.id}].name`)] : []),
       ...(boss !== null ? [named(boss.cast ?? boss.name, "enemy name")] : []),
-      ...(call ?? []).map((l, i) => story(l, "act call", speakerOfCall(ctx, act), firstOfRun ? `noirStory.acts[1].call.words[${i}]` : keyOf(ctx, l, ["noirStory.acts[", "noirStory."], act))),
-      ...opening.map((l) => story(l, "case opening", "Augie (narration)", keyOf(ctx, l, [`noirStory.cases[${def.id}].`]))),
     ],
   });
 
@@ -426,10 +420,6 @@ function fight(ctx: Ctx, state: GameState, push: Push, followed: LeadId | null, 
 
 const uniq = <T,>(xs: readonly T[]): T[] => [...new Set(xs)];
 
-function speakerOfCall(ctx: Ctx, act: ActNo): string {
-  const c = ctx.story.acts.find((a) => a.act === act)?.call;
-  return c === undefined ? "Augie (narration)" : speaker(ctx, c.channel);
-}
 
 /** The reward screen: what the case paid, as symbols, and each choice it offers. */
 function reward(ctx: Ctx, obs: Observation, push: Push, cardWords: (c: { card: string; name: string; type: string; text: string }) => Shown[]): void {
@@ -451,42 +441,37 @@ function closeAndHome(ctx: Ctx, told: Told, place: string | null, push: Push, ac
       words: [...sc.lines.map((l) => story(l, sc.where === "scene" ? "case close" : "office passage", "Augie (narration)", keyOf(ctx, l, TOLD, act))), ...(sc.under ?? []).map((l, i) => story(l, i === 0 ? "case close" : "channel passage", "Augie (narration)", keyOf(ctx, l, TOLD, act)))],
     });
   }
-  if (!actEnds) push({ title: "The walk home", what: "The city map, a dotted line from the case to the office.", words: [ui(ctx, "run/hub/Close.tsx", "OFFICE")] });
+  // A day off's close has no walk home after it (W4); the walk's boot sign has no word on it.
+  if (!actEnds) push({ title: "The walk home", what: "The city map, a dotted line from the case to the office's sign.", words: [] });
 }
 
 /** Where the story's told lines are kept (closes, days off, passages, calls), for finding a told line's census key. */
 const TOLD = ["noirStory.cases[", "noirStory.daysOff[", "noirStory.leads[", "noirStory.channels[", "noirStory.acts["] as const;
 
-/** The office: each passage a page, then the room at rest. */
+/**
+ * The office: each arrival (a picture in the room, with no words since W4) and the day's one line at the door's glass,
+ * each a screen of its own so the screens keep first-run.new.md's numbers; then the room at rest.
+ */
 function office(ctx: Ctx, told: Told, obs: Observation, push: Push, once: (id: string) => Shown[]): void {
   const act = obs.run.act as ActNo;
   for (const p of told.office) {
     const who = speaker(ctx, p.speaker);
     const beside = CHANNEL_THING[p.speaker] ?? `${inSentence(who)}'s face`;
-    push({ title: "The office: a passage", what: `Augie's office; a page rises from the notebook, ${beside} beside it.`, words: p.lines.map((l, i) => story(l, p.leads.length === 0 ? "act call" : i === 0 && p.lines.length > 1 ? "channel passage" : "channel passage", who, keyOf(ctx, l, TOLD, act))) });
+    push({ title: "The office: a passage", what: p.lines.length === 0 ? `Augie's office; the arrival is part of the room (${beside}), and a new pin on the wall map.` : `Augie's office; ${inSentence(who)} at the door's glass, the line beside the face.`, words: p.lines.map((l) => story(l, "office passage", who, keyOf(ctx, l, TOLD, act))) });
   }
   if (obs.screen.view !== "board") return;
-  const caption = obs.run.day === 2 ? (ctx.story.acts.find((a) => a.act === act)?.caption ?? null) : null;
   const onlyWalk = obs.legal.length === 1 && obs.legal[0]!.action.t === "walkBeat";
   const restOpen = obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest");
   const studyOpen = obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === "study");
   const city = noirCity.acts[act];
   push({
     title: `The office, day ${obs.run.day}`,
-    what: `${ctx.pics.of("office/base")}; in the window, ${ctx.pics.of(city.office.window)}; each thing that can be pressed has its name on a small plaque.`,
+    what: `${ctx.pics.of("office/base")}; in the window, ${ctx.pics.of(city.office.window)}; each thing names itself only under the pointer, and a day off shut today shows a padlock${restOpen || studyOpen ? "" : " on the cot and the desk lamp"}.`,
     words: [
       { text: `ACT ${act} ${ctx.game.content.acts.find((a) => a.act === act)!.name.toUpperCase()}`, kind: "label", cls: "screen", who: null },
       ...(obs.run.difficulty === "hard" ? [ui(ctx, "shared/ui/RunBar.tsx", "HARD")] : []),
-      ...(caption !== null ? [story(caption, "office caption", "Augie (narration)", `noirStory.acts[${act}].caption`)] : []),
-      ui(ctx, "run/hub/Office.tsx", "THE MAP"),
-      onlyWalk ? ui(ctx, "run/hub/Office.tsx", "WALK THE BEAT") : ui(ctx, "run/hub/Office.tsx", "GO OUT"),
-      ui(ctx, "run/hub/Office.tsx", "CALENDAR"),
-      { text: `${obs.run.day} OF 12`, kind: "label", cls: "screen", who: null },
-      ...(city.rest === "cot" ? [restOpen ? ui(ctx, "run/hub/Office.tsx", "REST") : ui(ctx, "run/hub/Office.tsx", "CLOSED")] : []),
-      ...(city.study === "desk" ? [studyOpen ? ui(ctx, "run/hub/Office.tsx", "STUDY") : ui(ctx, "run/hub/Office.tsx", "CLOSED")] : []),
-      ui(ctx, "run/hub/Office.tsx", "DECK"),
-      ui(ctx, "run/hub/Office.tsx", "NOTEBOOK"),
-      ui(ctx, "run/hub/Office.tsx", "CASE FILE"),
+      ...(onlyWalk ? [ui(ctx, "run/hub/Office.tsx", "GO OUT")] : []),
+      { text: `${obs.run.day}`, kind: "label", cls: "screen", who: null },
       ui(ctx, "run/hub/Office.tsx", "A. SLOANE"),
       ui(ctx, "run/hub/Office.tsx", "INQUIRIES"),
       ...once("office"),
