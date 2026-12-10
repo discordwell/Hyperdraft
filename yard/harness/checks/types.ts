@@ -52,6 +52,11 @@ export type Plan = {
   readonly hub?: readonly string[];
   readonly promises?: readonly string[];
   /**
+   * A card, relic or habit no player fires in whole runs, by id, with why (P6: a card is done when a player fires it in
+   * play): the fire census (`content.fire-census`) lists every other one as a fault.
+   */
+  readonly unfired?: Readonly<Record<string, string>>;
+  /**
    * The acts built by each phase's end, where the plan marks them (graph.ts `heldActs`): absent, the first act by the
    * join and every act by the integration. The whole-game test and the wiring check hold a stage to these acts.
    */
@@ -79,6 +84,14 @@ export type Check = {
   readonly plants: readonly PlantId[];
   /** The fewest things it must examine. Under it the verdict is `fail`, whatever it found. */
   readonly least?: (plan: Plan) => number;
+  /**
+   * What a stage it gates writes or declares for it to read, in a sentence a seat can act on: the brief's gate section
+   * prints it (brief/generate.ts). A gate whose input a stage must make (a file, a column, a field) and that does not say
+   * so in the brief fails a round before the seat learns it; one that asks nothing of a game lacking the thing (a map,
+   * a wiki) passes silently on a game that built it its own way. None for a check that reads only what the engine, the
+   * harness or the loops make. It states no number (a brief restates none).
+   */
+  readonly needs?: string;
   /**
    * The records it reads. When one is not the tree's and cannot be made for it, the check is not run: its verdict is
    * "nothing examined", which is the harness's to mend and never the stage's defect.

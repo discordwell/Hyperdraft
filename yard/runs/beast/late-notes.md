@@ -97,3 +97,74 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Until the harness gives every seat its own scratch folder: keep every scratch file in a folder of your seat's own named beast-T6-r<round>-<seat> (two games' outside-model drafts wrote the same codex-events, codex-last and codex-exit files in one folder; trust a 'finished' marker only with your own process id or thread). Run the gate's check with --runs set to that folder, so no verdict file is left in the lane. Start no process that outlives your seat. A treatment may be painted (the image tool, as the brief says: one batch at a time across all seats, at most 3 at once) or built from models with pnpm art:build (it spends nothing from the image plan; the second game's kept style is built); say which and why it suits a comedy set in a horror place.
 - mark: instruction, kept
 - placed: T6
+
+## LN17
+
+- at: 2026-12-10T11:47:55.907Z
+- by: owner
+- rule: The end-turn control is drawn as a video player's play button, and the screen makes like-and-subscribe jokes.
+- quote: You could make the next turn button look like a YouTube play, with references to like and subscribe.
+- mark: example, loose
+- placed: T6
+
+## LN18
+
+- at: 2026-12-10T11:47:55.907Z
+- by: owner
+- rule: The game's screen is framed as a video being watched, and the Beast is that video's host.
+- quote: You could make it look like a video and your protagonist is the beast of YouTube.
+- mark: example, loose
+- placed: T2
+
+## LN19
+
+- at: 2026-12-10T11:47:55.907Z
+- by: owner
+- rule: The eldritch horrors among the SCPs are scared of the Beast, and the game shows it in exchanges between them and him.
+- quote: I kind of like the idea of eldritch horrors that are SCPs being scared of MrBeast. / So if we can have some interaction there, it would be actually pretty funny.
+- mark: guideline, loose
+- placed: T2
+
+## LN20
+
+- at: 2026-12-10T11:48:05.289Z
+- by: owner
+- rule: Every iteration the owner made on an earlier game is carried by the harness into each new game, so a new game needs none of them said again.
+- quote: the point of this is both because I like the concept but mostly it's to test the harness. I want you to take all of the iterations that I've done on both this and her mark and use that because ultimately what I want to do is be able to one-shot these roguelikes.
+- mark: instruction, kept
+- placed: harness
+
+## LN21
+
+- at: 2026-12-10T11:48:05.289Z
+- by: owner
+- rule: The run is travelled on a map of the Site with branching paths.
+- quote: Also this one should have a more normal map where it has branching paths in some sort of map of an SCP facility.
+- mark: instruction, kept
+- placed: T2
+
+## LN22
+
+- at: 2026-12-10T11:48:05.289Z
+- by: owner
+- rule: On a map of branching paths the player sees the paths and the kind of every stop ahead (a fight, a harder fight, a shop and the rest) before choosing, so a route through the act can be planned.
+- quote: Remember the golden rule for branching paths is that you can see roughly what's ahead. You can see normal encounter, elite encounter, shop?, whatever your encounter types are. You can see that in advance and you can see the paths in advance so you can basically plot your way out through the act.
+- mark: philosophy, kept
+- placed: T6
+
+## LN23
+
+- at: 2026-12-10T11:48:05.880Z
+- by: owner
+- rule: The map of branching paths is drawn as an in-universe map of the Site, on which the player plots a course.
+- quote: I want you to add a little extra style. This should look like an in-universe map of the SCP facility that you're plotting your course out on.
+- mark: instruction, kept
+- placed: T6
+
+## LN24
+
+- at: 2026-12-10T11:48:16.338Z
+- by: maintainer
+- rule: On LN17 and LN18, within LN12 (1): the video dress is a made-up video site's own. No real site's name, logo, mark (no red rounded box with a white triangle), page layout or type is copied; a plain play triangle, a progress bar, a thumbs-up, a bell, a view count and the words 'like and subscribe' are anyone's. The frame is a joke the screen is in on, never a cost to reading the fight: every control still says what it does (the play button ends the turn and says so).
+- mark: instruction, kept
+- placed: T6,T2

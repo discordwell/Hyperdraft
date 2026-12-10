@@ -95,11 +95,15 @@ describe("intake's writes", () => {
   it("one word changes a reading, and a word that would break 1.5 is refused", () => {
     const { f, p } = places();
     const { row, before } = applyWord("L75 example", p, hoursLater(12), ["four-dollars"]);
-    expect(before).toBe("instruction, kept, game:four-dollars");
+    expect(before).toBe("instruction, kept, every-game");
     expect(row).toMatchObject({ mark: "example", binding: "loose", holder: { kind: "brief" } });
     expect(readIntakeLog(f.dir).at(-1)).toMatchObject({ kind: "word", rows: ["L75"], before });
     expect(applyWord("L126 kept", p, hoursLater(12), ["four-dollars"]).row.binding).toBe("kept");
-    expect(applyWord("L80 Four Dollars", p, hoursLater(12), ["four-dollars"]).row.scope).toBe("game:four-dollars");
+    // A game's name scopes a row to it only with the reason it is that game's alone (BRIEF 5.27).
+    expect(() => applyWord("L80 Four Dollars", p, hoursLater(12), ["four-dollars"])).toThrow(/say why it is that game's alone/);
+    expect(applyWord("L80 Four Dollars because its parity table is that game's own, because it read one game", p, hoursLater(12), ["four-dollars"]).row).toMatchObject({ scope: "game:four-dollars", alone: "its parity table is that game's own, because it read one game" });
+    expect(applyWord("L80 every game", p, hoursLater(12), ["four-dollars"]).row).not.toHaveProperty("alone");
+    expect(() => applyWord("L80 kept because it is", p, hoursLater(12), ["four-dollars"])).toThrow(/"because" gives the reason/);
     expect(() => applyWord("L72 kept", p, hoursLater(12), ["four-dollars"])).toThrow(/an example is loose/);
     expect(() => applyWord("L124 Four Dollars", p, hoursLater(12), ["four-dollars"])).toThrow(/every game/);
     expect(() => applyWord("L19 shiny", p, hoursLater(12), ["four-dollars"])).toThrow(/is not a mark/);
@@ -129,7 +133,7 @@ describe("`yard note apply` with the session's own reading", () => {
     expect(out.join("\n")).toContain("Read as:\n  No timer: nothing counts down.");
     // A row waiting on a check waits on the harness, which intake asks; never on the game's stage, which writes none
     // (T1-census-holders, 2026-12-10).
-    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · Probe · gate content.no-clock (pending harness)`);
+    expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · every game · gate content.no-clock (pending harness)`);
     expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
     const asks = readFileSync(join(f.dir, "asks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string; to: string; what: string });
     expect(asks.map((a) => [a.id, a.to])).toEqual([[`${LN(1)}-holder`, "harness"], [`${LN(3)}-holder`, "harness"]]);
@@ -195,9 +199,11 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
       return text.slice(a, text.indexOf("\n## ", a + 3));
     };
     const g4 = [...brief("G4").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    expect(g4.sort()).toEqual(["L61", "P17", "P7"]);
+    // P7 is head.md's Defects line, in every brief, and no longer carried twice (HN, 2026-12-10); LN23, the third game's
+    // map of the Site, is in no brief of the first game's.
+    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L61", "P17"]);
     const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    expect(w1.sort()).toEqual(["B5.14-tone", "P17", "P7"]);
+    expect(w1.sort()).toEqual(["B5.14-tone", "B5.26-licence", "P17"]);
   });
 
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {

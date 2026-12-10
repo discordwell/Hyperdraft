@@ -79,25 +79,25 @@
       }
     },
     "T2": {
-      "status": "done",
-      "round": 3,
+      "status": "running",
+      "round": 4,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (18.2 s): Test Files 1 failed | 5 passed (6); Tests 1 failed | 73 passed (74) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T2.pnpm-game.log))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several"
       ],
-      "run": "wf_a26f57f4-51a",
-      "started": "2026-12-10T09:39:22.474Z",
-      "progress": "2026-12-10T09:54:25.307Z",
-      "merged": "5bc7e168dbd5aa2836c403dc5e4ad0903eeaf21e",
-      "outcome": "passed",
+      "run": "wf_9d1bc115-f13",
+      "started": "2026-12-10T13:43:56.195Z",
+      "progress": "2026-12-10T13:43:56.195Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T07:45:01.675Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -117,24 +117,24 @@
       }
     },
     "T6": {
-      "status": "running",
-      "round": 1,
+      "status": "pending",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "again",
+      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
       "work": [
         "several",
         "job"
       ],
-      "run": "wf_df96b946-fe2",
-      "started": "2026-12-10T10:30:57.461Z",
-      "progress": "2026-12-10T10:30:57.461Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T13:43:32.076Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -172,7 +172,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": "needs T2, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1275,5 +1275,29 @@
   "halt": null,
   "messages": [],
   "outbox": [],
-  "finished": null
+  "finished": null,
+  "sentBack": [
+    {
+      "id": "T2",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "again",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "running",
+      "keys": [
+        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
+      ]
+    }
+  ]
 }

@@ -242,6 +242,7 @@ months earlier.
 | P16 | 05-02 S | "deploy multiple agents, one for each cycle" | Same-template work is fanned out. | default | L48, L139. |
 | P17 | 05-02 S | "you really want to schedule but I'm not feeling it" | No offers of follow-up automation at the end of a reply. | default | Reports end with what was done and what is open. |
 | P18 | global rules | Agents die in network outages. | Every workflow script uses the standard prefix and `step()`. Dead agents are revived from their transcripts, never restarted fresh. | default | Harness scripts are generated with the prefix. A stage with no result stops its unit. |
+| P19 | S (deck_design_pinnacles) | An over-strong card was answered by fewer copies of it. "nerf the CARDS, not the deck composition" | An over-strong card is changed itself, never kept in check by fewer offers or a copy limit. | constraint | Tuning briefs (A6, F3) carry it; added 2026-12-10 by the audit of what a new game is told (HN). |
 
 ### Open points in the record
 
