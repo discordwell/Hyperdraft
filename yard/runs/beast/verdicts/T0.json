@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T0"
   },
-  "at": "2026-12-10T03:06:50.644Z",
+  "at": "2026-12-10T03:06:56.529Z",
   "machine": {
     "mechanicsHash": "aaee1bafa0ae3043",
     "contentHash": "1d26f8d31dd0692f",
-    "commit": "ab537f15e67a+dirty",
-    "load": 18.64
+    "commit": "61ce7382b3f3+dirty",
+    "load": 18.34
   },
   "plan": {
     "source": "counts derived from the content (games/beast/bible/plan.ts does not exist)",
@@ -24,8 +24,27 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "aaee1bafa0ae3043",
+        "contentHash": "1d26f8d31dd0692f",
+        "commit": "61ce7382b3f3+dirty",
+        "load": 18.34
+      },
+      "evidence": "judged by the session, by hand: T0's result: the selftest passed at data level; the scaffold's pack compiles (tsc -p games/beast: no errors), plays in the text game (seed 1 won after 105 commands) and passes pnpm game --game beast (ok in 131.6 s); the disk plan needs 18.6 GiB of 66.9 free; the test picture art-runs/yard-beast/lfs-test.png was staged as an LFS pointer (size 70); the owner's message was read into six rows against the every-game rows with no conflict."
+    }
+  ],
   "refused": [],
   "blocking": []
 }
