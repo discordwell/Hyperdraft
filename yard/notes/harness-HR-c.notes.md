@@ -45,3 +45,13 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
   example in packages/core/test/scry.test.ts (the owner's own "scry 3, keep two, scry 3 again shows five cards"), by
   `pnpm yard note --bind`. Their checks (engine.one-panel-choice, engine.scry-property) would read core behaviour that is
   the same for every game, which the core's tests already hold in every `pnpm game`.
+- Item 6: `yard note` has no default `--by` (it was "owner"): a note with none is refused and printed back whole with
+  `--by maintainer` (harness/cmd/note.ts byRefusal). `yard back` on no note of the owner's names his notes placed at the
+  stages it was asked to move, with the command, or intake when none (harness/cmd/back.ts notHisWords). go.ts's printed
+  note line says `--by owner`. Tests red at the base, green after: bind.test.ts, back.test.ts. Callers in tests given
+  `--by` (late-notes, runner, lanes-run, filed-twice). Found on the way: bindRow left a told row's carry entry when it
+  was bound to a default (L141, L142 above), which apply.test's stage binding refuses; it drops it now (test in
+  bind.test.ts). On a scratch copy of the beast's run: both refusals read as meant.
+- The beast's late notes (trunk, read only) hold HP's two maintainer's steps (T3 hard rooms, T7 scenes' readings) as
+  "by: owner": for the report, not mine to change.
+- Text digest at the head of item 5: the same text (digest exit 0). Trace gate running in the background.

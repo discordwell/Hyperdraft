@@ -411,6 +411,10 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
     // A row rebound with no stages named keeps the stages it is carried to (an every-game row has no note to place it).
     carry = carryOf(row, input.carry, readCarry(p.carry), note?.placed ?? null);
     writeCarry({ [row.id]: carry }, p.carry);
+  } else if (row.holder.kind !== "check" && readCarry(p.carry)[row.id] !== undefined) {
+    // A told row bound to a default, an edge or a stop part is held wherever a brief would tell it: its line is dropped
+    // (a check's row keeps it where its check does not run). HR-C: L141 and L142, bound to the core's scry, kept theirs.
+    writeCarry({ [row.id]: null }, p.carry);
   }
   if (!same) {
     writeLedger(p.ledger, next);

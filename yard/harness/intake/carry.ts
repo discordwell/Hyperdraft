@@ -55,10 +55,13 @@ export function lineOf(r: LedgerRow): string | null {
 /** Whether a row is held by a brief line, bound or pending, or told by one while it waits. */
 export const briefHeld = (r: LedgerRow): boolean => lineOf(r) !== null;
 
-/** Adds or replaces entries, written whole and renamed into place. */
-export function writeCarry(entries: Carry, file = CARRY): void {
+/** Adds or replaces entries, and removes those given as null, written whole and renamed into place. */
+export function writeCarry(entries: Readonly<Record<string, Carry[string] | null>>, file = CARRY): void {
   const raw: Record<string, unknown> = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {};
-  for (const [id, v] of Object.entries(entries)) raw[id] = v;
+  for (const [id, v] of Object.entries(entries)) {
+    if (v === null) delete raw[id];
+    else raw[id] = v;
+  }
   const text = `{\n${Object.entries(raw).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v).replace(/","/g, '", "')}`).join(",\n")}\n}\n`;
   writeFileSync(`${file}.tmp`, text);
   renameSync(`${file}.tmp`, file);

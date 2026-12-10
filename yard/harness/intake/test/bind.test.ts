@@ -196,6 +196,35 @@ describe("`yard note`", () => {
     expect(rows(p.ledger).find((r) => r.id === "LN90-new")?.holder).toEqual({ kind: "check", id: "research.new-one" });
   });
 
+  // The last merges (harness unit HR-C): harness-HP.md's command list wrote two maintainer's steps for the beast's T3 and
+  // T7 as `pnpm yard note --game beast --placed T3 "..."`, and `--by` defaulted to the owner, so the run's late notes
+  // hold them as his words. There is no default now: a note with no --by is refused, and its command printed whole.
+  it("refuses a note that does not say whose it is, printing its command whole, and writes nothing", async () => {
+    const { f, p } = run();
+    const args = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry-file", p.carry, "--now", hoursLater(5), "--placed", "T3", "Record the scenes' readings before T7's gate."];
+    const refused = await call(args);
+    expect(refused.code).toBe(2);
+    expect(refused.out).toMatch(/^yard note: say whose note this is with --by: --by maintainer for yours .* There is no default: it was the owner, .*; nothing was written$/);
+    expect(refused.out).toContain(`Yours, made whole: pnpm yard note --game probe --by maintainer --runs ${f.runs} --ledger ${p.ledger} --carry-file ${p.carry} --now ${hoursLater(5)} --placed T3 "Record the scenes' readings before T7's gate."`);
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
+    const whole = await call([...args.slice(0, 2), "--by", "maintainer", ...args.slice(2)]);
+    expect(whole.code).toBe(0);
+    expect(readLateNotes(f.dir).map((n) => [n.id, n.by])).toEqual([["LN90", "maintainer"], ["LN91", "maintainer"]]);
+  });
+
+  // Harness unit HR-C: L141 and L142, told at A1 while they waited, were bound to the core's scry, and their carry
+  // entries stayed, which the stage binding of brief lines refuses. A told row bound to a default drops its entry.
+  it("drops the carry entry of a told row bound to a default, and keeps a check's", () => {
+    const { p } = run();
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(3), held: parseHeld("pending:harness | then:check:advisory:content.x-census | told:Every fight ends in a cage."), carry: ["A1"], rule: "The goal is to cage, not to kill.", alone: "the probe's premise" }, p, registry);
+    expect(readCarry(p.carry)["LN90-cage"]).toEqual(["A1"]);
+    bindRow({ id: "LN90-cage", game: "probe", at: hoursLater(4), held: parseHeld("default:packages/core/src/engine/scry.ts | example:a cage closes") }, p, registry);
+    expect(readCarry(p.carry)["LN90-cage"]).toBeUndefined();
+    bindRow({ id: "LN90-names", game: "probe", at: hoursLater(3), held: parseHeld("pending:harness | then:check:gate:research.names | told:No borrowed names."), carry: ["T2"], rule: "Its words name nothing another work owns.", alone: "the probe's list" }, p, registry);
+    bindRow({ id: "LN90-names", game: "probe", at: hoursLater(4), held: parseHeld("check:research.names") }, p, registry);
+    expect(readCarry(p.carry)["LN90-names"]).toEqual(["T2"]);
+  });
+
   it("keeps a rebound brief line's stages when none are named", () => {
     const { p } = run();
     const held = parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis");
