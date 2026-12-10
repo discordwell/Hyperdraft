@@ -1,0 +1,6 @@
+size plate
+camera px 17 turn 3 pitch 10 ss 1
+origin 0.5 0.63
+sky #7383ac #c7cfde horizon 0.54
+point -23 3 -5 #e8eef9 55 strength 0.40
+object ../props/cell.vox pose bare

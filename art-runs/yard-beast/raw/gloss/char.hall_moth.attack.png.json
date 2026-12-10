@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.hall_moth.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: diving toward screen-left, wings swept back, all six legs thrown forward to grab, antennae flat; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: a hall moth, a moth as big as a dog. A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae. Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.hall_moth.idle.png",
+   "sha256": "9c9fd052e1ab3e7c80b36ceed100a8550b4516ad77ced2c431959ad3cc33162b"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "f2cb89ad6473f3964a3487e7ba6650750c2e1abcbdf36521eb806d072d461fe6",
+ "generation_id": "be899ce9-7253-4223-839c-5461669fa341",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-29-53-01a25fb7-87c8-7b61-813d-2e3567d2a09c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fb7-87c8-7b61-813d-2e3567d2a09c/exec-d62c770e-926b-4b68-a847-700e48f6c299.png",
+ "wall_seconds": 57.7,
+ "tool_seconds": 31.6
+}

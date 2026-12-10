@@ -1,0 +1,76 @@
+model Beast
+use palette
+# Round body, an overhanging fringe, two tiny eyes and one grin. No neck.
+part body
+ball -2 17 0 12 12 9 suit
+ball -6 23 0 10 11 8 green
+box 6 11 -6 2 13 12 seam
+box 6 17 4 3 6 4 ink
+box 8 18 5 1 4 3 ink
+part head parent body pivot 0 25 0
+ball 1 28 0 13 11 11 fur
+ball -6 34 1 8 8 9 tuft
+ball -11 28 8 4 7 4 green
+ball -4 29 9 5 7 4 fur
+ball 4 35 6 7 6 7 tuft
+ball 12 34 3 4 4 7 tuft
+ball 11 30 5 2 3 2 ink
+ball 13 30 5 1 1 1 white
+ball 12 30 -4 2 3 2 ink
+ball 14 30 -4 1 1 1 white
+ball 11 25 1 4 3 7 deep
+ball 14 26 1 2 2 6 white
+box 14 24 -3 1 2 9 white
+box 14 24 1 2 2 1 deep
+box 14 24 5 2 2 1 deep
+box -6 33 10 8 1 2 chalk
+part leg pivot -1 12 5
+ball -2 7 5 5 8 5 suit
+ball 0 2 5 7 3 5 green
+ball 4 2 5 4 2 5 hand
+part otherLeg like leg mirror
+part arm parent body pivot -4 24 8
+ball -6 19 10 5 9 5 green
+ball -6 16 11 5 7 5 tuft
+ball -5 10 12 5 5 5 hand
+ball -4 7 13 4 2 4 chalk
+part otherArm like arm mirror
+  paint -9 5 -17 12 5 10 hand
+part tag parent arm hidden loose
+box -3 4 14 2 6 3 chalk
+pose idle
+  arm rz 3
+  otherArm rz -5
+pose attack
+  body dx 4 dy -3 rz -12
+  arm rz 58
+  otherArm rz 35
+  head rz 12
+  leg rz 13
+  otherLeg rz -18
+  tag show
+pose contact from attack
+  body dx 8
+  arm rz 83
+  otherArm rz 57
+pose hit
+  body dx -4 rz 15
+  head rz 13
+  arm rz -25
+  otherArm rz 65
+  leg rz 15
+pose recover
+  body dy -2
+  arm rz 16
+  head rz -5
+pose intro
+  body dy -5
+  head rz 35
+  arm rz 57
+  leg rz 43
+  otherLeg rz 48
+pose defeat
+  body dy -5 rz -5
+  head rz -15
+  arm rz 26
+  leg rz 33

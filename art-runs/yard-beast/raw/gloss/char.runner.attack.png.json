@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.runner.attack.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: lashing out in panic toward screen-left, one thick stubby arm swung hard and far forward, every eye squeezed shut, the whole heap lurching forward after it; facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the Thing from the Bottom, the biggest and oldest thing in the site, a heap of hide and eyes. A huge, low, wide heap of thick loose hide, much wider than it is tall, like an enormous sack that has been dropped, with no head, no neck, no jaws, no teeth, no scales, no claws and no tail. Far too many big round eyes, more than a dozen, of different sizes, are open all over the front of the heap. Two short, thick, trunk-like folds of hide reach out from its sides like stubby arms. It moves by squeezing along on its flat underside. It is read by its silhouette: a low wide heap, many eyes, two stubby arms. Its hide is a heavy pale grey with a faint cool sage-green cast, in thick loose folds, paler grey-green underneath. Every one of its many eyes is big and round and white, with a wide iris of bright, strong pool-tile cyan round a small deep-green pupil, each eye in a heavy lid of the same grey hide. It is an old, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.runner.idle.png",
+   "sha256": "f848107a8bf58373cfc1452d47d5f959a40c0c53e2ca40c25b4c1711b8535a36"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "509aa238bab3e35925855759d5b0f9b9336da7d8beecff5b395c5a41c8769f98",
+ "generation_id": "ea4b4afc-4181-48d1-b76b-a47ce4ee5269",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-59-38-01a260ae-7f07-78f3-a82b-310ea34d2a73.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a260ae-7f07-78f3-a82b-310ea34d2a73/exec-4e94e0bd-107f-4583-90e6-bb7100e12a50.png",
+ "wall_seconds": 59.0,
+ "tool_seconds": 30.3
+}

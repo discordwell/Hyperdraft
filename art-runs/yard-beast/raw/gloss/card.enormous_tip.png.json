@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/card.enormous_tip.png",
+ "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: in a filing room under flat, shadowless white strip lights, the Beast, grinning, holds out an enormous hot magenta pink prize rosette to a small frightened clerk in a grey cardigan who peers out of an open filing-cabinet drawer. Cream walls, a grey-blue carpet, sage-green filing cabinets, loose paper everywhere.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.player.png",
+   "sha256": "05855b76876fa6f6ceb9721654fd637507a333b7b7ef61d8e74be0693bddf679"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "90fbbfcf253fa4a6cc8372dc42f2d3e4bdd30777872c3f33a0e6a105a1b50970",
+ "generation_id": "a2eaacfb-c2bc-463d-9cb0-994b10919f9c",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-32-49-01a25fba-38bb-7f81-9549-03a991f2cb19.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fba-38bb-7f81-9549-03a991f2cb19/exec-971ab6bd-53b7-415b-a3f3-c3f6b1365d39.png",
+ "wall_seconds": 41.8,
+ "tool_seconds": 22.8
+}
