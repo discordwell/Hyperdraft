@@ -1,0 +1,21 @@
+turn 1: health 70, hand: Found You!, Last to Leave, Surprise!, Put Up Bars, Lean on It
+  pen: bars 0, days 0, pot 0, in it: nobody
+  eyes 1 (keter): loose, fright 0/34, strain 21, intends (10, 1); moth 2 (safe): loose, fright 0/10, strain 7, intends (5, 1)
+  plays: Found You! on moth 2, Last to Leave, Lean on It, Surprise! on eyes 1, Put Up Bars; keeps: nothing
+  ends the turn on 'hold'. Bolting in: ['moth']. The pen then holds ['moth'], needing 7 bars; it has 18. Days 0, pot 0, Hype 0
+turn 2: health 65, hand: Surprise!, Duck, Put Up Bars, Surprise!, Steel Bars
+  pen: bars 17, days 1, pot 0, in it: ['moth']
+  eyes 1 (keter): loose, fright 10/34, strain 21, intends (6, 1); moth 2 (safe): pen, fright 16/10, strain 7, intends (7, 1)
+  plays: Surprise! on eyes 1, Surprise! on eyes 1, Steel Bars, Duck, Put Up Bars; keeps: nothing
+  ends the turn on 'shut'. Bolting in: none. The pen then holds ['moth'], needing 7 bars; it has 36. Days 1, pot 0, Hype 0
+turn 3: health 65, hand: Surprise!, Lean on It, Hello, Everybody!, Put Up Bars, Last to Leave
+  pen: bars 0, days 1, pot 0, in it: nobody
+  eyes 1 (keter): loose, fright 25/34, strain 21, intends (14, 1)
+  plays: Lean on It, Surprise! on eyes 1, Put Up Bars; keeps: Hello, Everybody!, Last to Leave
+  ends the turn on 'hold'. Bolting in: none. The pen then holds nobody, needing 0 bars; it has 8. Days 1, pot 0, Hype 0
+turn 4: health 60, hand: Found You!, Surprise!, Steel Bars, Surprise!, Put Up Bars
+  pen: bars 8, days 1, pot 0, in it: nobody
+  eyes 1 (keter): loose, fright 32/34, strain 21, intends (10, 1)
+  plays: Steel Bars; keeps: Found You!, Surprise!, Surprise!, Put Up Bars
+  ends the turn on 'shut'. Bolting in: ['eyes']. The pen then holds ['eyes'], needing 21 bars; it has 21. Days 1, pot 0, Hype 0
+  => win on turn 4, health 60 of 70; haul 2

@@ -1,0 +1,19 @@
+{'variant': 'given', 'echo': 'press', 'safe_free': False, 'mega_any': False, 'calm': True, 'pool': 'dev', 'seeds': 40}
+ pop routes : the long room (the measure's shape, `routes.stress` and `routes.windows` read from targets.ts): ['moth', 'hands', 'guard', 'chair'] kept full, at 10.0x nerve (strain as written), the Beast at 10.0x health, 9 turns, the search player. Base: the starter, 40 runs. Alone (scalers + plain cards), partners, and the partners without the scalers: 40 runs each; random: 8 decks of 4 cards drawn from the whole pool but the scalers (a partner can be drawn), 5 runs each. Growth: work (Fright landed under a nerve, the pot's share as a thing bolts, and strain shut in) a turn over the late window against the base's over the early window; 90% intervals by resampling runs
+line 2.5 base {'early': 30.1, 'late': 29.8, 'growth': 0.99, 'growth_90': [0.96, 1.01]}
+pot   alone     runs 40 growth 1.02 [1.0, 1.04] early 31.1 late 30.8 bursts/run 0.0 reads {'Raise the Stakes': (216, 0, 0), "You Haven't Heard the Prize!": (107, 0, 0)}
+pot   partners  runs 40 growth 9.12 [8.05, 10.01] early 34.2 late 274.4 bursts/run 2.38 reads {'Raise the Stakes': (169, 35.9, 90), "You Haven't Heard the Prize!": (100, 70.3, 180)}
+pot   no_scaler runs 40 growth 1.08 [1.03, 1.13] early 27.7 late 32.5 bursts/run 0.0 reads {'Raise the Stakes': (0, None, None), "You Haven't Heard the Prize!": (0, None, None)}
+pot   random    runs 40 growth 0.91 [0.88, 0.94] early 26.2 late 27.4 bursts/run 0.0 reads {'Raise the Stakes': (227, 0, 0), "You Haven't Heard the Prize!": (107, 0, 0)}
+days  alone     runs 40 growth 0.97 [0.95, 0.99] early 29.4 late 29.2 bursts/run 0.0 reads {'Day One Hundred': (0, None, None), 'Jump Cut': (211, 0, 0)}
+days  partners  runs 40 growth 2.89 [2.64, 3.15] early 27.7 late 86.9 bursts/run 0.0 reads {'Day One Hundred': (108, 178.1, 397), 'Jump Cut': (224, 107.0, 276)}
+days  no_scaler runs 40 growth 0.8 [0.78, 0.81] early 22.3 late 23.9 bursts/run 0.0 reads {'Day One Hundred': (0, None, None), 'Jump Cut': (0, None, None)}
+days  random    runs 40 growth 1.2 [1.02, 1.38] early 25.6 late 36.0 bursts/run 0.0 reads {'Day One Hundred': (24, 79.5, 224), 'Jump Cut': (230, 10.2, 20)}
+loud  alone     runs 40 growth 1.05 [1.03, 1.06] early 30.5 late 31.6 bursts/run 0.0 reads {'Crowd Barrier': (109, 0, 0), 'Megaphone': (40, 0, 0), 'The Unboxing': (115, 0, 0)}
+loud  partners  runs 40 growth 3.17 [3.06, 3.27] early 39.2 late 95.3 bursts/run 0.0 reads {'Crowd Barrier': (110, 18.8, 31), 'Megaphone': (484, 20.2, 32), 'The Unboxing': (112, 18.5, 31)}
+loud  no_scaler runs 40 growth 0.93 [0.91, 0.95] early 26.7 late 28.0 bursts/run 0.0 reads {'Crowd Barrier': (0, None, None), 'Megaphone': (0, None, None), 'The Unboxing': (0, None, None)}
+loud  random    runs 40 growth 1.25 [1.17, 1.34] early 29.9 late 37.6 bursts/run 0.0 reads {'Crowd Barrier': (107, 1.5, 6), 'Megaphone': (145, 5.1, 10), 'The Unboxing': (118, 1.2, 5)}
+pile  alone     runs 40 growth 1.15 [1.1, 1.21] early 32.3 late 34.7 bursts/run 0.0 reads {'Everybody Back In': (53, 1, 1)}
+pile  partners  runs 40 growth 0.92 [0.89, 0.96] early 24.0 late 27.7 bursts/run 0.0 reads {'Everybody Back In': (40, 1, 1)}
+pile  no_scaler runs 40 growth 0.9 [0.89, 0.9] early 25.7 late 27.0 bursts/run 0.0 reads {'Everybody Back In': (0, None, None)}
+pile  random    runs 40 growth 1.29 [1.23, 1.35] early 31.9 late 38.7 bursts/run 0.0 reads {'Everybody Back In': (48, 1, 1)}
