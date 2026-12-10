@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 14 of 250 agent-hours planned; 17 model runs (not planned); most: T3 5.7 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9, T6 1.5 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 26 rows; 20 taken, 6 placed, 0 open, 0 red.
+Late notes: 27 rows; 20 taken, 7 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words not made yet, harness not made 
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
 | T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
 | T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | gating | 2 | revise | 3.1 h | the session's judgment of its gate (no check is registered) | - Open, for whoever carries on: the pilot's pot on a boss; single finds that read worse than a do-no |
+| T3 | ready | 3 | revise |  |  | - Open, for whoever carries on: the pilot's pot on a boss; single finds that read worse than a do-no |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |

@@ -156,25 +156,25 @@
       }
     },
     "T3": {
-      "status": "gating",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
       "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's first part does not fit as written: four members of the contract (the forecast, endTurn.cards, a card's target, when Shaken is set; the referee's finding 2). And rows the stage must meet are partly met: the three routes clear the line only in a stand-in's long room and rank the other way in real fights, with the pot paying nothing on a boss (finding 1; LN13, B5.24-routes); the run on the map has no section (finding 3; LN21); what grows by act is not said and the price holds in a narrow band (finding 4); a card found makes the deck worse, the starter with seven random finds clearing 6 acts of 32 against 20 of 20 (finding 5). Round 2 is LN31's.)",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts fit by their words, on six open asks of core. But rows this stage must meet are contradicted in the document's own simulation: a deck of plain cards of a route deck's size beats every route deck on fights, bosses, health and crowds at Act 2's and Act 3's sizes, and the player who plays every card wins 95 to 99% with it, so no route breaks the game and quiet is not scarce once a deck holds bars (finding 1; LN13, B5.16-own-turn); one card, Steel Bars, lifts the starter far more than any other; holding a whole room and pressing play thirty times earns a trophy (finding 2; L76); a card that draws is worth less than a card that does nothing (finding 3; L26). Round 3 is LN32's.)",
       "work": [
         "several"
       ],
-      "run": "wf_ac25d5cc-88f",
-      "started": "2026-12-10T19:08:48.444Z",
-      "progress": "2026-12-10T22:15:08.862Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T22:15:27.483Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
