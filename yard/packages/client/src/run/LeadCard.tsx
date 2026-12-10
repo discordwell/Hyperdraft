@@ -231,8 +231,8 @@ function calendarFlags(content: Content, act: number): ReadonlySet<FlagId> {
 
 /**
  * The marks of what the run has done that this lead reads (rule 105), each its flag's meaning under the pointer: the
- * calendar's people from their day (BUILD-WORDS W5: Act 1's day 9, Acts 2 and 3's days 5 and 9) in red, any other in
- * the Casebook's mark. Regression (BUILD-WORDS W5): the card's back said them in a sentence after the lead's text.
+ * calendar's people from their day (rule 185) in red, any other in the Casebook's mark. The card's back said them as
+ * sentences after the lead's text; the card has no back now (BUILD-WORDS W5).
  */
 function Marks(props: { readonly content: Content; readonly obs: Observation; readonly lead: LeadId }) {
   const def = props.content.leads[props.lead];

@@ -22,3 +22,12 @@ Goal: the owner plays Act 1 of Her Mark in the new words. This builder's units a
 - census → rekey (ran once by accident via `--help`, harmless: 73 renamed incl. `new:school-close:stanley` → built key, 2
   hands → `.hands.says`) → join/census/sections/apply --check all pass; W5 0 and W6 0 waiting.
 - Tests: content-noir (new card-close.test.ts), players, protocol, words tools all pass.
+- Browser (scratch drive: plan.ts plays Act 1 headless with the expert bot and a lead preference, drive2.ts replays its
+  keys in the built client on port 4861 and photographs every lead card over the map, each reward and each close):
+  regular seed 1 at 1440x900; Hard seed 3 (chalk card, Packard, No Name, school, Big Sal, Ninth Street handed on by Sal)
+  at 1440x900; Hard seed 3 with the study at 1024x768. Found and fixed: the handed lead's pin was an inline span (its
+  face stood uncut beside the name); the Casebook's lines had no face (VOICE rule 1); the map card (250x410) squeezed its
+  picture to a strip under a lead-in and a four-line line (now 264x456); the Casebook tooltip said "in full".
+- Client tests: telling.test.ts "the close in the new words" (7), read-by-eye (case file card words and marks, the take's
+  receipt head), gfx specs (faces gallery sizes, run-screens no back, hub close handed). typecheck 27 clean.
+- frames recording started (content hash moved); trace and text digest wait for it (2 workers at a time).

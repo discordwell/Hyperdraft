@@ -21,11 +21,11 @@ import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { contactOf, italicRuns, onPicture } from "./places.ts";
 
-/** Characters a second the how and the what type at (§1.4). */
+/** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
 
 /** The breath between a close's two speeches, in characters at TYPE_CPS (about 0.4 s). */
-const UNDER_PAUSE = 28;
+const SPEECH_PAUSE = 28;
 
 /** How long the walk home holds before the office (§1.4). */
 export const WALK_MS = 1600;
@@ -154,7 +154,7 @@ export function Close(props: { readonly frame: Frame }) {
   const how = scene === null || said ? [] : scene.lines;
   const answer = scene === null || said ? [] : (scene.answer?.lines ?? []);
   const howN = typedLength(how);
-  const answerAt = how.length === 0 ? 0 : howN + UNDER_PAUSE;
+  const answerAt = how.length === 0 ? 0 : howN + SPEECH_PAUSE;
   const total = answer.length === 0 ? howN : answerAt + typedLength(answer);
   const typing = useTyping(total, scene, reduced);
   const card = useRef<HTMLDivElement>(null);
