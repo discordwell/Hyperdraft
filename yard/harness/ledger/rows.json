@@ -4044,5 +4044,19 @@
       "id": "screen.dress"
     },
     "proposed": []
+  },
+  {
+    "id": "B5.24-scales-said",
+    "date": "2026-12-10",
+    "quote": "Keep in mind that you want some scaling. You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that. / And you don't want something where it's just \"use it by itself\" or like the card that gets more powerful when you just place it at the end.",
+    "rule": "What a card grows with, as its module states it for the scaling measure, is what the card's own words say it grows with, at every tier: a count its words name is stated, and no count is stated that its words do not name.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "mechanic.scales-said"
+    },
+    "proposed": []
   }
 ]

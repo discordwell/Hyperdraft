@@ -15,3 +15,17 @@ Branch `yard-hr-c`, cut from the trunk at 1ef5f9e4e. Scratch: `yard-hr-scratch/c
 
 - Read worker.md, poteto-mode SKILL.md, harness-HP.md, harness-HP-check.md. Open asks to the harness are the core's,
   protocol's, discover's, sim's and lock's (none in this unit's files): left to HR-A and HR-B.
+- Item 1 done (420826e1a): `pnpm yard wait --game <id>` (harness/cmd/wait.ts); the start line, the launch's `then` and
+  each later advance name it; the yard skill's row says to run it in the background. Tests: harness/test/job-wait.test.ts
+  (6), the dry run's job-launch.test.ts. Read on the live runs (read only): "no job of beast is running".
+- Item 2: new gate `mechanic.scales-said` (T4), not a change to `mechanic.scales`: the second game's own
+  games/delve/test/scales.test.ts pins `mechanic.scales` passing its module, and every game's tests run in every lane's
+  `pnpm game`, so a fail there would refuse every stage end. The statement is read against each card's words (cardText at
+  every tier) by the plan's `scalesSaid` (harness Plan type, mine); core's Mechanic type is not this unit's. Set aside: a
+  per-operation table (a second statement by the same hand, agreeing by construction) and reading from play (needs hit
+  attribution and count readers per module). Three plants (missed, other-count, stray). On the trunk's delve (read only,
+  scratch/c/scales/delve.ts): as built with no words, fail unsaid; with words read off its cards, pass; S01, S03, S04,
+  S05 each fail; mechanic.scales passes all of them.
+- Found and fixed on the way: `yard note --held check:<new check>` refused to write the row the new check names (the
+  registry refuses a check until its row exists). holderRefusal now writes the row a check waits for alone; test in
+  harness/intake/test/bind.test.ts, red at the base's apply.ts, green after.

@@ -325,7 +325,12 @@ export function holderRefusal(row: LedgerRow, registry: Registry): string | null
   const held = row.holder;
   if (held.kind === "check") {
     const c = registry.checks.get(held.id);
-    if (c === undefined) return `no check ${held.id} is registered (${[...registry.checks.keys()].filter((k) => k.split(".")[0] === held.id.split(".")[0]).join(", ") || "none of its group"})`;
+    // A new check names its row before the row is written, and the registry refuses it for that alone: the row it waits
+    // for is the one written here (harness unit HR-C; the ledger's own tool could write no new check's row).
+    const why = registry.refused.filter((r) => r.id === held.id).map((r) => r.reason);
+    const waitsForThisRow = why.length > 0 && why.every((r) => r === `names row ${row.id}, which is not in rows.json`);
+    if (c === undefined && waitsForThisRow) return null;
+    if (c === undefined) return `no check ${held.id} is registered (${[...registry.checks.keys()].filter((k) => k.split(".")[0] === held.id.split(".")[0]).join(", ") || "none of its group"})${why.length > 0 ? `; it is refused: ${why.join("; ")}` : ""}`;
     if (c.gameRows !== true && !c.rows.includes(row.id)) return `check ${c.id} holds no game's rows (Check.gameRows) and does not name ${row.id}`;
     if (c.cls === "gate" && row.binding === "loose") return `${row.id} is loose, and ${c.id} is a gate: a loose row never gets a gate (DESIGN 1.5)`;
   }

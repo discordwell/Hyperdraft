@@ -182,6 +182,20 @@ describe("`yard note`", () => {
     expect((await call([...common, "Round three's work is the referee's five findings."])).code).toBe(0);
   });
 
+  // Harness unit HR-C (2026-12-10): a new check names the row it holds, and the registry refuses it until the row is in
+  // the ledger, so `yard note --held check:<the new check>` refused to write that very row ("no check ... is
+  // registered") and the row was written by hand. The row a check waits for alone is written now; a check refused for
+  // anything else is still refused, with why.
+  it("writes the row a new check waits for, and refuses a check refused for anything else", () => {
+    const { p } = run();
+    const waiting = (reason: string): Registry => ({ ...registry, refused: [...registry.refused, { file: "research/new-one.check.ts", id: "research.new-one", reason }] });
+    const bind = (reg: Registry) => bindRow({ id: "LN90-new", game: "probe", at: hoursLater(3), held: parseHeld("check:research.new-one"), rule: "A rule of one sentence." }, p, reg);
+    expect(() => bind(waiting("has no plant (every check has a defect made on purpose that it must catch, DESIGN 3.3)"))).toThrow(/no check research.new-one is registered \(.*\); it is refused: has no plant/);
+    expect(rows(p.ledger).some((r) => r.id === "LN90-new")).toBe(false);
+    expect(bind(waiting("names row LN90-new, which is not in rows.json")).row).toMatchObject({ id: "LN90-new", holder: { kind: "check", id: "research.new-one" } });
+    expect(rows(p.ledger).find((r) => r.id === "LN90-new")?.holder).toEqual({ kind: "check", id: "research.new-one" });
+  });
+
   it("keeps a rebound brief line's stages when none are named", () => {
     const { p } = run();
     const held = parseHeld("brief:A fight ends in a cage. | observation:the mechanic synthesis");
