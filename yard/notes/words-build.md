@@ -192,3 +192,130 @@ from first-run.new.md and owner-lines.md is listed there with why. The ones that
 - **W13:** the six Act 1 figures above, staged with a measured place; Act 3's kit (the engine builds none yet).
 - **The fight staging classes** in `pnpm gfx` (33 frames) and the scry panel's resize jump are as at the base.
 - **The record notice** shows only where the page records; the walker's page does not.
+
+## The fix: what the owner will see, and what is still open
+
+Three lookers played the join's build: cold (`words-build-look-cold.md`), with the owner's pages beside the screen
+(`words-build-look-words.md`) and for the screens (`words-build-look-screen.md`); their notes are committed with them,
+their shots are not. The fixer took every finding on `yard-words-build`. Working notes: `words-build.fix.md`.
+
+### What the owner will see
+
+Worst first, as the lookers ranked what they found.
+
+- **Tooltips say one plain sentence.**
+  - A word on a card, a relic or an intent shows the glossary's sentence, the wiki's own hover, and never the numbered
+    rules: no "(rule 21)", no "Both cards included". A foe's panel no longer prints "(rule N)".
+  - A step's tile says what it asks and what filling it does. The tray draws which steps are open together and which
+    wait. A Defeat step says "Beat the Peacoat."
+  - An intent's hit says "5 damage to you, less your Block."
+  - Shaken is a third less everywhere. The hit's math said 25%: a bug, now tested against the glossary.
+  - The Paired badge no longer points at a "Paired:" text the card lacks.
+  - The fist on Sorkin's room says the Ragman hears of it if the case is closed by fighting.
+- **No serial numbers.**
+  - The Ragman is "The Ragman" and Big Sal "Big Sal", on the plates, in the tooltips and in the log. A foe is numbered
+    only beside another of its name.
+  - "Press for its moves and its wiki page." shows until the profile has pressed a foe once.
+  - The log's headings are said as a player says them, with no "#10". Its act line is "ACT TWO.": Her Mark's words
+    drop the act names the table cuts.
+- **The premise holds.**
+  - Each intro panel holds long enough to read its words aloud: Ida's third panel about 11 s. A click still moves on,
+    and the paintings are fetched during the freeze and the black.
+  - The notebook opens on Ida's three lines and Augie's, every run.
+  - Act 1's card shows on every run, not only the first.
+- **One face per lead, and the lines the owner was sent.**
+  - The pin, the lead card and a close's pin show the same face: whoever brought the lead.
+  - A close's lead-in goes only on its speaker's own lead. The Fire Bell is the neighbor's shout, and Sorkin's card is
+    the landlady's "Here's one for nothing." The Water Tower is the boy from Tuesday's fire, with "Old Tuesday sent
+    me."
+  - Tuesday's close is "The Ragman taught her that. ..." over Dot's tin and the clipping.
+  - Every boss form opens on the Ragman's "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my
+    stove." Dot is staged behind his bars, his wire or in the last pigeon loft. In the vault he speaks from the dark at
+    the back, where he waits until the noise brings him down. The vault's forecast names the vault, not the loft.
+  - The desk sergeant and the brakeman stand in the picture where they speak.
+  - Act 2's opening sets Ida's and Dot's lines beside their faces, as Augie's stands beside his.
+- **One name per case.** The run names a case by the lead it followed, as the table's rule says: The Fire Bell over the
+  fight's first frame, on the band, the receipt, the summary, the calendar and the log.
+- **The office's arrivals read.** The telephone, the face at the glass, the note, the paper, the tag and the chalk each
+  name their lead under the pointer. A press turns up that lead's card on the map.
+- **Smaller things.**
+  - The map's shop sign says SHOP. Its tooltip says buying something or taking out a card takes the day.
+  - The padlock says "Follow a lead from the map first."
+  - The pawnbroker's empty quote marks are gone.
+  - The log keeps its ✕ in sight, and a press outside it closes it.
+  - The notes keep off the case's tiles. The day-off note and the last-day note now show.
+  - A lead card with no speech gives its room to its picture.
+  - A fight with nothing learned yet has no Casebook button.
+  - The new-run buttons stay where they were on a second visit.
+  - The Peacoat's and Big Sal's faces fill their discs.
+  - A figure waiting for its wave is kept clear of a bystander (Sorkin).
+  - A day off's picture goes on to the office by itself.
+  - "It goes into your deck." and "at elite odds" are gone, and a lead says "1 more day".
+  - The two lead lines that went stale on the board are cut: "It's Friday." and "an hour ago".
+- **owner-lines.md** shows day 12 as staged and lists every line other runs meet, each with who says it.
+  `first-run.new.md` 50 holds Tuesday's close as built.
+
+### Findings that stand, and why
+
+- **The pencil notes stay** (the screen looker's first finding). VOICE.md, what each screen carries: "Pencil notes |
+  Once a profile, one plain sentence each". Rule 7's own right examples are "Close the case before this fills." and
+  "This one goes cold after today."; "Both pins lead to the same case" is BUILD-WORDS W8's. They no longer cover the
+  tiles they teach.
+- **A step's on-fill sentence** ("every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks"; "the Scene
+  does “Flames: 8 damage to you” instead of ...") is core's rules text of the step's effect. BUILD-WORDS 0: "Rules text
+  is not in the table. Card, relic, status and intent text stays as BRIEF.md 5.4 and the rules have it." The same holds
+  for the relic plates' paragraphs, Marked Bill's four keywords and "The Floor gives you 2 wilds"; the Floor now
+  explains itself under the pointer.
+- **Lines a cold reader would not say** (Sorkin's close, the newsstand man's, Doc's three clues, the Peacoat's card, the
+  maid's, the desk sergeant's) are the table's, read under VOICE.md. Sorkin's close is the one owner-lines.md sent the
+  owner; the rest are now listed there for him to word.
+- **The clipping, the man in gray and the charity's silver are not explained in words.** VOICE rule 6: "Nobody says
+  what the picture shows, and nothing is planted for a later act."
+- **Big Sal's and the Packard's cards have no line.** VOICE, the lead card: "one short speech by whoever brought it;
+  none when the title says it".
+- **Rest's look with REST and BACK.** The owner, 2026-12-06: a day off is looked at before it is taken.
+- **Room 9's one line and GO ON; a summary that names no killer.** W10's screens: the summary is the run's account, and
+  AGAIN, FROM THE TOP is the owner's (BRIEF 5.17).
+- **The frozen grey first frame before the intro.** Story v3 7.1: the black that opens every run is the owner's (BRIEF
+  5.17).
+- **"End without spending? Your hand is discarded."** A guard before a hand is thrown away, in the game's own words.
+- **The boss on day 12 with no office before it.** Rule 185's calendar marks the day, and the Ragman's line now opens
+  the fight.
+- **Period names on plates and steps** (Mack, Yard Bull, Not a bull). VOICE rule 4 and the owner: "Period talk is
+  fine."
+- **Two informants with one face.** The cobbler carries the building's messages up the stairs (the read-through).
+- **A foe's tooltip under a resting pointer as a fight opens.** It is the hover, and it goes when the pointer moves.
+- **"Sorkin's pawn tickets" in the Casebook.** An exhibit named as a thing (the table's editor, F7); its log line now
+  keeps its stop.
+
+### For a painter, in the painter's words
+
+- **The road kid** in the jungle: "a boy off the rails, cap and bindle, never the green-coat pickpocket with the
+  watch." He wears the stock Pickpocket figure.
+- **Lottie** at the burning house's window in the fight: "Lottie at the sill in the smoke, coughing, as Find her
+  opens." The step fills on a girl the picture never shows.
+- **The water tower's close when the mark was not copied**: "the chalk door by matchlight, Augie's notebook shut." The
+  close shows the copy whether or not the optional step filled.
+- **Closes with no found thing**: Ninth Street ("the newsstand man counting his money back"), Night Court by its steps
+  ("June turning on the courthouse steps"), and Sorkin's ("his tickets on their spike").
+- **Room 9's speaker**: "Strand in his chair, squaring the statement." His line is now said over an empty chair.
+- **Dot's train schedule** on her room's close: "legible rows, one westbound line underlined." It reads as grey bars;
+  a blank measured for W11 would do as well.
+- **The title picture** ends short of the window at 1024 and 1440, leaving a dark band under it.
+
+### Still open, worst first
+
+- **The log's other words.** The table's twenty rewrites of the log (`protocol/src/narrate.ts` and `core/src/observe.ts`:
+  "1 spent symbol lost: no step could take it.", "+15 gold, 129 in all.", "The rival's meter: N.", "The picture
+  changes." and the rest) are lines every game's log shares. Each waits on a game's own word for it, as `actNames`
+  now gives the act line; the apply tool leaves them by design. The ids and the act's name are fixed.
+- **The wiki** (`packages/wiki`, shared by every game's wiki): its case pages still cite rule numbers, print flag ids
+  ("set tuesday_taught") and role words ("Pickpocket (shown as the road kid)"). Only the Hot tip's old line is fixed,
+  in its glossary sentence.
+- **The fight's crowded corners**, each a base class at the join: the lethal end turn's table covers the third foe's
+  HP at 1024; a hand of six cuts its cards' text; a selected card's PLAY and SPEND stand over the next card; the scry
+  panel hides the spend hint.
+- **A pin's dots and its card's.** The pin draws at most 6 days and the card all of them, so the Jungle's pin showed 6
+  and its card 8 (`CityMap.tsx` PinTag). The Cigar Box's 5 against 4 was not reproduced.
+- **The day-12 staging** was placed by eye on three plates: the vault's dark corner, the cage's wire and the pigeon
+  loft. The loops photograph each; how it reads at play size is the owner's first look at it.

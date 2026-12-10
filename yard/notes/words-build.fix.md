@@ -49,3 +49,11 @@ Continue from the log's last line when this file exists.
   narrate; hand-run test).
 - Then: a day off's wordless close goes on to the office after 2.5 s (rule 8; a press still goes at once); the
   casebook's log line keeps its stop. Frames recording (pnpm game:frames --workers 2) since 16f92771e.
+- 2fc64952f: the intro's paintings fetched during the freeze and black. 3313e9dfd: hub.spec's day off close goes on by
+  itself.
+- Frames recorded (pnpm game:frames --workers 2, 1,660 s). ed41d0181: the trace gate recorded again (587.7 s on 2):
+  100 of 101 digests move, and with the digest set aside every line is the base's; the text digest's sample written
+  again, its behaviour parts the same.
+- words-build.md: the fix's section written (what the owner sees, what stands and why, the painter's list, what is
+  open); the loops and the play build to be added.
+- Loops at the head from here: typecheck, pnpm game --workers 2, then pnpm gfx, gfx:input, the played Act 1.
