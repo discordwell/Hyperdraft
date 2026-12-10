@@ -5,7 +5,8 @@
 // A scaler (scalers.ts) is read in three decks on the game's own fights, by the lab's pilot:
 //   alone     the base (the starter, less every scaler it holds) and the scaler;
 //   partners  the same and the cards that feed it best, found by search (a small set, named);
-//   filler    the same and as many cards drawn at random from the pool's other cards, several draws.
+//   filler    the same and as many cards drawn at random from the pool's other cards, read hand by hand over many
+//             hands: the hands pooled, and the share of hands that take it over the line by themselves.
 // Its reading in each is growth from the start: damage a turn over the late window against the base's damage a turn over
 // the early window, on fights read to the late window's last turn with every enemy's health and the player's raised so
 // none ends first (the research's measure of a deck that deals, not one that survives). The deck's own ratio is printed beside it; it
@@ -39,10 +40,17 @@ export const ROUTE_SHAPE = {
   /** Fights an arm, and fights an arm in the search's first look. */
   fights: 48,
   quick: 12,
-  /** The most partners a route names, the shortlist the search grows them from, and the filler draws. */
+  /** The most partners a route names, and the shortlist the search grows them from. */
   partners: 3,
   shortlist: 6,
-  draws: 4,
+  /**
+   * Filler: hands of `partners` cards drawn at random from the pool's cards that are not scalers, each read on the quick
+   * fights. `hands` at first, and `hands` more while the share of a scaler's hands that clear the line is not shown on
+   * one side of the share line (`bold.spike-proved`), up to `handsMost`. The cost of arranging reads `costHands` of them.
+   */
+  hands: 24,
+  handsMost: 96,
+  costHands: 4,
 } as const;
 
 export type RouteShape = { readonly [K in keyof typeof ROUTE_SHAPE]: (typeof ROUTE_SHAPE)[K] extends readonly [number, number] ? readonly [number, number] : number };
@@ -115,7 +123,11 @@ export type ScalerRead = {
   readonly copies?: number;
   /** For a card that clears the line alone or among filler, the same two decks with its counts held at nothing; null otherwise. */
   readonly flat?: { readonly alone: Reading; readonly filler: Reading } | null;
-  readonly filler: { readonly draws: readonly (readonly string[])[]; readonly with: Reading; readonly without: Reading };
+  /**
+   * Among filler: the hands read (`draws`), the decks pooled with it and without it, and each hand's growth with it in
+   * draw order (`hands`), so the share of hands that clear any line is read again by the judgement.
+   */
+  readonly filler: { readonly draws: readonly (readonly string[])[]; readonly with: Reading; readonly without: Reading; readonly hands: readonly number[] };
   /**
    * Its partners, found by search: for a self-starting scaler among every card (what multiplies it most), for any other
    * among the cards that are not self-starting scalers (a route of its own). `with` is the base, the scaler and the
@@ -161,8 +173,31 @@ export type RoutesMeasured = {
 // ---------------------------------------------------------------------------------------------------------------------
 // The judgement: pure.
 
-/** `strong`: it clears the line by its size, as much with its counts held at nothing: a card, not a route. */
-export type RouteVerdict = "self-starting" | "arranged" | "rides" | "strong" | "dead";
+/**
+ * `strong`: it clears the line by its size, as much with its counts held at nothing: a card, not a route. `pool-fed`: the
+ * pool's own cards start it, a share of the hands of three drawn from it that is not shown under the share line: its
+ * partners are any cards, so a deck need arrange nothing.
+ */
+export type RouteVerdict = "self-starting" | "pool-fed" | "arranged" | "rides" | "strong" | "dead";
+
+/** How many of a scaler's filler hands clear the line, and the share's 90% Wilson interval. */
+export type HandShare = { readonly started: number; readonly read: number; readonly share: number; readonly lo: number; readonly hi: number };
+
+/** The share of hands whose growth clears `line`, with its 90% Wilson interval (z = 1.645). */
+export function handShare(hands: readonly number[], line: number): HandShare {
+  const n = hands.length;
+  const k = hands.filter((g) => Number.isFinite(g) && g >= line).length;
+  if (n === 0) return { started: 0, read: 0, share: 0, lo: 0, hi: 1 };
+  const z = 1.645;
+  const p = k / n;
+  const den = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / den;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / den;
+  return { started: k, read: n, share: p, lo: Math.max(0, centre - half), hi: Math.min(1, centre + half) };
+}
+
+/** Whether a scaler's hands are shown under the share line: even the interval's high end is under it. */
+export const shownUnder = (h: HandShare, startsShare: number): boolean => h.hi < startsShare;
 
 export type ScalerVerdict = {
   readonly id: string;
@@ -176,6 +211,8 @@ export type ScalerVerdict = {
   readonly rides: string | null;
   /** Not self-starting by its readings, but alone or among filler its interval reaches the line: read it again on more fights. */
   readonly near: boolean;
+  /** Of its filler hands, how many clear the line by themselves, and the share. */
+  readonly hands: HandShare;
   readonly why: string;
 };
 
@@ -199,6 +236,8 @@ export type RoutesJudged = {
   /** Separate arranged routes that clear the line. */
   readonly separate: number;
   readonly selfStarting: readonly string[];
+  /** Scalers the pool's own cards start (`pool-fed`). */
+  readonly poolFed: readonly string[];
   readonly largest: { readonly route: string; readonly share: number } | null;
   /** Pairs of read decks, and the mean likeness of two decks' added cards (0 apart, 1 the same). */
   readonly sameness: { readonly pairs: number; readonly mean: number; readonly alike: number } | null;
@@ -217,20 +256,37 @@ export function startsAlone(x: { readonly alone: Reading; readonly filler: Readi
   return byCount(x.alone, x.flat?.alone ?? undefined) || byCount(x.filler, x.flat?.filler ?? undefined);
 }
 
-/** One scaler's verdict at a line. */
-export function verdictOf(x: ScalerRead, line: number): ScalerVerdict {
+/**
+ * One scaler's verdict at a line, and at the share of filler hands that may start it (`startsShare`, the target
+ * `bold.spike-proved`): a scaler is shown to need what it names only when even the high end of that share's interval
+ * is under it.
+ */
+export function verdictOf(x: ScalerRead, line: number, startsShare: number): ScalerVerdict {
   const lift = (w: Reading, wo: Reading): number => w.late - wo.late;
   const fromPartners = lift(x.partners.with, x.partners.without);
   const fromFiller = lift(x.filler.with, x.filler.without);
   const share = fromPartners > 0 ? Math.max(0, fromFiller) / fromPartners : fromFiller > 0 ? 1 : 0;
   const growth = { alone: x.alone.growth, partners: x.partners.with.growth, filler: x.filler.with.growth, without: x.partners.without.growth };
   const near = x.alone.growth < line && x.filler.with.growth < line && (x.alone.hi >= line || x.filler.with.hi >= line);
-  const base = { id: x.scaler.id, reads: x.scaler.reads, partners: x.partners.cards, filler: share, growth, rides: null, near };
+  const hands = handShare(x.filler.hands, line);
+  const base = { id: x.scaler.id, reads: x.scaler.reads, partners: x.partners.cards, filler: share, growth, rides: null, near, hands };
   const f = (n: number) => n.toFixed(2);
-  if (startsAlone({ alone: x.alone, filler: x.filler.with, flat: x.flat ?? null }, line))
+  const pc = (n: number) => `${Math.round(n * 100)}%`;
+  // By itself: the starter and it clear the line, by what it counts.
+  const byCount = (r: Reading, held: Reading | undefined): boolean => clears(r, line) && (held === undefined || !clears(held, line));
+  if (byCount(x.alone, x.flat?.alone ?? undefined))
     return { ...base, verdict: "self-starting", why: `clears the line with nothing arranged: alone ${f(growth.alone)}${(x.copies ?? 1) > 1 ? ` (${x.copies} copies added)` : ""}, among filler ${f(growth.filler)}, against ${f(line)}` };
-  if (clears(x.alone, line) || clears(x.filler.with, line))
+  if (clears(x.alone, line) || (clears(x.filler.with, line) && !byCount(x.filler.with, x.flat?.filler ?? undefined)))
     return { ...base, verdict: "strong", why: `clears the line as well with its counts held at nothing (alone ${f(x.flat?.alone.growth ?? NaN)}, among filler ${f(x.flat?.filler.growth ?? NaN)}): its size, not a count, carries it; no route` };
+  // Not by itself but by any cards: the pool's hands pooled clear the line, or too many of them start it alone.
+  if (clears(x.filler.with, line))
+    return { ...base, verdict: "pool-fed", why: `its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (${f(growth.filler)}, against ${f(line)}), and ${hands.started} of ${hands.read} hands do by themselves (${pc(hands.share)}); alone ${f(growth.alone)}` };
+  if (!shownUnder(hands, startsShare))
+    return {
+      ...base,
+      verdict: "pool-fed",
+      why: `its partners are the pool's own cards: ${hands.started} of ${hands.read} hands of three drawn at random from the pool take it over the line by themselves (${pc(hands.share)}, interval ${pc(hands.lo)} to ${pc(hands.hi)}${hands.lo >= startsShare ? "" : ", not shown under"} against ${pc(startsShare)}), so a deck need arrange nothing; pooled, the hands read ${f(growth.filler)}`,
+    };
   if (clears(x.partners.with, line) && !clears(x.partners.without, line))
     return { ...base, verdict: "arranged", why: `clears the line only with ${x.partners.cards.join(", ")}: ${f(growth.partners)}, among filler ${f(growth.filler)}, its partners without it ${f(growth.without)}` };
   const m = x.multiplies;
@@ -274,7 +330,7 @@ const jaccard = (a: readonly string[], b: readonly string[]): number => {
  * that rides a self-starting one joins that one's route; a scaler with no route of its own is in none.
  */
 export function routesOf(verdicts: readonly ScalerVerdict[]): { readonly scalers: string[]; readonly partners: string[]; readonly selfStarting: boolean }[] {
-  const live = verdicts.filter((v) => v.verdict === "self-starting" || v.verdict === "arranged");
+  const live = verdicts.filter((v) => v.verdict === "self-starting" || v.verdict === "pool-fed" || v.verdict === "arranged");
   const parent = new Map<string, string>(live.map((v) => [v.id, v.id]));
   const find = (x: string): string => {
     let r = x;
@@ -300,7 +356,8 @@ export function routesOf(verdicts: readonly ScalerVerdict[]): { readonly scalers
     return {
       scalers: [...ids].sort(),
       partners: [...new Set(members.filter((v) => v.verdict !== "rides").flatMap((v) => v.partners))].filter((p) => !ids.includes(p)).sort(),
-      selfStarting: members.some((v) => v.verdict === "self-starting"),
+      // A route the pool's own cards start asks nothing of the player either.
+      selfStarting: members.some((v) => v.verdict === "self-starting" || v.verdict === "pool-fed"),
     };
   });
 }
@@ -312,9 +369,9 @@ export function rides(cards: readonly string[], r: Pick<Route, "scalers" | "part
   return held.length > 1 || (held.length === 1 && (r.partners.length === 0 || r.partners.some((p) => cards.includes(p))));
 }
 
-/** The judgement at a line; a share of wins is read on at least `least` decks. */
-export function judge(m: RoutesMeasured, line: number, least: number): RoutesJudged {
-  const scalers = m.reads.map((x) => verdictOf(x, line));
+/** The judgement at a line and a share of filler hands (`startsShare`); a share of wins is read on at least `least` decks. */
+export function judge(m: RoutesMeasured, line: number, least: number, startsShare: number): RoutesJudged {
+  const scalers = m.reads.map((x) => verdictOf(x, line, startsShare));
   const read = m.runs?.decks ?? [];
   // A player that took no card says nothing about which route wins: every deck it read is the starter.
   const unshared =
@@ -329,7 +386,7 @@ export function judge(m: RoutesMeasured, line: number, least: number): RoutesJud
           : null;
   const decks = unshared === null ? read : [];
   const routes: Route[] = routesOf(scalers).map((r) => {
-    const starts = r.scalers.filter((id) => scalers.find((v) => v.id === id)?.verdict === "self-starting");
+    const starts = r.scalers.filter((id) => ["self-starting", "pool-fed"].includes(scalers.find((v) => v.id === id)?.verdict ?? ""));
     const route = { scalers: r.scalers, partners: r.partners, kind: r.selfStarting ? ("self-starting" as const) : ("arranged" as const), starts };
     const share = decks.length === 0 ? null : decks.filter((d) => rides(d.cards, route)).length / decks.length;
     return { id: r.scalers.join(" + "), ...route, share };
@@ -348,6 +405,7 @@ export function judge(m: RoutesMeasured, line: number, least: number): RoutesJud
     routes,
     separate,
     selfStarting: scalers.filter((v) => v.verdict === "self-starting").map((v) => v.id),
+    poolFed: scalers.filter((v) => v.verdict === "pool-fed").map((v) => v.id),
     largest: shared.length === 0 ? null : { route: shared[0]!.id, share: shared[0]!.share! },
     sameness,
     unshared,
@@ -385,6 +443,8 @@ export type MeasureInput = {
   readonly shape: RouteShape;
   /** The line: which scalers start by themselves decides where partners are searched. */
   readonly line: number;
+  /** The share of filler hands that may start a scaler (`bold.spike-proved`): more hands are read while it is undecided. */
+  readonly startsShare: number;
   readonly seed: number;
   readonly log: (line: string) => void;
 };
@@ -429,19 +489,39 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   const baseReading = readingOf(cardsOf(base), baseOuts, baseEarly, x.shape, x.seed);
   const filler = x.pool.filter((c) => !ids.has(c));
   const draw = rng(x.seed * 7919 + 17);
-  // Each draw is as many cards as a route names at most (ROUTE_SHAPE), whatever the search's own bound this run.
-  const draws = Array.from({ length: x.shape.draws }, () => Array.from({ length: ROUTE_SHAPE.partners }, () => filler[Math.floor(draw() * filler.length)]!));
-  x.log(`routes: base ${describeCards(cardsOf(base))}: early ${baseEarly.toFixed(1)} a turn, late ${baseReading.late.toFixed(1)} (own ${baseReading.own.toFixed(2)}); ${x.census.scalers.length} scalers; filler draws ${draws.map((d) => d.join("+")).join(" | ")}`);
+  // The hands, one stream every scaler reads from the first: each as many cards as a route names at most (ROUTE_SHAPE),
+  // whatever the search's own bound this run; drawn as a scaler first needs them.
+  const draws: string[][] = [];
+  const handsTo = (n: number): readonly (readonly string[])[] => {
+    while (draws.length < n) draws.push(Array.from({ length: ROUTE_SHAPE.partners }, () => filler[Math.floor(draw() * filler.length)]!));
+    return draws.slice(0, n);
+  };
+  x.log(`routes: base ${describeCards(cardsOf(base))}: early ${baseEarly.toFixed(1)} a turn, late ${baseReading.late.toFixed(1)} (own ${baseReading.own.toFixed(2)}); ${x.census.scalers.length} scalers; filler: ${x.shape.hands} hands of ${ROUTE_SHAPE.partners} at first, up to ${x.shape.handsMost}, from ${filler.length} cards`);
   /** A scaler's deck with `extra` (the starter, the scaler, the extra), and the same deck with every copy of the scaler out. */
   const decks = (s: Scaler, extra: readonly string[], extraRelics: readonly string[] = []): { with: Build; without: Build } => ({
     with: s.kind === "card" ? build([s.id, ...extra], extraRelics) : build(extra, [s.id, ...extraRelics]),
     without: build(extra, extraRelics, s.id),
   });
 
-  // First: each scaler alone and among filler (the draws pooled, fight by fight).
-  const pooled = async (s: Scaler, withIt: boolean, o: ArmOptions = {}): Promise<Reading> => {
-    const outs: FightOut[] = [];
-    for (const d of draws) outs.push(...(await x.stressed.outs(withIt ? decks(s, d).with : decks(s, d).without, o)));
+  // First: each scaler alone and among filler. Each hand is read on the quick fights; its growth says whether it takes
+  // the scaler over the line by itself, and the hands pooled, fight by fight, are its reading among filler. Hands are
+  // added while the share that clear the line is not shown on one side of the share line.
+  const handOuts = (s: Scaler, d: readonly string[], withIt: boolean, o: ArmOptions = {}): Promise<FightOut[]> => x.stressed.outs(withIt ? decks(s, d).with : decks(s, d).without, { ...o, gauntlet: x.quick });
+  const fillerOf = async (s: Scaler): Promise<{ readonly hands: readonly (readonly string[])[]; readonly growths: readonly number[] }> => {
+    let n = Math.min(x.shape.hands, x.shape.handsMost);
+    const growths: number[] = [];
+    for (;;) {
+      const hands = handsTo(n);
+      // A batch of hands at once, so its fights spread over the workers.
+      const outs = await Promise.all(hands.slice(growths.length).map((d) => handOuts(s, d, true)));
+      hands.slice(growths.length).forEach((d, i) => growths.push(readingOf(cardsOf(decks(s, d).with), outs[i]!, baseEarly, x.shape, x.seed).growth));
+      const h = handShare(growths, x.line);
+      if (n >= x.shape.handsMost || shownUnder(h, x.startsShare) || h.lo >= x.startsShare) return { hands, growths };
+      n = Math.min(x.shape.handsMost, n + x.shape.hands);
+    }
+  };
+  const pooled = async (s: Scaler, hands: readonly (readonly string[])[], withIt: boolean, o: ArmOptions = {}): Promise<Reading> => {
+    const outs = (await Promise.all(hands.map((d) => handOuts(s, d, withIt, o)))).flat();
     return readingOf(cardsOf(decks(s, []).with), outs, baseEarly, x.shape, x.seed);
   };
   /** The scaler's card with every count it reads held at nothing (shape.ts `flat`): what its height owes to its size. */
@@ -457,17 +537,18 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     }
     return best;
   };
-  type First = { alone: Reading; copies: number; filler: Reading; fillerWithout: Reading; flat: { readonly alone: Reading; readonly filler: Reading } | null };
+  type First = { alone: Reading; copies: number; filler: Reading; fillerWithout: Reading; hands: readonly (readonly string[])[]; growths: readonly number[]; flat: { readonly alone: Reading; readonly filler: Reading } | null };
   const first = new Map<string, First>();
   for (const s of x.census.scalers) {
     const a = await aloneOf(s);
-    const f: First = { alone: a.reading, copies: a.copies, filler: await pooled(s, true), fillerWithout: await pooled(s, false), flat: null };
+    const fh = await fillerOf(s);
+    const f: First = { alone: a.reading, copies: a.copies, filler: await pooled(s, fh.hands, true), fillerWithout: await pooled(s, fh.hands, false), hands: fh.hands, growths: fh.growths, flat: null };
     // A card read from core's operations that clears the line is read again with its counts held at nothing: if it
     // clears as well so, its height is its size, not a count. A module's card cannot be held so here (its data is the
     // module's), and keeps its reading.
     if (s.kind === "card" && s.by === "ops" && (f.alone.growth >= x.line || f.filler.growth >= x.line)) {
       const deck = decks(s, Array.from({ length: a.copies - 1 }, () => s.id)).with;
-      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), baseEarly, x.shape, x.seed), filler: await pooled(s, true, held(s)) };
+      f.flat = { alone: readingOf(cardsOf(deck), await x.stressed.outs(deck, held(s)), baseEarly, x.shape, x.seed), filler: await pooled(s, fh.hands, true, held(s)) };
     }
     first.set(s.id, f);
   }
@@ -512,10 +593,11 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
       }
     const f = first.get(s.id)!;
     // What arranging costs, for a scaler that is a route (it clears the line with its partners or with none).
-    const cost = withP.growth >= x.line ? await costOf(x, decks(s, chosen).with, (d) => build(d, [], s.id), 1 + chosen.length, draws) : null;
-    reads.push({ scaler: s, alone: f.alone, copies: f.copies, flat: f.flat, filler: { draws, with: f.filler, without: f.fillerWithout }, partners: { cards: chosen, with: withP, without: withoutP, candidates: cands.length, among: free ? "every card" : "not self-starting" }, multiplies, cost });
+    const cost = withP.growth >= x.line ? await costOf(x, decks(s, chosen).with, (d) => build(d, [], s.id), 1 + chosen.length, handsTo(x.shape.costHands)) : null;
+    reads.push({ scaler: s, alone: f.alone, copies: f.copies, flat: f.flat, filler: { draws: f.hands, with: f.filler, without: f.fillerWithout, hands: f.growths }, partners: { cards: chosen, with: withP, without: withoutP, candidates: cands.length, among: free ? "every card" : "not self-starting" }, multiplies, cost });
+    const h = handShare(f.growths, x.line);
     x.log(
-      `routes: ${s.id} (${s.reads.join(", ")}): alone ${f.alone.growth.toFixed(2)}, filler ${f.filler.growth.toFixed(2)}, partners [${chosen.join(", ")}] ${withP.growth.toFixed(2)} (without it ${withoutP.growth.toFixed(2)})${multiplies === null ? "" : `, beside ${multiplies.id} ${multiplies.growth.toFixed(2)}`}; ${cost === null ? "" : `pays turn ${cost.pays ?? "never"}`}`,
+      `routes: ${s.id} (${s.reads.join(", ")}): alone ${f.alone.growth.toFixed(2)}, filler ${f.filler.growth.toFixed(2)} (${h.started} of ${h.read} hands clear the line), partners [${chosen.join(", ")}] ${withP.growth.toFixed(2)} (without it ${withoutP.growth.toFixed(2)})${multiplies === null ? "" : `, beside ${multiplies.id} ${multiplies.growth.toFixed(2)}`}; ${cost === null ? "" : `pays turn ${cost.pays ?? "never"}`}`,
     );
   }
   return { base: baseReading, reads };

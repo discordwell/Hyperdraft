@@ -25,11 +25,11 @@ function cardsOf(game: Game): string[] {
 }
 
 /** One scaler's readings: alone, among filler, with its partners and its partners without it. */
-export function scalerRead(id: string, partners: readonly string[], g: { alone: number; filler: number; partners: number; without: number }): ScalerRead {
+export function scalerRead(id: string, partners: readonly string[], g: { alone: number; filler: number; partners: number; without: number; hands?: readonly number[] }): ScalerRead {
   return {
     scaler: { id, kind: "card", reads: ["a count"], adds: [], by: "ops", how: "a planted reading" },
     alone: reading(g.alone),
-    filler: { draws: [], with: reading(g.filler), without: reading(1) },
+    filler: { draws: [], with: reading(g.filler), without: reading(1), hands: g.hands ?? Array.from({ length: 24 }, () => g.filler) },
     partners: { cards: partners, with: reading(g.partners), without: reading(g.without), candidates: 8, among: "not self-starting" },
     multiplies: null,
     cost: { pays: 3, gives: 0.2, won: 0.5, wonFiller: 0.3 },
