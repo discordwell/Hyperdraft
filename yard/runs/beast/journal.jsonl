@@ -204,3 +204,4 @@
 {"at":"2026-12-10T14:59:55.503Z","key":"note-taken|LN24","event":"note","row":"LN24","state":"taken","by":["T2 r4 p0"]}
 {"at":"2026-12-10T14:59:55.503Z","key":"ready|T6|r2|p0","event":"ready","stage":"T6","round":2,"part":0,"work":"several","role":"again"}
 {"at":"2026-12-10T14:59:55.503Z","key":"trunk|T6|r2|p0|launch","event":"trunk","stage":"T6","round":2,"part":0,"when":"launch","from":"58f7393b48114a819f7e6587f0623a22da0839e6","to":"d0794b4de7a684959eba2fac408a36c3e9f8438f"}
+{"at":"2026-12-10T15:01:43.207Z","key":"started|T6|r2|p0|wf_cc74bcfb-ec2","event":"started","stage":"T6","round":2,"part":0,"work":"several","run":"wf_cc74bcfb-ec2"}

@@ -117,7 +117,7 @@
       }
     },
     "T6": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "again",
@@ -126,9 +126,9 @@
         "several",
         "job"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T13:43:32.076Z",
+      "run": "wf_cc74bcfb-ec2",
+      "started": "2026-12-10T15:01:43.207Z",
+      "progress": "2026-12-10T15:01:43.207Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
