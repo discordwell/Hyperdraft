@@ -81,3 +81,10 @@ Unit: the shell's frame and the art check's scenes. Branch yard-hp-b. Scratch: y
 - A stray `node loops/game.ts --game stub --dry-run | head` (no such flag) ran pnpm game's steps on 8 workers for about
   a minute; its two orphaned vitest runs were stopped by pid. Its story step failed under that load; the story suite
   alone passes.
+- Then: art-tools 74; dryrun 31 (467 s); pnpm game four-dollars ok 377 s (fast 4,239, wiki 360), stub ok 387 s,
+  stub-map ok 340 s; stub-frame gfx green (all frame-fact screen checks pass, covered empty), gfx:input 41; delve at
+  the pre-merge copy: gfx green 52 frames, gfx:input 37 + 4 skipped; text digest the same; trace 101 items, 0 differ.
+  tools/art/check without art 68 + 14 skipped; shell 313.
+- Trunk merged again (146eefa1c): rows.json (trunk's 261 rows + L61-dress) and carry.json; ledger ok 262 rows; brief
+  84, intake 103, screen 215 again.
+- Done. Report: harness-HP-b.md.

@@ -76,8 +76,9 @@ walker: the dress parts and the caption as declared, the kept count the engine's
 and the template's numbers are the same without a window. Checked markup for markup: every scripted frame's page at
 1024 by 768, 1280 by 720 and 1440 by 900, and every intro screen at two motion levels, rendered at the base
 (75c425f2b) and at this branch, the art's checkout path set aside: the stub 117 pages, the map's fixture 117 (21 of
-them map pages), the bench 102, the second game 162; none differs. `pnpm gfx` and `pnpm gfx:input` on the stub, the
-map's fixture and the second game: FILL.
+them map pages), the bench 102, the second game 162; none differs, and none again against the trunk after it merged
+(the stub, the map's fixture and the bench). `pnpm gfx` and `pnpm gfx:input` on the stub and the map's fixture: green,
+the dress spec skipped (no frame); the second game's: below.
 
 ## 2. How loudly a skin may dress the frame
 
@@ -194,13 +195,14 @@ From the trunk checkout's `yard/`, after the merge:
 
 ## Runs
 
-At the head with the trunk merged (fa5290f09 and the commits after it), every test with `TMPDIR` in the unit's scratch
-folder. The logs are in `yard-hp-scratch/b/finish/`.
+At the head with the trunk merged (fa5290f09 and the commits after it; the trunk merged again at 146eefa1c, which
+brought only the live games' records and ledger rows), every test with `TMPDIR` in the unit's scratch folder. The logs
+are in `yard-hp-scratch/b/finish/`.
 
 | Command | Result |
 |---|---|
 | `pnpm typecheck` | 32 of 34 projects clean; `games/delve/client` and its tests fail with the same 4 errors at the trunk (the second game's pack at T4 round 3 dropped an op its client still names). Before the merge (70eea8de7): 34 projects clean, the base's 33 and the frame fixture's client |
-| `pnpm yard ledger check` | ok: 260 rows, 76 checks, 134 plants (the trunk's 259 rows and L61-dress; 75 checks and `screen.dress`; 128 plants and six) |
+| `pnpm yard ledger check` | ok: 262 rows, 76 checks, 134 plants (the trunk's 261 rows and L61-dress; 75 checks and `screen.dress`; 128 plants and six), after the second merge of the trunk (146eefa1c); the brief, intake and screen suites again: 84, 103, 215 |
 | `vitest --config harness/test/vitest.config.ts` | 363 passed |
 | `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
@@ -208,4 +210,14 @@ folder. The logs are in `yard-hp-scratch/b/finish/`.
 | `vitest --config harness/intake/test/vitest.config.ts` | 103 passed |
 | `vitest --config packages/shell/vitest.config.ts` | 313 passed (309 and `test/dress.test.tsx`'s 4) |
 | `vitest --config tools/art/check/vitest.config.ts` | 68 passed, 14 skipped without the first game's art in this checkout; with it from the checkout that holds it, 76 passed and 6 failed, the same 6 failing at the base with that art (its `raw/B-orange` and kin are not pulled there) |
-FILL
+| `vitest --config tools/art/vitest.config.ts` | 74 passed |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 31 passed, 467 s |
+| `pnpm game --workers 2 --game four-dollars` | ok in 377 s (fast tests 4,239 passed, 22 skipped; wiki check 360 pages) |
+| `pnpm game --workers 2 --game stub`, `--game stub-map` | ok in 387 s and 340 s |
+| `pnpm gfx --game stub-frame` | green: 33 frames, 0 failing; facts at five sizes; every screen check of frame facts passes on them (`screen.dress` 725 dress parts, 130 captions; covered empty; resize sweep 8 screens) |
+| `pnpm gfx:input --game stub-frame` | 41 passed (the shell's 37 and `dress.spec.ts`'s 4) |
+| `pnpm gfx`, `pnpm gfx:input` on the stub | green; 37 passed, 4 skipped (the dress spec: no frame) |
+| `pnpm gfx`, `pnpm gfx:input` on the map's fixture | green; 37 passed, 4 skipped; `screen.map-shows-ahead` 40 run pages, `screen.harder-way` 35, as HO left them |
+| `pnpm gfx`, `pnpm gfx:input` on the second game | at this branch before the merge (70eea8de7, a copy outside the checkout, its art from the graphics lane's checkout, read only): green, 52 frames, 0 failing; 37 passed, 4 skipped. After the merge its client does not typecheck at the trunk either (above), so its loops wait on its own lane |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | the same text |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (804 s) |
