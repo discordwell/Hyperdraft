@@ -314,3 +314,27 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: From harness unit HG (yard/notes/harness-HG.md): the gameplay lane, in delve's modules: the course's endTurn states the contract's forecast member (EndTurnPayloads.forecast; builder B's report gives the code) in place of its plain function; port.ts emitAbout passes its About as emitMech's sixth argument; the noise module states coming (told plus owed); content words state hesitates: 'loses its next move'; no rule reads limits.panelWords any more (WORDS.md: a screen has a budget, a sentence does not). The variants' titles 'As decided' and 'Ring and a half' are workshop words a player can reach at stops 2 and 3 (ask T7-variant-titles); and Set a Prop is offered on the Fell against synthesis 13.6 (ask T7-prop-on-fell).
 - mark: instruction, kept
 - placed: A1
+
+## LN39
+
+- at: 2026-12-10T00:05:20.665Z
+- by: maintainer
+- rule: From harness unit HH, now on the trunk (yard/notes/harness-HH.md and harness-HH-check.md, 'what delve's lanes must change'): the graphics lane, once the lane holds the trunk. (1) With motion off a turn's replay is now brisker (the maintainer's ruling on ask T7-off-pace): client/beats.tsx mechBeats holds { beat: 'hold', ms: at.level === 'off' ? 0 : HOLD.strike }, and in client/test/beats.test.tsx, at OFF a blow's and a bite's 'at' is at least their attack's; until then two of the client's tests are red and the stage's end refuses. (2) client/fight.tsx's own useGlide after a walk can go (the shell's stage now waits for a figure on its way). (3) The gate now remakes records that are not of the lane's tree by itself (yard check --record): LN37's item 6 no longer applies. (4) The shell's card text now fills its face and the keyline follows a walk: look at the hand and a blow again at 1024 and 1440 before measuring the band.
+- mark: instruction, kept
+- placed: T7
+
+## LN40
+
+- at: 2026-12-10T00:05:20.954Z
+- by: maintainer
+- rule: From harness unit HH (yard/notes/harness-HH.md): the gameplay lane, in delve's content and modules: content words state health 'health', foeNumbers 'twins', notesOnIntent true and storyStarts (when its story first speaks); the course module states standing (what is built on the course) so the chassis's 'Exhausted' count is not said of it; the game needs ending panels, since its end screen is one line. The r4 slice's asks to gameplay are open and placed here: T7-lamp-words, T7-spike-words, T7-sleep-words, T7-dig-words, T7-lamp-place (read each in runs/delve/asks.jsonl).
+- mark: instruction, kept
+- placed: A1
+
+## LN41
+
+- at: 2026-12-10T00:05:21.247Z
+- by: maintainer
+- rule: From harness unit HH: the cold read of a game's words now reads the game's voice page, docs/yard/delve/words/VOICE.md, section '## Period and trade' (the words of the game's own world that a person in it would say: readers are told them, and a period or trade word in a person's mouth or in a name is no fault; on a button, label, note or tooltip it fails by rule). Delve has no voice page: write it (docs/yard/harness/WORDS.md, 'A game's voice'), keeping the game's own button words off the list, then run node harness/readers/stage.ts --game delve --question words. Until then delve's cold read tells its readers the game states no period.
+- mark: instruction, kept
+- placed: A4

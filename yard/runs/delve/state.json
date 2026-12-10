@@ -269,17 +269,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 5,
+      "status": "ready",
+      "round": 6,
       "part": 0,
       "role": "look-fix",
-      "why": "2 defects still open: art.screens (band) is out on 14 of 20 composed screens (round 3: 13). The figure band is over at 1024 on the Fell, the Hall and the Salt, and Hall-8 holds too few hues; the shell's dashed unread stamp adds a little. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest (looker-screen 5): the layout centres the foes still standing, so once a felled foe leaves the page the one left walks. Keeping places would strand a lone foe off-centre, and re-centring during the replay drops the falling figure's place mid-going; it needs a measured design.",
+      "why": "2 defects still open: art.screens (band) is out on 14 of 20 composed screens, and 12 of 65 figures lose their outline. This is the band round's work.; The last foe's walk to the centre ends after the page reports rest. HH's presence change on the trunk answers it.",
       "work": [
         "look-fix"
       ],
-      "run": "wf_e91e1748-3af",
-      "started": "2026-12-09T22:47:41.136Z",
-      "progress": "2026-12-09T22:47:41.136Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-10T00:20:03.243Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -289,7 +289,7 @@
       "loop": {
         "fix": 2,
         "premise": false,
-        "look": 2,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -302,7 +302,11 @@
       "listed": {
         "bands": [],
         "defects": [
-          "The cold read asks no line: claude-opus, codex and claude-haiku each pass the long-speech plant made of delve's intro narration, so one reader is seated of the two that must decide, and words.cold-read-list reads examined 0 (twice, the second with --recalibrate). (waits on ask T7-cold-read-seat)"
+          "The cold read asks no line: one reader is seated of the two that must decide, so words.cold-read-list examines 0. (waits on ask T7-cold-read-seat)",
+          "At Lively a hard knock can still carry Wren past the window's edge. The director does not hold a knocked figure inside its stage. (waits on ask T7-knock-edge)",
+          "With Names on, the shell's unread stamp prints no name. (waits on ask T7-unread-name)",
+          "The Pick's and Mattock's hand text says they dig with no tier condition, and the Lampstone names the Fell before any page shows it. The client corrects the card once it is laid. (waits on ask T7-dig-words, T7-lamp-place)",
+          "Struck Lode's face is five glyph groups. Each group is a rule of the card, and the card's words belong to the gameplay lane. (waits on ask T7-spike-words)"
         ],
         "pictures": [],
         "advisories": []
