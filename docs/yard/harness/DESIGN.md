@@ -268,7 +268,8 @@ strongest model.
    garbles names. The session does not wait for a reply.
 3. **Split and mark.** One row a remark, each with a mark, a binding (kept or
    loose), a holder and a scope (1.5). The mark is judged from the whole
-   message.
+   message. A remark is every game's lesson unless the reading says why it is
+   this game's alone.
 4. **Bind.** Each row gets its holder by the table in 1.5.
 5. **Append to the late-notes file.** `pnpm yard note apply` writes the rows
    to the ledger and appends them to `yard/runs/<game>/late-notes.md`. A row
@@ -360,7 +361,7 @@ So every row answers two separate questions.
 |---|---|---|---|
 | **Example** | "maybe", "something like", "say", "I don't know", "I'm spitballing", a number inside an illustration, a story beat, a hedged table | Loose | It is built first as given, with a dated comment. Its numbers may then change on evidence, with a cause table, and the change heads the change list (L81). No check. |
 | **Complaint about an instance** | "this was clipped", "there was one guy calling two dudes" | The instance is fixed. | A census of the class, printed once and kept on the page. A standing gate only when the class is mechanical with no fair exception: a clipped control, a resize that blanks the screen. |
-| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept, in the game it was given for | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
+| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
 | **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | A census. It makes a list and nothing else (3.2). |
 | **Owner number** | An unhedged figure: "About one in four." "Default should be 3 to 4." | Kept | A test that pins it, and a dated comment (L72, P8). |
 | **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | The measure recorded on that build (L121): the centre of a band, or a one-sided limit. |
@@ -409,24 +410,73 @@ harness's own; that order is what L72 teaches. It is not pinned. Tuning may
 move its steps with a cause table. One sentence in the same message is flat
 and is pinned: "You refuse to drink any more once you've hit ten."
 
-**Scope follows the mark.** A remark about the theme, an owner number and a
-verdict belong to this game. An instruction belongs to the game it was given
-for; in later games it is a chassis default that a theme may change (6.3). A
-row belongs to every game only when the owner's words reach past this game
-("part of all the games", "this is kind of the design philosophy") or the
-ledger's principle already does. At T0 the theme sentence and the opening
-notes are read against every every-game row. A conflict (a theme about a
-countdown against the no-clock default) is a logged reading with both
-variants kept, never a silent win for the old row.
+**A remark is every game's unless its row says why not** (BRIEF 5.27, row
+LN20). The owner iterates on one game so that the next is right in one go:
+"I want you to take all of the iterations that I've done on both this and her
+mark and use that because ultimately what I want to do is be able to one-shot
+these roguelikes." So what he says while one game is built is a lesson for
+every game, and a row is scoped to one game only with its reason in `alone`:
+that game's theme, its world, its own content or numbers, a verdict on its
+build. Where a game's fact and the lesson differ, the fact is the game's row
+with its reason, and the lesson is an every-game row of its own in words that
+fit any game: the third game's play button (LN17) is its own, and L61, the
+controls a player touches most drawn in the game's own character, is every
+game's. Design philosophy is every game's whatever a reason says. A chassis
+default (6.3) is an every-game row a theme may change in its bible.
+
+Where the reason comes from, and what refuses a row without one:
+
+- **Intake.** The judge gives `alone` for every remark (`Remark.alone`, null
+  for a lesson); a reading that leaves it out is refused, and a remark that
+  holds a lesson beside this game's fact is read as two remarks.
+- **`yard note`.** A row is every game's unless `--alone` says why. The
+  owner's words a maintainer files have no place but an every-game row:
+  `--by maintainer` with `--quote` needs `--mark` and `--held`, and a
+  maintainer's note that cites the owner with no `--quote` is refused (name
+  the row that holds his words by its id instead). His words reach one game
+  alone only through intake, which reads them with the message they came in.
+- **The one-word change.** "L53 Four Dollars because <why>"; "L53 every game"
+  drops the reason.
+- **The ledger.** `yard ledger check` fails a game's row with no reason, and
+  an every-game row with one; `forbidden()` refuses either wherever intake or
+  `yard note` writes.
+
+What was weighed and set aside:
+
+- **Scope by mark**, the rule this replaces: an example, a complaint, an owner
+  number and a verdict always one game's, any other remark unless the judge
+  read it as every game's. One game was the default. A new game's briefs drop
+  another game's rows (`brief/generate.ts`), so 82 of the first game's rows
+  reached neither later game, and the third game's run carried the second's
+  scaling words in by hand, as late notes with no row (LN13, LN14).
+- **A flag for every game** (`everyGame`, true when "the owner's words reach
+  past this game"). He seldom says a remark is for every game; he says it
+  while playing one. A default that falls to one game loses whatever he does
+  not repeat.
+- **Copying the lessons into each new game's rows** at `yard new`. The same
+  words in several scopes, kept in step by hand; a later correction reaches
+  only the copy it is made in.
+- **A parse fault for a game's row with no reason**, which drops the row from
+  what the briefs read. A row edited by hand on a live trunk would vanish from
+  its own game's briefs without a word. The ledger check fails it instead, and
+  every writer refuses one.
+- **Proving where a maintainer's quote came from** (a `--said-of <game>`). No
+  tool can check the claim. Refusing the quoteless citation and making a
+  quoted note a row leaves the honest path the only short one.
+
+At T0 the theme sentence and the opening notes are read against every
+every-game row. A conflict (a theme about a countdown against the no-clock
+default) is a logged reading with both variants kept, never a silent win for
+the old row.
 
 **The test cases.** `pnpm yard backtest` holds four of the owner's messages as
 fixtures for intake itself.
 
 | Message | Intake must return |
 |---|---|
-| B 5.10: "enemies spawning their equal-power-level enemies feels a little bit broken." | A complaint about an instance. The summoners named are fixed, and a census of calls per action and heads in a room is printed. No gate. The first game built a 60% lint and a test. |
-| B 5.3: the drinking table | An example, built first as given and not pinned. One pinned number: ten. |
-| B 5.4: "I don't want a timer." and, of the turn count, "I was just going from memory." | An instruction, kept, with a gate in this game. Beside it an example: no turn count is built as a rule. |
+| B 5.10: "enemies spawning their equal-power-level enemies feels a little bit broken." | A complaint about an instance. The summoners named are fixed in this game, and a census of calls per action and heads in a room is every game's. No gate. The first game built a 60% lint and a test. |
+| B 5.3: the drinking table | An example, this game's alone, built first as given and not pinned. One pinned number, this game's: ten. |
+| B 5.4: "I don't want a timer." and, of the turn count, "I was just going from memory." | An instruction, kept, with a gate, for every game. Beside it an example, this game's alone: no turn count is built as a rule. |
 | B 5.10: "there's nothing that feels like it's going to absolutely pop off" | Design philosophy, every game. Not a complaint about an instance, though "feels like" is in it. |
 
 When the mark is unclear: decide, record which, carry on (L82). "Read as" on
@@ -1008,7 +1058,8 @@ reason.
 ### 3.8 The ledger as a test, and the backtest as a command
 
 `yard/harness/ledger/rows.json` holds every ledger row with its mark, its
-binding (kept or loose), its scope and its holder.
+binding (kept or loose), its scope and its holder; a row of one game also holds
+`alone`, why it is that game's and no lesson for the next (1.5).
 
 | Holder | Needs |
 |---|---|
@@ -1022,7 +1073,7 @@ binding (kept or loose), its scope and its holder.
 
 | Command | Fails when |
 |---|---|
-| `pnpm yard ledger check` (in `pnpm game`) | A row has no holder. A bound check, default or edge does not exist. A bound check has no plant. A loose row holds a gate. A † number is classed gate or band (L136). It prints the count of pending rows and of rows held by prose alone. The pending count must be zero before the acceptance run. |
+| `pnpm yard ledger check` (in `pnpm game`) | A row of one game says no reason it is that game's alone, or an every-game row says one. A row has no holder. A bound check, default or edge does not exist. A bound check has no plant. A loose row holds a gate. A † number is classed gate or band (L136). It prints the count of pending rows and of rows held by prose alone. The pending count must be zero before the acceptance run. |
 | `pnpm yard backtest` | A check named in section 9 passes on the fixture it must fail on. It prints section 9's table with two columns of results: the fixture, and the second form. |
 | `pnpm yard selftest` | A plant is not caught, or the null pack shows a finding. |
 
@@ -1040,6 +1091,16 @@ An old engine rule (rule 90, a scry that did not shuffle) is a plant that
 restores the old behaviour, with the rule's old text cited. A correction whose
 fixture cannot be made is re-marked in section 9 before `backtest` first runs,
 never after.
+
+**What a new game is told.** `harness/brief/test/carried.test.ts` generates
+every brief of every stage for a game with no rows of its own and holds that
+each kept every-game row reaches it: a row a brief line holds is named in each
+stage it is carried to (`intake/carry.json`), a row a check or an edge holds
+in the briefs of that check's or edge's stages, and a row held by nothing a
+seat is told names the check, default or judge it waits on. No row of another
+game is in them. A lesson is said once, where it is decided (a stage's text,
+or a carried line), and by its row's id elsewhere; the stage texts keep their
+page.
 
 What cannot be measured is printed under "Not measured" on every page, never
 as a pass: fun, whether finding the strategy is fun, tension, whether a scene
