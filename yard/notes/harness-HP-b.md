@@ -162,8 +162,11 @@ table needs:
 
 - `harness/ledger/rows.json`: one row appended, `L61-dress` (an every-game instruction, held by `screen.dress`),
   written by `pnpm yard note` in a scratch runs folder (pending, then bound to the check); no other row is touched.
-- No stage text needs a line: `screen.dress` and `art.screens` say what they read (`needs`), which the briefs of T7,
-  G2, G4, J1, F1 and F6 (and T7, G1, G3, F1) print.
+- No stage text needs a line for the gates: `screen.dress` and `art.screens` say what they read (`needs`), which the
+  briefs of T7, G2, G4, J1, F1 and F6 (and T7, G1, G3, F1) print. One line would serve a later game sooner, in
+  `harness/stages/T6.synthesis.md` beside its `--style-screens` line, if it has room: "If the kept style composed a
+  scene shown whole, record its own scenes' hues (`record.ts --style-scenes <its scenes folder>`) and carry the
+  accepted scenes' line (`record.ts --carry-scenes`) into the references."
 - Optional, the session's: the third game's LN24 and LN26 hold, in part, what `screen.dress` checks (`gameRows: true`
   lets a game's row bind to it). A part of each can be bound, as LN12-licence was:
   `pnpm yard note --game beast --bind LN24-controls --held check:screen.dress --mark instruction --alone "the third game's dress, a made-up video site's" "The video dress never passes for a control, and every control keeps its plain words."`
@@ -191,4 +194,18 @@ From the trunk checkout's `yard/`, after the merge:
 
 ## Runs
 
+At the head with the trunk merged (fa5290f09 and the commits after it), every test with `TMPDIR` in the unit's scratch
+folder. The logs are in `yard-hp-scratch/b/finish/`.
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 32 of 34 projects clean; `games/delve/client` and its tests fail with the same 4 errors at the trunk (the second game's pack at T4 round 3 dropped an op its client still names). Before the merge (70eea8de7): 34 projects clean, the base's 33 and the frame fixture's client |
+| `pnpm yard ledger check` | ok: 260 rows, 76 checks, 134 plants (the trunk's 259 rows and L61-dress; 75 checks and `screen.dress`; 128 plants and six) |
+| `vitest --config harness/test/vitest.config.ts` | 363 passed |
+| `vitest --config harness/brief/test/vitest.config.ts` | 84 passed |
+| `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
+| `vitest --config harness/checks/screen/test/vitest.config.ts` | 215 passed (211 and `dress.test.ts`'s 4) |
+| `vitest --config harness/intake/test/vitest.config.ts` | 103 passed |
+| `vitest --config packages/shell/vitest.config.ts` | SHELL |
+| `vitest --config tools/art/check/vitest.config.ts` | 68 passed, 14 skipped without the first game's art in this checkout; with it from the checkout that holds it, 76 passed and 6 failed, the same 6 failing at the base with that art (its `raw/B-orange` and kin are not pulled there) |
 FILL
