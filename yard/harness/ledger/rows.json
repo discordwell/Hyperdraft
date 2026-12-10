@@ -68,8 +68,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "parity.screen-list"
+      "kind": "pending",
+      "unit": "R1",
+      "then": "brief:Read the reference game first and other deckbuilders too; one card pool is enough. | observation:the parity table's lines, each marked present or absent with its reason at T2 and G2"
     },
     "proposed": []
   },
@@ -1270,8 +1271,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "check",
-      "id": "research.tags"
+      "kind": "pending",
+      "unit": "R1",
+      "then": "brief:A reference game is read for its reasons; a brief cites the reason and not the number. | observation:parity lines marked absent with a reason"
     },
     "proposed": []
   },
