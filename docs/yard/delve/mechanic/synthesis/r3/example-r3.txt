@@ -1,0 +1,43 @@
+# Wolves at the Door (the pack's fight 1, still named Wolves at the Fold there), the bare starter, Regular, run seed 1000290,
+# the reference player, under round 3's rule (driveCounts=builtAll, drivePer=2, lampFreeAll=true). The pack's words are as built:
+# 'slate' is stone, and Drive Home's own words are T4's to rewrite.
+-- Work (Wren 70); hand: wall, cairn, drive, pick, mattock, pick
+   Block 1: Cairn fires.
+   Cairn stands on block 1.
+   Block 2: Drive Home fires a tier up, at bluesilver.
+   Starving Wolf 1 takes 24.
+   Starving Wolf 1 is defeated.
+   Block 3: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall stands on block 3.
+   Drystone Wall on block 3 takes 8.
+   Starving Wolf 2: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+   More come in.
+   Starving Wolf 3 arrives (HP 20).
+   Turn 2.
+   You draw Swing Through (slate), Lampstone (slate), Chisel (slate), Read the Grain (slate).
+   The discard pile is shuffled into a new draw pile of 4.
+   You draw Drive Home (slate), Mattock (slate).
+-- Work (Wren 70); hand: swing, lamp, chisel, grain, drive, mattock
+   Block 1: Cairn fires.
+   Block 2: Drive Home fires a tier up, at bluesilver.
+   Starving Wolf 2 takes 40.
+   Starving Wolf 2 is defeated.
+   Block 3: Drystone Wall fires a tier up, at bluesilver.
+   Drystone Wall on block 3 mends 8.
+   Block 4: Chisel fires a tier up, at bluesilver.
+   Chisel on block 4: nothing is in the next block for it to change.
+   Starving Wolf 3 takes 8.
+   Drystone Wall on block 3 takes 8.
+   Starving Wolf 3: you take nothing of 8: 0 into Guard, 8 taken by your walls, 0 off your HP.
+   Turn 3.
+   You draw Pick (slate), Pick (slate).
+   The discard pile is shuffled into a new draw pile of 6.
+   You draw Read the Grain (slate), Chisel (slate), Swing Through (slate), Drive Home (slate).
+-- Work (Wren 70); hand: pick, pick, grain, chisel, swing, drive
+   Block 1: Cairn fires.
+   Block 2: Drive Home fires a tier up, at bluesilver.
+   Starving Wolf 3 takes 40.
+   Starving Wolf 3 is defeated.
+   Fight won on turn 3.
+   +15 gold, 114 in all.
+== ended on screen reward, Wren 70
