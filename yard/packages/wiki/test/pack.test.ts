@@ -85,6 +85,7 @@ describe("a game's wiki module", () => {
     expect(got.from).toBe("pack");
     const md = buildWiki(got.game, { seeds: SEEDS }).files.get("manual.md")!;
     expect(md.split("\n")[0]).toBe(`# ${readManifest("stub").title}: the manual`);
+    expect(md).toContain("You play the hero.");
     for (const name of FIRST_GAME_NAMES.filter((n) => n !== "Drunk")) expect(md, name).not.toContain(name);
   });
 });

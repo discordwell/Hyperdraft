@@ -179,7 +179,8 @@ export function packManual(model: Model): Manual {
         id: "start",
         title: "Before you start",
         blocks: [
-          { kind: "p", text: `You play ${words.hero}.` },
+          // The hero as a line's speaker is named ("The hero"), here mid-sentence.
+          { kind: "p", text: `You play ${words.hero.replace(/^The /, "the ")}.` },
           {
             kind: "terms",
             items: [["You start with", `${eco.maxHp} ${health} (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}.${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
