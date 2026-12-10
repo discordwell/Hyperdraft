@@ -388,7 +388,7 @@ export type Reading = {
   frozen: string[];
   advisories: string[];
   untrustedGates: string[];
-  /** Gates not run for a record they could not read (verdict.ts NOTHING_EXAMINED): they block, and are no defect. */
+  /** Gates and bands not run for a record they could not read (verdict.ts NOTHING_EXAMINED): they hold the stage, and are no defect. */
   unexamined: { check: string; why: string }[];
   go: { pass: boolean; evidence: string } | null;
   gaps: Gap[];
@@ -412,8 +412,12 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
     }
     out.cells.push({ check: v.check, cls, state, then: CELLS[cls][state] });
     const unread = v.state !== "pass" ? v.faults?.find((f) => f.code === NOTHING_EXAMINED) : undefined;
-    if (cls === "gate" && unread !== undefined) out.unexamined.push({ check: v.check, why: unread.message });
-    else if (cls === "gate" && v.state !== "pass") {
+    // A gate or a band whose record the gate could not make read nothing: it holds the stage, and opens no round.
+    if ((cls === "gate" || cls === "band") && unread !== undefined) {
+      out.unexamined.push({ check: v.check, why: unread.message });
+      continue;
+    }
+    if (cls === "gate" && v.state !== "pass") {
       out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
       if (state === "untrusted") out.untrustedGates.push(v.check);
       else out.gaps.push(gapOf(v, lineOf(v.check)));

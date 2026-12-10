@@ -5,6 +5,7 @@
 // steps stood in for: a build writes the page, a facts step writes an index by this tree's walker, a sweep and a
 // whole-game test write their records.
 
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -153,6 +154,37 @@ describe("a gate's records, made for the tree it gates", () => {
     const r = await recordAtGate({ root, gameId: GAME, kinds: [], stage: "T2", run: l.run });
     expect(l.ran).toEqual([]);
     expect(r.lines).toEqual([]);
+  });
+});
+
+// HI-A (2026-12-09): the id was the page's index.html, whose script names hash the bundle, the commit the shell's build
+// writes into it among the rest: every commit made a new id, and every gate after a merge made its records again
+// (about 2.5 minutes at the second game's slice) though no source of the page had changed.
+describe("a build's id, of what the page is built from", () => {
+  /** A built page as the bundler writes it: its entry script named by a hash of what it holds, the commit inlined. */
+  function built(commit: string, code = "draw()", picture = "card.lampstone-BaaGgNAW.png", status = "{}"): string {
+    rmSync(dist(), { recursive: true, force: true });
+    const name = `index-${createHash("sha256").update(code + commit).digest("base64url").slice(0, 8)}.js`;
+    mkdirSync(join(dist(), "assets"), { recursive: true });
+    mkdirSync(join(dist(), "art", "B"), { recursive: true });
+    writeFileSync(join(dist(), "index.html"), `<script type="module" src="./assets/${name}"></script>`);
+    writeFileSync(join(dist(), "assets", name), `const env={BASE_URL:\`./\`,VITE_YARD_COMMIT:\`${commit}\`,VITE_YARD_GAME:\`stub\`};import"./chunk.js";${code}`);
+    writeFileSync(join(dist(), "assets", `${name}.map`), `{"mappings":"${commit.length}"}`);
+    writeFileSync(join(dist(), "assets", picture), "png bytes");
+    writeFileSync(join(dist(), "art", "B", "status.json"), status);
+    writeFileSync(join(dist(), "art", "B", "a.png"), commit);
+    return build();
+  }
+
+  it("is the same for one page built at two commits", () => {
+    expect(built("2e351b61-dirty")).toBe(built("8ebb1e85"));
+  });
+
+  it("changes with the page's code, a picture it draws, or its art's status", () => {
+    const base = built("8ebb1e85");
+    expect(built("8ebb1e85", "draw(); draw()")).not.toBe(base);
+    expect(built("8ebb1e85", "draw()", "card.lampstone-Zz9Zz9Zz.png")).not.toBe(base);
+    expect(built("8ebb1e85", "draw()", "card.lampstone-BaaGgNAW.png", '{"B":1}')).not.toBe(base);
   });
 });
 

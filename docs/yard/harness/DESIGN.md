@@ -540,12 +540,20 @@ The trunk is `main`. There is no long-lived branch.
 - **A gate reads records of the tree it gates.** The screen checks read what a
   loop wrote under `loops/.cache/<game>/`: the frame facts, the resize sweep
   and the whole-game record, each stamped with the client build and, for the
-  facts, the walker. Each check names the records it reads. After the gate's
-  merge the gate builds the client from the lane's tree and makes again each
-  record that is not of that build or of the tree's facts module, and its log
-  says which and why (`yard check --record`, `harness/run/records.ts`). A step
-  that fails is run once more. A client that does not build is the stage's
-  defect, a gate of its own (`run.records`).
+  facts, the walker. A build's id is of what the page is built from: every
+  file the build wrote, less the commit the bundle names and the script names
+  that hash it in (`loops/facts.ts buildId`), so a merge that changed nothing
+  the page is built from keeps its records. `art.screens` reads the screens a
+  game composes from its build into its art run: a game that states its own
+  screens tool in its manifest (`art.screens`) has them made again by it, and
+  the gate files which build they are of. Each check names the records it
+  reads. After the gate's merge the gate builds the client from the lane's
+  tree and makes again each record that is not of that build or of the tree's
+  facts module, and its log says which and why (`yard check --record`,
+  `harness/run/records.ts`). A step that fails is run once more. A record it
+  still cannot make holds the stage at its gate, a band's as a gate's. A
+  client that does not build is the stage's defect, a gate of its own
+  (`run.records`).
 - **Parallel units inside a stage share the lane's tree.** Each unit's brief
   names the paths it may write, and the paths of two units never overlap.
   Agents do not commit. The stage's integrator commits a checkpoint at each
