@@ -131,6 +131,12 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
 }
 
 /**
+ * How long a replay whose cues have all run waits at most for its figures to stand in their places (stage ms at
+ * Normal): a fallen figure's going and the walk after it, never a step's whole length.
+ */
+export const REST_HOLD_MS = 2500;
+
+/**
  * The replayer the store drives (game.ts `Replayer`). `view()` before the first `reset` throws: a session starts with
  * one.
  */
@@ -154,6 +160,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let speed: Speed = "normal";
   let reach: ((who: string, at: string) => number) | null = null;
   let going: ((who: string, how: "fall" | "flee", kill: number | null) => number) | null = null;
+  let placed: (() => boolean) | null = null;
 
   const motion = (): MotionSetting => deps.motion();
 
@@ -194,7 +201,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     t += (now - lastNow) * rate;
     lastNow = now;
     deliverUntil(t, false);
-    if (t >= total) {
+    // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
+    // REST_HOLD_MS of stage time after the last cue.
+    if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
       settle();
       return false;
     }
@@ -263,6 +272,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     },
     setGoing(fn): void {
       going = fn;
+    },
+    setPlaced(fn): void {
+      placed = fn;
     },
     errors,
   };
