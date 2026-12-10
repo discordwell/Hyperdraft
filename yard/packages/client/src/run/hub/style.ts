@@ -63,7 +63,7 @@ export const HUB_CSS = `
 /* Someone in the street shouting up at the window: it rings as the telephone does, and in Act 1 smoke rises over the roofs. */
 .window-call { overflow: visible; }
 .window-smoke { filter: blur(4px); }
-.window-smoke path { fill: color-mix(in srgb, var(--ink) 62%, #8a8478); opacity: 0.55; }
+.window-smoke path { fill: color-mix(in srgb, var(--ink) 58%, var(--paper)); opacity: 0.55; }
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* The map (§3). */
