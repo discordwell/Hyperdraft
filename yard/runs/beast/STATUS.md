@@ -7,18 +7,18 @@ Bill: 8.3 of 250 agent-hours planned; 16 model runs (not planned); most: T1 3.5 
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 20 rows; 17 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T6, words not made yet, harness not made yet.
+Lanes: gameplay held by T3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
 | T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
-| T6 | ready | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | pending | 1 | first |  | needs T6 |  |
+| T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
+| T3 | ready | 1 | first |  |  |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
-| T7 | pending | 1 | first |  | needs T5, T6 |  |
+| T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |

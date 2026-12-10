@@ -117,7 +117,7 @@
       }
     },
     "T6": {
-      "status": "ready",
+      "status": "done",
       "round": 2,
       "part": 1,
       "role": "again",
@@ -126,11 +126,11 @@
         "several",
         "job"
       ],
-      "run": null,
+      "run": "job",
       "started": "2026-12-10T15:01:43.207Z",
-      "progress": "2026-12-10T16:31:50.420Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-10T16:32:03.276Z",
+      "merged": "e8cc347121a4bd3a90c55291e9f635e387fad548",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -145,7 +145,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-10T15:01:43.207Z",
         "cost": null
       },
       "listed": {
@@ -156,7 +156,7 @@
       }
     },
     "T3": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -172,7 +172,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -288,7 +288,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5, T6",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1276,28 +1276,5 @@
   "messages": [],
   "outbox": [],
   "finished": null,
-  "sentBack": [
-    {
-      "id": "T2",
-      "how": "again",
-      "kept": false,
-      "from": 3,
-      "round": 4,
-      "was": "done",
-      "keys": [
-        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
-      ]
-    },
-    {
-      "id": "T6",
-      "how": "again",
-      "kept": false,
-      "from": 1,
-      "round": 2,
-      "was": "running",
-      "keys": [
-        "back|T2,T6|keep:|LN17,LN18,LN19,LN21,LN22,LN23,LN24"
-      ]
-    }
-  ]
+  "sentBack": null
 }
