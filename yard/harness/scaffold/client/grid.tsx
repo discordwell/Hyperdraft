@@ -8,6 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -70,9 +71,27 @@ const dugCell = (d: Dug): Cell => ({ kind: d.what, glyph: GLYPH_OF[d.what], n: n
  */
 export function layerOf(m: Model): RunLayer<Cell> {
   const o = m.shown ?? m.obs;
+  // A run travelled on a map (core run/map.ts): the run's map as the engine shows it is the layer's map, as it is.
+  const map = o?.run.map;
+  if (map !== undefined) return { passed: [], open: [], map };
   const rows = Math.max(0, (o?.run.day ?? 1) - 1);
   const passed = Array.from({ length: rows }, (_, i) => dugCell(m.dug[m.dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" }));
   return { passed, open: cellsOf(o, m.legal) };
+}
+
+/** A map's stops open now, each by the legal action that goes there. */
+export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<string, ActionKey>> {
+  return Object.fromEntries(legal.flatMap((l) => (l.action.t === "travel" ? [[l.action.stop, l.key] as const] : [])));
+}
+
+/**
+ * Each kind of the game's map drawn by a glyph of the template's, by what the chassis does there: a fight, a harder
+ * fight, a rest, a study, the shop; the act's last fight and a stop hidden on purpose have their own.
+ */
+export function mapGlyphs(): Readonly<Record<string, string>> {
+  const kinds = game.content.map?.kinds ?? {};
+  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : "rest"] as const);
+  return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
 }
 
 const cellBox = (extra: CSSProperties = {}): CSSProperties => ({ width: SIZE, height: SIZE, minWidth: 0, minHeight: 0, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 4, ...extra });

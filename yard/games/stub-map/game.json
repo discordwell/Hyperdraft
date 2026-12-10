@@ -1,0 +1,10 @@
+{
+  "id": "stub-map",
+  "title": "Stub on a map",
+  "hook": "The scaffold's pack, travelled on a map.",
+  "pack": {
+    "module": "yard/games/stub-map/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/harness/scaffold/client/index.tsx"
+}

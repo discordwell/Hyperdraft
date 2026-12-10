@@ -6,8 +6,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 45.7 of 250 agent-hours planned; 103 model runs (not planned); most: T7 13.4 of 8.9, T3 11.2 of 8.9, T6 5.5 of 8.9, T5 5.3 of 8.9, T4 4.9 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 62 rows; 57 taken, 5 placed, 0 open, 0 red.
-Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness not made yet.
+Late notes: 66 rows; 57 taken, 9 placed, 0 open, 0 red.
+Lanes: gameplay held by T4, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -15,8 +15,8 @@ Lanes: gameplay held by T3, graphics not made yet, words not made yet, harness n
 | T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
 | T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
 | T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
-| T3 | gating | 4 | revise | 4.6 h | the session's judgment of its gate (no check is registered) |   is stated (13.13 has the reading to match). |
-| T4 | pending | 3 | following |  | needs T3 | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
+| T3 | done, passed | 4 | revise |  |  |   is stated (13.13 has the reading to match). |
+| T4 | running | 3 | following |  |  | - Report written: run/results/T4/r2/p0/verifier.md. Late notes at last read: LN1..LN26. Lane untouch |
 | T5 | pending | 6 | following |  | needs T4 | - Report written: results/T5/r5/p0/fix.md. |
 | T7 | pending | 8 | following |  | needs T5 | - report written: results/T7/r7/p0/looker-screen.md. Final late-notes read: LN1..LN43. No browser or |
 | T8 | pending | 2 | following |  | needs T7 |  |

@@ -58,6 +58,10 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** Day 2's opening leads (rule 114). */
   openingLeads: (act: ActNo) => key(`openingLeads/a${act}`),
+  /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */
+  map: (act: ActNo, attempt: number) => key(attempt === 0 ? `map/a${act}` : `map/a${act}/try${attempt}`),
+  /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
+  mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */
   street: (act: ActNo, day: number) => key(`street/a${act}/${day}`),
   /** Rule 146: a cast name chosen from closed cases. */

@@ -22,6 +22,8 @@
 // From the run folder too, asks.jsonl: each open ask addressed to the owner is a question, first (T1-notice).
 // From the harness: the ledger (rows, marks), the targets († and invented ones), the registry (a check's target).
 // From the game (story.ts): its manifest's title and hook, its bible's villain; at the theme, its one page and screens.
+// From the game's recorded frames (`loops/.cache/<game>/facts`, `pnpm gfx`): the intro's screens, and each drawn as its
+// stand-in. The slice is the owner's first play, and a picture not made yet may be a stand-in there; the page names it.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -44,6 +46,8 @@ import type { Game } from "../../packages/core/src/index.ts";
 import { variantsOf } from "../../packages/core/src/variant.ts";
 import type { Manifest } from "../../packages/core/src/manifest.ts";
 import { type StoryHead, storyHeadOf } from "./story.ts";
+import { openFacts } from "../checks/screen/facts.ts";
+import { INTRO_SIZE, introFactsOf } from "../readers/intro.ts";
 
 export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2: "Act 1", 3: "The finished game" };
 
@@ -90,6 +94,11 @@ export type StopData = {
   readonly lateNotes: { readonly total: number; readonly red: readonly string[] };
   /** Each time since the last stop the owner sent the run back (`yard back`): the stages done again, those kept, his rows. */
   readonly backs: readonly { readonly at: string; readonly to: readonly string[]; readonly keep: readonly string[]; readonly notes: readonly string[]; readonly following: readonly string[] }[];
+  /**
+   * The intro as the recorded frames draw it: how many screens, and each screen drawn as its picture's stand-in (from 1,
+   * with its picture's key); null when no frames of it are read.
+   */
+  readonly intro: { readonly screens: number; readonly standIns: readonly { readonly screen: number; readonly picture: string }[] } | null;
   /** What could not be read, in words: the page says so instead of guessing. */
   readonly unread: readonly string[];
 };
@@ -109,6 +118,8 @@ export type StopInput = {
   readonly pictureBudget?: number;
   /** The game's manifest, when the caller holds it: a test's fixture game. Read by the run's game id otherwise. */
   readonly manifest?: Manifest;
+  /** The folder whose `loops/.cache/<game>/facts` holds the recorded frames: the manifest root's `yard/` by default. */
+  readonly facts?: string;
 };
 
 const QUESTIONS_AT_THE_THEME = 5;
@@ -342,6 +353,26 @@ function daggersOf(targets: Readonly<Record<string, Target>> | null, registry: R
 
 // ---- the whole page -------------------------------------------------------------------------------------------------
 
+/** The intro's screens and stand-ins, from the recorded frames; null when none are read. */
+async function introOf(root: string, game: string, unread: string[]): Promise<StopData["intro"]> {
+  const got = await openFacts({ root, gameId: game });
+  // A game with no client or no frames yet has no intro to read; frames of another build are said.
+  if (!("set" in got)) {
+    if (got.state === "untrusted") unread.push(`the intro's pictures (${got.why})`);
+    return null;
+  }
+  let screens = 0;
+  const standIns = new Map<number, string>();
+  for (const p of got.set.pages()) {
+    const f = p.size === INTRO_SIZE && p.frame.tags.includes("intro") ? introFactsOf(p.facts) : null;
+    if (f === null) continue;
+    screens = Math.max(screens, f.screens?.length ?? 1);
+    if (f.standIn === true) standIns.set((f.at ?? 0) + 1, f.screens?.[f.at ?? 0]?.picture ?? "");
+  }
+  if (screens === 0) return null;
+  return { screens, standIns: [...standIns].sort((a, b) => a[0] - b[0]).map(([screen, picture]) => ({ screen, picture })) };
+}
+
 export async function readStop(i: StopInput): Promise<StopData> {
   const unread: string[] = [];
   const run = readRun(i.dir);
@@ -410,11 +441,14 @@ export async function readStop(i: StopInput): Promise<StopData> {
     ...overflow.map((q): Decision => ({ at: i.now, stage: q.from, kind: "owner-seat", what: `${q.ask} Taken: ${q.default}.`, alternative: "ask the owner", evidence: "", overrule: `say the answer: "${q.ask}"`, key: `q|${q.ask}` })),
   ];
   const prose = rows.filter((r) => r.holder.kind === "brief" && r.holder.observation === null && (r.scope === "every-game" || r.scope === `game:${run.game}`));
+  // Told while its check is built (DESIGN 1.5): prose alone until then.
+  const told = rows.filter((r) => r.holder.kind === "pending" && r.holder.told !== undefined && (r.scope === "every-game" || r.scope === `game:${run.game}`));
   const humanRuns = [...latest.entries()].find(([id]) => /(^|\.)c0$|owner-runs|human-runs/.test(id))?.[1].v;
   const firsts = firstRuns(s);
   const notMeasured = [
     ...NOT_MEASURABLE,
     `${prose.length} ledger ${prose.length === 1 ? "row is" : "rows are"} held by prose alone${prose.length ? `: ${prose.map((r) => r.id).join(", ")}` : ""}.`,
+    ...(told.length ? [`${told.length} more ${told.length === 1 ? "is" : "are"} told in the briefs while ${told.length === 1 ? "its" : "their"} check is built: ${told.map((r) => r.id).join(", ")}.`] : []),
     humanRuns === undefined ? "Human runs: none recorded. No number on this page has met a person's play." : `Human runs: ${humanRuns.evidence}`,
     `${firsts.length} ${firsts.length === 1 ? "stage" : "stages"} ran for the first time under the harness${firsts.length ? `: ${firsts.join(", ")}` : ""}.`,
     ...rows.filter((r) => r.holder.kind === "none" && (r.scope === "every-game" || r.scope === `game:${run.game}`)).map((r) => `${r.id}: ${r.holder.kind === "none" ? r.holder.proxy : ""}`),
@@ -448,6 +482,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     }),
     daggers: daggersOf(targets, registry, values),
     look: lookOf(i.dir, n, budget - story.used, unread),
+    intro: manifest === null ? null : await introOf(i.facts ?? join(manifest.root, "yard"), run.game, unread),
     notMeasured,
     questions,
     spoilers: spoilersOf(i.dir, n, unread),

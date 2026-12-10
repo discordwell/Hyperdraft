@@ -168,10 +168,11 @@ export function act(who: FigureId, at: FigureId, o: { readonly hits?: number; re
 
 /**
  * The scene a fixture view draws: the cast minus who is gone. `closeUp`: those left stand in the first places, as a
- * row closes up when one of it falls (each cast figure's own `x` is then left out).
+ * row closes up when one of it falls (each cast figure's own `x` is then left out). `stays`: the cast whose defeat is no
+ * death (a game's caged foes): gone from the fight, each stays in the scene where it stood, as `down`.
  */
-export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number; readonly heroAs?: Cast; readonly closeUp?: boolean } = {}): StageScene {
-  const left = cast.filter((c) => !v.gone.includes(c.id));
+export function sceneOf(cast: readonly Cast[], v: FxView, o: { readonly width?: number; readonly heroAs?: Cast; readonly closeUp?: boolean; readonly stays?: readonly FigureId[] } = {}): StageScene {
+  const left = cast.filter((c) => !v.gone.includes(c.id) || o.stays?.includes(c.id) === true).map((c) => (v.gone.includes(c.id) ? { ...c, kind: "down" as const } : c));
   const s = scene(
     o.closeUp === true ? left.map((c, i) => ({ ...c, x: 900 + 160 * i })) : left,
     { ...(o.width === undefined ? {} : { width: o.width }), ...(o.heroAs === undefined ? {} : { heroAs: o.heroAs }), acting: v.turn ?? "hero" },

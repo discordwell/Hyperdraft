@@ -107,6 +107,18 @@ class Tips {
     this.waiting = h.id;
   }
   /**
+   * The mouse moves over an anchor it was never heard to enter: the page changed under it while it stood still, and the
+   * enter was lost with the element the page took away (React answers the browser's enter only through a leave from the
+   * element before, which a removed element never sends). It is entered now, as `hover` does, and its wait starts on the
+   * mouse's next move. Regression (the map's fixture, gfx:input tip-open at 1024 by 768): a fight opened under a still
+   * pointer, and the Energy tooltip never opened however the mouse moved on it.
+   */
+  movedOn(h: Hover): void {
+    if (this.waiting === h.id || this.hoverTimer !== null || this.open?.id === h.id) return;
+    if (this.hovered.some((x) => x.id === h.id && x.el === h.el && x.el.isConnected)) return;
+    this.hover(h);
+  }
+  /**
    * The mouse moved (a `pointermove` of a mouse, at client `x`, `y`): the anchor waiting on it, the innermost the mouse
    * came over, starts its wait. A move that does not change where the mouse is starts nothing.
    */
@@ -187,6 +199,7 @@ export type TipProps = {
   readonly "aria-describedby"?: string;
   readonly onPointerEnter: (e: PointerEvent<HTMLElement>) => void;
   readonly onPointerLeave: (e: PointerEvent<HTMLElement>) => void;
+  readonly onPointerMove: (e: PointerEvent<HTMLElement>) => void;
   readonly onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   readonly onPointerUp: (e: PointerEvent<HTMLElement>) => void;
   readonly onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
@@ -233,6 +246,12 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
       if (e.pointerType !== "mouse") return;
       stop();
       tips.unhover(id.current);
+    },
+    onPointerMove: (e) => {
+      // The innermost anchor under the mouse only: an anchor inside another hears the move first.
+      if (e.pointerType !== "mouse" || (e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
+      const el = e.currentTarget;
+      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerDown: (e) => {
       if (e.pointerType === "mouse") return;

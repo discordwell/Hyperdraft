@@ -30,7 +30,7 @@ export default defineGame<Shape>({
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck" },
+    drawers: { deck: "Deck", map: "Map" },
     keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
   },
   engine,

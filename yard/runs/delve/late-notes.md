@@ -512,3 +512,35 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - rule: Round 4's work is the five findings of round 3's referee (run/results/T3/r3/p0/referee.md, 'Findings for a fixer'), worst first, and nothing else changes: above all finding 1, where the starter's scaler must read under the line among filler and over it with a partner by pnpm discover:routes run under the rule and printed in the document, with more than one arranged route (the owner on Drive Home, LN44: 'It just kind of happens').
 - mark: instruction, kept
 - placed: T3
+
+## LN63
+
+- at: 2026-12-10T17:01:00.248Z
+- by: maintainer
+- rule: Drive Home's reading by pnpm discover:routes holds at every one of the tool's seeds 1 to 12 on the written pool and not at its first draw alone (run/results/T3/r4/p0/referee.md finding 1), and the second and third arranged routes of LN44 are built here.
+- mark: instruction, kept
+- placed: A3
+
+## LN64
+
+- at: 2026-12-10T17:01:00.770Z
+- by: maintainer
+- rule: The reference player's leaf is built with the mend and the term the mechanic document's 16.1 lists, the document's three overstated sentences are corrected as run/results/T3/r4/p0/referee.md finding 5 lists them, and no other reading of round 4 is reopened.
+- mark: instruction, kept
+- placed: T4
+
+## LN65
+
+- at: 2026-12-10T17:01:01.319Z
+- by: maintainer
+- rule: The first minute's order line is read again on confirm seeds 100 to 299 with the leaf as T4 built it and, where it is under LN30's line, the first foes ask for an order; and the Ice Cave is sized on dev seeds and confirmed on seeds not used to find it (run/results/T3/r4/p0/referee.md findings 3 and 4).
+- mark: instruction, kept
+- placed: T5
+
+## LN66
+
+- at: 2026-12-10T17:01:01.871Z
+- by: maintainer
+- rule: LN52's first hand, which holds every built thing below the meadow, is measured under round 4's rule and taken where the measure favours it, with Hard tuned after it (run/results/T3/r4/p0/referee.md reading 8).
+- mark: instruction, kept
+- placed: A2

@@ -43,6 +43,8 @@ function cloneRun(r: RunState): RunState {
     offered: [...r.offered],
     closed: [...r.closed],
     actLog: { ...r.actLog },
+    // The stops are never changed in place, so they are shared; where the player stands and has been is copied.
+    ...(r.map === undefined ? {} : { map: { ...r.map, taken: [...r.map.taken], passed: [...r.map.passed] } }),
   };
 }
 

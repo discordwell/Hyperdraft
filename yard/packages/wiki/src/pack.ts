@@ -1,0 +1,173 @@
+// A game's wiki from what the game declares (the owner, 2026-12-03 and BRIEF 5.12: every game ships a wiki of its cards,
+// its enemies and its exact mechanics): its pack (cards, relics, enemies, fights, the economy), its mechanic modules'
+// own rules (core `Mechanic.rules`, each module's a section of the rule book), its status table (each status a
+// glossary entry, mapped to the genre's word where its behaviour is that word's) and its words table (its hero, its
+// word for a fight, for health, for a card that stays in play). A game's wiki module adds what only a person writes:
+// the front page, its keywords beyond its statuses, its people, its glyphs and its own lines (`PackWikiData`).
+//
+// The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
+
+import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiPerson, WikiTerm } from "@yard/core";
+import { modulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { statusNote } from "@yard/protocol";
+import type { GameArt } from "./art.ts";
+import type { WikiGame } from "./build.ts";
+import { asCited } from "./cases.ts";
+import type { AnyExample } from "./examples.ts";
+import type { Source } from "./game.ts";
+import { slugOf } from "./glossary.ts";
+import type { ChipPart } from "./intents.ts";
+import { packManual } from "./manual.ts";
+import type { OwnLines, WikiOwn } from "./own.ts";
+import type { Rule, RuleBook } from "./rules.ts";
+
+/** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
+export type PackWikiData = {
+  /** The line under the title on the front page; absent, the manifest's hook. */
+  readonly tagline?: string;
+  /** Its keywords and terms beyond its statuses (each status is read from its table); a term of a status's id replaces it. */
+  readonly terms?: readonly WikiTerm[];
+  /** Its rule sections' titles, by module id (each module's rules are a section); absent, the module's id with a capital. */
+  readonly sectionTitles?: Readonly<Record<string, string>>;
+  /** The story's people no fight lists, first on the people page. */
+  readonly people?: readonly WikiPerson[];
+  /** "How this game differs": what is standard, then what is different, each with the rules that give it in full. */
+  readonly differ?: WikiData["differ"];
+  /** Its glyphs by name (the client's glyph set): the drawing, an SVG body on a 24 by 24 grid, and its name; `line` says what it means on an intent. */
+  readonly glyphs?: Readonly<Record<string, { readonly svg: string; readonly title: string; readonly line?: string }>>;
+  /** The glyph each part of an intent draws, by the part's name (`hit`, `block`, `arrives`); absent, the part's name, and a status its id. */
+  readonly partGlyphs?: Readonly<Record<string, string>>;
+  /** Its executable examples. */
+  readonly examples?: readonly AnyExample[];
+  /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
+  readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
+  /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
+  readonly noExample?: string;
+  readonly baseline?: string;
+};
+
+/** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
+export type PackGame = { readonly title: string; readonly hook?: string; readonly game: Game };
+
+/** The genre's word for a status, where its behaviour is that word's line (core CANONICAL); else none, the game's own. */
+function canonicalOf(d: StatusDef): CanonicalId | undefined {
+  switch (d.behaviour) {
+    case "hitBonus":
+      return d.ticks === "never" ? "attackBonus" : undefined;
+    case "takesMore":
+      return "takeMore";
+    case "dealsLess":
+      return "dealLess";
+    case "overTime":
+      return d.ticks === "afterHurt" ? "damageOverTime" : undefined;
+  }
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * The rule book of a game's mechanic modules: each module's rules a section, numbered in turn from 1. A module's text
+ * that cites another game's numbered rules, where this game's words name none, is told without them (cases.ts asCited).
+ */
+export function packBook(game: Game, titles: Readonly<Record<string, string>> = {}): RuleBook {
+  const sections: { id: string; title: string; rules: number[] }[] = [];
+  const rules: Rule[] = [];
+  for (const m of modulesOf(game)) {
+    const section = { id: m.id, title: titles[m.id] ?? cap(m.id), rules: [] as number[] };
+    for (const r of m.rules) {
+      const n = rules.length + 1;
+      const text = asCited(game, r.text);
+      const terms = [...text.matchAll(/\*\*([^*]+?)\*\*/g)].map((x) => x[1]!.replace(/:$/, "").trim());
+      const cites = [...text.matchAll(/\brules? (\d+)/g)].map((x) => Number(x[1]));
+      rules.push({ n, section: m.id, text, order: false, terms, cites });
+      section.rules.push(n);
+    }
+    sections.push(section);
+  }
+  return { source: `the game's mechanic modules (${modulesOf(game).map((m) => m.id).join(", ")})`, sections, rules };
+}
+
+/** Each status of the game's table as a glossary entry: its name, what it does as the screen's note says it, its glyph. */
+export function statusTerms(game: Game, glyphs: Readonly<Record<string, unknown>> = {}): WikiTerm[] {
+  const w = wordsOf(game);
+  return statusTableOf(game).map((d) => {
+    const canonical = canonicalOf(d);
+    return { id: slugOf(d.id), name: d.name, kind: "status" as const, short: statusNote(d, w), rules: [], ...(canonical === undefined ? {} : { canonical }), ...(glyphs[d.id] === undefined ? {} : { glyph: d.id }) };
+  });
+}
+
+/** The lines a game's pages print when its wiki states none: written from its words table, saying nothing one game alone does. */
+export function ownOf(game: Game): WikiOwn {
+  const fight = wordsOf(game).fight;
+  return {
+    manual: packManual,
+    lines: {
+      relics: "",
+      cards: "",
+      rarity: () => "",
+      intents: () => "",
+      drawnAs: () => "",
+      cases: () => `Every ${fight}: its place, enemies and reward, each folded away until you open it.`,
+      caseFold: (act) => `This page shows an Act ${act} ${fight}: its place, enemies and how you reach it.`,
+      people: "The people of the story.",
+      examples: `${cap(fight)}s played move by move, every random result stated, each showing a few rules at work.`,
+    },
+    deckNames: {},
+    symbols: [],
+    ruleTables: {},
+    flagsRule: null,
+  };
+}
+
+/**
+ * A game's art keys, as the art run names its finals (packages/shell/src/art/names.ts): `card.<id>` is `card/<id>`,
+ * `relic.<id>` is `relic/<id>`, an enemy's idle figure `char.<id>.idle` is `char/<id>/idle`, and a fight's place is the
+ * picture its content names.
+ */
+export function packArt(game: Game, data: PackWikiData = {}): GameArt {
+  const glyphs = data.glyphs ?? {};
+  const parts = data.partGlyphs ?? {};
+  return {
+    glyphs: Object.fromEntries(Object.entries(glyphs).map(([k, v]) => [k, v.svg])),
+    partGlyph: (p: ChipPart) => parts[p.part] ?? (p.part === "status" ? p.status : p.part),
+    glyphWords: (g) => {
+      const d = glyphs[g];
+      return d === undefined ? null : { name: d.title, line: d.line ?? "" };
+    },
+    card: (id: CardId) => `card/${id}`,
+    relic: (id: RelicId) => `relic/${id}`,
+    enemy: (id: EnemyId) => ({ art: `char/${id}/idle`, figures: [], sharesWith: null, shade: null }),
+    place: (caseId) => game.content.cases[caseId as keyof typeof game.content.cases]?.place.plate ?? `bg/case/${caseId}`,
+    person: () => null,
+    paintedIn: {},
+    castBust: () => null,
+  };
+}
+
+/** The wiki's source for a game from its declarations and its wiki module's data. */
+export function packSource(g: PackGame, data: PackWikiData = {}): Source {
+  const book = packBook(g.game, data.sectionTitles);
+  const own = ownOf(g.game);
+  const given = new Set((data.terms ?? []).map((t) => t.id));
+  const wiki: WikiData = {
+    title: g.title,
+    tagline: data.tagline ?? g.hook ?? "",
+    terms: [...statusTerms(g.game, data.glyphs).filter((t) => !given.has(t.id)), ...(data.terms ?? [])],
+    rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
+    sectionTitles: {},
+    people: data.people ?? [],
+    differ: data.differ ?? { lede: "", standard: [], different: [] },
+  };
+  return {
+    game: g.game,
+    wiki,
+    art: packArt(g.game, data),
+    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines } },
+    examples: data.examples ?? [],
+  };
+}
+
+/** A game's wiki as the builder takes it (build.ts `WikiGame`), from its declarations and its wiki module's data. */
+export function packWiki(g: PackGame, data: PackWikiData = {}): WikiGame {
+  return { source: () => packSource(g, data), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null };
+}
