@@ -114,10 +114,10 @@ test("a bystander's name shows at their feet the first time a profile meets them
   await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, { save: true }), sorkin as unknown);
   await hooks(page, (y) => y.settle());
   await expect(page.locator('[data-name-under="sorkin"]')).toHaveText("Abe Sorkin");
-  // The page marked him met as his name showed: the next meeting, on this profile, shows his face alone.
+  // The page marked him met as his name showed: the next meeting, the same fight continued on this profile, shows him alone.
   await page.reload();
   await hooks(page, (y) => y.ready());
-  await page.evaluate((s) => (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void> } }).__yard.loadSave(s, { save: true }), sorkin as unknown);
+  await page.locator("[data-control=continue]").click();
   await hooks(page, (y) => y.settle());
   await expect(page.locator('[data-stander="person"][data-stander-id="sorkin"]')).toHaveCount(1);
   await expect(page.locator('[data-name-under="sorkin"]')).toHaveCount(0);
@@ -144,10 +144,10 @@ test("the first fight shows how to play once a profile, and then its notes", asy
   await hooks(page, (y) => y.clock.advance(2000));
   await expect(demo).toHaveCount(0);
   await expect(page.locator(`${note}[data-note=step]`)).toBeVisible();
-  // A second run on this profile: no showing.
+  // The same fight continued on this profile: no showing.
   await page.reload();
   await hooks(page, (y) => y.ready());
-  await loadFrame(page, ["turn-start", "case:somebodys_been_in_her_room"], { save: true });
+  await page.locator("[data-control=continue]").click();
   await hooks(page, (y) => y.settle());
   await expect(page.locator("[data-region=demo]")).toHaveCount(0);
   expect(errors).toEqual([]);

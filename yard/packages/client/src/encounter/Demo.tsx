@@ -15,8 +15,6 @@ import { DEMO, demoOwed, notesWanted } from "../run/hub/teaching.ts";
 import type { EncounterModel } from "./model.ts";
 import { hpCuts } from "./targeting.ts";
 
-export { DEMO, demoOwed };
-
 /** The showing's beats, in ms from its start: card A rises, slides, lights the step, is spent; card B rises, goes, drops the number; the «1» is lit. */
 export const DEMO_BEATS = { aRise: 400, aSlide: 1300, aLight: 2000, aSpent: 2400, bRise: 2800, bSlide: 3700, bDrop: 4700, bGone: 5000, wait: 6200 } as const;
 
