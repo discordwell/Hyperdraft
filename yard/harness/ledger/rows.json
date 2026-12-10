@@ -3925,5 +3925,37 @@
       "proxy": "a judge, no check: the stage's verifier and the session at its gate"
     },
     "proposed": []
+  },
+  {
+    "id": "LN70",
+    "date": "2026-12-10",
+    "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.one-ability-far-stronger-census",
+      "told": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it."
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"something like\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN31",
+    "date": "2026-12-10",
+    "quote": "",
+    "rule": "Round 2's work is the nine findings of round 1's referee (run/results/T3/r1/p0/referee.md, 'Findings for the fixer'), worst first, with the lane merged up to the trunk first: above all findings 1, 3 and 5, where each route is read in real fights of grown things and the route list is settled on that reading, where the run on the Site's plan is written as the map's kinds, rows, widths and weights, and where a card found never leaves the deck worse by its size alone, settled in the rules and not left to a fork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "it sets the work of this game's second mechanic round from its first round's referee",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: round 2's referee and the session at the gate"
+    },
+    "proposed": []
   }
 ]

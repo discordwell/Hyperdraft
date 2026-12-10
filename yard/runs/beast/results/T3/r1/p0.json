@@ -1,0 +1,3139 @@
+{
+  "shape": "several",
+  "game": "beast",
+  "stage": "T3",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "draft",
+      "name": "draft-codex",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/draft-codex.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The brief carries the Beast who cages. The draft's turn cages every foe and never kills it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The brief asks for the hundred days built first as given, with a dated comment. The draft has the comment at line 29 and the no-clock variant beside it (line 33)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The brief carries the goal. The draft cages guards and staff as well as things, and the Porter's gate is the last fight."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed T1. It frames the world, which the story holds. The brief passed it to codex as the game's frame."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "The brief asks that cues be named for challenge-video formats and checked against belongs/format.json. belongs.py check on the draft: exit 0."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed T2. The story holds the tone. The brief passed it as the game's frame."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Bound word by word in the brief, with (3) as the stage's start. The draft has no damage path, only cages. belongs.py and entries.py check on the draft, sim and output: exit 0."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Bound in the brief: routes named, each with its arrangement, and the HJ measure read. The draft names queue and prize, each read alone, with partners and among filler."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "Placed T4. The brief asks for scales for every card. The draft gives a census at lines 160-179."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's instruction about its referee findings and a harness fix."
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "Its scratch rule is kept: every scratch file of this seat and of codex's run is in the seat's own scratch folder, and no process outlives the seat. Its painting part is T6's."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed T6. The brief passed it as a row not to contradict. The draft keeps the play triangle labelled End turn."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed T2. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed T2. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed on the harness."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed T2. Passed as a row not to contradict. The draft's run layer uses the floor's plan."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed T6. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed T6. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed T6 and T2. Passed as a row not to contradict. The draft treats the dress as inert."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed T6. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed T7 (added 16:32Z, before launch). Passed as a row not to contradict."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed T7. Passed as a row not to contradict."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed T7. Passed as a row not to contradict."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "As the draft reports: the prize route's partner arm never fired (0 of 126), so only one arranged route shows a spike, and that one is sparse (14 of 126 with partners, 4 of 126 among filler).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "As the draft reports: pnpm discover:routes reads enemy damage, and this mechanic deals none, so the bold bands cannot read its routes until a nonlethal reading lands. The draft leaves that ask to T4; none is filed.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "As the draft reports: the searching player won all 126 games, so the probe's fights sit at its ceiling.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "As the draft reports: the caged defeat, the Site plan and the shop's removal rule wait on core work: T4's named asks and the open T2-site-plan.",
+          "worst": 4,
+          "ask": [
+            "T2-site-plan"
+          ],
+          "band": ""
+        },
+        {
+          "what": "As the draft reports: the credits and the share-alike notice wait on the open T1-credits and T1-notice.",
+          "worst": 5,
+          "ask": [
+            "T1-credits",
+            "T1-notice"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Nothing in this seat's task is left. The draft and its sim are uncommitted in the gameplay lane (docs/yard/beast/mechanic/draft-codex.md and draft-codex/), for the stage's end to commit.",
+        "The asks the draft names for T4 (T4-caged-defeat, T4-gate-queue, T4-removal-eligibility, a nonlethal route reading) are not filed: they are T4's to file."
+      ],
+      "decisions": [
+        {
+          "kind": "model",
+          "what": "Ran codex on gpt-6.2-sol at xhigh.",
+          "alternative": "gpt-6.2-astra, the block's strongest.",
+          "evidence": "The codex block of pstack models.json names gpt-6.2-sol as default and worker. The operator's swap under an Opus parent maps astra to sol @xhigh. T2's, T6's and delve's T3 draft-codex ran the same.",
+          "overrule": "Change -m in run.sh in the seat scratch and run again."
+        },
+        {
+          "kind": "paths",
+          "what": "The sim's source and printed output live beside the draft in the lane, at docs/yard/beast/mechanic/draft-codex/. Codex's other scratch went to the seat scratch folder.",
+          "alternative": "Keep the sim in the seat scratch only.",
+          "evidence": "The task says to write the sim and run it, and judges must be able to rerun it. Delve's T3 drafts kept their sims at docs/yard/delve/mechanic/<seat>/.",
+          "overrule": "Remove docs/yard/beast/mechanic/draft-codex/ before the stage commits and point the draft at a scratch copy."
+        },
+        {
+          "kind": "brief",
+          "what": "Gave codex the same task as the other four seats, with no starting point of its own.",
+          "alternative": "Assign a scarce thing that differs from the other seats', as delve's LN19 did.",
+          "evidence": "The five draft briefs differ only in seat name and the operating paragraph. No late note gives seat directions for this stage.",
+          "overrule": "Add a late note with seat directions and run the stage again."
+        },
+        {
+          "kind": "sandbox",
+          "what": "workspace-write rooted at the lane, no network, with only the seat scratch added as a writable root.",
+          "alternative": "Network on, or ~/.codex writable as in T6.",
+          "evidence": "The research is done, and the draft needs no image tool. The probe showed scratch writable and the run folder denied.",
+          "overrule": "Edit run.sh."
+        }
+      ],
+      "claims": [
+        "Codex thread 01a260d0-f99d-71c2-afdd-1d7bd1be8d71 (pid 77815) ended on its own with exit 0 and one turn.completed.",
+        "Codex wrote only docs/yard/beast/mechanic/draft-codex.md and docs/yard/beast/mechanic/draft-codex/ in the lane.",
+        "Rerunning sim.mjs reproduces sim-output.txt byte for byte.",
+        "belongs.py and entries.py check exit 0 on the draft, the sim and its output."
+      ],
+      "model_runs": 1
+    },
+    {
+      "role": "draft",
+      "name": "draft-4",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/draft-4.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The defining mechanic's verb is caging: the Beast's turn ends with one slam, and every fight is won only by things in cages (draft 3.3, 3.9)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days are built first as given, with the dated comment in the module's tuning: a cage with 100 marks and every loose thing walks in. The no-clock variant sits beside it, and both were simulated (draft 3.6, 10.4)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Guards, office security and the Director are things with cage lines, caged like the monsters. Nothing leaves a fight except into a cage (3.4, 3.9)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Every verb is a challenge-video host's (sign here, count them in, the prize, last to leave, a hundred days), used on an SCP breach's things by class (draft 14, B5.25-kind)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Each of the four archetypes is a format, named by the format's generic words (draft 6.2)."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The things play it straight: they bite harder when cornered and take heart when one bolts. The comedy is in the host's verbs (3.4, 3.5)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Cage, not kill, is the starting point. No real person or brand is named, and no wiki entry is used. belongs.py check hits only the works the copy checks name on purpose in section 7."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Each route names its scaler and what the player arranges. Each scaler is read three ways (alone, partners, random) plus with its trophy (draft 6.2, 10.3)."
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The contract table states `scales` for every card the module fires (draft 4.2). T4 writes the module."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It sets T2 round 3's work, which is the story's."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's art seats. This seat still kept every scratch file in its own scratch folder."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The end-turn play button names the slam it will make. The like-and-subscribe jokes are T6's and T7's (draft 3.2)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "The video frame is T2's and T6's. In the mechanic, nothing feeds or spends the views (draft 7, comedy-34)."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "A slam scares every loose thing, with the biggest scare from the oldest classes. Things that panic past zero bolt (3.3, 3.4)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "It is the harness's charge, carried by the briefs."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "The branching plan is T2's run layer. The mechanic adds nothing to it beyond the Porter's last fight being the hard rooms left behind (draft 9)."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Seeing ahead on the map belongs to T2 and T6's map."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "The in-universe map's drawing is T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The play control says what it does (\"End turn: slam the hall moth\"), and the views are never a resource (3.2, 7)."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "The screen's dress belongs to T6."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T7: the fight screen's video reading."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T7: the joke beside the end-turn control."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at T7: how the old things' attacks are painted."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "At draft numbers the prize route is the strongest: bosses won 90% against the baseline's 42.5%, mostly from Grand Prize's wait. It risks bold.one-route. Fork F1 settles it.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The draft needs core members that no filed ask holds yet: the cardPlayed hook, a 'caged' how and its verb, a zero-fight member that answers 'fled', a scare that passes block, and a block-stays static (draft 4.1). If the synthesis keeps this draft, T4 files them.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The simulation plays single fights from full health. It models no run (carried health, promises across fights, the block), no Act 3 and no Porter. Act 1's single fights are won by nearly every player.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The hundred days as given and the no-clock variant are both built and simulated (83.6% against 83.9% won). The owner picks at stop 1.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "belongs.py check on the draft lists 8 hits. All are in section 7, where the copy checks name the works on purpose.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No asks were filed to the harness for the draft's core needs; T4 files them if the synthesis keeps this draft.",
+        "The simulation does not model runs, Act 3, the Porter, trophies beyond four, card tiers or Nan's removals.",
+        "The sim and its results stay in the seat's scratch folder (yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-4/), not beside the draft.",
+        "Nothing is committed; the brief leaves that to the integrator or the stage's end."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The turn has no energy. Its budget is one slam, an end-turn payload that cages one thing at or under its line.",
+          "alternative": "Keep energy and make the slam a free extra.",
+          "evidence": "Research 2.3's copy check: the reference's turn is spending energy on cards against shown intents. The search probe measured 3.9% beam-50 gains, against delve's 37%.",
+          "overrule": "Give cards costs and keep the slam (draft 13)."
+        },
+        {
+          "kind": "design",
+          "what": "A bolt brings the thing back next turn at 3/4 fight and never clears a room, so fights are won only by caging.",
+          "alternative": "A bolt removes the thing for good and costs only the catch.",
+          "evidence": "With a clean bolt, the searching player bolted the last thing to win at once, because the leaf's win bend outranks any catch.",
+          "overrule": "Take fork F3's arm 'gone'; LN12-cage is then held only by the catch's worth."
+        },
+        {
+          "kind": "design",
+          "what": "Caged things leave the board, and the fight ends by the cleared room.",
+          "alternative": "Caged things stay on the board until the room is held, which needs a `won` member.",
+          "evidence": "engine-costs row 1 is S; row 4 is M.",
+          "overrule": "Add `won` and keep cages on the board."
+        },
+        {
+          "kind": "owner-example",
+          "what": "LN7 is built as given: 100 marks on a cage and everything walks in. Marks come only from slams and chalk cards. The L75 no-clock variant (lines rise per 10 marks) is built and simulated beside it.",
+          "alternative": "Count days by turns in a cage.",
+          "evidence": "L76: lingering earns nothing. DESIGN 1.5 asks for both variants. As given won 83.6%, no clock 83.9%.",
+          "overrule": "The owner's pick at stop 1 (fork F2)."
+        },
+        {
+          "kind": "design",
+          "what": "The risk resource is promises from prize cards, billed 2 health a promise at the next turn's start and carried across fights.",
+          "alternative": "Make breakouts or a caged thing's strain the risk.",
+          "evidence": "L62: a risk that frees a cage takes progress already made.",
+          "overrule": "Make the risk a told arrival instead, and answer delve's noise copy check."
+        },
+        {
+          "kind": "design",
+          "what": "Count Them In slams only things that signed (Sign Here).",
+          "alternative": "It slams every thing at or under its line.",
+          "evidence": "Without 'signed', it read 2.8 among random cards against 3.7 with partners in the crowd fight, so it asked nothing of the player.",
+          "overrule": "Drop 'signed'."
+        },
+        {
+          "kind": "process",
+          "what": "Filed no asks for core members from a blind draft. They are listed in draft 4.1 for T4.",
+          "alternative": "File cardPlayed, cage-how, zero-fight, scare-verb and keep-block asks now.",
+          "evidence": "The synthesis may not keep this draft. Research section 7 puts core asks at T4.",
+          "overrule": "File them from draft 4.1."
+        },
+        {
+          "kind": "process",
+          "what": "Kept sim.py and results.json in the seat's scratch folder, not beside the draft.",
+          "alternative": "Put them in docs/yard/beast/mechanic/draft-4/, as delve's drafts did.",
+          "evidence": "The brief's paths allow only the draft and this report; the scratch rule holds every tool output.",
+          "overrule": "Copy the scratch folder's sim.py beside the draft."
+        }
+      ],
+      "claims": [
+        "Draft: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/mechanic/draft-4.md (uncommitted)",
+        "Sim: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-4/sim.py with results.json; a rerun gave identical results",
+        "Every route scaler reads near 0 alone, low among random cards and many times that with partners (440 fights a reading, search player)",
+        "Search probe: beam 50 beat beam 10 in 6 of 152 decisions (3.9%), with a median gap of 0.9 health"
+      ],
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-2",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/draft-2.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast cages, and the whole turn is the door he shuts (mechanic sections 1, 2)"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Built first as given at home, with the dated comment's words: cells gain ten days a fight won and are held for good at a hundred; numbers move only with a cause (section 4.1)"
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Guards, staff and the Director are things with a door like any other; shelter staff go to the block by the rule (12.1)"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "A roguelike turn in the two worlds' verbs (section 9, B5.25 line)"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Every card name sends up a challenge format, never a real video, product or brand (section 3)"
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "A thing stays dangerous until its door shuts, and Prize makes it hit harder; the joke is the Beast's prizes"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) belongs.py passes on every name; (2) names checked against 20,577 entry titles, four renamed; (3) Fight never below 1, caging the only way through; (4) the things play straight"
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Each route named with its scaler, its count and what the player arranges, read alone, with partners and among random cards (section 7)"
+        },
+        {
+          "id": "LN14",
+          "status": "taken",
+          "how": "The scales statement for each module card is in section 11.1, for T4"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound T2 round 3"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's rule; even so every scratch file is in this seat's own folder and no verdict was written in the lane"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The play disc says End turn and names the door it will shut (12.3)"
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "The screen notes follow the style's video frame (12.3)"
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Scared things hide in corners from him; fear is one of the three archetypes"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T2's map; the mechanic needs only its rooms (section 13)"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "T2's and T6's map"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's map"
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "No views and no count used as a resource; the block appears only as the bar's dress count (12.3)"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's style rule"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T7: the fight screen's video dress"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T7: the joke by the play control"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed at T7: the old things' painted poses"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Lineup's route (One of Every Size, counting guests the Beast invited and caged) does not clear the growth line: 1.21 with partners, 1.00 alone, 1.19 among random cards. Its arrangement takes three nights and the simulation's searching player plans one; fork F1 reads it with a longer plan before any cap",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "pnpm discover:routes reads only enemy health lost, so it would read The Reveal's Pull (the Prize route's whole height) as nothing; the measure needs a module's own work counted before A3 (document section 10). No ask filed, so the synthesis files it for the design it takes",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The promise's bill and walkout, Netted, Cut the Net and the scared thing's hidden intent are in the rules but not in the simulation (section 14.4)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "In the simulation's Act 1 fights the archetype decks win no more than the starter (Prize 334, Fear 285, Lineup 296 of 350, against 337): the routes pay in long fights, and setup costs about what it gives in short ones",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Lineup's route is not proven to clear the line; it is read with a three-night planner at T5 (fork F1).",
+        "The run-level parts (the block's hundred days, the promise bill, trophies, Ruth's pages) are worked out by arithmetic on the simulation's catches, not simulated over whole runs.",
+        "The core asks the design needs (a health floor for things, the cardPlayed hook, a caged 'how' on defeated, a gold spend if negative gainGold is not one, and the routes measure reading module work) are named in section 10 but not filed.",
+        "No cold read of the card names and lines."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "No energy; the turn's price is the one door shut each night, named by the end-turn payload",
+          "alternative": "Keep an energy pool and add the door on top",
+          "evidence": "capture-21 and B5.16-own-turn ask that the main decision be the cage, not energy against intents; the searching player held a card back on 79% of its ordinary turns with every card free",
+          "overrule": "Give the economy a pool in the pack; the door stays the payload"
+        },
+        {
+          "kind": "design",
+          "what": "A thing's Fight never falls below 1, and secondWay is false: caging is the only way through a fight",
+          "alternative": "A thing worn to 1 runs off (rule 58's flee) and pays nothing",
+          "evidence": "LN12 (3) and LN12-cage: a fight is won by a cage, never otherwise",
+          "overrule": "Let a thing at 1 flee in plan.ts and give the module a second way"
+        },
+        {
+          "kind": "design",
+          "what": "The hundred days live at home: cells gain ten days a fight won and pay at a hundred (LN7 as given); L75's count-up variant is a tuning switch beside it",
+          "alternative": "A count of days inside a fight, a day a turn",
+          "evidence": "A count to a hundred inside a fight is a timer under L75; at home it is the owner's example as given, and DESIGN keeps both variants for stop 1",
+          "overrule": "Set hundredDays to count-up, or move the count into the fight"
+        },
+        {
+          "kind": "design",
+          "what": "A thing caged with more than half its Fight is a fresh catch whose cell pays double: the reason not to wear it down",
+          "alternative": "A third of its Fight, or no fresh catches",
+          "evidence": "Research finding 7 asks for a reason not to overkill; the searching player's fresh share is 31% against the random player's 11%, and the example fight's last turn holds a Boo back to keep one",
+          "overrule": "Fork F5"
+        },
+        {
+          "kind": "design",
+          "what": "The streak counts guests the Beast invited and caged, not every catch",
+          "alternative": "Every thing caged this fight",
+          "evidence": "Counting every catch, the scaler read higher alone (2.15) than with partners (1.43) where a boss called hiders: the fight fed it, which the brief names a fault",
+          "overrule": "Fork F1"
+        },
+        {
+          "kind": "design",
+          "what": "The risk module is promises: Pull now, billed in prize money after the fight, an unpaid one bringing another of its kind into the next fight",
+          "alternative": "A breach of the block, or a bill in health",
+          "evidence": "It differs from Drunk and from delve's noise in its trigger and its bill, and it writes none of the door module's state (L62)",
+          "overrule": "Fork F4, or name another risk in plan.ts"
+        },
+        {
+          "kind": "design",
+          "what": "The only hidden intent is a thing with 6 Scared or more, answered by any Pull on it",
+          "alternative": "No hidden intent, or the Counting Man's count hidden",
+          "evidence": "B5.23 allows hiding only with a visible answer; the Counting Man's count to a hundred would be a timer under L75",
+          "overrule": "Fork F3"
+        },
+        {
+          "kind": "naming",
+          "what": "Mystery Box, Behind You, Ready or Not and Guest renamed Unopened Box, Jump Scare, Coming to Find You and Invited",
+          "alternative": "Keep the first names",
+          "evidence": "Each equals an SCP Wiki entry title (699, 2373, 1629, 6096) in the T2 seat's extract of 20,577 titles; LN12 (2)",
+          "overrule": "Pick other names and check them against the titles"
+        },
+        {
+          "kind": "process",
+          "what": "No ask filed for the core needs or the routes measure",
+          "alternative": "File T3 asks now",
+          "evidence": "The drafts are blind and only one design is taken; engine-costs puts core asks at T4, so the synthesis files them for the design it keeps",
+          "overrule": "File them from document section 10"
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "draft",
+      "name": "draft-1",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/draft-1.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast cages: every fight is won only by shutting the pen's door on things; nothing is killed (draft sections 2, 6)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days built as given with its date (2.6): a door with a hundred days chalked on it locks by itself; L75's variant (every day a bar rattling cannot take) beside it; both simulated (12.4); no number moved."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Guards and staff are caged like the things (more nerve, nets on the Beast); the Porter is caught last, walking in when the Beast holds the door (section 7)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "A deckbuilder roguelike: cards, chalk, shown intents, the story's plan between fights; containment and challenge verbs (B5.25, section 13)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Card names send up formats (Last to Leave, A Prize Nobody Asked For, Raise the Stakes, Day One Hundred, I Bet I Can), stand-ins for A3; belongs.py check exits 0 on the draft."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "The horror is the things' hits and the Keter rattle and burst; the comedy is the scarecrow, the prizes and the dares (sections 2, 3)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1) no real name or brand, belongs check passes; (2) no SCP entry named; (3) no card deals damage, a fight is won by catching; (4) horror the place, comedy his eye."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Section 5 names three routes (the pot, the hundred days, lockdown) with each scaler and what the player arranges, read alone, with partners and among random cards (12.4)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's: the module's `scales`; this draft states what each card grows with in section 11 for T4 to write."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's instruction about its referee's findings."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's scratch and treatment rule; this seat kept every scratch file in its own folder anyway."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T6/T7's play button; the draft keeps it: the play triangle ends the turn and says so, the door's setting sits by it."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T2's video frame; nothing in the mechanic reads or spends views."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Fright is the Beast's verb: things run from him into the pen; for A4, old things have low nerve and high strain (2.1)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's carrying of earlier iterations."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T2's branching map; the mechanic uses the plan's Rest and Shop rooms as they are (section 8)."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "T6's golden rule for the map."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's in-universe map."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "T6/T2's video dress; the draft keeps every control plain and views never a resource."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's like-and-subscribe on the screen's dress."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's fight screen as a video."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's joke by the end-turn control."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's painted attacks of the old things."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The harness's growth line (routes.line, pnpm discover:routes) reads a deck's damage a turn; this game deals none, so bold.spike-proved, bold.routes and bold.one-route cannot read it until the measure reads the caging done a turn (nerve and strain overcome). T4's ask to file if this draft is taken.",
+          "worst": 5,
+          "ask": [],
+          "band": "bold.routes"
+        },
+        {
+          "what": "The pot route is far stronger than the others in long fights (6.46 against 2.15 and 1.46) and loses Act 1's boss on its own (3 and 1 of 60); A3 sets its height, T5 forks its reach.",
+          "worst": 4,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Two core asks are named but not filed: the `mech` operation allowed on cards, and a third defeat `how`, \"caged\" (both S). T4 files them if this draft is taken.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Lockdown is the weakest route (1.46 with partners, against 1.29 among random cards).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Porter's fight, the hiders, the old things' low nerve, the block's prize money and the hundred-day trophy are written as directions and not simulated; the simulation plays single fights.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Runs are not simulated: no rewards, upgrades, trophies or block in the model; only single fights and the long room.",
+        "The block's prize money by crowding and the act's hundred-day trophy are rules on paper only.",
+        "The Porter's fight (After you opens the pen; he is caught last by a held door) and the hiders are directions for A4, not modelled.",
+        "Card names are stand-ins; A3 names the pool against belongs/format.json.",
+        "No asks were filed: the two core asks and the routes measure's need are T4's to file if this draft is taken."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "No card of the Beast's deals damage; a fight is won only by shutting the pen's door.",
+          "alternative": "Damage that tires a thing, with a floor so it is never killed.",
+          "evidence": "LN12 (3) and research.md finding 7 (a win without health at zero); the searching player wins 92.9% of 420 starter fights without any damage.",
+          "overrule": "Give Fright a health cost and a floor; draft section 2.1 changes."
+        },
+        {
+          "kind": "design",
+          "what": "Chalk (the chassis's energy) and shown intents are kept; unspent chalk goes on the door as days.",
+          "alternative": "No energy, the hand as the only limit (delve's way).",
+          "evidence": "T6 draws chalk sticks for energy; the turn's scarce thing is the pen's room either way; the searching player leaves 1.3 to 1.7 sticks a fight.",
+          "overrule": "Drop chalk (every card free) or drop chalk-as-days (T5 fork, draft section 15)."
+        },
+        {
+          "kind": "design",
+          "what": "The tally (days) and the pot last the whole fight; only the bars go with a shut pen.",
+          "alternative": "Reset every count when a door shuts.",
+          "evidence": "In the first simulation round counts that restart with each pen could not grow over a fight (no route grew).",
+          "overrule": "Reset them in draft section 2.3 step 5."
+        },
+        {
+          "kind": "design",
+          "what": "Cramming carries no crowding cost.",
+          "alternative": "Each thing strains one more for each other thing in the pen.",
+          "evidence": "With crowding the searching player shut single things almost every turn and the door stopped being a choice (a middle simulation round).",
+          "overrule": "Add the cost in draft section 2.2."
+        },
+        {
+          "kind": "engine",
+          "what": "Cards reach the pen through a `mech` operation on cards (a small core ask), not through the end-turn payload.",
+          "alternative": "Lay or spend cards into the pen through the payload.",
+          "evidence": "Cards through the payload is both earlier games' turn (house-10, house-20).",
+          "overrule": "Fill the pen through the payload and answer house-10 and house-20 again in draft section 9."
+        },
+        {
+          "kind": "process",
+          "what": "No asks filed from this blind draft.",
+          "alternative": "File the card `mech` op, the caged defeat and the routes measure's need now.",
+          "evidence": "engine-costs.md section 5: core asks go from T4; a blind draft's asks may be for a design the synthesis drops.",
+          "overrule": "File them as T3 asks in run/asks.jsonl."
+        },
+        {
+          "kind": "design",
+          "what": "Lockdown kept as a third route though it is the weakest.",
+          "alternative": "Two routes only, the pot and the hundred days.",
+          "evidence": "It is the one defensive shape (bars into Block and Fright) and reads nothing without its partner; growth 1.46 against 1.29 among random cards.",
+          "overrule": "Drop its row in draft section 5.1."
+        },
+        {
+          "kind": "design",
+          "what": "Nan's opening three things are one trophy for each route.",
+          "alternative": "Three plain trophies.",
+          "evidence": "The story leaves them to the mechanic (story 6.4); a run can lean from its first room.",
+          "overrule": "Name three others in draft section 4."
+        }
+      ],
+      "model_runs": 0,
+      "claims": [
+        "Searching player beats greedy with every deck: starter 92.9% vs 54.3% vs random 38.3% over 420 fights each.",
+        "Each route grows only with its partners in the long room: pot 6.46, hundred days 2.15, lockdown 1.46, against 0.99 to 1.29 alone or among random cards.",
+        "The dare module writes none of the pen's state by structure: its state is its own list, its inputs the pen's public shut events, its outputs a later hit and extra draws.",
+        "belongs.py check exits 0 on the draft."
+      ]
+    },
+    {
+      "role": "draft",
+      "name": "draft-3",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/draft-3.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The Beast is the one who cages; every fight is won only by his cages (draft sections 1, 2)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "The hundred days were built first as given, with a dated note: a caged Keter is held for good at 100 days, 25 for each shut turn, with a jump cut. L75's no-clock variant sits beside it, and both were measured (section 3)."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The Site's people (guards, staff, the Director) are caged as Safe things. A fight is won when nothing is loose, and no way out counts as a win (sections 4, 10)."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Section 1's paragraph shows the turn is of both kinds the theme names (B5.25-kind)."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Each card name sends up a challenge-video format or uses the Beast's own words. belongs.py check on the draft flags only the works cited in the copy checks (section 7)."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "His cheer is what frightens the things. They still hit hard, and a cornered thing hits twice as hard (sections 1, 2)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "There is no damage anywhere, only caging. No real wiki entry is used, names are held to the belongs lists, and the horror stays in the room and the things (sections 2, 15)."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Three routes, each with its scaler and what the player arranges to feed it, read alone, with partners and among random cards (sections 8, 17)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T4 (the module's scales member). The draft still gives each scaler's words for T4 (section 13)."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T2 (its round 3)."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6. Its rule of one scratch folder per seat is still kept: every scratch file is in this seat's folder."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The play button is the press that ends the turn, and it says End turn (rule 10)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T2 (the screen as a video). The mechanic keeps the camera as dress and the views out of play (section 11)."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The horrors' fear of the Beast is how every fight is won: frightened things run into his cage (section 1)."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at harness."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T2 (the branching map). The mechanic reads the plan's rooms as given (section 12)."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at T6 (seeing ahead on the map)."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T6 (the in-universe map)."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T6 and T2 (the made-up video dress). Rule 10 still keeps the play button saying End turn."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T6 (like and subscribe in the screen's dress)."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Added while I worked. Placed at T7 (the fight screen as a video)."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Added while I worked. Placed at T7 (the joke beside the end-turn control)."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Added while I worked. Placed at T7 (the old things' attack poses)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Shut-in's reading among random cards sits at the growth line (routes.line) when two things come in a turn: 2.46 [2.24, 2.68] on dev and 2.55 [2.32, 2.81] on confirm, against 8.2 with its partners. About two random fillers in five hold a chalk card. The measure on T4's pack (bold.spike-proved) may fail it. The fix would be the lock's step or a chalk card that chalks one door only, never a cap.",
+          "worst": 2.55,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Pile-in reads under the line with its partners when only one thing comes in a turn (2.03 dev, 2.07 confirm). It clears the line only in a crowd of two a turn (4.51, 4.58). It is a crowd route by design.",
+          "worst": 2.03,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The core asks are named in draft section 14 but not filed: a cage verb with a third how on defeated, the cardPlayed hook, and enemy health as an unused part. T4 files them if this turn is kept.",
+        "The simulation's players see every intent, so Hiding (B5.23) is not measured; that is a T5 fork (section 18).",
+        "Not simulated: trophies, card tiers, rewards, prize money, the plan and run layer, and the block's count. The Director's and the Counting Man's full moves are A4's.",
+        "The hundred days barely bind once the jump cut is in: the count was live in 14% / 11% of the searching player's Keter fights, and no win rate moves. The owner picks between it and the no-clock variant at stop 1.",
+        "The card pool and every number in it are draft numbers; A3 and A4 replace them.",
+        "Nothing is committed. The draft is untracked in the lane at docs/yard/beast/mechanic/draft-3.md."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "No energy and no damage. Each card has a noise that frightens every loose thing, and when the player presses play, everything frightened to its nerve runs: into the cage if a prize is in it, else out an open door, else into a cage with room, else it is cornered.",
+          "alternative": "Keep energy and treat fright as damage, with doors and cages as a layer on top",
+          "evidence": "The Spire copy check, and the research's need for a win without health at zero. In the simulation the searching player leaves a card unplayed in 67% of turns, and with health carried it clears acts 1, 2 and 3 in 100, 90 and 70% of runs (dev), against greedy's 70, 0 and 0%.",
+          "overrule": "Give cards a cost and make noise one more number on them (draft section 19)."
+        },
+        {
+          "kind": "design",
+          "what": "A thing that runs out a door knocks the Beast over on the way and comes back at the next turn's start, a quarter braver, without losing a turn. If every door is chalked it waits outside, and if the room is held first it is gone up ahead.",
+          "alternative": "It is gone for good (it climbs to the stair or the gate), or it comes back stunned",
+          "evidence": "When escaped things were gone, the one-turn searcher let things out to end fights early. When they came back stunned, running out was a free stun and greedy matched the search: 98% against 99% of fights, and both cleared Acts 1 and 2 with health carried (section 17, changes 2 and 3).",
+          "overrule": "Send it to the stair and let the plan's queue at the gate take it."
+        },
+        {
+          "kind": "design",
+          "what": "The risk module is prize: a prize lets one thing into the cage past an open door, and something comes for every prize at the next turn's start.",
+          "alternative": "Escapes as the risk, or a debt of promises",
+          "evidence": "Escapes had no upside the searching player would take (0.008 a fight). Prizes are taken in 8% of its turns and 27 to 29% of its fights, a choice between none and all.",
+          "overrule": "Make escapes the risk and give them an upside, such as prize money on the way out."
+        },
+        {
+          "kind": "owner-example",
+          "what": "LN7's hundred days are built first as given: a caged Keter is held for good at 100 days, counted at 25 for each turn the room stays shut, and the remaining days pass in one cut when nothing else is loose. L75's no-clock variant is built beside it.",
+          "alternative": "10 days a turn, days that count whether doors are shut or not, or no jump cut",
+          "evidence": "Without the jump cut, the Counting Man fight sat through three empty turns. With the hundred days, a caged Keter got out 0.157 / 0.121 times per Keter fight, against 0.193 / 0.171 without; no win rate moves.",
+          "overrule": "Change DAYS_A_TURN or drop the jump in sim.py; the owner picks the variant at stop 1."
+        },
+        {
+          "kind": "design",
+          "what": "Class sets only what holds a caught thing (Safe: a cage; Euclid: shut doors until the room is held; Keter: shut doors for a hundred days). Nerve is each thing's own number.",
+          "alternative": "Class sets the nerve or works as a stat line",
+          "evidence": "The house SCP game's copy check, and research finding 2.",
+          "overrule": "Tie nerve to class in A4's tables."
+        },
+        {
+          "kind": "design",
+          "what": "After You is the Porter's only way in: on a press with every door shut and room in the cage, he goes in first.",
+          "alternative": "He is frightened like everything else",
+          "evidence": "The story: only his manners hold him, and the same two words put him in a cell at the end.",
+          "overrule": "Give him a nerve."
+        },
+        {
+          "kind": "tuning",
+          "what": "Lean on It is quiet (noise 0), and a thing left alone for a turn settles by a quarter of its fright.",
+          "alternative": "Every card is noisy, with no settling, or fright halves each turn",
+          "evidence": "With every card noisy and no settling, the search froze and lost 4 of 10 Counting Man fights. With halving, bosses were uncatchable (13 turns).",
+          "overrule": "Change the starter's noise or SETTLE in sim.py."
+        },
+        {
+          "kind": "process",
+          "what": "The simulation sits in the seat's scratch folder, not beside the draft.",
+          "alternative": "Put it beside the draft, as delve's T3 drafts did",
+          "evidence": "This stage's brief says every scratch file goes in the seat's scratch folder only.",
+          "overrule": "Copy the folder next to docs/yard/beast/mechanic/draft-3.md."
+        }
+      ],
+      "tests": [],
+      "claims": [
+        "Draft written at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/mechanic/draft-3.md",
+        "Simulation and outputs are in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-3/ (sim.py, results-*.json, routes-*.json, example.txt)",
+        "6,000 single fights and 360 act runs were simulated on the dev and confirm pools"
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-bold",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/judge-bold.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed T1; every draft already has the Beast caging, and this lens does not judge it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Each draft's hundred days judged as given: draft-4's (every loose thing walks in) and draft-1's lock named to take; draft-3's, draft-2's and codex's named as averaged to nothing or moving by themselves."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed T2; the story's goal, outside this lens."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed T1; card names are judge-rows' to check."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed T2; tone."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Part 3: every draft read for a fight won only by a cage; draft-3's fled thing that is gone behind chalked doors (lines 93 to 95) named to drop. Parts 1, 2 and 4 are outside this lens."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Every route of every draft read for what it asks the player to arrange; eight routes or rules that ask nothing listed, each with a count to arrange instead, none a cap."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed T4: the module's scales member."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed T2, its round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed T6; I wrote no scratch file at all."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed T6: the play button's dress."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed T2: the video frame."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed T2; outside this lens."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed harness."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed T2: the map."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed T6: seeing ahead on the map."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed T6: the in-universe map."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed T6 and T2: the video dress."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed T7."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Draft-3, ranked first, shows a thin margin of search over greedy in single fights (100% against 97.6%); the clear margin is in act runs with health carried, on 10 seeds a pool. T5 should read it on a larger population before the cost of a run-out is trusted.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No draft's routes can be read by pnpm discover:routes, which reads enemy damage; none of these games deals any. Every growth reading in the ranking is a draft's own stand-in, and the drafts leave the harness ask to T4.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "I ran no simulation again. The numbers are the drafts' own, checked only against draft-3's and draft-4's result files and draft-3's lock rule in its sim.py.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No simulation was run again; the ranking rests on the drafts' printed numbers.",
+        "The replacement counts I name (chalk on the thinnest door, things in on this press, and the rest) are proposals and were not simulated.",
+        "The gate's three parts are only located in each draft, not judged: this lens does not judge them."
+      ],
+      "decisions": [
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-3 first (then draft-1, draft-2, draft-4, draft-codex), though draft-3's margin of search over greedy in single fights is the thinnest of the top three.",
+          "alternative": "Draft-1 first, on the clearest margin of search over greedy (92.9% against 54.3%).",
+          "evidence": "Draft-3 has several routes that go off against draft-1's one over routes.line; its cost (noise) is on every play; its margin shows with health carried (acts cleared 100, 90, 70% against 70, 0, 0%).",
+          "overrule": "Put draft-1's pen first and take draft-3's noise as a cost on its cards."
+        },
+        {
+          "kind": "route",
+          "what": "Counted draft-3's Last to Leave as a scaler that grows each turn by itself and ranked that route down, though every door must be chalked first.",
+          "alternative": "Count it as arranged, as the draft does.",
+          "evidence": "Draft-3's sim.py lines 421 to 426 add one to the lock at every press with no card played; the trophy Doorstop lets the starter's leans start it (the form the draft measured at 3.31 alone); it reads at the line among random cards.",
+          "overrule": "Keep the turn count and drop Doorstop."
+        },
+        {
+          "kind": "ranking",
+          "what": "Ranked draft-4 above draft-codex, though draft-4's turn is the nearest to another game's and one of its archetypes is the reference's kept-block set.",
+          "alternative": "Rank draft-4 last, as another game's turn under new names.",
+          "evidence": "The one slam, the bolt and the scare are draft-4's own and its routes go off in outcomes; codex proves no route (one fires in 14 of 126 games, the other never).",
+          "overrule": "Rank draft-4 last."
+        },
+        {
+          "kind": "design",
+          "what": "Named a replacement count for each route that asks nothing (chalk on the thinnest door; things in on this press; a held Safe thing rattles; trophies change what feeds a count and never give it; the hundred days raised by play in the fight).",
+          "alternative": "Name the fault only and leave the count to the synthesis.",
+          "evidence": "The brief asks the judge to say what count the player should have to arrange; none of the answers is a cap.",
+          "overrule": "The synthesis picks its own counts."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-buildable",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/judge-buildable.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "The premise (the Beast cages) is the rows judge's to hold; this lens reads only what the engine carries. Every draft keeps it."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read each draft's hundred days, as given and its variant, for what the engine carries: draft-2's is run-state arithmetic in run.close; draft-codex's is a hundred acts between fights that pay nothing, with the variant as default (report, take and drop)."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "The run's goal is the story's (placed T2); no draft's build differs on it."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed T1; the kind of game is the rows judge's reading."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Card names and formats are the rows judge's; this lens read cards only for the operations they need."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Tone is the story's and the rows judge's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "Part 3: read how each draft ends a fight without the engine's kill path (settle removes a thing at 0 health as killed; defeatEnemy has no 'caged'), and said what each needs. Parts 1, 2 and 4 are the rows judge's."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Read every route for what it asks the player to arrange; the report's table names eight routes or rules that ask nothing, each with the count to arrange instead, and what the routes measure can read of each draft."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed T4, which writes the module's scales. Each draft states its scales; I read them against what the measure reads."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed T6. Its own-folder rule is kept all the same: my one scratch file is in this seat's scratch folder."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed T6; the end-turn control's dress."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed T2; the screen as a video."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed T2; the exchanges are the story's."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed T2; the map. No draft's fight depends on it beyond the open ask T2-site-plan."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed T6; the map's look ahead."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed T6; the map's drawing."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed T6 and T2; the video dress."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed T7; the fight screen."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed T7; the play control's joke."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "Placed T7; the paintings."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "A caged thing's figure leaves the stage when the thing leaves the board; every draft's cage needs it to stay in view.",
+          "worst": 1,
+          "ask": [
+            "T6-cage-stays"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Rank, first to last: draft-2, draft-1, draft-3, draft-4, draft-codex. The report gives what to take and drop from each, by line.",
+        "No draft's routes can be read by pnpm discover:routes as built: the lab counts only enemy health lost, and drafts 1, 3 and codex give things no health. No ask is filed (this seat writes none); the synthesis or T4 files it. It is S if a thing's resistance is the chassis's health, M if it stays in module state.",
+        "Core has no path from a card to a module (the card slot allows no mech operation; cardPlayed was left out) and no 'caged' defeat. Both are T4's asks; drafts 1 to 4 need the first, all five the second.",
+        "Only draft-2's routes were read against routes.line in the measure's shape with a greedy player that reads a leaf. The kept turn needs draft-3's arm of partners without the scaler and draft-4's beam probe at T5.",
+        "I did not run drafts 1 to 4's simulations again (they sit in other seats' scratch folders); their numbers are as reported. Draft-codex's was run again and printed the same bytes.",
+        "I built nothing in the engine: each size is read from the code, not measured.",
+        "The structured open list holds only the item that waits on a filed ask. The measure's gap and the core asks are in the report's Open section and here, not there, because the runner reads an item with no ask and no band as this lane's own defect and opens a look round."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Ranked draft-3 above draft-4, though draft-4 is the cheaper build.",
+          "alternative": "Draft-4 third, on buildability alone.",
+          "evidence": "The brief ranks by the simulations first. Draft-4's own table: greedy wins 100% and 94.6% against search's 100% and 96.4%, and a wider beam finds a better turn in 3.9% of decisions (draft-4.md lines 192 to 196, 378 to 383).",
+          "overrule": "Swap ranks 3 and 4 in the synthesis."
+        },
+        {
+          "kind": "design",
+          "what": "Recommended that a thing's resistance be the chassis's health under the game's word, whichever turn is kept.",
+          "alternative": "Keep nerve in module state and ask the harness for a contract member that reports a module's work and takes the stress shape (M).",
+          "evidence": "discover/src/lab.ts playOut counts only hp events on enemies; the stress shape multiplies enemy health; sim/src/eval.ts prices a standing enemy by its health.",
+          "overrule": "Keep the module's nerve and file the M ask to the harness before A3."
+        },
+        {
+          "kind": "design",
+          "what": "Recommended mech in the card slot (draft-1's ask) over the cardPlayed hook (drafts 2, 3 and 4).",
+          "alternative": "File cardPlayed with its first reader and its test.",
+          "evidence": "core/src/ops.ts OPS_ALLOWED_IN.card has no mech; ops/mech.ts already carries the operation for intents; a card's words are written from its operations, and the scaling measure reads operations as data.",
+          "overrule": "File cardPlayed instead; either answers the need."
+        },
+        {
+          "kind": "design",
+          "what": "Ranked no draft last as another game's turn under new names; draft-codex is last on its simulation.",
+          "alternative": "Rank draft-codex last for spending cards through the end-turn payload, as both earlier games do. The order would be the same.",
+          "evidence": "Draft-codex's crossing by lanes is its own; its payload of cards is the earlier games' action (draft-codex.md line 154; draft-1.md line 597 names that option so).",
+          "overrule": "Cite the rule against draft-codex in the synthesis; no rank moves."
+        },
+        {
+          "kind": "runner",
+          "what": "Left the measure's gap and the core asks out of the structured open list and put them in the report and in left.",
+          "alternative": "List them as open items with no ask and no band.",
+          "evidence": "harness/run/state.ts placeOpen: an item with no ask and no band is read as the lane's own defect and opens a look round; an unfiled ask fails the round. Neither is true of these: they are T4's asks to file.",
+          "overrule": "File the asks, then add each as an open item naming its ask."
+        }
+      ]
+    },
+    {
+      "role": "judge",
+      "name": "judge-rows",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/judge-rows.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed T1; every draft's hero cages, so nothing separates them on it"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "judged as a row (report section 3): four drafts build the hundred days as given, dated, with the variant beside; draft-codex makes the variant the default and is marked not met"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed T2; the drafts cage the Site's people like the rest"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed T1"
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "judged as a row (section 3): draft-2 best (a format beside every card), draft-1 weakest (stand-in names)"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed T2"
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "its third line judged as LN12-cage (section 3: holes in draft-3 and draft-4); its first two by running belongs.py check and entries.py check on all five drafts (section 4)"
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "every route read for one that asks nothing, with the count to arrange instead (section 2); the three bands read on each draft's own numbers (section 4)"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed T4; noted only that all five state a scales word for each card"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed T2, its round 3"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed T6; my scratch files are in my seat's own folder all the same"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed T2"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed T2; noted under B5.25-kind that draft-1 and draft-3 make the fear the fight's rule"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at the harness"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed T2"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed T6 and T2"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed T7; added after launch"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed T7; added after launch"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed T7; added after launch"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "No draft's routes can be read by bold.spike-proved, bold.routes or bold.one-route today: pnpm discover:routes reads health lost by enemies, and a cage is not that. Every draft's route reading is its own stand-in. No ask holds it; every draft leaves it to T4, and this seat's brief gives it no path in run/asks.jsonl.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No draft is whole through the rows. draft-2, ranked first, has no played hundred days and a bar that reads as health; laying draft-1's pen or draft-3's fright on it is a pairing no simulation has played.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "draft-4's card name Mystery Box equals an SCP Wiki entry title by draft-2's seat's check; I did not run that check (the titles list is in draft-2's scratch, not the lane).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "No simulation was run again: every number in the report is the draft's own, with its population.",
+        "The contract was read for the members the gate names (secondWay, writes, the L62 comparison, cardPlayed, scales), not member by member for each draft.",
+        "No ask was filed for the routes measure that reads a cage: this brief gives no path in run/asks.jsonl."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Ranked draft-2 first, then draft-1, draft-3, draft-4, draft-codex.",
+          "alternative": "draft-1 first for its no-damage pen and played hundred days; or draft-3 first for the turn most its own.",
+          "evidence": "draft-2 is the only draft whose simulation shows a clear search-over-greedy gap in every kind of fight, a real choice, and two routes over routes.line with partners only (draft-2 l.483-494, l.241-243). draft-1 has one route over the line (l.510-513). draft-3's gap is 100% to 97.6% in single fights (l.501) and two of its three routes ask too little.",
+          "overrule": "Name another draft as the base; section 5 of the report lists what each would bring and what it would have to drop."
+        },
+        {
+          "kind": "design",
+          "what": "Ranked no draft last as another game's turn under new names.",
+          "alternative": "Rank draft-4 last on that ground: its own copy check keeps 'wear a thing down below a threshold, then catch it' (l.296-298), and its greedy player matches its searching one.",
+          "evidence": "draft-4's turn has no energy, one slam, a scare that chains and a bolt that comes back; that is no one game's turn. draft-codex has no way to break the game proved, which the brief ranks below several.",
+          "overrule": "Swap the last two places."
+        },
+        {
+          "kind": "design",
+          "what": "Ranked draft-3's Shut-in and Pile-in down as routes that ask too little, and counted draft-3 as one clean route.",
+          "alternative": "Count all three, since each reads under the line alone on both pools.",
+          "evidence": "The lock grows by one each press once doors are chalked and nothing but the Porter opens chalk (l.76-77, l.192); the draft's own scales word is 'turns behind chalked doors' (l.350-351); its random arm sits at the line (l.566). Everybody Back In counts every catch (l.193) and reads 1.81 among random cards against 2.03 with partners in a crowd of one (l.545-547).",
+          "overrule": "Take the routes as written and let bold.spike-proved read T4's pack."
+        },
+        {
+          "kind": "design",
+          "what": "Read draft-1's own long-room growth against routes.line, and so counted it as one route over the line.",
+          "alternative": "Treat its stand-in as not comparable and count its three routes as designed.",
+          "evidence": "The draft makes the same comparison itself (l.199-201, l.545-547) and reports 6.46, 2.15 and 1.46.",
+          "overrule": "Read the three again in the harness's lab shape once the measure reads a cage."
+        },
+        {
+          "kind": "design",
+          "what": "Marked draft-3's prize as holding L62 by the contract's letter and not by the row's words.",
+          "alternative": "Pass it: the door is opened by the cage's own rule, so the comparison of the defining module's JSON holds.",
+          "evidence": "The ledger's L62 says a drawback never takes progress already made; what comes for a prize leaves a shut door open 'and a caged Euclid can get out by it' (l.162-163).",
+          "overrule": "Keep the rule; the contract's check will pass it as written."
+        },
+        {
+          "kind": "design",
+          "what": "Named a count to arrange in place of each route that asks nothing (report section 2), as the brief asks; these are a judge's suggestions, not simulated.",
+          "alternative": "Name the fault only and leave the count to the synthesis.",
+          "evidence": "The brief: 'say what count the player should have to arrange instead. A cap is never that answer.'",
+          "overrule": "The synthesis picks its own counts; none of mine is built anywhere."
+        }
+      ]
+    },
+    {
+      "role": "synthesis",
+      "name": "synthesis",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/synthesis.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's. The mechanic rests on it: he lives to cage."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Section 4 of the document: the hundred days built as given with the dated comment, the hundred unmoved, the no-clock variant beside it, both simulated."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's. The Site's people are things in a fight like any other, with nets and bar cutters."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Section 3: a format beside every card, none a real video's, product's or brand's."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(3): nothing is killed and a thing leaves only by a shut door (promise 1). (1), (2): belongs.py and entries.py exit 0 on the document, and its names were held against the wiki's entry titles (section 16; three names changed)."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Sections 7.1, 7.2 and 14.3: three routes, what each asks the player to arrange, each read alone, with partners, among random cards and as its partners without the scaler, against routes.line read from targets.ts."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's, written with the module. Section 11.1 gives the scales words for it."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "It bound T2's third round."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's. My scratch files are in my seat's own folder."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T6's. The mechanic keeps the play triangle as the end-turn control, saying End turn."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Section 1: the things' fear of him is how every fight is won; the old things' low nerve (2.1); things in the pen frighten the loose ones."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Section 2.4: the end-turn control still says what it does and names what the press will do."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's: the graphics seat's record of the style's floor of colour."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's. My names were held by hand against a T2 seat's extract of the titles; section 16 points A3 at this row."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "The harness's scaling measure has not read this game. The three routes' readings are a stand-in's, in the measure's shape with two things of its own (the room kept full, and strain shut in counted as work), so bold.spike-proved, bold.routes and bold.one-route cannot read the pool until the harness says what its stress fight needs.",
+          "worst": 5,
+          "ask": [
+            "T3-routes-shape"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Three things core lacks stand between T4 and the engine: a 'caged' defeat, a say at zero health so a thing at its nerve stays for the press, and the mech operation in the card slot. T4 builds behind a port until they are answered.",
+          "worst": 4,
+          "ask": [
+            "T3-caged",
+            "T3-zero-say",
+            "T3-card-mech"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The pen is not on the fight's screen, and the kept style's tin of chalk sticks was drawn for energy, which this game does not have.",
+          "worst": 2,
+          "ask": [
+            "T3-pen-screen"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Nothing is committed: the document, the simulation folder beside it, the report, the notes and five lines in run/asks.jsonl are uncommitted.",
+        "bible/plan.ts, bible/forks.json, the two modules and the probe pack are not written: they are T4's, from sections 19 and 20.",
+        "The pot reads three times the next route (9.12 against 3.17) and its deck loses more boss fights than the starter; its height is A3's to set against bold.one-route.",
+        "Search beats greedy by little in single fights (100% against 96.9%); the gap is in health and in acts with health carried on 20 seeds. T5 reads it on whole runs (forks 2 and 3).",
+        "A route deck of seventeen cards clears fewer acts than the ten-card starter, whose two-turn cycle flatters it; what a find costs a small deck is A3's and A6's to read on real runs.",
+        "A dare's prize money, a cell's pay and the hundred-day trophy are counted and never spent: the simulation plays no shop, pages, trophies or block (fork 5).",
+        "The hundred days as given or the no-clock variant is the owner's pick at stop 1; both are built in the simulation and logged (fork 1).",
+        "Hidden intents, the statuses but Shaken, the Director and the Porter are directions for A3 and A4, not simulated.",
+        "The game's titles list is not in the lane; the names were held by hand against a T2 seat's extract, and LN30 has A3 fill the list.",
+        "The stage's check was not run: none is registered for T3, and the session reads the gate by hand from the report."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The base is draft-1's pen (Fright to nerve, the run at the press, bars against strain, the burst, held or shut) under draft-3's price (every card is loud), not draft-2's door or draft-3's room of doors.",
+          "alternative": "Draft-2's one door on a bar with a floor (ranked first by two judges), or draft-3's doors and cage room (ranked first by the third).",
+          "evidence": "All three judges put draft-1 second or third and each named the pen as the thing to lay under its first pick. Simulated on dev and confirm seeds, 320 fights a player: plays-everything 69.4% (65.6%), greedy 96.9% (95.6%), search 100% (99.7%); acts with health carried 0, 2 and 20 of 20 (0, 4, 19). Document sections 14.2 and 18.",
+          "overrule": "Take draft-2's door: cheaper, and the measure reads it today; its hundred days are then not played and LN12-cage is met by the letter. Send T3 a revise round naming it."
+        },
+        {
+          "kind": "design",
+          "what": "No energy: a card costs nothing and its price is its Loud number, Fright on every loose thing. A thing's strain is about two thirds of its nerve so that price binds.",
+          "alternative": "Draft-1's three sticks of chalk, which the kept style drew as a tin.",
+          "evidence": "With every card free and draft-1's strain the player who plays everything wins 97.8% of fights and 15 acts of 20, one more than greedy; with noise and the raised strain it wins 69.4% and no act, and the search keeps a card in hand on 64% of turns (section 14.4, cmp-strain-low.txt).",
+          "overrule": "Give the economy three a turn; the tin then shows it, and fork 3's strain comes down a quarter."
+        },
+        {
+          "kind": "design",
+          "what": "A thing's nerve left is the chassis's health under the game's word, drawn as a bar that fills; nothing dies at zero.",
+          "alternative": "Nerve kept in the module's state, as draft-1 and draft-3 wrote it.",
+          "evidence": "Judge-buildable's facts 3 to 5: the health bar, the text game, the search's leaf and the scaling measure read enemy health and nothing else. It reconciles judge-rows (nothing should have health to lose) with judge-buildable.",
+          "overrule": "Keep nerve in the module and ask the harness for a member that reports a module's work and its stress (M, before A3); decline T3-zero-say."
+        },
+        {
+          "kind": "design",
+          "what": "Three routes (the pot, the hundred days, Hype). The full-house cards read things in the pen and are not counted as a route; lockdown is dropped as a route.",
+          "alternative": "A fourth route on the judges' count (things gone in on this press), or lockdown rebuilt on the bold judge's count.",
+          "evidence": "In the measure's shape the full-house cards read 0.92 on either count; the three routes read 9.12, 2.89 and 3.17 with partners and about 1 alone, on dev, and 10.1, 3.40, 3.36 on confirm (sections 7.2, 14.4).",
+          "overrule": "Fork 8 reads the count in a crowd at T5; A3 may bring lockdown back."
+        },
+        {
+          "kind": "design",
+          "what": "A burst leaves the things it lets out at half their nerve, hitting half again as hard that turn.",
+          "alternative": "Draft-1's rule: they stay at their nerve and run in again.",
+          "evidence": "Draft-1's rule widens greedy's gap (92.5% against 96.9%) but the bars are gone at a burst, so a big thing that stays at its nerve runs into no bars at every press after and the fight cannot be recovered (section 14.4, cmp-nocalm.txt).",
+          "overrule": "Fork 2's second arm."
+        },
+        {
+          "kind": "design",
+          "what": "Dares are the risk module, changed from draft-1's: each dare card names its own bet, a won dare pays prize money, each open dare raises the next one's forfeit, and a dare lost as the room clears is owed in the next fight.",
+          "alternative": "Draft-1's dare (two caught by the next turn, paid in two cards, no bill after the win), or draft-2's and draft-4's promises.",
+          "evidence": "Two more cards for a won dare are worth 0.1 health a fight here and nothing on confirm; under draft-1's rule the search took dares on the winning turn where no bill landed. As decided, a dares deck fights like plain finds in the same slots (97.5% against 96.9%, 12 acts of 20 each) and wins 726 prizes over 320 fights (section 14.5).",
+          "overrule": "Fork 5 at T5, read on whole runs."
+        },
+        {
+          "kind": "design",
+          "what": "Megaphone works only through a card the Beast aims at a thing, and Hype has a reader that puts up bars.",
+          "alternative": "Draft-3's Megaphone: any card, at the thing nearest its nerve.",
+          "evidence": "Draft-3's rule reads higher in the lab (5.27 against 3.17) and loses real fights: 80.6% against 93.4%, 1 boss fight in 40 against 19, 351 bursts against 84 (cmp-megaany.txt).",
+          "overrule": "Fork 6."
+        },
+        {
+          "kind": "owner-seat",
+          "what": "The hundred days are built as given (a door with a hundred days on it locks by itself), with a day earned for each bar rattled away and from day cards; the variant is no lock and every ten days a bar rattling cannot take. The owner's hundred has not moved.",
+          "alternative": "Draft-2's hundred days at home, or draft-4's every loose thing walking into a cage.",
+          "evidence": "The lock went off in 90 of 320 days-deck fights and 87 of its catches were past the bars; the variant wins as often (320 of 320 against 319) and its route reads the same (2.90 against 2.89). Section 4.",
+          "overrule": "The owner picks at stop 1 (fork 1); the switch is one tuning name."
+        },
+        {
+          "kind": "runner",
+          "what": "Five asks were filed now in run/asks.jsonl (four to the harness, one to graphics), and the simulation is kept beside the document in docs/yard/beast/mechanic/synthesis/.",
+          "alternative": "Leave the asks to T4, as every draft did, and keep the simulation in the seat's scratch folder only.",
+          "evidence": "All three judges' first open item was that no ask held what the measure cannot read; delve keeps its synthesis's simulation beside its document the same way, and T4 and T5 read its fights and leaf.",
+          "overrule": "pnpm yard ask --game beast --decline <id> for an ask; delete the synthesis/ folder for the simulation."
+        }
+      ],
+      "asks": [
+        "T3-caged",
+        "T3-zero-say",
+        "T3-card-mech",
+        "T3-routes-shape",
+        "T3-pen-screen"
+      ],
+      "claims": [
+        "The decided mechanic is in docs/yard/beast/mechanic/synthesis.md in the gameplay lane (branch yard/beast/T3), uncommitted, with its simulation in docs/yard/beast/mechanic/synthesis/.",
+        "The kept sim.py reproduces the kept results-dev.json byte for byte when run from the lane's root.",
+        "Starter deck, 320 fights a player, dev (confirm): random 28.1% (24.4%), plays-everything 69.4% (65.6%), greedy 96.9% (95.6%), search 100% (99.7%). Acts cleared with health carried, of 20: 0, 0, 2, 20 (0, 0, 4, 19).",
+        "The searching player keeps a card in hand on 64% of its turns and holds the door on 36% of turns with something in the pen, on both seed pools.",
+        "Three routes clear routes.line (read from targets.ts) with their partners and read about 1 alone: the pot 9.12 [8.05, 10.01], the hundred days 2.89 [2.64, 3.15], Hype 3.17 [3.06, 3.27] on dev; 10.1, 3.40, 3.36 on confirm. These are a stand-in's readings, not the harness's measure.",
+        "belongs.py check and entries.py check exit 0 on the document, the kept simulation and the report.",
+        "The card name Time Flies equals an SCP Wiki entry's title and was changed to Jump Cut; the card's number is Loud, not Noise or Quiet, which are entry titles too."
+      ],
+      "tests": [],
+      "probes_that_failed": [
+        "With no energy and draft-1's strain the turn did not bind: the player who plays every card won 97.8% of fights and 15 acts of 20.",
+        "Draft-3's Megaphone (any card, the nearest thing) burst the pen 351 times in 320 fights and won 1 boss fight in 40.",
+        "Draft-1's dare as written was a net loss for the searching player: a won dare's two cards are worth 0.1 health a fight, and dares were taken on the winning turn where no bill landed.",
+        "The pile-in as a fourth route read flat (0.92) on both counts tried.",
+        "A long room scaled in nerve and strain together stalled for every deck; the stand-in now scales nerve only, as the measure scales health."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "referee",
+      "name": "referee",
+      "model": "fable",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T3/r1/p0/referee.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Held in the owner table: his character is the rule of the fight (section 1)."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Held in the table: as given, dated, the hundred unmoved, the variant beside it; the lock goes off in 90 of 320 fights in my rerun. Listed as reading 3."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Held in the table: guards and the Director are things in a fight and end in a cell. Listed as reading 4."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Held in the table: a format beside every card but Duck and Take Cover."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T2's: the tone."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "(1), (2): I ran both names tools on the document, sim.py and the synthesis report (exit 0), with a planted name each caught. (3): held in the table, reading 1. (4) is not T3's."
+        },
+        {
+          "id": "LN13",
+          "status": "taken",
+          "how": "Held in the table: three routes named with what each asks; partly met, finding 1 (the measure has not read the game and the stand-in's ranking does not hold in fights)."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's. Section 11.1 gives the scales words for it."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's. My scratch files are in my seat's own folder."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "T6's. The play triangle says End turn (2.4)."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "T2's."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Held in the table: the things' fear is how every fight is won. Reading 4 notes the Site's people are caught by the same rule."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Held against the trunk's ledger line for it, which now gives T3 the map's kinds, rows and spacing: finding 3."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "Checked in 2.4: the control says End turn and names what the press will do."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "T6's."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "T7's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's. I held the names by script against a T2 seat's saved titles (10,388 rows) and found no hit but the three already changed."
+        }
+      ],
+      "found": [
+        {
+          "what": "The routes' spike is read only in a stand-in's long room, and fights rank the routes the other way (LN13, L124, B5.24-routes). On the document's own simulation and searching player, with every thing's nerve and strain times 1.5 and 2 and hits as written (320 fights a deck, dev then confirm seeds, two Take Cover added): bosses won by the hundred days 100% and 80% (92.5, 87.5), the full house 95% and 70% (95, 65), Hype 27.5% and 20% (30, 25), the pot 25% and 7.5% (32.5, 5), the bare starter 25% and 12.5% (37.5, 25). The pot reads three times the next route in the long room and never beats the starter's bosses. The full-house cards were struck as a route on a reading where the count was 1 on every play, so it could not tell the two counts apart. The days route's long-room reading is the same with the lock taken out. Fix: read each route in real fights of grown things beside the long room, settle the route list on both, and say what the pot is for or give it bars.",
+          "worst": 4,
+          "ask": [
+            "T3-routes-shape"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Four members do not fit the contract as written (the gate's first part). endTurn.forecast returns card fires (PayloadFire) and the pen's press fires no card: the fit is endTurnPlan's mech events. endTurn.cards is required and not stated. Megaphone, a hider found by an aimed card and the two readers that frighten one chosen thing need the card's target, which the mech operation and ask T3-card-mech do not carry. 11.1 sets Shaken at the turn's start only, where the simulation and promise 10 read it as the thing acts. 11.1's event list lacks The Unboxing's and Mixed Company's readers. Fix: correct section 11 and amend T3-card-mech.",
+          "worst": 3,
+          "ask": [
+            "T3-card-mech"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The map is T3's on the trunk and the document has no run layer (LN21). Since harness unit HO the ledger's line for LN21 and yard/notes/harness-HO.md give T3 the map's kinds and what each does, the act's rows and widths, the rows every path runs through, the rest row before the stair, Unknown as hidden, and a hard fight's flag when walked past. The story's 6.1 to 6.3 hold the kinds and rows; widths, weights, and what a Stores room and a Rest room's two choices are in the content's terms are in no document. This round's briefs were made before the unit. Fix: one section, with the lane merged up first.",
+          "worst": 3,
+          "ask": [
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Enemies that grow are not in the document, and the price holds in a narrow band of one number (L123). By the document's own readings, at a strain a quarter lower nothing is scarce and a quarter higher the searching player wins 1 boss fight in 20. Fix: say what grows by act in the mechanic's numbers (nerve, strain, class mix, heads in a room, hits) and which number the player's growth must meet; give fork 3 a second axis for a thing's size.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A find makes the deck worse, and no fork measures it (L9). The starter clears 20 acts of 20 and the starter with seven random finds 6 of 32; in my probe two Take Cover alone take the starter's boss wins from 40 of 40 to 26. With no energy a deck's size is the only limit on a turn. Fix: a fork for T5 with its measure and direction named.",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "One comparison of 14.4 reads the player's prices, not the rule. A held Safe thing that rattles nothing can only help the player, yet the row cites the searching player losing 6 boss fights in 10 as evidence. The decision stands on the hold share and the judges. Fix: strike the clause and say in 14.7 that a rule tried the other way was played with prices set for the decided one.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "What a caged thing looks like is not said (L13-style). The style paints each thing's defeat pose in a cage of its own and keeps a filled cage on the screen; the pen holds several, a held thing stands behind an open door, and a shut cell leaves the fight. T6-cage-stays was closed with the cage's arrival waiting on T3's word. Fix: say in 2.8 and in T3-pen-screen what is drawn for a held thing, for a shut cell, and whether a cage is seen arriving.",
+          "worst": 2,
+          "ask": [
+            "T3-pen-screen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Section 13's copy checks say nothing is weakened, and 2.1's Shaken makes a thing at half its nerve hit softer. Fix: reword the two copy checks.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Small things: sim.py keeps two targets' numbers as fallbacks (routes.stress, routes.windows); a mid-turn reshuffle draws from a process-wide generator, so two kept lines each of cmp-megaany.txt and cmp-echopress.txt (random arms) do not reproduce under another --only; the simulation's night guard is Euclid where 2.1 speaks of a Safe guard; 7.3 does not say whether a pen short of its strain can be shut under The One with the High Ceiling.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "open": [
+        {
+          "what": "The harness's routes measure has not read this game. Finding 1's probe is a throwaway on the synthesis's own player: it says where to look, not what the bands will read.",
+          "worst": 4,
+          "ask": [
+            "T3-routes-shape"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Three asks of core stand between T4 and the engine, and finding 2 changes the third.",
+          "worst": 3,
+          "ask": [
+            "T3-caged",
+            "T3-zero-say",
+            "T3-card-mech"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The map's scenes and its Stores room wait on the harness.",
+          "worst": 2,
+          "ask": [
+            "T2-plan-settled"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The pen is not on the fight's screen, and finding 7 changes that ask.",
+          "worst": 2,
+          "ask": [
+            "T3-pen-screen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The gate has no check; this report's judgment of its three parts is by hand.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "I did not read the five drafts in full, only their reports and what the judges and the synthesis cite.",
+        "I did not run the harness's own routes measure: the game's pack is still the scaffold's.",
+        "My probe of grown things with hits grown too ran on dev seeds only; the hits-as-written arms ran on dev and confirm.",
+        "I fetched nothing from the web; the names were held against a T2 seat's saved titles, not the game's titles list (LN30, A3's)."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I ran a probe of my own on the synthesis's simulation, with every thing's nerve and strain times 1.5 and 2, and ranked finding 1 on it.",
+          "alternative": "Report the long-room route readings as they stand.",
+          "evidence": "The table of finding 1, dev and confirm seeds; probe_grown.py and probe_grown_confirm.py in my scratch folder.",
+          "overrule": "Read finding 1 as open and leave the routes to T5."
+        },
+        {
+          "kind": "scope",
+          "what": "I held the document against the trunk's ledger, LN21's new line among it, though this round's briefs were made before harness unit HO.",
+          "alternative": "Hold only the rows the brief names.",
+          "evidence": "yard/notes/harness-HO.md, 'What each live game must change'; the trunk's rows.json line for LN21.",
+          "overrule": "Drop finding 3 and send the map to A1 by a late note."
+        },
+        {
+          "kind": "verdict",
+          "what": "LN12-cage is answered, though nerve is the chassis's health under the engine and Fright is a damage operation.",
+          "alternative": "Call the row contradicted.",
+          "evidence": "Nothing dies at zero and nothing leaves a fight but behind a shut door (promise 1); every simulated fight ends in a cage.",
+          "overrule": "Section 18, 'Whether a thing has health': keep nerve in the module's state."
+        },
+        {
+          "kind": "verdict",
+          "what": "No energy is a defensible reading of L5, not a contradiction.",
+          "alternative": "Send the mechanic back for an economy.",
+          "evidence": "Sections 14.2 and 14.4: the searching player keeps a card back on 64% of turns, and who plays everything clears no act.",
+          "overrule": "Section 18, 'Energy': three a turn, shown in the style's tin."
+        },
+        {
+          "kind": "verdict",
+          "what": "Striking the full-house cards as a route is a finding about its evidence, not a contradiction of B5.24-routes.",
+          "alternative": "Call B5.24-routes contradicted, since all three judges asked for the fourth route.",
+          "evidence": "Three routes are named and arranged; the reading behind the strike had one thing in the pen on every play.",
+          "overrule": "Fork 8, or finding 1's reading in a room that can hold a crowd."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carries the Beast who cages. The draft's turn cages every foe and never kills it.)",
+        "draft-4: taken (The defining mechanic's verb is caging: the Beast's turn ends with one slam, and every fight is won only by things in cages (draft 3.3, 3.9).)",
+        "draft-2: taken (The Beast cages, and the whole turn is the door he shuts (mechanic sections 1, 2))",
+        "draft-1: taken (The Beast cages: every fight is won only by shutting the pen's door on things; nothing is killed (draft sections 2, 6).)",
+        "draft-3: taken (The Beast is the one who cages; every fight is won only by his cages (draft sections 1, 2).)",
+        "judge-bold: not mine (Placed T1; every draft already has the Beast caging, and this lens does not judge it.)",
+        "judge-buildable: not mine (The premise (the Beast cages) is the rows judge's to hold; this lens reads only what the engine carries. Every draft keeps it.)",
+        "judge-rows: not mine (placed T1; every draft's hero cages, so nothing separates them on it)",
+        "synthesis: not mine (T1's. The mechanic rests on it: he lives to cage.)",
+        "referee: taken (Held in the owner table: his character is the rule of the fight (section 1).)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief asks for the hundred days built first as given, with a dated comment. The draft has the comment at line 29 and the no-clock variant beside it (line 33).)",
+        "draft-4: taken (The hundred days are built first as given, with the dated comment in the module's tuning: a cage with 100 marks and every loose thing walks in. The no-clock variant sits beside it, and both were simulated (draft 3.6, 10.4).)",
+        "draft-2: taken (Built first as given at home, with the dated comment's words: cells gain ten days a fight won and are held for good at a hundred; numbers move only with a cause (section 4.1))",
+        "draft-1: taken (The hundred days built as given with its date (2.6): a door with a hundred days chalked on it locks by itself; L75's variant (every day a bar rattling cannot take) beside it; both simulated (12.4); no number moved.)",
+        "draft-3: taken (The hundred days were built first as given, with a dated note: a caged Keter is held for good at 100 days, 25 for each shut turn, with a jump cut. L75's no-clock variant sits beside it, and both were measured (section 3).)",
+        "judge-bold: taken (Each draft's hundred days judged as given: draft-4's (every loose thing walks in) and draft-1's lock named to take; draft-3's, draft-2's and codex's named as averaged to nothing or moving by themselves.)",
+        "judge-buildable: taken (Read each draft's hundred days, as given and its variant, for what the engine carries: draft-2's is run-state arithmetic in run.close; draft-codex's is a hundred acts between fights that pay nothing, with the variant as default (report, take and drop).)",
+        "judge-rows: taken (judged as a row (report section 3): four drafts build the hundred days as given, dated, with the variant beside; draft-codex makes the variant the default and is marked not met)",
+        "synthesis: taken (Section 4 of the document: the hundred days built as given with the dated comment, the hundred unmoved, the no-clock variant beside it, both simulated.)",
+        "referee: taken (Held in the table: as given, dated, the hundred unmoved, the variant beside it; the lock goes off in 90 of 320 fights in my rerun. Listed as reading 3.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief carries the goal. The draft cages guards and staff as well as things, and the Porter's gate is the last fight.)",
+        "draft-4: taken (Guards, office security and the Director are things with cage lines, caged like the monsters. Nothing leaves a fight except into a cage (3.4, 3.9).)",
+        "draft-2: taken (Guards, staff and the Director are things with a door like any other; shelter staff go to the block by the rule (12.1))",
+        "draft-1: taken (Guards and staff are caged like the things (more nerve, nets on the Beast); the Porter is caught last, walking in when the Beast holds the door (section 7).)",
+        "draft-3: taken (The Site's people (guards, staff, the Director) are caged as Safe things. A fight is won when nothing is loose, and no way out counts as a win (sections 4, 10).)",
+        "judge-bold: not mine (Placed T2; the story's goal, outside this lens.)",
+        "judge-buildable: not mine (The run's goal is the story's (placed T2); no draft's build differs on it.)",
+        "judge-rows: not mine (placed T2; the drafts cage the Site's people like the rest)",
+        "synthesis: not mine (T2's. The Site's people are things in a fight like any other, with nets and bar cutters.)",
+        "referee: taken (Held in the table: guards and the Director are things in a fight and end in a cell. Listed as reading 4.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T1. It frames the world, which the story holds. The brief passed it to codex as the game's frame.)",
+        "draft-4: taken (Every verb is a challenge-video host's (sign here, count them in, the prize, last to leave, a hundred days), used on an SCP breach's things by class (draft 14, B5.25-kind).)",
+        "draft-2: taken (A roguelike turn in the two worlds' verbs (section 9, B5.25 line))",
+        "draft-1: taken (A deckbuilder roguelike: cards, chalk, shown intents, the story's plan between fights; containment and challenge verbs (B5.25, section 13).)",
+        "draft-3: taken (Section 1's paragraph shows the turn is of both kinds the theme names (B5.25-kind).)",
+        "judge-bold: not mine (Placed T1.)",
+        "judge-buildable: not mine (Placed T1; the kind of game is the rows judge's reading.)",
+        "judge-rows: not mine (placed T1)",
+        "synthesis: not mine (T1's.)",
+        "referee: not mine (T1's.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (The brief asks that cues be named for challenge-video formats and checked against belongs/format.json. belongs.py check on the draft: exit 0.)",
+        "draft-4: taken (Each of the four archetypes is a format, named by the format's generic words (draft 6.2).)",
+        "draft-2: taken (Every card name sends up a challenge format, never a real video, product or brand (section 3))",
+        "draft-1: taken (Card names send up formats (Last to Leave, A Prize Nobody Asked For, Raise the Stakes, Day One Hundred, I Bet I Can), stand-ins for A3; belongs.py check exits 0 on the draft.)",
+        "draft-3: taken (Each card name sends up a challenge-video format or uses the Beast's own words. belongs.py check on the draft flags only the works cited in the copy checks (section 7).)",
+        "judge-bold: not mine (Placed T1; card names are judge-rows' to check.)",
+        "judge-buildable: not mine (Card names and formats are the rows judge's; this lens read cards only for the operations they need.)",
+        "judge-rows: taken (judged as a row (section 3): draft-2 best (a format beside every card), draft-1 weakest (stand-in names))",
+        "synthesis: taken (Section 3: a format beside every card, none a real video's, product's or brand's.)",
+        "referee: taken (Held in the table: a format beside every card but Duck and Take Cover.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T2. The story holds the tone. The brief passed it as the game's frame.)",
+        "draft-4: taken (The things play it straight: they bite harder when cornered and take heart when one bolts. The comedy is in the host's verbs (3.4, 3.5).)",
+        "draft-2: taken (A thing stays dangerous until its door shuts, and Prize makes it hit harder; the joke is the Beast's prizes)",
+        "draft-1: taken (The horror is the things' hits and the Keter rattle and burst; the comedy is the scarecrow, the prizes and the dares (sections 2, 3).)",
+        "draft-3: taken (His cheer is what frightens the things. They still hit hard, and a cornered thing hits twice as hard (sections 1, 2).)",
+        "judge-bold: not mine (Placed T2; tone.)",
+        "judge-buildable: not mine (Tone is the story's and the rows judge's.)",
+        "judge-rows: not mine (placed T2)",
+        "synthesis: not mine (T2's.)",
+        "referee: not mine (T2's: the tone.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Bound word by word in the brief, with (3) as the stage's start. The draft has no damage path, only cages. belongs.py and entries.py check on the draft, sim and output: exit 0.)",
+        "draft-4: taken (Cage, not kill, is the starting point. No real person or brand is named, and no wiki entry is used. belongs.py check hits only the works the copy checks name on purpose in section 7.)",
+        "draft-2: taken ((1) belongs.py passes on every name; (2) names checked against 20,577 entry titles, four renamed; (3) Fight never below 1, caging the only way through; (4) the things play straight)",
+        "draft-1: taken ((1) no real name or brand, belongs check passes; (2) no SCP entry named; (3) no card deals damage, a fight is won by catching; (4) horror the place, comedy his eye.)",
+        "draft-3: taken (There is no damage anywhere, only caging. No real wiki entry is used, names are held to the belongs lists, and the horror stays in the room and the things (sections 2, 15).)",
+        "judge-bold: taken (Part 3: every draft read for a fight won only by a cage; draft-3's fled thing that is gone behind chalked doors (lines 93 to 95) named to drop. Parts 1, 2 and 4 are outside this lens.)",
+        "judge-buildable: taken (Part 3: read how each draft ends a fight without the engine's kill path (settle removes a thing at 0 health as killed; defeatEnemy has no 'caged'), and said what each needs. Parts 1, 2 and 4 are the rows judge's.)",
+        "judge-rows: taken (its third line judged as LN12-cage (section 3: holes in draft-3 and draft-4); its first two by running belongs.py check and entries.py check on all five drafts (section 4))",
+        "synthesis: taken ((3): nothing is killed and a thing leaves only by a shut door (promise 1). (1), (2): belongs.py and entries.py exit 0 on the document, and its names were held against the wiki's entry titles (section 16; three names changed).)",
+        "referee: taken ((1), (2): I ran both names tools on the document, sim.py and the synthesis report (exit 0), with a planted name each caught. (3): held in the table, reading 1. (4) is not T3's.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Bound in the brief: routes named, each with its arrangement, and the HJ measure read. The draft names queue and prize, each read alone, with partners and among filler.)",
+        "draft-4: taken (Each route names its scaler and what the player arranges. Each scaler is read three ways (alone, partners, random) plus with its trophy (draft 6.2, 10.3).)",
+        "draft-2: taken (Each route named with its scaler, its count and what the player arranges, read alone, with partners and among random cards (section 7))",
+        "draft-1: taken (Section 5 names three routes (the pot, the hundred days, lockdown) with each scaler and what the player arranges, read alone, with partners and among random cards (12.4).)",
+        "draft-3: taken (Three routes, each with its scaler and what the player arranges to feed it, read alone, with partners and among random cards (sections 8, 17).)",
+        "judge-bold: taken (Every route of every draft read for what it asks the player to arrange; eight routes or rules that ask nothing listed, each with a count to arrange instead, none a cap.)",
+        "judge-buildable: taken (Read every route for what it asks the player to arrange; the report's table names eight routes or rules that ask nothing, each with the count to arrange instead, and what the routes measure can read of each draft.)",
+        "judge-rows: taken (every route read for one that asks nothing, with the count to arrange instead (section 2); the three bands read on each draft's own numbers (section 4))",
+        "synthesis: taken (Sections 7.1, 7.2 and 14.3: three routes, what each asks the player to arrange, each read alone, with partners, among random cards and as its partners without the scaler, against routes.line read from targets.ts.)",
+        "referee: taken (Held in the table: three routes named with what each asks; partly met, finding 1 (the measure has not read the game and the stand-in's ranking does not hold in fights).)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Placed T4. The brief asks for scales for every card. The draft gives a census at lines 160-179.)",
+        "draft-4: taken (The contract table states `scales` for every card the module fires (draft 4.2). T4 writes the module.)",
+        "draft-2: taken (The scales statement for each module card is in section 11.1, for T4)",
+        "draft-1: not mine (T4's: the module's `scales`; this draft states what each card grows with in section 11 for T4 to write.)",
+        "draft-3: not mine (Placed at T4 (the module's scales member). The draft still gives each scaler's words for T4 (section 13).)",
+        "judge-bold: not mine (Placed T4: the module's scales member.)",
+        "judge-buildable: not mine (Placed T4, which writes the module's scales. Each draft states its scales; I read them against what the measure reads.)",
+        "judge-rows: not mine (placed T4; noted only that all five state a scales word for each card)",
+        "synthesis: not mine (T4's, written with the module. Section 11.1 gives the scales words for it.)",
+        "referee: not mine (T4's. Section 11.1 gives the scales words for it.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (T2 round 3's instruction about its referee findings and a harness fix.)",
+        "draft-4: not mine (It sets T2 round 3's work, which is the story's.)",
+        "draft-2: not mine (It bound T2 round 3)",
+        "draft-1: not mine (T2 round 3's instruction about its referee's findings.)",
+        "draft-3: not mine (Placed at T2 (its round 3).)",
+        "judge-bold: not mine (Placed T2, its round 3.)",
+        "judge-buildable: not mine (T2 round 3's.)",
+        "judge-rows: not mine (placed T2, its round 3)",
+        "synthesis: not mine (It bound T2's third round.)",
+        "referee: not mine (T2's round 3.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "draft-codex: taken (Its scratch rule is kept: every scratch file of this seat and of codex's run is in the seat's own scratch folder, and no process outlives the seat. Its painting part is T6's.)",
+        "draft-4: not mine (T6's art seats. This seat still kept every scratch file in its own scratch folder.)",
+        "draft-2: not mine (T6's rule; even so every scratch file is in this seat's own folder and no verdict was written in the lane)",
+        "draft-1: not mine (T6's scratch and treatment rule; this seat kept every scratch file in its own folder anyway.)",
+        "draft-3: not mine (Placed at T6. Its rule of one scratch folder per seat is still kept: every scratch file is in this seat's folder.)",
+        "judge-bold: not mine (Placed T6; I wrote no scratch file at all.)",
+        "judge-buildable: not mine (Placed T6. Its own-folder rule is kept all the same: my one scratch file is in this seat's scratch folder.)",
+        "judge-rows: not mine (placed T6; my scratch files are in my seat's own folder all the same)",
+        "synthesis: not mine (T6's. My scratch files are in my seat's own folder.)",
+        "referee: not mine (T6's. My scratch files are in my seat's own folder.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T6. The brief passed it as a row not to contradict. The draft keeps the play triangle labelled End turn.)",
+        "draft-4: taken (The end-turn play button names the slam it will make. The like-and-subscribe jokes are T6's and T7's (draft 3.2).)",
+        "draft-2: taken (The play disc says End turn and names the door it will shut (12.3))",
+        "draft-1: not mine (T6/T7's play button; the draft keeps it: the play triangle ends the turn and says so, the door's setting sits by it.)",
+        "draft-3: taken (The play button is the press that ends the turn, and it says End turn (rule 10).)",
+        "judge-bold: not mine (Placed T6: the play button's dress.)",
+        "judge-buildable: not mine (Placed T6; the end-turn control's dress.)",
+        "judge-rows: not mine (placed T6)",
+        "synthesis: not mine (T6's. The mechanic keeps the play triangle as the end-turn control, saying End turn.)",
+        "referee: not mine (T6's. The play triangle says End turn (2.4).)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T2. Passed as a row not to contradict.)",
+        "draft-4: not mine (The video frame is T2's and T6's. In the mechanic, nothing feeds or spends the views (draft 7, comedy-34).)",
+        "draft-2: taken (The screen notes follow the style's video frame (12.3))",
+        "draft-1: not mine (T2's video frame; nothing in the mechanic reads or spends views.)",
+        "draft-3: not mine (Placed at T2 (the screen as a video). The mechanic keeps the camera as dress and the views out of play (section 11).)",
+        "judge-bold: not mine (Placed T2: the video frame.)",
+        "judge-buildable: not mine (Placed T2; the screen as a video.)",
+        "judge-rows: not mine (placed T2)",
+        "synthesis: not mine (T2's.)",
+        "referee: not mine (T2's.)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T2. Passed as a row not to contradict.)",
+        "draft-4: taken (A slam scares every loose thing, with the biggest scare from the oldest classes. Things that panic past zero bolt (3.3, 3.4).)",
+        "draft-2: taken (Scared things hide in corners from him; fear is one of the three archetypes)",
+        "draft-1: taken (Fright is the Beast's verb: things run from him into the pen; for A4, old things have low nerve and high strain (2.1).)",
+        "draft-3: taken (The horrors' fear of the Beast is how every fight is won: frightened things run into his cage (section 1).)",
+        "judge-bold: not mine (Placed T2; outside this lens.)",
+        "judge-buildable: not mine (Placed T2; the exchanges are the story's.)",
+        "judge-rows: not mine (placed T2; noted under B5.25-kind that draft-1 and draft-3 make the fear the fight's rule)",
+        "synthesis: taken (Section 1: the things' fear of him is how every fight is won; the old things' low nerve (2.1); things in the pen frighten the loose ones.)",
+        "referee: taken (Held in the table: the things' fear is how every fight is won. Reading 4 notes the Site's people are caught by the same rule.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed on the harness.)",
+        "draft-4: not mine (It is the harness's charge, carried by the briefs.)",
+        "draft-2: not mine (The harness's)",
+        "draft-1: not mine (The harness's carrying of earlier iterations.)",
+        "draft-3: not mine (Placed at harness.)",
+        "judge-bold: not mine (Placed harness.)",
+        "judge-buildable: not mine (The harness's.)",
+        "judge-rows: not mine (placed at the harness)",
+        "synthesis: not mine (The harness's.)",
+        "referee: not mine (The harness's.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T2. Passed as a row not to contradict. The draft's run layer uses the floor's plan.)",
+        "draft-4: not mine (The branching plan is T2's run layer. The mechanic adds nothing to it beyond the Porter's last fight being the hard rooms left behind (draft 9).)",
+        "draft-2: not mine (T2's map; the mechanic needs only its rooms (section 13))",
+        "draft-1: not mine (T2's branching map; the mechanic uses the plan's Rest and Shop rooms as they are (section 8).)",
+        "draft-3: not mine (Placed at T2 (the branching map). The mechanic reads the plan's rooms as given (section 12).)",
+        "judge-bold: not mine (Placed T2: the map.)",
+        "judge-buildable: not mine (Placed T2; the map. No draft's fight depends on it beyond the open ask T2-site-plan.)",
+        "judge-rows: not mine (placed T2)",
+        "synthesis: not mine (T2's.)",
+        "referee: taken (Held against the trunk's ledger line for it, which now gives T3 the map's kinds, rows and spacing: finding 3.)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T6. Passed as a row not to contradict.)",
+        "draft-4: not mine (Seeing ahead on the map belongs to T2 and T6's map.)",
+        "draft-2: not mine (T2's and T6's map)",
+        "draft-1: not mine (T6's golden rule for the map.)",
+        "draft-3: not mine (Placed at T6 (seeing ahead on the map).)",
+        "judge-bold: not mine (Placed T6: seeing ahead on the map.)",
+        "judge-buildable: not mine (Placed T6; the map's look ahead.)",
+        "judge-rows: not mine (placed T6)",
+        "synthesis: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T6. Passed as a row not to contradict.)",
+        "draft-4: not mine (The in-universe map's drawing is T6's.)",
+        "draft-2: not mine (T6's map)",
+        "draft-1: not mine (T6's in-universe map.)",
+        "draft-3: not mine (Placed at T6 (the in-universe map).)",
+        "judge-bold: not mine (Placed T6: the in-universe map.)",
+        "judge-buildable: not mine (Placed T6; the map's drawing.)",
+        "judge-rows: not mine (placed T6)",
+        "synthesis: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "draft-codex: not mine (Placed T6 and T2. Passed as a row not to contradict. The draft treats the dress as inert.)",
+        "draft-4: taken (The play control says what it does (\"End turn: slam the hall moth\"), and the views are never a resource (3.2, 7).)",
+        "draft-2: taken (No views and no count used as a resource; the block appears only as the bar's dress count (12.3))",
+        "draft-1: not mine (T6/T2's video dress; the draft keeps every control plain and views never a resource.)",
+        "draft-3: not mine (Placed at T6 and T2 (the made-up video dress). Rule 10 still keeps the play button saying End turn.)",
+        "judge-bold: not mine (Placed T6 and T2: the video dress.)",
+        "judge-buildable: not mine (Placed T6 and T2; the video dress.)",
+        "judge-rows: not mine (placed T6 and T2)",
+        "synthesis: taken (Section 2.4: the end-turn control still says what it does and names what the press will do.)",
+        "referee: taken (Checked in 2.4: the control says End turn and names what the press will do.)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T6. Passed as a row not to contradict.)",
+        "draft-4: not mine (The screen's dress belongs to T6.)",
+        "draft-2: not mine (T6's style rule)",
+        "draft-1: not mine (T6's like-and-subscribe on the screen's dress.)",
+        "draft-3: not mine (Placed at T6 (like and subscribe in the screen's dress).)",
+        "judge-bold: not mine (Placed T6.)",
+        "judge-buildable: not mine (Placed T6.)",
+        "judge-rows: not mine (placed T6)",
+        "synthesis: not mine (T6's.)",
+        "referee: not mine (T6's.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T7 (added 16:32Z, before launch). Passed as a row not to contradict.)",
+        "draft-4: not mine (Placed at T7: the fight screen's video reading.)",
+        "draft-2: not mine (Placed at T7: the fight screen's video dress)",
+        "draft-1: not mine (T7's fight screen as a video.)",
+        "draft-3: not mine (Added while I worked. Placed at T7 (the fight screen as a video).)",
+        "judge-bold: not mine (Placed T7.)",
+        "judge-buildable: not mine (Placed T7; the fight screen.)",
+        "judge-rows: not mine (placed T7; added after launch)",
+        "synthesis: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T7. Passed as a row not to contradict.)",
+        "draft-4: not mine (Placed at T7: the joke beside the end-turn control.)",
+        "draft-2: not mine (Placed at T7: the joke by the play control)",
+        "draft-1: not mine (T7's joke by the end-turn control.)",
+        "draft-3: not mine (Added while I worked. Placed at T7 (the joke beside the end-turn control).)",
+        "judge-bold: not mine (Placed T7.)",
+        "judge-buildable: not mine (Placed T7; the play control's joke.)",
+        "judge-rows: not mine (placed T7; added after launch)",
+        "synthesis: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "draft-codex: not mine (Placed T7. Passed as a row not to contradict.)",
+        "draft-4: not mine (Placed at T7: how the old things' attacks are painted.)",
+        "draft-2: not mine (Placed at T7: the old things' painted poses)",
+        "draft-1: not mine (T7's painted attacks of the old things.)",
+        "draft-3: not mine (Added while I worked. Placed at T7 (the old things' attack poses).)",
+        "judge-bold: not mine (Placed T7.)",
+        "judge-buildable: not mine (Placed T7; the paintings.)",
+        "judge-rows: not mine (placed T7; added after launch)",
+        "synthesis: not mine (T7's.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "synthesis: not mine (T7's: the graphics seat's record of the style's floor of colour.)",
+        "referee: not mine (T7's.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "synthesis: not mine (A3's. My names were held by hand against a T2 seat's extract of the titles; section 16 points A3 at this row.)",
+        "referee: not mine (A3's. I held the names by script against a T2 seat's saved titles (10,388 rows) and found no hit but the three already changed.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [],
+  "left": [
+    "Nothing in this seat's task is left. The draft and its sim are uncommitted in the gameplay lane (docs/yard/beast/mechanic/draft-codex.md and draft-codex/), for the stage's end to commit.",
+    "The asks the draft names for T4 (T4-caged-defeat, T4-gate-queue, T4-removal-eligibility, a nonlethal route reading) are not filed: they are T4's to file.",
+    "No asks were filed to the harness for the draft's core needs; T4 files them if the synthesis keeps this draft.",
+    "The simulation does not model runs, Act 3, the Porter, trophies beyond four, card tiers or Nan's removals.",
+    "The sim and its results stay in the seat's scratch folder (yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-4/), not beside the draft.",
+    "Nothing is committed; the brief leaves that to the integrator or the stage's end.",
+    "Lineup's route is not proven to clear the line; it is read with a three-night planner at T5 (fork F1).",
+    "The run-level parts (the block's hundred days, the promise bill, trophies, Ruth's pages) are worked out by arithmetic on the simulation's catches, not simulated over whole runs.",
+    "The core asks the design needs (a health floor for things, the cardPlayed hook, a caged 'how' on defeated, a gold spend if negative gainGold is not one, and the routes measure reading module work) are named in section 10 but not filed.",
+    "No cold read of the card names and lines.",
+    "Runs are not simulated: no rewards, upgrades, trophies or block in the model; only single fights and the long room.",
+    "The block's prize money by crowding and the act's hundred-day trophy are rules on paper only.",
+    "The Porter's fight (After you opens the pen; he is caught last by a held door) and the hiders are directions for A4, not modelled.",
+    "Card names are stand-ins; A3 names the pool against belongs/format.json.",
+    "No asks were filed: the two core asks and the routes measure's need are T4's to file if this draft is taken.",
+    "The core asks are named in draft section 14 but not filed: a cage verb with a third how on defeated, the cardPlayed hook, and enemy health as an unused part. T4 files them if this turn is kept.",
+    "The simulation's players see every intent, so Hiding (B5.23) is not measured; that is a T5 fork (section 18).",
+    "Not simulated: trophies, card tiers, rewards, prize money, the plan and run layer, and the block's count. The Director's and the Counting Man's full moves are A4's.",
+    "The hundred days barely bind once the jump cut is in: the count was live in 14% / 11% of the searching player's Keter fights, and no win rate moves. The owner picks between it and the no-clock variant at stop 1.",
+    "The card pool and every number in it are draft numbers; A3 and A4 replace them.",
+    "Nothing is committed. The draft is untracked in the lane at docs/yard/beast/mechanic/draft-3.md.",
+    "No simulation was run again; the ranking rests on the drafts' printed numbers.",
+    "The replacement counts I name (chalk on the thinnest door, things in on this press, and the rest) are proposals and were not simulated.",
+    "The gate's three parts are only located in each draft, not judged: this lens does not judge them.",
+    "Rank, first to last: draft-2, draft-1, draft-3, draft-4, draft-codex. The report gives what to take and drop from each, by line.",
+    "No draft's routes can be read by pnpm discover:routes as built: the lab counts only enemy health lost, and drafts 1, 3 and codex give things no health. No ask is filed (this seat writes none); the synthesis or T4 files it. It is S if a thing's resistance is the chassis's health, M if it stays in module state.",
+    "Core has no path from a card to a module (the card slot allows no mech operation; cardPlayed was left out) and no 'caged' defeat. Both are T4's asks; drafts 1 to 4 need the first, all five the second.",
+    "Only draft-2's routes were read against routes.line in the measure's shape with a greedy player that reads a leaf. The kept turn needs draft-3's arm of partners without the scaler and draft-4's beam probe at T5.",
+    "I did not run drafts 1 to 4's simulations again (they sit in other seats' scratch folders); their numbers are as reported. Draft-codex's was run again and printed the same bytes.",
+    "I built nothing in the engine: each size is read from the code, not measured.",
+    "The structured open list holds only the item that waits on a filed ask. The measure's gap and the core asks are in the report's Open section and here, not there, because the runner reads an item with no ask and no band as this lane's own defect and opens a look round.",
+    "No simulation was run again: every number in the report is the draft's own, with its population.",
+    "The contract was read for the members the gate names (secondWay, writes, the L62 comparison, cardPlayed, scales), not member by member for each draft.",
+    "No ask was filed for the routes measure that reads a cage: this brief gives no path in run/asks.jsonl.",
+    "Nothing is committed: the document, the simulation folder beside it, the report, the notes and five lines in run/asks.jsonl are uncommitted.",
+    "bible/plan.ts, bible/forks.json, the two modules and the probe pack are not written: they are T4's, from sections 19 and 20.",
+    "The pot reads three times the next route (9.12 against 3.17) and its deck loses more boss fights than the starter; its height is A3's to set against bold.one-route.",
+    "Search beats greedy by little in single fights (100% against 96.9%); the gap is in health and in acts with health carried on 20 seeds. T5 reads it on whole runs (forks 2 and 3).",
+    "A route deck of seventeen cards clears fewer acts than the ten-card starter, whose two-turn cycle flatters it; what a find costs a small deck is A3's and A6's to read on real runs.",
+    "A dare's prize money, a cell's pay and the hundred-day trophy are counted and never spent: the simulation plays no shop, pages, trophies or block (fork 5).",
+    "The hundred days as given or the no-clock variant is the owner's pick at stop 1; both are built in the simulation and logged (fork 1).",
+    "Hidden intents, the statuses but Shaken, the Director and the Porter are directions for A3 and A4, not simulated.",
+    "The game's titles list is not in the lane; the names were held by hand against a T2 seat's extract, and LN30 has A3 fill the list.",
+    "The stage's check was not run: none is registered for T3, and the session reads the gate by hand from the report.",
+    "I did not read the five drafts in full, only their reports and what the judges and the synthesis cite.",
+    "I did not run the harness's own routes measure: the game's pack is still the scaffold's.",
+    "My probe of grown things with hits grown too ran on dev seeds only; the hits-as-written arms ran on dev and confirm.",
+    "I fetched nothing from the web; the names were held against a T2 seat's saved titles, not the game's titles list (LN30, A3's)."
+  ],
+  "claims": [
+    "Codex thread 01a260d0-f99d-71c2-afdd-1d7bd1be8d71 (pid 77815) ended on its own with exit 0 and one turn.completed.",
+    "Codex wrote only docs/yard/beast/mechanic/draft-codex.md and docs/yard/beast/mechanic/draft-codex/ in the lane.",
+    "Rerunning sim.mjs reproduces sim-output.txt byte for byte.",
+    "belongs.py and entries.py check exit 0 on the draft, the sim and its output.",
+    "Draft: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/mechanic/draft-4.md (uncommitted)",
+    "Sim: /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-4/sim.py with results.json; a rerun gave identical results",
+    "Every route scaler reads near 0 alone, low among random cards and many times that with partners (440 fights a reading, search player)",
+    "Search probe: beam 50 beat beam 10 in 6 of 152 decisions (3.9%), with a median gap of 0.9 health",
+    "Searching player beats greedy with every deck: starter 92.9% vs 54.3% vs random 38.3% over 420 fights each.",
+    "Each route grows only with its partners in the long room: pot 6.46, hundred days 2.15, lockdown 1.46, against 0.99 to 1.29 alone or among random cards.",
+    "The dare module writes none of the pen's state by structure: its state is its own list, its inputs the pen's public shut events, its outputs a later hit and extra draws.",
+    "belongs.py check exits 0 on the draft.",
+    "Draft written at /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/harness/docs/yard/beast/mechanic/draft-3.md",
+    "Simulation and outputs are in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/beast/scratch/T3/r1/p0/draft-3/ (sim.py, results-*.json, routes-*.json, example.txt)",
+    "6,000 single fights and 360 act runs were simulated on the dev and confirm pools",
+    "The decided mechanic is in docs/yard/beast/mechanic/synthesis.md in the gameplay lane (branch yard/beast/T3), uncommitted, with its simulation in docs/yard/beast/mechanic/synthesis/.",
+    "The kept sim.py reproduces the kept results-dev.json byte for byte when run from the lane's root.",
+    "Starter deck, 320 fights a player, dev (confirm): random 28.1% (24.4%), plays-everything 69.4% (65.6%), greedy 96.9% (95.6%), search 100% (99.7%). Acts cleared with health carried, of 20: 0, 0, 2, 20 (0, 0, 4, 19).",
+    "The searching player keeps a card in hand on 64% of its turns and holds the door on 36% of turns with something in the pen, on both seed pools.",
+    "Three routes clear routes.line (read from targets.ts) with their partners and read about 1 alone: the pot 9.12 [8.05, 10.01], the hundred days 2.89 [2.64, 3.15], Hype 3.17 [3.06, 3.27] on dev; 10.1, 3.40, 3.36 on confirm. These are a stand-in's readings, not the harness's measure.",
+    "belongs.py check and entries.py check exit 0 on the document, the kept simulation and the report.",
+    "The card name Time Flies equals an SCP Wiki entry's title and was changed to Jump Cut; the card's number is Loud, not Noise or Quiet, which are entry titles too."
+  ],
+  "asks": [
+    "T3-caged",
+    "T3-zero-say",
+    "T3-card-mech",
+    "T3-routes-shape",
+    "T3-pen-screen"
+  ],
+  "probes_that_failed": [
+    "With no energy and draft-1's strain the turn did not bind: the player who plays every card won 97.8% of fights and 15 acts of 20.",
+    "Draft-3's Megaphone (any card, the nearest thing) burst the pen 351 times in 320 fights and won 1 boss fight in 40.",
+    "Draft-1's dare as written was a net loss for the searching player: a won dare's two cards are worth 0.1 health a fight, and dares were taken on the winning turn where no bill landed.",
+    "The pile-in as a fourth route read flat (0.92) on both counts tried.",
+    "A long room scaled in nerve and strain together stalled for every deck; the stand-in now scales nerve only, as the measure scales health."
+  ],
+  "decisions": [
+    {
+      "kind": "model",
+      "what": "Ran codex on gpt-6.2-sol at xhigh.",
+      "alternative": "gpt-6.2-astra, the block's strongest.",
+      "evidence": "The codex block of pstack models.json names gpt-6.2-sol as default and worker. The operator's swap under an Opus parent maps astra to sol @xhigh. T2's, T6's and delve's T3 draft-codex ran the same.",
+      "overrule": "Change -m in run.sh in the seat scratch and run again."
+    },
+    {
+      "kind": "paths",
+      "what": "The sim's source and printed output live beside the draft in the lane, at docs/yard/beast/mechanic/draft-codex/. Codex's other scratch went to the seat scratch folder.",
+      "alternative": "Keep the sim in the seat scratch only.",
+      "evidence": "The task says to write the sim and run it, and judges must be able to rerun it. Delve's T3 drafts kept their sims at docs/yard/delve/mechanic/<seat>/.",
+      "overrule": "Remove docs/yard/beast/mechanic/draft-codex/ before the stage commits and point the draft at a scratch copy."
+    },
+    {
+      "kind": "brief",
+      "what": "Gave codex the same task as the other four seats, with no starting point of its own.",
+      "alternative": "Assign a scarce thing that differs from the other seats', as delve's LN19 did.",
+      "evidence": "The five draft briefs differ only in seat name and the operating paragraph. No late note gives seat directions for this stage.",
+      "overrule": "Add a late note with seat directions and run the stage again."
+    },
+    {
+      "kind": "sandbox",
+      "what": "workspace-write rooted at the lane, no network, with only the seat scratch added as a writable root.",
+      "alternative": "Network on, or ~/.codex writable as in T6.",
+      "evidence": "The research is done, and the draft needs no image tool. The probe showed scratch writable and the run folder denied.",
+      "overrule": "Edit run.sh."
+    },
+    {
+      "kind": "design",
+      "what": "The turn has no energy. Its budget is one slam, an end-turn payload that cages one thing at or under its line.",
+      "alternative": "Keep energy and make the slam a free extra.",
+      "evidence": "Research 2.3's copy check: the reference's turn is spending energy on cards against shown intents. The search probe measured 3.9% beam-50 gains, against delve's 37%.",
+      "overrule": "Give cards costs and keep the slam (draft 13)."
+    },
+    {
+      "kind": "design",
+      "what": "A bolt brings the thing back next turn at 3/4 fight and never clears a room, so fights are won only by caging.",
+      "alternative": "A bolt removes the thing for good and costs only the catch.",
+      "evidence": "With a clean bolt, the searching player bolted the last thing to win at once, because the leaf's win bend outranks any catch.",
+      "overrule": "Take fork F3's arm 'gone'; LN12-cage is then held only by the catch's worth."
+    },
+    {
+      "kind": "design",
+      "what": "Caged things leave the board, and the fight ends by the cleared room.",
+      "alternative": "Caged things stay on the board until the room is held, which needs a `won` member.",
+      "evidence": "engine-costs row 1 is S; row 4 is M.",
+      "overrule": "Add `won` and keep cages on the board."
+    },
+    {
+      "kind": "owner-example",
+      "what": "LN7 is built as given: 100 marks on a cage and everything walks in. Marks come only from slams and chalk cards. The L75 no-clock variant (lines rise per 10 marks) is built and simulated beside it.",
+      "alternative": "Count days by turns in a cage.",
+      "evidence": "L76: lingering earns nothing. DESIGN 1.5 asks for both variants. As given won 83.6%, no clock 83.9%.",
+      "overrule": "The owner's pick at stop 1 (fork F2)."
+    },
+    {
+      "kind": "design",
+      "what": "The risk resource is promises from prize cards, billed 2 health a promise at the next turn's start and carried across fights.",
+      "alternative": "Make breakouts or a caged thing's strain the risk.",
+      "evidence": "L62: a risk that frees a cage takes progress already made.",
+      "overrule": "Make the risk a told arrival instead, and answer delve's noise copy check."
+    },
+    {
+      "kind": "design",
+      "what": "Count Them In slams only things that signed (Sign Here).",
+      "alternative": "It slams every thing at or under its line.",
+      "evidence": "Without 'signed', it read 2.8 among random cards against 3.7 with partners in the crowd fight, so it asked nothing of the player.",
+      "overrule": "Drop 'signed'."
+    },
+    {
+      "kind": "process",
+      "what": "Filed no asks for core members from a blind draft. They are listed in draft 4.1 for T4.",
+      "alternative": "File cardPlayed, cage-how, zero-fight, scare-verb and keep-block asks now.",
+      "evidence": "The synthesis may not keep this draft. Research section 7 puts core asks at T4.",
+      "overrule": "File them from draft 4.1."
+    },
+    {
+      "kind": "process",
+      "what": "Kept sim.py and results.json in the seat's scratch folder, not beside the draft.",
+      "alternative": "Put them in docs/yard/beast/mechanic/draft-4/, as delve's drafts did.",
+      "evidence": "The brief's paths allow only the draft and this report; the scratch rule holds every tool output.",
+      "overrule": "Copy the scratch folder's sim.py beside the draft."
+    },
+    {
+      "kind": "design",
+      "what": "No energy; the turn's price is the one door shut each night, named by the end-turn payload",
+      "alternative": "Keep an energy pool and add the door on top",
+      "evidence": "capture-21 and B5.16-own-turn ask that the main decision be the cage, not energy against intents; the searching player held a card back on 79% of its ordinary turns with every card free",
+      "overrule": "Give the economy a pool in the pack; the door stays the payload"
+    },
+    {
+      "kind": "design",
+      "what": "A thing's Fight never falls below 1, and secondWay is false: caging is the only way through a fight",
+      "alternative": "A thing worn to 1 runs off (rule 58's flee) and pays nothing",
+      "evidence": "LN12 (3) and LN12-cage: a fight is won by a cage, never otherwise",
+      "overrule": "Let a thing at 1 flee in plan.ts and give the module a second way"
+    },
+    {
+      "kind": "design",
+      "what": "The hundred days live at home: cells gain ten days a fight won and pay at a hundred (LN7 as given); L75's count-up variant is a tuning switch beside it",
+      "alternative": "A count of days inside a fight, a day a turn",
+      "evidence": "A count to a hundred inside a fight is a timer under L75; at home it is the owner's example as given, and DESIGN keeps both variants for stop 1",
+      "overrule": "Set hundredDays to count-up, or move the count into the fight"
+    },
+    {
+      "kind": "design",
+      "what": "A thing caged with more than half its Fight is a fresh catch whose cell pays double: the reason not to wear it down",
+      "alternative": "A third of its Fight, or no fresh catches",
+      "evidence": "Research finding 7 asks for a reason not to overkill; the searching player's fresh share is 31% against the random player's 11%, and the example fight's last turn holds a Boo back to keep one",
+      "overrule": "Fork F5"
+    },
+    {
+      "kind": "design",
+      "what": "The streak counts guests the Beast invited and caged, not every catch",
+      "alternative": "Every thing caged this fight",
+      "evidence": "Counting every catch, the scaler read higher alone (2.15) than with partners (1.43) where a boss called hiders: the fight fed it, which the brief names a fault",
+      "overrule": "Fork F1"
+    },
+    {
+      "kind": "design",
+      "what": "The risk module is promises: Pull now, billed in prize money after the fight, an unpaid one bringing another of its kind into the next fight",
+      "alternative": "A breach of the block, or a bill in health",
+      "evidence": "It differs from Drunk and from delve's noise in its trigger and its bill, and it writes none of the door module's state (L62)",
+      "overrule": "Fork F4, or name another risk in plan.ts"
+    },
+    {
+      "kind": "design",
+      "what": "The only hidden intent is a thing with 6 Scared or more, answered by any Pull on it",
+      "alternative": "No hidden intent, or the Counting Man's count hidden",
+      "evidence": "B5.23 allows hiding only with a visible answer; the Counting Man's count to a hundred would be a timer under L75",
+      "overrule": "Fork F3"
+    },
+    {
+      "kind": "naming",
+      "what": "Mystery Box, Behind You, Ready or Not and Guest renamed Unopened Box, Jump Scare, Coming to Find You and Invited",
+      "alternative": "Keep the first names",
+      "evidence": "Each equals an SCP Wiki entry title (699, 2373, 1629, 6096) in the T2 seat's extract of 20,577 titles; LN12 (2)",
+      "overrule": "Pick other names and check them against the titles"
+    },
+    {
+      "kind": "process",
+      "what": "No ask filed for the core needs or the routes measure",
+      "alternative": "File T3 asks now",
+      "evidence": "The drafts are blind and only one design is taken; engine-costs puts core asks at T4, so the synthesis files them for the design it keeps",
+      "overrule": "File them from document section 10"
+    },
+    {
+      "kind": "design",
+      "what": "No card of the Beast's deals damage; a fight is won only by shutting the pen's door.",
+      "alternative": "Damage that tires a thing, with a floor so it is never killed.",
+      "evidence": "LN12 (3) and research.md finding 7 (a win without health at zero); the searching player wins 92.9% of 420 starter fights without any damage.",
+      "overrule": "Give Fright a health cost and a floor; draft section 2.1 changes."
+    },
+    {
+      "kind": "design",
+      "what": "Chalk (the chassis's energy) and shown intents are kept; unspent chalk goes on the door as days.",
+      "alternative": "No energy, the hand as the only limit (delve's way).",
+      "evidence": "T6 draws chalk sticks for energy; the turn's scarce thing is the pen's room either way; the searching player leaves 1.3 to 1.7 sticks a fight.",
+      "overrule": "Drop chalk (every card free) or drop chalk-as-days (T5 fork, draft section 15)."
+    },
+    {
+      "kind": "design",
+      "what": "The tally (days) and the pot last the whole fight; only the bars go with a shut pen.",
+      "alternative": "Reset every count when a door shuts.",
+      "evidence": "In the first simulation round counts that restart with each pen could not grow over a fight (no route grew).",
+      "overrule": "Reset them in draft section 2.3 step 5."
+    },
+    {
+      "kind": "design",
+      "what": "Cramming carries no crowding cost.",
+      "alternative": "Each thing strains one more for each other thing in the pen.",
+      "evidence": "With crowding the searching player shut single things almost every turn and the door stopped being a choice (a middle simulation round).",
+      "overrule": "Add the cost in draft section 2.2."
+    },
+    {
+      "kind": "engine",
+      "what": "Cards reach the pen through a `mech` operation on cards (a small core ask), not through the end-turn payload.",
+      "alternative": "Lay or spend cards into the pen through the payload.",
+      "evidence": "Cards through the payload is both earlier games' turn (house-10, house-20).",
+      "overrule": "Fill the pen through the payload and answer house-10 and house-20 again in draft section 9."
+    },
+    {
+      "kind": "process",
+      "what": "No asks filed from this blind draft.",
+      "alternative": "File the card `mech` op, the caged defeat and the routes measure's need now.",
+      "evidence": "engine-costs.md section 5: core asks go from T4; a blind draft's asks may be for a design the synthesis drops.",
+      "overrule": "File them as T3 asks in run/asks.jsonl."
+    },
+    {
+      "kind": "design",
+      "what": "Lockdown kept as a third route though it is the weakest.",
+      "alternative": "Two routes only, the pot and the hundred days.",
+      "evidence": "It is the one defensive shape (bars into Block and Fright) and reads nothing without its partner; growth 1.46 against 1.29 among random cards.",
+      "overrule": "Drop its row in draft section 5.1."
+    },
+    {
+      "kind": "design",
+      "what": "Nan's opening three things are one trophy for each route.",
+      "alternative": "Three plain trophies.",
+      "evidence": "The story leaves them to the mechanic (story 6.4); a run can lean from its first room.",
+      "overrule": "Name three others in draft section 4."
+    },
+    {
+      "kind": "design",
+      "what": "No energy and no damage. Each card has a noise that frightens every loose thing, and when the player presses play, everything frightened to its nerve runs: into the cage if a prize is in it, else out an open door, else into a cage with room, else it is cornered.",
+      "alternative": "Keep energy and treat fright as damage, with doors and cages as a layer on top",
+      "evidence": "The Spire copy check, and the research's need for a win without health at zero. In the simulation the searching player leaves a card unplayed in 67% of turns, and with health carried it clears acts 1, 2 and 3 in 100, 90 and 70% of runs (dev), against greedy's 70, 0 and 0%.",
+      "overrule": "Give cards a cost and make noise one more number on them (draft section 19)."
+    },
+    {
+      "kind": "design",
+      "what": "A thing that runs out a door knocks the Beast over on the way and comes back at the next turn's start, a quarter braver, without losing a turn. If every door is chalked it waits outside, and if the room is held first it is gone up ahead.",
+      "alternative": "It is gone for good (it climbs to the stair or the gate), or it comes back stunned",
+      "evidence": "When escaped things were gone, the one-turn searcher let things out to end fights early. When they came back stunned, running out was a free stun and greedy matched the search: 98% against 99% of fights, and both cleared Acts 1 and 2 with health carried (section 17, changes 2 and 3).",
+      "overrule": "Send it to the stair and let the plan's queue at the gate take it."
+    },
+    {
+      "kind": "design",
+      "what": "The risk module is prize: a prize lets one thing into the cage past an open door, and something comes for every prize at the next turn's start.",
+      "alternative": "Escapes as the risk, or a debt of promises",
+      "evidence": "Escapes had no upside the searching player would take (0.008 a fight). Prizes are taken in 8% of its turns and 27 to 29% of its fights, a choice between none and all.",
+      "overrule": "Make escapes the risk and give them an upside, such as prize money on the way out."
+    },
+    {
+      "kind": "owner-example",
+      "what": "LN7's hundred days are built first as given: a caged Keter is held for good at 100 days, counted at 25 for each turn the room stays shut, and the remaining days pass in one cut when nothing else is loose. L75's no-clock variant is built beside it.",
+      "alternative": "10 days a turn, days that count whether doors are shut or not, or no jump cut",
+      "evidence": "Without the jump cut, the Counting Man fight sat through three empty turns. With the hundred days, a caged Keter got out 0.157 / 0.121 times per Keter fight, against 0.193 / 0.171 without; no win rate moves.",
+      "overrule": "Change DAYS_A_TURN or drop the jump in sim.py; the owner picks the variant at stop 1."
+    },
+    {
+      "kind": "design",
+      "what": "Class sets only what holds a caught thing (Safe: a cage; Euclid: shut doors until the room is held; Keter: shut doors for a hundred days). Nerve is each thing's own number.",
+      "alternative": "Class sets the nerve or works as a stat line",
+      "evidence": "The house SCP game's copy check, and research finding 2.",
+      "overrule": "Tie nerve to class in A4's tables."
+    },
+    {
+      "kind": "design",
+      "what": "After You is the Porter's only way in: on a press with every door shut and room in the cage, he goes in first.",
+      "alternative": "He is frightened like everything else",
+      "evidence": "The story: only his manners hold him, and the same two words put him in a cell at the end.",
+      "overrule": "Give him a nerve."
+    },
+    {
+      "kind": "tuning",
+      "what": "Lean on It is quiet (noise 0), and a thing left alone for a turn settles by a quarter of its fright.",
+      "alternative": "Every card is noisy, with no settling, or fright halves each turn",
+      "evidence": "With every card noisy and no settling, the search froze and lost 4 of 10 Counting Man fights. With halving, bosses were uncatchable (13 turns).",
+      "overrule": "Change the starter's noise or SETTLE in sim.py."
+    },
+    {
+      "kind": "process",
+      "what": "The simulation sits in the seat's scratch folder, not beside the draft.",
+      "alternative": "Put it beside the draft, as delve's T3 drafts did",
+      "evidence": "This stage's brief says every scratch file goes in the seat's scratch folder only.",
+      "overrule": "Copy the folder next to docs/yard/beast/mechanic/draft-3.md."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-3 first (then draft-1, draft-2, draft-4, draft-codex), though draft-3's margin of search over greedy in single fights is the thinnest of the top three.",
+      "alternative": "Draft-1 first, on the clearest margin of search over greedy (92.9% against 54.3%).",
+      "evidence": "Draft-3 has several routes that go off against draft-1's one over routes.line; its cost (noise) is on every play; its margin shows with health carried (acts cleared 100, 90, 70% against 70, 0, 0%).",
+      "overrule": "Put draft-1's pen first and take draft-3's noise as a cost on its cards."
+    },
+    {
+      "kind": "route",
+      "what": "Counted draft-3's Last to Leave as a scaler that grows each turn by itself and ranked that route down, though every door must be chalked first.",
+      "alternative": "Count it as arranged, as the draft does.",
+      "evidence": "Draft-3's sim.py lines 421 to 426 add one to the lock at every press with no card played; the trophy Doorstop lets the starter's leans start it (the form the draft measured at 3.31 alone); it reads at the line among random cards.",
+      "overrule": "Keep the turn count and drop Doorstop."
+    },
+    {
+      "kind": "ranking",
+      "what": "Ranked draft-4 above draft-codex, though draft-4's turn is the nearest to another game's and one of its archetypes is the reference's kept-block set.",
+      "alternative": "Rank draft-4 last, as another game's turn under new names.",
+      "evidence": "The one slam, the bolt and the scare are draft-4's own and its routes go off in outcomes; codex proves no route (one fires in 14 of 126 games, the other never).",
+      "overrule": "Rank draft-4 last."
+    },
+    {
+      "kind": "design",
+      "what": "Named a replacement count for each route that asks nothing (chalk on the thinnest door; things in on this press; a held Safe thing rattles; trophies change what feeds a count and never give it; the hundred days raised by play in the fight).",
+      "alternative": "Name the fault only and leave the count to the synthesis.",
+      "evidence": "The brief asks the judge to say what count the player should have to arrange; none of the answers is a cap.",
+      "overrule": "The synthesis picks its own counts."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked draft-3 above draft-4, though draft-4 is the cheaper build.",
+      "alternative": "Draft-4 third, on buildability alone.",
+      "evidence": "The brief ranks by the simulations first. Draft-4's own table: greedy wins 100% and 94.6% against search's 100% and 96.4%, and a wider beam finds a better turn in 3.9% of decisions (draft-4.md lines 192 to 196, 378 to 383).",
+      "overrule": "Swap ranks 3 and 4 in the synthesis."
+    },
+    {
+      "kind": "design",
+      "what": "Recommended that a thing's resistance be the chassis's health under the game's word, whichever turn is kept.",
+      "alternative": "Keep nerve in module state and ask the harness for a contract member that reports a module's work and takes the stress shape (M).",
+      "evidence": "discover/src/lab.ts playOut counts only hp events on enemies; the stress shape multiplies enemy health; sim/src/eval.ts prices a standing enemy by its health.",
+      "overrule": "Keep the module's nerve and file the M ask to the harness before A3."
+    },
+    {
+      "kind": "design",
+      "what": "Recommended mech in the card slot (draft-1's ask) over the cardPlayed hook (drafts 2, 3 and 4).",
+      "alternative": "File cardPlayed with its first reader and its test.",
+      "evidence": "core/src/ops.ts OPS_ALLOWED_IN.card has no mech; ops/mech.ts already carries the operation for intents; a card's words are written from its operations, and the scaling measure reads operations as data.",
+      "overrule": "File cardPlayed instead; either answers the need."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked no draft last as another game's turn under new names; draft-codex is last on its simulation.",
+      "alternative": "Rank draft-codex last for spending cards through the end-turn payload, as both earlier games do. The order would be the same.",
+      "evidence": "Draft-codex's crossing by lanes is its own; its payload of cards is the earlier games' action (draft-codex.md line 154; draft-1.md line 597 names that option so).",
+      "overrule": "Cite the rule against draft-codex in the synthesis; no rank moves."
+    },
+    {
+      "kind": "runner",
+      "what": "Left the measure's gap and the core asks out of the structured open list and put them in the report and in left.",
+      "alternative": "List them as open items with no ask and no band.",
+      "evidence": "harness/run/state.ts placeOpen: an item with no ask and no band is read as the lane's own defect and opens a look round; an unfiled ask fails the round. Neither is true of these: they are T4's asks to file.",
+      "overrule": "File the asks, then add each as an open item naming its ask."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked draft-2 first, then draft-1, draft-3, draft-4, draft-codex.",
+      "alternative": "draft-1 first for its no-damage pen and played hundred days; or draft-3 first for the turn most its own.",
+      "evidence": "draft-2 is the only draft whose simulation shows a clear search-over-greedy gap in every kind of fight, a real choice, and two routes over routes.line with partners only (draft-2 l.483-494, l.241-243). draft-1 has one route over the line (l.510-513). draft-3's gap is 100% to 97.6% in single fights (l.501) and two of its three routes ask too little.",
+      "overrule": "Name another draft as the base; section 5 of the report lists what each would bring and what it would have to drop."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked no draft last as another game's turn under new names.",
+      "alternative": "Rank draft-4 last on that ground: its own copy check keeps 'wear a thing down below a threshold, then catch it' (l.296-298), and its greedy player matches its searching one.",
+      "evidence": "draft-4's turn has no energy, one slam, a scare that chains and a bolt that comes back; that is no one game's turn. draft-codex has no way to break the game proved, which the brief ranks below several.",
+      "overrule": "Swap the last two places."
+    },
+    {
+      "kind": "design",
+      "what": "Ranked draft-3's Shut-in and Pile-in down as routes that ask too little, and counted draft-3 as one clean route.",
+      "alternative": "Count all three, since each reads under the line alone on both pools.",
+      "evidence": "The lock grows by one each press once doors are chalked and nothing but the Porter opens chalk (l.76-77, l.192); the draft's own scales word is 'turns behind chalked doors' (l.350-351); its random arm sits at the line (l.566). Everybody Back In counts every catch (l.193) and reads 1.81 among random cards against 2.03 with partners in a crowd of one (l.545-547).",
+      "overrule": "Take the routes as written and let bold.spike-proved read T4's pack."
+    },
+    {
+      "kind": "design",
+      "what": "Read draft-1's own long-room growth against routes.line, and so counted it as one route over the line.",
+      "alternative": "Treat its stand-in as not comparable and count its three routes as designed.",
+      "evidence": "The draft makes the same comparison itself (l.199-201, l.545-547) and reports 6.46, 2.15 and 1.46.",
+      "overrule": "Read the three again in the harness's lab shape once the measure reads a cage."
+    },
+    {
+      "kind": "design",
+      "what": "Marked draft-3's prize as holding L62 by the contract's letter and not by the row's words.",
+      "alternative": "Pass it: the door is opened by the cage's own rule, so the comparison of the defining module's JSON holds.",
+      "evidence": "The ledger's L62 says a drawback never takes progress already made; what comes for a prize leaves a shut door open 'and a caged Euclid can get out by it' (l.162-163).",
+      "overrule": "Keep the rule; the contract's check will pass it as written."
+    },
+    {
+      "kind": "design",
+      "what": "Named a count to arrange in place of each route that asks nothing (report section 2), as the brief asks; these are a judge's suggestions, not simulated.",
+      "alternative": "Name the fault only and leave the count to the synthesis.",
+      "evidence": "The brief: 'say what count the player should have to arrange instead. A cap is never that answer.'",
+      "overrule": "The synthesis picks its own counts; none of mine is built anywhere."
+    },
+    {
+      "kind": "design",
+      "what": "The base is draft-1's pen (Fright to nerve, the run at the press, bars against strain, the burst, held or shut) under draft-3's price (every card is loud), not draft-2's door or draft-3's room of doors.",
+      "alternative": "Draft-2's one door on a bar with a floor (ranked first by two judges), or draft-3's doors and cage room (ranked first by the third).",
+      "evidence": "All three judges put draft-1 second or third and each named the pen as the thing to lay under its first pick. Simulated on dev and confirm seeds, 320 fights a player: plays-everything 69.4% (65.6%), greedy 96.9% (95.6%), search 100% (99.7%); acts with health carried 0, 2 and 20 of 20 (0, 4, 19). Document sections 14.2 and 18.",
+      "overrule": "Take draft-2's door: cheaper, and the measure reads it today; its hundred days are then not played and LN12-cage is met by the letter. Send T3 a revise round naming it."
+    },
+    {
+      "kind": "design",
+      "what": "No energy: a card costs nothing and its price is its Loud number, Fright on every loose thing. A thing's strain is about two thirds of its nerve so that price binds.",
+      "alternative": "Draft-1's three sticks of chalk, which the kept style drew as a tin.",
+      "evidence": "With every card free and draft-1's strain the player who plays everything wins 97.8% of fights and 15 acts of 20, one more than greedy; with noise and the raised strain it wins 69.4% and no act, and the search keeps a card in hand on 64% of turns (section 14.4, cmp-strain-low.txt).",
+      "overrule": "Give the economy three a turn; the tin then shows it, and fork 3's strain comes down a quarter."
+    },
+    {
+      "kind": "design",
+      "what": "A thing's nerve left is the chassis's health under the game's word, drawn as a bar that fills; nothing dies at zero.",
+      "alternative": "Nerve kept in the module's state, as draft-1 and draft-3 wrote it.",
+      "evidence": "Judge-buildable's facts 3 to 5: the health bar, the text game, the search's leaf and the scaling measure read enemy health and nothing else. It reconciles judge-rows (nothing should have health to lose) with judge-buildable.",
+      "overrule": "Keep nerve in the module and ask the harness for a member that reports a module's work and its stress (M, before A3); decline T3-zero-say."
+    },
+    {
+      "kind": "design",
+      "what": "Three routes (the pot, the hundred days, Hype). The full-house cards read things in the pen and are not counted as a route; lockdown is dropped as a route.",
+      "alternative": "A fourth route on the judges' count (things gone in on this press), or lockdown rebuilt on the bold judge's count.",
+      "evidence": "In the measure's shape the full-house cards read 0.92 on either count; the three routes read 9.12, 2.89 and 3.17 with partners and about 1 alone, on dev, and 10.1, 3.40, 3.36 on confirm (sections 7.2, 14.4).",
+      "overrule": "Fork 8 reads the count in a crowd at T5; A3 may bring lockdown back."
+    },
+    {
+      "kind": "design",
+      "what": "A burst leaves the things it lets out at half their nerve, hitting half again as hard that turn.",
+      "alternative": "Draft-1's rule: they stay at their nerve and run in again.",
+      "evidence": "Draft-1's rule widens greedy's gap (92.5% against 96.9%) but the bars are gone at a burst, so a big thing that stays at its nerve runs into no bars at every press after and the fight cannot be recovered (section 14.4, cmp-nocalm.txt).",
+      "overrule": "Fork 2's second arm."
+    },
+    {
+      "kind": "design",
+      "what": "Dares are the risk module, changed from draft-1's: each dare card names its own bet, a won dare pays prize money, each open dare raises the next one's forfeit, and a dare lost as the room clears is owed in the next fight.",
+      "alternative": "Draft-1's dare (two caught by the next turn, paid in two cards, no bill after the win), or draft-2's and draft-4's promises.",
+      "evidence": "Two more cards for a won dare are worth 0.1 health a fight here and nothing on confirm; under draft-1's rule the search took dares on the winning turn where no bill landed. As decided, a dares deck fights like plain finds in the same slots (97.5% against 96.9%, 12 acts of 20 each) and wins 726 prizes over 320 fights (section 14.5).",
+      "overrule": "Fork 5 at T5, read on whole runs."
+    },
+    {
+      "kind": "design",
+      "what": "Megaphone works only through a card the Beast aims at a thing, and Hype has a reader that puts up bars.",
+      "alternative": "Draft-3's Megaphone: any card, at the thing nearest its nerve.",
+      "evidence": "Draft-3's rule reads higher in the lab (5.27 against 3.17) and loses real fights: 80.6% against 93.4%, 1 boss fight in 40 against 19, 351 bursts against 84 (cmp-megaany.txt).",
+      "overrule": "Fork 6."
+    },
+    {
+      "kind": "owner-seat",
+      "what": "The hundred days are built as given (a door with a hundred days on it locks by itself), with a day earned for each bar rattled away and from day cards; the variant is no lock and every ten days a bar rattling cannot take. The owner's hundred has not moved.",
+      "alternative": "Draft-2's hundred days at home, or draft-4's every loose thing walking into a cage.",
+      "evidence": "The lock went off in 90 of 320 days-deck fights and 87 of its catches were past the bars; the variant wins as often (320 of 320 against 319) and its route reads the same (2.90 against 2.89). Section 4.",
+      "overrule": "The owner picks at stop 1 (fork 1); the switch is one tuning name."
+    },
+    {
+      "kind": "runner",
+      "what": "Five asks were filed now in run/asks.jsonl (four to the harness, one to graphics), and the simulation is kept beside the document in docs/yard/beast/mechanic/synthesis/.",
+      "alternative": "Leave the asks to T4, as every draft did, and keep the simulation in the seat's scratch folder only.",
+      "evidence": "All three judges' first open item was that no ask held what the measure cannot read; delve keeps its synthesis's simulation beside its document the same way, and T4 and T5 read its fights and leaf.",
+      "overrule": "pnpm yard ask --game beast --decline <id> for an ask; delete the synthesis/ folder for the simulation."
+    },
+    {
+      "kind": "method",
+      "what": "I ran a probe of my own on the synthesis's simulation, with every thing's nerve and strain times 1.5 and 2, and ranked finding 1 on it.",
+      "alternative": "Report the long-room route readings as they stand.",
+      "evidence": "The table of finding 1, dev and confirm seeds; probe_grown.py and probe_grown_confirm.py in my scratch folder.",
+      "overrule": "Read finding 1 as open and leave the routes to T5."
+    },
+    {
+      "kind": "scope",
+      "what": "I held the document against the trunk's ledger, LN21's new line among it, though this round's briefs were made before harness unit HO.",
+      "alternative": "Hold only the rows the brief names.",
+      "evidence": "yard/notes/harness-HO.md, 'What each live game must change'; the trunk's rows.json line for LN21.",
+      "overrule": "Drop finding 3 and send the map to A1 by a late note."
+    },
+    {
+      "kind": "verdict",
+      "what": "LN12-cage is answered, though nerve is the chassis's health under the engine and Fright is a damage operation.",
+      "alternative": "Call the row contradicted.",
+      "evidence": "Nothing dies at zero and nothing leaves a fight but behind a shut door (promise 1); every simulated fight ends in a cage.",
+      "overrule": "Section 18, 'Whether a thing has health': keep nerve in the module's state."
+    },
+    {
+      "kind": "verdict",
+      "what": "No energy is a defensible reading of L5, not a contradiction.",
+      "alternative": "Send the mechanic back for an economy.",
+      "evidence": "Sections 14.2 and 14.4: the searching player keeps a card back on 64% of turns, and who plays everything clears no act.",
+      "overrule": "Section 18, 'Energy': three a turn, shown in the style's tin."
+    },
+    {
+      "kind": "verdict",
+      "what": "Striking the full-house cards as a route is a finding about its evidence, not a contradiction of B5.24-routes.",
+      "alternative": "Call B5.24-routes contradicted, since all three judges asked for the fourth route.",
+      "evidence": "Three routes are named and arranged; the reading behind the strike had one thing in the pen on every play.",
+      "overrule": "Fork 8, or finding 1's reading in a room that can hold a crowd."
+    }
+  ],
+  "modelRuns": 1,
+  "stopped": []
+}
