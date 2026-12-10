@@ -2,8 +2,8 @@
 
 Stage T3 (mechanic) of *The King Below* (working id `delve`), round 4, the fix round, 2026-12-10. Round 4 takes the
 five findings of round 3's referee and nothing else (LN62). Above all the starter's scaler: by the routes measure
-(`pnpm discover:routes`) Drive Home now reads under the line alone and among filler and over it with partners.
-"What round 4 changed" below says what moved and why, and section 13.13 holds its measures.
+(`pnpm discover:routes`) Drive Home now reads under the line alone, under it among filler at the tool's own seed, and
+over it with partners. "What round 4 changed" below says what moved and why, and section 13.13 holds its measures.
 
 Round 3 was the revise of the same day. The owner played the
 slice and sent the run back to the story and the look (LN48): "the mechanic stands". So the course stands, with every
@@ -41,6 +41,20 @@ top from T5, each marked where it lands, and round 3's on top of those:
 - **The meadow's first minute, T5 round 2** (LN27): the starter holds a Cairn and Drive Home where its two Braces were,
   and a wolf struck in the open snaps back. Fork fell-turn's two lines hold on the real module: order beats a random
   order in 46.8% of the meadow's turns, and a budget turn could stand in for 3.4% (the run's `results/T5/r2/p0/fixer.md`).
+
+**T4 round 3 built rounds 3 and 4** (2026-12-10; LN64). Section 16.1 lists the eight things it owed, each with where
+it lives. Sections 6.1, 16.2, 16.3 and 17 name the built parts: Drive Home's operation `hitStanding` and its count in
+`mechanics/course/standing.ts`, the leaf's `STAND_CAP` and `DRIVE_TERM`, the `scales` words, and 27 promises. The
+same round corrected three sentences of round 4 that said more than its runs give (the T3 round 4 referee's finding
+5, with the tables of its findings 2, 3 and 4):
+
+- With walls as its partners Drive Home reads on the line, not over it, and with Hones it reads over the line only
+  with the leaf's term (8, 13.13).
+- Act 1 is about a point harder for the strong player on seeds not used to size it, at the Ice Cave (3, 13.13).
+- The first minute's order line is under its line with the leaf as built, and holds only with the leaf T4 builds
+  (13.13).
+
+No other reading of round 4 is reopened.
 
 Every number of a card, a foe or a tier in this file is a draft number, set so the simulation's players spread. A3,
 A4 and A6 set the game's. No target's number is written here: targets live in `yard/harness/targets.ts`.
@@ -85,8 +99,8 @@ decided, and its measure beside round 3's. Section 13.13 holds the tables, and `
 
 | Finding | What was decided | Measured: round 3, then round 4 | Where |
 |---|---|---|---|
-| 1. The starter's scaler still starts by itself by the routes measure (LN44, P1) | **Drive Home hits M for the first thing standing, 2M more for the second, 3M more for the third (1, 3, 6, 10, 15 times M), never under M.** It is no longer an edge, so Temper does not raise it. The meadow's foes are sized with it so that Act 1's curve stays as built (the referee's own candidate). The reference player's `value` prices what a thing standing adds to a Drive Home in hand. | The routes measure, Drive Home alone (three copies added) / among filler / with partners: 2.60 / 2.61 / 47.05, **self-starting**, then **2.12 / 2.20 / 16.81, arranged**. Its partners: Cairn, Cairn, Set a Prop; searched among Hones only, Hone and Hone, 4.28; among walls only, two walls, 2.76. Separate arranged routes: 0, then **1**. Its fires in the first fight: 4.54 times its size on average, never under 3, then 2.76. The strong player's Hard wins with the bare starter, confirm seeds 0 to 499: 66.4% then **34.0%**; with a drafted wall, Fold or Brace 54.0% to 62.2%. Act 1 cleared by the strong player on those seeds: 99.4% then 98.2% (as built 99.4%). | 2.4, 3, 6.1, 7, 8, 9.1, 13.13 |
-| 2. The first minute's order line has no margin (LN30, LN31 (3)) | No rule of its own. Read again on a second pool and with the leaf T4 builds (16.1 item 5). | Order beats a random order, Hard, confirm seeds 0 to 99: 45.2% then **46.9%** with the leaf T4 builds (44.8% with the leaf as built, which is the fork's line). The first fight with the bare starter: 41.3% then 56.1% (44.6%). A budget turn could stand in: 2.6% then 5.0%. | 13.13 |
+| 1. The starter's scaler still starts by itself by the routes measure (LN44, P1) | **Drive Home hits M for the first thing standing, 2M more for the second, 3M more for the third (1, 3, 6, 10, 15 times M), never under M.** It is no longer an edge, so Temper does not raise it. The meadow's foes are sized with it so that Act 1's curve stays as built (the referee's own candidate). The reference player's `value` prices what a thing standing adds to a Drive Home in hand. | The routes measure, Drive Home alone (three copies added) / among filler / with partners: 2.60 / 2.61 / 47.05, **self-starting**, then **2.12 / 2.20 / 16.81, arranged**, at the tool's own seed. Its partners: Cairn, Cairn, Set a Prop; searched among Hones only, Hone and Hone, 4.28, over the line only with the leaf's term; among walls only, two walls, 2.76 [2.38, 3.12], on the line, and the tool's verdict on that run is self-starting. Separate arranged routes: 0, then **1**. Its fires in the first fight: 4.54 times its size on average, never under 3, then 2.76. The strong player's Hard wins with the bare starter, confirm seeds 0 to 499: 66.4% then **34.0%**; with a drafted wall, Fold or Brace 54.0% to 62.2%. Act 1 cleared by the strong player on those seeds, which the Great Tor was sized on: 99.4% then 98.2% (as built 99.4%); on 1,000 confirm seeds not used to size it (500 to 1499), 97.7% against 98.9% as built. | 2.4, 3, 6.1, 7, 8, 9.1, 13.13 |
+| 2. The first minute's order line has no margin (LN30, LN31 (3)) | No rule of its own. Read again on a second pool and with the leaf T4 builds (16.1 item 5). | Order beats a random order, Hard, confirm seeds 0 to 99: 45.2% then **46.9%** with the leaf T4 builds. With the leaf as built 44.8%, which is the fork's line, and 43.7% on confirm seeds 100 to 299, which is under it. The first fight with the bare starter: 41.3% then 56.1% (44.6%). A budget turn could stand in: 2.6% then 5.0%. | 13.13 |
 | 3. The light's share was read with the leaf the round calls wrong (LN53) | The mended rows are printed beside the others. Round 4's rules change nothing in that population. | The Old Country: a light laid in 96.0% of fights with the leaf as built, 70.8% mended; health 59.8 and 55.1, against 59.0 and 54.8 never laid. The caves: 80.2% and 68.9%; 31.9 and 30.1, against 35.5 and 33.7. | 13.12, 13.13 |
 | 4. `light.order` is on no screen (LN53) | An ask to the harness for the text game (`T3-text-moves`), beside the plate's ask to graphics. 2.11 says what a lost move does to the order. Promise 27 is proved in the module's test until both land (16.2). | None: words and an ask. | 2.11, 16.2 |
 | 5. Words (L52) | The starter holds two things that stay, not three. A prop is made from stone. The Great Tor is a night thing. | None. | 2.11, 2.12, 3, 4.1, 4.2 |
@@ -439,7 +453,9 @@ holds a block for the fight, and each block is worth more than the one before.
 - *Why it rises.* Round 3's 2M a thing paid the bare starter 5M for the two things it already holds, so the routes
   measure read it as starting by itself (finding 1). Any count that pays the starter's own two things well does the
   same. A count that rises pays them little and pays a third and a fourth a great deal: the measure then reads it
-  under the line alone and among filler, and over it with Cairns, with Hones or with walls (13.13).
+  under the line alone and, at the tool's own seed, among filler, and over it with Cairns. With Hones it reads over
+  the line only with the leaf's term (6.1). With walls it reads on the line, and the tool calls that run
+  self-starting (13.13).
 - *Why it is no edge.* While Temper raised it, Temper named Drive Home as its partner and the measure joined the two
   into one route that starts by itself. Apart, Drive Home is its own arranged route and Temper its own.
 - *Why the meadow's foes changed.* At the built meadow the rising count takes the strong player's Act 1 from 98.0% to
@@ -476,10 +492,12 @@ Wolves at the Door has a third wolf, which comes in on turn 2 or at once when th
 struck 1.5 as hard and snaps for 6, so the boss asks for the first fight's order again. The drafts and their numbers
 are in the run's `results/T5/r3/p0/fixer.md`. **Round 4 sizes them again with its scaler**, which hits less in the
 first fights: every meadow foe but the boss at its place's health, the four that struck 1.2 as hard now 1.15, and the
-Great Tor at 0.95 of its health, striking 1.25 as hard. Act 1 is not harder for one who knows the game (13.13): the
-strong player clears it in 98.2% of 500 confirm runs against 99.4% as built, a point inside the noise, and in 98.5%
-against 98.0% on the dev pool. It is easier for the two shipped players, as it was under round 3: they clear it in
-63.0% and 69.8% of runs against 54.6% and 58.2%.
+Great Tor at 0.95 of its health, striking 1.25 as hard. On the seeds it was sized on, the strong player clears Act 1
+in 98.2% of 500 confirm runs against 99.4% as built, and in 98.5% against 98.0% on the dev pool. On 1,000 confirm
+seeds not used to size it (500 to 1499) it clears Act 1 in 97.7% against 98.9%: 23 runs lost against 11, 15 of them
+at the Ice Cave against 5 (13.13). So Act 1 is about a point harder for one who knows the game. Sizing the Ice Cave is T5's
+(LN65). Act 1 is easier for the two shipped players, as it was under round 3: they clear it in 63.0% and 69.8% of
+runs against 54.6% and 58.2%.
 
 ## 4. What is built in a fight, and what is made from what was found
 
@@ -581,9 +599,9 @@ reports what does not parse. The shapes are in `yard/games/delve/mechanics/types
 | `progress(es, s)` | The seam's ore dug this fight over the seam's ore at the start, at most 1. Struck Lode's loose ore is not the seam's, so it is not read. Nothing a foe or the noise does lowers it. `mechanic.contract`'s probe fails a progress that falls. |
 | `observe(es, s)` | Each block: what stands there, rime, a wall's health or that it lies flat, a spike's number. The seam's ore and metal, and which cards in hand reach it. Lit or unlit, for each foe. It hides nothing: the hidden parts of a fight are the draw pile and unread intents, and both are the chassis's. The order of a foe's moves is not hidden either (2.11, round 3): it is the enemy's own `pattern` in the content, which a client lists on the foe's plate lit or not, and a pattern that picks at random says so. |
 | `narrate(view, words)` | The text game's lines, one a block: "3: Pick at lake-iron, hits the Shell-Beast for 12". |
-| `rules` | One `MechRule` (`{ id, text }`) for each rule: `course.work-order` (exact), `course.width`, `course.next` (exact), `course.tier` (stacks), `course.stands`, `course.wall-flat`, `course.spike` (stacks), `course.walls-first` (exact), `course.face`, `course.face-covered`, `course.draw`, `course.first-hand` (exact), `course.used-up`, `light.fell` (exact: unlit when it acts), `light.fell-shy`, `light.salt`, `light.hall`, and round 3's `light.order` (the dark hides a foe's next move and never the order of its moves; exact). The rules' ids keep the old places' words; their text takes the new. `MechRule` carries no marks. A rule's `stacks` mark is a promise row of `plan.ts` (DESIGN 3.5), and A1 writes `rules.json` from them. Each rule's example is its promise's test (16.2). |
-| `value(es, s)` (X4b) | The course's fight state at the search's leaf, in Wren's health: ore at what the forge turns it into, and what stands at what it yields past the leaf. It is sized from the rules, never from a win rate. The check is by behaviour: with it the searching player digs the meadow's seam in every fight of `course.test`'s example, and without it never; beside the noise's `value` it takes part of a seam and holds back the dig that would wake the dark (`noise.test`). Forks `seam-pay` and `dig-price` measure the share. **Round 3: it must not pay less for a row that hits harder.** As built it prices what stands over the turns the fight has left, read from the foes' health after the Work, so damage lowers it, and behind a strong wall the searching player lays nothing (the balance read's finding 9: an empty row valued 561 and a row dealing 24 valued 539). Section 11 already named this fault in round 1's simulation. The mend round 3 measured with: what stands is worth at most half the foes' health at the leaf's price (`synthesis/r3/probe.patch`, `standCap`). T4 mends it, that way or another, and proves it by behaviour on the read's trace (16.3). Round 3 found the scaler needed no term of its own here: one was tried and made the player overbuild (13.12). **Round 4 gives it one, at a quarter weight**: each thing standing on the course is worth what it adds to a Drive Home's hit (the first nothing, the second 2M, the third 3M), times the turns the fight has left, times the share of turns the deck draws a Drive Home, times a quarter. Without it the reference player builds a third thing only when that Work's Drive Home hits harder, and the routes measure finds no partner but Cairns. At a quarter the meadow's first minute and the shipped players' Act 1 hold; at a half and at the whole they fall (13.13). T4 writes it with the mend. |
-| `scales` (harness unit HJ; LN57) | What each card the course fires grows with, for the routes measure. T4 states it. Round 3 changed one entry: Drive Home grows with the things standing on the course, where it grew with the fires before it in the Work. Topple grows with the health of the walls to its left (LN57: the measure's stand-in missed it); round 4's measures state it so (`synthesis/r4/scales.ts`). |
+| `rules` | One `MechRule` (`{ id, text }`) for each rule, in `RULES` (`mechanics/course/index.ts`): `course.work-order` (exact), `course.width`, `course.next` (exact), `course.tier` (stacks), `course.stands`, `course.full` (T5 r3), `course.wall-flat`, `course.spike` (stacks), `course.guard-first` (exact; fork walls' arm, T5 r1), `course.face`, `course.face-covered`, `course.draw`, `course.first-hand` (exact), `course.used-up`, `light.fell` (exact: unlit when it acts), `course.snaps` (T5 r2), `light.fell-shy`, `light.salt`, `light.hall`, and round 3's `light.order` (the dark hides a foe's next move and never the order of its moves; exact). The rules' ids keep the old places' words; their text takes the new. `MechRule` carries no marks. A rule's `stacks` mark is a promise row of `plan.ts` (DESIGN 3.5), and A1 writes `rules.json` from them. Each rule's example is its promise's test (16.2). |
+| `value(es, s)` (X4b) | The course's fight state at the search's leaf, in Wren's health: ore at what the forge turns it into, and what stands at what it yields past the leaf. It is sized from the rules, never from a win rate. The check is by behaviour: with it the searching player digs the meadow's seam in every fight of `course.test`'s example, and without it never; beside the noise's `value` it takes part of a seam and holds back the dig that would wake the dark (`noise.test`). Forks `seam-pay` and `dig-price` measure the share. **Round 3: it must not pay less for a row that hits harder.** As built it prices what stands over the turns the fight has left, read from the foes' health after the Work, so damage lowers it, and behind a strong wall the searching player lays nothing (the balance read's finding 9: an empty row valued 561 and a row dealing 24 valued 539). Section 11 already named this fault in round 1's simulation. The mend round 3 measured with: what stands is worth at most half the foes' health at the leaf's price (`synthesis/r3/probe.patch`, `standCap`). Round 3 found the scaler needed no term of its own here: one was tried and made the player overbuild (13.12). **Round 4 gives it one, at a quarter weight**: each thing standing on the course is worth what it adds to a Drive Home's hit (the first nothing, the second 2M, the third 3M), times the turns the fight has left, times the share of turns the deck draws a Drive Home, times a quarter. Without it the reference player builds a third thing only when that Work's Drive Home hits harder, and the routes measure finds no partner but Cairns. At a quarter the meadow's first minute and the shipped players' Act 1 hold; at a half and at the whole they fall (13.13). **As built (T4 round 3), in `mechanics/course/value.ts`:** `STAND_CAP` (0.5) is the mend: what stands, the term with it, is worth at most `STAND_CAP` times the foes' health at the leaf's price, over the value after the ore. `DRIVE_TERM` (0.25) is the term's weight: each thing standing on the course, counted in the order it was built, adds what it adds to Drive Home's hit (`risingAdds`, `mechanics/course/standing.ts`), times the turns left, the deck's share of Drive Homes and `DRIVE_TERM`. Both size the player, not a rule, so neither is a tuning key (A2 fits the leaf). Their examples and breaks are in `test/value.test.ts` (16.3). |
+| `scales` (harness unit HJ; LN57) | What each card the course fires grows with, for the routes measure and the gate's `mechanic.scales`. Round 3 changed one entry: Drive Home grows with the things standing on the course, where it grew with the fires before it in the Work. Topple grows with the health of the walls to its left (LN57: the measure's stand-in missed it); round 4's measures state it so (`synthesis/r4/scales.ts`). **As built (T4 round 3):** `courseScales(game, card)` in `mechanics/course/scales.ts`, wired as `course.scales`, reads each card's parsed course data and states the `SCALES` words, which are the ones round 4 measured with: `course:things standing on the course` for a `hitStanding` op (Drive Home), `course:ore dug this fight` for a `hitPer` op on `oreDug` (Burst the Vein), `course:health of the walls to its left` for a `topple` op (Topple), and `turns` for a spike that grows (the four spikes). Every other card states none. Its examples are `test/scales.test.ts`. |
 | `cardText(game, def, tier)` (X4b) | A card's words at a tier, built from its ops, opening with its width ("Width 2."), its only cost. The chassis words a card from its face's operations, and a course card has none. |
 | `hub` (X4b) | Keld's forge (promise 23). `hub.menu(game, run, r)` offers `raise:<uid>` ("Forge Mattock #3 to bluesilver", with the card's words a tier up), best first, for each card the course lays whose words change a tier up and whose next tier the pack's ore can pay: a tier is paid in a metal at or past it, the lowest the pack holds a price of, and the price is `forgeOre` of that metal's place. It offers nothing when nothing can be taken. `hub.apply(sim, r, payload)` raises the card a tier with core's `raiseTier` and spends that metal's ore. The board and the reward screen after every fight won list it (T5 r1). |
 | `run.carried` | The pack's ore by metal on the run line, beside the gold ("ore: 5 bluesilver"). |
@@ -596,10 +614,12 @@ The card data's operations take the place of A.2's `vocabulary` (`CourseOp` in `
 a count, guard, gain a tier, fire twice, widen, muffle, topple, stop still (the module's `stone`), light, Temper's
 tiers, the Fold's mend, loose ore, ore that hits. Selectors: next and to the right (`Where`); the front foe, the
 farthest foe, every foe, every lit foe, every night thing (`Who`). Counts: the ore dug this fight, a spike's own
-number, and, from round 3, the things standing on the course. Drive Home's operation in the built module is `follow`,
-a size once and once more for each fire before it. Round 4 asks for the same shape with two changes: the count is
-the things standing on the course as it fires (built, on a block, not flat, itself left out), and n of them make
-n(n+1)/2 sizes, never fewer than one. Its card is a move, not an edge. T4 names the operation.
+number, and, from round 3, the things standing on the course. **Drive Home's operation is `hitStanding`** (T4 round
+3; it was `follow`, a size once and once more for each fire before it). Its count is `standingCount` in
+`mechanics/course/standing.ts`: the things standing on the course as it fires (built, on a block, not flat). Its
+hits are `risingTimes` there: n things make n(n+1)/2 sizes, never fewer than one. The Work fires it, the leaf prices
+it, and its words say it, all from that one file. Its card is a move, not an edge. A card whose JSON still names
+`follow` is refused as an unknown operation.
 
 Three members of A.2 are not in the contract, for `course` or for `noise`. No T4 promise needs them:
 
@@ -755,13 +775,17 @@ not stand and has no number of its own. It counts what every archetype builds, s
   them, the last wall standing worth the most. Its upside has no top.
 - **LN44's test, by the measure it names.** The routes measure (`pnpm discover:routes`, the lab's pilot `t2` at the
   leaf T4 builds, 48 fights an arm; the line is `routes.line` in `yard/harness/targets.ts`) reads Drive Home under
-  the line alone with three copies added and among filler, and over it with Cairns and a prop, with Hones, and with
-  walls. Its verdict is **arranged**, and it is its own route. As built and under round 3's rule it read
+  the line alone with three copies added, under it among filler at the tool's own seed, and over it with Cairns and
+  a prop. Its verdict is **arranged**, and it is its own route. As built and under round 3's rule it read
   self-starting, joined to Temper. The table and its intervals are in 13.13.
-- **How many routes.** The measure counts one separate arranged route: Drive Home's. Its partners can be three
-  unlike sets, and each takes it over the line. Temper and the other three spikes still read the turns that pass and
-  start by themselves (round 2's reading 9, the referee's reading 9 in round 3). Raising them to read a count the
-  player arranges, and two more routes beside Drive Home, are LN44's asks of A3; LN62 changes nothing else here.
+- **Its other partners.** With two Hones it reads 4.28, over the line, but only with the leaf's term (2.08 without
+  it). With two walls it reads 2.76 [2.38, 3.12]: the interval's low end is under the line, and the tool's verdict on
+  that run is Drive Home and Raise the Fold, self-starting. So one set of partners takes it clearly over the line
+  (Cairns), one does so only with the leaf T4 builds (Hones), and one leaves it on the line (walls).
+- **How many routes.** The measure counts one separate arranged route: Drive Home's. Temper and the other three
+  spikes still read the turns that pass and start by themselves (round 2's reading 9, the referee's reading 9 in
+  round 3). Raising them to read a count the player arranges, and two more routes beside Drive Home, are LN44's asks
+  of A3; LN62 changes nothing else here.
 - **In whole runs.** The strong player wins a third of Hard runs with the bare starter (34.0% on 500 confirm seeds),
   against about two in three as built. A drafted card lifts it by up to 28 points: a Brace 28, a second wall 21, the
   Fold 20, a second Cairn 5, which is at the edge of the noise. As built the same wall cost 5 points and the same
@@ -1538,7 +1562,7 @@ row: this population's decks hold no Drive Home, and its fights are below the me
 | Only things to its left | The candidates' table: the same numbers | Nothing favours it, and it brings "lay it last" back |
 | 2M for each card or thing to its left that raises it | It holds every line | Its partners are Temper's own (a Cairn, Read the Grain, a Hone, a Chisel, Temper), so the two scalers would be one deck, and it has no cost of its own (P1) |
 | 3M for each thing standing | The bare starter wins 82.5%; the order line 48.2% | It lifts Hard by about 19 points with no card taken |
-| A term in the leaf for the scaler: each thing standing is worth its 2M when a Drive Home is drawn | The order line 39.9% against 45.3%; the first fight lost in 15% of the starter's fights on Hard | The player overbuilt. The rule needs no term: the search sees Drive Home's hit in the Work it plans |
+| A term in the leaf for the scaler: each thing standing is worth its 2M when a Drive Home is drawn | The order line 39.9% against 45.3%; the first fight lost in 15% of the starter's fights on Hard | The player overbuilt. Under round 3's rule no term was needed: the search sees Drive Home's hit in the Work it plans. Round 4's count does take one, at a quarter weight (6.1, `DRIVE_TERM`; 13.13) |
 
 **What round 3's measures cannot say.**
 
@@ -1584,7 +1608,8 @@ patch, the scripts, `run.sh` with every command, and `results-r4.json` with ever
 | **Round 4** | **the one T4 builds** | **2.12 [1.94, 2.31]**, three copies added | **2.20 [2.04, 2.36]** | **16.81**: Cairn, Cairn, Set a Prop | 2.16 | **arranged** | **1** |
 
 - **Under the line alone and among filler, over it with partners, and its partners are under it without it.** Both
-  intervals end below the line, where round 3's touched it. That is LN44's test, by the measure LN62 names.
+  intervals end below the line, where round 3's touched it. That is LN44's test, by the measure LN62 names, at the
+  tool's own seed (the filler at other seeds is under "cannot say" below).
 - **As built and under round 3 the mended leaf changes nothing**: both still read self-starting, as the referee read
   them with the leaf as built.
 - **The routes the tool prints under round 4**: Drive Home, arranged, partners Cairn and Set a Prop; Temper,
@@ -1599,12 +1624,14 @@ its size on the bosses and elites as they stand):
 |---|---|---|---|
 | Every card that starts nothing by itself | Cairn, Cairn, Set a Prop: 16.81; 2.16 | 75%, 21% | the same three: 15.93 |
 | Cairns | three Cairns: 12.83; 1.03 | 83%, 21% | three Cairns: 13.31 |
-| Hones | two Hones: 4.28; 0.87 | 60%, 23% | one Hone: 2.08, under the line |
-| Drystone Walls | two walls: 2.76; 0.67 | 50%, 23% | two walls: 2.05, under the line |
+| Hones | two Hones: 4.28 [3.74, 4.80]; 0.87 | 60%, 23% | one Hone: 2.08, under the line |
+| Drystone Walls | two walls: 2.76 [2.38, 3.12], the low end under the line; 0.67. The tool's verdict: Drive Home and Raise the Fold, self-starting | 50%, 23% | two walls: 2.05, under the line |
 
-- **Three unlike sets take it over the line**, with the leaf T4 builds: things that raise it (Cairns), a thing that
-  raises the card after it (Hones), and things that guard (walls). The tool merges a scaler's sets into one route,
-  and when walls are its partners it joins Drive Home to Raise the Fold's route, whose partner is a wall too.
+- **One set takes it clearly over the line, and two do not.** Things that raise it (Cairns) take it well over the
+  line under either leaf. A thing that raises the card after it (Hones) takes it over the line only with the leaf
+  T4 builds: 4.28 with the term, 2.08 without. Things that guard (walls) leave it on the line: 2.76, with an interval
+  whose low end is under it. The tool merges a scaler's sets into one route, and when walls are its partners it
+  joins Drive Home to Raise the Fold's route, whose partner is a wall too, and calls that route self-starting.
 - **Why the leaf matters.** The pilot plans one Work. With the leaf as built it builds a third thing only when that
   Work's Drive Home hits harder for it, which a Cairn's tier pays for at once and a wall or a Hone does not. The term
   prices what a thing standing adds to the Drive Homes still to be drawn.
@@ -1660,8 +1687,24 @@ with the leaf's term, the rows before them without it):
 - **The dev pool hid a harder Act 1.** At the Tor's 1.3 the strong player cleared Act 1 in 96.5% of dev runs and 97.0%
   of 500 confirm runs, against 99.4% as built: 15 runs lost in Act 1 against 3, ten of them at the Tor. So the Tor
   was sized again on the confirm pool.
-- **As decided** it loses Act 1 in 9 runs of 500 against 3 (four at the Thaw, four at the Tor). Paired by seed: 3
-  gained, 9 lost, which the exact test puts inside the noise. A softer Thaw changed nothing.
+- **As decided**, on those 500 confirm seeds, it loses Act 1 in 9 runs against 3 (four at the Thaw, four at the
+  Tor). Paired by seed: 3 gained, 9 lost. A softer Thaw changed nothing. But the Tor was sized on that pool, so the
+  pool confirms nothing.
+- **On seeds not used to size it, Act 1 is about a point harder for the strong player.** The T3 round 4 referee read
+  1,000 confirm seeds the round did not use (500 to 1499; the strong player, the bare starter, Hard):
+
+  | 1,000 unseen confirm seeds | As built | Round 4 |
+  |---|---|---|
+  | Act 1 cleared | 98.9% (11 lost) | 97.7% (23 lost) |
+  | Lost at the Ice Cave, the Tor, the Bear | 5, 5, 1 | 15, 7, 1 |
+  | Act 2 cleared | 94.9% | 83.6% |
+  | Wins | 71.5% | 33.4% |
+  | Drive Home's share of the health taken off foes | 65.5% | 60.7% |
+
+  Paired by seed, Act 1: 7 gained, 19 lost, which the exact sign test puts at 3 in 100; over all 1,500 confirm seeds,
+  10 gained and 28 lost, 5 in 1,000. It is the Ice Cave, not the Tor. Act 1 is still a walk for one who knows the
+  game, but not inside the noise (LN43). Sizing the Ice Cave on dev seeds and confirming it on seeds not used to find
+  it is T5's (LN65).
 - **What it costs.** The two shipped players clear Act 1 more often than as built, by 8 and 12 points. With the
   mended leaf they read 66.8% and 66.4%, against 56.4% and 48.0% as built with the same mend: the mend alone takes
   10 points off the shipped expert. A3 sizes the meadow for them; the owner's row is about the one who knows the game.
@@ -1678,12 +1721,27 @@ with the leaf's term, the rows before them without it):
 | Round 4 | mended | 46.5%, 4.7% | 66.1% | 70% | 47.1%, 5.0% | 56.6% | 82% |
 | **Round 4** | **the one T4 builds** | **46.2%, 4.6%** | **66.1%** | 70% | **46.9%, 5.0%** | **56.1%** | 79% |
 
-- **With the leaf T4 builds the order line holds by 1.4 points on the dev pool and 2.1 on the confirm pool.** One
-  standard error on the larger pool is about 0.4. With the leaf as built it sits on the line: 45.3% and 44.8%. The
-  rule did not buy the margin. The mend did, and T4 owes the mend before any gate reads this player (16.1).
+- **The order line holds only with the leaf T4 builds.** The T3 round 4 referee read a third pool: confirm seeds
+  100 to 299, 7,000 fights and about 26,000 turns an arm, Hard, fork `fell-turn`'s runner.
+
+  | The meadow, Hard: order beats a random order | Dev 20 seeds | Confirm 0 to 99 | Confirm 100 to 299 |
+  |---|---|---|---|
+  | As built, the leaf as built | 47.9% | 47.1% | 46.8% |
+  | As built, mended | 50.1% | 50.0% | 50.1% |
+  | Round 4, the leaf as built | 45.3% | 44.8% | **43.7%** |
+  | Round 4, the leaf as built with the term and no mend | 44.9% | | 43.6% |
+  | Round 4, mended, no term | 46.5% | 47.1% | 46.0% |
+  | **Round 4, the leaf T4 builds** | 46.2% | 46.9% | **45.9%** |
+
+  With the leaf as built the rule reads under the line on the largest pool, 43.7%, and 44.1% over the three pools.
+  With the leaf T4 builds it holds on all three, by 1.1 to 2.1 points, 46.2% over the three. The rule costs order
+  under either leaf: 3 points with the leaf as built, 4 with the mend. The rule did not buy the margin. The mend did,
+  and T4 built the mend (6.1) before any gate reads this player. T5 reads the line again on confirm seeds 100 to 299
+  with the leaf as T4 built it, and where it is under the line the first foes ask for an order (LN65).
 - **The first fight got its order back.** With the bare starter its share is 47.0% with the leaf as built, where
   round 3 read 33.7% and as built 45.9%: a wall laid after the hit now costs a snap and the kill (9.1).
-- **A budget turn could stand in for 3.6% to 5.0% of turns** under round 4, under its line in every row.
+- **A budget turn could stand in for 3.6% to 5.0% of turns** under round 4, and for 3.9% and 5.3% on the third
+  pool: under its line in every row.
 - On Regular, dev seeds: as built 50.2% and 2.2%; round 4 with the leaf T4 builds 50.0% and 4.5%, and 47.2% and
   3.4% with the leaf as built. Fights won on Hard: 95.0% then 95.1%; health a fight 19.8 then 18.3. No first fight is
   won on turn 1.
@@ -1713,7 +1771,7 @@ offers it):
 - **Most of the lift is still what guards.** A Brace, which Drive Home does not count, lifts as much as anything.
   And the best drafted deck wins 62%, against 78% as built: Hard is harder for the best play (19).
 - **A Hone is worse than nothing for this player**, and Temper too. It stands a Hone where no edge follows, as it
-  stood Temper (the read's D5). The lab's pilot, on long fights, reads Hones well over the line.
+  stood Temper (the read's D5). The lab's pilot, on long fights, reads Hones well over the line, with the leaf's term.
 - **Drive Home still deals most of the damage**: 62% of every hit and 61% of the health taken off foes in the bare
   starter's 500 confirm runs, against 69% and 65% as built on the same seeds; 55% to 65% of the health in the drafted
   decks. The strong player forges it first.
@@ -1752,6 +1810,11 @@ package):
 
 - **The routes measure reads cards at the starter's tier and on fights stretched to nine turns** (LN58; the routes
   unit's own limits). The owner's case is one Drive Home raised at the forge.
+- **Its reading among filler is the tool's first draw.** The tool draws its filler by `--seed`, and every reading
+  above is at its own seed, 1. The T3 round 4 referee read seeds 1 to 12: alone, Drive Home reads 2.01 to 2.12 at
+  every seed, under the line. Among filler it reads arranged at eight seeds and self-starting at four (3, 5, 6 and 7:
+  2.54 to 3.61), where the draw holds its partners (Cairns, Hones, walls, a prop, a Lampstone). Holding the reading at
+  every seed is A3's (LN63).
 - **It counts one arranged route.** The second is not in this round (8).
 - **The strong player drafts by a list and plays a Hone and a spike badly.** Every drafted row is a lower bound.
 - **Partners searched one kind at a time are my flag on the tool**, not the tool's own search, which names the best
@@ -1936,33 +1999,43 @@ gate's third part. Here the answer is by rule: the kinds the noise brings carry 
 
 ### 16.1 What T4 builds
 
-T4 builds the mechanic in the gameplay lane on the contract (X4, and X4b's members, section 6). Its architect split the build into six units with no shared path (`results/T4/r1/p0/architect.md`
-in the run). Paths are under `yard/games/delve/` unless they say otherwise.
+T4 builds the mechanic in the gameplay lane on the contract (X4, and X4b's members, section 6). Round 1's architect
+split the build into six units with no shared path (`results/T4/r1/p0/architect.md` in the run; the first table
+below). Round 3's architect split rounds 3 and 4 into five (`results/T4/r3/p0/architect.md`; the second table).
+Paths are under `yard/games/delve/` unless they say otherwise.
 
-**What T4's next round takes from rounds 3 and 4.** The module and the pack are as T5 left them. Rounds 3 and 4
-changed this document and no file of the game. So T4 owes, each with its test:
+**Rounds 3 and 4, as T4 round 3 built them** (2026-12-10). Rounds 3 and 4 of this stage changed this document and
+no file of the game. T4 round 3 built the eight things they owed. Each item says where it lives and what tests it.
 
-1. **The names**, from the table under "What round 3 changed": every card's, foe's and fight's name, the places'
-   words, the tiers' names (`TIER_NAMES`), the kit's strings, the rules' text, the words of `course/words.ts`. Keys,
-   ids, tuning keys and forks' ids stay. A card names a place only after a page has shown it.
-2. **Drive Home's operation** (section 6.1's vocabulary; promise 25), as round 4 decides it: its count is the things
-   standing on the course, n of them make n(n+1)/2 sizes, and it never hits under one. Its kind is a move, not an
-   edge: Temper's words name four edges and no longer Drive Home. Its words, its `scales` entry (LN57) and the first
-   minute's tests follow. `scales` states Topple too (the health of the walls to its left).
-3. **A Lampstone leaves its block in every place** (2.5; promise 5): `lampFree` no longer asks the place. The card's
-   words lose the place's name for that half (ask `T7-lamp-place` asked for it).
-4. **`light.order`** (2.11; promise 27), and the ask to the graphics lane for the plate (`T3-moves-order`).
-5. **`value` mended** (6.1; the break in 16.3), proved on the read's trace before any gate reads the reference player.
-   With it, round 4's term for Drive Home's count at a quarter weight (6.1), proved by behaviour: with a Drive Home
-   in the deck and two things standing, the player builds a third in a fight with turns left, and does not in a
-   fight its row ends this Work.
-6. **Fork `fell-light`'s settled note**: its arm `lamp-free` is every place's rule now.
-7. **The meadow's sizes** (section 3; `content/foes.ts` `FELL_SIZE`), round 4's: every meadow foe but the boss at
-   its place's health (T5 round 3's 1.3 taken off), the risen stone, the Diggers, the bear and the Thaw striking 1.15
-   as hard, the wolves' bite as it is, and the Great Tor at 0.95 of its health striking 1.25 as hard. Then the first
-   minute's soak reads its two lines again, and T5 round 3's sizing tests follow the new numbers.
-8. **The routes measure, run on the module**: once `scales` is stated, `pnpm discover:routes --game delve` reads
-   Drive Home under the line alone and among filler, arranged, and its own route (13.13 has the reading to match).
+1. **The names** (the table under "What round 3 changed"). The tiers' names are `TIER_NAMES` in
+   `mechanics/types.ts`. False Dawn is the card kind `pail` in `mechanics/course/kinds.ts`. The rules' text is `RULES`
+   in `mechanics/course/index.ts`. The course's words (the places, each place's dark, the Lampstone's, Drive Home's
+   and False Dawn's) are in `mechanics/course/words.ts`, with the forge's and the port's strings. The foes, fights,
+   acts, kit and statuses are in `content/foes.ts`, `fights.ts`, `acts.ts`, `kit.ts` and `statuses.ts`. Keys, ids,
+   tuning keys and forks' ids keep the old words, and `test/story.test.ts` holds the title out of every key. A card
+   names a place only after a page has shown it.
+2. **Drive Home's operation** (6.1; promise 25): `hitStanding` in `mechanics/types.ts`. Its count and its sizes are
+   `standingCount` and `risingTimes` in `mechanics/course/standing.ts`, and `mechanics/course/work.ts` fires it. Its
+   card is a `move` in `kinds.ts`, so Temper, which raises edges, does not raise it, and Temper's words name four
+   edges. Its words say its count at the card's tier (`words.ts`). `data.ts` parses `hitStanding` and refuses
+   `follow`. Its `scales` entry and Topple's are in `mechanics/course/scales.ts` (6.1). Tests: `test/work.test.ts`
+   and `test/first-minute.test.ts` (promise 25), `test/scales.test.ts`, `test/course-check.test.ts`.
+3. **A Lampstone leaves its block in every place** (2.5; promise 5): the Work frees its block whenever `lampFree` is
+   on, and asks no place (`work.ts`; `mechanics/course/tuning.ts`). Its words name no place for that half (ask
+   `T7-lamp-place`). Test: `test/work.test.ts`.
+4. **`light.order`** (2.11; promise 27): the rule in `RULES`, and its example in `test/course.test.ts`. The plate
+   and the text game's foe line wait on asks `T3-moves-order` (graphics) and `T3-text-moves` (harness).
+5. **`value` mended, with the term** (6.1): `STAND_CAP` and `DRIVE_TERM` in `mechanics/course/value.ts`. The read's
+   trace, the value that never falls when a hit is added, the term by behaviour, and their breaks are in
+   `test/value.test.ts` (16.3).
+6. **Fork `fell-light`'s note** in `bible/forks.json`: its arm `lamp-free` is every place's rule now.
+7. **The meadow's sizes** (section 3): `FELL_SIZE` in `content/foes.ts`, round 4's. Every meadow foe but the boss is
+   at its place's health. The risen stone, the Diggers, the bear and the Thaw strike 1.15 as hard, and the wolves'
+   bite is as it was. The Great Tor has 0.95 of its health and strikes 1.25 as hard. `test/pack.test.ts` holds the
+   sizes. The first minute's soak (`test/first-minute.soak.test.ts`) reads its two lines again at the join.
+8. **The routes measure, run on the module.** With `scales` stated, `pnpm discover:routes --game delve`, at the
+   tool's own seed, reads Drive Home against 13.13's row: alone 2.12, among filler 2.20, with partners 16.81,
+   arranged, its own route. The integrator runs it at the join. Holding the reading at every seed is A3's (LN63).
 
 `synthesis/r4/probe.patch` is round 3's switches and round 4's on the module as T5 left it (`synthesis/r3/probe.patch`
 is round 3's alone). It is a probe to read and to measure with, never the module: its switches carry every candidate
@@ -1981,6 +2054,20 @@ The architect wrote the parts the units share: `bible/plan.ts` (section 17), `bi
 `bible/forks.json` (16.4), `mechanics/types.ts`, the twenty card kinds in `mechanics/course/kinds.ts`, and the two
 modules' `tuning.ts`. Round 1 also held X4b's shapes in a stand-in file, `mechanics/x4b.ts`; round 2 wired each part
 to core's member and deleted it (LN26).
+
+Round 3's units (rounds 3 and 4 of this stage):
+
+| Unit | What it builds | Its paths | Its promises |
+|---|---|---|---|
+| work | The Work's two rule changes: Drive Home's count, and the Lampstone freeing its block in every place | `mechanics/course/work.ts`, `row.ts`, `tiers.ts`; `test/work.test.ts`, `row.test.ts`, `first-minute.test.ts`, `test/helpers/fake-port.ts`, `test/helpers/first-minute.ts` | 5, 25 |
+| course | The module's words, rules and data; `scales`; `light.order` | `mechanics/course/index.ts`, `data.ts`, `port.ts`, `words.ts`, `forge.ts`, `forecast.ts`, `scales.ts`; `test/course.test.ts`, `course-check.test.ts`, `scales.test.ts`, `test/helpers/course-fixture.ts`, and the four `probes-*.test.ts` | 27 |
+| value | The leaf's mend and term | `mechanics/course/value.ts`; `test/value.test.ts` | none: the leaf is the player, not a rule |
+| pack | The content's names, the meadow's sizes, the noise's words | `content/*.ts`; `mechanics/noise/index.ts`, `tuning.ts`; `players/*.ts`; `variants/*.ts`; the tests of each | 17's words |
+| docs | This document, as built | `docs/yard/delve/mechanic/synthesis.md` | none |
+
+Round 3's architect wrote the parts they share: the rename to `hitStanding` in `mechanics/types.ts`,
+`mechanics/course/standing.ts`, the `SCALES` words and the signature of `courseScales` in `scales.ts`, Drive Home's
+and False Dawn's kinds in `kinds.ts`, `bible/plan.ts`'s 27 promises, and fork `fell-light`'s note.
 
 **The probe pack** is at this file's draft numbers. It holds section 3's twenty cards and one junk card, the starter,
 the simulation's seventeen foes and twenty fights (each fight with its place and the kind the noise sends), three
@@ -2005,11 +2092,11 @@ step), the starter is stone (`starterTier`), and Wren has 70 health. It replaces
 ### 16.2 The promises, and the test that proves each
 
 Each promise's example is a test in `yard/games/delve/test/` whose title starts `promise N:`. `test/promises.test.ts`
-holds that every promise from 1 to 26 (27 once T4 adds round 3's) is named by a test or an `it.todo`. An example is written as a function of the
+holds that every promise from 1 to 27 is named by a test or an `it.todo`. An example is written as a function of the
 thing it tests (for example `promise18(w: WorkFn)`), so a deliberate break's test runs the same example on a planted
 copy and expects it to fail (16.3). A waiting example is an `it.todo` that says what it waits on. The promises are
 `PROMISES` in `bible/plan.ts`, in this order. Promises 18 to 23 are round 2's, and 13, 14 and 15 changed in it. T5
-round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26; T5 round 4 widened 3's words. T3 round 3 rewrote 5, 14, 17 and 25 and added 27, and T3 round 4 rewrote 25 again: T4's next round writes their tests.
+round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 round 3 rewrote 5 and 24 and added 26; T5 round 4 widened 3's words. T3 round 3 rewrote 5, 14, 17 and 25 and added 27, and T3 round 4 rewrote 25 again: T4 round 3 wrote their tests.
 
 | # | Promise | Its proof | Its test, and what waits |
 |---|---|---|---|
@@ -2017,7 +2104,7 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 2 | A card's width is its only cost; there is no energy. | A Mattock is refused without two touching free blocks; `canPlay` is false for every card; the observation has no energy. | `row.test`, the Mattock; `course.test`, `canPlay` and the fight's screen (`unused`: energy, Drunk, the spend limit) |
 | 3 | "Next" is the block after a card's last block; an empty next block does nothing, and the forecast says so. So does a word for every block to the right with nothing there (Temper: no edge there), and so do the cards a fight's end leaves unfired (T5 r4). | Swing Through in the last free block: no second fire, and the block's forecast reads nothing. A Read the Grain and a Temper on the last block say so. | `work.test`; `probes-r4.test` |
 | 4 | "Gains a tier" lasts this Work, stacks, and has no top. | Read the Grain, then Swing Through before a Chisel (or a Hone), then a roots-metal Pick: it fires three tiers past the top; at the next Work it fires at its own tier. A `stacks` entry. | `work.test` |
-| 5 | A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights, in every place (round 3; it was the meadow's alone). | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. A Lampstone laid in the caves and one laid in the Old Country: each block is free on the next turn, and every foe is still lit. | `work.test` |
+| 5 | A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a Lampstone keeps its block only for the Work it is laid, then stands beside the course and still lights, in every place (round 3; it was the meadow's alone). | A Hone laid on turn 1: its block is not free on turn 2, and the card after it fires a tier up on both turns. A Lampstone laid in the caves and one laid in the Old Country: each block is free on the next turn, and every foe is still lit. | `work.test`: the Hone, and a Lampstone in each place below the meadow; the break, a Lampstone that keeps its block below the meadow (16.3) |
 | 6 | Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them. | Three hits, one of each kind, against two walls and Guard, with the forecast matching each. | `course.test` |
 | 7 | The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back. | A stone Pick on the meadow's face digs; a wood one hits. A prop moves the face. The pack holds the ore after the fight. | `work.test`, the dig and the prop; `course.test`, the ore in `run.mech.course` |
 | 8 | Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes. | A dig of three on turn 1: nothing comes in turn 1; the tell shows at turn 2's start; the arrival is in at turn 3's or 4's start and does not act that turn. | `noise.test` |
@@ -2036,11 +2123,10 @@ round 1's closed forks rewrote 5, 6, 18 and 23; T5 round 2 added 24 and 25; T5 r
 | 21 | On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it. | Two wolves and Guard 9: the back wolf's hit lands whole, and lands on a wall when one stands. A Lampstone laid: the back wolf loses its move and its next hit meets Guard. A second light does not make it shy again. A Digger does not shy. | `course.test`, with the back wolf's bite lost |
 | 22 | Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling. | It makes one noise a Work, a Muffle to its left quiets it, Burst the Vein counts the ore, and `progress` does not move. | `work.test` |
 | 23 | At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal (3, 4 or 6 ore of its metal, fork dig-price). | On the meadow four ore raise a stone Pick to bluesilver and a second four do nothing to it. Ore keeps its metal (4.2): a fight in the caves pays lake-iron, six of it buy a tier and five do not, and eight bluesilver ore in the Old Country raise nothing past bluesilver. Rubble is never offered. The module's `hub`, not a rule of the fight. | `course.test`: the menu by metal, and the raise stepped on the board; `pack.test`, Rubble; `forks.test`, the forge between an act's fights |
-
 | 24 | A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap. | Two Picks then a wall against a wolf that snaps: two snaps; the wall first: none. A foe the hit fells, or stops still, does not snap. On the pack's fight 1 the snaps are the engine's own hits on Wren. | `first-minute.test` |
-| 25 | Drive Home hits its size once for the first thing standing on the course as it fires, twice more for the second, three times more for the third (1, 3, 6, 10 sizes), and never less than once. Nothing else adds to it, and Temper does not raise it. (Round 4, LN44, LN62. Round 3: its size, and twice its size more a thing. Before: once more for each fire before it this Work.) | Alone: M. Third in a row behind two Picks, nothing standing: M. With one thing standing: M. With a Cairn and a wall standing: 3M at a tier up, 24 at bluesilver, from any free block, the wall to its right or its left. With a Lampstone laid to its left in the same Work as well: 6M, 48. With four things standing: 10M. After Swing Through: twice, the same each. A Cairn built to its left in the same Work counts; a wall built to its right in the same Work does not yet. A Lampstone beside the course does not count, and neither does a Fold lying flat. A wall knocked down in the foes' turn takes the last thing's share off the next fire: 6M falls to 3M. Temper standing to its left counts as a thing and raises it no tier. | `first-minute.test`; `work.test` |
-| 27 | The dark hides a foe's next move and never the order of its moves (round 3, LN53; rule `light.order`). | In the Old Country with no light: a foe's intent is unread, and its plate lists its moves in order with the next one unmarked. Every foe that repeats its moves opens a fight on the first of them, in twenty fights. The lamp-eater's plate says it picks at random. | `course.test`, the module's part. Until two asks land it is proved there only, and nothing a player reads shows the order: the plate is the graphics lane's (ask `T3-moves-order`), and the text game's foe line is the harness's (ask `T3-text-moves`, round 4; `packages/protocol/src/text.ts` prints a foe's intent and nothing of its pattern) |
+| 25 | Drive Home hits its size once for the first thing standing on the course as it fires, twice more for the second, three times more for the third (1, 3, 6, 10 sizes), and never less than once. Nothing else adds to it, and Temper does not raise it. (Round 4, LN44, LN62. Round 3: its size, and twice its size more a thing. Before: once more for each fire before it this Work.) | Alone: M. Third in a row behind two Picks, nothing standing: M. With one thing standing: M. With a Cairn and a wall standing: 3M at a tier up, 24 at bluesilver, from any free block, the wall to its right or its left. With a Lampstone laid to its left in the same Work as well: 6M, 48. With four things standing: 10M. After Swing Through: twice, the same each. A Cairn built to its left in the same Work counts; a wall built to its right in the same Work does not yet. A Lampstone beside the course does not count, and neither does a Fold lying flat. A wall knocked down in the foes' turn takes the last thing's share off the next fire: 6M falls to 3M. Temper standing to its left counts as a thing and raises it no tier. | `work.test`: every case of the proof, and the five breaks of 16.3, each on a planted copy of the Work; `first-minute.test`: on the pack's first fight, through the engine, a Cairn and a wall built to its left give it 3M a tier up, a Lampstone laid to its left as well 6M, and Swing Through before it twice that |
 | 26 | A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile. | Four things filling the meadow's four blocks: every block may be laid over, a Pick laid on the Cairn's block sends the Cairn to the discard pile and fires there; with rime on two blocks only the built blocks open; with a block free none does. The caves' first fight with the four spikes and eight more kinds, which never ended, ends inside the turn cap. | `probes-r3.test`, LN32 (2) |
+| 27 | The dark hides a foe's next move and never the order of its moves (round 3, LN53; rule `light.order`). | In the Old Country with no light: a foe's intent is unread, and its plate lists its moves in order with the next one unmarked. Every foe that repeats its moves opens a fight on the first of them, in twenty fights. The lamp-eater's plate says it picks at random. | `course.test`, the module's part: in the Old Country with no light the intent is unread and the foe's content pattern lists its moves in order; every foe of the pack whose pattern repeats opens on its first move, over twenty fights; the lamp-eater picks at random; the break, a planted foe that opens on another move (16.3). Until two asks land it is proved there only, and nothing a player reads shows the order: the plate is the graphics lane's (ask `T3-moves-order`), and the text game's foe line is the harness's (ask `T3-text-moves`, round 4; `packages/protocol/src/text.ts` prints a foe's intent and nothing of its pattern) |
 
 `noise.check` holds that no kind the noise brings has a rime intent (6.2). A4 adds one lint of its own: no foe mends
 more in a turn than the place's starter can deal (the stall lint, draft-2's).
@@ -2069,10 +2155,13 @@ and as a planted copy of the Work for the examples.
 | A dig through a wall built on the face | Promise 19's example | `work.test` |
 | A hit out of the dark that passes a wall, or a Digger that shies | Promise 21's example | `course.test` |
 | A first hand of three built things | Promise 20's example | `course.test` |
-| Drive Home counting the fires before it; or a Lampstone beside the course; or a wall lying flat (round 3); or paying the same for every thing (round 3's twice its size a thing); or raised by Temper (round 4) | Promise 25's example | `first-minute.test`, `work.test` |
-| A leaf blind to Drive Home's count: with a Drive Home in the deck and two things standing, the player never builds a third (round 4) | The value's example for the count's term: the third thing is built in a fight with turns left, and is not in a fight the row ends this Work | `course.test` |
+| Drive Home counting the fires before it; or a Lampstone beside the course; or a wall lying flat (round 3); or paying the same for every thing (round 3's twice its size a thing); or raised by Temper (round 4) | Promise 25's example, each on a planted copy of the Work | `work.test` |
+| A card whose JSON names Drive Home's old operation, `follow` (renamed `hitStanding` in T4 round 3) | `course.check`, as an operation it does not know | `course-check.test` |
+| A course that states no `scales`, or a statement that throws (LN57) | The gate's `mechanic.scales` | `scales.test` |
+| A statement that misses Topple (as the measure's stand-in did), or states Drive Home by the fires before it | The agreement example: each card states what its course data reads | `scales.test` |
+| A leaf blind to Drive Home's count (`DRIVE_TERM` 0): with a Drive Home in the deck and two things standing, the player never builds a third (round 4) | The value's example for the count's term: the third thing is built in a fight with turns left, and is not in a fight the row ends this Work | `value.test` |
 | A Lampstone that keeps its block below the meadow (round 3) | Promise 5's example | `work.test` |
-| A leaf that pays less for a row that hits harder (the built `value`; the balance read's finding 9) | The value's example on the read's trace (Hard, run seed 1000024, the Drystone Wall forged first, the Menders' Yard, Work 21): behind a wall that holds, with Drive Home, Read the Grain, a Chisel and Swing Through in hand and four blocks free, the player lays a row that hits; and the leaf's value of a row never falls when one hit is added to it | `course.test` |
+| A leaf that pays less for a row that hits harder (the built `value` with no cap, `STAND_CAP`; the balance read's finding 9) | The value's example on the read's trace (Hard, run seed 1000024, the Drystone Wall forged first, the Menders' Yard, Work 21): behind a wall that holds, with Drive Home, Read the Grain, a Chisel and Swing Through in hand and four blocks free, the player lays a row that hits; and the leaf's value of a row never falls when one hit is added to it | `value.test` |
 | A plate that hides the order of an unlit foe's moves, or a foe that opens on a move other than its first (round 3) | Promise 27's example | `course.test` |
 | Temper raising an edge to its left (a third way left, beside a word and "next") | The left-untouched example, on a planted copy of the Work | `work.test` |
 | An arrival's level that forgets the level the act's count opened the fight at | The opened-and-marked example (2.10) | `noise.test` |
@@ -2081,7 +2170,7 @@ and as a planted copy of the Work for the examples.
 | The pack's ore as one count, so meadow ore buys roots-metal in the Old Country | Promise 23's example by metal | `course.test` |
 | The forge priced and capped by the meadow in every act, or the Old Country's stopped at lake-iron; Rubble offered | Promise 23's examples by metal; the Rubble example | `course.test`, `pack.test` |
 | A card's words that stop saying what it does (Sledge's every foe, Brace's +1, Dazzle's lit, Read the Grain's and Muffle's "to the right", Topple's "to the left", a spike's per point), or read the default tuning, not the game's | The table of section 3 at stone; the variant's magnitude in a Pick's words | `course.test` |
-| A light worth nothing on the meadow, ore at the meadow's price everywhere, no draw share in the ore's price, no cap on the horizon | The value's examples by term | `course.test` |
+| A light worth nothing on the meadow, ore at the meadow's price everywhere, no draw share in the ore's price, no cap on the horizon | The value's examples by term | `value.test` (moved from `course.test` in T4 round 3) |
 | "Shied" said for a foe that lost no move | A False Dawn and a Lampstone in one Work | `course.test` |
 | dig-price's policies that never reach the player; acts that never forge, play the unraised deck, or spend ore twice; unpaired policies; the forge's last offer taken | The examples on `playUnits` (the greedy player) and the act's record of each forge | `forks.test` |
 
@@ -2120,11 +2209,11 @@ table says where each part of the plan is.
 | Part | Where |
 |---|---|
 | The modules | `plan.mechanics`: `course` (defining) and `noise` (risk). `secondWay: false` is the `course` module's own member. |
-| Growth systems | `plan.growth`: the five of section 7. |
+| Growth systems | `plan.growth`: the five of section 7. The fourth, what stands, names the starter's hit that grows with each thing standing (round 4). |
 | Archetypes | `plan.archetypes`: `edge`, `mason`, `lamplight`, `lode`. A card's archetype is its `mech.course.arch`: core's `Archetype` names only the first game's. |
-| The hub's places | `plan.hub`: the bunk, the forge, the counter, the thing raised on the house. The forge's price is `forgeOre` in the course's tuning. |
-| Promises | `plan.promises`: those of 16.2, from `PROMISES` (promise N is `PROMISES[N - 1]`): 26 as built, 27 with round 3's. |
-| Counts | `plan.counts`: three acts, three places, the people and the bosses as `bible/story.ts` names them, four archetypes, four spikes, one seam a fight, twenty-three promises. The pool's, the relics' and the encounters' counts are the harness's content plan (`content.counts` in `yard/harness/targets.ts`). A3 writes the game's into the plan when it writes the pool. |
+| The hub's places | `plan.hub`: the bunk, the forge, Tansy at the door, the thing built on the house (the house's services, story 6.2; T4 round 3). The forge's price is `forgeOre` in the course's tuning. |
+| Promises | `plan.promises`: the 27 of 16.2, from `PROMISES` (promise N is `PROMISES[N - 1]`). T4 round 3 wrote round 3's and round 4's: 5, 14, 17 and 25 rewritten, and 27 added. |
+| Counts | `plan.counts`: three acts, three places, the people and the bosses as `bible/story.ts` names them, four archetypes, four spikes, one seam a fight, and the promises' count, `PROMISES.length` (27). The pool's, the relics' and the encounters' counts are the harness's content plan (`content.counts` in `yard/harness/targets.ts`). A3 writes the game's into the plan when it writes the pool. |
 | Spikes | Not a field of `Plan`. The four are the cards of kind `spike` in `mechanics/course/kinds.ts`, each with its archetype. |
 | The risk resource | Not a field. Noise, its marks, the noise level and the act's count are `noise`'s state (6.2). |
 | Damage channels and statuses | Not fields. The channels (tools, walls, light, ore) are read from the cards' ops. The pack's statuses are `rise` and `ravenous`. Guard is the chassis's Block; Stone and Shy are its Hesitate; Rime and Lit are the course's state. |
@@ -2143,10 +2232,10 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 | Drive Home's count rises: 1, 3, 6, 10 times M, never under M | M and M a thing, with the meadow sized for it (the referee's candidate); doubled after the first; M and 2M a thing after the first | 13.13: each reads arranged. M a thing is the card cut down (6.81 with its best partners against 15.50; 7M at six things against 21M), and LN58 and L133 speak against that. Doubling breaks Act 1 further (57.0%) | The patch's `driveShape` and `drivePer` play each |
 | Drive Home is no edge: Temper does not raise it | Keep it an edge | 13.13: as an edge Temper names it as its partner, the measure joins the two, and no arranged route is left. Temper alone reads 8.07 where it read 14.99 | The patch's `driveEdge` true |
 | A spike standing is counted | Leave spikes out of the count | 13.13: no reading moved. One rule for every thing that stands | The patch's `driveSpikes` false |
-| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of 500 confirm runs against 99.4%, inside the noise | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
-| The reference player's `value` gets a term for Drive Home's count, at a quarter weight | No term (the pilot finds no partner but Cairns); a half; the whole | 13.13: at a quarter Hones and walls read over the line and the first minute and the shipped players' Act 1 hold; at the whole the expert's Act 1 reads 42.2% | The patch's `driveLeaf`. A2 fits the leaf |
+| The meadow's foes are sized with the rule: but the boss at their place's health and hits 1.15; the Tor at 0.95 of its health, hits 1.25 | T5 round 3's sizes; seventeen other sizes, eight of them in 13.13 | 13.13: at T5's sizes the strong player's Act 1 falls to 81.0% and the shipped expert's to 13.4% (LN43). As decided: 98.2% of the 500 confirm runs the Tor was sized on, against 99.4%; on 1,000 confirm seeds not used to size it, 97.7% against 98.9%, about a point harder, at the Ice Cave (T5's, LN65) | `FELL_SIZE` as T5 left it; the patch's `T3R4_FELL` plays any size |
+| The reference player's `value` gets a term for Drive Home's count, at a quarter weight | No term (the pilot finds no partner but Cairns); a half; the whole | 13.13: at a quarter Hones read over the line and walls on it, and the first minute and the shipped players' Act 1 hold; at the whole the expert's Act 1 reads 42.2% | The patch's `driveLeaf`. A2 fits the leaf |
 | The first hand stays at two built things | Every built thing the deck holds, below the meadow | 13.13: it puts the bare starter at 63.0% and a drafted Cairn at 74.0%, and round 3's reason against it is gone. Not taken because LN62 holds the round to the findings and LN45 (2) gives A4 the choice | The patch's `firstHandBy` [2, 9, 9] |
-| "More than one arranged route" is answered as far as Drive Home goes: one route by the tool's count, with three unlike sets of partners | Change Temper's or another spike's count in this round, so the tool counts two | LN62: nothing else changes. LN44 places the two more routes at A3, and the referee's reading 9 left the spikes there | Send the spikes' counts to this stage |
+| "More than one arranged route" is answered as far as Drive Home goes: one route by the tool's count, with partners of three kinds (Cairns over the line; Hones over it only with the leaf's term; walls on it, which the tool reads self-starting) | Change Temper's or another spike's count in this round, so the tool counts two | LN62: nothing else changes. LN44 places the two more routes at A3, and the referee's reading 9 left the spikes there | Send the spikes' counts to this stage |
 | A prop is made from stone | Wood (the story's section 12) | The story's 6.2 makes props from stone and its pack (6.3) carries no wood | Give the pack wood in the story, and 4.1 and 4.2 their wood back |
 | The text game's foe line is asked of the harness (`T3-text-moves`), and 16.2 says promise 27 is proved in the module only until then | One of the two | Finding 4 offers either. T4's examples and the lookers read the text game | Decline the ask |
 | Measured in a scratch copy again, with two switches read from the environment | A `--set` on the routes tool | The tool is the harness's, and it takes no set | `synthesis/r4/run.sh` |
@@ -2190,21 +2279,27 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 ### From round 4
 
 1. **The routes measure counts one arranged route, where LN62 asks for more than one** (8, 13.13). Drive Home is
-   arranged and its own route, with three unlike sets of partners. Temper and the other three spikes still read the
-   Works that pass and start by themselves, so the pool has no second arranged route. LN44 places the two more routes
-   at A3, and LN62 lets this round change nothing else.
+   arranged and its own route at the tool's own seed. Cairns take it over the line, Hones only with the leaf's term,
+   and walls leave it on the line, where the tool reads it self-starting. Among filler it reads self-starting at four
+   of the tool's seeds 1 to 12 (13.13; A3's, LN63). Temper and the other three spikes still read the Works that pass
+   and start by themselves, so the pool has no second arranged route. LN44 places the two more routes at A3, and LN62
+   lets this round change nothing else.
 2. **Hard is harder for the best play.** The bare starter wins 34.0% of 500 confirm runs against 68.6% as built,
    and the best drafted deck 62.2% against 77.8%. The first hand that holds every built thing below the meadow reads
    63.0% and 74.0% to 77.0% on the dev pool (13.13). A2 tunes Hard after it (LN52), and A4 chooses (LN45 (2)).
 3. **Drive Home still deals about 61% of the strong player's damage** (65% as built), and the best lift a drafted
    card gives is a card that guards. Whether the card now feels arranged is the owner's to say: no person has played
    it.
-4. **The order line's margin is the mended leaf's** (13.13): 46.2% and 46.9% with the leaf T4 builds, 45.3% and 44.8%
-   with the leaf as built, against a line of 44.8%. If T4's mend differs from the probe's, the line is read again
-   before its soak leans on it. First foes that ask for an order are A3's way up (LN27's words).
-5. **Act 1 is 8 and 12 points easier for the shipped newcomer and expert** (63.0% and 69.8% against 54.6% and 58.2%).
-   It is not harder for the strong player beyond the noise (98.2% against 99.4% on 500 confirm seeds). A3 sizes the
-   meadow.
+4. **The order line's margin is the mended leaf's** (13.13). With the leaf T4 builds it reads 46.2%, 46.9% and 45.9%
+   on three pools. With the leaf as built it reads 45.3%, 44.8% and 43.7%, 44.1% over the three, under the line of
+   44.8%. T4 round 3 built the leaf (6.1). T5 reads the line again on confirm seeds 100 to 299 with the leaf as T4
+   built it, and where it is under the line the first foes ask for an order (LN65).
+5. **Act 1 is about a point harder for the strong player on seeds not used to size it**, and 8 and 12 points easier
+   for the shipped newcomer and expert (63.0% and 69.8% against 54.6% and 58.2%). On the 500 confirm seeds the Tor
+   was sized on the strong player clears it in 98.2% against 99.4%. On 1,000 confirm seeds not used (500 to 1499) it
+   clears it in 97.7% against 98.9%, 19 seeds lost and 7 gained, most of the losses at the Ice Cave (13.13). Sizing
+   the Ice Cave on dev seeds and confirming it on unseen seeds is T5's (LN65). A3 sizes the meadow for the shipped
+   players.
 6. **A light in the Old Country is laid and buys nothing measured**, under either leaf (13.12). Whether its dark
    should cost something a light answers is the referee's reading 5.
 7. **`light.order` and the Lampstone beside the row are on no screen and in no line of the text game** (asks
@@ -2214,7 +2309,8 @@ Each can be undone. Section 15 holds the seven that answer a judge. Round 1's ch
 
 ### From round 3
 
-*As round 3 left them. Round 4 answers 2 and 8, and reads 3, 4 and 6 again (above); 1, 5, 7, 9, 10 and 11 stand.*
+*As round 3 left them. Round 4 answers 2 and 8, and reads 3, 4 and 6 again (above); 1, 5, 7, 9, 10 and 11 stand.
+T4 round 3 built 1's mend (6.1, `STAND_CAP` in `mechanics/course/value.ts`).*
 
 1. **The reference player cannot be read under round 3's rules until `value` is mended** (6.1, 11, 13.12). With a
    light standing in every fight below the meadow, the built leaf stalls the strong player in 38 runs of 200 and it
