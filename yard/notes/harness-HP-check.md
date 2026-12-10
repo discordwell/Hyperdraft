@@ -87,7 +87,9 @@ relic), and the call, home and Shut Out scenes at the rows the bible plays them.
   kind and ways on, the scene's line above the screen it lands on (the fight it starts, the board, a prize). Two
   defects, fixed (2 above). What it shows that the plan wants and cannot say: how many hard rooms a floor marks. Over
   the 500 maps a floor held 0 to 4, median 1, and 454 held fewer than the bible's three; the count is not declarable.
-- **Every shipped player finishes**: expert, mid, newcomer, careless, greedy and random each finished four runs.
+- **Every shipped player finishes**: expert, mid, newcomer, careless, greedy and random each finished four runs. A model
+  player's batch that skips the cold open's card and names a way on stops on the home scene ("a scene played"), 20 of
+  20 seeds (`check/map/batch.ts`).
 - **Rules that cannot be met fail the check**; stub-map and A's plan pass it (500 maps each). One stop a row fails on
   every map; a midpoint whose piece never fits its row fails; and, after defect 1, a scene no run reaches, a scene in an
   act the game has not and a follow-up whose first piece no stop deals.
@@ -273,6 +275,24 @@ ledger: the second run changes nothing (the late notes only after defect 4).
 Open to the harness and not answered by HP, all filed while it ran: the beast's T3-caged, T3-zero-say, T3-card-mech
 and T3-routes-shape (committed on the trunk at 28d3a70fa), and the second game's T5-chassis-words-r6,
 T5-moves-first-turn, LN70-holder and T3-lock-sandbox (in the trunk checkout's working tree, not yet committed).
+
+## Still not held for a new game
+
+- A row's scene on screen: no client draws one, and no check reads that a game's screen does.
+- A stage whose figures shrink in a small window while its words, cards and controls fit: no check reads a figure's
+  height.
+- How many hard rooms (or any kind) a floor marks: placed by weight, not declarable.
+- A route's cost that lands after the route (a hard room walked past met at the boss): the reference planner does not
+  score it, so `content.route-gain` reads such a map as one whose choices do not matter.
+- The routes measure's share of hands moves with the seed more than its interval says (63% and 24% at two seeds).
+- `L26` is bound to `engine.promise-examples`, which reads that each promise of the plan has a test naming it. It does
+  not read that deck manipulation used twice beats once: a plan with no stacking promise passes, and the brief says it
+  in the check's needs line, not as the owner's rule told.
+- The owner's balance read: plain, but 606 words on the second game, three phrases a person stops on, and a tie cut
+  silently at three.
+- Older than HP and named only: the template draws a relic choice as buttons named TAKERELIC; the partner search pads
+  a route with a partner that adds nothing at about half of seeds; a weight-0 rest kind stands before the last fight
+  when the default row lists every rest.
 
 ## Runs at the end
 
