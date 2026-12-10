@@ -96,7 +96,7 @@ Lines in files this unit does not own:
 | `vitest --config harness/test/vitest.config.ts` | 358 passed (351 at the base, 7 new) |
 | `vitest --config harness/brief/test/vitest.config.ts` | 83 passed |
 | `vitest --config harness/checks/story/test/vitest.config.ts` | 50 passed, 1 skipped |
-| `vitest --config harness/test/dryrun/vitest.config.ts` | see the notes' last entry |
+| `vitest --config harness/test/dryrun/vitest.config.ts` | 29 passed (399 s) |
 | `vitest --config packages/shell/vitest.config.ts` | 308 passed |
 | `vitest run packages/wiki/test` | 128 passed |
 | `vitest --config tools/art/check/vitest.config.ts` | 59 passed, 14 skipped (the first game's own screens are LFS pointers in this checkout; with `YARD_ART_RUNS` at a checkout holding them, screens.test.ts 15 of 15) |
@@ -105,4 +105,7 @@ Lines in files this unit does not own:
 | `python3 tools/research/test_tools.py` | 47 passed |
 | `pnpm yard ledger check` | ok |
 | the first game's wiki | 365 files and the report, the same bytes as at the base |
-| the first game's trace gate, text digest, `pnpm game` at 2 workers; the stub's `pnpm game` | see the notes' last entry |
+| `node packages/sim/bin/trace.ts --workers 2 --game four-dollars` | 101 items, 0 differ, identical (600 s) |
+| `node packages/sim/bin/text-digest.ts --sample --workers 2 --against packages/sim/test/text/digest.txt` | 3 items, the same text |
+| `pnpm game --workers 2 --game four-dollars` | ok in 301.8 s (its wiki check 360 pages) |
+| `pnpm game --workers 2 --game stub` | ok in 625.7 s (wiki check not run: its manifest names no wiki) |

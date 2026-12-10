@@ -92,3 +92,9 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
   bars, a different split of a work's name), 16 only there (titles with no letter, which no name can equal).
 - tools/research/test_tools.py Fill (3): red on the base tool (2 of 3), green now.
 - T1's text is not this unit's file: the line for the checker is in the report.
+
+## The end
+- Trunk merged at d7838d4b7 (beast T2 r4, LN25). Runs at the head: typecheck clean; harness 358; brief 83; story 50
+  (+1 skipped); dryrun 29 (399 s); shell 308; wiki 128; art check 59 (+14 skipped); art tools 74; python art 7,
+  research 47; ledger ok; the first game's wiki the same bytes; trace gate 101 identical (600 s); text digest sample
+  the same; pnpm game four-dollars ok 301.8 s, stub ok 625.7 s.
