@@ -2,8 +2,9 @@
 //
 //   node tools/words/apply.ts                  writes each entry's new text where its key's string stands (the content,
 //                                              the client, the recording notice), removes a cut string where its type
-//                                              lets it go, rewrites the bible's say(...) lines and the tests that quote
-//                                              a changed line, and prints what it did and what it could not
+//                                              lets it go, rewrites the tests that quote a changed line, and prints
+//                                              what it did and what it could not; then `node tools/words/bible.ts`
+//                                              writes the bible's lines from the changed game (W12)
 //   node tools/words/apply.ts --check          writes nothing; fails when a key's text is neither its entry's new text
 //                                              nor waiting (a cut that the unit which stops showing it removes, or a
 //                                              string every game shares)
@@ -34,7 +35,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const yard = resolve(here, "../..");
 const wordsDir = join(yard, "../docs/yard/noir/words");
 const CONTENT = "packages/content-noir/src";
-const BIBLE = "games/four-dollars/bible/story.ts";
 /** The tests W1 keeps quoting the same lines: the content's, the client's, its browser runs and the text game's. */
 const TESTS = ["packages/content-noir/test", "packages/client/test", "packages/client/e2e", "packages/protocol/test"];
 /** Strings every game reads (the engine's labels, the protocol's log): the anchor and delve would change with them. */
@@ -535,60 +535,6 @@ for (const r of removals.values()) {
   for (const i of take) for (const k of r.take.get(i)!) outcome.set(k, { kind: "removed", file: r.file });
 }
 
-// ------------------------------------------------------------------------------------------------ The bible
-
-type BibleLine = { readonly line: number; readonly text: string; readonly did: "rewritten" | "removed" | "kept" | "unmatched" | "ambiguous" | "part"; readonly by?: string };
-const bible: BibleLine[] = [];
-{
-  const src = read(BIBLE);
-  const byOld = new Map<string, Entry[]>();
-  const news = new Set<string>();
-  for (const e of entries) {
-    if (e.old !== null && !e.key.startsWith("new:")) byOld.set(e.old, [...(byOld.get(e.old) ?? []), e]);
-    if (e.new !== null) news.add(e.new);
-  }
-  const lists = new Map<string, { list: Node; items: Node[]; take: Set<number> }>();
-  const visit = (n: Node, path: Node[]): void => {
-    const here = [...path, n];
-    if (n.type === "CallExpression" && (n["callee"] as Node).type === "Identifier" && (n["callee"] as Node)["name"] === "say") {
-      const arg = (n["arguments"] as Node[])[1];
-      if (arg?.type === "Literal" && typeof arg["value"] === "string") {
-        const text = arg["value"] as string;
-        const line = lineOf(src, n.start);
-        // A line the bible wrote as part of a longer built one (the call's speech without its joint) is that entry's.
-        const part = text.split(/\s+/).length < 5 || news.has(text) ? [] : entries.filter((e) => e.old !== null && e.old !== text && e.old.includes(text) && !e.key.startsWith("new:"));
-        const es = byOld.get(text) ?? (part.length === 1 && part[0]!.new === null ? part : []);
-        const wants = new Set(es.map((e) => e.new));
-        if (es.length === 0 && part.length > 0) bible.push({ line, text, did: "part", by: part.map((e) => `${e.key} (${e.new === null ? "cut" : `now «${e.new}»`})`).join("; ") });
-        else if (es.length === 0) bible.push({ line, text, did: news.has(text) ? "kept" : "unmatched" });
-        else if (wants.size > 1) bible.push({ line, text, did: "ambiguous", by: es.map((e) => e.key).join(", ") });
-        // A cut's old words that another entry has as its new (a plan line cut where the same words are kept on another
-        // screen: Ida's "Keep it, Mr. Sloane." on Act 2's opening panel, cut from the blotter's tooltip) may be either
-        // line: a person places it, never the tool (words build screens-1, 2026-12-09).
-        else if ([...wants][0] === null && news.has(text)) bible.push({ line, text, did: "ambiguous", by: `${es.map((e) => e.key).join(", ")} cuts these words and another entry keeps them` });
-        else if ([...wants][0] === null) {
-          const parent = path[path.length - 1]!;
-          const list = parent.type === "ArrayExpression" ? { list: parent, items: parent["elements"] as Node[], item: n } : propName(parent) !== null ? { list: path[path.length - 2]!, items: path[path.length - 2]!["properties"] as Node[], item: parent } : null;
-          if (list === null) bible.push({ line, text, did: "ambiguous", by: "a say(...) that is neither a list's element nor a property" });
-          else {
-            const l = lists.get(`${list.list.start}`) ?? { list: list.list, items: list.items, take: new Set<number>() };
-            l.take.add(list.items.indexOf(list.item));
-            lists.set(`${list.list.start}`, l);
-            bible.push({ line, text, did: "removed", by: es[0]!.key });
-          }
-        } else if ([...wants][0] === text) bible.push({ line, text, did: "kept", by: es[0]!.key });
-        else {
-          addEdit(BIBLE, { start: arg.start, end: arg.end, text: stringSource(src[arg.start]!, [...wants][0]!) });
-          bible.push({ line, text, did: "rewritten", by: es[0]!.key });
-        }
-      }
-    }
-    for (const [k, v] of Object.entries(n)) if (k !== "parent" && v !== null && typeof v === "object") for (const c of Array.isArray(v) ? v : [v]) if (typeof (c as Node)?.type === "string") visit(c as Node, here);
-  };
-  visit(ast(BIBLE), []);
-  for (const l of lists.values()) for (const e of removeItems(src, l.items, l.take)) addEdit(BIBLE, e);
-}
-
 // ------------------------------------------------------------------------------------------------ The tests
 
 /**
@@ -705,7 +651,6 @@ function report(): string {
     f[x.o.kind]++;
     byFile.set(x.o.file, f);
   }
-  const bibleOf = (d: BibleLine["did"]) => bible.filter((b) => b.did === d);
   const quoteOf = (d: Quote["did"]) => quotes.filter((q) => q.did === d);
   const testFiles = new Map<string, number>();
   for (const q of quoteOf("rewritten")) testFiles.set(q.file, (testFiles.get(q.file) ?? 0) + 1);
@@ -725,15 +670,12 @@ function report(): string {
     `| Gone: the key is not in the game | ${of("gone").length} |`,
     `| Could not place | ${of("unplaced").length} |`,
     `| Constants split; lines renumbered (rekey.ts follows them) | ${splits.length}; ${renumbered.length} |`,
-    `| Bible say(...) lines: rewritten, removed, already right | ${bibleOf("rewritten").length}, ${bibleOf("removed").length}, ${bibleOf("kept").length} |`,
-    `| Bible say(...) lines not matched (or matched two ways, or part of a reworded line) | ${bibleOf("unmatched").length + bibleOf("ambiguous").length + bibleOf("part").length} |`,
     `| Test quotes rewritten: a whole line, a name inside a longer quote | ${quoteOf("rewritten").length}, ${quoteOf("named").length} |`,
     `| Test quotes of a cut line, or left as they stand | ${quoteOf("cut").length}, ${quoteOf("left").length} |`,
   ];
   const out = [`## Counts`, "", ...lines, ""];
   out.push(`## Files ${CHECK ? "it would change" : "changed"}`, "", "| File | Rewritten | Removed |", "|---|---:|---:|");
   for (const [f, n] of [...byFile].sort()) out.push(`| \`${f}\` | ${n.rewritten} | ${n.removed} |`);
-  if (changed.has(BIBLE)) out.push(`| \`${BIBLE}\` | ${bibleOf("rewritten").length} | ${bibleOf("removed").length} |`);
   for (const [f, n] of [...testFiles].sort()) out.push(`| \`${f}\` (test) | ${n} | 0 |`);
   out.push("", "## Could not place", "", "| Key | Why |", "|---|---|", ...of("unplaced").map((x) => `| \`${x.key}\` | ${md(x.o.why)} |`));
   out.push("", "## Constants split", "", "A constant read by keys the table words differently, written apart at the one place these keys read it (the census's walk showed no other key's text change).", "", "| Keys | Constant | Split at |", "|---|---|---|", ...splits.map((x) => `| ${x.keys.map((k) => `\`${k}\``).join(", ")} | \`${x.constant}\` | \`${x.at}\` |`));
@@ -749,7 +691,6 @@ function report(): string {
     for (const w of ws) out.push(`  - \`${w.key}\`: «${md(short(w.e.old ?? ""))}»`);
   }
   out.push("", "## Shared by every game", "", of("shared").map((x) => `\`${x.key}\``).join(", ") || "None.");
-  out.push("", "## Bible lines not matched", "", "| Line | Text |", "|---:|---|", ...[...bibleOf("unmatched"), ...bibleOf("ambiguous"), ...bibleOf("part")].sort((a, b) => a.line - b.line).map((b) => `| ${b.line} | ${md(short(b.text, 110))}${b.did === "ambiguous" ? ` (two ways: ${b.by})` : b.did === "part" ? ` (part of ${md(b.by!)})` : ""} |`));
   out.push("", "## Test quotes not rewritten", "", "| File:line | Text | Why |", "|---|---|---|", ...[...quoteOf("cut"), ...quoteOf("left")].map((q) => `| \`${q.file}:${q.line}\` | ${md(short(q.text))} | ${q.did === "cut" ? "the line is cut" : q.why} |`));
   return `${out.join("\n")}\n`;
 }

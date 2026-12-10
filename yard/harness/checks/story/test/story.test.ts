@@ -1,12 +1,12 @@
 // The story checks (BUILD.md D2): the fifteen registered with the class DESIGN 6.2 gives them; each passes Her Mark's
-// bible (the first game's third story, story-v3) and fails its plant; on the trunk's content they find what the owner
-// found.
+// bible (the first game's third story, story-v3, in the words build's lines) and fails its plant; on the game's content
+// they find what the owner found and what the words build's telling holds.
 
 import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { RULES } from "../../../../packages/lint/src/story/index.ts";
+import { RULES, linesOf } from "../../../../packages/lint/src/story/index.ts";
 import type { Story } from "../../../../packages/lint/src/story/index.ts";
 import { story as bible } from "../../../../games/four-dollars/bible/story.ts";
 import { openHarness } from "../../registry.ts";
@@ -59,17 +59,43 @@ describe("the fifteen story checks, as DESIGN 6.2 classes them", () => {
   });
 });
 
+/**
+ * What the defaults list on the bible as the words build tells it (BUILD-WORDS W12, 2026-12-10), each a true reading the
+ * story's owner decides: Joe, whom STORY.md gives no line; the cobbler, whom the lead cards bring back in every act and
+ * the bible gives no want; Act 2's hints, no more than Act 1's since Rosa's tell lost its simile; the seams, which no
+ * office opens since WORDS rule 8 (W3), so the Ball is a fight after Act 2's boss; and the road kid's "Old Tuesday sent
+ * me.", the joint of every card he brings.
+ */
+const BIBLE_LISTS: Readonly<Record<string, readonly string[]>> = {
+  "story.cast-wants": ["bible:joe: Whistling Joe Mercer recurs and no line of theirs plays", "bible:feld: Feld the cobbler recurs in acts 1, 2, 3 and has no want"],
+  "story.turn-teased": ["bible:act 2: act 2 holds 10 hints against act 1's 10; the count should rise act by act"],
+  "story.seams": ["bible:seam 1-2: act 2 starts with no safe place before its first case", "bible:seam 2-3: act 3 starts with no safe place before its first case", "bible:a3.ball: The Civic Improvement Ball is a forced fight between act 2's boss and the next safe place"],
+  "story.refrains": [`bible:road_kid: old tuesday sent me: road_kid says "old tuesday sent me" in 2 scenes: a1.water-tower, a1.day9`],
+};
+
 describe("on Her Mark's bible", () => {
-  it("passes every gate and every default, but lists the one recurring person STORY.md gives no line", async () => {
+  it("passes every gate, and the defaults list only what the words build's story holds", async () => {
     for (const c of checks.values()) {
       const v = await onBible(c.id);
-      if (c.id === "story.cast-wants") {
-        expect(codes(v)).toEqual(["bible:joe: Whistling Joe Mercer recurs and no line of theirs plays"]);
+      expect(v.examined).toBeGreaterThan(0);
+      const lists = BIBLE_LISTS[c.id];
+      if (lists !== undefined) {
+        expect({ id: c.id, cls: c.cls, listed: codes(v) }).toEqual({ id: c.id, cls: "advisory", listed: lists });
         continue;
       }
       expect({ id: c.id, state: v.state, faults: codes(v) }).toEqual({ id: c.id, state: "pass", faults: [] });
-      expect(v.examined).toBeGreaterThan(0);
     }
+  });
+
+  // W12: the bible's lines are the words table's, each beside the face that says it, and "carbon" is in none of them.
+  it("says the table's lines, by the speakers the game shows, and names Ida's paper", () => {
+    const lines = realBible.scenes.flatMap((s) => linesOf(s));
+    expect(lines.filter((l) => /carbon/i.test(l.text))).toEqual([]);
+    const intro = realBible.scenes.find((s) => s.key === "a1.intro")!;
+    expect(intro.lines!.map((l) => l.by)).toEqual(["ida", "ida", "ida", "augie"]);
+    expect(realBible.objects.find((o) => o.id === "hook")).toMatchObject({ name: "Ida's paper", hook: ["her mark", "Ida's paper"] });
+    expect(realBible.limits).toEqual({ cutsceneWords: 31 });
+    for (const m of realBible.seams) expect(m.steps.filter((x) => x.kind === "safe" || (x.kind === "act-card" && x.words.includes("·")))).toEqual([]);
   });
 
   it("prints the counts the ledger's brief rows observe: spine lines an act, cases by slot, kinds of pay", async () => {
@@ -93,11 +119,11 @@ const PLANTED: readonly (readonly [string, string, RegExp])[] = [
   ["story.collectible", "story.kit-overflows", /the finale holds 5 pieces, outside the promised 3 to 4/],
   ["story.turn-teased", "story.turn-sprung", /cobbler's shadow.*before Closing Act 1.*no plain cover story/],
   ["story.seams", "story.fight-after-boss", /Section Four is a forced fight between act 1's boss and the next safe place/],
-  ["story.optional-step-pays", "story.step-pays-nothing", /Learn the marks .* pays nothing when it fills/],
+  ["story.optional-step-pays", "story.step-pays-nothing", /Learn the chalk marks .* pays nothing when it fills/],
   ["story.seams", "story.act-ends-bare", /content:seam 1-2: no closing cutscene caps act 1\ncontent:seam 1-2: no opening cutscene sets up act 2/],
   ["story.optional-step-pays", "story.tip-pays-nothing", /content:rosa_hears_things\/optional: Rosa's tip \(Rosa Hears Things\) pays nothing when it fills/],
-  ["story.hook-object", "story.hook-coincidence", /names the hook in Rosa Hears Things, which does not carry Ida's carbon/],
-  ["story.refrains", "story.refrain-twice", /ida says "bring my dot home" in 2 scenes/],
+  ["story.hook-object", "story.hook-coincidence", /"Rosa keeps a paper on every tab, with her mark on it\." names the hook in Rosa Hears Things, which does not carry Ida's paper/],
+  ["story.refrains", "story.refrain-twice", /ida says "will you bring her home" in 2 scenes: a1\.intro, a1\.sorkin/],
 ];
 
 describe("each check fails its plant", () => {
@@ -130,18 +156,22 @@ describe("a default the bible drops", () => {
   });
 });
 
-describe("on the trunk's content, which still holds the story before the rewrite", () => {
-  it("rule 9 names the woman the owner saw as three people: Dot, on two figures", async () => {
+describe("on the first game's content, as the words build tells it", () => {
+  // The words build staged Dot in the Ragman's vault, loft and cage on figures of their own (W13), so she keeps five
+  // bystander's figures where the owner saw two as other women (BUILD-WORDS W12, 2026-12-10: listed for the owner).
+  it("rule 9 names the woman the owner saw as three people: Dot, on five figures", async () => {
     const v = await onContent("story.one-face-one-person");
     expect(v.state).toBe("fail");
-    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 2 looks as a bystander: person.dot, person.dot_league");
+    expect((v.faults ?? []).map((f) => f.message)).toContain("Dot Pruitt keeps 5 looks as a bystander: person.dot, person.dot_vault, person.dot_loft, person.dot_cage, person.dot_league");
   });
 
-  it("rule 9 names the names on another kind's painting that the story audit found", async () => {
+  // The table names the steward's Sandhog "the gang boss" (it was "the shift boss", a person's name), so that painting no
+  // longer carries a person's name (BUILD-WORDS W12, 2026-12-10).
+  it("rule 9 names the names on another kind's painting that the story audit found, and not the sandhog's", async () => {
     const msgs = ((await onContent("story.one-face-one-person")).faults ?? []).map((f) => f.message).join("\n");
     expect(msgs).toMatch(/char\.pickpocket\.idle carries two names: pickpocket and .*Stanley Kowalczyk/);
     expect(msgs).toMatch(/char\.mack\.idle carries two names: mack and Leon Hatch \(night_court\)/);
-    expect(msgs).toMatch(/char\.sandhog\.idle carries two names: sandhog and the shift boss/);
+    expect(msgs).not.toMatch(/char\.sandhog\.idle carries two names/);
   });
 
   // Her Mark stage 4, wave a (R7 with K6, 2026-12-09) took the optional step's "The case never needs it." out of
@@ -152,19 +182,63 @@ describe("on the trunk's content, which still holds the story before the rewrite
     expect(v.faults ?? []).toEqual([]);
   });
 
-  // Her Mark 4a (2026-12-09) built each act's closing and opening cutscenes and a day-1 office in Acts 2 and 3 with the
-  // cold open its one pin, and two tips that pay; the content reader saw none of them and listed 8 seam findings and 2
-  // steps that pay nothing that were not so (HI-A). The plants story.act-ends-bare and story.tip-pays-nothing hold the
-  // rules on this content.
-  it("default 8 reads the cutscenes and the day-1 office, and finds the seams whole; default 10 lists the steps that pay nothing", async () => {
+  // Her Mark 4a (2026-12-09) built each act's closing and opening cutscenes, and two tips that pay; the content reader
+  // saw none of them and listed 8 seam findings and 2 steps that pay nothing that were not so (HI-A). The plants
+  // story.act-ends-bare and story.tip-pays-nothing hold the rules on this content. Since the words build no office opens
+  // an act's day 1 (WORDS rule 8, BUILD-WORDS W3), so default 8 lists the seams with no safe place, and the cold opens
+  // after them as fights (BUILD-WORDS W12, 2026-12-10: listed for the owner).
+  it("default 8 reads the cutscenes and lists the seams no office opens; default 10 lists the steps that pay nothing", async () => {
     const seams = await onContent("story.seams");
-    expect([seams.state, codes(seams)]).toEqual(["pass", []]);
-    expect(seams.evidence).toMatch(/seam 1-2: boss-close > rewards > closing > heal \d+%\/\d+% of missing HP > act-card > opening > safe > case/);
-    // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the marks gives a card and sets
-    // tuesday_taught, gameplay-client-asks.md), so what is left is Acts 2 and 3's.
+    expect([seams.state, codes(seams)]).toEqual([
+      "fail",
+      [
+        "content:seam 1-2: act 2 starts with no safe place before its first case",
+        "content:last_call_at_the_gilded_bell: Last Call at the Gilded Bell is a forced fight between act 1's boss and the next safe place",
+        "content:seam 2-3: act 3 starts with no safe place before its first case",
+        "content:the_civic_improvement_ball: The Civic Improvement Ball is a forced fight between act 2's boss and the next safe place",
+      ],
+    ]);
+    expect(seams.evidence).toMatch(/seam 1-2: boss-close > rewards > closing > heal \d+%\/\d+% of missing HP > act-card > opening > case/);
+    // The joined content (2026-12-07): the retune made Act 1's optional steps pay (Learn the chalk marks gives a card and
+    // sets tuesday_taught, gameplay-client-asks.md), so what is left is Acts 2 and 3's.
     const pays = codes(await onContent("story.optional-step-pays")).join("\n");
-    expect(pays).toMatch(/The lamp on the floor .* pays nothing when it fills; it only sets lapel_lamp/);
-    expect(pays).not.toMatch(/Learn the marks|Rosa's tip|The night wire/);
+    expect(pays).toMatch(/The pin under the seats .* pays nothing when it fills; it only sets lapel_lamp/);
+    expect(pays).not.toMatch(/Learn the chalk marks|Rosa's tip|Read the telegrams/);
+  });
+
+  // Regression (BUILD-WORDS W12, 2026-12-10): the words build took the case card away, and the reader still read each
+  // case's `opening`, so the suite threw before any check ran. A case is brought in by its lead card, or, where no card
+  // brings it, by the line its fight opens on over its name; each is read as the screen shows it.
+  it("reads each case's way in from the lead card that brings it, else from its fight's first frame", async () => {
+    const pack = (await import(pathToFileURL(join(YARD, "packages/content-noir/src/index.ts")).href)) as Record<string, unknown>;
+    const cardWords = pack["cardWords"] as (story: unknown, lead: string, act: number, scene: null) => { corner: string | null; says: readonly string[] };
+    const told = pack["noirStory"];
+    const leads = game.content.leads as Readonly<Record<string, { readonly title: string; readonly act: number; readonly target: { readonly kind: string; readonly case?: string; readonly routes?: readonly { readonly case: string }[] } }>>;
+    const cases = game.content.cases as Readonly<Record<string, { readonly name: string; readonly opening: { readonly says: string } | null }>>;
+    const scene = (id: string) => content.scenes.find((s) => s.key === id)!;
+    const cardTo = (lead: string) => { const t = leads[lead]!.target; return t.kind === "case" ? [t.case!] : t.routes!.map((r) => r.case); };
+    // A card with a speech: its bringer says it (the Jungle: Tuesday at his fire).
+    const jungle = Object.keys(leads).find((l) => cardTo(l).includes("the_jungle_under_the_viaduct"))!;
+    const w = cardWords(told, jungle, leads[jungle]!.act, null);
+    expect(scene("the_jungle_under_the_viaduct").opening).toEqual({ by: w.corner!.replace(/^bust\//, ""), text: w.says.join(" ") });
+    // A card whose title says it: the title, as the screen's.
+    const packard = Object.keys(leads).find((l) => cardTo(l).includes("the_gray_homburg"))!;
+    expect(cardWords(told, packard, 1, null).says).toEqual([]);
+    expect(scene("the_gray_homburg").opening).toEqual({ by: "narrator", text: leads[packard]!.title });
+    // No card: the line the fight opens on (the landlady in Dot's doorway), or the case's name over its first frame.
+    expect(scene("somebodys_been_in_her_room").opening?.text).toBe(cases["somebodys_been_in_her_room"]!.opening!.says);
+    expect(cases["the_long_stair"]!.opening).toBeNull();
+    expect(scene("the_long_stair").opening).toEqual({ by: "narrator", text: cases["the_long_stair"]!.name });
+    // Every case has a way in and a way out, read as the screens tell them.
+    expect(codes(await onContent("story.pieces-read-as-intended"))).toEqual([]);
+  });
+
+  // The words build gives the road kid "Old Tuesday sent me." before each card he brings (W5): default 12 lists it. A
+  // split lead's one card brings two routes, a run follows one, so its speech is no refrain (BUILD-WORDS W12, 2026-12-10).
+  it("default 12 lists the road kid's joint on every card he brings, and not a split lead's one card", async () => {
+    const listed = codes(await onContent("story.refrains"));
+    expect(listed.join("\n")).toMatch(/road_kid says "old tuesday sent me" in 3 scenes/);
+    expect(listed.join("\n")).not.toMatch(/^content:bridget/m);
   });
 
   it("does not judge what the content does not carry", async () => {

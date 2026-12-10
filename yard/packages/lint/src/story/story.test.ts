@@ -148,7 +148,7 @@ describe("the seams rule and the words", () => {
       scene("safe", { act: 2, slot: "office", day: 0.5, fight: false }),
     ]),
     seams: [{ from: 1, to: 2, steps: [{ kind: "boss-close", scene: "boss" }, { kind: "closing", scene: "close" }, { kind: "heal", regular: 1, hard: 1 }, { kind: "opening", scene: "open" }, { kind: "safe", place: "the house" }] }],
-    limits: { panelWords: 12, cutsceneWords: 48 },
+    limits: { cutsceneWords: 48 },
   });
 
   it("holds no line to a count of words, and still holds a cutscene's screens to their budget", () => {
