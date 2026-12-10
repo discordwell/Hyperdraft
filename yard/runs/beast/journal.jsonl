@@ -74,3 +74,4 @@
 {"at":"2026-12-10T09:08:09.165Z","key":"gate|T2|r1","event":"gate","stage":"T2","round":1,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
 {"at":"2026-12-10T09:08:09.165Z","key":"round|T2|r2","event":"round","stage":"T2","round":2,"role":"revise","why":"the gate failed: run.stage-end (fail: is not in a checkpoint; each unit's result is committed before its stage ends (2.3))"}
 {"at":"2026-12-10T09:08:09.165Z","key":"ready|T2|r2|p0","event":"ready","stage":"T2","round":2,"part":0,"work":"several","role":"revise"}
+{"at":"2026-12-10T09:08:23.626Z","key":"started|T2|r2|p0|wf_f3ee6409-a84","event":"started","stage":"T2","round":2,"part":0,"work":"several","run":"wf_f3ee6409-a84"}
