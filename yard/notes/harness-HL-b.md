@@ -1,8 +1,9 @@
 # Harness HL-B: the second game's last shell asks, the cold read's plant, the play server's banner
 
-2026-12-10. Branch `yard-hl-b`, cut from the trunk at `add76bcef`, the trunk merged in at the end (`1695b46f1`, no
-conflict: it brought harness unit HK, the second game's balance read and run records, and nothing under this unit's
-paths). Running notes: `harness-HL-b.notes.md`. The harness names no game: every fix is the shell's, the readers' or
+2026-12-10. Branch `yard-hl-b`, cut from the trunk at `add76bcef`. The trunk was merged in twice, with no conflict:
+`1695b46f1` brought harness unit HK, the second game's balance read and run records; the second merge brought harness
+unit HJ (the bold routes and the fight checks), the second game's T2 sent back (its title is now "The King Below") and
+run records. Neither touched this unit's paths. Running notes: `harness-HL-b.notes.md`. The harness names no game: every fix is the shell's, the readers' or
 the play server's, for any game. Nothing under the live run, the live lanes, `yard/games/delve`, `yard/games/beast`,
 `yard/runs` or `yard/packages/client` was written.
 
@@ -61,14 +62,16 @@ reports rest (`__yard.idle()`), at 1024 by 768.
 
 | Step | Off | Light | Lively |
 |---|---|---|---|
-| A Strike (the hero steps out and walks home) | 251-267, then 252-258 | 718-733, then 1084-1100 | 727-734, then 1067-1084 |
-| The Strike that fells the Dummy (the other foe closes up) | 256, then 256 | 1121, then 1635 | 1121, then 1619 |
-| End turn | 805-824, then 803-824 | 2186-2686, the same | 2168-2668, the same |
+| A Strike (the hero steps out and walks home) | 251-267, then 252-259 | 718-733, then 1086-1098 | 727-734, then 1070-1082 |
+| The Strike that fells the Dummy (the other foe closes up) | 256, then 254 | 1121, then 1636 | 1121, then 1634 |
+| End turn, a foe stepping out to strike | 805-824, then 803-825 | 2186-2686, then 2201-2766 | 2168-2668, then 2200-2733 |
 
 Before, at light and lively the hero walked home 205 to 211 px after rest on every Strike. On the fell, the other foe
 walked 121 px after rest and its plate and intent showed 482 ms after it. After, at every level nothing moves after
-rest and no standing figure is bare at rest; at 1440 by 900 the Strike rests at 1194 ms and the fell at 1653 ms at
-light. A player who acts during the wait is not held: a press still ends the replay at once, as before.
+rest and no standing figure is bare at rest; at 1440 by 900 the Strike rests at 1180 ms and the fell at 1653 ms at
+light. The first End turn rests about 80 ms later: the foe that struck was still walking home (instrumented, its step
+out 56 px from home 70 ms before it came in). The last half pixel of a walk home is not waited for. A player who acts
+during the wait is not held: a press still ends the replay at once, as before.
 
 **What the screen checks now see.** The gate's frames are loaded saves with every cue landed, so they did not change.
 What reads rest is the input specs and the lookers' tools (`idle()`): at rest every figure stands in its place with its
@@ -127,8 +130,9 @@ which are not this builder's files: a line for the checker below. Until then `na
 words of its story lines, from the first, in the order the game said them. It leaves out every word that makes a
 sentence of them: articles, pronouns, the verbs that carry only tense or mood, prepositions, conjunctions. Each word
 comes once, two to a fragment, until six. It is laid just after the last story line it takes a word from, said by the
-game's first speaker or told. On the second game: "Buried sun. Night end. Dig back.", just after "Somebody buried the
-sun, and the night will not end until you dig it back up." On the stub: "Shell's proof. Scaffold's pack. Drawn hero."
+game's first speaker or told. On the second game's slice: "Buried sun. Night end. Dig back.", just after "Somebody
+buried the sun, and the night will not end until you dig it back up." On the stub: "Shell's proof. Scaffold's pack.
+Drawn hero."
 
 **Why a reader that passes it should not judge.** Every word in it is one the route has already shown, so no reader can
 fail it for a word it does not know. It is graded on the first question alone (`CalLine.on: "say"`): failing it only
@@ -179,11 +183,39 @@ No file under `packages/core`, `packages/content-noir`, `packages/sim`, `package
 `packages/client` differs from the trunk. The first game is drawn by its own client, which uses none of the shell's
 changes, and its play server lookup is unchanged for a folder that names no game.
 
-<!-- filled below once the runs end -->
+Shown by running it:
+
+- **Its text.** The full text digest (`notes/x4c-check-tools/text-shard.ts`, two shards) at this branch (after the
+  first trunk merge, `cdb03c66e`) and at the trunk it was merged from (`12e746944`, an archive in the scratchpad):
+  101 of 101 lines the same, none skipped. "run expert regular 1063010" played in both: "won act 3 day 12 actions
+  919". 722 s and 692 s.
+- **Its play.** The trace gate (`trace-shard.ts`, two shards) against the game's record: 101 played, 0 differ, 703 s.
+- **Its loop.** `pnpm game --game four-dollars --workers 2` at the last head: ok, 38 of 38 in 422 s (fast tests 4082,
+  22 skipped; harness 295; screen and readers 185; story 47; intake 69; briefs 74; the wiki's 360 pages; art 58, 12
+  skipped).
+- The second trunk merge changed `packages/core` and `packages/sim` by additions only (an optional `scales` on a
+  mechanic module, two job kinds and their exports); this branch's diff there is still empty.
 
 ## Runs at the head
 
-<!-- filled below once the runs end -->
+| Suite | Result |
+|---|---|
+| `pnpm typecheck` | 31 projects clean |
+| Play server (`tools/play-server/vitest.config.ts`) | 30 |
+| Shell (`packages/shell/vitest.config.ts`) | 49 files, 294 |
+| Screen checks and readers (`harness/checks/screen/test/vitest.config.ts`) | 185 |
+| Briefs and shapes | 74 |
+| `pnpm gfx --game stub` | green; facts 26 of 26 plants |
+| `pnpm gfx:input --game stub` | green, 30 specs (`tip-open` twice, `wide-card`, `names` at five sizes among them); resize sweep 8 screens, 3 plants |
+| `wide-card.spec` and `names.spec` on the bench | green |
+| `pnpm game --game four-dollars --workers 2` | ok, 38 of 38 |
+
+`pnpm game`'s art check failed once here on two tests that read the first game's accepted screens as LFS pointer
+files. The step reads them, so I pulled those three pictures and it passed. Nothing of this branch is under
+`tools/art` or `art-runs`.
+
+After the second merge, `test/no-game.test.ts` planted the second game's old title ("The Buried Sun"), which its
+manifest no longer holds. The plant now reads the title from the manifest (`219b47dc9`).
 
 ## For the checker
 

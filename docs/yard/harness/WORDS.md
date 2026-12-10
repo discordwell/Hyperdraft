@@ -184,8 +184,9 @@ the pool is asked.
   the verbs that carry only tense or mood, prepositions, conjunctions), each
   word once, two to a fragment. It is laid just after the last story line it
   takes a word from, said by the game's first speaker, or told. On the second
-  game it reads "Buried sun. Night end. Dig back.", after "Somebody buried the
-  sun, and the night will not end until you dig it back up." Every word in it
+  game's slice (2026-12-10) it read "Buried sun. Night end. Dig back.", after
+  "Somebody buried the sun, and the night will not end until you dig it back
+  up." Every word in it
   is one the route has already shown, so no reader can fail it for a word it
   does not know. It is graded on the first question alone: a reader passes it
   when it says a person would say it. That reader does not hear the clipped

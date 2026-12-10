@@ -65,3 +65,7 @@ Branch `yard-hl-b`, cut from the trunk at `add76bcef`. Owns `packages/shell` (sr
   turn rested 80 ms later than before for an ease tail nobody sees.
 - Report written: `harness-HL-b.md`. Running: the first game's full text digest at the head and at the trunk base (an
   archive in the scratchpad with this tree's node_modules linked), then the trace gate, two shards at a time.
+- Finish: text digest 101 of 101 the same (head 722 s, base 692 s); trace gate 101 played, 0 differ; `pnpm game
+  --game four-dollars --workers 2` ok 38 of 38 (once the art check's three accepted screens were pulled from LFS);
+  `pnpm gfx` and `pnpm gfx:input` on the stub green; second trunk merge (HJ, delve T2 back) clean; the shell's
+  no-game test now reads delve's title from its manifest. Report final.
