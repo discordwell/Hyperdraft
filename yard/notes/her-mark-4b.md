@@ -9,12 +9,14 @@ work by unit, joined the parts where they met (the marks screen asked of act2, w
 the loops and the plants found, re-recorded, and ran the loops, the story checks and the plants
 (`her-mark-4b.integrate.notes.md` has the log). The game id stays `four-dollars` in every path.
 
-At the head: Act 2 tells the new story from its seam to its boss (Section Four, Down Number Nine, the Last Rally on
-day 11, Mayor Hale at Sluice Gate Nine). `pnpm game` is red only on the guarded story-check readings the split
-foresaw; `pnpm gfx` only on 21 pictures in classes the trunk already had; `pnpm gfx:input` is green; the trace's 101
-items are recorded and its gate's check is identical; `pnpm game:soak` passes six of its eight steps; the trace gate's two files timed out on the one thread `--workers 2` gives them (the gate's own check passes on two), and one sweep of 22 failed at a load of 40 to 61, which the loop runs again alone (see The checks). The words tools pass and a second run changes
-nothing. Act 3 still tells the earlier story, so the 2-3 seam contradicts itself (Hale goes under, then is Act 3's boss)
-until Act 3's wave.
+At the head: Act 2 tells the new story from its seam to its boss (Section Four, Down Number Nine, the Last Rally on day
+11, Mayor Hale at Sluice Gate Nine). `pnpm game` is red only on the guarded story-check readings the split foresaw;
+`pnpm gfx` only on 21 pictures in classes the trunk already had; `pnpm gfx:input` is green; the trace's 101 items are
+recorded and its gate's check is identical; `pnpm game:soak` passes six of its eight steps and fails the other two on
+timeouts only, alone too, at a load of 13 to 61: the trace gate's two files on one thread (the gate's own check passes,
+identical, on two) and the damage census's whole run (it finishes in 1,374 s against its 1,200 s; see The checks). The
+words tools pass and a second run changes nothing. Act 3 still tells the earlier story, so the 2-3 seam contradicts
+itself (Hale goes under, then is Act 3's boss) until Act 3's wave.
 
 ## What landed, by unit
 
@@ -108,7 +110,7 @@ bubble. Regression: `client/test/encounter/line-tail.test.ts`.
 | The text digest's sample | 3 items (below) |
 | The wiki | 364 pages, 168 of 188 rules with an example (the new rule 188 has its no-example entry); manual 11,938 words of 12,000 |
 | `pnpm game --workers 2` | red on the guarded story check tests only: 37 of 38 steps, 262.6 s at load 15 to 34 (fast tests 4,159 passed, 22 skipped, 262.5 s on the one vitest worker the lock gave it). Not inside the 120 s budget, which the loop states for 4 workers at ordinary load. The first run was red on 5 steps; 3 were fixed (the test's type, the art tables, the LFS art) and the harness tests' "yard status" passed alone and in the second run |
-| `pnpm game:soak --workers 2` | machine (42), stage (52), lanes-run (24) and harness dry run (29) tests pass; the fire census (300 30 20) passes in 1,987.5 s, 0 problems, 0 stalemates; the slow tests pass, 19 files, 73 tests, 2,058.7 s (R2's soak property among them). The trace gate's step fails after 3,000.9 s: both files on their timeouts on one thread at a load of 30 to 52 (`trace.soak.test.ts` 600 s, `behaviour-digest.soak.test.ts` 2,400 s), as at 4a and for engine; run again alone, the gate's own check passes (above) and the loop runs the behaviour digest again alone (running at 12:45; engine's alone run passed in 2,064 s at a load of 4 to 15, and the digest compares two plays of the same items, so the marks, which move no play, cannot change it). The sweeps: 5 of 6 files, 21 of 22 tests pass in 2,446.4 s; the loop runs the failed one again alone after the digest |
+| `pnpm game:soak --workers 2` | 6 of 8 steps pass, 9,003 s at a load of 13 to 61 (other sessions' jobs): machine (42), stage (52), lanes-run (24) and harness dry run (29) tests; the fire census (300 30 20), 1,987.5 s, 0 problems, 0 stalemates; the slow tests, 19 files, 73 tests (R2's soak property among them). Red on timeouts only, each run again alone by the loop and timed out again (every failure a `TestTimeoutError`, no assertion): the trace gate's step, `trace.soak.test.ts` at 600 s and `behaviour-digest.soak.test.ts` at 2,400 s on one thread (the gate's own check, `trace.ts --workers 2`, is identical; engine's alone run of the digest passed in 2,064 s at a load of 4 to 15); the sweeps' step, 21 of 22 pass, and the damage census's whole run (T2 on dev 7) at 1,200 s (my own alone run finished it in 1,374 s: no stall; 4a measured 668 s) |
 | `pnpm gfx --workers 2` (port 4871, B-frozen-words3) | red on frames only: 367 frames, 772 pictures, 21 failing, each a base class (The pictures). Typecheck, the client's unit tests (`stage.test.ts` timed out at 33.7 s under load and passed alone in 2.3 s), build, facts (367 frames at 5 sizes, 1,835 pages, 0 mismatches, 22 of 22 plants) and drawn (21 of 21) pass. 971 s |
 | `pnpm gfx:input --workers 2` (port 4871) | green in 530 s: the resize sweep ok (14 screens, 3 of 3 plants caught; the scry panel's jump no longer stops it), the input specs 249 passed, 1 skipped (verify-b's Room 9 seat, the base's) |
 
@@ -336,3 +338,7 @@ For the maintainer:
   clear of the rail (the bubble's candidates lack one moved right of the rail with its tail kept to his face); and the
   case file's words, every open lead's speech on file (Act 1's 120 over 108, Act 2's 110 over 90 with four leads).
 - The 4 green plants named missing tests in C7, C5 (twice) and C6; all four are added (ee2e32a61).
+- The soak's budgets on `--workers 2`: `trace.soak.test.ts` (600 s) and `behaviour-digest.soak.test.ts` (2,400 s) time
+  out on one thread at this machine's load, as at 4a; the damage census's whole-run sweep took 1,374 s against its
+  1,200 s at a load of 15 to 60. A measure on a quiet machine would say whether Act 2's content lengthened T2's whole
+  run on dev 7 (4a: 668 s) or the load alone did.

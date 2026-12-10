@@ -96,3 +96,14 @@ Scratch: `/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-hm-scratch/acts-
 - 12:42 soak: the sweeps step failed (1 of 6 files, 1 of 22 tests, 2,446 s at load 40 to 61). The soak loop now runs
   each timed-out file again alone itself (loops/steps.ts), the behaviour digest first, so I stopped my own copy of that
   run (it doubled the work).
+- 12:51 the sweeps run alone one by one: content and lints (3), elite-take and spread (9), the behaviour digest's (6)
+  pass; the one left, `damage-census.test.ts` (T2's whole run on dev 7, 1,200 s), started alone.
+- Removed the scratch worktree `integrate/wt` (plants done). Report and log committed, 5a4432468.
+- 13:20 `damage-census.test.ts`'s sweeps alone (my run, load 15 to 60 from other sessions): 3 pass; "whole runs: a fight
+  row for every fight the fight log books, and the build the run ended with" ends in 1,374 s, over its 1,200 s timeout
+  (T2's whole run on dev 7 completes; no stall). 4a measured it at 668 to 674 s alone; engine's soak on the same plays
+  (07:43 to 09:10, load 9 to 26) passed every sweep. Read as load; the timeout is left as it is.
+- 14:00 `pnpm game:soak --workers 2`: 2 of 8 steps red in 9,003 s, on timeouts only, each run again alone by the loop
+  and timed out again: the trace gate's step (behaviour-digest.soak 2,400 s, trace.soak 600 s) and the sweeps' step
+  (damage-census whole run 1,200 s). Every failure a TestTimeoutError, no assertion. The other six steps pass.
+- Report and log brought to the soak's end; committed and pushed.
