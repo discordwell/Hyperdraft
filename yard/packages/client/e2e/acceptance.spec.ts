@@ -12,7 +12,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { actionKey, observe, parseSpendPayload, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { leadHooks, noir } from "@yard/content-noir";
 import { examplePlay } from "../src/shared/hooks/fixtures.ts";
 import { waitIdle } from "./drive.ts";
 import { hooks, watchErrors } from "./helpers.ts";
@@ -490,14 +490,14 @@ for (const size of [WIDE, NARROW]) {
           const card = page.locator(`[data-lead-id="${l.lead}"]`);
           return (
             (await card.locator(".lead-pic img").count()) >= 1 &&
-            (await card.locator("[data-hook]").count()) === 1 &&
+            (await card.locator("[data-hook]").count()) === (leadHooks[l.lead] === undefined ? 0 : 1) &&
             (await card.locator("[data-pays]").getAttribute("data-pays")) === l.reward &&
             (await card.locator("[data-lead-days]").count()) === 1 &&
             (await card.locator("button[data-action-key], button:disabled").count()) === Math.max(1, l.routes.length)
           );
         }),
       );
-      check(id, "Every lead shows its case's picture, its name, its hook, its days left, what it pays, and FOLLOW or one FOLLOW per route", whole.every(Boolean), `${whole.filter(Boolean).length} of ${o.screen.leads.length}`);
+      check(id, "Every lead shows its picture, its name, its bringer's line (none when its title says it), its days left, what it pays, and FOLLOW or one FOLLOW per route", whole.every(Boolean), `${whole.filter(Boolean).length} of ${o.screen.leads.length}`);
       const red = o.screen.leads.filter((l) => l.redPencil);
       check(id, "A lead with redPencil shows the ring and a relic", red.length === 0 ? "look" : (await Promise.all(red.map(async (l) => (await page.locator(`[data-lead-id="${l.lead}"] .pencil`).count()) === 1 && (await page.locator(`[data-lead-id="${l.lead}"] [data-pay-relic]`).count()) >= 1))).every(Boolean), `${red.length} red-pencil leads`);
       const counts = await page.locator("[data-region=deck-strip] [data-count]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-count"), (e.getAttribute("aria-label") ?? "").split(" ").pop()])));

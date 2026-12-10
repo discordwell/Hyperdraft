@@ -8943,8 +8943,8 @@
   },
   {
    "key": "yard/packages/client/src/shared/theme/symbols.ts:566",
-   "text": "What you have learned, and the open leads in full.",
-   "words": 10,
+   "text": "What you have learned, and the open leads.",
+   "words": 8,
    "kind": "tooltip",
    "screen": "a symbol's tooltip",
    "who": null,
@@ -9471,8 +9471,8 @@
   },
   {
    "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
-   "text": "What you have learned, and the open leads in full.",
-   "words": 10,
+   "text": "What you have learned, and the open leads.",
+   "words": 8,
    "kind": "tooltip",
    "screen": "the run bar, on every screen of a run",
    "who": null,
@@ -23234,7 +23234,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:204",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:207",
    "text": "NOTEBOOK",
    "words": 1,
    "kind": "tooltip",
@@ -23246,7 +23246,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:205",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
    "text": "Nothing written yet.",
    "words": 3,
    "kind": "notice",
@@ -23258,7 +23258,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:211",
    "text": "ACT {d.act} · DAY {d.day}",
    "words": 4,
    "kind": "notice",
@@ -23270,7 +23270,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:237",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:240",
    "text": "D X K C L",
    "words": 5,
    "kind": "notice",
@@ -23282,7 +23282,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:240",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:243",
    "text": "R S F",
    "words": 3,
    "kind": "notice",
@@ -23294,7 +23294,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:247",
+   "key": "yard/packages/client/src/run/drawers/Drawers.tsx:250",
    "text": "KEYS",
    "words": 1,
    "kind": "tooltip",

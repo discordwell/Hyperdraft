@@ -4945,9 +4945,9 @@
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:566",
-  "old": "What Augie has learned, and the open leads in full.",
-  "new": "What you have learned, and the open leads in full.",
-  "why": "the game's own words speak to you, not of Augie (rule 7)"
+  "old": "What you have learned, and the open leads in full.",
+  "new": "What you have learned, and the open leads.",
+  "why": "the game's own words speak to you, not of Augie (rule 7). BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds"
  },
  {
   "key": "yard/packages/client/src/shared/theme/symbols.ts:572",
@@ -5203,9 +5203,9 @@
  },
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:164:3",
-  "old": "What Augie has learned, and the open leads in full.",
-  "new": "What you have learned, and the open leads in full.",
-  "why": "cold read r2 would not miss it here but would under symbols.ts:557, the same line; it stands: the one line that says what the Casebook holds before a player opens it"
+  "old": "What you have learned, and the open leads in full.",
+  "new": "What you have learned, and the open leads.",
+  "why": "the one line that says what the Casebook holds before a player opens it. BUILD-WORDS W5 (2026-12-09): the Casebook shows each open lead's card line, never a longer one, so «in full» no longer holds"
  },
  {
   "key": "yard/packages/client/src/shared/ui/RunBar.tsx:165",
@@ -5682,37 +5682,37 @@
   "why": "passes: names the control plainly for a screen reader; nobody sees it"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:204",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:207",
   "old": "NOTEBOOK",
   "new": "NOTEBOOK",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:205",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
   "old": "Nothing written yet.",
   "new": "Nothing written yet.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:208",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:211",
   "old": "ACT {d.act} · DAY {d.day}",
   "new": "ACT {d.act} · DAY {d.day}",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:237",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:240",
   "old": "D X K C L",
   "new": "D X K C L",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:240",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:243",
   "old": "R S F",
   "new": "R S F",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:247",
+  "key": "yard/packages/client/src/run/drawers/Drawers.tsx:250",
   "old": "KEYS",
   "new": "KEYS",
   "why": "passes: plain, exact and to you, under the pointer only, where the player asked (rule 7)"

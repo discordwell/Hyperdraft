@@ -137,7 +137,7 @@ export const HUB_CSS = `
 .close-card .words { flex: 0 1 auto; min-width: 0; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); padding: 18px 22px; }
 .close-card .how { font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.45; margin: 0; }
 .close-card .rule { border: 0; border-top: 2px solid var(--ink); margin: 12px 0; opacity: 0.6; }
-.close-card .drop { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
+.close-card .drop { display: block; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--spot); overflow: hidden; flex: none; animation: drop-in 0.35s ease-out 1; }
 @keyframes drop-in { 0% { transform: translateY(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .walk-casing { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, transparent); stroke-width: 10; stroke-linecap: round; }
 .walk-line { fill: none; stroke: var(--paper); stroke-width: 5; stroke-dasharray: 2 11; stroke-linecap: round; }

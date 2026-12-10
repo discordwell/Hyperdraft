@@ -213,8 +213,10 @@ export function CityMap(props: { readonly frame: Frame }) {
     });
   });
   const open = openLead === null ? null : (board.leads.find((l) => l.lead === openLead.lead) ?? null);
-  const cardW = 250;
-  const cardH = 410;
+  // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
+  // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
+  const cardW = 264;
+  const cardH = 456;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}

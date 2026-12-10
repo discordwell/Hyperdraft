@@ -16,8 +16,8 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 285 / 1597 | 34 / 395 | 319 / 1992 | 93 | 0 |
 | [act3](act3.keys.json) | 292 / 1833 | 44 / 450 | 336 / 2283 | 97 | 0 |
 | [seams](seams.keys.json) | 115 / 1491 | 7 / 115 | 122 / 1606 | 51 | 14 |
-| [chrome](chrome.keys.json) | 1235 / 5701 | 0 / 0 | 1235 / 5701 | 157 | 108 |
-| **All five** | **2383 / 13991** | **97 / 1165** | **2480 / 15156** | **510** | **234** |
+| [chrome](chrome.keys.json) | 1235 / 5697 | 0 / 0 | 1235 / 5697 | 157 | 108 |
+| **All five** | **2383 / 13987** | **97 / 1165** | **2480 / 15152** | **510** | **234** |
 | Rules and glossary, in none | | | 732 / 10668 | | |
 
 ## How a row is placed
@@ -399,7 +399,7 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 12 | 311–314 | The Ashworth House | 1 | 0 | 5 |
 | Act 3, not on the walk |  | not on the walk | 0 | 2 | 8 |
 | After the run | 319 | the summary of a won run | 3 | 11 | 41 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 1009 | 5021 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 1009 | 5017 |
 
 Not met on the walk, by what each row is part of (1078 rows):
 
@@ -464,8 +464,8 @@ Not met on the walk, by what each row is part of (1078 rows):
 | client/src/run/hub/dayoff.tsx | Anywhere, not on the walk | 26 | 106 |
 | client/src/run/parts.tsx | Anywhere, not on the walk | 2 | 11 |
 | client/src/run/set-words.ts | Anywhere, not on the walk | 4 | 13 |
-| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 219 | 889 |
-| client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 18 | 65 |
+| client/src/shared/theme/symbols.ts | Anywhere, not on the walk | 219 | 887 |
+| client/src/shared/ui/RunBar.tsx | Anywhere, not on the walk | 18 | 63 |
 | client/src/shared/ui/card/Card.tsx | Anywhere, not on the walk | 7 | 45 |
 | client/src/shared/ui/card/keywords.ts | Anywhere, not on the walk | 4 | 4 |
 | client/src/shared/ui/card/rarity.tsx | Anywhere, not on the walk | 4 | 17 |

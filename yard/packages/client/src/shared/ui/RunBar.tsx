@@ -161,7 +161,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
       </button>
       <span style={{ flex: 1 }} />
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
-      <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads in full." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />
+      <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "Everything that happened, day by day." }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <button type="button" style={bar} onClick={() => store.openDrawer("settings")} aria-label="Menu">
         ≡

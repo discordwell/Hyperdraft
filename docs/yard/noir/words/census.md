@@ -12,7 +12,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 |---|---|---|---|
 | page | 1 / 2 |  |  |
 | new-run screen | 1 / 23 |  |  |
-| tooltip | 513 / 2691 | 6 / 66 |  |
+| tooltip | 513 / 2687 | 6 / 66 |  |
 | heading | 9 / 18 |  |  |
 | notice | 123 / 951 |  |  |
 | screen reader | 33 / 83 |  |  |
@@ -49,7 +49,7 @@ Where the rows come from: the game's own tables, walked (the content's cases, le
 | map | 16 / 53 |  |  |
 | wiki | 38 / 821 |  |  |
 | glossary |  |  | 164 / 1524 |
-| **All** | **2383 / 13991** | **99 / 1172** | **730 / 10661** |
+| **All** | **2383 / 13987** | **99 / 1172** | **730 / 10661** |
 
 The story's own words, built (the black line, the intro, act cards, calls, case openings and lines, closes, passages, captions, days off, the walk, the ending, Room 9): **340 strings, 4974 words.** Planned and not built: **99 strings, 1172 words.**
 

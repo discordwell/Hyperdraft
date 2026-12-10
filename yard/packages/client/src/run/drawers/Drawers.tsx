@@ -173,16 +173,19 @@ function Log() {
  * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
  * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
  */
-/** An open lead in the Casebook: its title and its card's one speech. */
+/** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
 function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
   const words = useCardWords(props.lead.lead, props.act);
   return (
     <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
       <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
       {words.says.length > 0 && (
-        <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-          {words.says.join(" ")}
-        </p>
+        <div className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+          {words.corner !== null && <SpeakerFace speaker={words.corner} act={props.act} className="face notebook-face" />}
+          <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+            {words.says.join(" ")}
+          </p>
+        </div>
       )}
     </div>
   );
