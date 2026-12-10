@@ -61,6 +61,12 @@ export type Plan = {
 export type Check = {
   readonly id: CheckId; // "bold.spike-proved"
   readonly rows: readonly RowId[]; // the ledger rows it holds
+  /**
+   * It holds every row of a game's own (scope `game:<id>`) whose holder names it: the registry adds them to `rows`. A
+   * check for any game cannot list one game's rows (the harness names no game), and a row a game's note binds to it
+   * (`yard note --bind`) would otherwise wait on a check nobody may write (the third game's T1, 2026-12-10).
+   */
+  readonly gameRows?: boolean;
   readonly level: CheckLevel;
   /** advisory: a census, a list and nothing else (3.2). */
   readonly cls: CheckClass;

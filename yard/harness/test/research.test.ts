@@ -1,0 +1,175 @@
+// The research checks (asks T1-tools and T1-entries-check, 2026-12-10): T1's gate over a game's research folder, and
+// the game's words held to its list of what belongs to one work and to its entries file. On the fixture research
+// folder (plants/research/fixture) and the stub game's words: no test here reads a live game. The tools' own tests,
+// yard/tools/research/test_tools.py, run here too, so `pnpm game` runs them.
+
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { loadRegistry } from "../checks/registry.ts";
+import entries from "../checks/research/entries.check.ts";
+import entriesList from "../checks/research/entries-list.check.ts";
+import names from "../checks/research/names.check.ts";
+import namesList from "../checks/research/names-list.check.ts";
+import { FIXTURE, type ResearchCtx, gameWords } from "../checks/research/run.ts";
+import tags from "../checks/research/tags.check.ts";
+import type { Ctx, Game, Plant } from "../checks/types.ts";
+import type { LedgerRow } from "../ledger/schema.ts";
+import listedName from "../plants/research/listed-name.plant.ts";
+import shortReferences from "../plants/research/short-references.plant.ts";
+import unknownEntry from "../plants/research/unknown-entry.plant.ts";
+import unresolvedCitation from "../plants/research/unresolved-citation.plant.ts";
+import unsettledEntry from "../plants/research/unsettled-entry.plant.ts";
+import untaggedClaim from "../plants/research/untagged-claim.plant.ts";
+
+const YARD = resolve(import.meta.dirname, "..", "..");
+const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "x", contentHash: "x", commit: "x", load: 0 };
+const NO_GAME = {} as Game;
+/** The stub game: a fixed game with no documents, so a plant starts from the fixture research folder. */
+const base: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root: YARD, stamp, workers: 1, plant: null };
+const withResearch = (research: NonNullable<ResearchCtx["research"]>): ResearchCtx => ({ ...base, research });
+
+const made: string[] = [];
+afterAll(() => {
+  for (const d of made) rmSync(d, { recursive: true, force: true });
+});
+/** A copy of the fixture research folder, to change. */
+function fixtureCopy(): string {
+  const dir = join(mkdtempSync(join(tmpdir(), "yard-research-test-")), "research");
+  made.push(resolve(dir, ".."));
+  cpSync(FIXTURE, dir, { recursive: true });
+  return dir;
+}
+const planted = async (p: Plant) => {
+  const { ctx } = await p.make(NO_GAME, base);
+  const dir = (ctx as ResearchCtx).research?.dir;
+  if (dir !== undefined && dir !== FIXTURE) made.push(resolve(dir, ".."));
+  return ctx;
+};
+
+describe("research.tags, T1's gate", () => {
+  it("passes a research folder whose every claim is tagged and whose 40 references are measured", async () => {
+    const v = await tags.run(NO_GAME, withResearch({ dir: FIXTURE }));
+    expect(v.faults ?? []).toEqual([]);
+    expect(v.state).toBe("pass");
+    expect(v.evidence).toBe("3 files (research.md and the readers its table names): 6 blocks, 3 citations, nothing listed; 40 references measured (40 pictures, 0 failed), against 40");
+  });
+
+  it("fails each of its plants: an untagged claim, an unresolved citation, 39 references", async () => {
+    for (const [p, code] of [
+      [untaggedClaim, "research.untagged"],
+      [unresolvedCitation, "research.unresolved"],
+      [shortReferences, "research.references-short"],
+    ] as const) {
+      const v = await tags.run(NO_GAME, await planted(p));
+      expect(v.state, p.id).toBe("fail");
+      expect(v.faults?.map((f) => f.code), p.id).toEqual([code]);
+    }
+    const short = await tags.run(NO_GAME, await planted(shortReferences));
+    expect(short.faults![0]!.message).toBe("39 references measured; the research stage measures 40 (the limit research.references)");
+  });
+
+  it("fails a claim after a block's last tag, an address, a reader file research.md names that is not there, and no research.md", async () => {
+    const dir = fixtureCopy();
+    const genre = join(dir, "genre.md");
+    writeFileSync(genre, readFileSync(genre, "utf8").replace("with a throw [read R1].", "with a throw [read R1]. So do most others.").replace("| English Wikipedia |", "| en.wikipedia.org |"));
+    writeFileSync(join(dir, "research.md"), readFileSync(join(dir, "research.md"), "utf8").replace("| belongs |", "| comedy | `comedy.md` | Comedy |\n| belongs |"));
+    const v = await tags.run(NO_GAME, withResearch({ dir }));
+    expect(v.faults?.map((f) => `${f.code} ${f.message}`)).toEqual([
+      "research.untagged-tail untagged tail: So do most others.",
+      "research.address address: en.wikipedia.org",
+      "research.missing missing: a reader file research.md names",
+    ]);
+    rmSync(join(dir, "research.md"));
+    expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.no-research"]);
+  });
+
+  it("fails a picture its source list names that was not measured, and a folder with no measured references", async () => {
+    const dir = fixtureCopy();
+    const file = join(dir, "references", "references.json");
+    const m = JSON.parse(readFileSync(file, "utf8")) as { failed: unknown[] };
+    writeFileSync(file, JSON.stringify({ ...m, failed: [{ ref: "fixture-41", source: "File:Gone.jpg", error: "404" }] }));
+    expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.picture-failed"]);
+    rmSync(file);
+    expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.no-references"]);
+  });
+});
+
+describe("the names and entries checks, over a game's words", () => {
+  it("read the stub's bible, pack and client words, its string literals and JSX text and never a comment", async () => {
+    const { items, places } = await gameWords(base);
+    expect(places).toEqual(["yard/harness/scaffold/content", "yard/harness/scaffold/client"]);
+    expect(items.length).toBeGreaterThan(20);
+    expect(items.every((i) => /^yard\/harness\/scaffold\/(content|client)\/[^:]+:\d+$/.test(i.where))).toBe(true);
+    // The pack's head comment is the code's: no run of words holds it.
+    const comment = readFileSync(join(YARD, "harness/scaffold/content/index.ts"), "utf8").split("\n")[0]!.replace(/^\/\/\s*/, "").slice(0, 40);
+    expect(comment.length).toBeGreaterThan(20);
+    expect(items.some((i) => i.text.includes(comment))).toBe(false);
+  });
+
+  it("pass the stub's own words against the fixture's list and entries file", async () => {
+    for (const c of [names, namesList, entries, entriesList]) {
+      const v = await c.run(NO_GAME, withResearch({ dir: FIXTURE }));
+      expect(v.state, c.id).toBe("pass");
+      expect(v.entries ?? [], c.id).toEqual([]);
+      expect(v.examined, c.id).toBeGreaterThan(20);
+    }
+  });
+
+  it("list a name on the list with its use instead before the integration, fail it there, and pass the hero's own word", async () => {
+    const ctx = await planted(listedName);
+    const list = await namesList.run(NO_GAME, ctx);
+    expect(list.state).toBe("pass");
+    expect(list.entries).toEqual([{ path: "yard/games/planted/bible/story.ts:4: Wurm Games (a company (Wurm Inc), capture-2); use instead: the hero's own show" }]);
+    const gate = await names.run(NO_GAME, ctx);
+    expect(gate.state).toBe("fail");
+    expect(gate.faults?.map((f) => [f.code, f.path, f.message])).toEqual([["research.name-on-the-list", "yard/games/planted/bible/story.ts:4", "Wurm Games (a company (Wurm Inc), capture-2); use instead: the hero's own show"]]);
+  });
+
+  it("list an unsettled entry and an entry the file lacks, fail both at the integration, and pass a usable one", async () => {
+    for (const [p, said] of [
+      [unsettledEntry, "yard/games/planted/bible/story.ts:7: XQ-173: unsettled: [read: the record] one picture of unknown licence"],
+      [unknownEntry, "yard/games/planted/bible/story.ts:9: XQ-5000: not in the entries file"],
+    ] as const) {
+      const ctx = await planted(p);
+      expect((await entriesList.run(NO_GAME, ctx)).entries?.map((e) => e.path), p.id).toEqual([said]);
+      const gate = await entries.run(NO_GAME, ctx);
+      expect(gate.state, p.id).toBe("fail");
+      expect(gate.faults?.map((f) => `${f.path}: ${f.message}`), p.id).toEqual([said]);
+    }
+  });
+
+  it("ask nothing of a game that keeps no list and no entries file", async () => {
+    const dir = fixtureCopy();
+    rmSync(join(dir, "belongs"), { recursive: true });
+    rmSync(join(dir, "entries"), { recursive: true });
+    const words = [{ where: "x:1", text: "Wurm Games and XQ-5000" }];
+    for (const c of [names, entries]) {
+      const v = await c.run(NO_GAME, withResearch({ dir, words }));
+      expect([v.state, v.examined], c.id).toEqual(["pass", 0]);
+      expect(v.evidence, c.id).toMatch(/keeps no/);
+    }
+  });
+});
+
+describe("a check that holds a game's rows", () => {
+  const row = (id: string, holder: LedgerRow["holder"], scope: LedgerRow["scope"] = "game:orbit"): LedgerRow => ({ id, date: "2026-12-10", quote: "", rule: "A rule of one sentence for a test.", mark: "instruction", binding: "kept", scope, holder, proposed: [] });
+
+  it("takes every row of a game's own that names it as holder, and no every-game row or another check's", async () => {
+    const rows = [row("LN1-a", { kind: "check", id: "research.names" }), row("LN1-b", { kind: "check", id: "research.entries" }), row("P1", { kind: "check", id: "research.names" }, "every-game")];
+    const r = await loadRegistry({ dir: resolve(YARD, "harness"), rows, targets: {} });
+    expect(r.checks.get("research.names")?.rows).toEqual(["LN1-a"]);
+    expect(r.checks.get("research.entries")?.rows).toEqual(["LN1-b"]);
+    expect(r.checks.get("research.tags")).toBeUndefined(); // its own rows, L80 and L32, are not in this toy ledger
+  });
+});
+
+describe("the research tools' own tests", () => {
+  it("pass (yard/tools/research/test_tools.py)", () => {
+    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-B", join(YARD, "tools", "research", "test_tools.py")], { encoding: "utf8" });
+    expect(r.status, r.stderr.split("\n").slice(-30).join("\n")).toBe(0);
+    expect(r.stderr).toMatch(/Ran \d+ tests/);
+  });
+});
