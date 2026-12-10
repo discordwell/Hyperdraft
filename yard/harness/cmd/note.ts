@@ -33,9 +33,10 @@ import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
 import { readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
-import { appendLateNote, lateNotesFile, noteStates, placeLateNote } from "../brief/late-notes.ts";
+import { appendLateNote, lateNotesFile, nextId, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY } from "../intake/carry.ts";
-import { bindRow } from "../intake/apply.ts";
+import { bindRow, holderRefusal } from "../intake/apply.ts";
+import { bindingOf } from "../intake/rules.ts";
 
 export const about = '--game <id> "<row>" | --place <id>=<where> | --list | apply: a late note for every running stage; apply is intake';
 
@@ -125,9 +126,20 @@ export async function main(argv: readonly string[]): Promise<number> {
       console.error("yard note: --held binds a row, which needs its --mark");
       return 2;
     }
-    if (values.held !== undefined) parseHeld(values.held); // a holder that does not read is refused before the note is written
     if (values.by !== "owner" && values.by !== "maintainer") return usage();
     if (values.binding !== undefined && values.binding !== "kept" && values.binding !== "loose") return usage();
+    // A holder that does not read, or that the ledger would not take, is refused before the note is written: a note
+    // written and then refused reached running stages with no row, and the corrected command wrote it again.
+    if (values.held !== undefined && mark !== undefined) {
+      const holder = parseHeld(values.held);
+      const id = values.id ?? nextId(readLateNotes(dir));
+      const { registry } = await openHarness(harness);
+      const refused = holderRefusal({ id, date: at.slice(0, 10), quote: values.quote ?? "", rule, mark, binding: bindingOf(mark), scope: `game:${game}`, holder, proposed: [] }, registry);
+      if (refused !== null) {
+        console.error(`yard note: ${refused}; nothing was written`);
+        return 2;
+      }
+    }
     const row = appendLateNote(dir, game, {
       ...(values.id ? { id: values.id } : {}),
       at,

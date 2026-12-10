@@ -136,4 +136,33 @@ describe("`yard note`", () => {
     const part = await call([...common, "--bind", "LN90-door", "--held", "judge:the referee", "A cage's door opens from outside only."]);
     expect([part.code, part.out]).toEqual([0, "LN90-door written to the ledger: instruction, kept, game:probe; held by a judge, no check: the referee"]);
   });
+
+  // The HL check (2026-12-10): a note whose holder read but which the ledger refused (a check not registered, a gate on
+  // a loose row, a game's stage as the unit a check waits on) was appended to late-notes.md first, then refused with
+  // exit 2. Running stages read a note with no row, and the corrected command appended the same note again.
+  it("refuses a note whose holder the ledger would not take before it writes the note, so the corrected command writes it once", async () => {
+    const { f, p } = run();
+    const common = ["--game", "probe", "--runs", f.runs, "--ledger", p.ledger, "--carry-file", p.carry, "--by", "maintainer", "--now", hoursLater(5)];
+    const ledger = readFileSync(p.ledger, "utf8");
+    const journal = readJournal(f.dir).length;
+    const rule = "Every cage has a door the hero can open.";
+    for (const [mark, held, said] of [
+      ["instruction", "check:research.nothing", /no check research\.nothing is registered/],
+      ["instruction", "pending:T3 | then:check:advisory:content.door-census", /a stage of a game writes no check: LN91 cannot wait on T3/],
+      ["guideline", "check:research.names", /LN91 is loose, and research\.names is a gate/],
+    ] as const) {
+      const r = await call([...common, "--mark", mark, "--held", held, rule]);
+      expect(r.code).toBe(2);
+      expect(r.out).toMatch(said);
+      expect(r.out).toMatch(/nothing was written$/);
+      expect(r.out).not.toContain("appended");
+    }
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90"]);
+    expect(readJournal(f.dir).length).toBe(journal);
+    expect(readFileSync(p.ledger, "utf8")).toBe(ledger);
+    const fixed = await call([...common, "--mark", "instruction", "--held", "pending:harness | then:check:advisory:content.door-census", rule]);
+    expect(fixed.code).toBe(0);
+    expect(readLateNotes(f.dir).map((n) => n.id)).toEqual(["LN90", "LN91"]);
+    expect(rows(p.ledger).find((r) => r.id === "LN91")?.holder).toMatchObject({ kind: "pending", unit: "harness" });
+  });
 });

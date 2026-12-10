@@ -257,6 +257,26 @@ export type BindOut = { readonly row: LedgerRow; readonly before: LedgerRow | nu
 const noteOf = (id: string): readonly string[] => [id, ...[...id.matchAll(/-/g)].map((m) => id.slice(0, m.index)).reverse()];
 
 /**
+ * Why the ledger would not take a row with its holder, or null: what DESIGN 1.5 forbids, a check that is not registered
+ * or holds no game's rows, a gate on a loose row, a game's stage as the unit a check waits on. `yard note` asks it before
+ * it writes a note, so a refused note is never half written.
+ */
+export function holderRefusal(row: LedgerRow, registry: Registry): string | null {
+  const wrong = forbidden(row);
+  if (wrong.length > 0) return `${row.id}: ${wrong.join("; ")}`;
+  const held = row.holder;
+  if (held.kind === "check") {
+    const c = registry.checks.get(held.id);
+    if (c === undefined) return `no check ${held.id} is registered (${[...registry.checks.keys()].filter((k) => k.split(".")[0] === held.id.split(".")[0]).join(", ") || "none of its group"})`;
+    if (c.gameRows !== true && !c.rows.includes(row.id)) return `check ${c.id} holds no game's rows (Check.gameRows) and does not name ${row.id}`;
+    if (c.cls === "gate" && row.binding === "loose") return `${row.id} is loose, and ${c.id} is a gate: a loose row never gets a gate (DESIGN 1.5)`;
+  }
+  if (held.kind === "pending" && held.unit !== HARNESS_UNIT && STAGES.some((s) => s.id === held.unit) && parseThen(held.then).kind === "check")
+    return `a stage of a game writes no check: ${row.id} cannot wait on ${held.unit} for one; write pending:harness, or a holder that exists`;
+  return null;
+}
+
+/**
  * Writes a late note's row in the ledger, or rebinds a row that is there: its holder, and its mark and rule where given.
  * Refused, with nothing written: a row whose note is not in the run's late notes, a holder the ledger would not read
  * (1.5's table: a loose row never gets a gate, an example no check), and a check that is not registered or holds no
@@ -286,20 +306,10 @@ export function bindRow(input: BindInput, p: Places, registry: Registry): BindOu
     holder: input.held,
     proposed: before?.proposed ?? [],
   };
-  const wrong = forbidden(row);
-  if (wrong.length > 0) throw new Error(`${input.id}: ${wrong.join("; ")}`);
   const next = i < 0 ? [...raw, row] : raw.map((r, k) => (k === i ? (row as unknown as Record<string, unknown>) : r));
   const parsed = parseRows(next);
-  if (parsed.faults.length > 0) throw new Error(`${input.id} does not read: ${parsed.faults.join("; ")}`);
-  const held = input.held;
-  if (held.kind === "check") {
-    const c = registry.checks.get(held.id);
-    if (c === undefined) throw new Error(`no check ${held.id} is registered (${[...registry.checks.keys()].filter((k) => k.split(".")[0] === held.id.split(".")[0]).join(", ") || "none of its group"})`);
-    if (c.gameRows !== true && !c.rows.includes(input.id)) throw new Error(`check ${c.id} holds no game's rows (Check.gameRows) and does not name ${input.id}`);
-    if (c.cls === "gate" && row.binding === "loose") throw new Error(`${input.id} is loose, and ${c.id} is a gate: a loose row never gets a gate (DESIGN 1.5)`);
-  }
-  if (held.kind === "pending" && held.unit !== HARNESS_UNIT && STAGES.some((s) => s.id === held.unit) && parseThen(held.then).kind === "check")
-    throw new Error(`a stage of a game writes no check: ${input.id} cannot wait on ${held.unit} for one; write pending:harness, or a holder that exists`);
+  const refused = holderRefusal(row, registry) ?? (parsed.faults.length > 0 ? `${input.id} does not read: ${parsed.faults.join("; ")}` : null);
+  if (refused !== null) throw new Error(refused);
   const same = before !== null && JSON.stringify(before) === JSON.stringify(row);
   let carry: readonly string[] | "every" | null = null;
   if (row.holder.kind === "brief") {
