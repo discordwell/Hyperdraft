@@ -20,6 +20,7 @@ import type { PolicyTable } from "./policy.ts";
 import { RUN_TABLE, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
+import { RandomRoute } from "./route-gain.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
@@ -47,6 +48,8 @@ export type BotSpec = {
   readonly policy?: string;
   /** P4's lookahead numbers. */
   readonly lookahead?: Partial<LookaheadParams>;
+  /** On a map, goes on along a path at random (route-gain.ts `RandomRoute`), everything else as the bot would. */
+  readonly route?: { readonly salt: number };
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -98,6 +101,10 @@ export function botOptions(spec: BotSpec): BotOptions {
 }
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
+  if (spec.route !== undefined) {
+    const { route, ...own } = spec;
+    return new RandomRoute(makeBot(game, own), route.salt);
+  }
   const o = botOptions(spec);
   switch (spec.bot) {
     case "random":

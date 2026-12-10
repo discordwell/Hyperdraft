@@ -379,7 +379,7 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
 export function mapLines(m: MapView): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
-  const lines = [`Map (${m.rows + 1} rows, the last fight on the last; ${here}${next}):`];
+  const lines = [`Map (${m.rows + 1} rows; the last fight is row ${m.rows + 1}; ${here}${next}):`];
   for (let r = 0; r <= m.rows; r++) {
     const row = m.stops.filter((s) => s.row === r).sort((a, b) => a.col - b.col);
     const stops = row.map((s) => {
