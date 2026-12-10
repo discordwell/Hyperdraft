@@ -62,3 +62,11 @@ yard/packages/core, yard/packages/protocol.
   "Act 1, day 1 (regular). HP 60/60" and "Scaffold Dummy 1: HP 30/30" before; "Health 60/60" and "Scaffold Dummy:
   health 30/30" after. Shell suite 47 files 281; loops/player.test.ts and delve's noise test (the scaffold's other
   users) 42 of 42.
+- item 7b (the wrapper fan as a live facts plant): gfx/plants.ts lays the fan on a game's own frame (each card in
+  reach but the first in a wrapper reaching 0.6 of a card over the one before, every card held where it was drawn) and
+  reads it as the facts step does; a card that reads null (its lift took it away over a plain ground) fails too, or the
+  plant passes the old rule on the stub (the cards read null, not 0). gfx/input/fan.spec.ts lays it on the game served
+  on every gfx:input (stub and bench green; with cover.ts's old rule red: "4 wrappers laid; 1 of 5 cards read at least
+  0.9 shown (1, , , , )"). The facts step's registration (loops/facts.ts, not mine; 12 lines in scratch
+  facts-fan.patch, tried and put back): with it the stub's facts step shows 26 of 26 plants in 63 s, and with the old
+  rule "plant cards in reach in overlapping wrappers NOT SHOWN" at 1440 and 1024, facts FAILED.
