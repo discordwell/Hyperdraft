@@ -66,3 +66,18 @@ Progress log. Scratch: yard-ho-scratch/b/ (outside every checkout).
   hues and band); the first game's accepted 39.1% to 45.4% (3 of 3 pass at 39.1%).
 - Red without the floor's fault line: 2 tests fail (the rule, the plant); green with it. screens.test.ts skips the
   first game's own screens when only LFS pointers are on disk (2 tests failed in this checkout before for that).
+
+## Item 6: a defeat that stays on the stage (done)
+- packages/shell/src/game.ts: DefeatLook `stays`; StageFigure.kind `down` (a figure out of the fight that stays where it
+  went down in its defeat pose).
+- stage/director.ts: defeat() with `stays`: falls into its defeat pose (crumples in its hit pose with none), at
+  reduced, light and lively alike, sets kind down, sets no leaveAt, plays no ink, drain, split or fade; a `down`
+  figure placed with no rig (a save mid-fight) lies down from the first frame (lieDown); it never flinches; goingMs
+  holds a cut only until it lies still (staysMs). The probe lists it (it stays a rig), so the resize sweep and what
+  else reads `__yard.stage()` counts it. fallback.tsx draws a down figure in its defeat pose.
+- Fixture: packages/shell/test/stage/fixture.ts sceneOf `stays`, stage-harness mount `stays`;
+  test/stage/stays-down.test.ts (8: three motion levels x a figure with and without a defeat pose; first frame; cut).
+  Red without lieDown and the going branch: 2 fail; the motion cases pass on the base's runtime too, since an unknown
+  look fell through the base's switch and a figure the scene names again is kept (the base had no such look or kind to
+  declare: a type error).
+- The template (harness/scaffold/client/art.tsx) says how a game declares it.
