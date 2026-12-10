@@ -58,3 +58,10 @@ Branch `yard-hl-b`, cut from the trunk at `add76bcef`. Owns `packages/shell` (sr
     buried the sun, and the night won't end until you dig it back up."; opus: nothing, the subtitle says it.
   - stub (34 calls): seated opus, codex, sonnet, none replaced; each failed "Shell's proof. Scaffold's pack. Drawn
     hero." as "nobody says it this way", meaning lost or partly ("shell" and "scaffold" unexplained).
+- Merged origin/yard-trunk (`1695b46f1`): HK, delve's balance read, run records; nothing under this unit's paths.
+  `pnpm typecheck` 31 clean; play server 30, shell 294, screen and readers 181; `pnpm gfx --game stub` green;
+  `pnpm gfx:input --game stub` green, 30 specs (the four new among them), resize sweep 8 screens and 3 plants.
+- A walk home's last half pixel no longer holds rest (`placed` reads the lunge within 0.5 px): the stub's first End
+  turn rested 80 ms later than before for an ease tail nobody sees.
+- Report written: `harness-HL-b.md`. Running: the first game's full text digest at the head and at the trunk base (an
+  archive in the scratchpad with this tree's node_modules linked), then the trace gate, two shards at a time.
