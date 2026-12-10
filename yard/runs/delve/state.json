@@ -195,7 +195,7 @@
       }
     },
     "T4": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "following",
@@ -203,9 +203,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-10T06:15:08.416Z",
+      "run": "wf_97f2d026-605",
+      "started": "2026-12-10T17:03:19.709Z",
+      "progress": "2026-12-10T17:03:19.709Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
