@@ -150,6 +150,14 @@ export const MOMENT_TAG = "moment";
 /** `motion:<off|light|lively>`: the motion level a frame is drawn at (stage/level.ts), for this frame alone. */
 export const MOTION_TAG = "motion";
 
+/**
+ * `names:on`: the frame is drawn with Names on (game.ts `Settings.labels`, each glyph's name printed with it), for this
+ * frame alone. The facts step records one such frame of each kind of page at each size, which `screen.text-size` reads
+ * beside the frames drawn as a player first sees them (the second game's slice, 2026-12-10: a name on a card face was
+ * drawn under the floor, and no recorded frame showed it).
+ */
+export const NAMES_TAG = "names";
+
 /** The poses a figure takes a blow in: what the moment of action waits for. */
 export const STRUCK_POSES: readonly string[] = ["hit", "stagger", "guard"];
 
