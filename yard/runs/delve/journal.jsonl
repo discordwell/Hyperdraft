@@ -723,3 +723,26 @@
 {"at":"2026-12-10T17:01:10.548Z","key":"merge|T3|r4","event":"merge","stage":"T3","round":4,"commit":"b357c55c0f83e579e019b0e0ffe41e432a3e209d","outcome":"passed"}
 {"at":"2026-12-10T17:01:10.548Z","key":"ready|T4|r3|p0","event":"ready","stage":"T4","round":3,"part":0,"work":"build","role":"following"}
 {"at":"2026-12-10T17:03:19.709Z","key":"started|T4|r3|p0|wf_97f2d026-605","event":"started","stage":"T4","round":3,"part":0,"work":"build","run":"wf_97f2d026-605"}
+{"at":"2026-12-10T17:39:29.069Z","key":"ask|T7-sleep-words|closed","event":"ask","ask":"T7-sleep-words","to":"gameplay","status":"closed","by":"T4 r3 integrator","how":"The caves' rule (course index.ts light.salt) and their dark line (words.ts DARK.salt) now say a light settles a night thing and it is no longer Ravenous: 'A light you set down settles them, so they are no longer Ravenous.' No line says sleep. In the lane at 7d5dd5ff3 (T4 r3 unit course); course.test holds the words.","stage":"A1"}
+{"at":"2026-12-10T17:44:33.598Z","key":"ask|T6-screens-strong|closed","event":"ask","ask":"T6-screens-strong","to":"harness","status":"closed","by":"harness","how":"a composed screen's strong colour is held to the picked style's own floor, the least of its kept screens (record.ts --style-screens; rules.ts screens; plant art.dull-screen; HO 40e00aa36)"}
+{"at":"2026-12-10T17:44:33.969Z","key":"ask|T6-job-launcher|closed","event":"ask","ask":"T6-job-launcher","to":"harness","status":"closed","by":"harness","how":"the runner starts a job itself on --launched <stage>=job, with no shell, and reads its result only once its process has exited; a job that ended with nothing is launched again, and a launch cannot be recorded without its job (harness/run/job-start.ts, cmd/advance.ts; HO 9640db17d)"}
+{"at":"2026-12-10T17:44:34.342Z","key":"ask|T3-text-moves|closed","event":"ask","ask":"T3-text-moves","to":"harness","status":"closed","by":"harness","how":"content movesShown: each foe's moves in order in the text game, the next marked only while its intent is read, a random pick said, a lost move at the one after (observe MovesView, protocol text.ts; HO 264ce843b)"}
+{"at":"2026-12-10T17:52:07.851Z","key":"note|LN67","event":"note","row":"LN67","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-10T17:52:07.851Z","key":"bind|LN67|2026-12-10T17:52:07.851Z","event":"note","what":"bound in the ledger","row":"LN67","holder":"a judge, no check: the stage's verifier and the session at its gate"}
+{"at":"2026-12-10T17:52:08.346Z","key":"note|LN68","event":"note","row":"LN68","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-10T17:52:08.346Z","key":"bind|LN68|2026-12-10T17:52:08.346Z","event":"note","what":"bound in the ledger","row":"LN68","holder":"a judge, no check: the stage's verifier and the session at its gate"}
+{"at":"2026-12-10T17:52:08.840Z","key":"note|LN69","event":"note","row":"LN69","by":"maintainer","what":"appended to late-notes.md","placed":"G1"}
+{"at":"2026-12-10T17:52:08.840Z","key":"bind|LN69|2026-12-10T17:52:08.840Z","event":"note","what":"bound in the ledger","row":"LN69","holder":"a judge, no check: the stage's verifier and the session at its gate"}
+{"at":"2026-12-10T18:14:01.080Z","key":"result|T4|r3|p0","event":"result","stage":"T4","round":3,"part":0,"work":"build","result":"results/T4/r3/p0.json"}
+{"at":"2026-12-10T18:14:01.080Z","key":"hours|T4|r3|p0","event":"agent-hours","stage":"T4","round":3,"hours":1.1790394444444445,"from":"the workflow's wall time"}
+{"at":"2026-12-10T18:14:01.080Z","key":"trunk|T4|r3|gate","event":"trunk","stage":"T4","round":3,"when":"gate","from":"a1407145605d8588aaadd21727f64550f697699e","to":"507ba8764f555edb3265735a40304f2d4b351505"}
+{"at":"2026-12-10T18:14:01.080Z","key":"load|T4|r3","event":"load","stage":"T4","round":3,"load":48.8}
+{"at":"2026-12-10T18:14:01.080Z","key":"cell|T4|r3|mechanic.contract","event":"cell","stage":"T4","round":3,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T18:14:01.080Z","key":"cell|T4|r3|mechanic.scales","event":"cell","stage":"T4","round":3,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-10T18:14:01.080Z","key":"cell|T4|r3|research.entries-list","event":"cell","stage":"T4","round":3,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T18:14:01.080Z","key":"cell|T4|r3|research.names-list","event":"cell","stage":"T4","round":3,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-10T18:14:01.080Z","key":"gate|T4|r3","event":"gate","stage":"T4","round":3,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-10T18:14:01.080Z","key":"merge|T4|r3","event":"merge","stage":"T4","round":3,"commit":"507ba8764f555edb3265735a40304f2d4b351505","outcome":"passed"}
+{"at":"2026-12-10T18:14:01.080Z","key":"note-taken|LN64","event":"note","row":"LN64","state":"taken","by":["T4 r3 p0"]}
+{"at":"2026-12-10T18:14:01.080Z","key":"note-taken|LN67","event":"note","row":"LN67","state":"taken","by":["T4 r3 p0"]}
+{"at":"2026-12-10T18:14:01.080Z","key":"ready|T5|r6|p0","event":"ready","stage":"T5","round":6,"part":0,"work":"job","role":"following"}
