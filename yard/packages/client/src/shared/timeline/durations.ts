@@ -150,8 +150,8 @@ export const PANEL_MS = 2500;
 
 /**
  * How long a case's name stands over its fight's first frame, for a case no lead card named (BUILD-WORDS W3: "for a
- * moment, as the hand is dealt"): in 200 ms, out over the last 400. The card that stood 3.5 s before every case is
- * gone; nothing waits for the name, and the fight is live under it.
+ * moment, as the hand is dealt"), then goes. The card that stood 3.5 s before every case is gone; nothing waits for the
+ * name, and the fight is live under it.
  */
 export const CASE_NAME_MS = 2000;
 

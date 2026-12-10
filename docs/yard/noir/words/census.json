@@ -22682,7 +22682,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:964",
+   "key": "yard/packages/client/src/shared/app/store.ts:974",
    "text": "You're on your own now. The rats will keep coming.",
    "words": 10,
    "kind": "notice",
@@ -22694,7 +22694,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1138",
+   "key": "yard/packages/client/src/shared/app/store.ts:1148",
    "text": "That card cannot be spent.",
    "words": 5,
    "kind": "notice",
@@ -22706,7 +22706,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1140",
+   "key": "yard/packages/client/src/shared/app/store.ts:1150",
    "text": "Your spend slots are full.",
    "words": 5,
    "kind": "notice",
@@ -22718,7 +22718,7 @@
    "act": null
   },
   {
-   "key": "yard/packages/client/src/shared/app/store.ts:1226",
+   "key": "yard/packages/client/src/shared/app/store.ts:1236",
    "text": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
    "words": 10,
    "kind": "notice",

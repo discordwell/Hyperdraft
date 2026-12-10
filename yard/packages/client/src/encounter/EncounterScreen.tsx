@@ -8,8 +8,6 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
-import { CASE_NAME_MS } from "../shared/timeline/durations.ts";
-import { useHold } from "../run/hub/parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import type { StageScene } from "../stage/scene.ts";
@@ -133,11 +131,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
 
 /**
  * The case's name over the fight's first frame, for a moment as the hand is dealt (BUILD-WORDS W3; first-run.new.md 10:
- * "the case's name lies over the fight's first frame"). It takes no press and holds nothing: the fight is live under it.
+ * "the case's name lies over the fight's first frame"). It takes no press and holds nothing: the fight is live under
+ * it, and the store takes it off after its moment (CASE_NAME_MS).
  */
 function CaseName(props: { readonly named: Named; readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }) {
-  const store = useStore();
-  useHold(CASE_NAME_MS, () => store.endCaseName(props.named.at), props.named.at);
   const r = props.rect;
   return (
     <div className="case-name" data-region="case-name" data-case-name={props.named.name} aria-live="polite" style={{ position: "absolute", left: r.x, top: r.y + r.h * 0.5, width: r.w, pointerEvents: "none" }}>

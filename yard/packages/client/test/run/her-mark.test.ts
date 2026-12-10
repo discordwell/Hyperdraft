@@ -22,6 +22,7 @@ import { ROOM9_SCENES, room9Scene } from "../../src/run/Room9.tsx";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { gameFrames } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { CASE_NAME_MS } from "../../src/shared/timeline/durations.ts";
 import { hotRect, propRect } from "../../src/run/hub/Office.tsx";
 import { officeLayout } from "../../src/run/hub/city.ts";
 import { noirCity } from "@yard/content-noir";
@@ -68,20 +69,35 @@ describe("Her Mark on the client", () => {
     expect(plain(markup)).not.toMatch(/carbon|Bring my Dot home|They say you stood up/);
   });
 
-  // The name holds nothing: the hand is dealt and the fight is live under it, and its own moment ends it.
+  // The name holds nothing: the hand is dealt and the fight is live under it, and its moment on the client's clock ends it.
   it("holds no press while the name stands, and takes it off after its moment", () => {
-    const { store } = testStore();
+    const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
     store.newRun("regular", { seed: 4, coldOpen: "night_court" });
     store.advancePrologue(true);
     store.advancePrologue(true);
-    const named = store.getSnapshot().caseName!;
+    expect(store.getSnapshot().caseName).not.toBeNull();
     expect(store.getSnapshot().busy).toBe(false);
     expect(store.getSnapshot().inert).toBe(false);
-    store.endCaseName(named.at - 1);
-    expect(store.getSnapshot().caseName, "an older showing's end leaves this one").not.toBeNull();
-    store.endCaseName(named.at);
+    clock.advance(CASE_NAME_MS - 1);
+    expect(store.getSnapshot().caseName).not.toBeNull();
+    clock.advance(1);
     expect(store.getSnapshot().caseName).toBeNull();
+  });
+
+  // Regression (pnpm gfx:input's resize sweep, 2026-12-09): the name the graphics loop places went after its moment
+  // while the sweep stepped the clock through seven seconds of resizing, so the walked page lacked what a fresh one drew.
+  // A placed name holds still, as a placed act card does.
+  it("holds a name the graphics loop places for as long as the page stands", () => {
+    const { store, clock } = testStore();
+    store.newRun("regular", { seed: 4, coldOpen: "night_court" });
+    store.advancePrologue(true);
+    store.advancePrologue(true);
+    clock.advance(CASE_NAME_MS);
+    expect(store.getSnapshot().caseName).toBeNull();
+    store.showCaseName();
+    clock.advance(10 * CASE_NAME_MS);
+    expect(store.getSnapshot().caseName?.name).toBe("Night Court");
   });
 
   it("plays Where It Says Witness on a first loss in Act 2, once, to a profile that saw the old Act 2 scene too", () => {

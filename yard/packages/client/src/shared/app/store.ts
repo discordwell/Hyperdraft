@@ -16,7 +16,7 @@ import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
-import { READ_MS_PER_WORD, beatTimings } from "../timeline/durations.ts";
+import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings } from "../timeline/durations.ts";
 import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
@@ -61,9 +61,9 @@ export type InspectTarget =
 /**
  * A case's name over its fight's first frame for a moment, as the hand is dealt (BUILD-WORDS W3), for a case no lead
  * card named: each act's cold open, a boss, a street case walked to. A followed lead goes straight to its fight; there
- * is no case card. `at` tells one showing from the next.
+ * is no case card.
  */
-export type CaseName = { readonly name: string; readonly at: number };
+export type CaseName = { readonly name: string };
 
 /**
  * An act's card (rule 186): its number alone, between the heal and the opening cutscene (Act 1's after the intro). No
@@ -301,7 +301,6 @@ export class Store {
   /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
   private replayAction: Action | null = null;
   private caseName: CaseName | null = null;
-  private caseNames = 0;
   private actCard: ActCard | null = null;
   private beatPanel: BeatPanel | null = null;
   private endingShown = 0;
@@ -589,20 +588,28 @@ export class Store {
   }
 
   /**
-   * BUILD-WORDS W3: the case on screen's name over its fight's first frame, for a moment as the hand is dealt (the
-   * name's own hold ends it; encounter/EncounterScreen.tsx CaseName). The fight is live under it: nothing waits for it.
+   * BUILD-WORDS W3: the case on screen's name over its fight's first frame, for a moment as the hand is dealt: it goes
+   * after CASE_NAME_MS on the client's clock, unless a later showing or a screen has taken it off first. The fight is
+   * live under it: nothing waits for it.
    */
   private nameTheCase(): void {
-    const s = this.session;
-    if (s === null || s.obs().screen.view !== "encounter") return;
-    this.caseName = { name: (s.obs().screen as EncounterView).case.name, at: ++this.caseNames };
+    const named = this.caseNameNow();
+    this.caseName = named;
+    if (named === null) return;
+    const clock = this.deps.clock;
+    const until = clock.now() + CASE_NAME_MS;
+    clock.loop(() => {
+      if (this.caseName !== named) return false;
+      if (clock.now() < until) return true;
+      this.caseName = null;
+      this.emit();
+      return false;
+    });
   }
 
-  /** The case's name has held its moment (`at` the showing it was). */
-  endCaseName(at: number): void {
-    if (this.caseName?.at !== at) return;
-    this.caseName = null;
-    this.emit();
+  private caseNameNow(): CaseName | null {
+    const screen = this.session?.obs().screen;
+    return screen?.view === "encounter" ? { name: screen.case.name } : null;
   }
 
   /**
@@ -630,9 +637,12 @@ export class Store {
     this.emit();
   }
 
-  /** Shows the current case's name over its fight's first frame (the graphics loop photographs it). */
+  /**
+   * Shows the current case's name over its fight's first frame and holds it there, as `showActCard` holds an act's card:
+   * the graphics loop photographs it and the resize sweep resizes under it for longer than its moment.
+   */
   showCaseName(): void {
-    this.nameTheCase();
+    this.caseName = this.caseNameNow();
     this.emit();
   }
 

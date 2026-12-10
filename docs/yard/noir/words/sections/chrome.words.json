@@ -5868,25 +5868,25 @@
   "why": "cold read r1: «staged» is code talk; «spend slot» is the screen's own word"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:964",
+  "key": "yard/packages/client/src/shared/app/store.ts:974",
   "old": "You are off the notes now. The rats keep coming.",
   "new": "You're on your own now. The rats will keep coming.",
   "why": "\"off the notes\" is the workshop's phrase (rule 7); one wording with the tutorial panel"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1138",
+  "key": "yard/packages/client/src/shared/app/store.ts:1148",
   "old": "That card cannot be spent.",
   "new": "That card cannot be spent.",
   "why": "passes: one plain sentence to you that the screen needs (rule 7)"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1140",
+  "key": "yard/packages/client/src/shared/app/store.ts:1150",
   "old": "{obs.screen.spendLimit} of {obs.screen.spendLimit} spends used.",
   "new": "Your spend slots are full.",
   "why": "cold read r1: «2 of 2 spends used» used spend as a noun; the slots are on screen"
  },
  {
-  "key": "yard/packages/client/src/shared/app/store.ts:1226",
+  "key": "yard/packages/client/src/shared/app/store.ts:1236",
   "old": "{nameIn(enc, back)} returned: spend limit {enc.spendLimit}.",
   "new": "{nameIn(enc, back)} went back to your hand: a spend slot closed.",
   "why": "cold read r1: «returned: spend limit «n»» was a receipt"
