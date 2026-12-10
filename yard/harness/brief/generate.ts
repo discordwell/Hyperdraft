@@ -191,8 +191,7 @@ function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
       const then = parseThen(h.then);
       const until = then.kind === "check" ? `told until the check ${code(then.id)} is built` : `told while it waits on ${code(h.unit)}`;
       out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${until}): ${sayRule(line!)}${hisWords(r)}`);
-    }
-    else if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
+    } else if (line !== null) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}): ${sayRule(line)}`);
     else if (h.kind === "check") out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; held by the check ${code(h.id)}${stagesOf(h.id).length ? ` at ${stagesOf(h.id).join(", ")}` : ""}): ${sayRule(r.rule)}`);
   }
   return out;
