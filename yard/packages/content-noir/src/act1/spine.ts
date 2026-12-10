@@ -274,10 +274,11 @@ const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: 
 export const sorkinsVault: CaseDef = {
   id: SORKINS_VAULT, name: "The Ragman's Vault", act: 1, tier: "boss", street: false,
   place: vaultRoom,
-  // He speaks from up the ladder in the dark at the back, where he waits until the noise brings him down (his wave's
-  // `waits`), and Dot stands behind her bars left of the vault door (person.dot_vault).
+  // He speaks from the dark at the back, where he waits until the noise brings him down (his wave's `waits`), and Dot
+  // stands behind her bars in the left corner, clear of where Augie works the vault (person.dot_vault; at 0.36 Augie
+  // stood over her face, the fix's graphics loop).
   opening: ragmanArrives,
-  people: [{ who: DOT, at: { x: 0.36, lift: 0.08 }, figure: "person.dot_vault" }],
+  people: [{ who: DOT, at: { x: 0.06, lift: 0.08 }, figure: "person.dot_vault" }],
   enemies: [debtor, debtor, debtor, slot(SEWER_RAT)],
   // He comes down on turn 4 or 5 if nothing has brought him sooner: the noise of the heist reaches the loft. With no
   // turn of his own a player could keep one guard standing and never read the last ticket (the expert did, for a
@@ -380,8 +381,9 @@ export const theLedgerCage: CaseDef = {
     together(readTheDebts(0.22)),
     // tune-fights (2026-12-06): the cage 2, Dot's page 5 and the chute 2 (were 3, 3 and 3), so the page is found while
     // he swings and the case keeps section 3.3's 12 symbols.
-    // The camera turned round, the cage and Dot behind its wire are on Augie's side.
-    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [{ who: DOT, at: { x: 0.12, lift: 0.1 }, figure: "person.dot_cage" }] },
+    // The camera turned round, the cage on Augie's side: Augie works its wire where Dot stood, so she is not drawn behind
+    // him (at 0.12 he covered her face, the fix's graphics loop); the first frame showed her in it.
+    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [] },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
     together(
       // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
