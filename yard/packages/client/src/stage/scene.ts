@@ -129,6 +129,13 @@ export function standingOf(enc: EncounterView): Standing {
 const EDGE: Mark = 0.95;
 
 /**
+ * A bystander painted again for one case as the words build's pictures carry what its words no longer say (BUILD-WORDS
+ * section 4, W13; the art's people.ts `cases`), where content stands the same person in the same place: Dot's room's
+ * landlady in her doorway caught mid-word (first-run.new.md 3). Presentation only: the content and its hash are the same.
+ */
+const CASE_FIGURES: Readonly<Record<string, Readonly<Record<string, string>>>> = { somebodys_been_in_her_room: { landlady: "landlady_word" } };
+
+/**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
  * smaller as the picture's perspective makes them (layout/stand.ts). Where the art cut a way's opening on the plate
  * (the manifest's `ways`; screen-art-asks item 1), a wave that comes in by that way stands in it, clipped to it, while
@@ -154,7 +161,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
   const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
   const people = stage.people.map((p): StagePerson => {
-    const drawn = PAINTED_IN.includes(p.who) ? null : (p.figure?.replace(/^person\./, "") ?? p.who);
+    const drawn = PAINTED_IN.includes(p.who) ? null : (p.figure?.replace(/^person\./, "") ?? CASE_FIGURES[caseId]?.[p.who] ?? p.who);
     const share = personShare(drawn ?? p.who);
     const seen = openingAt(p.at);
     return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };

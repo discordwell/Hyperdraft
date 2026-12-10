@@ -179,6 +179,7 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"person/hale","kind":"person","contentId":"hale","file":"person.hale","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"person/foreman","kind":"person","contentId":"foreman","file":"person.foreman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/dot_league","kind":"person","contentId":"dot_league","file":"person.dot_league","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"person/landlady_word","kind":"person","contentId":"landlady_word","file":"person.landlady_word","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/doc","kind":"person","contentId":"doc","file":"person.doc","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"person/ida","kind":"person","contentId":"ida","file":"person.ida","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"person/vendor","kind":"person","contentId":"vendor","file":"person.vendor","standin":null,"facing":"left","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"left"},

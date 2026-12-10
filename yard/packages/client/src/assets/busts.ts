@@ -162,6 +162,7 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number] | (typeof ALT_FIGUR
   hale: { bust: "hale", dress: "coat", apron: false, seated: false, stout: 1.05 },
   foreman: { bust: "brakeman", dress: "coat", apron: true, seated: false, stout: 1.1 },
   dot_league: { bust: "dot", dress: "dress", apron: false, seated: false, stout: 0.9 },
+  landlady_word: { bust: "ida", dress: "dress", apron: true, seated: false, stout: 1.3 },
 };
 
 /** A bystander's full figure, as SVG text, in the act's spot: a still body, arms in, no stance a fighter would take. */
