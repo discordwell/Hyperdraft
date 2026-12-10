@@ -92,6 +92,12 @@ export const HUB_BUSTS = ["vendor"] as const;
 export const PLATE_BUSTS = ["jungle_buzzard", "mack", "yard_bull", "nightbird", "torpedo", "flatfoot", "precinct_dick", "sandhog"] as const;
 export const SUMMARY_BUSTS = ["strand_statement"] as const;
 /**
+ * The faces of the people who bring a lead or open a case (content story `speaker`) that W13 painted and no list above
+ * holds: the map's pins and the district's stations show them. Regression (the words build's graphics loop, 2026-12-09):
+ * Big Sal's and the pour man's pins asked for `bust/big_sal` and `bust/pour_man`, keys the catalog did not know.
+ */
+export const SPEAKER_BUSTS = ["big_sal", "foreman", "fulton_kid", "graves", "harbor_cop", "night_man", "peacoat", "pit_miner", "pour_man", "ragman", "stevedore", "truck_driver", "vail", "yard_man"] as const;
+/**
  * Full figures the district stations stand beside their doorways (office-and-city.md §3.4, §10.1), with the way each is
  * painted (the finals' manifest `people[<id>].facing`): shown only where painted, the bust otherwise.
  */
@@ -214,7 +220,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
-  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
