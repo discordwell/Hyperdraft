@@ -57,3 +57,17 @@ Continue from the log's last line when this file exists.
 - words-build.md: the fix's section written (what the owner sees, what stands and why, the painter's list, what is
   open); the loops and the play build to be added.
 - Loops at the head from here: typecheck, pnpm game --workers 2, then pnpm gfx, gfx:input, the played Act 1.
+- b26b36cf4: a game's words say whether the log numbers every foe (`numberEveryFoe`; Her Mark false), so the chassis
+  contract tests keep "Scaffold Dummy 1"; the manual test's Loft row. pnpm game 37 of 38 (the story check tests, W12's,
+  as at the base).
+- The first gfx at the head: 44 failing frames. Mine: person/dot_* missing from the catalog (fixed: busts, cast, catalog,
+  catalog.gen by sync-art), Augie over Dot's face in the vault and the cage's reverse shot (Dot moved to the vault's left
+  corner; not drawn in the reverse shot), and told figures kept behind a fighter once bystanders blocked their stretch
+  (fallback to the fighters-only stretches). Frames and the trace recorded again (2,138 s; 544.7 s; against the join
+  100 of 101 digests move and nothing else).
+- gfx at the head: 357 frames, 33 failing, every one a base class (the join's count); facts 1,785 pages, 0 mismatches,
+  22 of 22 plants; drawn ok. Boss forms looked at: Dot in the vault's corner with the Ragman, behind the wire, in the
+  pigeon loft, the Ragman's line over each.
+- gfx:input: the resize sweep stops on the scry panel's jump (the base's). The input specs alone: 237 passed, 4 skipped,
+  3 failed, all mine and fixed (a tile's tooltip, Act 1's card on run 2, the glass arrival over the door's middle at
+  930x818); those files and mine again: 55 of 55.
