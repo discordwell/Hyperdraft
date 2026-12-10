@@ -118,7 +118,9 @@ function play(d: StopData): string {
     const cmd = p.command ? `<p><code>${esc(p.command)}</code></p>` : "";
     return `<div class="card"><b>${esc(p.label)}</b>${p.note ? `<p class="muted">${esc(p.note)}</p>` : ""}${link}${cmd}</div>`;
   };
-  return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>`);
+  // The slice may draw a picture not made yet as its stand-in; the page names each (T7.md, HO 2026-12-10).
+  const intro = d.intro === null ? "" : d.intro.standIns.length === 0 ? `<p class="muted">The intro's ${d.intro.screens} screens are drawn with the game's own pictures.</p>` : `<p class="missing">The intro's ${d.intro.screens} screens draw ${d.intro.standIns.length === 1 ? "one picture" : `${d.intro.standIns.length} pictures`} not made yet as ${d.intro.standIns.length === 1 ? "a stand-in" : "stand-ins"}: ${esc(d.intro.standIns.map((x) => `screen ${x.screen}${x.picture ? ` (${x.picture})` : ""}`).join(", "))}.</p>`;
+  return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>${intro}`);
 }
 
 function grade(d: StopData): string {
